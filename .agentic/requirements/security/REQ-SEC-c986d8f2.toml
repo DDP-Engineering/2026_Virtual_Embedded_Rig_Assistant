@@ -10,11 +10,11 @@ requirement = """
 While a session is in read-only mode, VERA shall not offer apply_candidate and shall refuse a call to it without writing.
 """
 
-verification = "Core unit test: in read-only mode apply_candidate is absent from the offered tools and a direct call is refused with the target unchanged."
+verification = "plugins/kicad-layout/src/apply-candidate-session.test.ts: a read-only session whose replayed model asks to apply a candidate never has apply_candidate in any request's tool catalog, the source board stays unchanged and no change row is recorded."
 
-affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/tools/apply-candidate.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/plugins/kicad-layout/src/candidate.ts", "05_Software/plugins/freecad/src/candidate.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/sessions/apply-candidate.test.ts"]
+linked_tests = ["05_Software/plugins/kicad-layout/src/apply-candidate-session.test.ts"]
 
 
 spec = "specs/REQ-DATA-891d5b5d.md"
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

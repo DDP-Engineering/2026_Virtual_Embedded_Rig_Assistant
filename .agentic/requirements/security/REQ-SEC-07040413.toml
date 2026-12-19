@@ -10,11 +10,11 @@ requirement = """
 VERA shall not keep a catalog source or distributor link that is not http(s) or carries user credentials or a query or fragment parameter named like a key, token, secret, password, signature, credential, session or bearer token: the link is left out of the catalog as read, with a warning, and the rest of the catalog stays usable; VERA shall never read the credential store or open a network connection to read, select from or import a catalog.
 """
 
-verification = "Core unit tests: a source or distributor uri with user:password@, ?apikey=, ?X-Amz-Signature=, ?sig=, ?X-Amz-Credential=, #access_token= or a file: link is absent from the catalog as read, a warning names its path, and the rest of the catalog is read; a catalog file reached through a link leaving the workbench is listed invalid and not read (Linux test); the catalog tool's selection and the import run from files only (no web or parts host is given to them)."
+verification = "industrial-catalog tests (catalog.test.ts, catalog-tool.test.ts, catalog-import.test.ts): a source or distributor uri with user:password@, ?apikey=, ?X-Amz-Signature=, ?sig=, ?X-Amz-Credential=, #access_token= or a file: link is absent from the catalog as read, a warning names its path, and the rest of the catalog is read; a catalog file reached through a link leaving the workbench is listed invalid and not read (Linux test); the catalog tool's selection and the import run from files only (no web or parts host is given to them)."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/catalog.ts", "05_Software/src/libraries/core/src/electrical/catalog-tool.ts", "05_Software/src/libraries/core/src/electrical/catalog-import.ts"]
+affected_paths = ["05_Software/plugins/industrial-catalog/src/catalog.ts", "05_Software/plugins/industrial-catalog/src/catalog-tool.ts", "05_Software/plugins/industrial-catalog/src/catalog-import.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/catalog.test.ts", "05_Software/src/libraries/core/src/electrical/catalog-tool.test.ts", "05_Software/src/libraries/core/src/electrical/catalog-import.test.ts"]
+linked_tests = ["05_Software/plugins/industrial-catalog/src/catalog.test.ts", "05_Software/plugins/industrial-catalog/src/catalog-tool.test.ts", "05_Software/plugins/industrial-catalog/src/catalog-import.test.ts"]
 
 
 spec = "specs/REQ-DATA-d7e27def.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-29
+updated = 2026-12-19

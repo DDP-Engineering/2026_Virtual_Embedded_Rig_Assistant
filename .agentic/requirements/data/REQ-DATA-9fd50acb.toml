@@ -12,9 +12,9 @@ The parts search capability shall follow the tool arguments, result fields, supp
 
 verification = "Fixture answers of each supplier pass through the tool and the result matches the specification's fields, with quantity pricing, in-stock and manufacturer narrowing, lifecycle states and DigiKey substitutes; an argument outside the specification (both query and mpn, a limit of 21, an mpn with `|`) is refused before any request."
 
-affected_paths = ["05_Software/src/libraries/shared/src/parts-search.ts", "05_Software/src/libraries/core/src/parts/provider.ts", "05_Software/src/libraries/core/src/parts/suppliers.ts", "05_Software/src/libraries/core/src/parts/http.ts", "05_Software/src/libraries/core/src/parts/configured.ts", "05_Software/src/libraries/core/src/tools/parts.ts", "05_Software/src/libraries/core/src/tools/registry.ts", "05_Software/src/libraries/core/src/tools/context.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/libraries/shared/src/settings.ts", "05_Software/src/libraries/shared/src/tools.ts", "05_Software/src/libraries/shared/src/index.ts", "05_Software/src/libraries/core/src/index.ts"]
+affected_paths = ["05_Software/src/libraries/shared/src/parts-search.ts", "05_Software/plugins/parts-search/src/provider.ts", "05_Software/plugins/parts-search/src/suppliers.ts", "05_Software/plugins/parts-search/src/http.ts", "05_Software/plugins/parts-search/src/configured.ts", "05_Software/plugins/parts-search/src/tool.ts", "05_Software/src/libraries/core/src/plugins/parts-port.ts", "05_Software/src/libraries/core/src/tools/registry.ts", "05_Software/src/libraries/core/src/tools/context.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/libraries/shared/src/settings.ts", "05_Software/src/libraries/shared/src/tools.ts", "05_Software/src/libraries/shared/src/index.ts", "05_Software/src/libraries/core/src/index.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/parts/parts.test.ts", "05_Software/src/libraries/core/src/tools/registry.test.ts"]
+linked_tests = ["05_Software/plugins/parts-search/src/parts.test.ts", "05_Software/src/libraries/core/src/tools/registry.test.ts"]
 
 
 spec = "specs/REQ-DATA-9fd50acb.md"
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-29
+updated = 2026-12-19

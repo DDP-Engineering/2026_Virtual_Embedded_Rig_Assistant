@@ -7,10 +7,10 @@ title = "Report engine failures without passing any criterion"
 status = "active"
 
 requirement = """
-If the engine exits non-zero, writes no series, or logs an error, singular matrix, non-convergence, time step or missing model line, then the run shall be failed with the quoted problems, every criterion not evaluated and exit 3.
+If the engine exits non-zero, writes no series or no usable series row, grows its log and series beyond the output limit, or logs an error, singular matrix, non-convergence, time step, missing model or subcircuit, or missing vector line, then the run shall be failed with the quoted problems, every criterion not evaluated and exit 3.
 """
 
-verification = "With the real engine, a singular matrix (with its gmin and source stepping failures) and a vector that does not exist each give status failed, problems naming the log line, criteria not-evaluated and exit 3."
+verification = "With the real engine, a singular matrix (with its gmin and source stepping failures) and a vector that does not exist each give status failed, problems naming the log line, criteria not-evaluated and exit 3; a stand-in engine whose output outgrows a lowered output limit is stopped and failed with a limit problem naming that limit."
 
 affected_paths = ["05_Software/plugins/ngspice/scripts/ngspice_support/engine.py"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

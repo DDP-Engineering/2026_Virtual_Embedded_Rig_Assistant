@@ -6,9 +6,9 @@ title = "Run view commands from the document menu"
 
 status = "active"
 
-requirement = "When the engineer chooses Find, Go to line, Zoom in, Zoom out or Reset zoom in a document's context menu, the desktop app shall do what the command's keyboard shortcut does in that document."
+requirement = "When the engineer chooses Find, Go to line (Go to page in a PDF), Zoom in, Zoom out or Reset zoom in a document's context menu, the desktop app shall do what the command's keyboard shortcut does in that document."
 
-verification = "Renderer test: Find in a text document shows the find field focused, Go to line shows the line field focused; Zoom in, Zoom out and Reset zoom in a PDF give 125%, 100% and 100%; native e2e: Zoom in from a cited PDF's menu takes its zoom one step up (125% to 150%); boundary: Zoom in at 400% stays at 400%."
+verification = "Renderer test (document-menu.test.ts): Find in a text document focuses the find field and Go to line focuses the line field; a PDF's menu lists its commands with their shortcuts, and Zoom in, Zoom out, six Zoom ins and Reset zoom give 125%, 100%, 400% and 100%; native e2e (citations.spec.ts): Zoom in from a cited PDF's menu takes its zoom one step up (125% to 150%)."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/documents/document-tabs.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/tree-menu.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/pdf-viewer.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/viewer-context.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css", "05_Software/src/apps/desktop/src/renderer/locales/"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-01
-updated = 2026-11-30
+updated = 2026-12-19

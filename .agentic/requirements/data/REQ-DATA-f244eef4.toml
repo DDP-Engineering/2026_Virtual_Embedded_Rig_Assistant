@@ -5,10 +5,10 @@ status = "active"
 requirement = "When an owned capture ends, VERA shall publish a format-1 manifest with managed references for the bounded retained validated PCAPNG segments, their observation and time scope, available counters and explicit loss or partial-segment diagnostics. After a Stop or the host deadline, the complete packets of the segment dumpcap was still writing are retained as the partial last segment."
 verification = "Feed completed and partial ring files; verify retention, omission of unfinalized files after a native failure, the complete-block prefix of a stopped last segment, measured and unknown loss, exact digests and reopening through saved-capture analysis."
 affected_paths = [
-  "05_Software/src/libraries/core/src/wireshark/live-evidence.ts",
-  "05_Software/src/libraries/core/src/wireshark/storage.ts",
+  "05_Software/plugins/wireshark-dumpcap/src/live-evidence.ts",
+  "05_Software/plugins/wireshark-tshark/src/storage.ts",
   "05_Software/src/libraries/shared/src/wireshark-live.ts",
 ]
-linked_tests = ["05_Software/src/libraries/core/src/wireshark/live-session.test.ts", "05_Software/tests/plugins/wireshark-dumpcap.test.ts", "05_Software/src/libraries/core/src/wireshark/storage.test.ts"]
+linked_tests = ["05_Software/plugins/wireshark-dumpcap/src/live-session.test.ts", "05_Software/tests/plugins/wireshark-dumpcap.test.ts", "05_Software/plugins/wireshark-tshark/src/storage.test.ts"]
 created = 2026-11-25
-updated = 2026-12-02
+updated = 2026-12-19

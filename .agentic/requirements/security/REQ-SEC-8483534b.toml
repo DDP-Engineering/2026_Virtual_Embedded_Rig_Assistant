@@ -7,14 +7,14 @@ title = "Refuse applying a candidate that failed its checks or lies outside its 
 status = "active"
 
 requirement = """
-If the run folder's state is not a kicad-layout state, the candidate is not a KiCad board file of at most 64 MiB inside the run folder, the target is not a `.kicad_pcb` file inside the workbench that the agent may write, or no edit was made or the objectives did not pass, then VERA shall refuse apply_candidate and write nothing.
+If the run folder's state is not a kicad-layout state, the candidate is not a KiCad board file of at most 64 MiB inside the run folder, the target is not a `.kicad_pcb` file that the agent may write under the current permission mode (inside the workbench outside Bypass, never under `.vera/`), or no edit was made or the objectives did not pass, then VERA shall refuse apply_candidate and write nothing.
 """
 
-verification = "Core unit tests: a state of another kind, a candidate path `../x.kicad_pcb`, a candidate not starting with `(kicad_pcb`, a target under `.vera/`, a target `notes.txt`, a target outside the workbench, edits 0 and objectives fail are each refused with the target unchanged."
+verification = "Plugin unit tests in kicad-layout/src/apply-candidate.test.ts: a state of another kind or format, a run folder outside the workbench or without state, a candidate path `../x.kicad_pcb`, a candidate not starting with `(kicad_pcb`, a target under `.vera/`, a target `notes.txt`, a target outside the workbench, edits 0 and objectives fail are each refused with the target unchanged and no change recorded; in Bypass an outside run and target apply."
 
-affected_paths = ["05_Software/src/libraries/core/src/tools/apply-candidate.ts"]
+affected_paths = ["05_Software/plugins/kicad-layout/src/candidate.ts", "05_Software/plugins/kicad-layout/src/candidate-run.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/tools/apply-candidate.test.ts"]
+linked_tests = ["05_Software/plugins/kicad-layout/src/apply-candidate.test.ts"]
 
 
 spec = "specs/REQ-DATA-891d5b5d.md"
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

@@ -7,10 +7,10 @@ title = "Report failed PlatformIO builds with log-cited diagnostics and unchange
 status = "active"
 
 requirement = """
-If PlatformIO exits non-zero during a build or test build, the platformio helper shall record status fail with code build-failed and the diagnostics of the log with file and line, and if any project input file changed during the run it shall record status error with code input-changed, never editing a project file itself.
+If PlatformIO exits non-zero during a build or a device test build, the platformio helper shall record status fail with code build-failed and the diagnostics of the log with file and line, or, for a build whose log shows PlatformIO trying to install a package, code packages-missing naming that package, and if any project input file changed during the run it shall record status error with code input-changed, never editing a project file itself.
 """
 
-verification = "A fixture variant with a compile error (and the stand-in's error output) yields fail/build-failed with a diagnostic citing build.log and the source line; a stand-in that edits a source during the build yields error/input-changed; project file hashes are otherwise unchanged."
+verification = "A stand-in build with a compile error yields fail/build-failed with a diagnostic citing build.log and the source line; a stand-in that edits a source during the build yields error/input-changed naming it; a stand-in build that tries to download tool-openocd-esp32 yields fail/packages-missing naming it."
 
 affected_paths = ["05_Software/plugins/platformio/scripts/pio_support/ops.py", "05_Software/plugins/platformio/scripts/pio_support/diagnostics.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

@@ -10,7 +10,7 @@ requirement = """
 While the recorded physical state of an instrument is unknown, the scpi helper shall refuse `configure` and `output` for it as blocked without sending any command, and shall allow identify, read, capture, status and close, whose confirmed readback clears the state.
 """
 
-verification = "The integration test leaves an unknown marker, runs `scpi output` (blocked, exit 2, transcript without commands), then `scpi close` (confirmed) and `scpi output` again (runs)."
+verification = "The helper test passes an unknown state: `scpi output` and `scpi configure` exit 2 with state-unknown and an empty transcript, `scpi close` confirms the state and `scpi read` runs; the runner test records an unknown state after a cleanup that cannot confirm, then `scpi output` is blocked until `scpi close` confirms and runs afterwards."
 
 affected_paths = ["05_Software/plugins/scpi-instruments/scripts/scpi_support/cli.py", "05_Software/plugins/scpi-instruments/scripts/scpi_support/lifecycle.py"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

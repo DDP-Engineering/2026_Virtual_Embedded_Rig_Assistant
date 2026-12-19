@@ -7,10 +7,10 @@ title = "Review and installed views carry the package composition"
 status = "active"
 
 requirement = """
-When the plugin store reviews a package whose manifest parses, or lists an installed plugin without issues, the view shall carry a composition of the package - each `skills/<name>/SKILL.md` as its folder name with the front-matter description (omitted when the front matter does not parse), and every other file outside `plugin.yaml`, `skills/`, `scripts/` and the package-relative documents as a data file, in path order - and the installed view shall also carry the manifest.
+When the plugin store reviews a package whose manifest parses, or lists an installed plugin without issues, the view shall carry a composition of the package - each `skills/<name>/SKILL.md` as its folder name with the front-matter description (omitted when the front matter does not parse), the languages of its help pages `help/<en|ro|de|fr>.md`, and every other file outside `plugin.yaml`, `skills/`, `scripts/`, those help pages and the package-relative documents as a data file, in path order - and the installed view shall also carry the manifest.
 """
 
-verification = "Core store test: review and list of a package with skills/a/SKILL.md (front matter name a, description D), skills/b/SKILL.md without front matter, scripts/tool.py, profiles/p.json, data/x.csv and README.md as a document give skills [a with D, b without description] and files [data/x.csv, profiles/p.json]; the listed plugin carries its manifest; a listed plugin with an issue (changed) carries neither manifest nor composition."
+verification = "Core store tests: review and list of a package with skills/a-skill/SKILL.md (description Does A.), skills/broken/SKILL.md without front matter, scripts/support/lib.py, profiles/p.json and data/x.csv give skills [a-skill with its description, broken without description, the package's own skill] and files [data/x.csv, profiles/p.json]; the listed plugin carries its manifest; after README.md is edited the listed plugin carries neither manifest nor composition; a package with help/en.md and help/fr.md lists help [en, fr] and keeps them out of the data files."
 
 affected_paths = ["05_Software/src/libraries/shared/src/plugins.ts", "05_Software/src/libraries/core/src/plugins/store.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-12-19

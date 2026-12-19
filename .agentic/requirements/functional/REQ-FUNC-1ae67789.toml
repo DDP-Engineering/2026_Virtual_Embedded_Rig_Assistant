@@ -10,7 +10,7 @@ requirement = """
 The official package `kicad` shall declare `kicad-cli` as a find program probed with `version` against KiCad 10 and `kicad-tool` as a PEP 723 script program on the standard library, with a README and two skills.
 """
 
-verification = "The package validates as format 1; the provisioner resolves `kicad-cli` to the local KiCad 10 with version `10.0.8` and installs `kicad-tool` through uv; the installed folder lists the README and both skills."
+verification = "The package test validates plugin.yaml (kicad-cli found on PATH or in the KiCad install folders and probed with `version` in the range >=10.0,<11; kicad-tool installed from `scripts/kicad_tool.py` with no `uses`), installs the package, whose folder holds README.md and the two skills; with KiCad 10 installed the provisioner makes kicad-cli ready at the version the helper's locate probe finds and resolves it to an existing file; the opt-in test with VERA_KICAD_UV also installs kicad-tool through uv at the manifest version."
 
 affected_paths = ["05_Software/plugins/kicad/plugin.yaml", "05_Software/plugins/kicad/README.md", "05_Software/plugins/kicad/scripts/kicad_tool.py", "05_Software/src/libraries/core/src/plugins/provisioning.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-12-19

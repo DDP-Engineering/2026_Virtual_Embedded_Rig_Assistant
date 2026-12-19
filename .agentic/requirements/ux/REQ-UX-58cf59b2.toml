@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "When the user presses Ctrl+G in a text document tab, the desktop app shall show a line field that scrolls to the entered line on Enter, clamped to the file's first and last line, and closes on Escape with focus back in the document."
 
-verification = "Renderer test: Ctrl+G shows the field focused; 1000 Enter brings line 1000 into view; 999999 Enter brings the last line into view; Escape closes the field and leaves the tab selected; boundary: a non-number leaves the view unchanged."
+verification = "Renderer tests documents.test.ts: Ctrl+G shows the field focused, 1800 Enter brings line 1800 into view and Escape closes the field; in a 600,000-line file 999999 Enter brings line 600000 into view; boundary: 1e leaves the scroll position unchanged. large-text-viewer.test.ts and the browser test large-text-citations.spec.ts open the field with Control+G in a large text tab, focus it and close it with Escape."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/documents/text-viewer.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/find-bar.tsx", "05_Software/src/apps/desktop/src/renderer/locales/", "05_Software/src/apps/desktop/src/renderer/components/documents/large-text-viewer.tsx"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-01
-updated = 2026-11-17
+updated = 2026-12-19

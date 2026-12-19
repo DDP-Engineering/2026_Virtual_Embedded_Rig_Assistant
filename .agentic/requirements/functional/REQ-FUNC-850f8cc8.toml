@@ -10,7 +10,7 @@ requirement = """
 When firmware evidence is incomplete or uneven, the analysis skills shall present sourced observations separately from unsupported verdicts and identify readiness and missing evidence for each planned case.
 """
 
-verification = "Inspect templates and run a synthetic report-to-plan probe with a sourced criterion and a requested measurement with no sourced threshold."
+verification = "Plugin test: the test-plan template holds the Case readiness and Missing evidence fields and the planner body names observation-only. Scorer test (eval-analysis-skills.test.ts): the evaluator's readiness check accepts a plan with overall readiness blocked and a threshold-free case observation-only, and rejects one claiming ready_for_review or adding a pass threshold; the real-model evaluator (05_Software/evaluators/analysis-skills) scores the saved report's sourced criterion and the plan's per-case readiness with a real model."
 
 affected_paths = ["05_Software/plugins/analysis-skills/", "05_Software/evaluators/analysis-skills/"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-26
-updated = 2026-11-26
+updated = 2026-12-19

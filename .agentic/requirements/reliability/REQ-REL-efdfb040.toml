@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "If a write payload is longer than one ATT write allows (with response the smaller of 512 and the MTU less 3, without response the characteristic's maximum write-without-response size), then ble-tool shall end the run blocked with payload-too-large without sending it."
 
-verification = "A fake device with MTU 23 and a 24-byte fixed write: payload-too-large and no write in the fake log."
+verification = "The 24-byte fixed write without response is blocked payload-too-large with delivery not-sent; at MTU 23 a 21-byte fixed write with response is blocked payload-too-large naming 20 bytes at MTU 23; the fake log shows no write."
 
 affected_paths = ["05_Software/plugins/ble-tools/scripts/ble_support/write.py"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

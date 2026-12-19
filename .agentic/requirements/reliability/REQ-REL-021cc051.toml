@@ -12,7 +12,7 @@ If infer-dataset, benchmark or quantize reaches --max-seconds, then the edge-inf
 
 verification = "A test runs infer-dataset with --max-seconds 0.000001: incomplete, time-limit, fewer images than the set, exit 3."
 
-affected_paths = ["05_Software/plugins/edge-inference/scripts/edge_inference/infer.py", "05_Software/plugins/edge-inference/scripts/edge_inference/benchmark.py"]
+affected_paths = ["05_Software/plugins/edge-inference/scripts/edge_inference/infer.py", "05_Software/plugins/edge-inference/scripts/edge_inference/benchmark.py", "05_Software/plugins/edge-inference/scripts/edge_inference/quantize.py"]
 
 linked_tests = ["05_Software/tests/plugins/edge-inference.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

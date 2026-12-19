@@ -12,7 +12,7 @@ When an engineer compares two verified saved captures in comparable declared win
 
 verification = "Run the typed operation with independent baseline, changed and equivalent captures. Assert planted additions, removals, directional volume, retransmission and delay changes at exact source frames and no changes for the equivalent pair."
 
-affected_paths = ["05_Software/src/libraries/core/src/wireshark/comparison.ts","05_Software/src/libraries/core/src/wireshark/comparison-observations.ts","05_Software/src/libraries/core/src/wireshark/comparison-timing.ts","05_Software/tests/fixtures/wireshark-tshark/comparison-baseline.pcapng","05_Software/tests/fixtures/wireshark-tshark/comparison-changed.pcapng","05_Software/tests/fixtures/wireshark-tshark/comparison-equivalent.pcapng"]
+affected_paths = ["05_Software/plugins/wireshark-tshark/src/comparison.ts","05_Software/plugins/wireshark-tshark/src/comparison-observations.ts","05_Software/plugins/wireshark-tshark/src/comparison-timing.ts","05_Software/tests/fixtures/wireshark-tshark/comparison-baseline.pcapng","05_Software/tests/fixtures/wireshark-tshark/comparison-changed.pcapng","05_Software/tests/fixtures/wireshark-tshark/comparison-equivalent.pcapng"]
 
 linked_tests = ["05_Software/tests/plugins/wireshark-tshark.test.ts::compares independent saved capture pairs offline with exact report evidence"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-25
-updated = 2026-11-25
+updated = 2026-12-19

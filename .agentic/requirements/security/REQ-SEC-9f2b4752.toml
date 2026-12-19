@@ -12,7 +12,7 @@ If a saved capture contains a PCAPNG decryption secrets block, the offline media
 
 verification = "Run the typed media tool on a fixture with a synthetic decryption secrets block and confirm the typed rejection and absence of a native packet read."
 
-affected_paths = ["05_Software/src/libraries/core/src/wireshark/media.ts", "05_Software/src/libraries/core/src/wireshark/network-capture.ts"]
+affected_paths = ["05_Software/plugins/wireshark-tshark/src/media.ts", "05_Software/plugins/wireshark-tshark/src/network-capture.ts"]
 
 linked_tests = ["05_Software/tests/plugins/wireshark-tshark.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-25
-updated = 2026-11-25
+updated = 2026-12-19

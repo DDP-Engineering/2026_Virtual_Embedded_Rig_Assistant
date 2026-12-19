@@ -10,11 +10,11 @@ requirement = """
 If a relation joins object types its relation type does not allow, exceeds the relation type's cardinality, joins an object to itself, repeats another relation of the same type between the same objects, or closes a cycle of feeds relations, then VERA shall refuse the model as invalid and name the relation, or for a cycle the objects along it.
 """
 
-verification = "Core unit tests on the fixture: feeds from a motor to a board, a second feeds into an already fed motor, and a self-relation are each refused with the relation ID, a feeds cycle naming the objects along it; the fixture's own relations are accepted; an unfed circuit is accepted and reported only as an issue."
+verification = "electrical-model unit tests (model.test.ts) on the fixture: feeds from a motor to a board, a second feeds into an already fed motor, and a self-relation are each refused with the relation ID, a feeds cycle naming the objects along it; the fixture's own relations are accepted; an unfed circuit is accepted and reported only as an issue."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/model.ts"]
+affected_paths = ["05_Software/plugins/electrical-model/src/model.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/model.test.ts"]
+linked_tests = ["05_Software/plugins/electrical-model/src/model.test.ts"]
 
 
 spec = "specs/REQ-DATA-06c0bd54.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-30
+updated = 2026-12-19

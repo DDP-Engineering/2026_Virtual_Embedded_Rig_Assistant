@@ -7,7 +7,7 @@ title = "Flag a test split already evaluated with another recipe"
 status = "active"
 
 requirement = """
-When vision-inspect evaluate-dataset evaluates the test split and an earlier run in the same results directory evaluated the same test images with another recipe hash, the helper shall note test-reused with those run ids in the result and the report.
+When vision-inspect evaluate-dataset evaluates the test split (alone or within all) and an earlier completed dataset run in the same results directory evaluated the same test images with another recipe hash, the helper shall note test-reused with those run ids in the result and the report.
 """
 
 verification = "A test evaluates the test split with a recipe twice (no note), then with a changed tolerance: that run notes test-reused naming the first run, in result.json and report.md."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

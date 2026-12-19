@@ -6,9 +6,9 @@ title = "Classify engineering and runtime operations with distinct risk rules"
 
 status = "active"
 
-requirement = "The codesys plugin manifest shall classify capabilities, discover, inspect, import, export, build and release as safe, login as device-read and download, start and stop as device-write, reserve the codesys-runtime target named by --target for runtime operations, and receive the codesys device user named by --credential."
+requirement = "The codesys plugin manifest shall classify --version, --help, -h, capabilities, discover, inspect, import, export, build and release as safe, login as device-read and download, start, stop and test as device-write, reserve the codesys-runtime target named by --target for runtime operations, and receive the codesys device user named by --credential."
 
-verification = "Package test classifies each command form with core's classifier: the risks above, and the program carries the resources declaration with kind codesys-runtime and cleanup release and credentials {option --credential, scope codesys}."
+verification = "Package test classifies each command form with the shared rule classifier: the risks above for --version and every operation, test included (--help and -h share the --version rule); it checks the program's resources declaration {option --target, kinds [codesys-runtime], grace 10, cleanup [release], cleanupTimeout 30} and credentials {option --credential, scope codesys}."
 
 affected_paths = ["05_Software/plugins/codesys/plugin.yaml"]
 
@@ -21,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

@@ -10,11 +10,11 @@ requirement = """
 The plugin platform shall read declared bench resources from `lab/resources.json` relative to the approved input working directory, through the shared tool path policy, a format 1 document whose entries carry an alias, an identity kind, the kind's identity fields and plugin data, and shall refuse a run_program call naming an alias when the file is missing, not a regular file allowed by the current tool scope, larger than 256 KiB, not valid JSON or not valid against the schema, before any approval is requested.
 """
 
-verification = "Program-tools tests prepare `scpi identify --instrument psu` with a valid registry (accepted) and with a missing file, a directory, an oversized file, invalid JSON, a duplicate alias and an unknown kind (each refused with a message naming lab/resources.json, no approval event, no spawn)."
+verification = "Program-resources tests prepare `scpi identify --instrument psu` with a valid registry (accepted) and refuse, before any approval and with no program spawned, invalid JSON, a duplicate alias, a file larger than 256 KiB, a missing file and a directory, each with a message naming lab/resources.json; the shared lab-resources test refuses unknown keys, duplicate aliases, unknown kinds, bad resources and limits; the hil-testing test reads the registry for a plan run."
 
 affected_paths = ["05_Software/src/libraries/shared/src/lab-resources.ts", "05_Software/src/libraries/core/src/plugins/resource-registry.ts", "05_Software/src/libraries/core/src/plugins/program-tools.ts", "05_Software/plugins/scpi-instruments/scripts/scpi_support/registry.py"]
 
-linked_tests = ["05_Software/src/libraries/shared/src/lab-resources.test.ts", "05_Software/src/libraries/core/src/plugins/program-resources.test.ts", "05_Software/src/libraries/core/src/plugins/hil/hil.test.ts"]
+linked_tests = ["05_Software/src/libraries/shared/src/lab-resources.test.ts", "05_Software/src/libraries/core/src/plugins/program-resources.test.ts", "05_Software/plugins/hil-testing/src/hil.test.ts"]
 
 
 spec = "specs/REQ-DATA-f2cbfc23.md"
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

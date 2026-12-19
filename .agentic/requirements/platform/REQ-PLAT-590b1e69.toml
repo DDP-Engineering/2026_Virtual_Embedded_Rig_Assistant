@@ -7,10 +7,10 @@ title = "Offer the ltspice plugin only on Windows x64 and install nothing"
 status = "active"
 
 requirement = """
-The ltspice plugin shall declare only the windows-x64 platform, install no program and no Wine, and say in its README and catalog entry that it runs on Windows only with the user's own LTspice.
+The ltspice plugin shall declare only the windows-x64 platform, install no program and no Wine, say in its README that it runs on Windows only with the user's own LTspice, and name Windows in its catalog keywords and in its electronics pack group.
 """
 
-verification = "plugin.yaml lists platforms [windows-x64] and no download; VERA offers a plugin only on the platforms it lists; the README states Windows only, the user's LTspice and the analog.com instructions."
+verification = "The package test reads plugin.yaml: platforms [windows-x64], the ltspice program find-only with no download; VERA offers a plugin only on the platforms it lists; the README names Windows, analog.com/ltspice and that the plugin never downloads LTspice; the catalog keywords hold LTspice and the electronics pack group is Simulation (LTspice, Windows), not default."
 
 affected_paths = ["05_Software/plugins/ltspice/plugin.yaml", "05_Software/plugins/ltspice/README.md", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

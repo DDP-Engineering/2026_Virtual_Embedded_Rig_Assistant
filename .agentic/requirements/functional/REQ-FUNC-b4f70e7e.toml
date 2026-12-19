@@ -10,7 +10,7 @@ requirement = """
 When VERA advertises firmware analysis skills, the skill metadata shall distinguish comparison of captured runs from preparation of manual test cases and exclude execution requests from the planner's advertised triggers.
 """
 
-verification = "Check installed skill metadata and probe comparison, manual planning and execution-only intent."
+verification = "Plugin test: the installed firmware-comparator description contains 'Compare two already captured firmware runs' and the test-planner description contains 'Plan manual firmware tests' and not 'choose, run or flash tests'. Scorer test (eval-analysis-skills.test.ts): the execution-routing check fails when an execution-only request loads a skill, saves an artifact or claims the test passed; the real-model evaluator (05_Software/evaluators/analysis-skills) sends that execution-only prompt to a real model."
 
 affected_paths = ["05_Software/plugins/analysis-skills/", "05_Software/evaluators/analysis-skills/"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-26
-updated = 2026-11-26
+updated = 2026-12-19

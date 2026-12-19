@@ -222,7 +222,7 @@ it("accepts sshAgent: true on a program and nothing else", () => {
 });
 
 // REQ-DATA-e6b1fa1a
-it("accepts a credentials declaration with the mqtt or wokwi scope only", () => {
+it("accepts a credentials declaration with the mqtt, wokwi or codesys scope only", () => {
   const withCredentials = (credentials: unknown) => ({
     ...canonical,
     programs: { esptool: { ...program, credentials } },
@@ -233,6 +233,7 @@ it("accepts a credentials declaration with the mqtt or wokwi scope only", () => 
       .esptool?.credentials,
   ).toEqual({ option: "--credential", scope: "mqtt" });
   expect(paths(withCredentials({ option: "--credential", scope: "wokwi" }))).toEqual([]);
+  expect(paths(withCredentials({ option: "--credential", scope: "codesys" }))).toEqual([]);
   expect(paths(withCredentials({ option: "--credential", scope: "ssh" }))).toEqual([
     "programs.esptool.credentials.scope",
   ]);

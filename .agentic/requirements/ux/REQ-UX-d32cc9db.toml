@@ -6,13 +6,13 @@ title = "Describe the electrical tools in the workbench Plugins section"
 
 status = "active"
 
-requirement = "The workbench Plugins section shall list industrial_catalog, industrial_catalog_import, electrical_network, protection_coordination, motor_drives, power_quality and lighting_design under the allowed tools of their providing plugin, and electrical_model and electrical_model_change under the shared electrical tools shown once a plugin of the electrical or automation ecosystem is installed, each with a description in English, Romanian, German and French."
+requirement = "The workbench Plugins section shall list industrial_catalog, industrial_catalog_import, electrical_network, protection_coordination, motor_drives, power_quality, lighting_design, electrical_model and electrical_model_change under the allowed tools of their providing plugin, each with a description in English, Romanian, German and French."
 
-verification = "check:i18n passes with the nine keys in en, ro, de and fr; the workbench tools component maps the nine built-in names to their descriptions (typecheck enforces the record); renderer tests: an installed electrical-network plugin shows the electrical_network toggle in its allowed tools and electrical_model in the shared electrical tools, and both reach the editor's draft."
+verification = "check:i18n passes with the nine keys in en, ro, de and fr; the workbench tools component maps the nine built-in names to their descriptions (typecheck enforces the record); workbench-capabilities.test.ts toggles a plugin's allowed tool in every locale; workbench-plugins.test.ts shows electrical_network under the electrical-network plugin and electrical_model_change under the electrical-model plugin with their saved disabled state, and Cancel leaves the draft unsaved."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/workbench-tools.tsx", "05_Software/src/apps/desktop/src/renderer/components/workbench-capabilities.tsx", "05_Software/src/apps/desktop/src/renderer/components/workbench-plugins.tsx", "05_Software/src/apps/desktop/src/renderer/locales/en.json", "05_Software/src/apps/desktop/src/renderer/locales/ro.json", "05_Software/src/apps/desktop/src/renderer/locales/de.json", "05_Software/src/apps/desktop/src/renderer/locales/fr.json", "05_Software/src/libraries/shared/src/tools.ts"]
 
-linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/workbench-tools.test.ts", "05_Software/src/apps/desktop/src/renderer/components/workbench-capabilities.test.ts", "05_Software/src/apps/desktop/src/renderer/components/workbench-plugins.test.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/workbench-capabilities.test.ts", "05_Software/src/apps/desktop/src/renderer/components/workbench-plugins.test.ts::keeps missing selections removable and restores tool preferences when the package reappears"]
 
 
 spec = "specs/REQ-DATA-06c0bd54.md"
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-30
+updated = 2026-12-19

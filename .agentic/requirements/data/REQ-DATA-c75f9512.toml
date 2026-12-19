@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "Where a workbench enables a question timeout, VERA shall persist its whole-minute value from 1 through 1440 in that workbench with a disabled default."
 
-verification = "Validate limits and save/reopen independent workbenches with enabled and default settings."
+verification = "Shared question-settings test: a new workbench has no timeout; 1 and 1440 minutes save and round-trip, null clears it, and 0, -1, 1.5, 1441 and a string are refused by the schema and the patch schema. E2E session-question spec: one workbench saved with 15 minutes reopens with 15 while another keeps the disabled default."
 
 affected_paths = [
   "05_Software/src/libraries/shared/src/workbench.ts",
@@ -29,4 +29,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-23
-updated = 2026-11-24
+updated = 2026-12-19

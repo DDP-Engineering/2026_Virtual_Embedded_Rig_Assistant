@@ -12,9 +12,9 @@ If a supplier answers 429, then the host shall repeat the request once after the
 
 verification = "A fixture 429 then 200 gives `ok` after one repeat; two 429 answers give `rate-limited` with exactly two requests; a Retry-After of 120 waits at most 5 s."
 
-affected_paths = ["05_Software/src/libraries/core/src/parts/http.ts"]
+affected_paths = ["05_Software/plugins/parts-search/src/http.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/parts/parts.test.ts"]
+linked_tests = ["05_Software/plugins/parts-search/src/parts.test.ts"]
 
 
 spec = "specs/REQ-DATA-9fd50acb.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

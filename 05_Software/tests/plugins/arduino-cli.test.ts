@@ -238,6 +238,7 @@ describe("package", { timeout: 30_000 }, () => {
     // A compile runs the installed core's tools on this computer and writes a run folder: no approval.
     expect(risk("arduino-tool", ["compile", "--sketch", "Blink", "--fqbn", "arduino:avr:uno"])).toBe("safe");
     expect(risk("arduino-tool", ["compile", "--sketch", "Blink"])).toBe("safe");
+    expect(risk("arduino-tool", ["decode", "--run", "x", "--log", "crash.txt"])).toBe("safe");
     // A download or a change of sketch.yaml asks in Ask mode only.
     expect(risk("arduino-tool", ["install", "core", "arduino:avr"])).toBe("device-read");
     expect(risk("arduino-tool", ["install", "library", "Servo", "Adafruit BusIO"])).toBe("device-read");
@@ -350,6 +351,7 @@ describe("package", { timeout: 30_000 }, () => {
       "attach",
       "compile",
       "upload",
+      "decode",
       "report",
       "clean",
       "cli",

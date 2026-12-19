@@ -7,10 +7,10 @@ title = "Keep energy over weather gaps unknown and mark the run incomplete"
 status = "active"
 
 requirement = """
-If the weather series has missing intervals or missing values, then the helper shall leave the energy of those intervals out of every total, list the gaps with their start, end and count, set the run status incomplete with the totals marked as covering only the available intervals, and never interpolate weather or fabricate energy.
+If the weather series has missing intervals, missing values or values outside physical ranges, then the helper shall leave the energy of those intervals out of every total, list the gaps (up to 100) with their start, end and interval count, set the run status incomplete (exit code 3) with the totals marked as covering only the available intervals, and never interpolate weather or fabricate energy.
 """
 
-verification = "A test removes 2 daylight hours and blanks one temperature value: the run is incomplete, the gaps are listed with start, end and count, and the AC energy equals the complete run's energy minus the series energy of exactly those intervals (within 0.002 kWh)."
+verification = "A test removes 2 daylight hours and blanks one temperature value: the run exits 3 with status incomplete, the gaps are listed with start, end and count, the gap intervals are empty in series.csv, and the AC energy equals the complete run's energy minus the series energy of exactly those intervals (within 0.002 kWh)."
 
 affected_paths = ["05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/weather.py", "05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/cli.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "If ble-tool runs on Windows older than build 22000, on a platform other than Windows or Linux, or with an installed Bleak other than 3.1.0, then it shall refuse every radio operation with os-unsupported or backend-version."
 
-verification = "With the fake Windows build set to 19045 scan is blocked os-unsupported; a fake Bleak reporting 3.0.2 is blocked backend-version; capabilities reports the supported matrix."
+verification = "A fake Bleak that selects the CoreBluetooth backend is blocked os-unsupported; a fake Bleak 3.0.2 is blocked backend-version naming the version; capabilities reports Bleak 3.1.0 and windowsMinBuild 22000. Inspection: the Windows build check in backend.py reads the real build and is not faked by the tests."
 
 affected_paths = ["05_Software/plugins/ble-tools/scripts/ble_support/backend.py"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

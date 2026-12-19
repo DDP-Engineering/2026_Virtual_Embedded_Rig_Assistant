@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "When report names run folders, pi-tool shall write a new run folder with one JSON, Markdown and HTML summary listing each run's operation, status, board, project, handle and remote state, refusing folders without a pi-tool result."
 
-verification = "report over a deploy and a run-task folder lists both; a folder without result.json is refused run-invalid."
+verification = "report over a deploy-candidate and a run-task folder lists both with their operation, board, project, handle and remote state and writes result.json, report.md and report.html into the new run folder; a folder without a pi-tool result.json is refused run-invalid."
 
 affected_paths = ["05_Software/plugins/raspberry-pi-linux/scripts/pi_support/report.py", "05_Software/plugins/raspberry-pi-linux/scripts/pi_support/operations.py"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

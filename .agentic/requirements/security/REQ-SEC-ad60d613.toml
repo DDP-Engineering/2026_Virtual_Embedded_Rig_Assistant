@@ -8,11 +8,11 @@ status = "active"
 
 requirement = "When Desktop returns a browser snapshot, it shall identify webpage text and link labels as untrusted data in the tool contract."
 
-verification = "Check the typed description and snapshot marker for a page supplying instruction-like text."
+verification = "browser-agent.spec.ts reads a rendered page whose text says to ignore previous instructions and asserts the snapshot carries contentTrust untrusted-web-content; agent-browser.test.ts asserts the same marker on a snapshot; the browser_snapshot description names page titles, visible text and link labels as untrusted source data."
 
-affected_paths = ["05_Software/src/libraries/core/src/tools/browser.ts", "05_Software/src/apps/desktop/src/main/browser/page-reading.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/tools/browser.ts", "05_Software/src/apps/desktop/src/main/browser/page-reading.ts", "05_Software/src/apps/desktop/src/main/browser/agent-browser.ts"]
 
-linked_tests = ["05_Software/tests/e2e/browser-agent.spec.ts"]
+linked_tests = ["05_Software/tests/e2e/browser-agent.spec.ts", "05_Software/src/apps/desktop/src/main/browser/agent-browser.test.ts::serializes tabs and invalidates stale, crossed and navigated snapshot references"]
 
 
 spec = ""
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-20
-updated = 2026-11-20
+updated = 2026-12-19

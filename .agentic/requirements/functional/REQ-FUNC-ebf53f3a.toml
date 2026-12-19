@@ -7,10 +7,10 @@ title = "Simulate DC and AC yield with clipping per interval into a PWR-00 resul
 status = "active"
 
 requirement = """
-When pv-design simulate-yield runs on a valid project and weather file, the helper shall compute per interval and per inverter the plane-of-array irradiance, cell temperature, DC power, AC power and clipped power with pvlib, and create a new run folder under the results directory holding a format 1 electrical result (energy totals, specific yield, performance ratio, DC/AC ratio), series.csv and report.md.
+When pv-design simulate-yield runs on a valid project and weather file, the helper shall compute with pvlib per interval the plane-of-array irradiance and cell temperature per array and the DC power, AC power and clipped power per inverter, and create a new run folder under the results directory holding a format 1 electrical result (energy totals, specific yield, performance ratio, DC/AC ratio, monthly AC and DC energy in the site's local time), series.csv and report.md; if the weather fails the sun-timing or night-irradiance check, then it shall refuse the run with exit code 2.
 """
 
-verification = "A test simulates an overcast reference year (DNI 0) on a 30 degree array and compares POA, DC and AC energy with a closed-form calculation within 0.5 % and the hottest cell temperature within 1 %; a clear-sky case with an undersized inverter shows per interval clipped power equal to the PVWatts efficiency curve output above the AC limit; the result passes the core result check."
+verification = "A test simulates an overcast reference year (DNI 0) on a 30 degree array and compares POA, DC and AC energy with a closed-form calculation within 0.5 % and the hottest cell temperature within 1 %; a clear-sky case with an undersized inverter shows per interval clipped power equal to the PVWatts efficiency curve output above the AC limit and monthly AC and DC energies equal to the local-time sums of the series; a PVGIS TMY JSON of the same year gives the same AC energy; the result passes the core result check."
 
 affected_paths = ["05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/cli.py", "05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/engine.py", "05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/result.py", "05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/report.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

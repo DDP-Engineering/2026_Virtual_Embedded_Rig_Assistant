@@ -7,10 +7,10 @@ title = "Import ngspice and LTspice run folders"
 status = "active"
 
 requirement = """
-When a source uses importer `spice`, `lab-validate` shall read an ngspice-tool or ltspice-tool run folder's transient `series.csv` without either plugin installed, with unit V for `v(...)` and A for `i(...)` columns.
+When a source uses importer `spice`, `lab-validate` shall read an ngspice-tool or ltspice-tool run folder's transient `series.csv`, checked against the SHA-256 its result.json records, without either plugin installed, with unit V for `v(...)` and A for `i(...)` columns and the signal's declared unit for any other column.
 """
 
-verification = "A test imports an ngspice-tool and an ltspice-tool run folder written to the REQ-DATA-29b9a988 contract and compares a measured CSV pulse with them (a simulation starting at -50 us and one starting at 0 s); neither plugin is installed in the test."
+verification = "A test imports an ngspice-tool and an ltspice-tool run folder (a format 1 result.json of a transient analysis listing series.csv with its SHA-256) and reads v(out) in V and i(Vsense) in A with an unlimited bandwidth; the alignment tests compare a measured CSV pulse with a simulation starting at -50 us and one starting at 0 s; neither plugin is installed in the test."
 
 affected_paths = ["05_Software/plugins/lab-validation/scripts/lab_validation/importers.py"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

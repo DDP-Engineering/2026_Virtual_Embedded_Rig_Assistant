@@ -6,9 +6,9 @@ title = "Refuse a stale prepared plan"
 
 status = "active"
 
-requirement = "If the application's program files, plcopen.xml, plc-tags.json or plc-io-list.json, the plan copy or prepared-plan.json changed after prepare, then simulate and evaluate shall refuse with plan-stale, exit 2 and the changed parts named, before any run folder exists."
+requirement = "If the application's program files, plcopen.xml, plc-tags.json or plc-io-list.json, the requirements of its design request, the plan copy or prepared-plan.json changed after prepare, then simulate and evaluate shall refuse with plan-stale, exit 2 and the changed parts named, before any run folder exists."
 
-verification = "Package test: after prepare, editing prg_main.st, adding a program file, changing a tag in plc-tags.json or editing a step in prepared-plan.json each make simulate and evaluate exit 2 plan-stale with no new folder; an unchanged application simulates."
+verification = "Package test (tests/plugins/plc-testing.test.ts): after prepare, editing prg_main.st, adding a program file, changing a tag in plc-tags.json, changing a requirement text in the design request, or editing a step or turning true into 1 in prepared-plan.json each make simulate and evaluate exit 2 plan-stale naming the part, with no new folder."
 
 affected_paths = ["05_Software/plugins/plc-testing/scripts/plc_test_support/prepare.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/cli.py"]
 
@@ -20,4 +20,4 @@ priority = "high"
 rationale = ""
 
 created = 2026-12-02
-updated = 2026-12-02
+updated = 2026-12-19

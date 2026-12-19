@@ -777,13 +777,23 @@ describe.skipIf(!gui)(
       await cp(join(dir, "boards/layout.kicad_pcb"), join(dir, "boards/other.kicad_pcb"));
       const docs = JSON.parse(nudge("docs").stdout);
       const editors = editorCount();
-      const done = open("blocked", "boards/other.kicad_pcb");
+      // Another results folder: open closes only the windows its own folder's earlier runs left open, so run a's
+      // window stays and holds the API.
+      const done = run([
+        "open",
+        "--board",
+        "boards/other.kicad_pcb",
+        "--run-id",
+        "blocked",
+        "--results-dir",
+        "other-results",
+      ]);
       expect(done.code, done.stdout).toBe(2);
       expect(done.doc.problems[0]?.kind).toBe("binding");
       expect(done.doc.problems[0]?.message).toContain("layout.kicad_pcb");
       expect(done.doc.problems[0]?.message).not.toContain("other.kicad_pcb");
       expect(editorCount()).toBe(editors);
-      expect(existsSync(join(dir, "electronics-results/blocked"))).toBe(false);
+      expect(existsSync(join(dir, "other-results"))).toBe(false);
       expect(JSON.parse(nudge("docs").stdout)).toEqual(docs);
       await rm(join(dir, "boards/other.kicad_pcb"));
     });

@@ -12,9 +12,9 @@ When a HIL plan uses the steps power.identify or power.capture, the executor sha
 
 verification = "hil tests compile a plan with power.identify, a background power.capture (arguments with the plan firmware and the conditions), an await and a lab-validate source naming the power step; a source naming the identify step is refused; the executor writes the bound folder into the generated request."
 
-affected_paths = ["05_Software/src/libraries/core/src/plugins/hil/adapters.ts", "05_Software/src/libraries/core/src/plugins/hil/compile.ts", "05_Software/src/libraries/core/src/plugins/hil/executor.ts"]
+affected_paths = ["05_Software/plugins/hil-testing/src/adapters.ts", "05_Software/plugins/hil-testing/src/compile.ts", "05_Software/plugins/hil-testing/src/executor.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/plugins/hil/hil.test.ts"]
+linked_tests = ["05_Software/plugins/hil-testing/src/hil.test.ts"]
 
 
 spec = ""
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

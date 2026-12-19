@@ -10,11 +10,11 @@ requirement = """
 When motor_drives names a protection run that is missing, invalid or not produced by protection-coordination, VERA shall refuse the run with the reason and prepare nothing; a stale protection or network result shall be used as stored with a message that names what changed, and a network result that cannot be used shall be skipped with a message, the nominal voltage then coming from the model.
 """
 
-verification = "Core tool tests: a missing run and a network result named as protection run are refused with the reason and no file is written; a protection result made stale by a model change is used and the result's first message names it stale with the changed motor."
+verification = "motor-drives tool tests (motor-drives-tool.test.ts): a missing run and a network result named as protection run are refused with the reason and no file is written; a protection result made stale by a model change is used and the result's first message names it stale with the changed motor."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/motor-drives-tool.ts"]
+affected_paths = ["05_Software/plugins/motor-drives/src/motor-drives-tool.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/motor-drives-tool.test.ts"]
+linked_tests = ["05_Software/plugins/motor-drives/src/motor-drives-tool.test.ts"]
 
 
 spec = "specs/REQ-DATA-79118f9a.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-29
+updated = 2026-12-19

@@ -10,11 +10,11 @@ requirement = """
 When motor_drives evaluates star-delta, VERA shall pass its eligibility only for a motor with at least 6 terminals whose winding is delta-connected at a rated voltage within 10 % of the network nominal voltage, shall fail it otherwise and shall give unknown when terminals or connection are not stated.
 """
 
-verification = "Core engine tests: the 400 V delta pump with 6 terminals passes, and so does a 415 V delta pump; the 230/400 V conveyor motor (star at 400 V) fails; removing the terminals gives unknown."
+verification = "motor-drives engine tests (motor-drives.test.ts): the 400 V delta pump with 6 terminals passes, and so does a 415 V delta pump; the 230/400 V conveyor motor (star at 400 V) fails; removing the terminals gives unknown."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/motor-drives.ts"]
+affected_paths = ["05_Software/plugins/motor-drives/src/motor-drives.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/motor-drives.test.ts"]
+linked_tests = ["05_Software/plugins/motor-drives/src/motor-drives.test.ts"]
 
 
 spec = "specs/REQ-DATA-79118f9a.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-29
+updated = 2026-12-19

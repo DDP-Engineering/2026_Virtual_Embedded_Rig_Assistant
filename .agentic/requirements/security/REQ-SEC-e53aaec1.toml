@@ -7,10 +7,10 @@ title = "Run cargo offline on a locked project and never write the project's fil
 status = "active"
 
 requirement = """
-The `rust-quality` helper shall run cargo only with argument lists it builds itself, with `--locked`, `--offline` (except `fetch`) and the target directory inside the results folder, refuse a project without `Cargo.lock` (`lock-missing`) in every operation but `fetch`, which creates the missing lock with `cargo generate-lockfile` before it downloads, check `fuzz/Cargo.lock` with `cargo metadata --locked --offline` before cargo-fuzz builds (`lock-stale`), refuse a project alias for the subcommand it runs (`alias`), and never write any other file of the project.
+The `rust-quality` helper shall run cargo only with argument lists it builds itself, with `--locked` and `--offline` for `clippy`, `CARGO_NET_OFFLINE=true` for every cargo call but those of `fetch`, and the target directory `rust-target-cache` inside the results folder, refuse `clippy` on a project without `Cargo.lock` and `fuzz` or `reproduce` without `fuzz/Cargo.lock` (`lock-missing`; `inspect` lists the missing lock as a problem), let `fetch` create a missing lock with `cargo generate-lockfile` before it downloads with `--locked`, check `fuzz/Cargo.lock` with `cargo metadata --locked --offline` before cargo-fuzz builds (`lock-stale`), refuse a project alias for the subcommand it runs (`alias`), and never write any other file of the project.
 """
 
-verification = "Plugin test with a fake cargo that logs its argv and environment: clippy passes --locked, --offline, --manifest-path, --target-dir <results>/rust-target-cache and --message-format=json, and CARGO_NET_OFFLINE=true; a project without Cargo.lock is refused lock-missing and an alias for clippy is refused alias, with exit 2 and nothing written; inspect never runs cargo in the project folder; real Linux test: a stale fuzz/Cargo.lock is refused lock-stale and left unchanged; the hashes of every fixture file are unchanged and no fuzz/ folder is left after clippy, fixes, fuzz and reproduce."
+verification = "Plugin test with a fake cargo that logs its argv and environment: clippy passes --locked, --offline, --manifest-path, --target-dir <results>/rust-target-cache and --message-format=json, and CARGO_NET_OFFLINE=true; a project without Cargo.lock is refused lock-missing and an alias for clippy is refused alias, with exit 2 and nothing written; inspect never runs cargo in the project folder; fetch on a project without Cargo.lock adds only Cargo.lock; real Linux test: a stale fuzz/Cargo.lock is refused lock-stale and left unchanged; the fixture files are unchanged after clippy and fixes, and after fuzz and reproduce with no artifacts or corpus folder left in fuzz/."
 
 affected_paths = ["05_Software/plugins/firmware-rust-quality/scripts/rust_quality_support/cargo.py", "05_Software/plugins/firmware-rust-quality/scripts/rust_quality_support/cli.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = "Cargo writes Cargo.lock and target/ into a project by default and fetches crates from the network; a quality run must leave the project as it was and run offline."
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

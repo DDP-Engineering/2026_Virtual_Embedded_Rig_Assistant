@@ -7,10 +7,10 @@ title = "Require an interactive console for the terminal preview"
 status = "active"
 
 requirement = """
-If either terminal input or output is redirected or TERM indicates a dumb terminal, the chat command shall give a plain diagnostic before entering interactive mode.
+If terminal input or output is redirected or TERM is dumb, the chat command shall write a plain localized diagnostic to stderr and exit 2 without rendering the interactive screen; the packaged Windows build accepts redirected input when its console host sets VERA_CLI_CONSOLE_INPUT=1.
 """
 
-verification = "Substitute redirected input, redirected output and TERM=dumb independently; check exit and plain diagnostics without terminal writes."
+verification = "terminal-command.test.ts sets non-TTY input, non-TTY output and TERM=dumb independently and expects exit 2, the localized stderr diagnostic and no stdout write; cli.test.ts launches chat with redirected streams and expects exit 2, empty stdout and an escape-free diagnostic."
 
 affected_paths = ["05_Software/src/apps/cli/src/terminal-command.ts", "05_Software/src/apps/cli/src/index.ts", "05_Software/src/apps/cli/windows/ConsoleHost.cs", "02_Tools/release/package.mjs"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-11
-updated = 2026-12-11
+updated = 2026-12-19

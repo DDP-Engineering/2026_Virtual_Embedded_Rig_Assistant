@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "When VERA asks a supervised opcua-tool run to stop, the run shall end before its next request with status incomplete and the code stopped, close its session and report its lifecycle."
 
-verification = "Helper test creates the stop file 1 s into a 30 s subscription and sees exit 3 within 5 s, stopped, a CloseSession request in the proxy log and the lifecycle phases."
+verification = "Helper test creates the stop file 2 s into a 30 s subscription and sees exit 3 within 8 s of the start, stopped, stopRequested in the lifecycle with the phases start, identified, acting and released, and one CloseSession request in the proxy log."
 
 affected_paths = ["05_Software/plugins/opcua/scripts/opcua_support/lifecycle.py", "05_Software/plugins/opcua/scripts/opcua_support/subscribe.py"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

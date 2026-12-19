@@ -7,10 +7,10 @@ title = "Verify the apt repository signature and hashes"
 status = "active"
 
 requirement = """
-When delivery:verify checks a Linux part that carries apt repository files, it shall report a failure unless the complete file set is present, InRelease and Release.gpg verify with the part's keyring, the Release hashes and sizes match Packages and Packages.gz, and the Packages entry matches the part's deb name, size and SHA256, and for a Linux part without them it shall warn that deb installs only get the download link.
+When delivery:verify checks the Linux part, it shall report a failure when the part has apt repository files but delivery.json records no aptKey for it or records an aptKey but the part has none, and for a part with apt repository files unless the complete file set is present, gpgv is found, InRelease and Release.gpg verify with the part's keyring with a good signature by the recorded aptKey, InRelease signs the text of Release, the Release hashes and sizes match Packages and Packages.gz, Packages.gz is the compressed Packages, and the single Packages entry matches the part's single deb by name, size and SHA256; when delivery.json records no aptKey for the Linux part, it shall warn that deb installs only get the download link.
 """
 
-verification = "Tooling tests over a generated repository: a valid part passes; a changed deb byte, a changed Packages byte, a missing InRelease, a Packages entry for another file and a signature by another key and a signature by an expired key (VALIDSIG without GOODSIG) each report a failure, with gpgv's reason; a part without repository files reports the warning."
+verification = "Tooling tests over a generated repository (run when gpg and gpgv are available): a valid part passes and the same part checked against another recorded fingerprint reports both signatures as signed by another key; a changed deb byte, a changed Packages byte, a missing InRelease, a Packages entry for another file, a signature by another key (with gpgv's reason) and a signature by an expired key (VALIDSIG without GOODSIG) each report a failure. Delivery test: deliveryWarnings warns for a Linux part without aptKey."
 
 affected_paths = ["02_Tools/delivery/apt-repository.mjs", "02_Tools/delivery/delivery-common.mjs", "02_Tools/delivery/verify-delivery.mjs", "05_Software/tests/tooling/apt-repository.test.ts", "05_Software/tests/tooling/delivery.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = "Gitea #370: delivery:verify checks the repository signature and the package hash before release."
 
 created = 2026-11-21
-updated = 2026-11-21
+updated = 2026-12-19

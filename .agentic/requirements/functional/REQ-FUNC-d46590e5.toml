@@ -7,7 +7,7 @@ title = "Aggregate validation run folders into one report"
 status = "active"
 
 requirement = """
-When `report` receives lab-validation run folders, `lab-validate` shall check each folder's listed artifacts against their SHA-256 and that a compare run's verdict follows from its criteria, and write report.json (kind `lab-validation-report`) and report.md with each run's verdict and criteria counts and an overall verdict fail, incomplete or pass.
+When `report` receives 1 to 20 lab-validation run folders, `lab-validate` shall check each folder's listed artifacts against their SHA-256 and that a compare run's verdict follows from its criteria, refusing a folder that fails either check with exit 2 and `source-changed`, and write report.json (kind `lab-validation-report`) and report.md with each run's verdict and criteria counts, a run that is not a compare run counting as incomplete, and an overall verdict fail, incomplete or pass.
 """
 
 verification = "A test aggregates a pass, a fail and an incomplete compare run and expects verdict fail with the three runs listed, and refuses a run folder whose report.md was edited or whose verdict does not follow from its criteria."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

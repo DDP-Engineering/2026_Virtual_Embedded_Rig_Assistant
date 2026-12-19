@@ -6,7 +6,7 @@ title = "Confirm every change to Bypass"
 
 status = "active"
 
-requirement = "When a user chooses a change to Bypass in a session or workbench permission selector, VERA shall display one explicit confirmation in English, Romanian, German or French stating that enabled tools can read, change and run programs in any OS-accessible folder before applying the visibly marked Bypass mode."
+requirement = "When a user chooses a change to Bypass in a session or workbench permission selector, VERA shall display one explicit confirmation in English, Romanian, German or French stating that the agent can read and write files and run commands without approval wherever the user's account has access, including outside the workbench, before applying the visibly marked Bypass mode."
 
 verification = "Choose Bypass from Ask and Auto-edit in both selectors; assert exactly one confirmation, no mode change before confirm, localized risk text and marked selection after confirm; repeat after leaving Bypass and restart."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-30
-updated = 2026-11-16
+updated = 2026-12-19

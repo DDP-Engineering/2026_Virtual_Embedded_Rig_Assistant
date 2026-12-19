@@ -10,11 +10,11 @@ requirement = """
 When motor_drives is called, VERA shall accept only a strict request (an optional protection run, catalog, optional panel ambient and altitude, 1..4 model motors named by ID, reference or name without regard to case, each fed by one circuit and none twice, process function flags, limits and catalog items of that catalog) and read only the named motor properties, results and catalog parameters, and shall otherwise throw before anything is prepared, listing the model's motors when a motor matches none.
 """
 
-verification = "Core engine tests: the fixture request validates; mot-p2, M2, m2 and Feed pump name the same motor; an unknown key, a circuit or unknown text as motor (the error lists the three motors), an item missing from the catalog, a repeated motor (also under two spellings) and a fifth motor each throw with the reason and nothing is prepared."
+verification = "motor-drives engine tests (motor-drives.test.ts): the fixture request validates; mot-p2, M2, m2 and Feed pump name the same motor; an unknown key, a circuit or unknown text as motor (the error lists the three motors), an item missing from the catalog, a repeated motor (also under two spellings) and a fifth motor each throw with the reason and nothing is prepared."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/motor-drives.ts"]
+affected_paths = ["05_Software/plugins/motor-drives/src/motor-drives.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/motor-drives.test.ts"]
+linked_tests = ["05_Software/plugins/motor-drives/src/motor-drives.test.ts"]
 
 
 spec = "specs/REQ-DATA-79118f9a.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-29
+updated = 2026-12-19

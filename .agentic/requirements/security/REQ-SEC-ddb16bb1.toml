@@ -7,14 +7,14 @@ title = "Store supplier credentials in the credential store with explicit consen
 status = "active"
 
 requirement = """
-When the user saves a supplier credential and the operating system offers no protected storage, the host shall store it only after the user consents to unprotected storage.
+When the user saves a supplier credential and the operating system offers no protected storage, the host shall answer consent-required and store nothing until the save is repeated with a storage choice, write the credential to disk unprotected only when the user consents, and keep it in memory for the running session only when the user declines.
 """
 
-verification = "With protected storage the save stores the credential; without it the save answers `consent-required` and stores nothing until it is repeated with consent, after which the snapshot shows the storage as unprotected."
+verification = "plugins/parts-search/src/parts-access.test.ts: with protected storage the save stores the credential encrypted; without it the save answers `consent-required` and leaves the key and the preferences unsaved until it is repeated with consent, after which the snapshot shows the storage as unprotected. credentials.test.ts: a declined consent keeps the key in memory only and removes any disk copy."
 
-affected_paths = ["05_Software/src/apps/desktop/src/main/parts-access.ts"]
+affected_paths = ["05_Software/src/apps/desktop/src/main/parts-access.ts", "05_Software/src/apps/desktop/src/main/credentials.ts"]
 
-linked_tests = ["05_Software/src/apps/desktop/src/main/parts-access.test.ts"]
+linked_tests = ["05_Software/plugins/parts-search/src/parts-access.test.ts::asks for consent before unprotected storage and stores nothing until then", "05_Software/plugins/parts-search/src/parts-access.test.ts::stores supplier credentials apart from the settings and never shows them in the snapshot", "05_Software/src/apps/desktop/src/main/credentials.test.ts::refusal replaces a disk key with memory only, while preserving other slots"]
 
 
 spec = "specs/REQ-DATA-9fd50acb.md"
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

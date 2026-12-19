@@ -13,11 +13,11 @@ If the installed TShark rejects a required media dissector field or decode setup
 verification = "Inject a native invalid-field result and assert the typed reason and omission of raw native error text."
 
 affected_paths = [
-  "05_Software/src/libraries/core/src/wireshark/native.ts",
-  "05_Software/src/libraries/core/src/wireshark/media.ts",
+  "05_Software/plugins/wireshark-tshark/src/native.ts",
+  "05_Software/plugins/wireshark-tshark/src/media.ts",
 ]
 
-linked_tests = ["05_Software/src/libraries/core/src/wireshark/traffic-native.test.ts"]
+linked_tests = ["05_Software/plugins/wireshark-tshark/src/traffic-native.test.ts"]
 
 
 spec = ""
@@ -26,4 +26,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-25
-updated = 2026-11-25
+updated = 2026-12-19

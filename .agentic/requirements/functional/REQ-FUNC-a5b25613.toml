@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "When VERA runs the release cleanup after an interrupted opcua-tool run, opcua-tool shall open no connection and report the server state unknown."
 
-verification = "Runner test kills a write whose response never comes with a run timeout and sees one release document with physical unknown and no further request in the proxy log."
+verification = "Runner test kills a write whose response never comes with a run timeout and sees exactly one release document in the output, the run's physical state unknown and still exactly one Write in the proxy log."
 
 affected_paths = ["05_Software/plugins/opcua/scripts/opcua_support/cli.py"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

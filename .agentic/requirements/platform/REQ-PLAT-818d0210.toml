@@ -5,10 +5,10 @@ status = "active"
 requirement = "If acquisition cannot start or finish, VERA shall classify missing Dumpcap, missing Npcap, denied capture access, invalid filter, unavailable interface and native startup or capture failure with distinct diagnostics."
 verification = "Exercise simulated missing program, driver, permission, interface, syntax and startup errors; verify the native Windows prerequisite diagnostic."
 affected_paths = [
-  "05_Software/src/libraries/core/src/wireshark/live-native.ts",
-  "05_Software/src/libraries/core/src/wireshark/live-evidence.ts",
-  "05_Software/src/libraries/core/src/tools/wireshark-live.ts",
+  "05_Software/plugins/wireshark-dumpcap/src/live-native.ts",
+  "05_Software/plugins/wireshark-dumpcap/src/live-evidence.ts",
+  "05_Software/plugins/wireshark-dumpcap/src/tool.ts",
 ]
-linked_tests = ["05_Software/src/libraries/core/src/wireshark/live-session.test.ts", "05_Software/tests/plugins/wireshark-dumpcap.test.ts"]
+linked_tests = ["05_Software/plugins/wireshark-dumpcap/src/live-session.test.ts", "05_Software/tests/plugins/wireshark-dumpcap.test.ts"]
 created = 2026-11-25
-updated = 2026-11-25
+updated = 2026-12-19

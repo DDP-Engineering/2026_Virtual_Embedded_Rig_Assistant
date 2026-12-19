@@ -6,9 +6,9 @@ title = "Hand pairing to the user and never pair, unpair or enter a PIN"
 
 status = "active"
 
-requirement = "ble-tool shall never pair, unpair or enter a PIN, and if the device answers with insufficient authentication, authorization, encryption key size or encryption, then it shall end the run blocked with pairing-required telling the user to pair the device in the operating system's Bluetooth settings."
+requirement = "ble-tool shall never pair, unpair or enter a PIN, and if the device answers with insufficient authentication, authorization, encryption key size or encryption, or the backend reports access denied, then it shall end the run blocked with pairing-required telling the user to pair the device in the operating system's Bluetooth settings."
 
-verification = "A fake read answering ATT 0x05 gives pairing-required naming the OS settings; the fake log shows no pair or unpair call, and the support package contains no call of pair or unpair."
+verification = "A fake read answering ATT 0x05 and one denied access give pairing-required naming the Bluetooth settings, while ATT 0x02 gives not-permitted; the fake log shows no pair or unpair call, and the support package contains no call of pair or unpair."
 
 affected_paths = ["05_Software/plugins/ble-tools/scripts/ble_support/device.py"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

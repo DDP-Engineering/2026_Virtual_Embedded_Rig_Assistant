@@ -10,7 +10,7 @@ requirement = "When registering OAuth credentials, VERA shall keep the six publi
 
 verification = "Load and reload a synthetic OAuth credential with public profile/email scopes, unknown scope and extension token; assert profile JSON survives and every private value stays redacted."
 
-affected_paths = ["05_Software/src/apps/desktop/src/main/credentials.ts"]
+affected_paths = ["05_Software/src/apps/desktop/src/main/credentials.ts", "05_Software/src/libraries/core/src/llm/scrub.ts"]
 
 linked_tests = ["05_Software/src/apps/desktop/src/main/credentials.test.ts"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-04
-updated = 2026-11-04
+updated = 2026-12-19

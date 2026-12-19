@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "When ble-tool subscribe-notifications runs on a profile characteristic whose operations include notify, it shall record each notification with its index, receive time, raw hex, length and decoded value in notifications.jsonl and series.csv, and end at --duration seconds (1 to 3600), at --max-notifications (at most the profile's maxNotifications) or at the profile's maxBytes."
 
-verification = "A fake stream of 20 notifications: --max-notifications 5 records 5 and ends pass; a 2-second duration ends at the time bound; each line carries raw, value and receivedAt."
+verification = "A fake notification stream: --max-notifications 5 records 5 lines in notifications.jsonl and series.csv, each with index, raw, value and receivedAt, and ends pass; a 1-second duration ends at the time bound; a profile maxBytes of 7 ends after 4 notifications (8 bytes) at max-bytes; a characteristic without the notify operation is refused operation-not-allowed."
 
 affected_paths = ["05_Software/plugins/ble-tools/scripts/ble_support/notify.py"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "If notifications arrive faster than the profile's maxNotificationsPerSecond within one second, or the bounded queue is full, then ble-tool shall stop the subscription and end the capture incomplete with code overflow and the count of dropped notifications."
 
-verification = "A fake stream of 500 notifications per second against a limit of 50: the run ends incomplete overflow with dropped above zero and subscription stopped."
+verification = "A fake stream of one notification per millisecond against a limit of 10 per second: the run ends incomplete (exit 3) with overflow after more than 10 and fewer than 200 notifications, subscription stopped and one stop_notify in the fake log."
 
 affected_paths = ["05_Software/plugins/ble-tools/scripts/ble_support/notify.py"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

@@ -6,9 +6,9 @@ title = "codesys-tool operations, documents, fixed script protocol and runtime r
 
 status = "active"
 
-requirement = "codesys-tool shall implement the operations, arguments, exit codes, result documents, discovery pin, fixed-script request and response, project copies, codesys-runtime registry entries and runtime records exactly as spec REQ-DATA-8443e166 defines them."
+requirement = "codesys-tool shall implement the operations, arguments, exit codes (0 pass or executed, 1 fail, 2 blocked, 3 incomplete or error), result documents, discovery pin, fixed-script request and response, project copies, codesys-runtime registry entries and runtime records exactly as its specification defines them."
 
-verification = "Package test runs every operation through the stand-in and checks each printed document and result.json against the spec's fields, kinds and exit codes; a pin or registry entry with an unknown field is refused with exit 2."
+verification = "Package test runs every operation through the stand-in and checks each printed document and result.json for the specification's fields, kinds and exit codes; a pin with an unknown field is refused environment-format with exit 2; the shared lab registry schema test accepts codesys-runtime entries and refuses one with an unknown field (password) or an injection other than simulated-io."
 
 affected_paths = ["05_Software/plugins/codesys/plugin.yaml", "05_Software/plugins/codesys/scripts/codesys_support/cli.py", "05_Software/plugins/codesys/scripts/codesys_support/report.py", "05_Software/plugins/codesys/scripts/codesys_support/discovery.py", "05_Software/plugins/codesys/scripts/codesys_support/registry.py", "05_Software/plugins/codesys/scripts/codesys_scripts/vera_codesys.py", "05_Software/src/libraries/shared/src/lab-resources.ts", "05_Software/src/libraries/core/src/plugins/resource-registry.ts", "05_Software/plugins/codesys/scripts/codesys_support/engineering.py", "05_Software/plugins/codesys/scripts/codesys_support/runtime.py"]
 
@@ -21,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

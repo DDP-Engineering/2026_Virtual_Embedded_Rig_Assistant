@@ -10,9 +10,9 @@ requirement = """
 When VERA sends a request to a hosted provider, it shall wait for the response headers up to the resolved Hosted header wait, an integer from 10 to 300 seconds with default 30, while a custom endpoint keeps its own configured wait.
 """
 
-verification = "With 10, a hosted provider whose headers arrive after 12 seconds fails with the timeout error naming 10 seconds; a custom endpoint with its own wait is unaffected."
+verification = "Core gateway test: with a hosted header wait of 12 s and then 90 s, a hosted model whose headers never arrive stays pending until exactly that time and then fails with provider.timeout naming 12 and then 90 seconds; a custom endpoint with its own 45 s response timeout fails at 45 s, unaffected by the hosted value."
 
-affected_paths = ["05_Software/src/libraries/shared/src/advanced-settings.ts", "05_Software/src/libraries/core/src/llm/providers.ts", "05_Software/src/apps/desktop/src/main/provider-gateway.ts", "05_Software/src/apps/cli/src/run.ts"]
+affected_paths = ["05_Software/src/libraries/shared/src/advanced-settings.ts", "05_Software/src/libraries/core/src/llm/providers.ts", "05_Software/src/apps/desktop/src/main/provider-gateway.ts", "05_Software/src/apps/cli/src/session-host.ts"]
 
 linked_tests = ["05_Software/src/libraries/shared/src/advanced-settings.test.ts", "05_Software/src/libraries/core/src/llm/gateway.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-20
-updated = 2026-11-20
+updated = 2026-12-19

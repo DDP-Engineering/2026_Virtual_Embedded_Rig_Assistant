@@ -14,8 +14,8 @@ verification = "Assert the normal replay transcript omits planted path, filter, 
 
 affected_paths = [
   "05_Software/src/libraries/shared/src/wireshark-media.ts",
-  "05_Software/src/libraries/core/src/wireshark/media.ts",
-  "05_Software/src/libraries/core/src/wireshark/model-output.ts",
+  "05_Software/plugins/wireshark-tshark/src/media.ts",
+  "05_Software/plugins/wireshark-tshark/src/model-output.ts",
   "05_Software/src/libraries/core/src/wireshark/citations.ts",
 ]
 
@@ -28,4 +28,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-25
-updated = 2026-11-25
+updated = 2026-12-19

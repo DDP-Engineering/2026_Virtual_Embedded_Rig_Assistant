@@ -7,10 +7,10 @@ title = "Compute conduction loss from a DC, rippled, RMS or pulsed current"
 status = "active"
 
 requirement = """
-When a `losses` model takes a current descriptor, the script shall read a plain current quantity as DC (with an assumption), use an RMS value as given for the whole period, derive RMS `sqrt(I^2 + dI^2/12)` and average `I` from a DC current with a peak-to-peak ripple, or RMS `peak*sqrt(duty)` and average `peak*duty` from a pulse, return the resistive loss `I_rms^2 * R`, and refuse a descriptor of another shape with a message that lists the accepted forms.
+When a `losses` model takes a current descriptor, the script shall read a plain current quantity as DC (with an assumption), use an RMS value as given for the whole period, derive RMS `sqrt(I^2 + dI^2/12)` and average `I` from a DC current with a peak-to-peak ripple, RMS `peak*sqrt(duty)` and average `peak*duty` from a pulse, or RMS and a zero average from the peak of a sine, triangle or square current, return the resistive loss `I_rms^2 * R`, and refuse a descriptor of another shape with a message that lists the accepted forms.
 """
 
-verification = "`resistor` and `mosfet` with `{rms: 2 A}` and 50 mΩ give 0.2 W; a 4 A pulse at duty 0.25 gives the same 0.2 W with results `currentRms` 2 A and `currentAverage` 1 A; `voltageRms` 1 V across 5 Ω gives 0.2 W; `{dc: 2 A}` and the plain `\"2 A\"` give 0.2 W, the latter with an assumption; a list as the current is `schema` with a message naming `ripplePeakToPeak`; `{dc: 2 A, ripplePeakToPeak: 0.6 A}` gives RMS 2.00749 A and peak 2.3 A."
+verification = "`resistor` and `mosfet` with `{rms: 2 A}` and 50 mΩ give 0.2 W; a 4 A pulse at duty 0.25 gives the same 0.2 W with results `currentRms` 2 A and `currentAverage` 1 A; a 2.82843 A peak sine gives 0.2 W with `currentRms` 2 A and `currentAverage` 0 A; `voltageRms` 1 V across 5 Ω gives 0.2 W; `{dc: 2 A}` and the plain `\"2 A\"` give 0.2 W, the latter with an assumption; a list as the current is `schema` with a message naming `ripplePeakToPeak`; `{dc: 2 A, ripplePeakToPeak: 0.6 A}` gives RMS 2.00749 A and peak 2.3 A."
 
 affected_paths = ["05_Software/plugins/electronics-calc/scripts/elec_support/waveforms.py", "05_Software/plugins/electronics-calc/scripts/elec_support/losses.py", "05_Software/tests/fixtures/electronics-calc/"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-29
+updated = 2026-12-19

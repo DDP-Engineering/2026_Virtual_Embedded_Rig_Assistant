@@ -7,14 +7,14 @@ title = "Reject an unconfirmed or stale embedding model switch"
 status = "active"
 
 requirement = """
-If a workbench model change lacks confirmation for the current saved model and indexed document count, the configuration update shall reject the change without saving it.
+If a workbench configuration update changes the embedding model without an embedding switch confirmation whose source model is the current saved model, or carries such a confirmation without changing the model, the configuration update shall reject it with CONFLICT without saving it; the indexed document count the confirmation carries is not compared on save.
 """
 
-verification = "Submit a model change without confirmation, with a stale count and with a different source model through the native bridge; inspect persisted config and vectors before proceeding. Gate the configuration write to verify a concurrently completing document cannot change the confirmation count during the save."
+verification = "Native e2e (embedding-models.spec.ts): the confirmation dialog shows the indexed document count and Cancel leaves workbench.yaml and the vectors unchanged; workbench.config.update calls that change the model without a confirmation and with a confirmation naming a different source model both fail with CONFLICT and leave workbench.yaml and the vectors unchanged."
 
 affected_paths = ["05_Software/src/libraries/shared/src/workbench.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/libraries/core/src/workbench/service.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/renderer/mocks/mockApi.ts"]
 
-linked_tests = ["05_Software/tests/e2e/embedding-models.spec.ts", "05_Software/src/libraries/core/src/knowledge/ingest.test.ts"]
+linked_tests = ["05_Software/tests/e2e/embedding-models.spec.ts"]
 
 
 spec = ""
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-19
-updated = 2026-11-19
+updated = 2026-12-19

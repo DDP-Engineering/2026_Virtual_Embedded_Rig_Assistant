@@ -6,9 +6,9 @@ title = "Keep the OPC UA client private key out of every output"
 
 status = "active"
 
-requirement = "The opcua-tool program shall use the client private key file only to open the secure channel and shall never write its content to stdout, stderr, result files or reports, reporting the client certificate only by subject and SHA-256 thumbprint."
+requirement = "The opcua-tool program shall use the client private key file only to check that it belongs to the client certificate and to open the secure channel and shall never write its content to stdout, stderr, result files or reports, reporting the client certificate only by subject, SHA-256 thumbprint and application URI."
 
-verification = "Helper test runs secure operations and searches stdout, stderr and every run folder file for the key's PEM base64 lines and finds none; the result shows the client certificate thumbprint."
+verification = "Helper test runs a secure read and a secure write and searches stdout, stderr and every run folder file for the key's PEM base64 lines and finds none; the result shows the client certificate subject, and the secure read test sees its SHA-256 thumbprint."
 
 affected_paths = ["05_Software/plugins/opcua/scripts/opcua_support/security.py", "05_Software/plugins/opcua/scripts/opcua_support/report.py"]
 
@@ -21,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

@@ -7,10 +7,10 @@ title = "Route a kicad-layout candidate and write a kicad-layout request"
 status = "active"
 
 requirement = """
-When the agent runs `freerouting-tool route --run DIR` on a kicad-layout run whose candidate is saved, the tool shall export a DSN from a copy of the candidate with KiCad's Python, run Freerouting with the pass and time budget given (default 20 passes, 600 s), and write in a new folder DIR/freerouting/NNN the DSN, the SES, Freerouting's log, a kicad-layout request (request.json, format 1, the candidate's SHA-256, units mm, one track per new wire path and one via per new via), result.json and report.md, and print result.json, which names the kicad-layout edit command that applies the request.
+When the agent runs `freerouting-tool route --run DIR` on a kicad-layout run whose candidate is saved, the tool shall export a DSN from a copy of the candidate with KiCad's Python, run Freerouting with the pass and time budget given (1-100 passes, default 20; 1-3000 s, default 600), and write in a new folder DIR/freerouting/NNN the DSN, the SES, Freerouting's log, a kicad-layout request (request.json, format 1, the candidate's SHA-256, units mm, KiCad's layer names, one track per new wire path, split into tracks sharing their end points beyond 64 points, and one via per new via, at most 1024 operations), result.json and report.md, and print result.json, which names the kicad-layout edit command that applies the request.
 """
 
-verification = "Real KiCad 10.0.8 and Freerouting 2.5.0: on the fixture run with its connections unrouted, route exits 0 with new tracks and vias and Freerouting's unrouted count 0; kicad-layout-tool edit --request with that file exits 0 and its unconnected count after is 0."
+verification = "tests/plugins/freerouting.test.ts with the real Freerouting 2.5.0 jar, Java 25 and KiCad 10: route on the fixture run exits 0 with unrouted 0, a request.json of format 1, the candidate's SHA-256 and units mm whose operations equal the reported tracks and vias, and the kicad-layout edit command as next; a board with user layer names gets F.Cu/B.Cu in the request; with VERA_TEST_KICAD_GUI, kicad-layout-tool edit --request applies it with unconnected after 0."
 
 affected_paths = ["05_Software/plugins/freerouting/"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

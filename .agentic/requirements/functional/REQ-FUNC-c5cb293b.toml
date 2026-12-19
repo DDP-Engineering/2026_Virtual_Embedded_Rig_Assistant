@@ -12,9 +12,9 @@ When suppliers return offers whose manufacturer part numbers are equal and whose
 
 verification = "A fixture with offers of one MPN from `INFINEON` and `Infineon Technologies`, from `TI` and `Texas Instruments`, and from `Würth Elektronik` and `Wurth Elektronik GmbH` gives one device each; two MPNs that differ only in a pinout suffix give two devices; the same MPN from Nexperia and TI gives two devices; Active and End of Life give `Active / End of Life` and `eol`."
 
-affected_paths = ["05_Software/src/libraries/core/src/parts/provider.ts"]
+affected_paths = ["05_Software/plugins/parts-search/src/provider.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/parts/parts.test.ts"]
+linked_tests = ["05_Software/plugins/parts-search/src/parts.test.ts"]
 
 
 spec = "specs/REQ-DATA-9fd50acb.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-29
+updated = 2026-12-19

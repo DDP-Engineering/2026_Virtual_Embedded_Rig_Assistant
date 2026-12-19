@@ -10,11 +10,11 @@ requirement = """
 When power_quality evaluates a bank, VERA shall take the fault level from the request's shortCircuitPower, else the network result's maximum and minimum fault levels, else the supplying transformer's Sn / uk as a recorded assumption, compute for each bank state the parallel resonance order 1/sqrt(p + Q/Ssc), fail a state whose order lies within the margin (default 0.1) of a significant measured order (default threshold 0.5 % of the fundamental), otherwise pass and list states near unmeasured orders or above the highest measured order as not judged, and give unknown only when the fault level, the step output or every harmonic column is missing or the bank has more than 64 states.
 """
 
-verification = "Core engine tests: the EIG example (Ssc 10 MVA, 350 kvar) gives 5.35 against the guide's 5.5 within 5 %; a plain bank resonating near the measured 17th fails; a 7 % detuned step passes below the 5th, also on an odd-orders-only export with the unmeasured 4th noted and without a stated threshold; a stated 20 MVA wins over the network result; no network run uses 630 kVA / 6 % = 10500 kVA as an assumption; no harmonic columns or no fault level at all give unknown; an order above the measured range is noted; a 20-step bank is checked up to state 20 and more than 64 steps give unknown."
+verification = "power-quality-pfc engine tests (power-quality.test.ts): the EIG example (Ssc 10 MVA, 350 kvar) gives 5.35 against the guide's 5.5 within 5 %; a plain bank resonating near the measured 17th fails; a 7 % detuned step passes below the 5th, also on an odd-orders-only export with the unmeasured 4th noted and without a stated threshold; a stated 20 MVA wins over the network result; no network run uses 630 kVA / 6 % = 10500 kVA as an assumption; no harmonic columns or no fault level at all give unknown; an order above the measured range is noted; a 20-step bank is checked up to state 20 and more than 64 steps give unknown."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/power-quality.ts"]
+affected_paths = ["05_Software/plugins/power-quality-pfc/src/power-quality.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/power-quality.test.ts"]
+linked_tests = ["05_Software/plugins/power-quality-pfc/src/power-quality.test.ts"]
 
 
 spec = "specs/REQ-DATA-4dc5e2c7.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-29
+updated = 2026-12-19

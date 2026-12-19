@@ -6,13 +6,13 @@ title = "Open a file from the Files tree in a tab"
 
 status = "active"
 
-requirement = "When the user activates a file in the Files tree, the desktop app shall open an indexed document in its document tab as Open does and any other file as text in its document tab."
+requirement = "When the user activates a file in the Files tree, the desktop app shall open it in its document tab: an indexed document as Open does, and any other file as text when its content is text or in the Hex viewer when its content is binary."
 
-verification = "Renderer and native e2e: activating an indexed PDF row opens the PDF viewer in a tab, activating an unindexed log row opens its text in a tab; boundary: an ignored file opens as text without Open in default app."
+verification = "docs-tree.test.ts opens an indexed Markdown row through docs.open at its heading and a C source row by Enter as text in the selected tab; document-tabs.test.ts shows binary content of an unknown type in Hex with Text one click away; native e2e docs-tree.spec.ts opens an indexed PDF and an ignored Markdown file from the tree."
 
-affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/documents/docs-tree.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/viewer-context.tsx"]
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/documents/docs-tree.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/viewer-context.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/file-mode.ts"]
 
-linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/documents/docs-tree.test.ts", "05_Software/tests/e2e/docs-tree.spec.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/documents/docs-tree.test.ts::opens indexed documents and other text files in a document tab", "05_Software/src/apps/desktop/src/renderer/components/documents/document-tabs.test.ts::defaults unknown files to Hex and offers explicit Text without loading whole text first", "05_Software/tests/e2e/docs-tree.spec.ts"]
 
 
 spec = ""
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-01
-updated = 2026-11-01
+updated = 2026-12-19

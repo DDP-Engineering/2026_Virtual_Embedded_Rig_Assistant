@@ -7,14 +7,14 @@ title = "Test a supplier connection from Settings"
 status = "active"
 
 requirement = """
-When the user tests a supplier in the parts-search plugin's Configuration, the host shall run one keyword search with the stored credential and report pass, failed, key required, authentication, rate limited, timed out, Web access disabled or cancelled.
+When the user tests a supplier in the parts-search plugin's Configuration, the host shall run one keyword search with the stored credential and report ok, partial, failed, key required, credential refused, rate limited, timed out, unavailable, Web access disabled or cancelled; a second test while one runs shall be refused with BUSY.
 """
 
-verification = "With injected supplier answers the test reports ok, auth, rate-limited and timeout; with no credential key-required, with Web access off disabled, a cancel gives cancelled, a second test while one runs is BUSY, and the plugin Configuration shows the outcome text."
+verification = "plugins/parts-search/src/parts-access.test.ts: with injected supplier answers the test reports ok, auth, rate-limited and timeout; with no credential key-required, with Web access off disabled, a cancel gives cancelled, a second test while one runs is BUSY and a test after close is DENIED; parts.test.ts checks the provider test runs one keyword search needing only Web access; the renderer parts-access test shows the outcome text after Test."
 
-affected_paths = ["05_Software/src/apps/desktop/src/main/parts-access.ts", "05_Software/src/libraries/core/src/parts/configured.ts", "05_Software/src/apps/desktop/src/renderer/components/parts-access.tsx"]
+affected_paths = ["05_Software/src/apps/desktop/src/main/parts-access.ts", "05_Software/plugins/parts-search/src/configured.ts", "05_Software/src/apps/desktop/src/renderer/components/parts-access.tsx"]
 
-linked_tests = ["05_Software/src/apps/desktop/src/main/parts-access.test.ts", "05_Software/src/libraries/core/src/parts/parts.test.ts", "05_Software/src/apps/desktop/src/renderer/components/parts-access.test.ts"]
+linked_tests = ["05_Software/plugins/parts-search/src/parts-access.test.ts", "05_Software/plugins/parts-search/src/parts.test.ts", "05_Software/src/apps/desktop/src/renderer/components/parts-access.test.ts"]
 
 
 spec = "specs/REQ-DATA-9fd50acb.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-15
+updated = 2026-12-19

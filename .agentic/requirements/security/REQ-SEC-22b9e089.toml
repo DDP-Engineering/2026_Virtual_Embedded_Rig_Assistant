@@ -13,10 +13,10 @@ When VERA analyzes a saved capture with a networking query, VERA shall restrict 
 verification = "Replay DNS and TLS with planted sensitive names and opaque bytes; check field-level compact redaction, agent masking, and rejection of a PCAPNG containing embedded secrets."
 
 affected_paths = [
-  "05_Software/src/libraries/core/src/wireshark/network-evidence.ts",
-  "05_Software/src/libraries/core/src/wireshark/network-capture.ts",
-  "05_Software/src/libraries/core/src/wireshark/network-projection.ts",
-  "05_Software/src/libraries/core/src/wireshark/model-output.ts",
+  "05_Software/plugins/wireshark-tshark/src/network-evidence.ts",
+  "05_Software/plugins/wireshark-tshark/src/network-capture.ts",
+  "05_Software/plugins/wireshark-tshark/src/network-projection.ts",
+  "05_Software/plugins/wireshark-tshark/src/model-output.ts",
   "05_Software/src/libraries/core/src/sessions/service.ts",
 ]
 
@@ -29,4 +29,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-25
-updated = 2026-11-25
+updated = 2026-12-19

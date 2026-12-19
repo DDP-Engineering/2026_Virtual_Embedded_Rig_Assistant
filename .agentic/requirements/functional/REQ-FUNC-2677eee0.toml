@@ -6,9 +6,9 @@ title = "Bind a prepared plan to the application and I/O hashes"
 
 status = "active"
 
-requirement = "When prepare accepts a test plan, plc-test-tool shall write a new run folder with a copy of the plan and prepared-plan.json recording the plan's SHA-256, the application's program files and plcopen.xml with their SHA-256 and combined application hash, the combined hash of plc-io-list.json and plc-tags.json, the resolved type, class, address and stimulus flag of every named tag and the normalised scenarios, and warn candidate-changed when the program differs from the plc-tool candidate."
+requirement = "When prepare accepts a test plan, plc-test-tool shall write a new run folder with a copy of the plan and prepared-plan.json recording the plan's SHA-256, the application's program files (its .st files and, in a plc-engineering run folder, plcopen.xml) with their SHA-256 and combined application hash, the combined hash of plc-io-list.json and plc-tags.json, the requirements, the resolved type, class, address and stimulus flag of every named tag and the normalised scenarios, warn candidate-changed when an application file differs from the one recorded in plc-tool's candidate.json, and warn hand-written for a folder of hand-written Structured Text without plc-tags.json, whose requirements are the plan's own ids."
 
-verification = "Package test: prepare on the fixture writes prepared-plan.json whose file hashes equal sha256 of the files and whose application hash equals the documented line hash; after editing prg_main.st prepare still succeeds with warning candidate-changed."
+verification = "Package test (tests/plugins/plc-testing.test.ts): prepare on the fixture writes the plan copy and prepared-plan.json whose file hashes equal sha256 of the files, whose application and io hashes equal the documented line hashes and whose tags carry type, class, address and stimulus; after editing fb_duty_standby.st prepare still succeeds with warning candidate-changed; a hand-written conveyor folder prepares with warning hand-written and the plan's requirement ids."
 
 affected_paths = ["05_Software/plugins/plc-testing/scripts/plc_test_support/prepare.py", "05_Software/plugins/plc-testing/scripts/plc_test_support/application.py"]
 
@@ -20,4 +20,4 @@ priority = "high"
 rationale = ""
 
 created = 2026-12-02
-updated = 2026-12-02
+updated = 2026-12-19

@@ -14,7 +14,7 @@ title = "Persist completed turn messages and events"
 status = "active"
 
 requirement = """
-When a runtime message ends, the session engine shall retain the complete verbatim message and tool results, record tool_calls and sequence every non-live event while sending message.delta, reasoning.delta and tool.update only live.
+When a runtime message ends, the session engine shall retain the complete verbatim message and tool results, record tool_calls and sequence every non-live event while sending message.delta, reasoning.delta, tool.update and tool.input only live.
 """
 
 verification = "Read-then-answer integration observes two tool pairs, final cited answer/end; compare transcript rows, event sequences and live-only absence."
@@ -30,4 +30,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-11
-updated = 2026-10-11
+updated = 2026-12-19

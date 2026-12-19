@@ -10,11 +10,11 @@ requirement = """
 When lighting_design runs a scenario, VERA shall calculate the direct illuminance component on the calculation plane from each luminaire's photometry, position, rotation, tilt, the maintenance factor and the scenario's dimming at the centres of a grid of the given spacing, or of the EN 12464-1 spacing p = 0.2 x 5^log10(d) when none is given, inside the border, coarsening a grid above 10000 points with a stated assumption instead of refusing, and report its minimum, average and maximum as direct-component values.
 """
 
-verification = "Core lighting and physics tests: the inverse-square cosine law below and beside a luminaire; rotation and tilt; the fixture grid of 560 points averages 580.42 lx within 1 %; no spacing gives the EN 12464-1 9 x 7 grid; 0.05 m spacing and a 60 x 40 m hall at 0.25 m are coarsened to at most 10000 points."
+verification = "lighting-design engine tests (lighting.test.ts) and electrical-model lighting physics tests (lighting-physics.test.ts): the inverse-square cosine law below and beside a luminaire; rotation and tilt; the fixture grid of 560 points averages 580.42 lx within 1 %; no spacing gives the EN 12464-1 9 x 7 grid; 0.05 m spacing and a 60 x 40 m hall at 0.25 m are coarsened to at most 10000 points."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/lighting.ts", "05_Software/src/libraries/core/src/electrical/lighting-physics.ts"]
+affected_paths = ["05_Software/plugins/lighting-design/src/lighting.ts", "05_Software/plugins/electrical-model/src/lighting-physics.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/lighting.test.ts", "05_Software/src/libraries/core/src/electrical/lighting-physics.test.ts"]
+linked_tests = ["05_Software/plugins/lighting-design/src/lighting.test.ts", "05_Software/plugins/electrical-model/src/lighting-physics.test.ts"]
 
 
 spec = "specs/REQ-DATA-affb2e6b.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-30
+updated = 2026-12-19

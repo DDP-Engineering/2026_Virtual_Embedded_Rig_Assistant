@@ -6,13 +6,13 @@ title = "Configure parts search suppliers, credentials and region on the parts-s
 
 status = "active"
 
-requirement = "The Configuration section of the installed parts-search plugin shall offer the parts search form, in English, Romanian, German and French, where the user enables each supplier, enters or removes its credential without seeing a stored one, and sets the country, language, currency and Farnell store."
+requirement = "The Configuration section of the installed parts-search plugin shall offer the parts search form, in English, Romanian, German and French, where the user sets the country, language, currency and Farnell store, enables each supplier, enters or removes its credential without seeing a stored one, and tests that supplier's access."
 
-verification = "In the renderer test the parts search form lists the five suppliers, saves an enabled supplier with a new key, shows a stored key only as configured, removes it, and renders every label in en, ro and de; the plugins page test shows it in the parts-search Configuration section."
+verification = "parts-access.test.ts, in en, ro and de: the form lists the region group and the five suppliers (Mouser, DigiKey, TME, Farnell, Rutronik) with no untranslated key, saves an enabled supplier with a new key, clears the field and shows the stored key only as configured, tests it and removes it."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/parts-access.tsx", "05_Software/src/apps/desktop/src/renderer/components/plugin-configuration.tsx", "05_Software/src/apps/desktop/src/renderer/locales/en.json", "05_Software/src/apps/desktop/src/renderer/locales/ro.json", "05_Software/src/apps/desktop/src/renderer/locales/de.json", "05_Software/src/apps/desktop/src/renderer/locales/fr.json", "05_Software/src/apps/desktop/src/renderer/mocks/mockApi.ts", "05_Software/src/apps/desktop/src/renderer/components/workbench-tools.tsx"]
 
-linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/parts-access.test.ts", "05_Software/src/apps/desktop/src/renderer/components/plugins.test.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/parts-access.test.ts"]
 
 
 spec = "specs/REQ-DATA-9fd50acb.md"
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-30
+updated = 2026-12-19

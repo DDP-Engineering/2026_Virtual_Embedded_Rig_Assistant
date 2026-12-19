@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "When the user selects Pre-release or Stable in the plugin library's maturity filter, the library shall list only the plugins whose version classifies as that maturity, combined with the other filters, and Clear shall reset the maturity filter to all."
 
-verification = "Renderer unit test of the library filter: with items at 0.2.0, 1.0.0-rc.1 and 1.0.0, Pre-release keeps the first two, Stable keeps only 1.0.0, the empty value keeps all three; a component test selects Stable and Clear restores all."
+verification = "Renderer component test plugin-library.test.ts: with 34 library entries, one of them at 1.0.0-rc.1 and four installed at 0.9.0, Pre-release shows 5 of 34 cards, each with the Pre-release badge, Stable shows 29 of 34 with no Pre-release badge, and Clear restores 34 of 34 with the maturity select reset to all."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/plugin-library.ts", "05_Software/src/apps/desktop/src/renderer/components/plugin-library-controls.tsx", "05_Software/src/apps/desktop/src/renderer/components/plugins.tsx", "05_Software/src/apps/desktop/src/renderer/locales/en.json", "05_Software/src/apps/desktop/src/renderer/locales/ro.json", "05_Software/src/apps/desktop/src/renderer/locales/de.json", "05_Software/src/apps/desktop/src/renderer/locales/fr.json"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-15
+updated = 2026-12-19

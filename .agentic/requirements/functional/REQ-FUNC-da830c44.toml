@@ -7,10 +7,10 @@ title = "Return up to the resolved glob results"
 status = "active"
 
 requirement = """
-When the glob tool runs, VERA shall return at most the resolved Glob results, an integer from 100 to 5000 with default 500 set for the application, newest first, and mark the result truncated when more files match.
+When the glob tool runs, VERA shall return at most the resolved Glob results, an integer from 100 to 5000 with default 500 set for the application, newest first, and when more files match mark the result truncated with the number of matches found and a note to narrow the pattern or path, the number reading 5000+ and the listed paths being the newest of the first 5000 found once 5000 matching files have been examined.
 """
 
-verification = "With 100, 150 matching files return 100 paths marked truncated and 80 matching files return 80 unmarked; with no value 501 files return 500 marked truncated."
+verification = "With 100, 150 matching files return 100 paths marked truncated and 80 matching files return 80 unmarked; with no value 501 files return 500 marked truncated with found 501 and a note naming the 500 newest."
 
 affected_paths = ["05_Software/src/libraries/shared/src/advanced-settings.ts", "05_Software/src/libraries/core/src/tools/glob.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-21
-updated = 2026-11-21
+updated = 2026-12-19

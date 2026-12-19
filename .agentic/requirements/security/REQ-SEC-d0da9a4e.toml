@@ -17,7 +17,7 @@ requirement = """
 Before asynchronous desktop startup and renderer access, VERA shall route dictionary initialization to local application resources and disable automatic remote spellchecker dictionary downloads for newly created sessions and keep its windows spellchecking disabled.
 """
 
-verification = "Test synchronous session-created protection; observe real packaged session isSpellCheckerEnabled=false and no dictionary egress during fresh-profile offline/scripted runs; preserve all sandbox/CSP/Node boundaries."
+verification = "security-policy.test.ts asserts that the session-created hook protects a new session synchronously, routing the dictionary download URL to vera://app/dictionaries/ and disabling the spellchecker before the permission handlers are set. package-smoke.test.ts covers the packaged-run egress check that admits only the exact expected loopback connection. Inspection: the main window is created with spellcheck false."
 
 affected_paths = ["05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/security.ts", "05_Software/src/apps/desktop/src/main/security-policy.test.ts"]
 
@@ -30,4 +30,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-13
-updated = 2026-10-13
+updated = 2026-12-19

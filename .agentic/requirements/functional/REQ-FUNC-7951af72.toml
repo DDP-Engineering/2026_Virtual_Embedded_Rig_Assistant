@@ -7,10 +7,10 @@ title = "Decode a CAN log file with a DBC database"
 status = "active"
 
 requirement = """
-When the agent runs `can-decode` with a DBC database and a .asc, .blf or .log capture, the can-dbc script shall print each frame whose ID the database defines with its message name and decoded signals, and end with counts of decoded and unknown frames per ID.
+When the agent runs `can-decode` with a database (.dbc, .kcd, .sym or .arxml) and a CAN log (.asc, .blf, .log, .csv or .trc), the can-dbc script shall print each data frame whose ID the database defines with its message name and decoded signal values with units, limited by `--id` and `--limit`, and end with a summary of decoded frames and decode errors per message and unknown frames per ID.
 """
 
-verification = "In the opt-in real run, decode the .asc and .blf captures with the fixture DBC and check signal values with units, per-message counts and the unknown 7FF count, then --id 0x200 --limit 1 --no-choices; unreadable inputs are REQ-REL-5edff0c2."
+verification = "can.test.ts: in the opt-in real test (VERA_CAN_UV), can-decode decodes the captured .asc and .blf files with the fixture DBC and prints signal values with units, \"2 decoded\" per message and \"unknown 7FF: 1\"; with --id 0x200 --limit 1 --no-choices it prints one raw-valued MotorCommand frame and the printed-of note; a unit test checks full-precision scaled values."
 
 affected_paths = ["05_Software/plugins/can-dbc/scripts/can_decode.py", "05_Software/tests/fixtures/can/"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-11
-updated = 2026-11-11
+updated = 2026-12-19

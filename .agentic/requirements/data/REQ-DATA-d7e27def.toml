@@ -12,9 +12,9 @@ When VERA reads an industrial catalog file electrical-automation-catalogs/<name>
 
 verification = "Core unit tests: the Schneider fixture reads without a warning; format 2 and another kind are refused; an unknown key is ignored with a warning; a missing licence reads as terms not stated; amps and volt read as A and V; a unit of the wrong dimension or outside the table sets that parameter aside; a duplicated ID or order code, a parameter citing a missing source, an item of a missing family, an accessory naming a missing item and a coordination entry naming a missing item are each set aside with a warning naming its path; a file name that differs from the id gives the file name as id; the starter catalog reads without a warning."
 
-affected_paths = ["05_Software/src/libraries/shared/src/industrial-catalog.ts", "05_Software/src/libraries/core/src/electrical/catalog.ts", "05_Software/src/libraries/core/src/electrical/units.ts", "05_Software/src/libraries/core/src/electrical/text.ts", "05_Software/src/libraries/core/src/electrical/catalog-tool.ts"]
+affected_paths = ["05_Software/plugins/industrial-catalog/src/industrial-catalog-schema.ts", "05_Software/plugins/industrial-catalog/src/catalog.ts", "05_Software/plugins/electrical-model/src/units.ts", "05_Software/plugins/electrical-model/src/text.ts", "05_Software/plugins/industrial-catalog/src/catalog-tool.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/catalog.test.ts", "05_Software/src/libraries/core/src/electrical/catalog-rules.test.ts", "05_Software/src/libraries/core/src/electrical/catalog-tool-flow.test.ts"]
+linked_tests = ["05_Software/plugins/industrial-catalog/src/catalog.test.ts", "05_Software/plugins/electrical-model/src/catalog-rules.test.ts", "05_Software/plugins/industrial-catalog/src/catalog-tool-flow.test.ts", "05_Software/plugins/industrial-catalog/src/catalog-import.test.ts::writes the starter catalog as it ships, cited and confirmed"]
 
 
 spec = "specs/REQ-DATA-d7e27def.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-29
+updated = 2026-12-19

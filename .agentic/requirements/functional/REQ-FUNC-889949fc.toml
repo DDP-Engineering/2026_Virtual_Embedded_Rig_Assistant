@@ -7,10 +7,10 @@ title = "Build Twister test scenarios as build-only results that never pass"
 status = "active"
 
 requirement = """
-When test-build is requested, the zephyr helper shall build the requested Twister scenarios with Twister in build-only mode for the exact board and report each scenario as built or failed with its ELF hash and every case as not-run, with the result status incomplete and the evidence build-only, never pass.
+When test-build is requested, the zephyr helper shall build the requested Twister scenarios with Twister in build-only mode for the exact board and report each scenario as built, filtered or build-error with its ELF hash and every case as not-run, with the result status incomplete and the evidence build-only, never pass, and status fail when Twister fails or a scenario does not build.
 """
 
-verification = "Manual: test-build the ztest fixture's scenarios with the real Twister on Windows x64: result incomplete, evidence build-only, each case not-run, junit.xml marks the cases skipped; offline a stand-in Twister reporting passed for a build-only suite is still reported not-run."
+verification = "Offline: test-build two fixture scenarios with a stand-in Twister that reports one of them passed: result incomplete with code build-only and evidence build-only, both scenarios built, every case not-run, junit.xml marks the cases skipped with no failure, and Twister is called with --build-only and the board; a Twister exit 1 gives fail. Manual: the opt-in real-tool suite test-builds the ztest fixture's scenarios with the real Twister: incomplete, build-only, each scenario built."
 
 affected_paths = ["05_Software/plugins/zephyr/scripts/zephyr_support/tests.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

@@ -10,7 +10,7 @@ requirement = """
 The kicad plugin shall supply a schematic-review and a PCB-review skill that run the helper once per check (the review report holds ERC), take defaults instead of asking for options, page long results with `query`, keep KiCad's ERC/DRC findings apart from the functional review, label each observation as fact or hypothesis with its component, pin or net and source, compare a part's pin table with its datasheet, and never declare a net or decoupling adequate without the electrical requirements or parameters it needs.
 """
 
-verification = "Inspection: both SKILL.md files are listed by the installed plugin, name `kicad-tool query`, the review report without a second ERC, pinmap, diff and the fab preset, state the separation, the fact/hypothesis labels and the two limits, ask the user nothing; their commands match the helper's `--help`."
+verification = "The package test lists `pcb-review` and `schematic-review` from the installed plugin; both bodies contain `kicad-tool`, `--project`, `fact`, `hypothesis`, `ERC` and `kicad-tool query`, and every `kicad-tool <operation>` they name appears in the helper's `--help`; the schematic skill has no `kicad-tool erc` call and names `review-report`, `pinmap`, `datasheet`, `diff` and the electrical requirements; the PCB skill names `--kind fab`, `--preset` and the defaults, does not defer options to the user, says that zero DRC violations is not a proof and mentions decoupling."
 
 affected_paths = ["05_Software/plugins/kicad/skills/schematic-review/SKILL.md", "05_Software/plugins/kicad/skills/pcb-review/SKILL.md"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-30
+updated = 2026-12-19

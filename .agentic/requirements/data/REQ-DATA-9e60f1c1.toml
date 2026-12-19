@@ -12,7 +12,7 @@ When the offline comparison returns observations of two saved captures, VERA sha
 
 verification = "Exercise the typed tool through session replay with both sources, including agent masking. Check unchanged input hashes, deterministic repeated output, local report and structured evidence parity, citation navigation on both inputs, and explicit result limits."
 
-affected_paths = ["05_Software/src/libraries/shared/src/wireshark.ts","05_Software/src/libraries/shared/src/wireshark-comparison.ts","05_Software/src/libraries/shared/src/index.ts","05_Software/src/libraries/core/src/tools/wireshark.ts","05_Software/src/libraries/core/src/wireshark/comparison-report.ts","05_Software/src/libraries/core/src/wireshark/citations.ts","05_Software/src/libraries/core/src/wireshark/model-output.ts","05_Software/src/libraries/core/src/wireshark/service.ts"]
+affected_paths = ["05_Software/src/libraries/shared/src/wireshark.ts","05_Software/src/libraries/shared/src/wireshark-comparison.ts","05_Software/src/libraries/shared/src/index.ts","05_Software/plugins/wireshark-tshark/src/tool.ts","05_Software/plugins/wireshark-tshark/src/comparison-report.ts","05_Software/src/libraries/core/src/wireshark/citations.ts","05_Software/plugins/wireshark-tshark/src/model-output.ts","05_Software/plugins/wireshark-tshark/src/service.ts"]
 
 linked_tests = ["05_Software/tests/plugins/wireshark-tshark.test.ts::compares independent saved capture pairs offline with exact report evidence"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-25
-updated = 2026-11-25
+updated = 2026-12-19

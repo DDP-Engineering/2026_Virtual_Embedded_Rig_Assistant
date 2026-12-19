@@ -7,7 +7,7 @@ title = "Write a review report with KiCad checks apart from review facts, summar
 status = "active"
 
 requirement = """
-When the agent runs `review-report`, the helper shall run `inspect`, ERC when there is a schematic and DRC when there is a board in one run folder, return review facts (power nets and tree, decoupling per IC power pin, I2C pull-ups, debug nets, unconnected pins, single-node nets without KiCad's `unconnected-(...)` nets, parts without footprint, MPN or datasheet, DNP parts) and write `report.md` with the sections Summary, KiCad checks, Facts for review, Warnings or Assumptions when present, Limits and Project files.
+When the agent runs `review-report`, the helper shall run `inspect`, ERC when there is a schematic and DRC when there is a board in one run folder, return review facts (power nets and tree, decoupling per IC power pin, I2C pull-ups, debug nets, unconnected pins, single-node nets without KiCad's `unconnected-(...)` nets, instances without footprint, fitted parts without MPN, ICs without datasheet, DNP parts) and write `report.md` with the sections Summary, KiCad checks, Facts for review, Warnings or Assumptions when present, Limits and Project files.
 """
 
 verification = "On the hier fixture the report has the sections in this order, the ERC counts, power nets +3V3, +5V, GND and the power tree U1 +5V -> +3V3; on the features fixture the facts give U3's rail and loads, C1 on U1's +3V3, the SDA and SCL pull-ups, SWDIO on J1, the unconnected pin U1.9, no MPN on J1 and J2 and no datasheet on U2 and U3."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-30
+updated = 2026-12-19

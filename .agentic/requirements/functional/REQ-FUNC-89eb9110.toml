@@ -10,7 +10,7 @@ requirement = """
 When relevant sources disagree, the agent system prompt shall direct the model to cite each conflicting value and either select the value whose applicability is established and explain why, or leave the choice unresolved, state the evidence needed and avoid any provisional recommendation.
 """
 
-verification = "Assert the exact conflicting-sources clause within the canonical system prompt and compare the old and current rules on unresolved conflicts and an explicit-precedence case."
+verification = "Core prompt test: the canonical prompt's rules equal the expected list, including the exact conflicting-sources clause, and the snapshot pins the text; the grounding evaluation tests require both conflicting citations, credit an explained priority and flag a preference stated after an unresolved conflict."
 
 affected_paths = ["05_Software/src/libraries/core/src/agent/prompt.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-08
-updated = 2026-12-08
+updated = 2026-12-19

@@ -6,9 +6,9 @@ title = "Inject only stimulus tags and never write outputs"
 
 status = "active"
 
-requirement = "If a test plan sets a tag that is not a stimulus (a plc-tags.json tag of class DI, AI or SW whose address starts with %I or %M), then plc-test-tool shall refuse the plan with output-write for an output tag (class DO or AO or an address starting with %Q) and with not-stimulus for any other tag, before any run folder exists."
+requirement = "If a test plan sets a tag that is not a stimulus, then plc-test-tool shall refuse the plan with output-write for an output tag (class DO or AO or an address starting with %Q) and with not-stimulus for any other tag, before any run folder exists; in a plc-engineering run folder a stimulus is a plc-tags.json tag of class DI, AI or SW whose address starts with %I or %M, and in a folder of hand-written Structured Text without plc-tags.json it is a VAR_GLOBAL global located at %I or %M or one that no POU assigns or calls."
 
-verification = "Package test: set P1_Cmd (DO, %QX0.0) gives output-write, set Tank_Level (scaled AI without address) gives not-stimulus, both exit 2 with no folder; set Tank_Level_Raw, P1_Running and Auto_Mode prepare."
+verification = "Package test (tests/plugins/plc-testing.test.ts): set P1_Cmd (DO, %QX0.0) gives output-write, set Tank_Level (scaled AI without address) and Pump1_Status.Failed give not-stimulus, all exit 2 with no folder, while the example plan setting Tank_Level_Raw, P1_Running and Auto_Mode prepares; on the hand-written conveyor, set CV1Cmd (AT %QX0.0) gives output-write and set JamFault (written by the program) gives not-stimulus."
 
 affected_paths = ["05_Software/plugins/plc-testing/scripts/plc_test_support/prepare.py"]
 
@@ -20,4 +20,4 @@ priority = "high"
 rationale = ""
 
 created = 2026-12-02
-updated = 2026-12-02
+updated = 2026-12-19

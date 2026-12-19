@@ -7,10 +7,10 @@ title = "Persist desktop notification preferences"
 status = "active"
 
 requirement = """
-When application settings are created or changed, VERA shall persist format-1 notification preferences with first-run defaults of In background for turn completion and enabled for approval requests, keeping the unpatched preference in a partial write.
+When application settings are created or changed, VERA shall persist format-1 notification preferences with first-run defaults of In background for turn completion, enabled for approval requests, enabled for question requests and sound off, keeping the unpatched preferences in a partial write.
 """
 
-verification = "Load fresh settings, patch both choices in separate updates and reload the saved file; assert the exact defaults, both overrides and sibling preservation."
+verification = "Settings service test loads fresh settings, asserts the four defaults, applies turn completion, approval, question and sound patches as separate concurrent updates, reloads the saved file and asserts all four overrides at schemaVersion 1 and that an invalid patch leaves the file unchanged; the mock API test keeps sibling preferences across independent writes."
 
 affected_paths = ["05_Software/src/libraries/shared/src/settings.ts","05_Software/src/libraries/shared/src/events.ts",".agentic/specs/REQ-DATA-4a030001.md","05_Software/tests/packaging/smoke/smoke-runtime.mjs"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-23
-updated = 2026-11-23
+updated = 2026-12-19

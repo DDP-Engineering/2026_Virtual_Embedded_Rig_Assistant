@@ -10,7 +10,7 @@ requirement = """
 When the agent runs `kicad-tool` with one of the operations `inspect`, `erc`, `drc`, `bom`, `netlist`, `export`, `review-report`, `pinmap`, `diff` or `jobset` and `--project FILE|FOLDER`, the helper shall write one format-1 document to `result.json` in a new run folder, with the operation, the tool and KiCad versions, the run id, start and end, the project files with role, size and SHA-256, the operation's summary, warnings, assumptions, limits and artifacts, and print a brief of it that names `result.json`, `report.md` and the sections `query` pages through.
 """
 
-verification = "`erc` on the fixture project prints a brief with exactly format, tool, version, operation, status, runId, summary, warnings, assumptions, limits, project, kicad, result, report, sections, artifacts, artifactCount, truncated and query; `result.json` in the named run folder holds the same header with started, finished, the project files and the complete lists; `--version` prints `kicad-tool 0.4.0`; an unknown operation, a missing `--project` and a `diff` without `--against` or `--against-rev` are `usage` refusals with exit 2, while an abbreviated option and a repeated option are read as argparse reads them (the last value wins)."
+verification = "`erc` on the fixture project prints a brief with exactly format, tool, version, operation, status, runId, summary, warnings, assumptions, limits, project, kicad, result, report, sections, artifacts, artifactCount, truncated and query; `result.json` in the named run folder holds the same header with started, finished, the project files and the complete lists; `--version` prints `kicad-tool 0.4.1`; an unknown operation, a missing `--project` and a `diff` without `--against` or `--against-rev` are `usage` refusals with exit 2, while an abbreviated option and a repeated option are read as argparse reads them (the last value wins)."
 
 affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/cli.py", "05_Software/plugins/kicad/scripts/kicad_support/document.py", "05_Software/plugins/kicad/scripts/kicad_support/review.py", "05_Software/plugins/kicad/scripts/kicad_tool.py", "05_Software/plugins/kicad/scripts/kicad_support/__init__.py", "05_Software/plugins/kicad/scripts/kicad_support/query.py"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-30
+updated = 2026-12-19

@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "The VERA package shall ship the official plugins of 05_Software/plugins as a bundled catalog release under the resources folder plugins, built by the catalog build, so a first install works offline."
 
-verification = "Script test: prepare:plugins builds a release folder whose index lists serial-monitor and esp32-esptool as official and whose zips pass the hash check. Inspection: package.mjs stages the folder as resources/plugins and checks it against its index; main reads <resources>/plugins in a package. Manual: on a packaged build without network, the Plugins page lists the bundled plugins and installs serial-monitor."
+verification = "Script test: prepare:plugins builds a release folder whose index lists every official plugin of 05_Software/plugins with tier official, equals the written index.json and passes checkBundledPlugins, and the signed folder served by a loopback mirror installs. Core catalog test: a plugin installs from the bundled catalog without any network. Inspection: package.mjs stages the folder as resources/plugins and checks the unpacked copy against its index; main reads <resources>/plugins in a package."
 
 affected_paths = ["02_Tools/environment/prepare-plugins.mjs", "02_Tools/release/package.mjs", "05_Software/src/apps/desktop/electron-builder.yml", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/package.json", ".gitignore"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-03
-updated = 2026-11-03
+updated = 2026-12-19

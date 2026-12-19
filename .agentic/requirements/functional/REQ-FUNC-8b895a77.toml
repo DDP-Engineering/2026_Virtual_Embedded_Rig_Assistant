@@ -7,14 +7,14 @@ title = "Render a stored electrical result as a report with its freshness"
 status = "active"
 
 requirement = """
-When the agent calls electrical_model with view report and a run ID, VERA shall return a Markdown report of that stored result with its producer, method, status, freshness with the changed or removed inputs, verdict counts, the criteria that need attention, the result's summary table when it has one, messages, assumptions, criteria with verdicts, intermediate values, limits, conditions and the preliminary notice, in that order, and refuse a missing or invalid run with its problem.
+When the agent calls electrical_model with view report and a run ID, VERA shall return the result's freshness, with the changed and removed inputs when it is stale, and a Markdown report of that stored result of at most 64 KiB holding, in this order, the method title, the run ID, producer, status and start time, a stale notice naming the changed and removed inputs, the verdict counts, up to 30 failed, unknown and not-evaluated criteria in that order, the result's summary table when it has one, messages, assumptions, the criteria table, any motor starter assemblies, intermediate values, limits, conditions, sources, the provenance (method, engine, model, catalog, files read and current freshness) and the preliminary notice, and shall refuse a missing or invalid run with its problem.
 """
 
-verification = "Core tests: the report of a stored network result names the method, the scenarios (conditions), each criterion with its verdict and governing note, a summary row per circuit before the assumptions, the fault currents and the table conditions; after a cable change it shows stale with that cable; an unknown run ID is refused; a summary table renders after Needs attention and before Messages."
+verification = "electrical-network tool tests (network-tool.test.ts): the report of a stored network result names the method, the scenarios (conditions), each criterion with its verdict and governing note, a summary row per circuit before the assumptions, the fault currents and the table conditions; after a cable change it shows stale with that cable; an unknown run ID and an invalid result are refused. Report tests (report.test.ts): the verdict counts, what did not pass (fail before unknown before not-evaluated) and the messages come before the criteria table and the provenance; a summary table renders after Needs attention and before Messages; the open criteria are capped at 30 with a line pointing to the table; a stale result says so before the verdict counts."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/report.ts", "05_Software/src/libraries/core/src/electrical/tools.ts"]
+affected_paths = ["05_Software/plugins/electrical-model/src/report.ts", "05_Software/plugins/electrical-model/src/tools.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/network-tool.test.ts", "05_Software/src/libraries/core/src/electrical/report.test.ts"]
+linked_tests = ["05_Software/plugins/electrical-network/src/network-tool.test.ts", "05_Software/plugins/electrical-model/src/report.test.ts"]
 
 
 spec = "specs/REQ-DATA-42ce122f.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-30
+updated = 2026-12-19

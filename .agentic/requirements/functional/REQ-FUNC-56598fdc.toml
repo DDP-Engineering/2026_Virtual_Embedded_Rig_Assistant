@@ -12,7 +12,7 @@ When TShark decodes an Automotive Ethernet PDU, the typed offline tool shall pro
 
 verification = "Check PDU counts, separate PDUs in one frame, ACK/NACK metadata, service IDs, SD TTL including zero, TCP/SOME/IP-TP contributors and citation replay against independent fixtures and upstream samples."
 
-affected_paths = ["05_Software/src/libraries/core/src/wireshark/automotive-fields.ts", "05_Software/src/libraries/core/src/wireshark/automotive-native.ts", "05_Software/src/libraries/core/src/wireshark/automotive.ts", "05_Software/src/libraries/core/src/wireshark/citations.ts", "05_Software/src/libraries/core/src/wireshark/model-output.ts"]
+affected_paths = ["05_Software/plugins/wireshark-tshark/src/automotive-fields.ts", "05_Software/plugins/wireshark-tshark/src/automotive-native.ts", "05_Software/plugins/wireshark-tshark/src/automotive.ts", "05_Software/src/libraries/core/src/wireshark/citations.ts", "05_Software/plugins/wireshark-tshark/src/model-output.ts"]
 
 linked_tests = ["05_Software/tests/plugins/wireshark-tshark.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-25
-updated = 2026-11-25
+updated = 2026-12-19

@@ -13,11 +13,11 @@ When VERA returns networking evidence, VERA shall bind each observation to the e
 verification = "Open an issued DNS frame reference, correlate filtered counterpart frames, and reject a cursor reused with a different query."
 
 affected_paths = [
-  "05_Software/src/libraries/core/src/wireshark/network-evidence.ts",
+  "05_Software/plugins/wireshark-tshark/src/network-evidence.ts",
   "05_Software/src/libraries/shared/src/wireshark.ts",
-  "05_Software/src/libraries/core/src/wireshark/network-projection.ts",
+  "05_Software/plugins/wireshark-tshark/src/network-projection.ts",
   "05_Software/src/libraries/core/src/wireshark/citations.ts",
-  "05_Software/src/libraries/core/src/wireshark/network-reassembly.ts",
+  "05_Software/plugins/wireshark-tshark/src/network-reassembly.ts",
   "05_Software/src/libraries/core/src/agent/citations.ts",
   "05_Software/src/libraries/core/src/sessions/service.ts",
 ]
@@ -31,4 +31,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-25
-updated = 2026-11-25
+updated = 2026-12-19

@@ -10,11 +10,11 @@ requirement = """
 If the user declines the approval of an apply_candidate change, then VERA shall write nothing and report the refusal to the agent.
 """
 
-verification = "Core unit test in ask mode: declining leaves the target's bytes and hash identical and no change is recorded as applied."
+verification = "Plugin session test in kicad-layout/src/apply-candidate-session.test.ts in ask mode: declining leaves the target's bytes and hash identical and no change is recorded as applied."
 
-affected_paths = ["05_Software/src/libraries/core/src/tools/apply-candidate.ts"]
+affected_paths = ["05_Software/plugins/kicad-layout/src/candidate.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/sessions/apply-candidate.test.ts"]
+linked_tests = ["05_Software/plugins/kicad-layout/src/apply-candidate-session.test.ts"]
 
 
 spec = "specs/REQ-DATA-891d5b5d.md"
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

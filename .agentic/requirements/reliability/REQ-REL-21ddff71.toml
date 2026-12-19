@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "If the connection drops during a subscription, then opcua-tool shall reconnect at most --reconnects times, recreate the subscription, mark every point's last value stale for the gap and end with status incomplete and the code gap, or connection-lost when no reconnect succeeded."
 
-verification = "Helper test makes the proxy cut the connection once during a 4 s subscription and sees a second CreateSubscription, a gap entry, stale marks, notifications after the gap and code gap; with --reconnects 0 it sees connection-lost and no second session."
+verification = "Helper test makes the proxy cut the connection once during a 5 s subscription and sees a second CreateSubscription, one gap entry, stale marks, notifications after the gap and code gap; with --reconnects 0 it sees connection-lost and no second session."
 
 affected_paths = ["05_Software/plugins/opcua/scripts/opcua_support/subscribe.py", "05_Software/plugins/opcua/scripts/opcua_support/link.py"]
 
@@ -21,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

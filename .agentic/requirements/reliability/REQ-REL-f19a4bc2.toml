@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "If the stored tab record of a session is missing, unreadable, not valid JSON or not a valid version 1 record, the desktop app shall open the session with only the Chat tab and replace the record on its next change."
 
-verification = "Renderer test: records `{`, `{\"version\":2,...}` and one with an unknown target shape each give only Chat; the next open writes a valid version 1 record; boundary: a storage whose getItem throws gives only Chat."
+verification = "Store test (document-tabs-store.test.ts): missing, unparsable, version 2, extra-key and invalid-target records read as no record, and a storage whose getItem throws reads as no record without throwing; renderer test (document-tabs.test.ts): a version 2 record opens the session with only Chat and the next change writes a valid version 1 record."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/documents/viewer-context.tsx", "05_Software/src/apps/desktop/src/renderer/lib/document-tabs-store.ts"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-01
-updated = 2026-11-01
+updated = 2026-12-19

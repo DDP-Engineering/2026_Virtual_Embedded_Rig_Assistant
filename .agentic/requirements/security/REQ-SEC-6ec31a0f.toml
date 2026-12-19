@@ -7,10 +7,10 @@ title = "Classify PlatformIO operations by their effective risk"
 status = "active"
 
 requirement = """
-The platformio plugin's rules shall rate tools, inspect-project, inspect-environments, artifacts and test-run safe, build, test-host, test-device and clean device-write as host execution or deletion, prepare-packages device-write as a network step, upload device-write and irreversible with --firmware-effect actuates and upload's release safe, leaving every unmatched call at VERA's default device-write.
+The platformio plugin's rules shall rate tools, inspect-project, inspect-environments, boards, artifacts, size and test-run safe, build, test-host, test-device (with or without --port) and clean device-write as host execution, upload over a port or deletion, prepare-packages device-write as a network step, platformio-upload upload device-write and irreversible with --firmware-effect actuates, and platformio-upload tools and release safe, leaving every unmatched call at VERA's default device-write.
 """
 
-verification = "classifyCommand over the manifest rules for each operation and for an unknown subcommand gives the stated risks, the notes name host execution, the network and approval not being a sandbox."
+verification = "classifyCommand over the manifest rules gives the stated risks for tools, inspect-project, inspect-environments, artifacts, test-run, build, test-host, test-device, clean, prepare-packages, an unmatched `run -t upload`, and platformio-upload tools, release and upload with either effect; the build note names host execution, approval not being a sandbox and no network, the prepare-packages note the network, and build's timeout is 3600 s; Inspection: the boards, size and test-device --port rules in plugin.yaml."
 
 affected_paths = ["05_Software/plugins/platformio/plugin.yaml"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

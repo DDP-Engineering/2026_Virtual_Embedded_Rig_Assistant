@@ -10,7 +10,7 @@ requirement = """
 When the user chooses Index anyway for a guarded selection of N documents, the desktop app shall store N as the approved count in the workbench database's meta table, keep it across Reindex, and index every later selection of up to floor(1.2 x N) documents without stopping.
 """
 
-verification = "Core test: after approving 12,000 all 12,000 documents index; adding 500 files (12,500) keeps indexing; doubling to 24,000 stops again with limit 14,400; the approval stays stored across Reindex."
+verification = "Core ingest test with docs.maxFiles 100: Index anyway for 120 stores 120 in meta and all 120 documents index; 125 keep indexing; 240 stop again with limit 144, also after a Reindex, and the stored approval stays 120. Guard unit test: after approving 12,000, 12,500 keeps indexing and 24,000 stops with limit 14,400."
 
 affected_paths = ["05_Software/src/libraries/core/src/knowledge/ingest.ts", "05_Software/src/libraries/core/src/knowledge/guard.ts", "05_Software/src/libraries/core/src/workbench/service.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/libraries/shared/src/ipc.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-16
-updated = 2026-11-16
+updated = 2026-12-19

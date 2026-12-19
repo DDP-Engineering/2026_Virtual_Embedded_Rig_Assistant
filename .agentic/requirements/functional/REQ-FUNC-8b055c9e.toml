@@ -7,10 +7,10 @@ title = "Inventory ESP-IDF component manager dependencies the SBOM tool does not
 status = "active"
 
 requirement = """
-When the source holds an ESP-IDF component manager `dependencies.lock`, `supply-chain generate` shall add each locked component with its exact version, source registry or git location, component hash and dependency relations to both SBOMs, give the `idf` entry the CPE `cpe:2.3:a:espressif:esp-idf:<version>`, and mark these components with the cataloger `vera-esp-idf-dependencies-lock`.
+When the source holds an ESP-IDF component manager `dependencies.lock`, `supply-chain generate` shall add each locked component with its exact version, source registry or git location, component hash and dependency relations to both SBOMs, list the `idf` entry as `esp-idf` with the purl `pkg:generic/espressif/esp-idf@<version>` and the CPE `cpe:2.3:a:espressif:esp-idf:<version>:*:*:*:*:*:*:*`, and mark these components with the cataloger `vera-esp-idf-dependencies-lock`.
 """
 
-verification = "Plugin test: the fixture's dependencies.lock (espressif/led_strip 2.5.3, idf 4.4.0, a git-sourced example/sensor_driver) yields the components in sbom.cdx.json and sbom.spdx.json with versions, purls, the component hash, the registry URL, the idf CPE and the cataloger property; a lock with an invalid structure is reported under coverage errors and adds no component."
+verification = "firmware-supply-chain.test.ts with a fake Syft: the fixture's dependencies.lock (espressif/led_strip 2.5.3, idf 4.4.0, a git-sourced example/sensor_driver) yields the components in sbom.cdx.json and sbom.spdx.json with versions, purls, the component hash, the registry URL or git location, the esp-idf CPE, the dependency relation and the cataloger property; a lock whose idf entry has no exact version is reported under coverage errors and adds no component; two locked versions of one component are both kept."
 
 affected_paths = ["05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/espidf.py", "05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/sbom.py", "05_Software/plugins/firmware-supply-chain/scripts/supply_chain_support/exportyaml.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

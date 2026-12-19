@@ -13,11 +13,11 @@ If the installed TShark lacks fields or preferences required by a networking que
 verification = "Exercise a native unsupported-field response and assert the typed diagnostic includes the version and requested field without raw process output."
 
 affected_paths = [
-  "05_Software/src/libraries/core/src/wireshark/network-evidence.ts",
-  "05_Software/src/libraries/core/src/wireshark/native.ts",
+  "05_Software/plugins/wireshark-tshark/src/network-evidence.ts",
+  "05_Software/plugins/wireshark-tshark/src/native.ts",
 ]
 
-linked_tests = ["05_Software/src/libraries/core/src/wireshark/traffic-native.test.ts"]
+linked_tests = ["05_Software/plugins/wireshark-tshark/src/traffic-native.test.ts"]
 
 
 spec = ""
@@ -26,4 +26,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-25
-updated = 2026-11-25
+updated = 2026-12-19

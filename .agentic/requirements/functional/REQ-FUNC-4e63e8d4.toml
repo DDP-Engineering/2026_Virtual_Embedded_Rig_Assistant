@@ -10,7 +10,7 @@ requirement = """
 When VERA builds a summary request, it shall cut each tool result to the resolved Summary tool-result size, an integer from 500 to 8000 characters with default 2000, and mark the omitted length.
 """
 
-verification = "With 500, a 3000-character tool result in summarized history reaches the summary request as 500 characters plus the omission marker; a 400-character result is unchanged."
+verification = "Core compaction-settings test: with 500, a 3000-character tool result in summarized history reaches the summary request as its first 500 characters followed by the marker '[tool result truncated: 2500 characters omitted]'."
 
 affected_paths = ["05_Software/src/libraries/shared/src/advanced-settings.ts", "05_Software/src/libraries/core/src/agent/compaction.ts", "05_Software/src/libraries/core/src/sessions/service.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-20
-updated = 2026-11-20
+updated = 2026-12-19

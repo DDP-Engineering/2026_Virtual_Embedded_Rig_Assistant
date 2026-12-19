@@ -7,10 +7,10 @@ title = "Write a part's pin table and a C header for firmware"
 status = "active"
 
 requirement = """
-When the agent runs `pinmap`, the helper shall write for each part named by `--ref` (else the IC with the most pins, an assumption) every pin with its number, name, electrical type and net (empty when unconnected) to `pinmap.json` and `pinmap.csv`, and unless `--no-header` a C header with one `#define <NET>_PIN "<pin name>"` per signal pin.
+When the agent runs `pinmap`, the helper shall write for each part named by `--ref` (else the part with the most pins, an IC first, as an assumption; a reference the schematic lacks is left out with a warning) every pin with its number, name, electrical type and net (empty when unconnected) to `pinmap.json` and `pinmap.csv`, and unless `--no-header` a C header `pinmap_<ref>.h` per part that defines `<NET>_PORT` and `<NET>_PIN` as numbers for each signal pin whose name holds a GPIO (`P1.09`, `PA5`, `GPIO5` or `IO5`), lists the other signal pins in a comment and leaves out power, ground and unconnected pins.
 """
 
-verification = "On the features fixture U1 gives 9 pins, PA0 on /I2C_SDA, PA6 unconnected, a header with I2C_SDA_PIN \"PA0\" and NRST_PIN \"NRST\" and no supply or unconnected pin; `--ref u2,U9` gives U2's 8 pins and a warning for U9."
+verification = "On the features fixture without `--ref` an assumption names U1, which gives 9 pins with PA0 (pin 3, bidirectional) on /I2C_SDA and PA6 unconnected; `pinmap_u1.h` defines `I2C_SDA_PORT 0` and `I2C_SDA_PIN 0` with a comment naming PA0, pin 3 and the net, lists NRST (pin 8) in the comment of signal pins that are not GPIO without a define, and holds no VDD, VSS or PA6; `pinmap.csv` starts with `Reference,Pin,Name,Type,Net`; `--ref u2,U9 --no-header` gives U2's 8 pins, no header and a warning for U9."
 
 affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/pinmap.py", "05_Software/plugins/kicad/scripts/kicad_support/operations.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-30
-updated = 2026-11-30
+updated = 2026-12-19

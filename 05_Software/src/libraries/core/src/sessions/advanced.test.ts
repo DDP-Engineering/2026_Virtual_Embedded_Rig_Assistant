@@ -102,7 +102,7 @@ async function setup(
 const toolCalls = (env: Awaited<ReturnType<typeof setup>>, id: string) =>
   env.service.exportSession(id).events.filter((row) => row.event.type === "tool.done").length;
 
-it("caps a turn at the resolved Tool calls per turn: session over workbench over app over 50", async () => {
+it("caps a turn at the resolved Tool calls per turn: session over workbench over app over 200", async () => {
   const env = await setup({ app: { toolCallsPerTurn: 30 }, workbench: { toolCallsPerTurn: 20 } });
   const id = env.service.create().id;
   env.service.setAdvanced(id, "toolCallsPerTurn", 12);

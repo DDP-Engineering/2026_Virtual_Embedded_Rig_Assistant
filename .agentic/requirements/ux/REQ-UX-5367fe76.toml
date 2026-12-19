@@ -10,7 +10,7 @@ requirement = """
 The kicad-layout skill and README shall tell the agent to open a candidate, compose requests from board.json, read each edit's objectives and report, show the user the changes and previews, call apply_candidate only after the user asks to apply a passing candidate, and close the candidate window when done.
 """
 
-verification = "Inspection: read skills/kicad-layout/SKILL.md and README.md and confirm each step, the API preference, the one-window limit and the refusal kinds are described."
+verification = "kicad-layout.test.ts installs the official package, lists its skills through the skill catalog (only kicad-layout) and checks that the skill text names kicad-layout-tool open, edit and close, board.json, objectives, apply_candidate and Preferences > Plugins. Inspection: README.md and SKILL.md describe each step in order, the one-window limit and the refusal kinds."
 
 affected_paths = ["05_Software/plugins/kicad-layout/skills/kicad-layout/SKILL.md", "05_Software/plugins/kicad-layout/README.md"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

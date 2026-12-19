@@ -10,7 +10,7 @@ requirement = """
 If the DSN export fails, Freerouting fails or exceeds the time budget, or the SES cannot be read, then the tool shall end Freerouting's process, report status failed with exit 3 and the problem `kicad`, `router` or `ses`, write no request, and leave the candidate and state.json unchanged.
 """
 
-verification = "Real Freerouting: a 1-second budget on a board that needs longer, or a corrupt SES given through the test seam, exits 3 with no request.json, the candidate's SHA-256 unchanged and no java process left."
+verification = "tests/plugins/freerouting.test.ts with the real Freerouting: a 1-second budget exits 3 with problem router, and a corrupt SES given through the FREEROUTING_TEST_SES seam exits 3 with problem ses, each with no request.json and the candidate's SHA-256 unchanged. Inspection: freerouting_support/cli.py kills Freerouting's process when the budget passes and maps a failed DSN export to kicad."
 
 affected_paths = ["05_Software/plugins/freerouting/"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

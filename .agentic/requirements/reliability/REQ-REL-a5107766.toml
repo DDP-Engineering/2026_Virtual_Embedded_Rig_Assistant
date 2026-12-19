@@ -3,12 +3,12 @@ id = "REQ-REL-a5107766"
 title = "Diagnose failed native capture launches"
 status = "active"
 requirement = "If the native Wireshark Desktop process cannot start, VERA shall report a localized launch failure."
-verification = "Make the process launcher reject and assert its distinct localized diagnostic."
+verification = "Wireshark plugin desktop-host test: with the native executable and TShark found, a process start that fails rejects with the wireshark.launchFailed message, distinct from the invalid-citation, desktop-unavailable and TShark-unavailable diagnostics."
 affected_paths = [
   "05_Software/src/apps/desktop/src/main/wireshark.ts",
 ]
 linked_tests = [
-  "05_Software/src/apps/desktop/src/main/wireshark.test.ts",
+  "05_Software/plugins/wireshark-tshark/src/desktop-host.test.ts::reports incompatible citations, missing native tools and process startup failure separately",
 ]
 created = 2026-11-25
-updated = 2026-11-25
+updated = 2026-12-19

@@ -12,9 +12,9 @@ VERA shall read lighting project files, lighting report records and lighting req
 
 verification = "Core tests: the fictional fixtures read unchanged with no default taken; a minimal project with one room and one luminaire reads with its defaults listed; aliases, percentages, slugs, duplicate IDs, unknown keys and dangling references are read with warnings; only another kind or a project without room and luminaires is refused; the registry runs the minimal project and a 60 x 40 m hall through the argument check and the result cap; a stored result passes checkResult with the spec's intermediate, criterion and summary names."
 
-affected_paths = ["05_Software/src/libraries/shared/src/lighting-project.ts", "05_Software/src/libraries/core/src/electrical/lighting-files.ts", "05_Software/src/libraries/core/src/electrical/lighting.ts", "05_Software/src/libraries/core/src/electrical/lighting-physics.ts", "05_Software/src/libraries/core/src/electrical/lighting-report-text.ts", "05_Software/src/libraries/core/src/electrical/lighting-tool.ts"]
+affected_paths = ["05_Software/plugins/lighting-design/src/lighting-project-schema.ts", "05_Software/plugins/lighting-design/src/lighting-files.ts", "05_Software/plugins/lighting-design/src/lighting.ts", "05_Software/plugins/electrical-model/src/lighting-physics.ts", "05_Software/plugins/electrical-model/src/lighting-report-text.ts", "05_Software/plugins/lighting-design/src/lighting-tool.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/lighting.test.ts", "05_Software/src/libraries/core/src/electrical/lighting-tool.test.ts", "05_Software/src/libraries/core/src/electrical/lighting-files.test.ts", "05_Software/src/libraries/core/src/electrical/lighting-physics.test.ts"]
+linked_tests = ["05_Software/plugins/lighting-design/src/lighting.test.ts", "05_Software/plugins/lighting-design/src/lighting-tool.test.ts", "05_Software/plugins/lighting-design/src/lighting-files.test.ts", "05_Software/plugins/electrical-model/src/lighting-physics.test.ts"]
 
 
 spec = "specs/REQ-DATA-affb2e6b.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-30
+updated = 2026-12-19

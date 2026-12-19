@@ -10,7 +10,7 @@ requirement = """
 The helper shall print for each run a brief of at most 8 000 UTF-16 units that starts with the operation's counts and top items by type, lists the sections `query` can page through, and keeps file hashes only in `result.json`; when the brief exceeds the bound its longest lists are halved and `truncated` is true; `result.json` keeps the complete document.
 """
 
-verification = "The in-process probe hands the brief printer 5000 violations, 3000 project files and 40 long warnings: the brief is at most 8 000 units, starts with format, tool, version, operation, status, runId and summary, keeps the counts and 12 top violations, names both sections and holds no hash; a review document with 400 instances, nets and single-node nets keeps its ERC counts and duplicate count. On the KiCad demos every brief stays below 8 000 characters."
+verification = "The in-process probe hands the brief printer 5000 violations, 3000 project files and 40 long warnings: the brief is at most 8 000 units, starts with format, tool, version, operation, status, runId and summary, keeps the counts and 12 top violations, names both sections and holds no hash; a review document with 400 instances, nets and single-node nets keeps its ERC counts and duplicate count; every document the test file receives from kicad-tool is asserted within 8 000 UTF-16 units, and a real `erc` brief holds no `sha256`."
 
 affected_paths = ["05_Software/plugins/kicad/scripts/kicad_support/document.py", "05_Software/plugins/kicad/scripts/kicad_support/cli.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-30
+updated = 2026-12-19

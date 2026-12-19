@@ -12,9 +12,9 @@ When a supplier's terms require a notice with its data, the host shall return th
 
 verification = "A TME fixture result carries the TME notice; a Mouser result carries none."
 
-affected_paths = ["05_Software/src/libraries/core/src/parts/suppliers.ts"]
+affected_paths = ["05_Software/plugins/parts-search/src/suppliers.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/parts/parts.test.ts"]
+linked_tests = ["05_Software/plugins/parts-search/src/parts.test.ts"]
 
 
 spec = "specs/REQ-DATA-9fd50acb.md"
@@ -23,4 +23,4 @@ priority = "low"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

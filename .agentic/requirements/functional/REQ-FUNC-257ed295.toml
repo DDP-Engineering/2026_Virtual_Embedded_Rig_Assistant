@@ -7,10 +7,10 @@ title = "Resample and filter only by a declared method, rate and band"
 status = "active"
 
 requirement = """
-When a signal declares preprocessing, `lab-validate` shall apply linear resampling at the declared rate and moving-average filtering of the declared width in the order written, never inside a gap, and report each step with its method, rate and band.
+When a signal declares preprocessing, `lab-validate` shall apply, in the order written, linear resampling at the declared rate and a centred moving average over the odd sample count nearest the declared width times the sample rate (refused on non-uniform data or under 3 samples), never interpolate or average across a gap, mark a resampling below the signal's own rate without a moving average at least one new period wide as `aliasing-risk`, and report each step with its method, rate, realized sample count and width, first null and -3 dB cutoff.
 """
 
-verification = "Tests resample a series with a gap and expect no point inside it, filter a step and expect the reported n and band from the realized width, and refuse a filter on non-uniform data."
+verification = "Tests resample a series with a gap and expect no point inside it, filter a step with 0.5 us and expect 5 samples with the first null and cutoff of that width, a 2.1 us width realized as 3 samples with its effective width and rise time, `aliasing-risk` for a signal resampled to a lower rate without a filter, and a refused filter on non-uniform data."
 
 affected_paths = ["05_Software/plugins/lab-validation/scripts/lab_validation/preprocess.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

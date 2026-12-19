@@ -7,10 +7,10 @@ title = "Export a model to STEP, STL, BREP or an SVG drawing"
 status = "active"
 
 requirement = """
-When the agent runs `freecad-tool export` with format step, stl, brep or svg, the helper shall write the chosen objects (or every result solid) of a copy of the model to that format in a new run folder and record the file's size, hash and, for STEP and BREP, the reread volume.
+When the agent runs `freecad-tool export` with format step, stl, brep or svg, the helper shall write the chosen objects (or every result solid) of a copy of the model to that format in a new run folder and record the file's size, hash and, for STEP and BREP, the reread volume, and for STL the triangle count with checks that the mesh is closed, manifold, consistently oriented and encloses the solids' volume within 1 %.
 """
 
-verification = "Exporting the generated enclosure to STEP and BREP rereads the same total volume; STL writes a non-empty mesh with its triangle count; an unknown object name is refused with exit 2."
+verification = "Plugin test with FreeCAD: exporting the generated enclosure to STEP and BREP rereads the same total volume; an STL of the Lid is named after the object, has more than 10 triangles, passes stl-closed, stl-manifold, stl-oriented and stl-volume and gives verdict pass; SVG export exits 0; an unknown object name is refused with exit 2 and code object; the source model's SHA-256 is unchanged."
 
 affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_ops.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-30
-updated = 2026-12-01
+updated = 2026-12-19

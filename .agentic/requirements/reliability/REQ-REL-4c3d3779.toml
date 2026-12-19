@@ -2,13 +2,14 @@ schema = 1
 id = "REQ-REL-4c3d3779"
 title = "Diagnose unavailable Wireshark Desktop"
 status = "active"
-requirement = "If the native Wireshark executable cannot be discovered, VERA shall report that Wireshark Desktop is unavailable."
-verification = "Run discovery with no eligible executable and observe its distinct localized diagnostic."
+requirement = "If the native Wireshark executable cannot be discovered, VERA shall refuse to open the cited frame with a NOT_FOUND error whose localized message says Wireshark Desktop was not found, distinct from a missing TShark and from a startup failure."
+verification = "desktop-host.test.ts opens a frame with no discovered executable and asserts wireshark.desktopUnavailable, then wireshark.tsharkUnavailable once only TShark is missing and wireshark.launchFailed when the process fails to start; discovery without an eligible Wireshark.exe resolves to undefined."
 affected_paths = [
   "05_Software/src/apps/desktop/src/main/wireshark.ts",
 ]
 linked_tests = [
-  "05_Software/src/apps/desktop/src/main/wireshark.test.ts",
+  "05_Software/plugins/wireshark-tshark/src/desktop-host.test.ts::reports incompatible citations, missing native tools and process startup failure separately",
+  "05_Software/plugins/wireshark-tshark/src/desktop-host.test.ts::discovers a Windows native executable from an absolute PATH entry",
 ]
 created = 2026-11-25
-updated = 2026-11-25
+updated = 2026-12-19

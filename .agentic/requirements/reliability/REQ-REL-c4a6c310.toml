@@ -10,7 +10,7 @@ requirement = """
 If a `linear-regulator` request gives `iq` together with `neglectIq: true`, or an input voltage below the output voltage, then the script shall refuse it with code `contradiction`, and exit 2.
 """
 
-verification = "`iq` 5 mA together with `neglectIq: true` gives `contradiction` on `neglectIq`; `vin` 3 V with `vout` 3.3 V gives `contradiction` on `vin`; a request without `iq` is computed (REQ-FUNC-af6f7e42), not refused."
+verification = "`iq` 5 mA together with `neglectIq: true` gives `contradiction` on `neglectIq`; `vin` 3 V with `vout` 3.3 V gives `contradiction` on `vin`; a request without `iq` is computed with `I_q = 0` and a warning, not refused."
 
 affected_paths = ["05_Software/plugins/electronics-calc/scripts/elec_support/losses.py", "05_Software/tests/fixtures/electronics-calc/"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-29
+updated = 2026-12-19

@@ -6,7 +6,7 @@ title = "Keep VERA running and resume indexing after an indexer crash"
 
 status = "active"
 
-requirement = "If the indexer process exits unexpectedly or fails to start, VERA shall keep running, fail the indexer calls in flight with a retryable error, start a new indexer process and retry the documents that were in flight on the next reconciliation, except as limited by REQ-REL-cb8c082d."
+requirement = "If the indexer process exits unexpectedly or fails to start, VERA shall keep running, fail the indexer calls in flight with a retryable error, start a new indexer process unless three crashes or failed starts fall within one minute, and retry the documents that were in flight on the next reconciliation unless the same content of a document was in flight during two crashes."
 
 verification = "Main test with a scripted endpoint that exits during a process request: the request fails without a stored failure for the document, a new endpoint starts, and the next reconciliation indexes the document; native e2e kills the indexer process during indexing, VERA's window stays open and the documents end up indexed."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-01
-updated = 2026-11-01
+updated = 2026-12-19

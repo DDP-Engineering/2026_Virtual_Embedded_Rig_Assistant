@@ -6,9 +6,9 @@ title = "Plugin status block with two checks"
 
 status = "active"
 
-requirement = "An installed plugin card without issues shall show applicable checks in one status block. Dependencies applies to required plugins or programs. Configuration and its Configure action apply to plugins that declare parameters. The block shows Ready when all applicable checks are ready and names checks that need attention otherwise."
+requirement = "An installed plugin card without issues shall show applicable checks in one status block. Dependencies applies to required plugins or programs. Configuration and its Configure action apply to plugins that declare parameters. The block shows Ready when all applicable checks are ready, Not ready naming the checks that need attention otherwise, and Not checked yet naming the checks when the only checks not ready have not run yet."
 
-verification = "Renderer page test: a plugin with ready programs and no parameters shows Ready; mqtt-tools with a missing broker credential shows Dependencies ready, Configuration missing naming broker-credential and a summary naming Configuration; Configure opens the card's details on the Configuration section; en, ro and de texts."
+verification = "Renderer page test plugins.test.ts: a plugin with programs and no parameters shows Not checked yet naming Dependencies and no Configure action before Check dependencies, then Ready once its programs check ready; mqtt-tools with a missing broker credential shows Dependencies ready, Configuration missing naming broker-credential and a summary naming Configuration; Configure opens the card's details on the Configuration section; en, ro and de texts."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/plugin-status.tsx", "05_Software/src/apps/desktop/src/renderer/components/plugins.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css", "05_Software/src/apps/desktop/src/renderer/locales/en.json", "05_Software/src/apps/desktop/src/renderer/locales/ro.json", "05_Software/src/apps/desktop/src/renderer/locales/de.json", "05_Software/src/apps/desktop/src/renderer/locales/fr.json"]
 
@@ -20,4 +20,4 @@ priority = "normal"
 rationale = ""
 
 created = 2026-11-15
-updated = 2026-11-26
+updated = 2026-12-19

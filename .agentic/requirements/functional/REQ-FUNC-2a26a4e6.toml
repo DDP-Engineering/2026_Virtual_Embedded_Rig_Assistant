@@ -7,10 +7,10 @@ title = "Refuse weather data whose time stamps cannot be placed in time"
 status = "active"
 
 requirement = """
-If the weather file has time stamps without a UTC offset, repeated or decreasing time stamps, a step that is not constant, or a header location or time zone that contradicts the project site, then the helper shall refuse the run with exit code 2 naming the first offending row or field and write nothing.
+If the weather file has a time stamp without a UTC offset, a repeated or decreasing time stamp, a time step that is not a whole number of minutes from 1 to 60, an interval that is not a multiple of that step, an EPW or PVGIS header location more than 0.5 degrees from the project site, an EPW header time zone that is none of the site zone's UTC offsets, or a path outside the working directory, then the helper shall refuse the run with exit code 2 naming the first offending row or field and write nothing.
 """
 
-verification = "A test feeds a CSV with naive time stamps, one with a repeated instant, one with a 30-minute step among 60-minute ones and an EPW whose latitude is 10 degrees off the site: each is refused with exit 2 and the reason, and a weather path outside the working directory is refused; no results folder exists. The fall-back hour written twice in local time with its two offsets is accepted as two instants."
+verification = "A test feeds a CSV with naive time stamps (row 2), one with a repeated instant (row 32), one with a 30-minute shift among 60-minute steps and an EPW whose latitude is 10 degrees off the site: each is refused with exit 2 and the reason; a weather path and a results directory outside the working directory are refused; no results folder exists. The fall-back hour written twice in local time with its two offsets is accepted as two instants, and an EPW at the site simulates to a valid result."
 
 affected_paths = ["05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/weather.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

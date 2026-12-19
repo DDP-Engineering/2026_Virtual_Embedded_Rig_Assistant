@@ -7,7 +7,7 @@ title = "Cell simulation project format 1, parameter matrix and the battery-simu
 status = "active"
 
 requirement = """
-The battery-simulation helper shall read a simulation project of kind vera-cell-simulation format 1 against its shipped parameter matrix and write a format 1 electrical result with series.csv and report.md as specified in .agentic/specs/REQ-DATA-d91d48ca.md.
+The battery-simulation helper shall read a simulation project of kind vera-cell-simulation format 1 against its shipped parameter matrix and write a format 1 electrical result with series.csv and report.md as its linked spec defines.
 """
 
 verification = "Tests run each writing operation on reference projects and check every result.json with the core result check (producer battery-simulation, method pybamm-li-ion-1), the series.csv columns and report.md; matrix.json lists only models, thermal options and sets the tests simulate."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

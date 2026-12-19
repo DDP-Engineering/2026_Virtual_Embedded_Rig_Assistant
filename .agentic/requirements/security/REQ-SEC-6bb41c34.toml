@@ -7,10 +7,10 @@ title = "Refuse an open while another KiCad window holds the API"
 status = "active"
 
 requirement = """
-If the KiCad API already answers when an open starts, then the helper shall refuse the open with exit 2 and the problem `binding` naming the board file that the other KiCad window has open, without starting the PCB editor or keeping a run folder.
+If the KiCad API already answers when an open starts, then the helper shall first close the PCB editors that earlier runs in the same results directory opened on their candidates and left open (among the 50 newest run folders, each only while the editor that its state.json names runs and shows that candidate with no edits the tool did not make, removing the candidate's KiCad lock files), and if the API still answers it shall refuse the open with exit 2 and the problem `binding` naming the board files that the other KiCad window has open, without starting the PCB editor or keeping a run folder; a KiCad window the user opened is never closed.
 """
 
-verification = "Real KiCad: with a PCB editor open on layout.kicad_pcb holding the API, open on other.kicad_pcb exits 2 with problem binding naming layout.kicad_pcb and not other.kicad_pcb; the number of PCB editor processes is the same before and after, the open board's in-memory text hash is unchanged, and no run folder remains."
+verification = "Real KiCad: with a PCB editor open on layout.kicad_pcb holding the API, open on other.kicad_pcb exits 2 with problem binding naming layout.kicad_pcb and not other.kicad_pcb; the number of PCB editor processes is the same before and after, the open board's in-memory text hash is unchanged, and no run folder remains. Inspection: cli.py `_close_own_windows` runs before the refusal and stops only an editor whose run folder's state.json names its PID and whose in-memory board hash equals that state's memorySha256."
 
 affected_paths = ["05_Software/plugins/kicad-layout/scripts/kicad_layout_support/kicad.py", "05_Software/plugins/kicad-layout/scripts/kicad_layout_support/cli.py"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

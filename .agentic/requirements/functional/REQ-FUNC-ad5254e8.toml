@@ -6,7 +6,7 @@ title = "List the applications Linux registers for a workbench file"
 
 status = "active"
 
-requirement = "When asked on Linux for the applications registered for a workbench file, the desktop app shall return the id and name of each application that `gio mime` registers for the file's content type, read with LC_ALL=C and named from its .desktop file in the XDG data directories, leaving out applications marked NoDisplay or Hidden, ids without a .desktop file and the detected VS Code and Cursor, and shall return none when gio is missing, older than GLib 2.68, finds no default or registered application, or the platform is not Linux."
+requirement = "When asked on Linux for the applications registered for a workbench file, the desktop app shall return the id and name of each application that `gio mime` registers for the file's content type, read with LC_ALL=C and named from its .desktop file in the XDG data directories, leaving out applications marked NoDisplay or Hidden, ids without a .desktop file and the detected VS Code and Cursor, returning at most 50 applications, and shall return none when gio is missing, older than GLib 2.68, finds no default or registered application, or the platform is not Linux; a folder, a link or a path outside the workbench shall be refused."
 
 verification = "Main unit test with an injected command runner and .desktop files: image/png with org.gnome.eog.desktop and gimp.desktop returns their Name values; a localized Name[ro] is preferred for ro; NoDisplay=true and Hidden=1 entries and an id without a .desktop file are left out; code.desktop is left out while VS Code is detected; the content type is read from the attributes block only; 'No default applications' output, a missing gio, GLib 2.64 and win32 return none; a link, a folder and an outside path are refused; shared contract test for the channel."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-01
-updated = 2026-11-01
+updated = 2026-12-19

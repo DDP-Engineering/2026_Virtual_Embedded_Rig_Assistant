@@ -7,14 +7,14 @@ title = "Stop every supplier request when the caller cancels"
 status = "active"
 
 requirement = """
-When the caller cancels a parts search, the host shall abort every supplier request of that call and fail the call as cancelled.
+When the caller cancels a parts search, the host shall abort every supplier request of that call and fail the call as cancelled; when one supplier fails the whole call with an unexpected error, the host shall likewise abort the other suppliers' requests of that call.
 """
 
-verification = "Aborting the tool's signal while two fixture servers hold their answers ends both requests and the call fails with the cancelled message."
+verification = "Aborting the tool's signal while two fixture servers hold their answers ends both requests and the call fails with the cancelled message; an adapter that throws an unexpected error fails the call and aborts the request of the other supplier."
 
-affected_paths = ["05_Software/src/libraries/core/src/parts/configured.ts", "05_Software/src/libraries/core/src/parts/http.ts"]
+affected_paths = ["05_Software/plugins/parts-search/src/configured.ts", "05_Software/plugins/parts-search/src/http.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/parts/parts.test.ts"]
+linked_tests = ["05_Software/plugins/parts-search/src/parts.test.ts"]
 
 
 spec = "specs/REQ-DATA-9fd50acb.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

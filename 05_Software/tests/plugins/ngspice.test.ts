@@ -1151,7 +1151,8 @@ it.skipIf(!uv)(
       const release = await buildOfficialPluginCatalog(fileURLToPath(plugins), join(root, "release"));
       expect(release.issues).toEqual([]);
       const store = new core.PluginStore({ root: join(root, "plugins") });
-      await store.install(join(root, "release/ngspice-0.3.1.zip"));
+      const { version } = parse(await readFile(join(source, "plugin.yaml"), "utf8")) as PluginManifest;
+      await store.install(join(root, `release/ngspice-${version}.zip`));
       provisioner = new core.Provisioner({
         store,
         root: join(root, "runtime"),

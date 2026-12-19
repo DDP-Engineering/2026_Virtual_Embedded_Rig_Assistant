@@ -2,10 +2,10 @@ schema = 1
 id = "REQ-SEC-f0170107"
 title = "Clean command environments"
 status = "active"
-requirement = "When a shell process starts, VERA shall inherit user environment variables excluding VERA and Electron state (VERA*, ELECTRON_*, NODE_OPTIONS, NODE_EXTRA_CA_CERTS), variables whose names mark a credential (API key, token, secret, password, credential, authorization or private key, case-insensitively) and values the host's secret scrubber masks, stored credentials included."
-verification = "Use mixed-case Windows names and custom-valued secret aliases, assert ordinary user PATH survives and no secret reaches a real child."
+requirement = "When a shell command process starts, VERA shall pass on the user's environment, credential variables and NODE_EXTRA_CA_CERTS included, excluding only VERA and Electron state: the variables named VERA or starting with VERA_, ELECTRON_* and NODE_OPTIONS, compared case-insensitively, and shall add PYTHONIOENCODING=utf-8 and PYTHONUNBUFFERED=1 unless the user's environment sets them."
+verification = "shell.test.ts: commandEnvironment keeps Path, HOME, GH_TOKEN, OPENAI_API_KEY, HTTPS_PROXY, NODE_EXTRA_CA_CERTS and empty values and drops VERA_ and vera_ variables, ELECTRON_RUN_AS_NODE, NODE_OPTIONS and unset variables; command-tools.test.ts passes PYTHONIOENCODING and PYTHONUNBUFFERED and keeps the user's own values of both. The commands integration probe starts a real child whose environment holds the user variable, OPENAI_API_KEY and a secret-valued alias and no VERA_ or ELECTRON_ variable."
 affected_paths = ["05_Software/src/libraries/core/src/plugins/shell.ts", "05_Software/src/libraries/core/src/plugins/runner.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/cli/src/run.ts"]
 linked_tests = ["05_Software/src/libraries/core/src/plugins/shell.test.ts", "05_Software/tests/integration/commands.test.ts"]
 priority = "normal"
 created = 2026-11-16
-updated = 2026-11-30
+updated = 2026-12-19

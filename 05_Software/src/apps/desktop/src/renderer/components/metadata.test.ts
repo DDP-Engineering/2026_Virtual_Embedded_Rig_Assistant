@@ -11,7 +11,7 @@ it("shows one application identity without build or signing labels in all suppor
   const container = document.createElement("div");
   const root = createRoot(container);
   try {
-    for (const language of ["en", "ro", "de"]) {
+    for (const language of ["en", "ro", "de", "fr"]) {
       await act(async () => {
         await i18n.changeLanguage(language);
         root.render(

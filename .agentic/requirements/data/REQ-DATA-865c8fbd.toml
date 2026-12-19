@@ -7,10 +7,10 @@ title = "PlatformIO helper operations, request, result and build-folder formats"
 status = "active"
 
 requirement = """
-The platformio helpers shall accept and write exactly the request, result, inspection, build-folder marker and exit-code formats of spec REQ-DATA-865c8fbd (format 1): a platformio-request naming the project, environment, core folder and owned build folder, and a platformio-result in embedded-lab-results/<run-id>/ with state, status, code, tools, environment, inputs, artifacts, packages, findings, steps and tests.
+The platformio helpers shall accept and write exactly the request, result, inspection, build-folder marker and exit-code formats of the linked specification (format 1): a platformio-request naming the project, environment, core folder and owned build folder, and a platformio-result in embedded-lab-results/<run-id>/ (or below the --results-dir folder) with state, status, code, tools, environment, inputs, artifacts, packages, findings, steps and, for test runs, tests.
 """
 
-verification = "Offline tests run every operation against the stand-ins and check each written document against the spec's field lists; a request with an unknown field, another kind or format 2 is refused with code request and exit 2, nothing written."
+verification = "Offline tests run every operation against the stand-ins and assert the fields of the written documents (kind, state, status, code, artifacts, packages, inputs, tests, buildFolder); a request with an unknown field is refused with code request and exit 2, nothing written; Inspection: request.py refuses another kind or a format other than 1 with code request."
 
 affected_paths = ["05_Software/plugins/platformio/scripts/pio_support/request.py", "05_Software/plugins/platformio/scripts/pio_support/result.py", "05_Software/plugins/platformio/scripts/pio_support/builddir.py", "05_Software/plugins/platformio/scripts/pio_support/__init__.py", "05_Software/plugins/platformio/scripts/pio_support/cli.py", "05_Software/plugins/platformio/scripts/pio_support/elf.py", "05_Software/plugins/platformio/scripts/pio_support/errors.py", "05_Software/plugins/platformio/scripts/pio_support/lifecycle.py", "05_Software/plugins/platformio/scripts/pio_support/workspace.py", "05_Software/plugins/platformio/scripts/pio_tool.py", "05_Software/plugins/platformio/scripts/pio_upload.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-15
+updated = 2026-12-19

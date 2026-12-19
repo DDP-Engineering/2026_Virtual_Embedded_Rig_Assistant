@@ -6,9 +6,9 @@ title = "Offer Open in default app in document tab and Files menus"
 
 status = "active"
 
-requirement = "While a workbench document is shown in a document tab or listed in the Files panel, the desktop app shall offer an 'Open in default app' action named after the file in the tab's context menu and in the row's menu, only for allowlisted documents that VERA does not ignore, and show its errors in place."
+requirement = "While a workbench document is shown in a document tab or listed in the Files panel, the desktop app shall offer a Default app item, named Open in default app after the file, in the Open in submenu of the tab's context menu and of the row's menu, only for allowlisted documents that VERA does not ignore, and show its errors in place."
 
-verification = "Renderer tests: the docs/a.pdf tab menu and Files row menu offer Open in default app named after the file and call app.openPath; a failure shows its error in the chat area's notice row (also with Chat selected) or the Files panel; boundary: tools/flash.py, an ignored file and an artifact offer none."
+verification = "Renderer tests: the Files row menu of docs/a.pdf lists Default app first in Open in, named Open in default app: docs/a.pdf, and calls app.openPath; the docs/a.md tab menu offers the same item and calls app.openPath; a failure shows its error in the chat area's notice row (also with Chat selected) or the Files panel; boundary: tools/flash.py, an ignored file and an artifact offer none."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/documents/file-actions.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/docs-tree.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/document-tabs.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/open-externally.tsx"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-31
-updated = 2026-11-01
+updated = 2026-12-19

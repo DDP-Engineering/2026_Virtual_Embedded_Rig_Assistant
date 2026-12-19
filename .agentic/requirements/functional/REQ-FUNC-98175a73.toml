@@ -7,14 +7,14 @@ title = "Package the parts-search plugin with selection skills and the parts-com
 status = "active"
 
 requirement = """
-The parts-search plugin shall provide the parts-compare program and skills that guide the selection of MOSFETs, regulators, op-amps, resistors, capacitors, diodes and inductors through a structured request of hard constraints and preferences, and shall be listed in the official catalog within the electronics pack.
+The parts-search plugin shall provide the parts_search tool module with its supplier access, the parts-compare program and skills that guide the selection of MOSFETs, regulators, op-amps, resistors, capacitors, diodes and inductors through a structured request of hard constraints and preferences, and shall be listed in the official catalog within the electronics pack.
 """
 
-verification = "The package validates, its skills load, each of the seven families has its checks in the skill text, the catalog and the electronics pack list it, and prepare-plugins packages it. The program rules rate parts-compare compare, scaffold, bom-import and bom-merge as safe."
+verification = "The package validates, its skills load, each of the seven families has its checks in the skill text, the catalog and the electronics pack list it, and prepare-plugins packages it. The program rules rate parts-compare compare, scaffold, bom-import and bom-merge as safe. The parts_search tool and its supplier access are tested from the plugin source (parts.test.ts)."
 
-affected_paths = ["05_Software/plugins/parts-search/plugin.yaml", "05_Software/plugins/parts-search/skills/component-selection/SKILL.md", "05_Software/plugins/parts-search/skills/component-families/SKILL.md", "05_Software/plugins/parts-search/README.md", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml"]
+affected_paths = ["05_Software/plugins/parts-search/plugin.yaml", "05_Software/plugins/parts-search/src/index.ts", "05_Software/plugins/parts-search/skills/component-selection/SKILL.md", "05_Software/plugins/parts-search/skills/component-families/SKILL.md", "05_Software/plugins/parts-search/README.md", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml"]
 
-linked_tests = ["05_Software/tests/plugins/parts-search.test.ts", "05_Software/tests/packaging/prepare-plugins.test.ts"]
+linked_tests = ["05_Software/tests/plugins/parts-search.test.ts", "05_Software/tests/packaging/prepare-plugins.test.ts", "05_Software/plugins/parts-search/src/parts.test.ts"]
 
 
 spec = "specs/REQ-DATA-6b26f2a5.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-30
+updated = 2026-12-19

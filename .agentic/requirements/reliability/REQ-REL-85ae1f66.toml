@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "If the operating system reports that it could not open an allowlisted document, then VERA shall return INTERNAL and leave the current view unchanged."
 
-verification = "Main-process test: an opener that reports an error string makes the call fail with INTERNAL; renderer test shows the error next to the button while the viewer stays open."
+verification = "Main-process test: an opener that reports an error string makes the call fail with INTERNAL; renderer test: a failed open from the document tab's menu shows the error in the tab notices while the document stays open, and a failed open from the Files tree menu shows it in the tree."
 
 affected_paths = ["05_Software/src/apps/desktop/src/main/reveal-path.ts", "05_Software/src/apps/desktop/src/renderer/components/documents/viewer-context.tsx", "05_Software/src/apps/desktop/src/renderer/components/documents/open-externally.tsx"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-31
-updated = 2026-10-31
+updated = 2026-12-19

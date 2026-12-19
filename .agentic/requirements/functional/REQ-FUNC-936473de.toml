@@ -10,11 +10,11 @@ requirement = """
 When power_quality evaluates a scenario, VERA shall convert the declared or default generator or capacitive-positive conventions to the load convention with inductive Q positive, report active power, fundamental reactive power, displacement factor with its lagging or leading character and total power factor P/S, derive the total power factor from THDi only as a stated approximation, derive Q1 from a displacement-factor column when the reactive power is not declared fundamental and otherwise read that reactive power as Q1 with a warning and a recorded assumption, and keep a value unknown only when its inputs are missing.
 """
 
-verification = "Core engine tests: generator-convention and capacitive-positive rows give the same Q1 and character as load-convention rows; a distorted row gives total PF below DPF (S measured) and DPF/sqrt(1+THDi^2) within 0.5 % of the hand value; a nonactive-Q file with a displacement column takes Q1 from it, and without one reads Q as Q1 with a warning and an assumption; the undeclared-Q HIPE excerpt runs with that warning; export intervals are counted and not compensated."
+verification = "power-quality-pfc engine tests (power-quality.test.ts): generator-convention and capacitive-positive rows give the same Q1 and character as load-convention rows; a distorted row gives total PF below DPF (S measured) and DPF/sqrt(1+THDi^2) within 0.5 % of the hand value; a nonactive-Q file with a displacement column takes Q1 from it, and without one reads Q as Q1 with a warning and an assumption; the undeclared-Q HIPE excerpt runs with that warning; export intervals are counted and not compensated."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/power-quality.ts"]
+affected_paths = ["05_Software/plugins/power-quality-pfc/src/power-quality.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/power-quality.test.ts"]
+linked_tests = ["05_Software/plugins/power-quality-pfc/src/power-quality.test.ts"]
 
 
 spec = "specs/REQ-DATA-4dc5e2c7.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-29
+updated = 2026-12-19

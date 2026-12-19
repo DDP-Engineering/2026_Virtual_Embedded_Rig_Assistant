@@ -7,14 +7,14 @@ title = "Refuse to apply a FreeCAD candidate whose source, candidate, verdict or
 status = "active"
 
 requirement = """
-If a FreeCAD candidate's verdict is not pass, its source or candidate hash differs from state.json, a generate target exists or is not an .FCStd path, or the loaded freecad plugin is not the official one, then apply_candidate shall refuse it and write nothing.
+If a FreeCAD candidate's verdict is not pass, its source or candidate hash differs from state.json, the candidate is not an FCStd document inside the run folder, a modify candidate is given a target, a generate target exists or is not an .FCStd path, the source is saved again between approval and apply, or no enabled freecad plugin provides apply_candidate, then apply_candidate shall refuse it and write nothing.
 """
 
-verification = "Each condition is set up in a temporary workbench and apply_candidate refuses with its message and no file changes; the official plugin and a passing, unchanged candidate apply."
+verification = "Plugin unit tests in kicad-layout/src/apply-candidate.test.ts (FreeCAD block): verdict fail, a changed candidate or source, a .step candidate, a candidate that is not a zip, a target on modify, only kicad-layout enabled, a generate onto an existing file and a generate target that is not .FCStd are each refused with their message, the source unchanged and no change recorded; a source saved again after preparing is refused as a Conflict; a passing modify and a generate apply."
 
-affected_paths = ["05_Software/src/libraries/core/src/tools/apply-candidate.ts", "05_Software/src/libraries/core/src/tools/fcstd.ts"]
+affected_paths = ["05_Software/plugins/freecad/src/candidate.ts", "05_Software/plugins/freecad/src/fcstd.ts", "05_Software/plugins/kicad-layout/src/candidate-run.ts", "05_Software/src/libraries/core/src/plugins/tool-modules.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/tools/apply-candidate.test.ts"]
+linked_tests = ["05_Software/plugins/kicad-layout/src/apply-candidate.test.ts"]
 
 
 spec = "specs/REQ-DATA-10208140.md"
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-30
-updated = 2026-12-01
+updated = 2026-12-19

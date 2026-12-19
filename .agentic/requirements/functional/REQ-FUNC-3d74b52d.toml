@@ -7,7 +7,7 @@ title = "Log turn and run lifecycle metadata in the application log"
 status = "active"
 
 requirement = """
-When an agent turn or a program or command run of an open workbench starts or ends, VERA Desktop shall append one info entry to the daily application log carrying the workbench, session and turn or run identifiers and, at the end, the stop reason or end state, the duration and the exit code or start error, without message text, tool arguments, command text or program output.
+When an agent turn or a program or command run of an open workbench starts or ends, or a turn is interrupted, VERA Desktop shall append one entry to the daily application log, at warn level for an interrupted turn or a run that ended with an error other than a stop and at info level otherwise, carrying the workbench, session and turn or run identifiers and, at the end, the stop reason or end state, the duration and the exit code or start error, without message text, tool arguments, command text or program output.
 """
 
 verification = "Drive a turn with a failing run through the sessions host and the runner observer; read the parsed log lines: turn.started, turn.ended {stopReason, durationMs}, run.started and run.ended {exitCode, end, durationMs, toolCallId}; a secret-bearing command and its output appear in none of them."
@@ -23,4 +23,4 @@ priority = "normal"
 rationale = "Real use must be diagnosable from local evidence without sending anything."
 
 created = 2026-12-03
-updated = 2026-12-03
+updated = 2026-12-19

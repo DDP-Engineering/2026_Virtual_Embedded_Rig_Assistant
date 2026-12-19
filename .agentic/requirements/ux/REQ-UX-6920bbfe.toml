@@ -7,10 +7,10 @@ title = "Browse effective settings in a profile terminal"
 status = "active"
 
 requirement = """
-When an operator opens /settings in a profile conversation, VERA shall show a keyboard-filterable list of settings with effective value, origin, allowed values and timing at the selected scope, defaulting to the bound workbench.
+When an operator opens /settings or /advanced in a profile conversation, VERA shall show a keyboard-filterable list of settings at a selectable profile, workbench or session scope with the selected setting's effective value and origin, adding allowed values and when a change applies for /advanced keys, opening /settings at the profile scope and /advanced at the bound workbench scope unless a scope is given.
 """
 
-verification = "Open without a scope, filter by key, switch to session and compare metadata and source against inherited values, including an empty filter result."
+verification = "terminal-controls.test.ts opens /advanced without a scope and asserts the workbench settings request, the effective value, the Profile origin, the 10–500 range and \"Applies right away\" timing, an empty filter result, the switch to session scope and a conflict refresh without provider calls; its /settings tests save at the profile scope. profile-terminal.test.ts applies override, reset and default changes to the bound owner."
 
 affected_paths = ["05_Software/src/apps/cli/src/terminal-settings.ts","05_Software/src/apps/desktop/src/main/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-settings.ts","05_Software/src/libraries/shared/src/terminal-session.ts","05_Software/src/apps/cli/src/terminal-controls.ts","05_Software/src/apps/cli/src/terminal-preview.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-12
-updated = 2026-12-12
+updated = 2026-12-19

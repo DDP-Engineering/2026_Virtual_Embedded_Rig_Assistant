@@ -10,11 +10,11 @@ requirement = """
 The test fixtures shall hold one industrial catalog of two real Schneider Electric families, TeSys Deca LC1D contactors and TeSys GV2ME motor circuit breakers, with the LADN11 accessory, each value typed from a public se.com product page cited with its link, table and capture date, and no copied vendor catalog or standard table.
 """
 
-verification = "Inspection and core unit tests: the fixture validates; every parameter cites a source with a se.com URL and licence terms; the fixture holds at most 10 items."
+verification = "Inspection and the industrial-catalog plugin unit test: the fixture parses; it holds at most 10 items in the contactor, motor-circuit-breaker and auxiliary-contact-block families; every item and coordination parameter is confirmed and cites a source with a se.com product URL, licence terms, a 2026-11-15 revision and its table."
 
 affected_paths = ["05_Software/tests/fixtures/industrial-catalog/cat-schneider-tesys.json"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/catalog.test.ts"]
+linked_tests = ["05_Software/plugins/industrial-catalog/src/catalog.test.ts::holds two real families and an accessory, every value cited from a se.com page with licence terms"]
 
 
 spec = "specs/REQ-DATA-d7e27def.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-12-19

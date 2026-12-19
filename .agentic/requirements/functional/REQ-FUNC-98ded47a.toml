@@ -6,7 +6,7 @@ title = "Choose the catalog source with a bundled fallback"
 
 status = "active"
 
-requirement = "When the desktop app reads the plugin catalog, it shall use the catalog folder URL from settings, else the build-time default, and show the bundled official catalog with the problem `unreachable` or `invalid` when that index cannot be read or is invalid, and the bundled catalog without a problem when no URL is configured."
+requirement = "When the desktop app reads the plugin catalog, it shall use the catalog folder URL from settings, else the build-time default, and show the bundled official catalog with the problem `unreachable` when that index cannot be read, `invalid` when it is too large or malformed, `unsigned` when the server has no signature file for it and `untrusted` when its signature does not verify with the pinned key or it names another channel, and the bundled catalog without a problem when no URL is configured."
 
 verification = "Core catalog test with a loopback HTTP server: a configured URL lists the served, signed channel index (source remote); a stopped server or a 404 gives source bundled with unreachable; malformed JSON gives invalid; no URL gives bundled, and no URL with no bundled folder gives none with no plugins."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-03
-updated = 2026-11-15
+updated = 2026-12-19

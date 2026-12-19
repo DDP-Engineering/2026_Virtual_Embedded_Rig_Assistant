@@ -10,11 +10,11 @@ requirement = """
 If the electrical model file changed between the preparation and the application of an electrical_model_change, then VERA shall refuse the write as a conflict and leave the file as it is.
 """
 
-verification = "Core unit tests: two changes prepared on the same model; the first applies, the second fails with a conflict and the file holds only the first change; a change prepared before the file was created fails when another change created it."
+verification = "electrical-model tool tests (tools.test.ts): two changes prepared on the same model; the first applies, the second fails with a conflict and the file holds only the first change; a change prepared before the file was created fails when another change created it."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/tools.ts", "05_Software/src/libraries/core/src/tools/changes.ts"]
+affected_paths = ["05_Software/plugins/electrical-model/src/tools.ts", "05_Software/src/libraries/core/src/tools/changes.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/tools.test.ts"]
+linked_tests = ["05_Software/plugins/electrical-model/src/tools.test.ts"]
 
 
 spec = "specs/REQ-DATA-06c0bd54.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-12-19

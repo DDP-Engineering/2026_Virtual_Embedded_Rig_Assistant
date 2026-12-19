@@ -10,7 +10,7 @@ requirement = """
 When inspect is requested, the zephyr helper shall report offline the resolved board, the effective input files with their hashes, the workspace projects with revisions and heads, the declared extension commands and module hooks and every preflight finding, and shall exit 0 only when no finding refuses.
 """
 
-verification = "Inspect the fixture request: board stm32f4_disco with its target, inputs hashed, three projects matching, zephyr's own extension commands listed, no refusing finding, exit 0; a workspace with an extra project gives a refusing finding and exit 2, and no process was started in either case."
+verification = "Inspect the fixture request: board stm32f4_disco with qualifiers stm32f407xx and target stm32f4_disco/stm32f407xx verified, the configuration and overlay inputs with their SHA-256, the hal_fake module with its CMake folder and settings, zephyr's own extension commands flash and build listed, exit 0, and no process started; the preflight test shows refusing findings (such as an unlisted project) ending a process-starting operation with exit 2 and code preflight."
 
 affected_paths = ["05_Software/plugins/zephyr/scripts/zephyr_support/ops.py", "05_Software/plugins/zephyr/scripts/zephyr_support/preflight.py", "05_Software/plugins/zephyr/scripts/zephyr_support/model.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

@@ -10,7 +10,7 @@ requirement = "When plc-tool design selects hardware, it shall choose for each s
 
 verification = "Package test selects the example catalog's modules for the two-pump request and checks the chosen order codes, the eliminated CPUs with their failing criterion, module counts with the spare, the cited sources and the catalog stamp; raising the spare to 100 % raises the required channels and switches the DO group to one 8-channel module instead of two 4-channel modules."
 
-affected_paths = ["05_Software/plugins/plc-engineering/scripts/plc_support/hardware.py", "05_Software/plugins/plc-engineering/scripts/plc_support/catalog.py", "05_Software/src/libraries/core/src/electrical/units.ts", "05_Software/src/libraries/core/src/electrical/catalog.ts"]
+affected_paths = ["05_Software/plugins/plc-engineering/scripts/plc_support/hardware.py", "05_Software/plugins/plc-engineering/scripts/plc_support/catalog.py", "05_Software/plugins/electrical-model/src/units.ts", "05_Software/plugins/industrial-catalog/src/catalog.ts"]
 
 linked_tests = ["05_Software/tests/plugins/plc-engineering.test.ts"]
 
@@ -21,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

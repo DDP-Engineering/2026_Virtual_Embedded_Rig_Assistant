@@ -146,7 +146,7 @@ it("gives a page that differs from the first its own box and keeps the page in v
   }
 });
 
-it("zooms from the keyboard and Ctrl+wheel within 50-200% and keeps the page in view", async () => {
+it("zooms from the keyboard and Ctrl+wheel within 50-400% and keeps the page in view", async () => {
   const h = await show(pdf(["one", "two", "three"], 2));
   await h.key("=");
   expect(h.zoom()).toBe("1.25");
@@ -164,6 +164,8 @@ it("zooms from the keyboard and Ctrl+wheel within 50-200% and keeps the page in 
   await h.wheel(-100, false);
   await h.key("=", {});
   expect(h.zoom()).toBe("1.25");
+  for (let i = 0; i < 10; i++) await h.key("=");
+  expect(h.zoom()).toBe("4");
 });
 
 it.each([true, false])("finds and wraps across pages with indexed=%s", async (indexed) => {

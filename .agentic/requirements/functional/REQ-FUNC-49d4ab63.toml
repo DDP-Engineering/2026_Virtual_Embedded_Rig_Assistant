@@ -7,10 +7,10 @@ title = "Distinguish peak, RMS and average amplitudes by waveform shape"
 status = "active"
 
 requirement = """
-When the agent runs `elec-calc rc` with model `waveform`, or gives a filter amplitude with its kind, the script shall return the peak, RMS, average, rectified-average and peak-to-peak values of the named shape, each under its own name.
+When the agent runs `elec-calc rc` with model `waveform`, the script shall return, from the one peak, RMS or average value given, the peak, RMS, average, rectified-average and peak-to-peak values of the named shape (sine, square, triangle, dc, or pulse with its duty), each under its own name, with its crest and form factors for a nonzero amplitude; when a `filter` request gives a frequency and an amplitude with its kind (peak, RMS or peak-to-peak), the script shall return the output peak, RMS, peak-to-peak, average and rectified-average values of the sine at that frequency.
 """
 
-verification = "A 1 V peak sine gives RMS 0.707107 V, average 0 V and rectified average 0.636620 V; a 4 A pulse at duty 0.25 gives RMS 2 A and average 1 A, and at duty 1 a peak-to-peak value of 0; a triangle of 1 V RMS gives peak 1.73205 V; a filter with a 1 V RMS input at its cutoff gives output RMS 0.707107 V and peak 1 V; a filter amplitude without `amplitudeKind` is `insufficient`; `average` for a sine is `contradiction`."
+verification = "A 1 V peak sine gives RMS 0.707107 V, average 0 V, rectified average 0.636620 V, crest factor 1.41421 and form factor 1.11072; a 4 A pulse at duty 0.25 gives RMS 2 A and average 1 A, a 1 A average at duty 25 % gives peak 4 A, a 3 A pulse at duty 1 gives a peak-to-peak value of 0; a triangle of 1 V RMS gives peak 1.73205 V; a filter with a 1 V RMS input at its cutoff gives output RMS 0.707107 V and peak 1 V; a filter amplitude without `amplitudeKind` is `insufficient`; `average` for a sine is `contradiction`; a pulse without `duty` is `insufficient`."
 
 affected_paths = ["05_Software/plugins/electronics-calc/scripts/elec_support/waveforms.py", "05_Software/plugins/electronics-calc/scripts/elec_support/electrical.py", "05_Software/tests/fixtures/electronics-calc/"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-12-19

@@ -7,10 +7,10 @@ title = "Report bounded file history outcomes"
 status = "active"
 
 requirement = """
-While showing file history, VERA shall distinguish loading, unborn HEAD, empty reachable history, unavailable or malformed data, and a capped first page.
+While showing file history, VERA shall distinguish loading, unborn HEAD, empty reachable history, an unavailable read, malformed data, history over the safe read limit, and a first page capped at 50 commits.
 """
 
-verification = "Use born and unborn repos, a staged new path, malformed and failed reads, and more commits than the first-page limit; check each notice and the bounded list."
+verification = "Main tests on real repositories: born and unborn repos, a staged new path, malformed framing, a failed read, commit metadata over the subprocess byte limit, and more commits than the first-page limit each return their own typed result (unborn, empty, unavailable, malformed, read-limit, capped ready page); the shared schema caps the page."
 
 affected_paths = ["05_Software/src/apps/desktop/src/main/git/history.ts", "05_Software/src/apps/desktop/src/renderer/components/documents/git-history-view.tsx", "05_Software/src/libraries/shared/src/git-history.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-21
-updated = 2026-11-21
+updated = 2026-12-19

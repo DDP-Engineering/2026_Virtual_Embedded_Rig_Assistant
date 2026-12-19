@@ -7,10 +7,10 @@ title = "Copy complete issued citation markers in the canonical prompt"
 status = "active"
 
 requirement = """
-The canonical agent system prompt shall instruct the model to copy the complete document-tool citation when provided, wrap the exact local ref when only that is returned, and check each local citation against tool output before answering without deriving heading anchors.
+The canonical agent system prompt shall instruct the model to copy the complete document-tool citation when provided, wrap the exact local ref when only that is returned, check each local citation against tool output before answering without deriving heading anchors, and put citations in the text around a code block, never inside it.
 """
 
-verification = "Build the canonical prompt and assert the exact copy, fallback, verification and heading guidance. Compare both rules on two indexed source-conflict cases with the same model settings and measure valid source coverage."
+verification = "Core prompt test: the canonical prompt's rules equal the expected list, whose first rule holds the exact copy, local-ref fallback, citation check and heading-anchor guidance, and the snapshot pins the text; the grounding evaluation tests score citation targets in replies by path and page range."
 
 affected_paths = ["05_Software/src/libraries/core/src/agent/prompt.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-08
-updated = 2026-12-08
+updated = 2026-12-19

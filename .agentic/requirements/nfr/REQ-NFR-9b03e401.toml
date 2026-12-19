@@ -10,7 +10,7 @@ requirement = """
 When the desktop renderer is built, the build shall emit a minified renderer entry chunk.
 """
 
-verification = "Build-mode tooling test: the built renderer entry chunk has fewer than 1000 lines (the unminified chunk had 69,487); the build output reports the chunk size before and after."
+verification = "tests/tooling/build-mode.test.ts builds the desktop app from a fresh checkout in test and ordinary modes and asserts the emitted renderer entry chunk (index-*.js) has fewer than 1000 lines."
 
 affected_paths = ["05_Software/src/apps/desktop/electron.vite.config.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"
 rationale = "PERF-11 (#259)."
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

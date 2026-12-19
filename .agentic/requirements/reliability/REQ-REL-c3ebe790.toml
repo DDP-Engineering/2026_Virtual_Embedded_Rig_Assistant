@@ -7,10 +7,10 @@ title = "Invalidate a build whose sources changed and prove a minimized input st
 status = "active"
 
 requirement = """
-The `fuzz` helper shall refuse `run`, `reproduce` and `minimize` with `build-stale` when a source or the harness of the build changed since it was built, and `minimize` shall report whether the minimized input still reproduces the same finding type and top project frame.
+The `fuzz` helper shall refuse `run`, `reproduce` and `minimize` with `build-stale` (exit code 2) when the harness, a source, the built target or the compiler VERA resolves changed since the build, and `minimize` shall report whether the minimized input still reproduces the same finding type and top project frame (function and file), exiting 0 when preserved and 1 when not.
 """
 
-verification = "Real-clang test: after the planted-defect run, minimize gives an input no longer than the crash input with `preserved: true`; reproduce of the minimized input gives the same type and top frame; after the test edits the module, run, reproduce and minimize exit 2 with `build-stale`."
+verification = "Default test: a build record whose module was edited afterwards makes run, reproduce and minimize exit 2 with `build-stale`. Real-clang test: after the planted-defect run, minimize exits 0 with an input no longer than the crash input and `preserved: true`; reproduce of the minimized input gives the same type and top frame; after the test edits the module, run is refused `build-stale`."
 
 affected_paths = ["05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/build.py", "05_Software/plugins/firmware-fuzzing/scripts/fuzz_support/cli.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

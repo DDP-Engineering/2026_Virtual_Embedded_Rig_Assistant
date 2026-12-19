@@ -12,9 +12,9 @@ When the agent calls `parts_search` with a keyword or a part number, the host sh
 
 verification = "A fixture answer of each supplier gives the expected device and offer fields; an answer without stock, currency or datasheet gives null for those fields, never 0 or an invented value; a search with quantity 100 prices each offer; inStock and manufacturer leave out the offers and devices that do not match, with notes; alternates with an MPN give DigiKey's substitutes; the result carries retrievedAt and the notes on taxes, shipping and unconfirmed parameters."
 
-affected_paths = ["05_Software/src/libraries/core/src/parts/provider.ts", "05_Software/src/libraries/core/src/parts/suppliers.ts", "05_Software/src/libraries/core/src/tools/parts.ts"]
+affected_paths = ["05_Software/plugins/parts-search/src/provider.ts", "05_Software/plugins/parts-search/src/suppliers.ts", "05_Software/plugins/parts-search/src/tool.ts", "05_Software/src/libraries/shared/src/parts-search.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/parts/parts.test.ts"]
+linked_tests = ["05_Software/plugins/parts-search/src/parts.test.ts"]
 
 
 spec = "specs/REQ-DATA-9fd50acb.md"
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-29
+updated = 2026-12-19

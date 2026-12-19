@@ -12,9 +12,9 @@ The HIL executor shall repeat a step `repeat` times and retry a failed attempt u
 
 verification = "A test runs a serial send that fails twice then passes with retries 2 (pass after three attempts) and a flash that fails (error after one attempt); retries on a flash step is refused at compilation."
 
-affected_paths = ["05_Software/src/libraries/core/src/plugins/hil/executor.ts", "05_Software/src/libraries/core/src/plugins/hil/adapters.ts", "05_Software/src/libraries/core/src/plugins/hil/compile.ts"]
+affected_paths = ["05_Software/plugins/hil-testing/src/executor.ts", "05_Software/plugins/hil-testing/src/adapters.ts", "05_Software/plugins/hil-testing/src/compile.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/plugins/hil/hil.test.ts"]
+linked_tests = ["05_Software/plugins/hil-testing/src/hil.test.ts"]
 
 
 spec = "specs/REQ-DATA-5f714098.md"
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

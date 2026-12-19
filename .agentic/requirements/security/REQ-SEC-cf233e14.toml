@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "If a session request names a workbench ID that no open runtime has while a workbench is open, or that differs from the ID of the workbench holding the named session, the desktop app shall answer CONFLICT and run nothing."
 
-verification = "Router test with runtimes A and B: a request naming B's ID and A's session answers CONFLICT and runs nothing; a request naming an ID no runtime has answers CONFLICT; boundary: naming A's ID with A's session runs in A, and with no workbench open the request answers NOT_FOUND as before. Native e2e: an image capability request naming B's ID for A's session answers CONFLICT."
+verification = "Router test with runtimes A and B: a request naming B's ID and A's session answers CONFLICT and runs nothing; a request naming an ID no runtime has answers CONFLICT; boundary: naming A's ID with A's session runs in A, naming A's ID with a session no workbench holds answers NOT_FOUND, and with no workbench open a workbench-scoped request answers NOT_FOUND. Native e2e: an image capability request naming B's ID for A's session answers CONFLICT."
 
 affected_paths = ["05_Software/src/apps/desktop/src/main/session-router.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-21
-updated = 2026-11-21
+updated = 2026-12-19

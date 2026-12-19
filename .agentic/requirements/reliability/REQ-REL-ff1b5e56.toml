@@ -7,10 +7,10 @@ title = "Open the window when the credential file is damaged or fails to load"
 status = "active"
 
 requirement = """
-If the credential file is damaged at startup, then VERA shall open the window and answer IPC requests with an empty credential store, keep the damaged file unchanged until the next credential save, and log credentials.file.damaged. If reading the file fails, then VERA shall log credentials.load.failed, open the window and answer other IPC requests, and credential reads and writes shall fail instead of the app exiting.
+If the credential file is damaged at startup, then VERA shall open the window and answer IPC requests with an empty credential store, keep the damaged file unchanged until the next credential save, keep a copy of it as credentials.json.damaged, and log credentials.file.damaged. If reading the file fails, then VERA shall log credentials.load.failed, open the window and answer other IPC requests; the credential operation that meets the failed read shall fail instead of the app exiting, and the next credential operation shall read the file again.
 """
 
-verification = "Startup e2e: a corrupt credentials.json still opens the window, app.settings.get answers ok, the file bytes stay unchanged, and the log holds credentials.file.damaged."
+verification = "Startup e2e: a corrupt credentials.json still opens the window, app.settings.get answers ok, the file bytes stay unchanged, and the log holds credentials.file.damaged. credentials.test.ts asserts a damaged file starts empty, is copied to credentials.json.damaged and is replaced only by the next save, and that a failed read rejects once and the next list reads the file again."
 
 affected_paths = ["05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/credentials.ts"]
 
@@ -23,4 +23,4 @@ priority = "high"
 rationale = "PERF-11 (#259)."
 
 created = 2026-11-14
-updated = 2026-11-30
+updated = 2026-12-19

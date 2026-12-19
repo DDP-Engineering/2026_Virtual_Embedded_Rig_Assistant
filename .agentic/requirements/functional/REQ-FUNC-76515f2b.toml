@@ -7,10 +7,10 @@ title = "Run cppcheck as a second static analysis engine on the same units"
 status = "active"
 
 requirement = """
-When `analyze` runs with `--engine cppcheck` or `--engine both`, the `static-analysis` helper shall run the pinned cppcheck 2.22.0 on the same in-scope units with the same allow-listed arguments, the platform of each unit's compiler family and the profile's check classes, and record its findings with the engine, check `cppcheck:<id>`, severity, CWE and location chain, its active checkers and its version, in the same manifest, SARIF and report as clang-tidy's.
+When `analyze` runs with `--engine cppcheck` or `--engine both`, the `static-analysis` helper shall run the pinned cppcheck 2.22.0 once over the same in-scope units with the same allow-listed arguments, the platform of the most common compiler family among those units (listing the units of another family) and the profile's check classes, and record its findings with the engine, check `cppcheck:<id>`, severity, CWE and location chain, its active checkers and its version, in the same manifest, SARIF and report as clang-tidy's.
 """
 
-verification = "Plugin test with the real cppcheck: `--engine cppcheck` on the planted fixture lists cppcheck:deallocret (parser.c 14), cppcheck:memleak (20), cppcheck:doubleFree (30, only with the define), cppcheck:mismatchAllocDealloc (protocol.cpp 17) with CWE numbers and the engine `cppcheck`; `--engine both` lists clang-tidy and cppcheck findings in one SARIF with one run per engine; the manifest names both engine versions and cppcheck's active checkers; a fake cppcheck shows the project file holds only the allow-listed arguments."
+verification = "Plugin tests with a fake cppcheck: `--engine cppcheck` records the engine cppcheck 2.22.0, cppcheck:deallocret at parser.c 14 with CWE 672 and its note, the active checkers, the platform arm32-wchar_t4 and the `--enable` classes, and a project file that holds only the allow-listed arguments; `--engine both` gives one manifest and one SARIF with a run per engine and a report naming cppcheck 2.22.0. With VERA_TEST_CPPCHECK set, the real cppcheck finds cppcheck:deallocret (parser.c 14), cppcheck:memleak (20), cppcheck:doubleFree (30, only with the define) and cppcheck:mismatchAllocDealloc (protocol.cpp 17) with CWE 672, 401, 415 and 762."
 
 affected_paths = ["05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/cppcheck.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/cli.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/findings.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/sarif.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis_support/report.py", "05_Software/plugins/firmware-static-analysis/scripts/static_analysis.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

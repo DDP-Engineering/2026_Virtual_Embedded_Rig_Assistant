@@ -7,10 +7,10 @@ title = "Import CSV and sigrok CSV files through a declared channel mapping"
 status = "active"
 
 requirement = """
-When a source uses importer `csv` or `sigrok-csv`, `lab-validate` shall read the declared time column or sample rate (for sigrok-csv also the `; Samplerate:` comment) and the declared channel columns with their units, skip declared comment lines, drop empty or `nan` cells as missing samples and refuse any other non-number with its row.
+When a source uses importer `csv` or `sigrok-csv`, `lab-validate` shall read the declared time column or sample rate (for sigrok-csv also the `; Samplerate:` comment) and the declared channel columns with their units - for a sigrok-csv source without `columns` every channel its `; Channels` comment names, in volts, a logic column as the states 0 and 1 V - skip declared comment lines (`;` for sigrok-csv), drop empty or `nan` cells as missing samples and refuse any other non-number, a value beyond 1e30 or a time that does not increase with its row.
 """
 
-verification = "Tests import a CSV with a millisecond time column and millivolt values, a tab-separated LTspice-style export, a sigrok-cli style CSV with a samplerate comment, a CSV with BOM, CRLF, quoted cells and -nan, and refuse a text cell, a value beyond 1e30, a zero sample rate and a time that does not increase."
+verification = "Tests import a CSV with a millisecond time column and millivolt values, a tab-separated LTspice-style export, a sigrok-cli style CSV with a samplerate comment, a sigrok logic export without `columns` whose two channels come from its `; Channels` comment as 0/1 V states, and a CSV with BOM, CRLF, quoted cells and -nan, and refuse a text cell, a value beyond 1e30, a zero sample rate and a time that does not increase."
 
 affected_paths = ["05_Software/plugins/lab-validation/scripts/lab_validation/importers.py"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

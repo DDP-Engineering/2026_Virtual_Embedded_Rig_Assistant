@@ -10,7 +10,7 @@ requirement = """
 If a view_image file exceeds the Advanced image file size (default 20 MiB) or is not a readable PNG, JPEG, GIF, WebP, TIFF or BMP picture, VERA shall return a tool error without image data; for a recognised SVG, HEIC, AVIF or PDF file the error names the format and asks for a PNG or JPEG. A picture whose data ends early after a complete header is not an error: VERA shall deliver what arrived.
 """
 
-verification = "Request an oversized file, SVG, HEIC, invalid raster and corrupt PNG. Verify the IMG-02 error codes, the named format and absence of image data. Request a JPEG cut inside its picture data and verify that an image is delivered."
+verification = "sessions/view-image.test.ts requests a file over a 1 MiB image file size, an SVG, an SVG named .png, a PNG cut inside its header, a HEIC and plain text named .png: it asserts IMAGE_TOO_LARGE naming the size, IMAGE_FORMAT, the messages naming HEIC and SVG and asking for PNG or JPEG, and no image part for any of them; a JPEG cut inside its picture data is delivered at its full size. sessions/session-images.test.ts types the refusals for SVG, signature spoofing and corrupt rasters."
 
 affected_paths = ["05_Software/src/libraries/core/src/tools/view-image.ts", "05_Software/src/libraries/core/src/tools/raster-file.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-19
-updated = 2026-11-30
+updated = 2026-12-19

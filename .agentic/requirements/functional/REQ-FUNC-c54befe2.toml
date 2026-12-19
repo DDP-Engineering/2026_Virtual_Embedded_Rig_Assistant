@@ -7,10 +7,10 @@ title = "Report artifacts and memory use of an owned PlatformIO build"
 status = "active"
 
 requirement = """
-When the agent runs `platformio artifacts` for a request whose owned build folder holds a finished build, the platformio helper shall report the ELF, BIN and HEX with SHA-256, the ELF's sections and the flash and RAM use against the board's limits without building, and status incomplete with code build-unfinished when the last build did not pass.
+When the agent runs `platformio artifacts` for a request whose owned build folder holds a finished build, the platformio helper shall report the ELF, BIN and HEX with SHA-256, the ELF's sections and the flash and RAM use against the board's limits without building, with status incomplete and code build-unfinished when the last build did not pass, artifact-missing when an output is missing, or artifact-changed when firmware.elf differs from the one the last build recorded.
 """
 
-verification = "After a stand-in build artifacts reports the hashes equal to the build run's and sections/regions from the fixture ELF; after a stopped build it reports incomplete/build-unfinished."
+verification = "After a stand-in build, artifacts passes without building again, its hashes equal the build run's and the ELF's sections are read (machine arm); after a build stopped through VERA's runner it exits 3 with code build-unfinished."
 
 affected_paths = ["05_Software/plugins/platformio/scripts/pio_support/artifacts.py", "05_Software/plugins/platformio/scripts/pio_support/ops.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-19

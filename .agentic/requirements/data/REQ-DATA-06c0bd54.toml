@@ -10,11 +10,11 @@ requirement = """
 When VERA reads the electrical model file electrical-automation-model.json, it shall accept only a document of kind vera-electrical-model and format 1 that passes the strict schema, limits and rules of the electrical model spec, and otherwise refuse it as invalid with up to 20 problems, each with its JSON path.
 """
 
-verification = "Core unit tests: the two-pump fixture validates; a document with format 2, an unknown key, a missing project, more objects than the limit or a non-JSON text is refused with a problem naming its path; no field is defaulted or migrated."
+verification = "electrical-model plugin unit tests (model.test.ts): the two-pump fixture validates; a document with format 2, an unknown key, a missing project, more objects than the limit or a non-JSON text is refused with a problem naming its path; no field is defaulted or migrated."
 
-affected_paths = ["05_Software/src/libraries/shared/src/electrical-model.ts", "05_Software/src/libraries/core/src/electrical/model.ts"]
+affected_paths = ["05_Software/plugins/electrical-model/src/electrical-model-schema.ts", "05_Software/plugins/electrical-model/src/model.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/model.test.ts"]
+linked_tests = ["05_Software/plugins/electrical-model/src/model.test.ts"]
 
 
 spec = "specs/REQ-DATA-06c0bd54.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-12-19

@@ -7,10 +7,10 @@ title = "Run host tests of a native environment with per-case results"
 status = "active"
 
 requirement = """
-When the agent runs `platformio test-host` for a request whose environment uses the native platform and names its test suites, the platformio helper shall run only those suites on the host and report every case as pass, fail, skipped or error from PlatformIO's own test report, with the run pass only when every case passed, fail when one failed, else error when a case errored or a named suite or the report is missing, and incomplete otherwise (a skipped case or none); it shall refuse a non-native environment or a request without tests.
+When the agent runs `platformio test-host` for a request whose environment uses the native platform and names its test suites, the platformio helper shall run only those suites on the host and report every case as pass, fail, skipped or error from PlatformIO's own test report, with the run pass only when every case passed, fail when one failed, else error when a case errored, a named suite or the report is missing, or PlatformIO exited non-zero although every reported case passed, and incomplete otherwise (a skipped case or none); it shall refuse a non-native environment with code environment and a request without tests with code request.
 """
 
-verification = "Stand-in report with passed, failed, ignored and errored cases maps to fail; only-passed maps to pass; a suite with an IGNORE maps to incomplete; requesting the disco environment is refused environment; real opt-in with a host GCC runs the fixture's native suite (pass) and its failing variant (fail)."
+verification = "Stand-in reports per suite: two passed cases give pass (argv `test -d <project> -e native -v ... --filter <suite>`, the host toolchain first on PATH, junit.xml written), a skipped case gives incomplete, a failed case fail, an errored case error and a suite missing from the report error; the disco environment is refused environment and a request without tests request; real opt-in with a host GCC (VERA_PIO_REAL_GCC) runs the fixture's native suites: pass, fail and incomplete for the skipping variant."
 
 affected_paths = ["05_Software/plugins/platformio/scripts/pio_support/tests.py", "05_Software/plugins/platformio/scripts/pio_support/unity.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-30
+updated = 2026-12-19

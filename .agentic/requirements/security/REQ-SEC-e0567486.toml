@@ -2,11 +2,11 @@ schema = 1
 id = "REQ-SEC-e0567486"
 title = "Run uv only inside the VERA plugin runtime"
 status = "active"
-requirement = "Whenever VERA runs uv, it shall pass UV_CACHE_DIR, UV_PYTHON_INSTALL_DIR and UV_PYTHON_BIN_DIR under <userData>/plugins/runtime/, UV_TOOL_DIR and UV_TOOL_BIN_DIR under runtime/tools/<plugin id>/, UV_MANAGED_PYTHON=1, UV_PYTHON=3.13, UV_PYTHON_INSTALL_BIN=0, UV_PYTHON_INSTALL_REGISTRY=0, UV_NO_CONFIG=1 and UV_NO_PROGRESS=1 on top of the minimal program environment, and no other uv variable of its own environment."
-verification = "Scripted process host with a host environment carrying UV_TOOL_DIR=/home/u/.local/share/uv/tools and UV_INDEX_URL: the uv tool install environment contains every listed variable and neither host variable, and the uv variables of the uv sync --script call, its probe and the resolved script run equal exactly the listed set."
+requirement = "Whenever VERA runs uv, it shall pass UV_CACHE_DIR, UV_PYTHON_INSTALL_DIR and UV_PYTHON_BIN_DIR under <userData>/plugins/runtime/, UV_TOOL_DIR and UV_TOOL_BIN_DIR under runtime/tools/<plugin id>/ (runtime/tools/<runtime key>/<plugin id>/ for a workbench-scoped package), UV_MANAGED_PYTHON=1, UV_PYTHON=3.13, UV_PYTHON_INSTALL_BIN=0, UV_PYTHON_INSTALL_REGISTRY=0, UV_NO_CONFIG=1 and UV_NO_PROGRESS=1 on top of the minimal program environment; with configured dependency kits also UV_OFFLINE=1, UV_FIND_LINKS naming every kit's wheels folder and UV_PYTHON_INSTALL_MIRROR naming the python folder of the first kit that has one, else UV_DEFAULT_INDEX when a package index is configured; HTTPS_PROXY and HTTP_PROXY when a proxy is configured; and no other uv variable of its own environment."
+verification = "Scripted process host with a host environment carrying UV_TOOL_DIR=/home/u/.local/share/uv/tools and UV_INDEX_URL: the uv tool install environment contains every listed variable and neither host variable, and the uv variables of the uv sync --script call, its probe and the resolved script run equal exactly the listed set; configured index and proxy settings reach uv as UV_DEFAULT_INDEX, HTTPS_PROXY and HTTP_PROXY; with a dependency kit uv gets UV_OFFLINE, the kit's wheels and its Python mirror only."
 affected_paths = ["05_Software/src/libraries/core/src/plugins/provisioning.ts"]
 linked_tests = ["05_Software/src/libraries/core/src/plugins/provisioning.test.ts"]
 spec = "specs/REQ-FUNC-714e26bc.md"
 priority = "high"
 created = 2026-11-02
-updated = 2026-11-02
+updated = 2026-12-19

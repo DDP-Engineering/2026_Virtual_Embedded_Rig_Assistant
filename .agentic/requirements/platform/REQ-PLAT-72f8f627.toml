@@ -10,7 +10,7 @@ requirement = """
 The Windows x64 and Linux x64 application packages shall include their loadable native node-pty runtime and helpers without a separate user installation.
 """
 
-verification = "Inspection: inspect architecture and unpacked helper closure and launch actual extracted packaged app binaries to run typed PTY commands; distinguish WSL2 from native Ubuntu and clean-install acceptance."
+verification = "Packaging tests: the staged Windows node-pty JavaScript closure loads and keeps its shared and worker modules; checkPtyNative checks the PE/ELF architecture of the PTY binaries and records each helper's size and SHA-256; foreign node-pty native builds are excluded and a payload without the node-pty helper closure is refused. End-to-end test: the user terminal runs typed commands through the native PTY. Manual: launch extracted packaged app binaries on native Ubuntu and a clean Windows install."
 
 affected_paths = ["02_Tools/release/package.mjs", "02_Tools/release/package-checks.mjs", "02_Tools/environment/prepare-windows-runtime.mjs", "02_Tools/environment/setup.py", "05_Software/src/apps/desktop/electron-builder.yml", "05_Software/src/apps/desktop/electron.vite.config.ts", "05_Software/src/apps/desktop/src/main/terminal-pty.ts", "05_Software/src/apps/desktop/package.json", "05_Software/package.json", "05_Software/package-lock.json"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-16
-updated = 2026-11-16
+updated = 2026-12-19

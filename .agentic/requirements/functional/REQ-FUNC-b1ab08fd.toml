@@ -7,10 +7,10 @@ title = "Read scalar values with units"
 status = "active"
 
 requirement = """
-When `scpi read` runs on a declared multimeter or power supply, the helper shall query only the profile's measurement commands and return each value with its quantity, unit, channel, raw reply and the instrument's reported function in the result.
+When `scpi read` runs on a declared multimeter or power supply, the helper shall query only the profile's measurement commands and return each value with its quantity, unit, channel and raw reply in the result, for a multimeter with its reported function and with an overload reply given as no value marked overload.
 """
 
-verification = "Fake-instrument tests read a 34461A in VOLT mode (V), RES mode (Ohm) and a DP832 CH1 voltage and current, compare values and units with the fake's replies and check the transcript holds no configuration command."
+verification = "Fake-instrument tests read a 34461A in VOLT mode (V), RES mode (Ohm) and a DP832 CH1 voltage and current, compare values and units with the fake's replies check the power supply transcript holds only `*IDN?` and the two measurement queries, and read an overload as value null."
 
 affected_paths = ["05_Software/plugins/scpi-instruments/scripts/scpi_support/classes.py"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

@@ -14,10 +14,10 @@ title = "Window bounds persistence"
 status = "active"
 
 requirement = """
-When the desktop window closes and VERA restarts, the shell shall restore its valid saved size and position, using visible minimum-sized defaults when stored state is missing, malformed or outside connected displays.
+When the desktop window closes and VERA restarts, the shell shall restore its saved normal size, position and maximized state when they are valid and overlap a connected display by at least 100 pixels in each direction, and otherwise shall open with centered defaults of 1280 x 800 pixels, limited to the primary display size and never below the 1024 x 640 minimum.
 """
 
-verification = "Resize/move window, close and restart in same temporary userData; observe restored bounds; unit cases cover invalid/off-screen data and write/read recovery."
+verification = "window-state.test.ts asserts versioned bounds and the maximized flag persist and restore, malformed, undersized, off-screen, incomplete and other-version state falls back to the defaults, a narrow display gets its full width, and bounds on a monitor left of the primary display are accepted; shell.spec.ts restarts the native app in the same user data folder and asserts the window geometry survives."
 
 affected_paths = ["05_Software/src/apps/desktop/src/main/window-state.test.ts", "05_Software/src/apps/desktop/src/main/window-state.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
 
@@ -30,4 +30,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-10
-updated = 2026-10-10
+updated = 2026-12-19

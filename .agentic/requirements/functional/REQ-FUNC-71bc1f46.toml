@@ -7,10 +7,10 @@ title = "Check force equilibrium and energy balance of a solved analysis"
 status = "active"
 
 requirement = """
-When an analysis is solved, the helper shall check that the support reactions balance the applied loads (static) or that the heat entering and leaving through fixed-temperature faces balances (thermal), failing an imbalance above 0.1 % and reporting unknown when CalculiX printed no totals.
+When an analysis is solved, the helper shall check that the support reactions balance the applied loads (static) or, for a thermal analysis driven only by fixed temperatures, that the heat entering and leaving through those faces balances, failing an imbalance above 0.1 % and reporting unknown when CalculiX printed no totals, when a pressure acts on a curved face, or when a loaded face touches a support and the imbalance stays within 5 %.
 """
 
-verification = "The cantilever passes force-balance with reactions (0, 0, 100) N; the bar passes energy-balance with 5 and -5 W."
+verification = "Plugin tests with FreeCAD: the cantilever passes force-balance with reactions (0, 0, 100) N; the bar passes energy-balance with 5 and -5 W; 0.1 MPa on the free end passes with a reaction of 10 N in x; the same pressure on the top face, which touches the clamped edge, and a pressure on the bracket's bend give force-balance unknown."
 
 affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_fea.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

@@ -10,7 +10,7 @@ requirement = """
 VERA shall ship an official `firmware-fuzzing` plugin package (format 1, windows-x64 and linux-x64) whose program `clang` is found on Linux (user-installed clang with its compiler runtime) and is the SHA-256-pinned llvm-mingw 20261117 download on Windows, is blocked for direct use, and whose script program `fuzz` uses it, with rules that classify `inspect`, `build` and `report` as safe and `run`, `reproduce` and `minimize` as device-write, plus the `fuzz-portable-module` skill, help in en, ro, de and fr, a README, a catalog entry and a pack group.
 """
 
-verification = "Plugin test: the manifest validates; the llvm-mingw download entry carries its SHA-256, size and clang.exe path; classifyCommand gives blocked for `clang -c x.c`, safe for inspect, build and report and device-write for run, reproduce and minimize; catalog and pack list the plugin; help pages and the skill exist. `vera catalog check --source plugins` reports nothing."
+verification = "Plugin test: the manifest validates; the llvm-mingw download entry carries its URL, SHA-256, size and clang.exe path and the Linux search includes $PATH; classifyCommand gives blocked for `clang -c x.c`, safe for inspect, build and report and device-write for run, reproduce and minimize; the help pages in en, ro, de and fr and the skill exist; the README names llvm-mingw 20261117, libFuzzer and apt install clang; the catalog lists the plugin as official and the firmware-quality pack has its group. The packaging test lists firmware-fuzzing as an official plugin."
 
 affected_paths = ["05_Software/plugins/firmware-fuzzing/plugin.yaml", "05_Software/plugins/firmware-fuzzing/README.md", "05_Software/plugins/firmware-fuzzing/help/en.md", "05_Software/plugins/firmware-fuzzing/help/ro.md", "05_Software/plugins/firmware-fuzzing/help/de.md", "05_Software/plugins/firmware-fuzzing/help/fr.md", "05_Software/plugins/firmware-fuzzing/skills/fuzz-portable-module/SKILL.md", "05_Software/plugins/catalog.yaml", "05_Software/plugins/packs.yaml", "05_Software/tests/packaging/prepare-plugins.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

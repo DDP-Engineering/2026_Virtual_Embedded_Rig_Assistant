@@ -7,10 +7,10 @@ title = "Refuse a duty cycle combined with an RMS current"
 status = "active"
 
 requirement = """
-If a current descriptor gives `duty` together with `rms` or `dc`, mixes two forms, or gives an average above its RMS, then the script shall refuse the request with code `contradiction`, and exit 2.
+If a current descriptor gives `duty` together with `rms` or `dc`, mixes two forms, gives an average above its RMS, an average with a `dc` or shaped current, a `ripplePeakToPeak` with a form other than `dc`, or a `duty` with a sine, triangle or square shape, then the script shall refuse the request with code `contradiction`, and exit 2.
 """
 
-verification = "`{rms: 2 A, duty: 0.5}` gives `contradiction` on the current field with a message that an RMS value already covers the whole period; `{rms: 1 A, average: 2 A}` and `{dc: 1 A, shape: pulse, peak: 1 A, duty: 0.5}` are refused with `contradiction`."
+verification = "`{rms: 2 A, duty: 0.5}` gives `contradiction` on the current field with a message that an RMS value already covers the whole period; `{rms: 1 A, average: 2 A}` `{dc: 1 A, shape: pulse, peak: 1 A, duty: 0.5}` and `{rms: 2 A, ripplePeakToPeak: 0.6 A}` are refused with `contradiction` on the current field."
 
 affected_paths = ["05_Software/plugins/electronics-calc/scripts/elec_support/waveforms.py", "05_Software/tests/fixtures/electronics-calc/"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-12-19

@@ -7,7 +7,7 @@ title = "Plugin catalog source and release formats"
 status = "active"
 
 requirement = """
-The plugin catalog shall read and write its source folder (plugin folders, packs.yaml, catalog.yaml) and its release folder (index.json format 1 with entries {id, version, tier, ecosystem, platforms, name, summary, description, translations?, risk, requires, dependencies, configurable?, activities, keywords, addedAt?, updatedAt?, url, sha256, bytes} and packs, the channel indexes index-stable.json and index-pre-release.json with an optional channel field, plus one zip per plugin) in the formats of the catalog spec, and treat any other index version, unknown key or out-of-limit value as invalid.
+The plugin catalog shall read and write its source folder (plugin folders, packs.yaml, catalog.yaml) and its release folder (index.json format 1 with entries {id, version, tier, ecosystem, platforms, name, summary, description, translations?, risk, requires, dependencies, configurable?, activities, keywords, addedAt?, updatedAt?, url, sha256, packageSha256?, bytes} and packs, the channel indexes index-stable.json and index-pre-release.json with an optional channel field, plus one zip per plugin) in the formats of the catalog spec, and treat any other index version, unknown key or out-of-limit value as invalid.
 """
 
 verification = "Shared schema tests: a valid index, packs.yaml and catalog.yaml parse; format 2, an unknown key, a url with a slash, bytes 0, duplicate ids and more than 1024 plugins are rejected, while bytes of 8 GiB are accepted (no package size limit). Core build tests: the written index.json parses with the schema; valid multibyte metadata exceeding the serialized UTF-8 4 MiB index limit is refused before output creation."
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-03
-updated = 2026-11-30
+updated = 2026-12-19

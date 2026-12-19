@@ -10,7 +10,7 @@ requirement = """
 The `kicad-tool` script shall run without writing Python bytecode into the plugin folder.
 """
 
-verification = "After every test run the plugin's `scripts` folder holds no `__pycache__` and no `.pyc` file."
+verification = "Install the package into a temporary store and run the installed `kicad_tool.py` without PYTHONDONTWRITEBYTECODE and PYTHONPYCACHEPREFIX (a refused `erc` and, with KiCad 10, a completed one): the installed `scripts` folder holds no `__pycache__` and no `.pyc` file and `store.load` still succeeds."
 
 affected_paths = ["05_Software/plugins/kicad/scripts/kicad_tool.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-12
-updated = 2026-11-12
+updated = 2026-12-19

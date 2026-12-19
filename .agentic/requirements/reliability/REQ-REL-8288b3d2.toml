@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "If the server rejects the client application certificate or session activation, then opcua-tool shall end with status fail and the code authentication-rejected without retrying or sending any node request."
 
-verification = "Helper test runs the test server with the client certificate untrusted and sees exit 1, authentication-rejected, one connection attempt and no Read in the proxy log."
+verification = "Helper test runs the test server with the client certificate untrusted and a read with --retries 2, and sees exit 1, authentication-rejected and exactly one secure channel request in the proxy log."
 
 affected_paths = ["05_Software/plugins/opcua/scripts/opcua_support/link.py"]
 
@@ -21,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

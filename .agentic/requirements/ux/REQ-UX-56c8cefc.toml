@@ -6,9 +6,9 @@ title = "Prefill workbench name from chosen folder"
 
 status = "active"
 
-requirement = "When a folder is chosen on the New Workbench page while the name field is empty, the desktop app shall fill the name field with the folder's final path segment, and shall keep a name the engineer already typed."
+requirement = "When a folder is chosen on the New Workbench page and the engineer has not typed in the name field, the desktop app shall fill the name field with the folder's final path segment, cut to 80 characters, replacing a name filled from an earlier folder, and shall keep a name the engineer typed."
 
-verification = "Renderer/mock e2e: choose folder with empty name, assert name equals folder basename; type a name first, choose folder, assert typed name kept."
+verification = "Renderer tests in workspace.test.ts: New Workbench creates only and submits the configured draft with prefilled name (choosing the mock folder new-board fills the name new-board and the created workbench carries it); New Workbench keeps a typed name and offers Open for an existing workbench folder (Typed is kept after choosing a folder)."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/workbench-create.tsx"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-31
-updated = 2026-10-31
+updated = 2026-12-19

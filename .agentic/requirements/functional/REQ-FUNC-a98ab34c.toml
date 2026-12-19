@@ -7,10 +7,10 @@ title = "Build device tests only and take their verdict from a real run of the s
 status = "active"
 
 requirement = """
-When the agent runs `platformio test-device` without --port the platformio helper shall only build the named device test suites (status incomplete, code build-only, each suite `built` with no case reported as executed) and keep each suite's firmware with its SHA-256, and `platformio test-run` shall take a verdict only from a renode-sim or HIL run whose firmware SHA-256 equals that ELF, parsing its Unity output, with a skipped, missing or truncated case, or an execution run that did not pass, incomplete and a failed case fail. With --port on an environment whose upload protocol is esptool, test-device shall instead let PlatformIO's test runner build, upload and read each suite over that port and give a verdict per case as test-host does; any other protocol with --port is refused with code protocol.
+When the agent runs `platformio test-device` without --port the platformio helper shall only build the named device test suites (status incomplete, code build-only, each suite `built` with no case reported as executed, or fail with code build-failed when a suite does not build) and keep each suite's firmware with its SHA-256, and `platformio test-run` shall take a verdict only from a renode-sim or HIL run whose firmware SHA-256 equals that ELF, parsing its Unity output, with a skipped, missing or truncated case, or an execution run that did not pass, incomplete and a failed case fail. With --port on an environment whose upload protocol is esptool, test-device shall instead let PlatformIO's test runner build, upload and read each suite over that port and give a verdict per case as test-host does; any other protocol with --port is refused with code protocol, a malformed port with code usage, and a native environment with code environment.
 """
 
-verification = "test-device on the stand-in yields incomplete/build-only; test-run against a renode-sim run of another firmware is refused evidence-mismatch; console texts with all-pass, one IGNORE, one FAIL and no summary yield pass, incomplete, fail and incomplete; real opt-in with VERA_RENODE_REAL runs the device suite on the Renode profile."
+verification = "test-device on the stand-in yields incomplete/build-only with argv `--filter <suite> --without-uploading --without-testing`; test-run against a renode-sim run of another firmware is refused evidence-mismatch; console texts with all-pass, one IGNORE, one FAIL and no summary yield pass, incomplete, fail and incomplete; a stopped or incomplete renode run yields incomplete; a HIL run of the same ELF yields a hardware pass; with --port on an esptool environment PlatformIO's runner gets --upload-port and --test-port and the report's cases decide pass or fail, a stlink environment is refused protocol and a malformed port usage; real opt-in with VERA_RENODE_REAL runs the device suites on the Renode profile."
 
 affected_paths = ["05_Software/plugins/platformio/scripts/pio_support/tests.py", "05_Software/plugins/platformio/scripts/pio_support/unity.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-12-01
+updated = 2026-12-19

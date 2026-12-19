@@ -10,7 +10,7 @@ requirement = """
 When `normalize`, `measure`, `align` or `compare` succeeds, `lab-validate` shall write a new folder `<results-dir>/<run-id>/` (default `embedded-lab-results`) with result.json of kind `lab-validation-result`, report.md and the operation's series and plot files, and print a summary of at most 11 000 UTF-16 units with exit 0 pass, 1 fail or 3 incomplete.
 """
 
-verification = "Tests read result.json and report.md of each operation for format, kind, statuses, artifacts with SHA-256, relative source links and preprocessing, refuse an existing run id, and check the printed size bound."
+verification = "The results test reads a compare run's result.json and report.md for format, kind, verdict, the request's SHA-256, artifacts with SHA-256, limits and relative source links, checks an align run's plot and refuses a repeated run id with exit 2; the normalization and preprocessing tests read the series files and the reported preprocessing; every run's printed output is asserted to be at most 11 000 UTF-16 units."
 
 affected_paths = ["05_Software/plugins/lab-validation/scripts/lab_validation/report.py", "05_Software/plugins/lab-validation/scripts/lab_validation/cli.py"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19

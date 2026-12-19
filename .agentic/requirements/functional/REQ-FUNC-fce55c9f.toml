@@ -7,7 +7,7 @@ title = "Quantize a candidate without touching the test split"
 status = "active"
 
 requirement = """
-When edge-infer quantize runs, the helper shall write an int8 candidate model into the run folder - calibrated for static quantization on alternate tune images - and report for the baseline and the candidate the metrics on the other tune images, their verdict agreement, the model sizes and the mean engine latency, without inferring any test image.
+When edge-infer quantize runs, the helper shall write an int8 candidate model into the run folder - with --method static (the default) calibrated on alternate tune images (at most 200) and compared on the other tune images, with --method dynamic compared on the whole tune split - and report for the baseline and the candidate the metrics on the comparison images, their verdict agreement, the model sizes and the mean engine latency, without inferring any test image.
 """
 
 verification = "A test quantizes the classifier statically: calibration lists the even tune images and the comparison the odd ones, none of them a test image; the candidate in the run folder has its recorded SHA-256, QuantizeLinear nodes and fewer bytes; both models' metrics cover the comparison images with an agreement in (0, 1]; a dataset with only a test split is refused."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

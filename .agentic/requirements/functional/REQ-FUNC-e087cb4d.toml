@@ -10,11 +10,11 @@ requirement = """
 While a scenario has no matched photometric engine report, lighting_design shall give its own average, uniformity, wall, ceiling, cylindrical and UGR values only as estimated-* criteria and estimates of a preliminary result, and shall give the maintained-illuminance, uniformity and glare-ugr criteria only from an engine report at level verification.
 """
 
-verification = "Core lighting tests: the preliminary fixture run has estimated-average-illuminance, estimated-uniformity (U0 = (direct minimum + inter-reflected) / (direct average + inter-reflected)) and estimated-glare-ugr and none of maintained-illuminance, uniformity or glare-ugr; the physics tests check the CIE 117 UGR by hand (27.48 for one luminaire) and the flux transfer by conservation of flux."
+verification = "lighting-design engine tests (lighting.test.ts): the preliminary fixture run has estimated-average-illuminance, estimated-uniformity (U0 = (direct minimum + inter-reflected) / (direct average + inter-reflected)) and estimated-glare-ugr and none of maintained-illuminance, uniformity or glare-ugr; the electrical-model lighting physics tests (lighting-physics.test.ts) check the CIE 117 UGR by hand (27.48 for one luminaire) and the flux transfer by conservation of flux."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/lighting.ts", "05_Software/src/libraries/core/src/electrical/lighting-physics.ts"]
+affected_paths = ["05_Software/plugins/lighting-design/src/lighting.ts", "05_Software/plugins/electrical-model/src/lighting-physics.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/lighting.test.ts", "05_Software/src/libraries/core/src/electrical/lighting-physics.test.ts"]
+linked_tests = ["05_Software/plugins/lighting-design/src/lighting.test.ts", "05_Software/plugins/electrical-model/src/lighting-physics.test.ts"]
 
 
 spec = "specs/REQ-DATA-affb2e6b.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-30
+updated = 2026-12-19

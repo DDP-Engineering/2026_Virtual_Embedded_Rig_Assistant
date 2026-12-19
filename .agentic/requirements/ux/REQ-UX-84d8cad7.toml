@@ -7,10 +7,10 @@ title = "Choose the plugin catalog channel on the Plugins page"
 status = "active"
 
 requirement = """
-The Plugins page catalog settings shall offer a channel choice of Stable (version 1.0.0 and higher) and Pre-release (every plugin) that saves `plugins.channel`, keeps the other plugin settings and reloads the catalog, and shall show a message for the problems `unsigned` and `untrusted`.
+The Plugins page catalog settings shall offer a channel choice of Stable (version 1.0.0 and higher) and Pre-release (every plugin) that Save stores as `plugins.channel`, keeping the other plugin settings, and then reloads the catalog, while Cancel restores the saved channel; and shall show a message for the problems `unsigned` and `untrusted`.
 """
 
-verification = "Renderer plugin-catalog test: choosing Pre-release saves plugins.channel with the catalog URL kept and reloads the catalog view; a view with problem unsigned or untrusted shows its message in en, ro and de."
+verification = "plugin-catalog.test.ts: choosing Pre-release writes nothing until Save, Cancel restores Stable, and Save stores plugins.channel with the package index and catalog URL kept and reloads the catalog view; an unsigned or untrusted remote catalog shows its message in en, ro and de."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/plugin-catalog.tsx", "05_Software/src/apps/desktop/src/renderer/locales/en.json", "05_Software/src/apps/desktop/src/renderer/locales/ro.json", "05_Software/src/apps/desktop/src/renderer/locales/de.json", "05_Software/src/apps/desktop/src/renderer/locales/fr.json", "05_Software/src/apps/desktop/src/renderer/styles.css"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-12-19

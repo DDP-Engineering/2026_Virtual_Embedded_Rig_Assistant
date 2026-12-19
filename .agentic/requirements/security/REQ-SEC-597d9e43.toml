@@ -12,9 +12,9 @@ The host shall send parts search requests only to the fixed supplier endpoints, 
 
 verification = "A request for another path or with user information is refused before any fetch, also a DigiKey substitutions path with more than one segment for the product number; every fetch asks redirect: error and a refused redirect is `unavailable`; a declared and a streamed body over 4 MiB are `unavailable`; a body that stalls past the (shortened) deadline is `timeout`."
 
-affected_paths = ["05_Software/src/libraries/core/src/parts/http.ts"]
+affected_paths = ["05_Software/plugins/parts-search/src/http.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/parts/parts.test.ts"]
+linked_tests = ["05_Software/plugins/parts-search/src/parts.test.ts"]
 
 
 spec = "specs/REQ-DATA-9fd50acb.md"
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-29
+updated = 2026-12-19

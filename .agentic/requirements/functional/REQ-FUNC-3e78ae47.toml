@@ -7,14 +7,14 @@ title = "End a silent model stream after the resolved no-output timeout"
 status = "active"
 
 requirement = """
-When a model stream sends no output for the resolved Model no-output timeout, an integer from 30 to 3600 seconds with default 300 set per session or application, VERA shall end the request with the timeout error.
+When a model stream sends no output and reports no provider activity for the resolved Model no-output timeout, an integer from 30 to 3600 seconds with default 300 set per session or application, or for a custom endpoint's own configured response timeout when its model has one, VERA shall end the request with the timeout error naming the limit in seconds.
 """
 
-verification = "With the application value 900 and then a session value of 45, the session service arms the stream timer with 900000 and then 45000 ms (sessions/compaction-advanced.test.ts). Inspection: the timer itself ends a stream silent for the armed time with the timeout error, as the timed-gateway tests prove."
+verification = "Core tests: with the application value 900 and then a session value of 45, the session service arms the stream timer with 900000 and then 45000 ms (sessions/compaction-advanced.test.ts); the timed gateway ends a silent stream with the timeout error naming the limit in seconds, keeps a reasoning-only stream that reports activity alive, and waits up to a custom endpoint model's own response timeout while other models keep the armed value (sessions/timed-gateway.test.ts)."
 
-affected_paths = ["05_Software/src/libraries/shared/src/advanced-settings.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/apps/cli/src/args.ts"]
+affected_paths = ["05_Software/src/libraries/shared/src/advanced-settings.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/timed-gateway.ts", "05_Software/src/apps/cli/src/args.ts"]
 
-linked_tests = ["05_Software/src/libraries/shared/src/advanced-settings.test.ts", "05_Software/src/libraries/core/src/sessions/compaction-advanced.test.ts", "05_Software/src/apps/cli/src/run-args.test.ts"]
+linked_tests = ["05_Software/src/libraries/shared/src/advanced-settings.test.ts", "05_Software/src/libraries/core/src/sessions/compaction-advanced.test.ts", "05_Software/src/libraries/core/src/sessions/timed-gateway.test.ts", "05_Software/src/apps/cli/src/run-args.test.ts"]
 
 
 spec = ""
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-20
-updated = 2026-11-20
+updated = 2026-12-19

@@ -10,11 +10,11 @@ requirement = """
 When an electrical result carries assemblies, VERA shall accept them only as a strict list of at most 16 assemblies each naming a model motor and circuit, a method, a conditional flag, at most 16 devices (tag, role, catalog item or null, order code or null, optional setting), at most 32 power or control connections and at most 8 mechanical, electrical or sequence interlocks, and the report shall list them.
 """
 
-verification = "Core unit tests: a result with an assembly validates and its report lists devices, connections and interlocks; an unknown key, a connection kind other than power or control and a 17th device are refused with the path."
+verification = "motor-drives plugin unit test (motor-drives.test.ts, \"accepts only strict assemblies and lists them in the report\"): a result with an assembly validates and its report lists devices, connections and interlocks; an unknown key, a connection kind other than power or control and a 17th device are refused with the path."
 
-affected_paths = ["05_Software/src/libraries/shared/src/electrical-model.ts", "05_Software/src/libraries/core/src/electrical/report.ts", "05_Software/src/libraries/core/src/electrical/results.ts"]
+affected_paths = ["05_Software/plugins/electrical-model/src/electrical-model-schema.ts", "05_Software/plugins/electrical-model/src/report.ts", "05_Software/plugins/electrical-model/src/results.ts", "05_Software/plugins/motor-drives/src/motor-drives.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/motor-drives.test.ts"]
+linked_tests = ["05_Software/plugins/motor-drives/src/motor-drives.test.ts::accepts only strict assemblies and lists them in the report"]
 
 
 spec = "specs/REQ-DATA-79118f9a.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-12-19

@@ -1987,7 +1987,7 @@ it.skipIf(!uv)(
       const release = await buildOfficialPluginCatalog(fileURLToPath(plugins), join(temp, "release"));
       expect(release.issues).toEqual([]);
       const store = new core.PluginStore({ root: join(temp, "plugins") });
-      await store.install(join(temp, "release/lab-validation-0.3.1.zip"));
+      await store.install(join(temp, `release/lab-validation-${manifest().version}.zip`));
       provisioner = new core.Provisioner({
         store,
         root: join(temp, "runtime"),

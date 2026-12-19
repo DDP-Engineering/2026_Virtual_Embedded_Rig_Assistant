@@ -10,11 +10,11 @@ requirement = """
 When protection_coordination is called, VERA shall accept a request that satisfies the format-1 protection request of the spec (1..16 circuits by ID or reference with 1..8 catalog candidates by item ID or order code each, at most 16 candidates in all; optional network run, catalog, breaking-capacity basis, settings per circuit and per candidate, disconnection times, RCD, coordination and starter entries), shall default an omitted network run to the newest electrical-network result whose values still hold and an omitted catalog to the only valid catalog, listing each default as an assumption, and shall refuse an unknown key, an unknown or ambiguous circuit, protection or catalog item with an error before anything is prepared.
 """
 
-verification = "Core unit tests: a request with only circuits parses; a circuit named by its reference and an item by its order code evaluate; an unknown key, more than 16 candidates, a circuit or item the model or catalog does not have under that ID, reference or order code, a protection object that does not protect the circuit and a coordination pair whose upstream circuit does not feed the downstream one each throw a named error and prepare nothing. Core tool tests: without a network result the run says to run electrical_network first; with one, network and catalog are defaulted, shown in the approval arguments and listed as assumptions."
+verification = "protection-coordination engine tests (protection.test.ts): a request with only circuits parses; a circuit named by its reference and an item by its order code evaluate; an unknown key, more than 16 candidates, a circuit or item the model or catalog does not have under that ID, reference or order code, a protection object that does not protect the circuit and a coordination pair whose upstream circuit does not feed the downstream one each throw a named error and prepare nothing. Tool tests (protection-tool.test.ts): without a network result the run says to run electrical_network first; with one, network and catalog are defaulted, shown in the approval arguments and listed as assumptions."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/protection.ts", "05_Software/src/libraries/core/src/electrical/protection-tool.ts", "05_Software/src/libraries/core/src/electrical/units.ts"]
+affected_paths = ["05_Software/plugins/protection-coordination/src/protection.ts", "05_Software/plugins/protection-coordination/src/protection-tool.ts", "05_Software/plugins/electrical-model/src/units.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/protection.test.ts", "05_Software/src/libraries/core/src/electrical/protection-tool.test.ts"]
+linked_tests = ["05_Software/plugins/protection-coordination/src/protection.test.ts", "05_Software/plugins/protection-coordination/src/protection-tool.test.ts"]
 
 
 spec = "specs/REQ-DATA-a5673202.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-29
+updated = 2026-12-19

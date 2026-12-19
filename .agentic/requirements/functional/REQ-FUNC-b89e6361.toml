@@ -6,8 +6,8 @@ requirement = "When a desktop user chooses Open in Wireshark on an issued saved-
 verification = "Cite saved source and derived packets from offline tool results, click each citation, and observe its selected frame in Wireshark, including a Unicode path with spaces."
 affected_paths = [
   "05_Software/src/libraries/core/src/wireshark/citations.ts",
-  "05_Software/src/libraries/core/src/wireshark/service.ts",
-  "05_Software/src/libraries/core/src/tools/wireshark.ts",
+  "05_Software/plugins/wireshark-tshark/src/service.ts",
+  "05_Software/plugins/wireshark-tshark/src/tool.ts",
   "05_Software/src/libraries/core/src/sessions/service.ts",
   "05_Software/src/libraries/shared/src/refs.ts",
   "05_Software/src/apps/desktop/src/renderer/components/session/capture-citation.tsx",
@@ -22,4 +22,4 @@ linked_tests = [
   "05_Software/src/apps/desktop/src/main/wireshark-snapshots.test.ts",
 ]
 created = 2026-11-25
-updated = 2026-11-25
+updated = 2026-12-19

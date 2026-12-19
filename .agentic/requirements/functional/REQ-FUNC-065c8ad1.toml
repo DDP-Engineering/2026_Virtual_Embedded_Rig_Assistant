@@ -10,7 +10,7 @@ requirement = """
 When the guard stops a selection, the guard summary shall list up to ten folders ordered by the number of selected documents they contain including subfolders (ties by path), leaving out the workbench root and any folder whose parent folder contains the same number.
 """
 
-verification = "Core unit test of the folder summary: twelve folders of 1,000 files list the ten largest with 1,000 each in path order; a single chain .venv/lib/site lists only .venv; a nested folder with fewer files than its parent is listed after it; files at the root count toward no folder."
+verification = "Core unit test of the folder summary: twelve folders of three files list the first ten with three each in path order; the chain .venv/lib/site is listed once, as .venv; a nested folder with fewer files than its parent is listed after it; files at the root count toward no folder."
 
 affected_paths = ["05_Software/src/libraries/core/src/knowledge/guard.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-16
-updated = 2026-11-16
+updated = 2026-12-19

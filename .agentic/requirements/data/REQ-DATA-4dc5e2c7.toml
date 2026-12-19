@@ -7,14 +7,14 @@ title = "Accept only a strictly valid power quality request and read only named 
 status = "active"
 
 requirement = """
-When power_quality is called, VERA shall accept only a strict request (a model board or busbar, optional current network run, measurement file and catalog, a displacement-factor target, optional total power factor minimum, voltage tolerance, resonance margin, harmonic threshold, step limit, harmonic generator power, a stated fault level in VA, kVA or MVA, and 1..4 step candidates with optional contactor and protection items of that catalog), shall otherwise throw before anything is prepared, and shall record every default it applies for an unstated voltage tolerance (10 %), resonance margin (0.1), harmonic threshold (0.5 %) or frequency (50 Hz) as an assumption of the result.
+When power_quality is called, VERA shall accept only a strict request (a model board or busbar, optional current network run, measurement file and catalog, a displacement-factor target, optional total power factor minimum, voltage tolerance, resonance margin, harmonic threshold, step limit, harmonic generator power, a stated fault level in VA, kVA or MVA, and 1..4 step candidates with optional contactor and protection items of that catalog, each named by item ID or order code), shall otherwise throw before anything is prepared, and shall record every default it applies for an unstated voltage tolerance (10 %), resonance margin (0.1), harmonic threshold (0.5 %) or frequency (50 Hz) as an assumption of the result.
 """
 
-verification = "Core engine tests: the fixture request validates; an unknown key (such as reactiveAsFundamental), a fault level in kA, a load object as board, an item missing from the catalog, a target outside 0.8..1 and a fifth step candidate each throw with the reason and nothing is prepared; without margin, tolerance and threshold the verdicts equal the stated fixture values and each default is an assumption; a network-only run assumes 50 Hz and knows its step output."
+verification = "power-quality-pfc engine tests (power-quality.test.ts): the fixture request validates; an unknown key (such as reactiveAsFundamental), a fault level in kA, a load object as board, an item missing from the catalog (also by order code), a target outside 0.8..1 and a fifth step candidate each throw with the reason and nothing is prepared; without margin, tolerance and threshold the verdicts equal the stated fixture values and each default is an assumption; a network-only run assumes 50 Hz and knows its step output."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/power-quality.ts"]
+affected_paths = ["05_Software/plugins/power-quality-pfc/src/power-quality.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/power-quality.test.ts"]
+linked_tests = ["05_Software/plugins/power-quality-pfc/src/power-quality.test.ts"]
 
 
 spec = "specs/REQ-DATA-4dc5e2c7.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-30
+updated = 2026-12-19

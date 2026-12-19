@@ -10,7 +10,7 @@ requirement = """
 When a reconciliation selects no more indexable documents than the workbench file limit, the Ingester shall index the selection and emit an index.guard event with no guard.
 """
 
-verification = "Core test: a generated workbench of exactly 10,000 Markdown files with docs.maxFiles 10,000 indexes all 10,000 and its last index.guard event carries guard null."
+verification = "Core ingest test: with docs.maxFiles 100, a workbench of exactly 100 generated documents indexes all 100 and its last index.guard event carries guard null; guard unit test: 10 and 9 files under a limit of 10 give no guard, 11 files give one."
 
 affected_paths = ["05_Software/src/libraries/core/src/knowledge/ingest.ts", "05_Software/src/libraries/core/src/knowledge/guard.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-16
-updated = 2026-11-16
+updated = 2026-12-19

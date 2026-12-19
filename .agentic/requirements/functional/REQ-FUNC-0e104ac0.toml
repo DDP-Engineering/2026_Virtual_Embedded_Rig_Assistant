@@ -7,10 +7,10 @@ title = "Validate site and weather data and report the time and range checks"
 status = "active"
 
 requirement = """
-When pv-design validate-site-data runs on a valid project, the helper shall print the weather source, its time step, interval label, time zone, period, gap count, the checks on value ranges and on the timing of irradiance against the computed sun position, and a verdict pass or fail (unknown, exit code 3, when no day holds daylight data), and write nothing.
+When pv-design validate-site-data runs on a valid project, the helper shall print the weather file (path, SHA-256, format), its time step, interval label, period, interval and gap counts, the site with its time zone, and three checks - value ranges (at most 1 % of intervals out of physical range), sun timing (median daily offset of the irradiance against the computed sun position at most 0.75 h) and night irradiance (at most 2 % of the GHI energy below -2 degrees sun elevation) - with a verdict pass (exit code 0), fail (exit code 1) or unknown (exit code 3, when the file holds no day with irradiance data), and write nothing.
 """
 
-verification = "A test validates a consistent synthetic year (verdict pass, step 60 min, 0 gaps, site time zone printed) and a copy whose time stamps are shifted by 3 hours (verdict fail with the sun-timing check failed); neither run creates a results folder."
+verification = "A test validates a consistent synthetic year (exit 0, verdict pass, step 60 min, 8760 intervals, 0 gaps, the weather SHA-256 and the site time zone printed, value-ranges, sun-timing and night-irradiance all pass) and a copy whose time stamps are shifted by 3 hours (exit 1, verdict fail with the sun-timing check failed by more than 1.5 h); neither run creates a results folder."
 
 affected_paths = ["05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/weather.py", "05_Software/plugins/photovoltaic-design/scripts/photovoltaic_design/cli.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

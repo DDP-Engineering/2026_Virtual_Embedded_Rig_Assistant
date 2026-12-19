@@ -10,7 +10,7 @@ requirement = """
 When a run ends, wokwi-tool shall list serial.log, cli-stdout.log and cli-stderr.log and, where the job asked for them and wokwi-cli wrote them, trace.vcd and screenshot.png as artifacts with size and SHA-256, each only when the file exists in the run folder.
 """
 
-verification = "Helper test: a job with --vcd and --screenshot-part uno --screenshot-ms 1000 makes the fake CLI receive --vcd-file and --screenshot-* paths in the run folder; the files it writes are listed with their hashes; a VCD the CLI did not write is absent from artifacts."
+verification = "Helper test: a job with --vcd and --screenshot-part uno --screenshot-ms 1000 makes the fake CLI receive --vcd-file and --screenshot-time 1000; the serial.log, trace.vcd and screenshot.png it writes are listed as artifacts; a VCD the CLI did not write is absent from artifacts."
 
 affected_paths = ["05_Software/plugins/wokwi/scripts/wokwi_support/collect.py", "05_Software/plugins/wokwi/scripts/wokwi_support/run.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-30
+updated = 2026-12-19

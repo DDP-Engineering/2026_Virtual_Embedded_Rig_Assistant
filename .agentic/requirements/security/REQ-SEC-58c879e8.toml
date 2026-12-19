@@ -6,7 +6,7 @@ title = "Refuse office archives beyond extraction limits"
 
 status = "active"
 
-requirement = "If an office file's archive holds more than 10000 entries or more than 500 MB of uncompressed data, then VERA shall not extract it and shall record the document as failed with SIZE_LIMIT."
+requirement = "If an office file's archive holds more than 10000 entries or more than 500 MiB of uncompressed data, then VERA shall not extract it and shall record the document as failed with SIZE_LIMIT."
 
 verification = "Core test with a generated archive whose declared uncompressed size exceeds the limit and one with too many entries: extraction is refused before inflating, the document row is failed with SIZE_LIMIT."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-31
-updated = 2026-10-31
+updated = 2026-12-19

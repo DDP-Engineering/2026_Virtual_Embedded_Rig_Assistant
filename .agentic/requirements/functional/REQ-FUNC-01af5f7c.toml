@@ -7,10 +7,10 @@ title = "Inspect an ONNX model without running it on data"
 status = "active"
 
 requirement = """
-When edge-infer inspect-model runs, the helper shall print the model's SHA-256, size, IR version, opsets per domain, operator counts, inputs and outputs with element types and dimensions (named dimensions marked dynamic) and metadata, and write nothing.
+When edge-infer inspect-model runs, the helper shall print the model's SHA-256, size, IR version, opsets per domain, operator counts, inputs and outputs with element types and dimensions (a dynamic dimension shown by its name, or ? when unnamed), metadata and the execution provider, and write nothing.
 """
 
-verification = "A test inspects the generated classifier: opset 17, its operator counts, input image [N,1,48,64] with N dynamic, output probs [N,2]; no results folder."
+verification = "A test inspects the generated classifier: opset 17, its operator counts, input image [N,1,48,64] with the dynamic batch named N, output probs [N,2], provider CPUExecutionProvider; no results folder."
 
 affected_paths = ["05_Software/plugins/edge-inference/scripts/edge_inference/model.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-01
+updated = 2026-12-19

@@ -2531,7 +2531,7 @@ it.skipIf(!uv || !kicad10)(
       const release = await buildOfficialPluginCatalog(fileURLToPath(plugins), join(root, "release"));
       expect(release.issues).toEqual([]);
       const store = new core.PluginStore({ root: join(root, "plugins") });
-      await store.install(join(root, "release/kicad-0.4.0.zip"));
+      await store.install(join(root, `release/kicad-${(await manifest()).version}.zip`));
       provisioner = new core.Provisioner({
         store,
         root: join(root, "runtime"),

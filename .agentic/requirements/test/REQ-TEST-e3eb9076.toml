@@ -12,9 +12,9 @@ The network tests shall compare load balance, voltage drop and fault currents wi
 
 verification = "Inspection: the test file states each reference with its source and tolerance before the assertion; the opt-in pandapower test (VERA_PANDAPOWER_PYTHON) recomputes the recorded values with tests/support/pandapower_network_check.py and agrees within the same tolerance."
 
-affected_paths = ["05_Software/src/libraries/core/src/electrical/network.test.ts", "05_Software/tests/support/pandapower_network_check.py"]
+affected_paths = ["05_Software/plugins/electrical-network/src/network.test.ts", "05_Software/tests/support/pandapower_network_check.py"]
 
-linked_tests = ["05_Software/src/libraries/core/src/electrical/network.test.ts"]
+linked_tests = ["05_Software/plugins/electrical-network/src/network.test.ts"]
 
 
 spec = "specs/REQ-DATA-42ce122f.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-12-19

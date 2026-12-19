@@ -6,10 +6,10 @@ title = "Release every workbench runtime on app exit"
 
 status = "active"
 
-requirement = "When the application exits, the desktop app shall close the sessions of every open workbench, current and background, and then release each workbench's lock and database."
-verification = "Registry test: with a foreground and a retained runtime, closeSessions closes both session hosts and closeWorkbenches closes both workbenches, a failure of one still closes the other and is reported, and later lifecycle operations return BUSY."
+requirement = "When the application exits, the desktop app shall close the sessions of every open workbench, current and background, and then release each workbench's lock and database, without waiting for a session close that is still running when its shutdown step times out."
+verification = "Registry test: with a foreground and a retained runtime, closeSessions closes both session hosts and closeWorkbenches closes both workbenches, a failure of one still closes the other and is reported, and later lifecycle operations return BUSY; with a session close that never ends, closeWorkbenches still closes the workbench."
 affected_paths = ["05_Software/src/apps/desktop/src/main/workbench-runtimes.ts", "05_Software/src/apps/desktop/src/main/sessions.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
-linked_tests = ["05_Software/src/apps/desktop/src/main/workbench-runtimes.test.ts::closes the sessions and then the workbench of every runtime on exit, past a failure", "05_Software/src/apps/desktop/src/main/workbench-runtimes.replay.test.ts::closes the sessions of every runtime and releases every lock on exit"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/workbench-runtimes.test.ts::closes the sessions and then the workbench of every runtime on exit, past a failure", "05_Software/src/apps/desktop/src/main/workbench-runtimes.replay.test.ts::closes the sessions of every runtime and releases every lock on exit", "05_Software/src/apps/desktop/src/main/workbench-runtimes.test.ts::closes every workbench on exit even while a session close still hangs"]
 
 
 spec = ""
@@ -18,4 +18,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-21
-updated = 2026-11-21
+updated = 2026-12-19

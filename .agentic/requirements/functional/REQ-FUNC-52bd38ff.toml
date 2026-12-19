@@ -7,12 +7,12 @@ title = "List local file commits from HEAD"
 status = "active"
 
 requirement = """
-When file history is requested for a tracked path, VERA shall list recent commits for the exact file reachable from local HEAD, with short hash, author, date and subject.
+When file history is requested for a tracked path, VERA shall list up to 50 of the most recent commits reachable from local HEAD that change that file, following its renames inside the workbench scope, each with a 12-character hash, author, date and subject.
 """
 
-verification = "Commit two edits with distinct authors and dates, then put another change on a branch outside current HEAD; verify ordered fields and omission of the other branch, including a subject from a Git-declared legacy encoding."
+verification = "safe-history.test.ts: two commits with distinct authors and dates are read in order from local HEAD only while a change on another branch is omitted and the index and refs stay unchanged; a subject in a Git-declared legacy encoding is displayed; an in-scope rename is followed without boundary or outside commits; the first page is capped; unborn, empty, malformed and over-limit reads publish no partial metadata."
 
-affected_paths = ["05_Software/src/apps/desktop/src/main/git/history.ts", "05_Software/src/apps/desktop/src/main/git/read.ts"]
+affected_paths = ["05_Software/src/apps/desktop/src/main/git/history.ts", "05_Software/src/apps/desktop/src/main/git/read.ts", "05_Software/src/libraries/shared/src/git-history.ts"]
 
 linked_tests = ["05_Software/src/apps/desktop/src/main/git/safe-history.test.ts", "05_Software/tests/e2e/git-diff-tabs.spec.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-21
-updated = 2026-11-21
+updated = 2026-12-19

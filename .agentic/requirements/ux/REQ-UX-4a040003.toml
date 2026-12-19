@@ -3,7 +3,7 @@ id = "REQ-UX-4a040003"
 title = "Apply and persist themes"
 status = "active"
 requirement = """
-When a user selects Light, Dark or System, VERA shall apply the selected appearance immediately as a preview, persist it when the user saves the Appearance page and across restart, with System following OS changes and nativeTheme matching the saved setting.
+When a user selects a theme (System, Light, Dark or one of the named light or dark themes), VERA shall apply the selected appearance immediately as a preview, persist it when the user saves the Appearance page and across restart, with System following OS changes and nativeTheme set to system for System and otherwise to the light or dark appearance of the saved theme.
 """
 verification = """
 UI select each theme and inspect root data-theme at once; Save and inspect Electron nativeTheme; Cancel restores the saved theme; restart and change prefers-color-scheme.
@@ -13,4 +13,4 @@ linked_tests = ["05_Software/tests/e2e/mock.spec.ts", "05_Software/tests/e2e/she
 spec = "specs/REQ-UX-4a040001.md"
 priority = "normal"
 created = 2026-10-10
-updated = 2026-10-10
+updated = 2026-12-19

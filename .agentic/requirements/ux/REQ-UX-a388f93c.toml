@@ -6,13 +6,13 @@ title = "Open Help from the top-bar Help button"
 
 status = "active"
 
-requirement = """When the user activates the Help button (?) in the top bar beside the right-panel toggle, VERA shall open the Help view at the index page."""
+requirement = "When the user activates the Help button (?) in the top bar beside the right-panel toggle, VERA shall open Help at its index page: in a single Help tab beside Chat while a workbench chat is shown, selecting an already open Help tab at its current page, and otherwise in the Help view."
 
-verification = """Browser mock E2E: click [data-action=show-help]; the Help view shows the index page title; the button sits immediately before the right-panel toggle."""
+verification = "help.spec.ts: from the welcome screen the button opens the Help view at the index page in en, ro, de and fr; in a workbench chat it opens one Help tab at the index page, repeated clicks keep that single tab at its current page, and the chat draft is kept."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/shell.tsx", "05_Software/src/apps/desktop/src/renderer/App.tsx"]
 
-linked_tests = ["05_Software/tests/e2e/help.spec.ts"]
+linked_tests = ["05_Software/tests/e2e/help.spec.ts::the ? button opens Help in each interface language from the welcome screen", "05_Software/tests/e2e/help.spec.ts::the header button reuses one Help tab and preserves the chat draft"]
 
 
 spec = ""
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-12-19

@@ -10,7 +10,7 @@ requirement = """
 When the tool exports the DSN, it shall mark every existing track and via as protected so that Freerouting keeps them, and the request shall create only the wires and vias Freerouting added, restricted to the nets named by `--nets` when given.
 """
 
-verification = "Real KiCad: after route and edit, every track and via of the candidate before the route exists unchanged (count and positions, including the locked GND track); with --nets VIN only VIN tracks are in the request."
+verification = "tests/plugins/freerouting.test.ts with the real Freerouting: the DSN's wiring section holds no unprotected route and the candidate is unchanged; with --nets VIN every request operation is on VIN; with VERA_TEST_KICAD_GUI, after route and edit the board's tracks and vias equal those before plus the request's segments and vias, and every footprint keeps its position."
 
 affected_paths = ["05_Software/plugins/freerouting/"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-11-13
+updated = 2026-12-19
