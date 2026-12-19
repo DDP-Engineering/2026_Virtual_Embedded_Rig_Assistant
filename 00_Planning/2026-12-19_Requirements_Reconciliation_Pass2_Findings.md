@@ -51,7 +51,7 @@ Both tests pass (20 passed, 2 skipped because they need a real espefuse).
   instrument (`plugins/hil-testing/src/executor.ts:515`).
 - CONFIRMED (user, 2026-12-20: Peukert extrapolated to short UPS discharges can err either way; the minutes stay visible). Battery sizing: a Peukert estimate below the required autonomy reports `unknown`, never `fail`
   (`engine.py:270`).
-- Parts evaluation: a range condition counts when the ranges overlap, not when the row covers the wanted
+- CONFIRMED (user, 2026-12-20: datasheets state values at test points inside the operating region; full-range capability is checked by `covers`). Parts evaluation: a range condition counts when the ranges overlap, not when the row covers the wanted
   range (`parts-search/scripts/parts_support/evaluate.py:157-161`).
 - Supplier calls: the 30 s deadline restarts after a 429 retry, so one call can take about 65 s
   (`parts-search/src/http.ts:70`).
