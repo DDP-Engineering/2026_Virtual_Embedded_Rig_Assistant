@@ -42,7 +42,7 @@ Both tests pass (20 passed, 2 skipped because they need a real espefuse).
    `added: 0, removed: 0` (`core/src/tools/changes.ts:250-252`, `420-426`, recovery `478-486`).
 5. FIXED (TASK-8a51f736: New session reuses the newest empty session created with the current next-step setting). **New session reuse** looks only at the newest empty session; an older matching empty session is
    ignored and a new one is created (`core/src/sessions/service.ts:593-607`).
-6. PARTLY FIXED (the per-area pages carry the current versions; the evidence table records proven versions). **Knowledge page lags**: the evidence table in `.agentic/knowledge/official-plugins.md` shows older
+6. FIXED (each evidence row carries the manifest version and names the version its evidence was gathered on; electrical-model added to both tables). **Knowledge page lags**: the evidence table in `.agentic/knowledge/official-plugins.md` shows older
    plugin versions (for example analysis-skills 0.3.0 vs 0.4.2, git 0.3.0 vs 0.4.0).
 
 ## Behavior to confirm as intended (requirements now describe it)
