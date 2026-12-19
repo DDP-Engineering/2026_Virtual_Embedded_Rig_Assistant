@@ -12,7 +12,7 @@ owns sender/schema transport; [renderer foundation](renderer-foundation.md) owns
 ## Purpose and boundaries
 
 Desktop main owns all stored credential values, safeStorage and provider operations. Core exposes
-the structural pi-ai1.1.0 port and pure scrub(text,secrets). Shared owns non-secret configurations and
+the structural pi-ai 1.10.0 port and pure scrub(text,secrets). Shared owns non-secret configurations and
 strict public projections. Renderer holds a password draft until save/cancel and reads metadata through Query.
 
 ## Public interface

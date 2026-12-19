@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { AssistantMessage, Model, TSchema } from "@earendil-works/pi-ai";
+import type { AssistantMessage, Model } from "@earendil-works/pi-ai";
 import { anthropicMessagesApi } from "@earendil-works/pi-ai/api/anthropic-messages.lazy";
 import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completions.lazy";
 import { createModels, createProvider, type MutableModels } from "@earendil-works/pi-ai/models";
@@ -866,9 +866,7 @@ export function createPiAiGateway(
           {
             systemPrompt: request.system,
             messages: history,
-            tools: request.tools
-              .filter(({ name }) => request.toolAvailable?.(name) !== false)
-              .map((t) => ({ ...t, parameters: t.parameters as unknown as TSchema })),
+            tools: request.tools.filter(({ name }) => request.toolAvailable?.(name) !== false),
           },
           {
             signal: request.signal,

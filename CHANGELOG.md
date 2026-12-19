@@ -22,6 +22,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- Update pi-ai and pi-tui to 1.10.0: fixes for a repeated ChatGPT sign-in, Codex thinking effort and OAuth URL checks, and a faster CLI on long transcripts.
 - Tell the model to use workbench memory when it is on, and where to turn it on when it is off.
 - Raise the default output limit of LM Studio models and mark the LM Studio API key as optional.
 - After two output-limit stops in a row, name Maximum output in the notice; the cut tool call says why.

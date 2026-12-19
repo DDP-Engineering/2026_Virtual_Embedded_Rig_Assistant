@@ -135,7 +135,7 @@ describe("model gateway", () => {
     const { models } = await gateway.models("openai");
     for (const [id, input] of [
       ["gpt-4.1", ["text", "image"]],
-      ["gpt-4", ["text"]],
+      ["gpt-5.4", ["text", "image"]],
     ] as const) {
       expect(models.find((model) => model.id === id)?.input).toEqual(input);
       expect(gateway.capabilities(`openai/${id}`).input).toEqual(input);
@@ -868,9 +868,10 @@ it("sends the OpenAI API model's output budget and keeps input room on smaller m
     },
   });
   expect(gateway.capabilities("openai/gpt-5.4").maxOutputTokens).toBe(128_000);
-  expect(gateway.capabilities("openai/gpt-4")).toMatchObject({
-    maxOutputTokens: 3584,
-    inputBudget: 3584,
+  // o3 declares 100k output in a 200k window: the output is capped so half the usable window stays for input.
+  expect(gateway.capabilities("openai/o3")).toMatchObject({
+    maxOutputTokens: 95_000,
+    inputBudget: 95_000,
   });
   await events(gateway, undefined, undefined, "openai/gpt-5.4");
   await events(gateway, 32_000, undefined, "openai/gpt-5.4");
