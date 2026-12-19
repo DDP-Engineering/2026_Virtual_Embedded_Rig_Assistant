@@ -316,8 +316,10 @@ export const sessionEventSchema = z.discriminatedUnion("type", [
     type: z.literal("change.recorded"),
     changeId: count,
     path: z.string(),
-    added: count,
-    removed: count,
+    // A diff that ran out of its calculation budget has no counts: diffIncomplete replaces them.
+    added: count.optional(),
+    removed: count.optional(),
+    diffIncomplete: z.literal(true).optional(),
   }),
   z.strictObject({
     type: z.literal("artifact.saved"),

@@ -941,7 +941,8 @@
     "history": "Historique des modifications",
     "reveal": "Afficher dans le dossier",
     "diffTab": "Modification : {{path}}",
-    "recordedAt": "Enregistrée le {{time}}"
+    "recordedAt": "Enregistrée le {{time}}",
+    "countsUnknown": "Nombre de lignes inconnu"
   },
   "artifacts": {
     "empty": "Aucun artefact dans cette session.",

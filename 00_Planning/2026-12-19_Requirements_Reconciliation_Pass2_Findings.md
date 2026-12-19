@@ -37,7 +37,7 @@ Both tests pass (20 passed, 2 skipped because they need a real espefuse).
 3. FIXED (an image opens no document menu; `document-menu.test.ts`). **Empty context menu on image tabs**: `menuItems()` returns `[]` for an image
    (`renderer/components/documents/document-tabs.tsx:614`), but right-click and Shift+F10 still open a
    menu (`viewer-context.tsx:1092-1097`, `document-tabs.tsx:672-687`, `774-779`).
-4. **Edit history records 0/0 for an unknown diff**: when an edit's diff runs out of its budget the tool
+4. FIXED (TASK-9239d0f7: `diffIncomplete` replaces the counts; the Changes tab shows a localized "line counts unknown"). **Edit history records 0/0 for an unknown diff**: when an edit's diff runs out of its budget the tool
    result says the counts are unknown (`diffIncomplete`), but the change event and history store
    `added: 0, removed: 0` (`core/src/tools/changes.ts:250-252`, `420-426`, recovery `478-486`).
 5. **New session reuse** looks only at the newest empty session; an older matching empty session is

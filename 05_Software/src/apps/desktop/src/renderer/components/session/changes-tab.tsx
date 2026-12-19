@@ -55,7 +55,7 @@ function ChangesView({ workbenchId, sessionId }: { workbenchId: string; sessionI
               >
                 <h3>{turn === undefined ? t("changes.unassigned") : t("changes.turn", { turn })}</h3>
                 <ol className="changes-list">
-                  {operations.map(({ changeId, path, added, removed, createdAt }) => {
+                  {operations.map(({ changeId, path, added, removed, diffIncomplete, createdAt }) => {
                     const target = { sessionChange: { sessionId, changeId, path } };
                     return (
                       <li key={changeId}>
@@ -68,8 +68,14 @@ function ChangesView({ workbenchId, sessionId }: { workbenchId: string; sessionI
                           <span>{path}</span>
                           <span className="changes-meta">
                             <span className="changes-counts">
-                              <span className="diff-added">+{added}</span>{" "}
-                              <span className="diff-removed">−{removed}</span>
+                              {diffIncomplete ? (
+                                t("changes.countsUnknown")
+                              ) : (
+                                <>
+                                  <span className="diff-added">+{added}</span>{" "}
+                                  <span className="diff-removed">−{removed}</span>
+                                </>
+                              )}
                             </span>
                             <time dateTime={createdAt}>
                               {new Date(createdAt).toLocaleString(i18n.language)}

@@ -88,7 +88,7 @@ export function buildSessionMarkdown(data: SessionExport, changes: ChangeDetail[
       "",
       block(change.path),
       "",
-      `Added: ${change.added}; removed: ${change.removed}`,
+      change.diffIncomplete ? "Line counts unknown" : `Added: ${change.added}; removed: ${change.removed}`,
       "",
       block(change.diff, "diff"),
     );

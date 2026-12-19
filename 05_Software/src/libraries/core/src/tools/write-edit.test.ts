@@ -234,6 +234,34 @@ it("reports unknown line counts when the diff runs out of its budget (H4)", asyn
   expect(result).not.toHaveProperty("removed");
   expect(await readFile(join(root, "file.txt"), "utf8")).toBe(`${after}\n`);
 });
+it("records unknown line counts for a change whose diff ran out of its budget", async () => {
+  const before = Array.from({ length: 3000 }, (_, index) => `old ${index}`).join("\n");
+  const after = Array.from({ length: 3000 }, (_, index) => `new ${index}`).join("\n");
+  await writeFile(join(root, "file.txt"), `${before}\n`);
+  const events: unknown[] = [];
+  const ctx = context();
+  Object.assign(ctx.change, { recorded: (event: unknown) => void events.push(event) });
+  await read(ctx);
+  await edit(ctx, before, after);
+  expect(events).toEqual([
+    { type: "change.recorded", changeId: expect.any(Number), path: "file.txt", diffIncomplete: true },
+  ]);
+  expect(storage.db.prepare("SELECT diff FROM changes").get()).toEqual({ diff: "" });
+  // Recovery publishes a pending change with the same empty diff the same way.
+  await writeFile(join(root, "other.txt"), "new");
+  storage.db
+    .prepare(
+      "INSERT INTO changes(session_id,tool_call_id,path,before_sha256,after_sha256,diff,status) VALUES ('ses_test','call','other.txt',?,?,'','pending')",
+    )
+    .run(hash("old"), hash("new"));
+  const recovered: unknown[] = [];
+  await api.recoverChanges(root, storage.db, signal(), {
+    recorded: (_session, event) => void recovered.push(event),
+  });
+  expect(recovered).toEqual([
+    { type: "change.recorded", changeId: expect.any(Number), path: "other.txt", diffIncomplete: true },
+  ]);
+});
 it("edits a Windows-1252 file with the characters read shows (H4)", async () => {
   // A euro sign and curly quotes are bytes 0x80, 0x93 and 0x94; read shows them as such.
   const original = Buffer.concat([

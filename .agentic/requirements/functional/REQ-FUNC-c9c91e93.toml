@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-c9c91e93"
+
+title = "Export unknown line counts for a change in the Markdown transcript"
+
+status = "active"
+
+requirement = "When a session is exported as Markdown, the export shall state for each change whose diff ran out of its calculation budget that its line counts are unknown, in place of its added and removed counts."
+
+verification = "sessions/export.test.ts: a Markdown export with one change with counts and one with diffIncomplete prints \"Added: N; removed: M\" for the first and \"Line counts unknown\" for the second."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/export.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/export.test.ts::states unknown line counts for a change whose diff ran out of its budget"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-19
+updated = 2026-12-19

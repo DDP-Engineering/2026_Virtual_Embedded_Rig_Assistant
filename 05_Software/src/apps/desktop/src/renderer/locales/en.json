@@ -941,7 +941,8 @@
     "history": "Change history",
     "reveal": "Reveal in folder",
     "diffTab": "Edit: {{path}}",
-    "recordedAt": "Recorded {{time}}"
+    "recordedAt": "Recorded {{time}}",
+    "countsUnknown": "Line counts unknown"
   },
   "artifacts": {
     "empty": "No artifacts in this session.",

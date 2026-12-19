@@ -153,7 +153,13 @@ export const sessionStateSchema = z.strictObject({
       .refine(validProgramApproval),
   ),
   changes: z.array(
-    z.strictObject({ changeId: z.number(), path: z.string(), added: z.number(), removed: z.number() }),
+    z.strictObject({
+      changeId: z.number(),
+      path: z.string(),
+      added: z.number().optional(),
+      removed: z.number().optional(),
+      diffIncomplete: z.literal(true).optional(),
+    }),
   ),
   artifacts: z.array(z.strictObject({ artifactId: z.string(), name: z.string(), bytes: z.number() })),
   todos: todoItemsSchema,

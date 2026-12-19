@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-UX-ff03ead0"
+
+title = "Show unknown line counts for a change in the Changes panel"
+
+status = "active"
+
+requirement = "While the session Changes panel lists a change whose diff ran out of its calculation budget, the desktop app shall show a localized text saying its line counts are unknown in place of the added and removed counts."
+
+verification = "changes-tab test: a list with one change with counts and one with diffIncomplete shows +N and -M for the first and the localized unknown-counts text, with no +0 or -0, for the second; locale check: the text exists in en, ro, de and fr."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/changes-tab.tsx", "05_Software/src/apps/desktop/src/renderer/locales/en.json", "05_Software/src/apps/desktop/src/renderer/locales/ro.json", "05_Software/src/apps/desktop/src/renderer/locales/de.json", "05_Software/src/apps/desktop/src/renderer/locales/fr.json"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/changes-tab.test.ts::shows unknown line counts for an edit whose diff ran out of its budget"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-19
+updated = 2026-12-19

@@ -941,7 +941,8 @@
     "history": "Istoricul modificărilor",
     "reveal": "Arată în folder",
     "diffTab": "Editare: {{path}}",
-    "recordedAt": "Înregistrată la {{time}}"
+    "recordedAt": "Înregistrată la {{time}}",
+    "countsUnknown": "Număr de linii necunoscut"
   },
   "artifacts": {
     "empty": "Nu există artefacte în această sesiune.",

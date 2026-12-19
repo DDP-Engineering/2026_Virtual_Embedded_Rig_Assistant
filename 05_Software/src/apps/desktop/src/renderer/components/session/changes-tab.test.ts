@@ -177,6 +177,16 @@ test("lists newest proven turn first, preserves repeated edit patches and leaves
   await openChange(4);
   await vi.waitFor(() => expect(container.querySelector(".patch-document")?.textContent).toContain("new4"));
 });
+test("shows unknown line counts for an edit whose diff ran out of its budget", async () => {
+  const s = await session();
+  const { added: _, removed: __, ...large } = row(2, s.id, "large.txt");
+  reads([row(1, s.id, "small.txt"), { ...large, diffIncomplete: true, diff: "" }]);
+  await mountTab(s.id);
+  await vi.waitFor(() => expect(changeRow(2)).toBeTruthy());
+  const counts = (id: number) => changeRow(id).querySelector(".changes-counts")?.textContent;
+  expect(counts(1)).toBe("+1 −1");
+  expect(counts(2)).toBe("Line counts unknown");
+});
 const centralPatch = () => container.querySelector("[data-session-change-diff] pre")?.textContent;
 test("opens distinct central diffs for multiple edits of one file and reveals the recorded path", async () => {
   const s = await session();

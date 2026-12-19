@@ -38,12 +38,20 @@ export interface PluginChangeHost
   extends Pick<ChangeHost, "queue" | "sessionId" | "turnId" | "callId" | "now" | "assertWritable"> {
   commit(options: CommitOptions): PreparedChange["apply"];
 }
-export interface ChangeEvent {
-  type: "change.recorded";
-  changeId: number;
-  path: string;
-  added: number;
-  removed: number;
+/** Line counts of a change, or diffIncomplete when its diff ran out of its calculation budget. */
+export type LineCounts = { added: number; removed: number } | { diffIncomplete: true };
+export type ChangeEvent = { type: "change.recorded"; changeId: number; path: string } & LineCounts;
+/**
+ * The line counts of a stored diff. An applied change always differs from its file, so an empty stored diff is
+ * one that ran out of its calculation budget: its counts are unknown, not zero.
+ */
+export function lineCounts(diff: string): LineCounts {
+  if (diff === "") return { diffIncomplete: true };
+  const lines = parsePatch(diff).flatMap((patch) => patch.hunks.flatMap((hunk) => hunk.lines));
+  return {
+    added: lines.filter((line) => line.startsWith("+")).length,
+    removed: lines.filter((line) => line.startsWith("-")).length,
+  };
 }
 export interface FileChangeRequest {
   readonly workbench: string;
@@ -420,8 +428,7 @@ export function commitChange(options: CommitOptions): PreparedChange["apply"] {
               type: "change.recorded",
               changeId: id,
               path: changePath,
-              added,
-              removed,
+              ...(diff === "" ? { diffIncomplete: true as const } : { added, removed }),
             });
           })();
         } catch {
@@ -477,15 +484,13 @@ export async function recoverChanges(
     signal.throwIfAborted();
     host?.assertWritable?.();
     if (current === row.after_sha256) {
-      const lines = parsePatch(row.diff).flatMap((patch) => patch.hunks.flatMap((hunk) => hunk.lines));
       const publish = db.transaction(() => {
         db.prepare("UPDATE changes SET status='applied' WHERE id=? AND status='pending'").run(row.id);
         return host?.recorded?.(row.session_id, {
           type: "change.recorded",
           changeId: row.id,
           path: row.path,
-          added: lines.filter((line) => line.startsWith("+")).length,
-          removed: lines.filter((line) => line.startsWith("-")).length,
+          ...lineCounts(row.diff),
         });
       })();
       publish?.();

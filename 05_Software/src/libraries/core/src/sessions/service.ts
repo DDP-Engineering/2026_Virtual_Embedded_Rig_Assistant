@@ -53,7 +53,6 @@ import {
   type WorkbenchRetrieval,
 } from "@vera/shared";
 import type Database from "better-sqlite3";
-import { parsePatch } from "diff";
 import { ulid } from "ulid";
 import { type ApprovalDecision, ApprovalGate, requestSha256 } from "../agent/approvals.js";
 import {
@@ -96,7 +95,7 @@ import { MessagesRepository } from "../storage/repos/messages.js";
 import { type SessionRow, SessionsRepository } from "../storage/repos/sessions.js";
 import { TodosRepository } from "../storage/repos/todos.js";
 import type { AgentBrowserPort } from "../tools/browser.js";
-import { type ChangeRequest, type PreparedChange, recoverChanges } from "../tools/changes.js";
+import { type ChangeRequest, lineCounts, type PreparedChange, recoverChanges } from "../tools/changes.js";
 import { createToolContext, type ToolContext, type ToolDefinition } from "../tools/context.js";
 import { bindDelegatedSessionHost } from "../tools/delegated-sessions.js";
 import type { HelpHost } from "../tools/help.js";
@@ -1215,14 +1214,12 @@ export class SessionService {
     return { ...this.changeSummary(row), diff: row.diff };
   }
   private changeSummary(row: RecordedChange): ChangeSummary {
-    const lines = parsePatch(row.diff).flatMap((patch) => patch.hunks.flatMap((hunk) => hunk.lines));
     return {
       changeId: row.id,
       sessionId: row.session_id,
       path: row.path,
       createdAt: row.created_at,
-      added: lines.filter((line) => line.startsWith("+")).length,
-      removed: lines.filter((line) => line.startsWith("-")).length,
+      ...lineCounts(row.diff),
     };
   }
   private recordUpdate(id: string, event: Extract<SessionEvent, { type: "session.updated" }>) {

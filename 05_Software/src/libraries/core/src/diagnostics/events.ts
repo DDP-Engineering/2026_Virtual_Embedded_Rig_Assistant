@@ -193,7 +193,12 @@ export class DiagnosticProjector {
         return {
           type: "change.recorded",
           ...base,
-          data: { changeId: event.changeId, added: event.added, removed: event.removed },
+          data: {
+            changeId: event.changeId,
+            ...(event.diffIncomplete
+              ? { diffIncomplete: true }
+              : { added: event.added, removed: event.removed }),
+          },
         };
       case "artifact.saved":
         return { type: "artifact.saved", ...base, data: { bytes: event.bytes } };

@@ -110,6 +110,18 @@ it("round-trips ordered JSON events and clears pending only on delivery", () => 
   expect(delivered.items.filter((i) => i.kind === "user")).toHaveLength(2);
 });
 
+it("states unknown line counts for a change whose diff ran out of its budget", () => {
+  const data = sessionExportSchema.parse({ ...fixture, events: [] });
+  const base = { sessionId: data.session.id, createdAt: data.session.createdAt };
+  const markdown = buildSessionMarkdown(data, [
+    { ...base, changeId: 1, path: "small.txt", added: 2, removed: 1, diff: "+a\n+b\n-c" },
+    { ...base, changeId: 2, path: "large.txt", diffIncomplete: true, diff: "" },
+  ]);
+  expect(markdown).toContain("Added: 2; removed: 1");
+  expect(markdown).toContain("### Change 2\n\n```text\nlarge.txt\n```\n\nLine counts unknown");
+  expect(markdown).not.toContain("undefined");
+});
+
 it("fences hostile text without losing HTML, Markdown or embedded code fences", () => {
   const data = sessionExportSchema.parse({
     ...fixture,

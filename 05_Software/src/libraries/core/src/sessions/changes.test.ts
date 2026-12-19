@@ -74,6 +74,11 @@ it("lists only applied session changes in time/id order with patch-content count
     removed: 1,
   });
   expect(service.listChanges(b.id).map((c) => c.changeId)).toEqual([6]);
+  // A diff that ran out of its budget was stored empty: its counts are unknown, not zero.
+  insert.run(7, b.id, "large.txt", "", "applied", "2026-10-12T03:00:00.000Z");
+  const unknown = { changeId: 7, sessionId: b.id, path: "large.txt", createdAt: "2026-10-12T03:00:00.000Z" };
+  expect(service.listChanges(b.id)[1]).toEqual({ ...unknown, diffIncomplete: true });
+  expect(service.getChange(7)).toEqual({ ...unknown, diffIncomplete: true, diff: "" });
   expect(() => service.listChanges("bad")).toThrow();
   expect(() => service.listChanges("ses_00000000000000000000000000")).toThrow(
     expect.objectContaining({ code: "NOT_FOUND" }),

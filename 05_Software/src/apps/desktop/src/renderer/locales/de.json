@@ -941,7 +941,8 @@
     "history": "Änderungsverlauf",
     "reveal": "Im Ordner anzeigen",
     "diffTab": "Änderung: {{path}}",
-    "recordedAt": "Aufgezeichnet am {{time}}"
+    "recordedAt": "Aufgezeichnet am {{time}}",
+    "countsUnknown": "Zeilenzahl unbekannt"
   },
   "artifacts": {
     "empty": "Keine Artefakte in dieser Sitzung.",

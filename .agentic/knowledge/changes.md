@@ -17,7 +17,10 @@ session history through the shared API; application/edit approval persistence re
 ## Public interface
 
 - changes.list({sessionId}) returns applied summaries with changeId,sessionId,path,createdAt,added,removed.
-  Order is created_at ascending, then integer id; counts derive from recorded unified patch hunks.
+  Order is created_at ascending, then integer id; counts derive from recorded unified patch hunks. A row whose
+  stored diff is empty (its diff ran out of the calculation budget) has `diffIncomplete: true` and no counts, in
+  the list, the detail and the Markdown export ("Line counts unknown"); the Changes tab shows the localized
+  `changes.countsUnknown` text in place of +N −M (REQ-FUNC-18000001, REQ-UX-ff03ead0, REQ-FUNC-c9c91e93).
   A summary has a one-based `turnNumber` only when the change's exact tool call matches a unique
   same-session start event inside a persisted turn. This uses the event sequence, not timestamps.
 - changes.get({changeId}) returns the base edit metadata plus the stored diff; turn grouping is list
