@@ -40,7 +40,7 @@ Both tests pass (20 passed, 2 skipped because they need a real espefuse).
 4. FIXED (TASK-9239d0f7: `diffIncomplete` replaces the counts; the Changes tab shows a localized "line counts unknown"). **Edit history records 0/0 for an unknown diff**: when an edit's diff runs out of its budget the tool
    result says the counts are unknown (`diffIncomplete`), but the change event and history store
    `added: 0, removed: 0` (`core/src/tools/changes.ts:250-252`, `420-426`, recovery `478-486`).
-5. **New session reuse** looks only at the newest empty session; an older matching empty session is
+5. FIXED (TASK-8a51f736: New session reuses the newest empty session created with the current next-step setting). **New session reuse** looks only at the newest empty session; an older matching empty session is
    ignored and a new one is created (`core/src/sessions/service.ts:593-607`).
 6. PARTLY FIXED (the per-area pages carry the current versions; the evidence table records proven versions). **Knowledge page lags**: the evidence table in `.agentic/knowledge/official-plugins.md` shows older
    plugin versions (for example analysis-skills 0.3.0 vs 0.4.2, git 0.3.0 vs 0.4.0).

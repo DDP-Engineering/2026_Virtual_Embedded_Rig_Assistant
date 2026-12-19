@@ -589,21 +589,20 @@ export class SessionService {
     if (modelRef !== null) resolveModelReference(modelRef);
     return this.host.db.transaction(() => {
       if (reuseEmpty) {
-        const empty = this.host.db
+        const candidates = this.host.db
           .prepare(`
           SELECT s.id FROM sessions s
           WHERE s.archived=0 AND s.status='idle'
             AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.session_id=s.id AND m.role='user')
             AND NOT EXISTS (SELECT 1 FROM events e WHERE e.session_id=s.id AND e.type IN ('message.user','message.queued'))
-          ORDER BY s.updated_at DESC,s.id DESC LIMIT 1
+          ORDER BY s.updated_at DESC,s.id DESC
         `)
-          .get() as { id: string } | undefined;
-        if (
-          empty &&
-          new EventsRepository(this.host.db).initialNextSteps(empty.id) ===
-            (this.host.suggestNextSteps?.() === true)
-        )
-          return this.summary(this.row(empty.id));
+          .all() as { id: string }[];
+        // The newest empty session created with the current next-step setting, not only the newest empty one.
+        const events = new EventsRepository(this.host.db);
+        const suggest = this.host.suggestNextSteps?.() === true;
+        const empty = candidates.find(({ id }) => events.initialNextSteps(id) === suggest);
+        if (empty) return this.summary(this.row(empty.id));
       }
       const id = this.insertSession(modelRef, mode);
       return this.summary(this.row(id));

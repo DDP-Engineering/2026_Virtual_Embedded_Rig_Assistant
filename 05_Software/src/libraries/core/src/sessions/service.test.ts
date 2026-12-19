@@ -144,6 +144,19 @@ it("does not reuse archived, submitted, queued or other-workbench sessions", asy
   cleanup.push(() => readOnly.close());
   expect(() => readOnly.create(null, "ask", true)).toThrow(expect.objectContaining({ code: "DENIED" }));
 });
+it("reuses an older empty session created with the current next-step setting when the newest has the other", async () => {
+  let enabled = false;
+  const { service } = await setup({ suggestNextSteps: () => enabled });
+  const off = service.create();
+  enabled = true;
+  const on = service.create(null, "ask", true);
+  expect(on.id).not.toBe(off.id);
+  enabled = false;
+  expect(service.create(null, "ask", true).id).toBe(off.id);
+  enabled = true;
+  expect(service.create(null, "ask", true).id).toBe(on.id);
+  expect(service.list()).toHaveLength(2);
+});
 
 it("keeps the creation-time next-step preference and saves suggestions outside the reply text", async () => {
   let enabled = false;
