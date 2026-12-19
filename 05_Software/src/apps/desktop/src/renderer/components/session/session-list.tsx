@@ -66,6 +66,8 @@ type RowStatus = SessionSummary["status"] | "awaiting_question";
 const rowStatus = (s: SessionSummary): RowStatus => (s.pendingQuestionId ? "awaiting_question" : s.status);
 /** The child states a collapsed parent shows, most urgent first (REQ-UX-2feba215). */
 const urgency = ["awaiting_question", "awaiting_approval", "error", "running"] as const;
+/** How long the export outcome stays above the session list. */
+export const EXPORT_NOTICE_MS = 5000;
 
 export function SessionList({
   workbenchId,
@@ -148,6 +150,12 @@ export function SessionList({
   const [exporting, setExporting] = useState(false);
   const [exportResult, setExportResult] = useState<boolean>();
   const [exportError, setExportError] = useState<unknown>();
+  // "Exported" (or "canceled") goes after a few seconds instead of staying until the next export (U18).
+  useEffect(() => {
+    if (exportResult === undefined) return;
+    const timer = setTimeout(() => setExportResult(undefined), EXPORT_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [exportResult]);
   useEffect(() => {
     if (sessions.some((s) => s.id === active && s.archived)) setShowArchived(true);
   }, [sessions, active]);
@@ -308,6 +316,10 @@ export function SessionList({
     nested: boolean,
   ) => {
     const sessionStatus = rowStatus(s);
+    // Rename, Archive and Delete wait for the turn; their tooltip says why (U18).
+    const busy = s.status === "running" || s.status === "awaiting_approval";
+    const busyReason = busy ? t("chat.sessionBusy") : undefined;
+    const name = s.title || t("chat.untitled");
     // Search results and archived sessions keep their order.
     const movable = !!move && !s.archived && !filtering;
     const siblings = movable ? siblingsOf(s) : [];
@@ -354,7 +366,8 @@ export function SessionList({
           onClick={() => (nested && openLinked ? openLinked(s.id) : select(s.id))}
           onKeyDown={rowKeys(false)}
         >
-          <strong>{s.title || t("chat.untitled")}</strong>
+          {/* A title cut by the sidebar width shows whole on hover. */}
+          <strong title={name}>{name}</strong>
           <span className="session-row-status">
             {attention && (
               <span
@@ -466,7 +479,8 @@ export function SessionList({
             <button
               type="button"
               data-action={s.archived ? "restore-session" : "archive-session"}
-              disabled={disabled || s.status === "running" || s.status === "awaiting_approval"}
+              disabled={disabled || busy}
+              title={busyReason}
               onClick={(event) => {
                 closeMenu(event.currentTarget);
                 void archive(s.id, !s.archived).then((ok) => {
@@ -482,7 +496,8 @@ export function SessionList({
             <button
               type="button"
               aria-label={t("chat.renameNamed", { title: s.title || t("chat.untitled") })}
-              disabled={disabled || s.status === "running" || s.status === "awaiting_approval"}
+              disabled={disabled || busy}
+              title={busyReason}
               onClick={(event) => {
                 editOrigin.current = closeMenu(event.currentTarget);
                 setEditing(s);
@@ -506,7 +521,8 @@ export function SessionList({
             <button
               type="button"
               aria-label={t("chat.deleteNamed", { title: s.title || t("chat.untitled") })}
-              disabled={disabled || s.status === "running" || s.status === "awaiting_approval"}
+              disabled={disabled || busy}
+              title={busyReason}
               onClick={(e) => {
                 origin.current = closeMenu(e.currentTarget);
                 setDeleting(s);

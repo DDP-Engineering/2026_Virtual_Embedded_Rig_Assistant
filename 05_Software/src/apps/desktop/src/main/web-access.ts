@@ -63,6 +63,9 @@ export class WebAccessService {
         keys[provider] = {
           keyConfigured: value?.type === "api_key" && !!value.key,
           storage: this.host.credentials.storage(credentialId(provider)),
+          ...(this.host.credentials.unreadable(credentialId(provider))
+            ? { keyUnreadable: true as const }
+            : {}),
         };
       }
       const state = this.host.settings.get();

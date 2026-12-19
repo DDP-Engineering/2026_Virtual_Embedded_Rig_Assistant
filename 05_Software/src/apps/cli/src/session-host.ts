@@ -37,7 +37,9 @@ import { ReplayGateway } from "@vera/core/replay";
 import {
   type AdvancedKey,
   customSettingsSchema,
+  newConnectionOutputTokens,
   partsSearchDefaults,
+  providerTokenDefaults,
   type QuestionReply,
   resolveAdvanced,
   resolveNextSteps,
@@ -210,7 +212,11 @@ export async function withSessionHost<T>(
             model: options.model,
             baseUrl: options.baseUrl,
             ...(options.contextWindow ? { contextWindow: options.contextWindow } : {}),
-            ...(options.maxOutputTokens ? { maxOutputTokens: options.maxOutputTokens } : {}),
+            // Without the flag, the output a new connection gets in the app (B8): the schema default of
+            // 4,096 tokens cut a file write of a few hundred lines.
+            maxOutputTokens:
+              options.maxOutputTokens ??
+              newConnectionOutputTokens(options.contextWindow ?? providerTokenDefaults.contextWindow),
           }),
         ];
       else if (options.provider === "openai") config.providers.openai.model = options.model;

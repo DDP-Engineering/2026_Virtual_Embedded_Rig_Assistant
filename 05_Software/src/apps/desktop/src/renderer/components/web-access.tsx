@@ -305,6 +305,11 @@ function WebAccessForm({
                 {t("webAccess.storedKey", { storage: storageDescriptions[keyMetadata.storage ?? "memory"] })}
               </p>
             )}
+            {keyMetadata.keyUnreadable && (
+              <p role="status" data-web-key-unreadable>
+                {t("webAccess.keyUnreadable")}
+              </p>
+            )}
             {missingKey && <p className="muted">{t("webAccess.keyRequired")}</p>}
             <div className="workbench-actions">
               <button

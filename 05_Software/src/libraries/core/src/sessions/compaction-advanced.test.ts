@@ -18,7 +18,7 @@ afterEach(() => {
   timeouts.length = 0;
 });
 
-const window = 60000;
+const window = 64000;
 const gatewayFor = (size = window) =>
   scriptedGateway(
     size,

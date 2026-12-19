@@ -431,3 +431,20 @@ it("keeps native capability and creation failures outside question publication",
   expect(h.failed).toHaveBeenCalledOnce();
   expect(h.activate).not.toHaveBeenCalled();
 });
+
+// G11 of the 2026-12-19 review: on Windows an unclicked notification and every alerted event were kept all day.
+it("keeps only the newest Windows notifications and alerted events", async () => {
+  const h = harness("win32");
+  h.window.visible = false;
+  const internals = h.notices as unknown as { live: Set<unknown>; seen: Set<string> };
+  for (let index = 0; index < 2100; index++) h.publish({ ...turn, turnId: `t${index}` });
+  await flush();
+  expect(h.native).toHaveLength(2100);
+  expect(internals.live.size).toBe(100);
+  expect(internals.seen.size).toBe(2000);
+  // The newest notification still opens its session; the oldest one is released.
+  h.native[0]?.emit("click");
+  expect(h.activate).not.toHaveBeenCalled();
+  h.native[2099]?.emit("click");
+  expect(h.activate).toHaveBeenCalledOnce();
+});

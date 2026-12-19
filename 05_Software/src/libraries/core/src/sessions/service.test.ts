@@ -507,6 +507,103 @@ it("keeps live permission and host tool changes in discovery and the next reques
   expect(names).toContain("read");
   for (const name of ["write", "edit", "glob"]) expect(names).not.toContain(name);
 });
+
+it("keeps the widened tool offer for later turns of the session after discovery", async () => {
+  const { service, gateway } = await setup({ compactToolOffers: true, model: () => "custom:fixture/test" });
+  gateway.prepareModel = async () => {};
+  const capabilities = gateway.capabilities.bind(gateway);
+  gateway.capabilities = (_model, output) => capabilities("replay/read-then-answer", output);
+  const offers: string[][] = [];
+  gateway.stream = async function* (request) {
+    offers.push(request.tools.map((entry) => entry.name));
+    const discover = request.messages.at(-1)?.role === "user" && offers.length === 1;
+    yield {
+      type: "done",
+      message: {
+        role: "assistant",
+        api: "replay",
+        provider: "replay",
+        model: "fixture",
+        content: discover
+          ? [{ type: "toolCall", id: "discovery", name: "discover_tools", arguments: {} }]
+          : [{ type: "text", text: "done" }],
+        stopReason: discover ? "toolUse" : "stop",
+        usage: zeroUsage(),
+        timestamp: 123,
+      },
+    };
+  };
+  const session = service.create(null, "ask");
+  service.send(session.id, "Discover authorized tools");
+  expect(await service.waitIdle(session.id)).toEqual({ stopReason: "end" });
+  expect(offers[0]).toEqual(expect.arrayContaining(["read", "glob", "discover_tools"]));
+  service.send(session.id, "Next turn");
+  expect(await service.waitIdle(session.id)).toEqual({ stopReason: "end" });
+  // The next turn starts with the widened offer: no discovery step, the tools found before.
+  expect(offers[2]).not.toContain("discover_tools");
+  expect(offers[2]).toEqual(offers[1]);
+  expect(offers[2]?.length).toBeGreaterThan((offers[0]?.length ?? 0) - 1);
+  // Another session starts with the starter list again.
+  const other = service.create(null, "ask");
+  service.send(other.id, "Fresh session");
+  expect(await service.waitIdle(other.id)).toEqual({ stopReason: "end" });
+  expect(offers[3]).toContain("discover_tools");
+});
+
+it("stores every tool result of a step without copying the transcript per result (V1)", async () => {
+  let copies = 0;
+  const { service, gateway, root, handle } = await setup({
+    runtime: (host) => {
+      const runtime = new core.ReferenceRuntime(host);
+      const messages = runtime.messages.bind(runtime);
+      runtime.messages = () => {
+        copies++;
+        return messages();
+      };
+      return runtime;
+    },
+  });
+  await writeFile(join(root, "a.txt"), "alpha");
+  const calls = ["c1", "c2", "c3", "c4"];
+  let step = 0;
+  gateway.stream = async function* () {
+    const first = step++ === 0;
+    yield {
+      type: "done",
+      message: {
+        role: "assistant",
+        api: "replay",
+        provider: "replay",
+        model: "fixture",
+        content: first
+          ? calls.map((id) => ({ type: "toolCall" as const, id, name: "read", arguments: { path: "a.txt" } }))
+          : [{ type: "text", text: "done" }],
+        stopReason: first ? "toolUse" : "stop",
+        usage: zeroUsage(),
+        timestamp: 123,
+      },
+    };
+  };
+  const session = service.create();
+  service.send(session.id, "Read four times");
+  expect(await service.waitIdle(session.id)).toEqual({ stopReason: "end" });
+  // message.user, two message.done and turn.done copy it; the four tool.done events reuse the reply's copy.
+  expect(copies).toBe(4);
+  const rows = handle.db
+    .prepare("SELECT content_json FROM messages WHERE session_id=? ORDER BY seq")
+    .all(session.id) as { content_json: string }[];
+  const stored = rows.map((row) => JSON.parse(row.content_json) as Message);
+  expect(stored.map((message) => message.role)).toEqual([
+    "user",
+    "assistant",
+    "toolResult",
+    "toolResult",
+    "toolResult",
+    "toolResult",
+    "assistant",
+  ]);
+  expect(stored.flatMap((m) => (m.role === "toolResult" ? [m.toolCallId] : []))).toEqual(calls);
+});
 // REQ-FUNC-d8eb63f8
 it.each([null, "high"])(
   "replays encrypted reasoning only in the same session and route with effort %s",
@@ -1682,4 +1779,82 @@ it("stores a reply's message row and its message.done event together or not at a
   } finally {
     spy.mockRestore();
   }
+});
+
+// G2: some servers number tool calls per reply, so the same identity returns in another session.
+it("runs a tool call whose provider identity another session already stored", async () => {
+  const registry = new core.ToolRegistry([
+    {
+      name: "step",
+      class: "session",
+      description: "Step",
+      params: z.strictObject({}),
+      execute: async () => ({ ok: true }),
+    },
+  ]);
+  const { service, gateway, handle } = await setup({ registry });
+  gateway.stream = async function* (request) {
+    const answered = request.messages.some((message) => message.role === "toolResult");
+    yield {
+      type: "done",
+      message: {
+        role: "assistant",
+        api: "replay",
+        provider: "replay",
+        model: "kimi-like",
+        timestamp: 1,
+        usage: zeroUsage(),
+        stopReason: answered ? "stop" : "toolUse",
+        content: answered
+          ? [{ type: "text", text: "Done" }]
+          : [{ type: "toolCall", id: "functions.step:0", name: "step", arguments: {} }],
+      },
+    };
+  };
+  for (const session of [service.create(), service.create()]) {
+    service.send(session.id, "Step");
+    expect(await service.waitIdle(session.id)).toEqual({ stopReason: "end" });
+  }
+  const rows = handle.db.prepare("SELECT id, status FROM tool_calls ORDER BY started_at, id").all() as {
+    id: string;
+    status: string;
+  }[];
+  expect(rows).toHaveLength(2);
+  expect(rows.map((row) => row.status)).toEqual(["ok", "ok"]);
+  expect(rows.map((row) => row.id).sort()).toEqual([
+    "functions.step:0",
+    expect.stringMatching(/^functions\.step:0_\w+$/),
+  ]);
+});
+
+// U5 of the 2026-12-19 review: a queued message stayed "Pending delivery" after a failed turn.
+it("withdraws the messages still waiting when the turn ends in an error, as Stop does", async () => {
+  const { service, gateway } = await setup();
+  let release: () => void = () => {};
+  let enter: () => void = () => {};
+  const entered = new Promise<void>((resolve) => {
+    enter = resolve;
+  });
+  gateway.stream = async function* () {
+    enter();
+    await new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    yield { type: "error", error: { code: "PROVIDER", messageKey: "errors.PROVIDER" }, aborted: false };
+  };
+  const session = service.create();
+  const events: string[] = [];
+  service.subscribe(session.id, service.revision(session.id).seq, (_seq, event) => {
+    if (event.type === "message.withdrawn") events.push(...event.messageIds);
+  });
+  service.send(session.id, "Flash the board");
+  await entered;
+  const queued = service.send(session.id, "Then read the UART");
+  release();
+  expect(await service.waitIdle(session.id)).toEqual({ stopReason: "error" });
+  expect(events).toEqual([queued.messageId]);
+  const pending = service
+    .get(session.id)
+    .snapshot.items.filter((item) => item.kind === "user" && item.pending);
+  expect(pending).toEqual([]);
 });

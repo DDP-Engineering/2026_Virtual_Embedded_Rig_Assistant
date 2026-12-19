@@ -2,6 +2,32 @@ import { veraError } from "@vera/shared";
 import { timeoutError } from "../llm/errors.js";
 import type { LlmEvent, LlmGateway, LlmRequest } from "../llm/gateway.js";
 
+/** How long a stopped or timed-out reply may take to answer its abort with the reply so far. */
+const PARTIAL_WAIT_MS = 500;
+
+/**
+ * The reply so far that a provider sends when its request is aborted: it carries the usage of the
+ * stopped or timed-out reply, which was otherwise never counted (G12). Undefined after the short wait.
+ */
+async function abortedPartial(
+  iterator: AsyncIterator<LlmEvent>,
+  pending: Promise<IteratorResult<LlmEvent>>,
+): Promise<Extract<LlmEvent, { type: "error" }>["partial"]> {
+  const deadline = Date.now() + PARTIAL_WAIT_MS;
+  for (let next = pending; ; next = iterator.next()) {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const result = await Promise.race([
+      next.catch(() => undefined),
+      new Promise<undefined>((resolve) => {
+        timer = setTimeout(() => resolve(undefined), Math.max(0, deadline - Date.now()));
+      }),
+    ]).finally(() => clearTimeout(timer));
+    if (!result || result.done) return undefined;
+    if (result.value.type === "error") return result.value.partial;
+    if (result.value.type === "done") return result.value.message;
+  }
+}
+
 /**
  * Timer runs only while requesting model output, excluding tool and approval work. Every stream event and
  * every provider activity report, reasoning included, restarts it. A model's own limit replaces the default.
@@ -65,10 +91,12 @@ export function timedGateway(gateway: LlmGateway, milliseconds: number): LlmGate
           if (next === "timeout" || next === "abort") {
             controller.abort();
             void pending.catch(() => {});
+            const partial = await abortedPartial(iterator, pending);
             yield {
               type: "error",
               error: next === "timeout" ? timeoutError(limit) : veraError("PROVIDER"),
               aborted: next === "abort",
+              ...(partial && { partial }),
             };
             return;
           }

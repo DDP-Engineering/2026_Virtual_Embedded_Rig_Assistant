@@ -49,7 +49,7 @@ export * from "./plugins/program-request.js";
 export * from "./plugins/program-tools.js";
 export * from "./plugins/provisioning.js";
 export * from "./plugins/resource-registry.js";
-export { OutputDecoder } from "./plugins/run-output.js";
+export { OutputDecoder, RedrawCollapser } from "./plugins/run-output.js";
 export * from "./plugins/runner.js";
 export * from "./plugins/runtime-cleanup.js";
 export * from "./plugins/shell.js";

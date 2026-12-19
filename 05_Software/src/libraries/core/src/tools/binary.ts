@@ -3,9 +3,9 @@ export function utf16Bom(bytes: Uint8Array): "utf-16le" | "utf-16be" | undefined
   if (bytes[0] === 0xfe && bytes[1] === 0xff) return "utf-16be";
 }
 
-export function validUtf8(bytes: Uint8Array, stream = false): boolean {
+export function validUtf8(bytes: Uint8Array): boolean {
   try {
-    new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream });
+    new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     return true;
   } catch {
     return false;
@@ -34,6 +34,81 @@ export function encodeCp1252(text: string): Buffer | undefined {
     bytes[index] = byte;
   }
   return bytes;
+}
+
+// The WHATWG single-byte encodings: each byte is one character, so a table built by decoding every byte
+// encodes the text back. Multi-byte legacy encodings (shift_jis, gbk) have no encoder here.
+const singleByteEncodings = new Set([
+  "ibm866",
+  "iso-8859-2",
+  "iso-8859-3",
+  "iso-8859-4",
+  "iso-8859-5",
+  "iso-8859-6",
+  "iso-8859-7",
+  "iso-8859-8",
+  "iso-8859-8-i",
+  "iso-8859-10",
+  "iso-8859-13",
+  "iso-8859-14",
+  "iso-8859-15",
+  "iso-8859-16",
+  "koi8-r",
+  "koi8-u",
+  "macintosh",
+  "windows-874",
+  "windows-1250",
+  "windows-1251",
+  "windows-1252",
+  "windows-1253",
+  "windows-1254",
+  "windows-1255",
+  "windows-1256",
+  "windows-1257",
+  "windows-1258",
+  "x-mac-cyrillic",
+]);
+
+export interface TextCodec {
+  decode(bytes: Uint8Array): string;
+  /** The bytes of `text`, or undefined when it has a character the encoding lacks. */
+  encode(text: string): Buffer | undefined;
+}
+
+/**
+ * Decoding and encoding for a TextDecoder encoding name that edit and write can keep: UTF-16 (a BOM stays
+ * in the text) and the single-byte encodings. Undefined for any other.
+ */
+export function textCodec(encoding: string): TextCodec | undefined {
+  if (encoding === "utf-16le" || encoding === "utf-16be") {
+    const decoder = new TextDecoder(encoding, { ignoreBOM: true });
+    return {
+      decode: (bytes) => decoder.decode(bytes),
+      encode: (text) => {
+        const bytes = Buffer.from(text, "utf16le");
+        return encoding === "utf-16be" ? bytes.swap16() : bytes;
+      },
+    };
+  }
+  if (!singleByteEncodings.has(encoding)) return undefined;
+  const decoder = new TextDecoder(encoding);
+  const table = decoder.decode(Uint8Array.from({ length: 256 }, (_, byte) => byte));
+  // A byte the encoding leaves undefined decodes to U+FFFD and has no way back.
+  const bytes = new Map(
+    Array.from(table, (char, byte): [string, number] => [char, byte]).filter(([char]) => char !== "�"),
+  );
+  return {
+    decode: (data) => decoder.decode(data),
+    encode: (text) => {
+      const out = Buffer.alloc(text.length);
+      for (let index = 0; index < text.length; index++) {
+        const byte = bytes.get(text.charAt(index));
+        if (byte === undefined) return undefined;
+        out[index] = byte;
+      }
+      return out;
+    },
+  };
 }
 
 /** Classification of the first 8 KiB only; decoding uses replacement rather than throwing. */

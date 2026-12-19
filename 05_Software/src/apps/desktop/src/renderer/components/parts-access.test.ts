@@ -19,12 +19,17 @@ afterEach(async () => {
 });
 const KEY = "mouser-key-typed-by-user";
 
-async function mount(language: string) {
+async function mount(language: string, mouserUnreadable = false) {
   await i18n.changeLanguage(language);
   let snapshot: PartsAccessSnapshot = {
     preferences: structuredClone(partsSearchDefaults),
     keys: Object.fromEntries(
-      partsSupplierIds.map((id) => [id, { keyConfigured: false, storage: null }]),
+      partsSupplierIds.map((id) => [
+        id,
+        mouserUnreadable && id === "mouser"
+          ? { keyConfigured: false, storage: null, keyUnreadable: true }
+          : { keyConfigured: false, storage: null },
+      ]),
     ) as PartsAccessSnapshot["keys"],
     secureStorage: true,
   };
@@ -112,5 +117,20 @@ it.each(["en", "ro", "de"])(
     await vi.waitFor(() => expect(supplier("mouser").textContent).toContain(t("partsSearch.results.auth")));
     await act(async () => user.click(button(supplier("mouser"), t("partsSearch.removeKey"))));
     await vi.waitFor(() => expect(supplier("mouser").textContent).toContain(t("partsSearch.noKey")));
+  },
+);
+
+it.each(["en", "ro", "de", "fr"])(
+  "says a saved supplier key that cannot be decrypted here must be entered again (U11): %s",
+  async (language) => {
+    const user = await mount(language, true);
+    const t = i18n.getFixedT(language);
+    const notice = () => supplier("mouser").querySelector("[data-key-unreadable]");
+    expect(notice()?.textContent).toBe(t("webAccess.keyUnreadable"));
+    expect(supplier("digikey").querySelector("[data-key-unreadable]")).toBeNull();
+    // The mocked save answers with a readable key, as main does after a new key is saved.
+    await act(async () => user.type(supplier("mouser").querySelector('input[type="password"]')!, KEY));
+    await act(async () => user.click(button(supplier("mouser"), t("partsSearch.saveKey"))));
+    await vi.waitFor(() => expect(notice()).toBeNull());
   },
 );

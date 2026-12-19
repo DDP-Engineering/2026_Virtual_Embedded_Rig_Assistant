@@ -10,7 +10,7 @@ export const globTool: ToolDefinition = {
   name: "glob",
   class: "read",
   description:
-    "Find allowed workbench files, newest first, up to the configured number of paths. A pattern without a slash, such as *.log, matches at any depth.",
+    "Find allowed workbench files, newest first, up to the configured number of paths. A pattern without a slash, such as *.log, matches at any depth. A cut list has truncated, found (the number of matches) and a note.",
   params: z.strictObject({
     pattern: z.string().min(1).describe("Glob such as *.log, src/**/*.c or docs/*.pdf."),
     path: z
@@ -29,6 +29,17 @@ export const globTool: ToolDefinition = {
     const returned = toolLimit(ctx, "globResults"); // REQ-FUNC-da830c44
     // Reaching the examined cap also means more files may match than were seen.
     const truncated = files.length > returned || files.length >= DISCOVERED;
-    return { paths: files.slice(0, returned).map((file) => file.path), truncated };
+    // A cut list said neither how many matched nor how far "newest first" holds (M13).
+    const capped = files.length >= DISCOVERED;
+    return {
+      paths: files.slice(0, returned).map((file) => file.path),
+      truncated,
+      ...(truncated && {
+        found: capped ? `${DISCOVERED}+` : files.length,
+        note: capped
+          ? `More than ${DISCOVERED} files match; these are the newest of the first ${DISCOVERED} found, not of all. Narrow pattern or path.`
+          : `${files.length} files match; the ${returned} newest are listed. Narrow pattern or path for the rest.`,
+      }),
+    };
   },
 };

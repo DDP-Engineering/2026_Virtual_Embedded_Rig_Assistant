@@ -194,6 +194,8 @@ const chatRemarkPlugins = [...remarkPlugins, remarkChatFileLinks];
 // Each Markdown row creates a processor. Reuse the grammar registry, never the message tree or file.
 let highlight: ReturnType<typeof rehypeHighlight> | undefined;
 const rehypePlugins = [() => (highlight ??= rehypeHighlight())];
+/** A streaming reply is not highlighted: a long block would be coloured again on every frame (V3). */
+const NO_REHYPE_PLUGINS: typeof rehypePlugins = [];
 const NO_CITATIONS: { ref: string; valid: boolean }[] = [];
 /**
  * Renders message Markdown. Memoized on its props: the unified pipeline (GFM, citations, code
@@ -319,8 +321,9 @@ export const Markdown = memo(function Markdown({
     <div className="markdown">
       <ReactMarkdown
         remarkPlugins={sessionId && workbenchId && !streaming ? chatRemarkPlugins : remarkPlugins}
-        rehypePlugins={rehypePlugins}
-        skipHtml
+        rehypePlugins={streaming ? NO_REHYPE_PLUGINS : rehypePlugins}
+        // HTML in a message is shown as its text, never rendered: skipping it removed `<port>`,
+        // `std::vector<int>` and `x<y and y>z` from messages.
         components={components}
       >
         {text}

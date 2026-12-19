@@ -135,3 +135,47 @@ it("tries a document again after a read failure", async () => {
   await f.reconcile();
   expect(f.rows.get("docs/a.md")?.status).toBe("indexed");
 });
+
+// G8 of the 2026-12-19 review: the shortcut required the status "indexed", so every pass read and
+// hashed again each document that needs OCR, failed or is binary.
+it.each([
+  ["needs OCR", async (): Promise<DocumentResult> => ({ status: "needs_ocr" })],
+  [
+    "failed",
+    async (): Promise<DocumentResult> => {
+      throw Error("corrupt");
+    },
+  ],
+])("does not read a document that %s again in the same open until it changes", async (_name, result) => {
+  const { inspect, process, port } = processor(result);
+  const f = await fixture(port);
+  await writeDated(f.path, "# A", 60);
+  await f.reconcile();
+  await f.reconcile();
+  await f.reconcile();
+  expect(inspect).toHaveBeenCalledTimes(1);
+  expect(process).toHaveBeenCalledTimes(1);
+  // Another open checks it once more; a change of size or time is read at once.
+  await f.reopen();
+  await f.reconcile();
+  await f.reconcile();
+  expect(inspect).toHaveBeenCalledTimes(2);
+  await writeDated(f.path, "# B", 30);
+  await f.reconcile();
+  expect(inspect).toHaveBeenCalledTimes(3);
+});
+
+it("does not read a binary file again in the same open until it changes", async () => {
+  const { inspect, process, port } = processor(indexed);
+  const f = await fixture(port);
+  const binary = join(f.path, "..", "b.txt");
+  await writeFile(binary, Buffer.from([0, 1, 2, 0, 3, 4, 0, 5]));
+  const at = new Date(Date.now() - 60_000);
+  await utimes(binary, at, at);
+  await f.reconcile();
+  expect(f.rows.get("docs/b.txt")).toMatchObject({ status: "unsupported", error: "BINARY" });
+  await f.reconcile();
+  await f.reconcile();
+  expect(inspect).toHaveBeenCalledTimes(1);
+  expect(process).not.toHaveBeenCalled();
+});

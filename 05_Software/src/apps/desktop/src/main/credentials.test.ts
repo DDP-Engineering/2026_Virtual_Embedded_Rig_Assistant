@@ -231,7 +231,15 @@ describe("main encrypted credential store", () => {
       ["warn", "credentials.entries.skipped", { ids: ["mqtt:bench", "malformed"] }],
     ]);
     expect(h.files.writeAtomic).toHaveBeenCalledTimes(2);
+    // U11: the settings views can tell the user to enter an unreadable key again; a new key clears it.
+    expect([
+      store.unreadable("mqtt:bench"),
+      store.unreadable("malformed"),
+      store.unreadable("openai"),
+    ]).toEqual([true, true, false]);
     await store.modify("malformed", async () => ({ type: "api_key", key: "fake-entered-again" }));
+    expect(store.unreadable("malformed")).toBe(false);
+    expect(store.unreadable("mqtt:bench")).toBe(true);
     const saved = JSON.parse(h.disk.get("/data/credentials.json") ?? "");
     expect(saved.entries["mqtt:bench"]).toEqual(undecryptable);
     expect(await h.reload().list()).toEqual([
@@ -268,7 +276,8 @@ describe("main encrypted credential store", () => {
     h.files.writeAtomic.mockRejectedValueOnce(new Error(secret));
     await expect(
       h.store.modify("openai", async () => ({ type: "api_key", key: "fake-next-private" })),
-    ).rejects.toMatchObject({ code: "INTERNAL" });
+      // The message names the file problem, not an internal error (U11).
+    ).rejects.toMatchObject({ code: "INTERNAL", messageKey: "provider.credentialsUnsaved" });
     expect(await h.store.read("openai")).toEqual({ type: "api_key", key: secret });
     expect(h.disk.get("/data/credentials.json")).toBe(raw);
     const abort = new AbortController();

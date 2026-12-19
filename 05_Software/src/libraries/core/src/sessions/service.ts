@@ -67,7 +67,8 @@ import { ContextPolicy } from "../agent/context.js";
 import { imagePaths, imageRequestMessage } from "../agent/message-images.js";
 import type { ModelCalibrationStore } from "../agent/model-calibration.js";
 import type { PermissionEngine } from "../agent/permissions.js";
-import { ReferenceRuntime, toolResult, zeroUsage } from "../agent/runtime.js";
+import { errorText, ReferenceRuntime, toolResult, zeroUsage } from "../agent/runtime.js";
+import { discoveryName } from "../agent/tool-offers.js";
 import type {
   AgentRuntime,
   CompactionOutcome,
@@ -338,6 +339,11 @@ export class SessionService {
   private readonly bypassScopes = new Map<string, AbortController>();
   private readonly reasonings = new Map<string, string | null>();
   private readonly compactors = new Map<string, ContextCompactor>();
+  /**
+   * Sessions whose model has called discover_tools: later turns offer every eligible tool, or the model
+   * spent a step on discovery again in each turn that needed one outside the starter list (M18).
+   */
+  private readonly discoveredTools = new Set<string>();
   /** Background compactions started after a turn (REQ-FUNC-99acfc19). */
   private readonly compacting = new Map<string, Promise<void>>();
   private readonly deleting = new Set<string>();
@@ -1606,6 +1612,7 @@ export class SessionService {
       this.bypassScopes.delete(id);
       this.compactors.get(id)?.abort();
       this.compactors.delete(id);
+      this.discoveredTools.delete(id);
       this.reasonings.delete(id);
       this.last.delete(id);
     } finally {
@@ -1919,7 +1926,9 @@ export class SessionService {
   private contextGateway(id: string, compactor: ContextCompactor, model: string, fresh = false) {
     const gateway = timedGateway(this.host.gateway, this.noOutputTimeoutMs(id));
     const calibration = this.host.modelCalibrations?.forModel(model);
-    const eligible = fresh || compactor.applicationCalibration?.modelRef === model;
+    // A fresh session, or one whose own ratio belongs to another model (a model change), uses the ratio
+    // saved for this model until it reports (G13).
+    const eligible = fresh || compactor.calibration?.modelRef !== model;
     if (!eligible) compactor.applicationCalibration = undefined;
     if (!calibration) return { gateway, calibration };
     let consulted = false;
@@ -1930,7 +1939,13 @@ export class SessionService {
         prepareModel: async (reference: string, signal?: AbortSignal) => {
           await gateway.prepareModel?.(reference, signal);
           if (!calibration.isCurrent()) compactor.applicationCalibration = undefined;
-          if (!eligible || consulted || compactor.calibration || !compactor.settings.calibrated) return;
+          if (
+            !eligible ||
+            consulted ||
+            compactor.calibration?.modelRef === reference ||
+            !compactor.settings.calibrated
+          )
+            return;
           consulted = true;
           const ratio = await calibration.read();
           signal?.throwIfAborted();
@@ -2307,6 +2322,9 @@ export class SessionService {
     const self = this;
     const runtimeHost: RuntimeHost = {
       log: (message) => this.host.log?.(this.host.scrub?.(message) ?? message),
+      // Stored calls are keyed by identity across the workbench, not per session.
+      toolCallIdTaken: (callId) =>
+        this.host.db.prepare("SELECT 1 FROM tool_calls WHERE id=?").get(callId) !== undefined,
       steering: () =>
         review
           ? []
@@ -2524,7 +2542,11 @@ export class SessionService {
           ].join("\n"),
       model,
       tools,
-      compactToolOffers: this.host.compactToolOffers === true && !review && !model.startsWith("replay/"),
+      compactToolOffers:
+        this.host.compactToolOffers === true &&
+        !review &&
+        !model.startsWith("replay/") &&
+        !this.discoveredTools.has(id),
       messages: history,
       suggestNextSteps: !review && !delegated && new EventsRepository(this.host.db).initialNextSteps(id),
       contextPolicy,
@@ -2565,6 +2587,7 @@ export class SessionService {
     const echoes = new Set(["message.user", "turn.started"]);
     let admitting = !!staged;
     let admissionError: { cause: unknown } | undefined;
+    let replyTranscript: Message[] | undefined;
     const off = runtime.onEvent((event) => {
       if (ctx.artifacts && event.type === "tool.done" && event.ok && !event.aborted && event.message)
         artifactCitationResults.push(event.message);
@@ -2586,6 +2609,8 @@ export class SessionService {
         turn.failed = true;
         event = { ...event, turnId: review.turnId };
       }
+      if (event.type === "tool.done" && event.ok && event.message?.toolName === discoveryName)
+        this.discoveredTools.add(id);
       if (event.type === "turn.started") turn.turnId = event.turnId;
       if (event.type === "message.user") turn.messageId = event.messageId;
       if (event.type === "turn.done") turn.accepting = false;
@@ -2606,8 +2631,16 @@ export class SessionService {
         return;
       }
       // Copying the whole transcript for every event made long sessions slower with every step; the
-      // copy is taken now, though, because the runtime keeps changing it while processing waits.
-      const transcript = readsTranscript(event) ? runtime.messages() : [];
+      // copy is taken now, though, because the runtime keeps changing it while processing waits. A
+      // tool result is stored after the reply that called it, so the copy taken at that reply serves
+      // every tool.done of the step (V1).
+      const transcript =
+        event.type === "tool.done" && replyTranscript
+          ? replyTranscript
+          : readsTranscript(event)
+            ? runtime.messages()
+            : [];
+      if (event.type === "message.done") replyTranscript = transcript;
       const program = event.type === "tool.done" ? programPaths.get(event.callId) : undefined;
       if (event.type === "tool.done") programPaths.delete(event.callId);
       const captureContext =
@@ -2621,7 +2654,14 @@ export class SessionService {
               if (!turn.failed && event.type === "usage.updated" && event.calibration?.modelRef === model)
                 await calibration?.save(event.calibration.ratio);
             });
-      processing = next.catch(() => {
+      processing = next.catch((error) => {
+        // The turn ends as an internal error; the log is the only place that keeps why.
+        try {
+          const line = `Session event processing failed: ${errorText(error)}`;
+          this.host.log?.(this.host.scrub?.(line) ?? line);
+        } catch {
+          /* Diagnostics cannot change how the turn ends. */
+        }
         failed = true;
         turn.failed = true;
         runtime.abort();
@@ -2918,6 +2958,13 @@ export class SessionService {
       ];
       if (event.type === "message.user")
         result.push(this.hub.record(id, { type: "session.updated", title: this.row(id).title }));
+      // A turn that fails delivers nothing more: the messages still waiting go back to the user, as on
+      // Stop, instead of staying "Pending delivery" with nothing running (U5).
+      if (event.type === "turn.done" && event.stopReason === "error") {
+        const waiting = this.waitingMessages(id);
+        if (waiting.length)
+          result.push(this.hub.record(id, { type: "message.withdrawn", messageIds: waiting }));
+      }
       return result;
     })();
   }
@@ -2934,11 +2981,7 @@ export class SessionService {
       // Stop ends everything the user asked for in this turn, the messages still waiting included:
       // left pending, they would be delivered unseen with the next prompt. A parent session's queued
       // instruction is its own request and stays for the child's next turn.
-      const waiting = this.hub
-        .get(id)
-        .snapshot.items.flatMap((item) =>
-          item.kind === "user" && item.pending && !item.parentSessionId ? [item.id] : [],
-        );
+      const waiting = this.waitingMessages(id);
       if (waiting.length)
         this.hub.publish(
           id,
@@ -2958,6 +3001,14 @@ export class SessionService {
       for (const plugin of this.pluginLifecycle) void plugin.stop(this.writeQueue, id);
     }
     return !!turn;
+  }
+  /** The user's own messages still waiting for delivery; a parent session's queued instruction is not one. */
+  private waitingMessages(id: string): string[] {
+    return this.hub
+      .get(id)
+      .snapshot.items.flatMap((item) =>
+        item.kind === "user" && item.pending && !item.parentSessionId ? [item.id] : [],
+      );
   }
   /** Settles when the session's background compaction, if any, has finished. */
   async waitCompaction(id: string): Promise<void> {

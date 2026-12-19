@@ -126,6 +126,15 @@ it("returns up to the session's Grep results and skips files above its Grep file
   expect(api.grepParams.safeParse({ pattern: "x", maxResults: 2000 }).success).toBe(true);
 });
 
+// M17 of the 2026-12-19 review: the descriptions lagged the results and the session's cap.
+it("describes the result fields and the cap the session puts on maxResults", () => {
+  for (const field of ["reason", "found", "returned", "note", "skippedFiles"])
+    expect(api.grepTool.description).toContain(field);
+  expect(api.grepParams.shape.maxResults.description).toMatch(/Grep results setting \(500 by default\)/);
+  for (const field of ["depth 1 (default)", "bytes", "truncated", "note", "link"])
+    expect(api.listTool.description).toContain(field);
+});
+
 it("returns the matches that fit and says how many were found, returned and how to narrow", async () => {
   // H4: the default 500 matches never fit the tool result size, and the cut was silent.
   root = await mkdtemp(join(tmpdir(), "vera-grep-fit-"));
@@ -275,4 +284,136 @@ it("skips a large binary file from its first bytes and still searches a large te
   await writeFile(join(root, "capture.log"), `${"I (1) boot: line\n".repeat(140000)}hit\n`);
   await expect(named("capture.log", 1)).rejects.toThrow(/above the 1 MB grep limit.*read/);
   expect(await named("notes.txt")).toMatchObject({ matches: [{ line: 4001 }] });
+});
+
+it.runIf(process.platform === "win32")(
+  "filters grep files by a glob without letter case on Windows",
+  async () => {
+    root = await mkdtemp(join(tmpdir(), "vera-grep-"));
+    await writeFile(join(root, "AGENTS.md"), "board rules\n");
+    await writeFile(join(root, "notes.txt"), "board rules\n");
+    pool = new api.NodeWorkerPool(bundle.url);
+    const result = await api.grepTool.execute(
+      api.createToolContext(root, pool),
+      { pattern: "rules", glob: "agents.MD" },
+      new AbortController().signal,
+    );
+    expect(result.matches).toEqual([expect.objectContaining({ path: "AGENTS.md" })]);
+  },
+);
+
+// M3 of the 2026-12-19 review: reads run in the classification batch; matching keeps path order.
+it("keeps path order and the result cap across read batches", async () => {
+  root = await mkdtemp(join(tmpdir(), "vera-grep-"));
+  const names = Array.from({ length: 40 }, (_, index) => `f${String(index).padStart(2, "0")}.txt`);
+  for (const name of names) await writeFile(join(root, name), `skip\nhit ${name}\n`);
+  pool = new api.NodeWorkerPool(bundle.url);
+  const ctx = api.createToolContext(root, pool);
+  const call = (args: unknown) =>
+    api.grepTool.execute(ctx, args, new AbortController().signal) as Promise<{
+      matches?: { path: string; line: number }[];
+      paths?: string[];
+      truncated?: boolean;
+    }>;
+  const all = await call({ pattern: "^hit" });
+  expect(all.matches?.map((match) => [match.path, match.line])).toEqual(names.map((name) => [name, 2]));
+  expect(all.truncated).toBe(false);
+  // The cap falls inside the second batch of 16.
+  const capped = await call({ pattern: "^hit", maxResults: 20 });
+  expect(capped.matches?.map((match) => match.path)).toEqual(names.slice(0, 20));
+  expect(capped.truncated).toBe(true);
+  expect((await call({ pattern: "^hit", output: "files", maxResults: 17 })).paths).toEqual(
+    names.slice(0, 17),
+  );
+});
+
+it("says how far a search stopped at the time limit got and how to reach the rest", async () => {
+  root = await mkdtemp(join(tmpdir(), "vera-grep-"));
+  for (let index = 0; index < 20; index++)
+    await writeFile(join(root, `10-ok-${String(index).padStart(2, "0")}.txt`), "plain");
+  // A pathological match holds the worker past the deadline in the second batch.
+  await writeFile(join(root, "99-bad.txt"), `${"a".repeat(30000)}!`);
+  pool = new api.NodeWorkerPool(bundle.url, { deadlineMs: 1500 });
+  const ctx = api.createToolContext(root, pool);
+  const result = (await api.grepTool.execute(ctx, { pattern: "(a+)+$" }, new AbortController().signal)) as {
+    truncated: boolean;
+    reason?: string;
+    note?: string;
+  };
+  expect(result).toMatchObject({ truncated: true, reason: "timeout" });
+  expect(result.note).toBe(
+    "Stopped at the time limit after searching up to 10-ok-15.txt; files are searched in path order. Narrow path or glob to search the rest.",
+  );
+}, 15000);
+
+// M6 of the 2026-12-19 review: grep decodes a file that is not UTF-8 as read and edit do.
+it("searches a Windows-1252 file for € and curly quotes and returns the line as edit finds it", async () => {
+  root = await mkdtemp(join(tmpdir(), "vera-grep-"));
+  // "Price: €10 “quoted”" in cp1252: € is 0x80, the quotes 0x93 and 0x94. A very short such file is
+  // classed as binary (M4); a header line makes it an ordinary source file.
+  await writeFile(
+    join(root, "note.txt"),
+    Buffer.concat([
+      Buffer.from("/* Vendor board support, saved in Windows-1252 */\n"),
+      Buffer.from("Price: "),
+      Buffer.from([0x80]),
+      Buffer.from("10 "),
+      Buffer.from([0x93]),
+      Buffer.from("quoted"),
+      Buffer.from([0x94, 0x0a]),
+    ]),
+  );
+  pool = new api.NodeWorkerPool(bundle.url);
+  const ctx = api.createToolContext(root, pool);
+  const result = (await api.grepTool.execute(
+    ctx,
+    { pattern: "€10 “quoted”" },
+    new AbortController().signal,
+  )) as {
+    matches: { path: string; text: string }[];
+  };
+  expect(result.matches).toEqual([
+    expect.objectContaining({ path: "note.txt", text: "Price: €10 “quoted”" }),
+  ]);
+  expect(result.matches[0]?.text).not.toMatch(/[\u0080-\u009f]/);
+});
+
+// M7 of the 2026-12-19 review: the returned part of a long line holds the match and says it is a part.
+it("returns the part of a long line around the match and marks cut context lines", async () => {
+  root = await mkdtemp(join(tmpdir(), "vera-grep-"));
+  const long = `${"x".repeat(10_000)}NEEDLE${"y".repeat(30_000)}`;
+  await writeFile(join(root, "data.json"), `${"c".repeat(2_500)}\n${long}\nshort\n`);
+  await writeFile(join(root, "plain.txt"), "NEEDLE here\n");
+  pool = new api.NodeWorkerPool(bundle.url);
+  const ctx = api.createToolContext(root, pool);
+  const result = (await api.grepTool.execute(
+    ctx,
+    { pattern: "NEEDLE", context: 1 },
+    new AbortController().signal,
+  )) as {
+    matches: {
+      path: string;
+      text: string;
+      column?: number;
+      lineChars?: number;
+      context?: { line: number; text: string; lineChars?: number }[];
+    }[];
+    truncated: boolean;
+  };
+  const [cut, plain] = result.matches;
+  expect(cut?.path).toBe("data.json");
+  expect(cut?.text).toHaveLength(16_000);
+  expect(cut?.text).toContain("NEEDLE");
+  // The part starts 1,000 characters before the match.
+  expect(cut).toMatchObject({ column: 9_001, lineChars: long.length });
+  expect(long.slice((cut?.column ?? 1) - 1).startsWith(cut?.text ?? "-")).toBe(true);
+  expect(cut?.context).toEqual([
+    { line: 1, text: "c".repeat(2_000), lineChars: 2_500 },
+    { line: 3, text: "short" },
+  ]);
+  expect(result.truncated).toBe(true);
+  // A line within the limit has no part fields.
+  expect(plain).toEqual(expect.objectContaining({ path: "plain.txt", text: "NEEDLE here" }));
+  expect(plain).not.toHaveProperty("column");
+  expect(plain).not.toHaveProperty("lineChars");
 });

@@ -224,7 +224,8 @@ async function agentInstructions(folder: string): Promise<{ file: string; text: 
         for (const file of spellings(directory ? await list(base) : root, name)) {
           try {
             const text = await boundedText(join(base, file));
-            if (text === undefined) continue;
+            // An empty file holds no instructions: the next file may (an empty AGENTS.md beside CLAUDE.md).
+            if (text === undefined || !text.trim()) continue;
             // The subfolder must still be the one checked: a folder swapped for a link reads outside.
             if (folderInfo && !sameEntry(folderInfo, await lstat(base))) continue;
             return { file: directory ? `${directory}/${file}` : file, text };

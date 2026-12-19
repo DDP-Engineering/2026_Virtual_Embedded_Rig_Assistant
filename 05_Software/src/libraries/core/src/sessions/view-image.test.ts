@@ -20,6 +20,10 @@ it("offers view_image only to vision models and sends a scaled tool image withou
   expect(requests[0]?.tools?.some(({ function: tool }) => tool.name === "view_image")).toBe(true);
   expect(userParts(requests[0]).every(({ type }) => type === "text")).toBe(true);
   expect(requests[1]?.messages.find(({ role }) => role === "tool")?.content).toContain("board.png");
+  // While the pixels are attached, the result needs no note.
+  expect(requests[1]?.messages.find(({ role }) => role === "tool")?.content).not.toContain(
+    "no longer attached",
+  );
   const images = userParts(requests[1]).filter((part) => part.type === "image_url");
   expect(images).toHaveLength(1);
   const url = images[0]?.image_url.url;
@@ -52,6 +56,14 @@ it("offers view_image only to vision models and sends a scaled tool image withou
   expect(await service.waitIdle(vision.id)).toEqual({ stopReason: "end" });
   expect(requests[4]?.messages.find(({ role }) => role === "tool")?.content).toContain("board.png");
   expect(userParts(requests[4]).every(({ type }) => type === "text")).toBe(true);
+  // A later turn no longer sends the pixels and tells the model how to see the image again.
+  expect(requests[4]?.messages.find(({ role }) => role === "tool")?.content).toContain(
+    "Call view_image again",
+  );
+  // Only the request carries the note; the stored result stays the tool's own.
+  expect(JSON.stringify(storedRows("SELECT result_json FROM tool_calls"))).not.toContain(
+    "no longer attached",
+  );
 });
 
 // IMG-05-B
@@ -253,7 +265,8 @@ it("stops the turn while a native raster decode is still pending", async () => {
 });
 
 it("shows BMP and TIFF screenshots and a picture cut short, and names a format it cannot show", async () => {
-  const { root, open, requests, callViewImage } = await setup();
+  // Three pictures and the starter tools fit in 36K; 32K left no room once the starter tools grew.
+  const { root, open, requests, callViewImage } = await setup(undefined, 36_000);
   // A 2x2 bitmap as an oscilloscope saves it: 24 bits, rows bottom-up and padded to four bytes, BGR.
   const header = Buffer.alloc(54);
   header.write("BM");

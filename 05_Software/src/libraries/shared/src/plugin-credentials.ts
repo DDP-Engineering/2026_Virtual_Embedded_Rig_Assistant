@@ -48,6 +48,8 @@ export const pluginCredentialListSchema = z.strictObject({
       z.strictObject({
         ref: credentialReferenceSchema,
         storage: z.enum(["encrypted", "unprotected", "memory"]).nullable(),
+        /** A saved credential exists but could not be decrypted on this computer; it must be entered again. */
+        keyUnreadable: z.literal(true).optional(),
       }),
     )
     .max(64),

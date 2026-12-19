@@ -153,6 +153,18 @@ function scopedProviderError(failure: ProviderFailure): VeraError | undefined {
   if (contextOverflow.test(message)) return { ...veraError("PROVIDER"), messageKey: "provider.context" };
 }
 
+/**
+ * Refusals whose raw JSON told the user nothing (U20): a local server (LM Studio, llama.cpp, Ollama)
+ * without the model, with none loaded or still loading it, and an account out of quota or credit.
+ */
+function plainProviderError({ status, qwenCloud }: ProviderFailure, raw: string): string | undefined {
+  if (/\bno models? (?:is |are )?loaded\b/i.test(raw)) return "provider.noModelLoaded";
+  if (status === 503 && /\bloading model\b/i.test(raw)) return "provider.modelLoading";
+  if (status === 404 && /\bmodel_not_found\b|\bmodel\b.*\b(?:not found|does not exist)\b/is.test(raw))
+    return "provider.modelNotFound";
+  // A QwenCloud plan other than the Token Plan sends this code for a request rate limit.
+  if (!qwenCloud && /\binsufficient_quota\b|exceeded your current quota/i.test(raw)) return "provider.quota";
+}
 export function mapProviderError(
   error: unknown,
   scrub: (text: string) => string,
@@ -204,6 +216,8 @@ export function mapProviderError(
       : providerOffline;
   const openCode = openCodeError(failure, raw);
   if (openCode) return openCode;
+  const plain = plainProviderError(failure, raw);
+  if (plain) return { code: "PROVIDER", messageKey: plain, params: { endpoint: scrub(endpoint) } };
   const reason =
     failure.status === 401 || failure.status === 403
       ? "auth"

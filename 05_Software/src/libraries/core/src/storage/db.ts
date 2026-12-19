@@ -173,6 +173,9 @@ export async function openDb(
   } catch (error) {
     keeper?.close();
     db.close();
+    // Another program holding the database lock showed the internal error (U10).
+    if (/^SQLITE_(BUSY|LOCKED)/.test((error as { code?: string } | undefined)?.code ?? ""))
+      throw { ...veraError("BUSY"), messageKey: "workbench.databaseLocked" };
     throw error;
   }
 }

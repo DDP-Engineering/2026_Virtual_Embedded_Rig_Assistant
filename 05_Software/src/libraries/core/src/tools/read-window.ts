@@ -31,6 +31,11 @@ type ReadWindowOptions = {
   /** Decode the file as text even when its first bytes look binary (a single-byte Cyrillic or Greek text). */
   asText?: boolean;
   /**
+   * Decode with this TextDecoder label (windows-1251, utf-16le) instead of detecting UTF-8, UTF-16 or
+   * Windows-1252; implies asText. Bytes the encoding lacks become replacement characters.
+   */
+  encoding?: string;
+  /**
    * The first line (`offset`) starts at this character, counted from 1 in code points: the rest of a line
    * that an earlier window clipped.
    */
@@ -71,7 +76,12 @@ async function scanWindow(
   const maxSourceBytes = Math.max(256 * 1024, maxChars * 4);
   const target = await guard.resolve(path);
   await assertNotSpecialFile(target.absolute);
-  const handle = await open(target.absolute, "r");
+  const handle = await open(target.absolute, "r").catch((error: NodeJS.ErrnoException) => {
+    // The system error carries the absolute path and no advice (U19).
+    if (error?.code === "EBUSY")
+      throw Error(`${path} is locked by another program. Close it there, or wait, and read it again.`);
+    throw error;
+  });
   try {
     const before = await handle.stat();
     if (!before.isFile()) throw Error("Read an ordinary file.");
@@ -80,10 +90,13 @@ async function scanWindow(
       throw Error("File changed while reading. Read it again.");
     const latin1 = fallback !== undefined;
     const hash = createHash("sha256");
+    // A chosen encoding is used as given: no BOM detection, no binary check, no fallback (M14). The caller
+    // names it; `encoding` below describes only the detected ones.
+    const chosen = options.encoding === undefined ? undefined : new TextDecoder(options.encoding);
     let encoding: "utf-8" | "utf-16le" | "utf-16be" | "latin1" = latin1 ? "latin1" : "utf-8";
     // "latin1" names the single-byte fallback for text that is not UTF-8; it decodes as Windows-1252.
     // A log is read as parse_log read it: stray bytes become replacement characters.
-    let decoder = new TextDecoder("utf-8", { fatal: !options.utf8Log });
+    let decoder = chosen ?? new TextDecoder("utf-8", { fatal: !options.utf8Log });
     const prefix = options.prefixBytes === undefined ? undefined : createHash("sha256");
     const decode = (bytes?: Buffer) => {
       if (latin1) return bytes ? decodeCp1252(bytes) : "";
@@ -104,6 +117,7 @@ async function scanWindow(
     let outputCharacters = 0;
     let sourceBytes = 0;
     let binary = false;
+    let maybeText = false;
     let clipped = false;
     let lineClipped = false;
     let retentionEnded = false;
@@ -169,7 +183,7 @@ async function scanWindow(
       if (options.utf8Log && position + bytesRead > 50 * 1024 * 1024)
         throw Error("Log exceeds the 50 MiB source limit.");
       const bytes = buffer.subarray(0, bytesRead);
-      if (!position) {
+      if (!position && !chosen) {
         const bom = utf16Bom(bytes);
         if (bom) {
           if (latin1) throw Error("File changed while reading. Read it again.");
@@ -178,6 +192,8 @@ async function scanWindow(
         } else if (!options.utf8Log && !options.asText && isBinary(bytes)) {
           if (!options.describeBinary) throw Error("Cannot read a binary file. Choose a text file.");
           binary = true;
+          // Executables, images and firmware hold NUL bytes; text in a single-byte encoding has none.
+          maybeText = !bytes.subarray(0, 8192).includes(0);
         }
       }
       hash.update(bytes);
@@ -221,6 +237,7 @@ async function scanWindow(
       lineClipped,
       growing,
       binary,
+      ...(binary && maybeText ? { maybeText: true } : {}),
       sha256: hash.digest("hex"),
       ...(prefix && options.prefixBytes !== undefined && position >= options.prefixBytes
         ? { prefixSha256: prefix.digest("hex") }

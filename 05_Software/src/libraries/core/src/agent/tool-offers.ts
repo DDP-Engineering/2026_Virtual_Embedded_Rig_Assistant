@@ -6,6 +6,7 @@ const starterTools = new Set([
   "read",
   "list",
   "grep",
+  "glob",
   "search_docs",
   "read_doc",
   "edit",

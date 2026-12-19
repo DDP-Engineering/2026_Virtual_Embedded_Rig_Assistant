@@ -12,6 +12,9 @@ import "../../i18n.js";
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock("../../api/index.js", () => ({ api: { invoke: vi.fn().mockResolvedValue({}) } }));
 vi.mock("rehype-highlight", { spy: true });
+/** The chat area's document viewer; absent unless a test opens one. */
+const viewer = vi.hoisted(() => ({ open: undefined as ((target: unknown) => void) | undefined }));
+vi.mock("../documents/viewer-context.js", () => ({ useDocumentViewer: () => viewer.open }));
 
 it("initializes highlighting once across history rows and keeps their code independent", async () => {
   const container = document.createElement("div");
@@ -105,6 +108,8 @@ it("links paths with a line suffix and leaves identifiers, numbers, units and sp
             "Prose: 3.3V/5.0V at 9600/115.2k, version 5.1.26100.10068.",
             "Lines: `src/main.c:5`, src/config.h:3, `src/uart.c#L10-L20` and `docs/notes.md`.",
             "Installed in C:\\Program Files\\App\\x.txt today; see logs/run.txt and `notes.txt`.",
+            "Ran `node scripts/unicode.js`, `echo y | node scripts/ask.js` and `python tools/flash.py --port COM3`.",
+            "Spaced paths: `docs/My notes.md` and `D:\\Lab files\\bench.txt`.",
           ].join("\n\n"),
         }),
       ),
@@ -117,7 +122,11 @@ it("links paths with a line suffix and leaves identifiers, numbers, units and sp
       "docs/notes.md",
       "logs/run.txt",
       "notes.txt",
+      "docs/My notes.md",
+      "D:/Lab files/bench.txt",
     ]);
+    // A command is shown as code, not as a link to the file it runs.
+    expect(container.textContent).toContain("node scripts/unicode.js");
     // The visible text keeps the line the reply named.
     expect(buttons[0]?.textContent).toContain("src/main.c:5");
   } finally {
@@ -375,5 +384,86 @@ it("shows a citation of a reply that is still arriving without the warning", asy
   } finally {
     await act(async () => root.unmount());
     container.remove();
+  }
+});
+
+it("highlights a code block once its reply is done, not on every streamed frame (V3)", async () => {
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const text = "```c\nint first = 5;\n```";
+  try {
+    await act(async () => root.render(createElement(Markdown, { text, streaming: true })));
+    expect(container.querySelector("pre code")?.textContent).toContain("int first = 5;");
+    expect(container.querySelector(".hljs, [class*='hljs-']")).toBeNull();
+    await act(async () => root.render(createElement(Markdown, { text })));
+    expect(container.querySelector(".hljs-type")?.textContent).toBe("int");
+  } finally {
+    await act(async () => root.unmount());
+  }
+});
+
+it("opens a linked workbench file VERA can show in its viewer, like a citation chip (F2)", async () => {
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  const open = vi.fn();
+  viewer.open = open;
+  try {
+    vi.mocked(api.invoke).mockClear();
+    await act(async () =>
+      root.render(
+        createElement(Markdown, {
+          workbenchId: "wb_00000000000000000000000001",
+          sessionId: "ses_00000000000000000000000002",
+          text: "See `src/main.c:5`, docs/notes.md, mechanical/Base.stl and D:\\lab\\boot.c.",
+        }),
+      ),
+    );
+    const link = (path: string) =>
+      container.querySelector<HTMLButtonElement>(`[data-workbench-file="${path}"]`) as HTMLButtonElement;
+    expect(link("src/main.c").title).toBe("Open in VERA: src/main.c");
+    await act(async () => link("src/main.c").click());
+    expect(open).toHaveBeenLastCalledWith({ path: "src/main.c" });
+    await act(async () => link("docs/notes.md").click());
+    expect(open).toHaveBeenLastCalledWith({ path: "docs/notes.md" });
+    expect(api.invoke).not.toHaveBeenCalled();
+    // A file the viewer cannot show, and a path outside the workbench, open as before.
+    await act(async () => link("mechanical/Base.stl").click());
+    await act(async () => link("D:/lab/boot.c").click());
+    expect(open).toHaveBeenCalledTimes(2);
+    expect(api.invoke).toHaveBeenCalledTimes(2);
+  } finally {
+    viewer.open = undefined;
+    await act(async () => root.unmount());
+    container.remove();
+  }
+});
+
+it("shows text in angle brackets literally and never renders HTML from a message", async () => {
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(
+        createElement(Markdown, {
+          text: [
+            "Replace <port> with COM3 and <baud> with 115200; std::vector<int> v; if x<y and y>z.",
+            "",
+            '<b>bold</b> and <img src="x" onerror="alert(1)">',
+            "",
+            "<script>alert(1)</script>",
+          ].join("\n"),
+        }),
+      ),
+    );
+    const text = container.textContent ?? "";
+    expect(text).toContain(
+      "Replace <port> with COM3 and <baud> with 115200; std::vector<int> v; if x<y and y>z.",
+    );
+    expect(text).toContain("<b>bold</b>");
+    expect(text).toContain("<script>alert(1)</script>");
+    expect(container.querySelector("b, img, script, port, baud")).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
   }
 });

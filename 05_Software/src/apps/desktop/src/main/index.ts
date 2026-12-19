@@ -111,6 +111,7 @@ import {
   rendererSessionSnapshot,
   sanitizeEvent,
   sanitizeSessionSummary,
+  sessionMasker,
 } from "./events.js";
 import { createFileAccess } from "./file-access.js";
 import { BranchReviewService } from "./git/branch-review-service.js";
@@ -504,9 +505,15 @@ const maskingFor = createMaskingResolver(() => settings.get().settings);
 function sessionImageIdentity(owner: WorkbenchSnapshot): (path: string) => string {
   return (path) => display.sessionImagePath(owner, path);
 }
-/** Session text as the renderer receives it: masked per the agent masking of the workbench holding it. */
+/**
+ * Session text as the renderer receives it: masked per the agent masking of the workbench holding it. The
+ * masking is decided once per call, not per string: reading it copies the whole settings object (V2).
+ */
 function sessionContent(owner: WorkbenchSnapshot): (text: string) => string {
-  return (text) => (maskingFor(owner.config, "agent") ? credentials.scrub(text) : text);
+  return sessionMasker(
+    () => maskingFor(owner.config, "agent"),
+    (text) => credentials.scrub(text),
+  );
 }
 const display = new DisplayDocuments(
   workbench,
@@ -1852,9 +1859,10 @@ ipcMain.handle(
           router.verify(route);
         });
         const owner = router.verify(route);
+        const content = sessionContent(owner);
         return sessionOrder.list(
           owner.config.id,
-          rows.map((item) => sanitizeSessionSummary(item, sessionContent(owner))),
+          rows.map((item) => sanitizeSessionSummary(item, content)),
         );
       },
       "session.move": ({ workbenchId, sessionId, offset }) =>
@@ -1864,9 +1872,10 @@ ipcMain.handle(
         }),
       "session.sizes": ({ workbenchId }) => router.inWorkbench(workbenchId, (s) => s.sizes()),
       "session.search": ({ query, workbenchId }) =>
-        router.inWorkbench(workbenchId, (s, owner) =>
-          s.search(query).map((item) => sanitizeSessionSummary(item, sessionContent(owner))),
-        ),
+        router.inWorkbench(workbenchId, (s, owner) => {
+          const content = sessionContent(owner);
+          return s.search(query).map((item) => sanitizeSessionSummary(item, content));
+        }),
       "session.capacity": () => turnLimit.state(),
       "session.view.set": ({ session }) => {
         if (session) {
@@ -1910,25 +1919,28 @@ ipcMain.handle(
         return {};
       },
       "session.activity": async () =>
-        (await router.activity()).map(({ snapshot, foreground, sessions }) => ({
-          workbenchId: snapshot.config.id,
-          name: snapshot.config.name,
-          folder: snapshot.folder,
-          foreground,
-          sessions: sessions.map((item) => {
-            const { id, title, status, pendingQuestionId, pendingPlanDecision } = sanitizeSessionSummary(
-              item,
-              sessionContent(snapshot),
-            );
-            return {
-              id,
-              title,
-              status: status as "running" | "awaiting_approval",
-              ...(pendingQuestionId && { pendingQuestionId }),
-              ...(pendingPlanDecision && { pendingPlanDecision }),
-            };
-          }),
-        })),
+        (await router.activity()).map(({ snapshot, foreground, sessions }) => {
+          const content = sessionContent(snapshot);
+          return {
+            workbenchId: snapshot.config.id,
+            name: snapshot.config.name,
+            folder: snapshot.folder,
+            foreground,
+            sessions: sessions.map((item) => {
+              const { id, title, status, pendingQuestionId, pendingPlanDecision } = sanitizeSessionSummary(
+                item,
+                content,
+              );
+              return {
+                id,
+                title,
+                status: status as "running" | "awaiting_approval",
+                ...(pendingQuestionId && { pendingQuestionId }),
+                ...(pendingPlanDecision && { pendingPlanDecision }),
+              };
+            }),
+          };
+        }),
       "session.export": async ({ sessionId, format }) => {
         // An unknown session is refused before the dialog opens.
         const route = router.session(sessionId);
@@ -2923,7 +2935,11 @@ if (!firstInstance) {
       const known = veraErrorSchema.safeParse(error).data;
       const detail = known
         ? { code: known.code, ...known.params }
-        : { type: error instanceof Error ? error.name : typeof error };
+        : // The dialog named only the error type; its cleaned message says what failed (U21).
+          {
+            type: error instanceof Error ? error.name : typeof error,
+            message: String((logFailureDetails(error) as { message?: unknown }).message ?? ""),
+          };
       logger.log("error", "app.startup.failed", {
         ...detail,
         ...(known ? { messageKey: known.messageKey } : logFailureDetails(error)),

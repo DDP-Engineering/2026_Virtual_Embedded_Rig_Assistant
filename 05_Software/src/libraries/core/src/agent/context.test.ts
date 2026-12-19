@@ -104,9 +104,31 @@ describe("context budget", () => {
     expect(results.map((r) => r.toolCallId)).toEqual(["a", "b", "c"]);
     expect(results[0]?.isError).toBe(true);
     expect(JSON.stringify(results[0])).toContain("[context truncated]");
+    expect(JSON.stringify(results[0])).toContain("Request a smaller part");
     expect(JSON.stringify(results)).toContain("a#L1-L2");
     expect(JSON.stringify(results)).toContain("b#L1-L2");
     expect(JSON.stringify(reduced.messages[1])).toBe(JSON.stringify(messages[1]));
+  });
+  it("measures the whole request at most twice while it reduces many results (P5)", () => {
+    const ids = Array.from({ length: 6 }, (_, index) => `r${index}`);
+    const messages: Message[] = [
+      { role: "user", content: "keep", timestamp: 0 },
+      assistant(ids),
+      ...ids.map((id) => result(id, 1500)),
+    ];
+    let whole = 0;
+    const p = new policy.ContextPolicy((request) => {
+      if (request.messages.length > 1) whole++;
+      return policy.conservativeCounter(request);
+    });
+    const reduced = p.prepare(input(messages), caps);
+    expect(whole).toBe(2);
+    expect(reduced.fits).toBe(true);
+    // The same count as measuring the reduced request whole, and the oldest results reduced first.
+    expect(reduced.contextTokens).toBe(policy.conservativeCounter(input(reduced.messages)).tokens);
+    const truncated = reduced.messages.slice(2).map((m) => JSON.stringify(m).includes("[context truncated]"));
+    expect(truncated[0]).toBe(true);
+    expect(truncated).toEqual([...truncated].sort((a, b) => Number(b) - Number(a)));
   });
   it("keeps mandatory system/current user/unresolved calls and declines irreducible input", () => {
     const p = new policy.ContextPolicy();

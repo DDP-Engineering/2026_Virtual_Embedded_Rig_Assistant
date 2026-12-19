@@ -96,6 +96,10 @@ export function ErrorMessage({ error }: { error: unknown }) {
     "provider.rateLimit": options.retryAfter
       ? t("provider.rateLimitWithRetry", options)
       : t("provider.rateLimit"),
+    "provider.quota": t("provider.quota"),
+    "provider.modelNotFound": t("provider.modelNotFound"),
+    "provider.noModelLoaded": t("provider.noModelLoaded"),
+    "provider.modelLoading": t("provider.modelLoading"),
     "provider.context": t("provider.context", options),
     "provider.requestTooLarge": t("provider.requestTooLarge"),
     "provider.emptyReply": t("provider.emptyReply"),

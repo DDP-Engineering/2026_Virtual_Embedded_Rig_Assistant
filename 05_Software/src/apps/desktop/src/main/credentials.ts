@@ -18,6 +18,8 @@ export interface CredentialCrypto {
   encryptString(value: string): Buffer;
   decryptString(value: Buffer): string;
 }
+/** A failed write of the credentials file names the file problem, not an internal error (U11). */
+const unsaved = () => ({ ...veraError("INTERNAL"), messageKey: "provider.credentialsUnsaved" });
 export type CredentialStorage = "encrypted" | "unprotected" | "memory" | null;
 type Entry = { encoding: "safeStorage" | "unprotected"; value: string; weak: boolean };
 /**
@@ -50,6 +52,8 @@ export class CredentialFile implements CredentialStore {
   private document: Document = { schemaVersion: 1, entries: {} };
   private values = new Map<string, Credential>();
   private locations = new Map<string, CredentialStorage>();
+  /** Stored entries that could not be read here (e.g. a profile moved to another PC) (U11). */
+  private unreadableIds = new Set<string>();
   private secrets = new Set<string>();
   private loading: Promise<void> | undefined;
   private queue: Promise<void> = Promise.resolve();
@@ -71,6 +75,14 @@ export class CredentialFile implements CredentialStore {
   }
   storage(id: string): CredentialStorage {
     return this.locations.get(id) ?? null;
+  }
+  /** True while a saved entry for this id exists but could not be decrypted or read on this computer. */
+  unreadable(id: string): boolean {
+    return this.unreadableIds.has(id);
+  }
+  /** The ids of all such entries, for lists that otherwise show only readable credentials. */
+  unreadableEntries(): readonly string[] {
+    return [...this.unreadableIds];
   }
   registerSecret(secret: string): void {
     if (secret.length < SECRET_MIN_LENGTH || this.secrets.has(secret)) return;
@@ -154,6 +166,7 @@ export class CredentialFile implements CredentialStore {
     this.document = { schemaVersion: 1, entries };
     this.values = values;
     this.locations = locations;
+    this.unreadableIds = new Set(skipped);
   }
   /** The credential of one stored entry; undefined when the entry is malformed or cannot be decrypted. */
   private decode(id: string, entry: unknown): Credential | undefined {
@@ -240,12 +253,13 @@ export class CredentialFile implements CredentialStore {
         try {
           await this.host.files.writeAtomic(this.host.file, JSON.stringify(document, null, 2));
         } catch {
-          throw veraError("INTERNAL");
+          throw unsaved();
         }
       }
       this.document = document;
       this.values.set(id, next);
       this.locations.set(id, memory ? "memory" : secure ? "encrypted" : "unprotected");
+      this.unreadableIds.delete(id);
       return structuredClone(next);
     }, options);
   }
@@ -259,12 +273,13 @@ export class CredentialFile implements CredentialStore {
         try {
           await this.host.files.writeAtomic(this.host.file, JSON.stringify(document, null, 2));
         } catch {
-          throw veraError("INTERNAL");
+          throw unsaved();
         }
       }
       this.document = document;
       this.values.delete(id);
       this.locations.delete(id);
+      this.unreadableIds.delete(id);
     }, options);
   }
   /** Main-only transaction undo: restore encoded entry and location without re-encryption or consent. */
@@ -274,6 +289,7 @@ export class CredentialFile implements CredentialStore {
       const entry = this.document.entries[id];
       const previousEntry = entry === undefined ? undefined : structuredClone(entry);
       const location = this.locations.get(id);
+      const unreadable = this.unreadableIds.has(id);
       return () =>
         this.enqueue(async () => {
           const entries = { ...this.document.entries };
@@ -284,7 +300,7 @@ export class CredentialFile implements CredentialStore {
             try {
               await this.host.files.writeAtomic(this.host.file, JSON.stringify(document, null, 2));
             } catch {
-              throw veraError("INTERNAL");
+              throw unsaved();
             }
           }
           this.document = document;
@@ -292,6 +308,8 @@ export class CredentialFile implements CredentialStore {
           else this.values.set(id, structuredClone(value));
           if (location === undefined) this.locations.delete(id);
           else this.locations.set(id, location);
+          if (unreadable) this.unreadableIds.add(id);
+          else this.unreadableIds.delete(id);
         });
     });
   }

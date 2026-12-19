@@ -199,6 +199,11 @@ function PartsAccessForm({ snapshot }: { snapshot: PartsAccessSnapshot }) {
                   })
                 : t("partsSearch.noKey")}
             </p>
+            {metadata.keyUnreadable && (
+              <p role="status" data-key-unreadable>
+                {t("webAccess.keyUnreadable")}
+              </p>
+            )}
             {pair && (
               <label>
                 {idLabels[supplier]}

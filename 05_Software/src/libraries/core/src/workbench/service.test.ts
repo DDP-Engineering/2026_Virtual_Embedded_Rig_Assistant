@@ -1993,6 +1993,9 @@ it("drafts instructions from the first agent instructions file in the folder roo
   await writeFile(join(folder, "CLAUDE.md"), "claude rules");
   expect(await draft()).toEqual({ file: "CLAUDE.md", text: "claude rules" });
   // Letter case does not matter; the file's own spelling is named.
+  // An empty or blank file is passed over for the next one.
+  await writeFile(join(folder, "agents.md"), " \n\n");
+  expect(await draft()).toEqual({ file: "CLAUDE.md", text: "claude rules" });
   await writeFile(join(folder, "agents.md"), "# Agents\nshared rules ă\n");
   expect(await draft()).toEqual({ file: "agents.md", text: "# Agents\nshared rules ă\n" });
   const names = (await readdir(folder)).sort();

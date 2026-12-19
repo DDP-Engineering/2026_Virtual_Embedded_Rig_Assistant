@@ -32,6 +32,16 @@ const splitWindowsPath = /(?:^|\s)[A-Za-z]:[\\/][^\s.]*\s$/;
  * A token is linked when it is a path (it has a folder) or a document VERA hands to another app.
  * Bare dotted names such as `GPIOA.ODR` or `huart1.Init` are identifiers far more often than files.
  */
+/**
+ * A command in inline code (`node scripts/flash.js`, `echo y | python tool.py`) names a file but is not
+ * one: its first word is a program, with no folder and no extension. A path with spaces starts with a
+ * folder (`docs/My notes.md`, `D:\Lab files\a.txt`) and stays a link.
+ */
+function commandLike(value: string): boolean {
+  const first = value.split(/\s/, 1)[0] ?? "";
+  return /\s/.test(value) && !/[\\/]/.test(first) && !fileSuffix.test(first);
+}
+
 function chatPath(token: string): string | undefined {
   const literal = token.replace(lineSuffix, "");
   if (!fileSuffix.test(literal) || /[*?]/.test(literal)) return undefined;
@@ -77,8 +87,8 @@ export function remarkChatFileLinks() {
           return path ? [fileNode(path, child.children ?? [])] : [child];
         }
         if (child.type === "inlineCode") {
-          const value = child.value ?? "";
-          const path = chatPath(value.trim());
+          const value = (child.value ?? "").trim();
+          const path = commandLike(value) ? undefined : chatPath(value);
           return path ? [fileNode(path, [child])] : [child];
         }
         if (child.type === "text" && child.value) return proseLinks(child.value);

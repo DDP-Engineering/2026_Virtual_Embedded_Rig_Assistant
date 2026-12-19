@@ -182,7 +182,12 @@ it.each(["0", "2", "99", "not-a-version"])(
     const { db } = await opened(file);
     db.prepare("UPDATE meta SET value=? WHERE key='schema_version'").run(version);
     const before = await content(file);
-    await expect(openDb(file, options)).rejects.toMatchObject({ code: "INVALID" });
+    // Its own message, not "The request is invalid." (U10).
+    await expect(openDb(file, options)).rejects.toMatchObject({
+      code: "INVALID",
+      messageKey: "workbench.databaseIncompatible",
+      params: { reason: "database must use the current schema" },
+    });
     expect(await content(file)).toEqual(before);
   },
 );
@@ -351,3 +356,21 @@ it("a new snapshot removes private copies older than a day and keeps recent ones
   expect(existsSync(stale)).toBe(false);
   expect(existsSync(recent)).toBe(true);
 });
+
+// U10 of the 2026-12-19 review: a database another program holds locked showed the internal error.
+it("says the database is in use when another connection holds its lock", async () => {
+  const file = await path();
+  const first = await opened(file);
+  first.close();
+  // Exclusive locking mode keeps the lock after the first write, as a program holding the file does.
+  const blocker = new Database(file);
+  blocker.pragma("locking_mode=EXCLUSIVE");
+  blocker.exec("BEGIN IMMEDIATE; UPDATE meta SET value=value WHERE key='created_by'; COMMIT");
+  try {
+    const attempt = openDb(file, { ...options });
+    attempt.then((handle) => handle.close()).catch(() => {});
+    await expect(attempt).rejects.toMatchObject({ code: "BUSY", messageKey: "workbench.databaseLocked" });
+  } finally {
+    blocker.close();
+  }
+}, 30_000);

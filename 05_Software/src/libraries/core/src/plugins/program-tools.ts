@@ -758,7 +758,7 @@ export const programOutputTool: ToolDefinition = {
   name: "program_output",
   class: "read",
   description:
-    "Read a background run's output since the last delivered read and whether it is running. Finished runs report exitCode and include timedOut or a startup error when applicable. waitMs (at most 600000) waits for completion or, with until (a regular expression), a matching output.",
+    "Read a background run's output since the last delivered read and whether it is running. Finished runs report exitCode and include timedOut or a startup error when applicable. partial is the current state of a line still being redrawn (a progress line), not yet in output. waitMs (at most 600000) waits for completion or, with until (a regular expression), a matching output.",
   params: outputParams,
   async execute(ctx, raw, signal, _callId, deferPublish) {
     const args = outputParams.parse(raw);
@@ -771,9 +771,11 @@ export const programOutputTool: ToolDefinition = {
     for (;;) {
       signal.throwIfAborted();
       const { acknowledge, ...read } = run.read(false, outputChars(ctx));
-      if (matches && read.output !== previousOutput) {
-        matched = !!read.output && matches(read.output);
-        previousOutput = read.output;
+      // The line being redrawn counts too: `until: "100 %"` matches before the progress line ends (S8).
+      const seen = `${read.output}\0${read.partial ?? ""}`;
+      if (matches && seen !== previousOutput) {
+        matched = (!!read.output && matches(read.output)) || (!!read.partial && matches(read.partial));
+        previousOutput = seen;
       }
       if (!read.running || read.error || matched || waited >= (args.waitMs ?? 0)) {
         if (!deferPublish) acknowledge?.();

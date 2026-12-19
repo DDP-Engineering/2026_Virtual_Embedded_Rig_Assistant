@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import {
   documentFolderPattern,
+  pinnedContextLimit,
   questionTimeoutMinutesSchema,
   type WorkbenchConfig,
   type WorkbenchInspection,
@@ -112,6 +113,14 @@ export function WorkbenchCreate({
         },
       }));
     }
+    // Instructions edited from one folder's agent file belong to that folder: another folder starts
+    // from its own file. An edit of the plain template is kept.
+    if (
+      inspection &&
+      found.folder !== inspection.folder &&
+      (inspection.agentInstructions || found.agentInstructions)
+    )
+      setInstructions(undefined);
     setInspection(found);
     // The name follows the chosen folder until the user types one.
     if (!nameTyped.current) setName(found.name.slice(0, 80));
@@ -137,6 +146,9 @@ export function WorkbenchCreate({
   const agent = kept === null ? (inspection?.agentInstructions ?? null) : null;
   const shownInstructions =
     kept ?? instructions ?? agent?.text ?? workbenchTemplate(name.trim() || inspection?.name || "");
+  // As in the workbench editor: an agent file up to 128 KiB is taken, but the model gets only the limit.
+  const instructionLimit = pinnedContextLimit(config.advanced);
+  const oversized = new TextEncoder().encode(shownInstructions).byteLength > instructionLimit.bytes;
   function create() {
     if (!inspection || inspection.existing || !name.trim() || !valid) return;
     return perform(async () => {
@@ -275,7 +287,16 @@ export function WorkbenchCreate({
                 )
               )
             }
-            notices={error !== undefined && <ErrorMessage error={error} />}
+            notices={
+              <>
+                {error !== undefined && <ErrorMessage error={error} />}
+                {oversized && (
+                  <p role="status" data-instructions-oversized>
+                    {t("workbench.pinnedOversized", { limit: instructionLimit.kib })}
+                  </p>
+                )}
+              </>
+            }
             general={generalFields}
             skills={
               <fieldset disabled={disabled} className="workbench-create-skills" data-create-skills>

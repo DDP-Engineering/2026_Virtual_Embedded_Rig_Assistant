@@ -146,7 +146,8 @@ const requiredObjects = [...schemaSql.matchAll(/CREATE (?:VIRTUAL )?(TABLE|INDEX
   ([, type, name]) => (type && name ? [{ type: type.toLowerCase(), name }] : []),
 );
 function invalid(reason: string): never {
-  throw { ...veraError("INVALID"), params: { reason } };
+  // "The request is invalid." told the user nothing about a database another VERA build wrote (U10).
+  throw { ...veraError("INVALID"), messageKey: "workbench.databaseIncompatible", params: { reason } };
 }
 /** Inspect only the current schema and identity; return false for an empty database. */
 export function checkDatabase(db: Database.Database, options: StorageOptions): boolean {

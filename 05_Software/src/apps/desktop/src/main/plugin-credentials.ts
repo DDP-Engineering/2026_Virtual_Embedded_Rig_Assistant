@@ -47,15 +47,22 @@ export class PluginCredentialService {
   }
   async list(): Promise<PluginCredentialList> {
     const { credentials } = this.host;
-    const refs = (await credentials.list())
-      .map((entry) => entry.providerId)
+    // A saved credential this computer cannot decrypt is listed too, so it can be entered again (U11).
+    const refs = [
+      ...(await credentials.list()).map((entry) => entry.providerId),
+      ...credentials.unreadableEntries(),
+    ]
       .filter((id) => id.startsWith(this.prefix))
       .map((id) => id.slice(this.prefix.length))
       .filter((ref) => credentialReferenceSchema.safeParse(ref).success)
       .sort()
       .slice(0, PLUGIN_CREDENTIALS_MAX);
     const list = {
-      credentials: refs.map((ref) => ({ ref, storage: credentials.storage(this.prefix + ref) })),
+      credentials: refs.map((ref) => ({
+        ref,
+        storage: credentials.storage(this.prefix + ref),
+        ...(credentials.unreadable(this.prefix + ref) ? { keyUnreadable: true as const } : {}),
+      })),
       secureStorage: credentials.secureStorage,
     };
     if (credentials.containsSecret(list)) throw veraError("INVALID");

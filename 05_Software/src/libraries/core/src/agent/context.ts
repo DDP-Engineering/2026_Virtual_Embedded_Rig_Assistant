@@ -87,7 +87,9 @@ export function minimumResult(result: ToolResultMessage): ToolResultMessage {
           outcome: result.isError ? "error" : "success",
           sourceRefs: [...refs].sort(),
           truncated: true,
-          marker: "[context truncated]",
+          // Told only "truncated", a model repeated the same call and got the same stub. Every byte here is
+          // paid once per removed result, on the smallest view a request can have.
+          marker: "[context truncated] Request a smaller part, not the same call.",
         }),
       },
     ],
@@ -113,6 +115,17 @@ export class ContextPolicy {
       capabilities.contextWindow - capabilities.maxOutputTokens - safetyMarginTokens,
       capabilities.maxInputTokens ?? Infinity,
     );
+    const counted = (value: { tokens: number; estimated: boolean }) => {
+      if (!Number.isSafeInteger(value.tokens) || value.tokens < 0)
+        throw new Error("Invalid token counter result");
+      return value;
+    };
+    const scaled = (raw: number, estimated: boolean) => ({
+      // A calibrated estimate never exceeds the conservative one; exact counts are not scaled.
+      tokens: estimated && scale !== undefined && scale > 0 ? Math.min(raw, Math.ceil(raw * scale)) : raw,
+      raw,
+      estimated,
+    });
     const measure = () => {
       const projected = messages.map((message) => {
         const paths = imagePaths(message);
@@ -125,29 +138,32 @@ export class ContextPolicy {
             )
           : message;
       });
-      const value = this.count({ ...input, messages: projected });
-      if (!Number.isSafeInteger(value.tokens) || value.tokens < 0)
-        throw new Error("Invalid token counter result");
-      // A calibrated estimate never exceeds the conservative one; exact counts are not scaled.
-      const tokens =
-        value.estimated && scale !== undefined && scale > 0
-          ? Math.min(value.tokens, Math.ceil(value.tokens * scale))
-          : value.tokens;
-      return { tokens, raw: value.tokens, estimated: value.estimated };
+      const value = counted(this.count({ ...input, messages: projected }));
+      return scaled(value.tokens, value.estimated);
     };
+    // A tool result alone; a request's count is the sum of its messages' counts plus its fixed framing.
+    const single = (message: Message) =>
+      counted(this.count({ system: "", tools: [], messages: [message] })).tokens;
     let measured = measure();
     const calls = new Set<string>();
     for (const m of messages)
       if (m.role === "assistant") for (const c of m.content) if (c.type === "toolCall") calls.add(c.id);
+    // The whole request is measured once; each reduction adds the difference of the one result it changes,
+    // instead of measuring the whole request again per result.
+    let changed = false;
     for (let i = 0; reduce && measured.tokens > inputBudgetTokens && i < messages.length; i++) {
       const result = messages[i];
       if (result?.role !== "toolResult" || !calls.has(result.toolCallId)) continue;
       const reduced = minimumResult(result);
-      messages[i] = reduced;
-      const next = measure();
-      if (next.tokens < measured.tokens) measured = next;
-      else messages[i] = result;
+      const next = scaled(measured.raw + single(reduced) - single(result), measured.estimated);
+      if (next.tokens < measured.tokens) {
+        messages[i] = reduced;
+        measured = next;
+        changed = true;
+      }
     }
+    // The reduced request measured whole, so a counter that is not a plain sum still reports its own value.
+    if (changed) measured = measure();
     return {
       messages,
       fits: inputBudgetTokens >= 0 && measured.tokens <= inputBudgetTokens,

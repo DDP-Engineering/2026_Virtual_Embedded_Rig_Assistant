@@ -137,3 +137,33 @@ it("filters and pages a card with more than ten models", async () => {
     [...card.querySelectorAll("[data-provider-model]")].map((box) => box.getAttribute("data-provider-model")),
   ).toEqual(["model-11"]);
 });
+
+it.each(["en", "ro", "de", "fr"])(
+  "says a saved provider key that cannot be decrypted here must be entered again (U11): %s",
+  async (language) => {
+    await i18n.changeLanguage(language);
+    vi.mocked(api.invoke).mockImplementation((async (channel: string) => {
+      if (channel === "providers.list")
+        return {
+          openai: { id: "openai", configured: false, hint: null, storage: null },
+          chatgpt: { id: "chatgpt" },
+          custom: [{ ...connection, keyUnreadable: true }],
+          secureStorage: true,
+        };
+      if (channel === "providers.chatgpt.status") return { connected: false, state: "idle" };
+      if (channel === "providers.models") return { models: ["alpha"].map(model) };
+      return {};
+    }) as never);
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () =>
+      root?.render(createElement(QueryClientProvider, { client }, createElement(Providers))),
+    );
+    await act(async () => new Promise((done) => setTimeout(done, 30)));
+    const notice = container.querySelector(`[data-provider="${id}"] [data-key-unreadable]`);
+    expect(notice?.textContent).toBe(i18n.t("providers.keyUnreadable"));
+    expect(notice?.textContent).not.toContain("providers.");
+  },
+);

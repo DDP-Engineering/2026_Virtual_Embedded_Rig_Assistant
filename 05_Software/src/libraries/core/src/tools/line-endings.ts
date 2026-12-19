@@ -21,10 +21,20 @@ export function lineEndingMatches(text: string, search: string): { start: number
   return matches;
 }
 
+/** The non-overlapping matches of `search` in `text`, as written, as ranges of `text`. */
+export function exactMatches(text: string, search: string): { start: number; end: number }[] {
+  const matches: { start: number; end: number }[] = [];
+  if (!search) return matches;
+  for (let found = text.indexOf(search); found >= 0; found = text.indexOf(search, found + search.length))
+    matches.push({ start: found, end: found + search.length });
+  return matches;
+}
+
 /**
  * Replaces the given ranges. The n-th line break of the replacement takes the ending of the n-th line it
- * replaces; one beyond those takes the last ending of the replaced text. Text outside the ranges is kept
- * as it is.
+ * replaces; one beyond those takes the last ending of the replaced text. A replaced text without a line
+ * break gives the ending of the line it is in, so new lines in an LF part of a file stay LF (G6). Text
+ * outside the ranges is kept as it is.
  */
 export function replaceKeepingLineEndings(
   text: string,
@@ -38,10 +48,11 @@ export function replaceKeepingLineEndings(
   let previous = 0;
   for (const { start, end } of matches) {
     const endings = text.slice(start, end).match(/\r?\n/g) ?? [];
+    const own = /\r?\n/.exec(text.slice(end))?.[0];
     output += text.slice(previous, start);
     output += lines
       .map((line, index) =>
-        index === lines.length - 1 ? line : line + (endings[index] ?? endings.at(-1) ?? dominant),
+        index === lines.length - 1 ? line : line + (endings[index] ?? endings.at(-1) ?? own ?? dominant),
       )
       .join("");
     previous = end;

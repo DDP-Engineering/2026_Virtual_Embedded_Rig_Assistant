@@ -29,6 +29,22 @@ export interface NotificationTarget {
   aboutPlan?: true;
 }
 
+/**
+ * Bounds of the bookkeeping, which otherwise grew all day on Windows: an unclicked notification stays
+ * in Action Center and was never released, and every alerted event stayed in `seen` (G11). The
+ * oldest go first; a notification released this way no longer opens its session when clicked.
+ */
+const MAX_SEEN = 2000;
+const MAX_LIVE = 100;
+/** Deletes the oldest entries of a set (its insertion order) until it holds `max`. */
+function trim<T>(set: Set<T>, max: number, drop?: (value: T) => void): void {
+  for (const value of set) {
+    if (set.size <= max) return;
+    set.delete(value);
+    drop?.(value);
+  }
+}
+
 /** Delivers live session alerts and hands out a target only after a click on the OS notification. */
 export class SessionNotifications {
   private readonly seen = new Set<string>();
@@ -65,6 +81,7 @@ export class SessionNotifications {
     const key = JSON.stringify([workbench.folder, workbenchId, sessionId, kind, id]);
     if (event.type === "approval.decided" || event.type === "question.settled") {
       this.seen.add(key);
+      trim(this.seen, MAX_SEEN);
       if (this.activation?.key === key) this.activation = undefined;
       const settle = this.requests.get(key);
       this.requests.delete(key);
@@ -73,6 +90,7 @@ export class SessionNotifications {
     }
     if (this.seen.has(key)) return;
     this.seen.add(key);
+    trim(this.seen, MAX_SEEN);
     const target: NotificationTarget = {
       folder: workbench.folder,
       workbenchId,
@@ -145,6 +163,7 @@ export class SessionNotifications {
       });
     }
     this.live.add(notice);
+    trim(this.live, MAX_LIVE);
     try {
       notice.on("show", () => {
         if (shown || !this.live.has(notice)) return;

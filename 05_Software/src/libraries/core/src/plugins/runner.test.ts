@@ -377,6 +377,23 @@ describe("output, log and retention", () => {
     );
   });
 
+  it("removes the console padding of PowerShell lines from the result and the log when asked", async () => {
+    const padded = `Name${" ".repeat(60)}\r\nboard.c${" ".repeat(57)}`;
+    const trimmed = await runner.start(request({ trimLineEnds: true }));
+    host.programs[0]?.print(padded);
+    host.programs[0]?.print(`\r\nPassword: `);
+    host.programs[0]?.finish({ code: 0, signal: null });
+    const result = await trimmed.done;
+    // The prompt's own trailing space at the end of the stream stays.
+    expect(result.output).toBe("Name\nboard.c\nPassword: ");
+    expect(await readFile(join(root, result.log), "utf8")).toBe("Name\r\nboard.c\r\nPassword: ");
+    // Other runs keep their spaces.
+    const plain = await runner.start(request());
+    host.programs[1]?.print("a  \n");
+    host.programs[1]?.finish({ code: 0, signal: null });
+    expect((await plain.done).output).toBe("a  \n");
+  });
+
   it("returns the whole output untruncated when it is short", async () => {
     const run = await runner.start(request());
     host.programs[0]?.print("a".repeat(100));

@@ -2,7 +2,7 @@
 import { constants } from "node:fs";
 import { lstat, open, opendir, realpath } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, sep } from "node:path";
-import { createInterface } from "node:readline";
+import { StringDecoder } from "node:string_decoder";
 import type { ChatImportEntry, ChatImportSource } from "@vera/shared";
 
 const previewBytes = 96 * 1024;
@@ -117,6 +117,27 @@ function contained(root: string, file: string): boolean {
 }
 
 /** Reads a pinned local transcript through a verified handle, within a byte limit. */
+/**
+ * The records of a JSON Lines file: only LF ends one, and a CR before it is dropped. readline also ended
+ * a line at U+2028 and U+2029, which JSON writes unescaped inside strings, and so cut such a record in two.
+ */
+export async function* jsonLines(chunks: AsyncIterable<Buffer | string>): AsyncGenerator<string> {
+  const decoder = new StringDecoder("utf8");
+  const line = (text: string) => (text.endsWith("\r") ? text.slice(0, -1) : text);
+  let rest = "";
+  for await (const chunk of chunks) {
+    rest += typeof chunk === "string" ? chunk : decoder.write(chunk);
+    let start = 0;
+    for (let end = rest.indexOf("\n"); end >= 0; end = rest.indexOf("\n", start)) {
+      yield line(rest.slice(start, end));
+      start = end + 1;
+    }
+    rest = rest.slice(start);
+  }
+  rest += decoder.end();
+  if (rest) yield line(rest);
+}
+
 async function* lines(chat: SourceChat, preview: boolean): AsyncGenerator<string> {
   const resolved = await realpath(chat.file);
   if (!contained(chat.root, resolved) || relative(chat.file, resolved) !== "")
@@ -147,11 +168,9 @@ async function* lines(chat: SourceChat, preview: boolean): AsyncGenerator<string
       end: Math.min(info.size, preview ? previewBytes : info.size) - 1,
       autoClose: false,
     });
-    const reader = createInterface({ input: stream, crlfDelay: Infinity });
     try {
-      yield* reader;
+      yield* jsonLines(stream);
     } finally {
-      reader.close();
       stream.destroy();
     }
   } finally {

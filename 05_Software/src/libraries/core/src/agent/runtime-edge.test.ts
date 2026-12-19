@@ -4,7 +4,14 @@ import { expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { LlmEvent, LlmGateway, LlmRequest } from "../llm/gateway.js";
 import { ContextPolicy } from "./context.js";
-import { buildContext, cutMiddle, ReferenceRuntime, untilAbandoned, zeroUsage } from "./runtime.js";
+import {
+  buildContext,
+  cutMiddle,
+  errorText,
+  ReferenceRuntime,
+  untilAbandoned,
+  zeroUsage,
+} from "./runtime.js";
 import type { RuntimeEvent, RuntimeHost, RuntimeInit, ToolDef } from "./types.js";
 
 const message = (
@@ -109,6 +116,47 @@ it.each(["search_docs", "read_doc"])(
     expect(done.summary).not.toContain("[[");
   },
 );
+
+it("measures the request view once per model step and sends the counted view (V1)", async () => {
+  const replies = [
+    message([invoke("read", "a"), invoke("read", "b")], "toolUse"),
+    message([{ type: "text", text: "done" }]),
+  ];
+  const policy = new ContextPolicy();
+  const prepare = vi.spyOn(policy, "prepare");
+  const f = fixture(
+    async function* () {
+      yield { type: "done", message: replies.shift()! };
+    },
+    [tool("read")],
+    {},
+    { contextPolicy: policy },
+  );
+  expect((await f.runtime.send("Read twice")).stopReason).toBe("end");
+  expect(f.requests).toHaveLength(2);
+  // One count per step: the compaction view is the request view when nothing changed in between.
+  expect(prepare).toHaveBeenCalledTimes(2);
+  const counted = f.events.filter((event) => event.type === "usage.updated" && event.contextTokens);
+  expect(counted.map((event) => event.type === "usage.updated" && event.contextTokens)).toEqual(
+    f.requests.map(
+      (request) =>
+        new ContextPolicy().prepare(
+          { system: request.system, tools: request.tools, messages: request.messages },
+          {
+            contextWindow: 6000,
+            maxOutputTokens: 1000,
+            safetyMargin: 1024,
+            input: ["text" as const],
+            inputBudget: 3976,
+            supportsTools: true,
+          },
+          true,
+          undefined,
+          0.5,
+        ).contextTokens,
+    ),
+  );
+});
 
 it("offers compact schemas, expands after published discovery and resets on the next turn", async () => {
   const replies = [
@@ -752,4 +800,110 @@ it("keeps a tool's own outcome when it settles within the grace after Stop", asy
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("logs a VERA error object by its code and message key, not as [object Object]", () => {
+  expect(errorText({ code: "INVALID", messageKey: "errors.INVALID" })).toBe(
+    '{"code":"INVALID","messageKey":"errors.INVALID"}',
+  );
+  expect(errorText(Error("socket closed"))).toContain("Error: socket closed");
+  expect(errorText("plain")).toBe("plain");
+  const cyclic: Record<string, unknown> = {};
+  cyclic.self = cyclic;
+  expect(errorText(cyclic)).toBe("[object Object]");
+});
+
+it("gives repeated, empty and already stored tool-call identities one of their own (G2)", async () => {
+  const replies = [
+    message(
+      [
+        invoke("read", "functions.read:0"),
+        invoke("read", "functions.read:0"),
+        invoke("read", ""),
+        invoke("read", "stored"),
+        invoke("read", "call_abc|fc_def"),
+      ],
+      "toolUse",
+    ),
+    message([{ type: "text", text: "done" }]),
+  ];
+  const logged: string[] = [];
+  const f = fixture(
+    async function* () {
+      yield { type: "done", message: replies.shift()! };
+    },
+    [tool("read")],
+    { toolCallIdTaken: (id) => id === "stored", log: (text) => void logged.push(text) },
+  );
+  expect((await f.runtime.send("Read")).stopReason).toBe("end");
+  const started = f.events.flatMap((event) => (event.type === "tool.started" ? [event.callId] : []));
+  expect(started).toHaveLength(5);
+  expect(new Set(started).size).toBe(5);
+  expect(started[0]).toBe("functions.read:0");
+  expect(started[1]).toMatch(/^functions\.read:0_id\d+$/);
+  expect(started[2]).toMatch(/^call_id\d+$/);
+  expect(started[3]).toMatch(/^stored_id\d+$/);
+  // A provider's own unique identity is kept: ChatGPT pairs it with the reply's reasoning.
+  expect(started[4]).toBe("call_abc|fc_def");
+  // The next request pairs every call with its result under the same identity.
+  const sent = f.requests[1]?.messages ?? [];
+  const calls = sent.flatMap((m) =>
+    m.role === "assistant" ? m.content.flatMap((c) => (c.type === "toolCall" ? [c.id] : [])) : [],
+  );
+  const results = sent.flatMap((m) => (m.role === "toolResult" ? [m.toolCallId] : []));
+  expect(calls).toEqual(started);
+  expect(results).toEqual(started);
+  expect(f.events.filter((event) => event.type === "tool.done")).toHaveLength(5);
+  expect(logged.filter((line) => line.startsWith("Tool call identity replaced"))).toHaveLength(3);
+});
+
+it("answers a call whose argument text was not whole JSON without asking or running it (G3)", async () => {
+  const written: unknown[] = [];
+  let asked = 0;
+  const cut = {
+    type: "toolCall" as const,
+    id: "cut",
+    name: "write",
+    arguments: { path: "a.c", content: "printf(" },
+  };
+  const whole = {
+    type: "toolCall" as const,
+    id: "whole",
+    name: "write",
+    arguments: { path: "b.c", content: "ok" },
+  };
+  const replies = [message([cut, whole], "toolUse"), message([{ type: "text", text: "done" }])];
+  let first = true;
+  const f = fixture(
+    async function* () {
+      const reply = replies.shift()!;
+      yield { type: "done", message: reply, ...(first ? { invalidArguments: [0] } : {}) };
+      first = false;
+    },
+    [
+      tool("write", {
+        class: "write",
+        params: z.strictObject({ path: z.string(), content: z.string() }),
+        execute: async (args) => {
+          written.push(args);
+          return "written";
+        },
+      }),
+    ],
+    {
+      approve: async () => {
+        asked++;
+        return "approved";
+      },
+    },
+  );
+  expect((await f.runtime.send("Write")).stopReason).toBe("end");
+  expect(written).toEqual([{ path: "b.c", content: "ok" }]);
+  expect(asked).toBe(1);
+  const results = (f.requests[1]?.messages ?? []).flatMap((m) => (m.role === "toolResult" ? [m] : []));
+  expect(results.map((r) => [r.toolCallId, r.isError])).toEqual([
+    ["cut", true],
+    ["whole", false],
+  ]);
+  expect(JSON.stringify(results[0]?.content)).toContain("Not executed: the arguments were not valid JSON");
 });

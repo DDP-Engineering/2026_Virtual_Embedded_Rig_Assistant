@@ -558,6 +558,29 @@ describe("background runs", () => {
       await programOutputTool.execute(ctx, { handle: value.handle, waitMs: 5000 }, signal()),
     ).toMatchObject({ running: false, exitCode: 2 });
   });
+  it("shows the line being redrawn as partial and lets until match it (S8)", async () => {
+    const { value, process } = await background();
+    process.print("Erasing\n");
+    process.print("\rFlashing 50 %", "stderr");
+    onPoll(2, () => process.print("\rFlashing 100 %", "stderr"));
+    expect(
+      await programOutputTool.execute(ctx, { handle: value.handle, until: "100 %", waitMs: 5000 }, signal()),
+    ).toEqual({
+      output: "Erasing\n",
+      partial: "Flashing 100 %",
+      truncated: false,
+      running: true,
+      matched: true,
+    });
+    // The partial state is not consumed: the finished line arrives in output once, as before.
+    process.print("\r\nDone\n", "stderr");
+    expect(await programOutputTool.execute(ctx, { handle: value.handle }, signal())).toEqual({
+      output: "Flashing 100 %\nDone\n",
+      truncated: false,
+      running: true,
+    });
+    process.finish({ code: 0, signal: null });
+  });
   it("keeps all unread output when a wait is cancelled", async () => {
     const { value, process } = await background();
     const controller = new AbortController();

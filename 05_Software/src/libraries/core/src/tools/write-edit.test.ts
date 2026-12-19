@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as api from "../index.js";
+import { textCodec } from "./binary.js";
 
 let root: string;
 let storage: api.WorkbenchDatabase;
@@ -256,7 +257,7 @@ it("edits a Windows-1252 file with the characters read shows (H4)", async () => 
     ]),
   );
   ctx.change.callId = crypto.randomUUID();
-  await expect(edit(ctx, "gain", "Ω")).rejects.toThrow(/Windows-1252/);
+  await expect(edit(ctx, "gain", "Ω")).rejects.toThrow('This file is windows-1252, which has no "Ω".');
 });
 it("keeps CRLF, the BOM and a Latin-1 encoding when a file is overwritten", async () => {
   const ctx = context();
@@ -277,10 +278,29 @@ it("keeps CRLF, the BOM and a Latin-1 encoding when a file is overwritten", asyn
   const degree = (tail: string) =>
     Buffer.concat([Buffer.from("// 25 "), Buffer.from([0xb0]), Buffer.from(tail)]);
   expect(await overwrite(degree("C\nint a;\n"), "// 25 °C\nint A;\n")).toEqual(degree("C\nint A;\n"));
-  // A character Latin-1 lacks makes the rewrite UTF-8.
-  expect(await overwrite(degree("C\nint a;\nint b;\n"), "// 25 °C Ω\nint a;\n")).toEqual(
-    Buffer.from("// 25 °C Ω\nint a;\n"),
+  // A character Windows-1252 lacks is refused: the file keeps its encoding (M14).
+  await expect(overwrite(degree("C\nint a;\nint b;\n"), "// 25 °C Ω\nint a;\n")).rejects.toThrow(
+    'This file is windows-1252, which has no "Ω".',
   );
+  expect(await readFile(join(root, "file.txt"))).toEqual(degree("C\nint a;\nint b;\n"));
+});
+// M14 of the 2026-12-19 review: edit and write kept only Windows-1252 and refused UTF-16.
+it("keeps the encoding a file was read in when it is edited or overwritten", async () => {
+  // "Привет мир" in Windows-1251.
+  const cp1251 = (text: string) => textCodec("windows-1251")?.encode(text) ?? Buffer.alloc(0);
+  expect(cp1251("Привет")).toEqual(Buffer.from([0xcf, 0xf0, 0xe8, 0xe2, 0xe5, 0xf2]));
+  await writeFile(join(root, "file.txt"), cp1251("Привет мир\nint a;\n"));
+  const ctx = context();
+  expect(
+    await api.readTool.execute(ctx, { path: "file.txt", encoding: "windows-1251" }, signal()),
+  ).toMatchObject({ text: "1: Привет мир\n2: int a;", encoding: "windows-1251" });
+  await edit(ctx, "мир", "всем");
+  expect(await readFile(join(root, "file.txt"))).toEqual(cp1251("Привет всем\nint a;\n"));
+  ctx.change.callId = crypto.randomUUID();
+  await api.writeTool.execute(ctx, { path: "file.txt", content: "Пока\n" }, signal());
+  expect(await readFile(join(root, "file.txt"))).toEqual(cp1251("Пока\n"));
+  ctx.change.callId = crypto.randomUUID();
+  await expect(edit(ctx, "Пока", "Ω")).rejects.toThrow('This file is windows-1251, which has no "Ω".');
 });
 it("edits a file that is not UTF-8 without changing its other bytes", async () => {
   // cp1252 degree and micro signs, as in vendor C sources.
@@ -325,24 +345,27 @@ it("rejects outside/ignored paths and project metadata", async () => {
     await expect(api.prepareChange(ctx, "write", { path, content: "new" }, signal())).rejects.toThrow();
   }
 });
-it.each(["LE", "BE"])(
-  "reports UTF-16%s as an unsupported write encoding after reading it",
-  async (endian) => {
-    const file = join(root, "file.txt");
-    const bytes = Buffer.from("\ufeffalpha\r\nbeta\r\n", "utf16le");
-    if (endian === "BE") bytes.swap16();
-    await writeFile(file, bytes);
-    const ctx = context();
-    expect(await api.readTool.execute(ctx, { path: "file.txt" }, signal())).toMatchObject({
-      text: "1: alpha\n2: beta",
-    });
-    await expect(edit(ctx, "beta", "gamma")).rejects.toThrow(/UTF-16.*write and edit/i);
-    await expect(
-      api.writeTool.execute(ctx, { path: "file.txt", content: "updated" }, signal()),
-    ).rejects.toThrow(/UTF-16.*write and edit/i);
-    expect(await readFile(file)).toEqual(bytes);
-  },
-);
+it.each(["LE", "BE"])("keeps UTF-16%s with its BOM when a file read as such is changed", async (endian) => {
+  const file = join(root, "file.txt");
+  const utf16 = (text: string) => {
+    const bytes = Buffer.from(text, "utf16le");
+    return endian === "BE" ? bytes.swap16() : bytes;
+  };
+  await writeFile(file, utf16("\ufeffalpha\r\nbeta\r\n"));
+  const ctx = context();
+  // Not read yet: the file is named, not called binary.
+  await expect(edit(ctx, "beta", "gamma")).rejects.toThrow(/^This file is UTF-16\. Read it with read first/);
+  expect(await api.readTool.execute(ctx, { path: "file.txt" }, signal())).toMatchObject({
+    text: "1: alpha\n2: beta",
+    encoding: `utf-16${endian.toLowerCase()}`,
+  });
+  ctx.change.callId = crypto.randomUUID();
+  await edit(ctx, "beta", "gamma");
+  expect(await readFile(file)).toEqual(utf16("\ufeffalpha\r\ngamma\r\n"));
+  ctx.change.callId = crypto.randomUUID();
+  await api.writeTool.execute(ctx, { path: "file.txt", content: "updated\n" }, signal());
+  expect(await readFile(file)).toEqual(utf16("\ufeffupdated\r\n"));
+});
 it("applies only one of two prepared same-version edits and never recalculates", async () => {
   await writeFile(join(root, "file.txt"), "old\n");
   const queue = new api.WriteQueue();
@@ -471,5 +494,92 @@ it.each(["read-only", "ask", "auto-edit", "bypass"] as const)(
     expect((await registry.execute(ctx, "glob", { pattern: "**/*" }, signal())).text).not.toContain(
       "settings.json",
     );
+  },
+);
+
+// M5 of the 2026-12-19 review: what the file is comes before "read it first", and asText opens a
+// single-byte text file to edit.
+it("edits a short Windows-1252 file classed as binary after read with asText (M5)", async () => {
+  // 20 bytes, three of them cp1252: isBinary classes the file as binary.
+  const original = Buffer.concat([
+    Buffer.from("Price: "),
+    Buffer.from([0x80]),
+    Buffer.from("10 "),
+    Buffer.from([0x93]),
+    Buffer.from("quoted"),
+    Buffer.from([0x94, 0x0a]),
+  ]);
+  await writeFile(join(root, "file.txt"), original);
+  const ctx = context();
+  expect(await read(ctx)).toMatchObject({ binary: true });
+  await expect(edit(ctx, "10", "12")).rejects.toThrow(
+    "This file looks binary but has no NUL bytes: if it is text in a single-byte encoding, read it with asText: true first.",
+  );
+  expect(await api.readTool.execute(ctx, { path: "file.txt", asText: true }, signal())).toMatchObject({
+    text: "1: Price: €10 “quoted”",
+  });
+  ctx.change.callId = crypto.randomUUID();
+  await edit(ctx, "€10", "€12");
+  const twelve = Buffer.from(original);
+  twelve[9] = 0x32;
+  expect(await readFile(join(root, "file.txt"))).toEqual(twelve);
+  // The fingerprint refreshed by the edit still says asText: the next edit needs no new read.
+  ctx.change.callId = crypto.randomUUID();
+  await edit(ctx, "€12", "€15");
+  expect((await readFile(join(root, "file.txt")))[9]).toBe(0x35);
+});
+
+it("says a file with NUL bytes is binary instead of asking for a read, also after asText (M5)", async () => {
+  const firmware = Buffer.concat([Buffer.from("BOOT"), Buffer.alloc(64), Buffer.from("version 1.0\n")]);
+  await writeFile(join(root, "file.txt"), firmware);
+  const ctx = context();
+  await expect(edit(ctx, "1.0", "1.1")).rejects.toThrow("Cannot change a binary file with text tools.");
+  expect(await read(ctx)).toMatchObject({ binary: true });
+  await expect(edit(ctx, "1.0", "1.1")).rejects.toThrow("Cannot change a binary file with text tools.");
+  await api.readTool.execute(ctx, { path: "file.txt", asText: true }, signal());
+  await expect(edit(ctx, "1.0", "1.1")).rejects.toThrow("Cannot change a binary file with text tools.");
+  await expect(api.writeTool.execute(ctx, { path: "file.txt", content: "text" }, signal())).rejects.toThrow(
+    "Cannot change a binary file with text tools.",
+  );
+  expect(await readFile(join(root, "file.txt"))).toEqual(firmware);
+});
+
+// G6 of the 2026-12-19 review: lines an edit inserts take the ending of the lines around them.
+it("keeps CRLF for a replacement whose oldString starts with a line break in a CRLF file (G6)", async () => {
+  await writeFile(join(root, "file.txt"), "int a;\r\nint b;\r\nint c;\r\n");
+  const ctx = context();
+  await read(ctx);
+  await edit(ctx, "\nint b;", "\nint b1;\nint b2;");
+  expect(await readFile(join(root, "file.txt"), "utf8")).toBe("int a;\r\nint b1;\r\nint b2;\r\nint c;\r\n");
+});
+it("gives lines inserted in an LF part of a file with one CRLF line the LF ending (G6)", async () => {
+  await writeFile(join(root, "file.txt"), "header\r\nint a;\nint b;\n");
+  const ctx = context();
+  await read(ctx);
+  await edit(ctx, "int a;", "int a1;\nint a2;");
+  expect(await readFile(join(root, "file.txt"), "utf8")).toBe("header\r\nint a1;\nint a2;\nint b;\n");
+  ctx.change.callId = crypto.randomUUID();
+  await read(ctx);
+  // On the CRLF line, the new line is CRLF.
+  await edit(ctx, "header", "header 1\nheader 2");
+  expect(await readFile(join(root, "file.txt"), "utf8")).toBe(
+    "header 1\r\nheader 2\r\nint a1;\nint a2;\nint b;\n",
+  );
+});
+
+// U12 of the 2026-12-19 review: Windows refuses to replace a read-only file, as it does an open one.
+it.runIf(process.platform === "win32")(
+  "says a read-only file is read-only, not open elsewhere (U12)",
+  async () => {
+    await writeFile(join(root, "file.txt"), "int a;\n");
+    await chmod(join(root, "file.txt"), 0o444);
+    const ctx = context();
+    await read(ctx);
+    try {
+      await expect(edit(ctx, "int a;", "int b;")).rejects.toThrow(/read-only/);
+      expect(await readFile(join(root, "file.txt"), "utf8")).toBe("int a;\n");
+    } finally {
+      await chmod(join(root, "file.txt"), 0o666);
+    }
   },
 );

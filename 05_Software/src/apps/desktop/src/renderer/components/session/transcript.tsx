@@ -53,6 +53,8 @@ const windowRows = () => ({
   chunk: appAdvancedValue("transcriptChunkRows"),
 });
 const IDLE_TIMEOUT_MS = 250;
+/** Pixels from the end that still count as at the end: following resumes there and Latest is hidden. */
+const END_SLACK = 80;
 /** Dispatched on the transcript element after the user sends a message. */
 export const TRANSCRIPT_FOLLOW = "vera:transcript-follow";
 /** Runs `callback` when the renderer is idle; returns the cancel function. */
@@ -211,8 +213,10 @@ export function Transcript({
     const observer = new ResizeObserver(() => {
       // Hidden (behind Settings, Help or Plugins) there is no layout to follow.
       if (!node.clientHeight) return;
-      if (following.current && !away.current && suspended.current === null && !toTop.current)
+      if (following.current && !away.current && suspended.current === null && !toTop.current) {
         node.scrollTop = node.scrollHeight;
+        lastTop.current = node.scrollTop;
+      }
     });
     observer.observe(node);
     if (content.current) observer.observe(content.current);
@@ -251,10 +255,12 @@ export function Transcript({
       // position at the end of the previous range still follows, unless a marker jump suspended it.
       suspended.current === null &&
       !away.current &&
-      (following.current || (!prepended && node.scrollTop >= settledMax.current - 80))
+      (following.current || (!prepended && node.scrollTop >= settledMax.current - END_SLACK))
     ) {
       following.current = true;
       node.scrollTop = node.scrollHeight;
+      // The position the next scroll event compares with: a move up from here is the reader's own.
+      lastTop.current = node.scrollTop;
     }
     settledMax.current = node.scrollHeight - node.clientHeight;
   }, [state, reasoning, updates, inputs, detail, first]);
@@ -384,11 +390,26 @@ export function Transcript({
           onScroll={(e) => {
             const node = e.currentTarget;
             const distance = node.scrollHeight - node.scrollTop - node.clientHeight;
-            const atEnd = distance < 80;
-            // The reader scrolled up: stop following until they are back at the very end.
-            if (distance < 2) away.current = false;
-            else if (node.scrollTop < lastTop.current - 1) away.current = true;
+            const atEnd = distance < END_SLACK;
+            // The reader scrolled up: stop following until they are back near the end, where the
+            // Latest button goes away too; one threshold for both (U17).
+            if (node.scrollTop < lastTop.current - 1 && distance >= 2) away.current = true;
+            else if (atEnd) away.current = false;
             lastTop.current = node.scrollTop;
+            // The end moved away without the reader scrolling up (the right panel opened and the text
+            // rewrapped before the resize observer ran): a following reader stays at the end (U16).
+            if (
+              !atEnd &&
+              following.current &&
+              !away.current &&
+              suspended.current === null &&
+              !toTop.current &&
+              node.clientHeight
+            ) {
+              node.scrollTop = node.scrollHeight;
+              lastTop.current = node.scrollTop;
+              return;
+            }
             if (latestShown.current !== !atEnd) {
               latestShown.current = !atEnd;
               setShowLatest(!atEnd);

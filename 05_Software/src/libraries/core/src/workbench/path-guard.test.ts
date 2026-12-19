@@ -65,6 +65,17 @@ describe("file tool confinement", () => {
   ])("refuses %s on Windows", async (path, message) => {
     await expect((await guard()).resolve(path)).rejects.toThrow(new Error(message));
   });
+  // U19 of the 2026-12-19 review: such a name reached the system and returned a long raw rename error.
+  it.skipIf(process.platform !== "win32").each(["Docs/what?.txt", "a*b.log", "Docs/<x>.md", 'q"uote.txt'])(
+    "names the characters Windows does not allow in %s",
+    async (path) => {
+      const name = path.split("/").at(-1);
+      const message = `The name "${name}" contains characters Windows does not allow in file names: < > : " | ? *`;
+      await expect((await guard()).resolve(path)).rejects.toThrow(new Error(message));
+      const full = await api.PathGuard.create(root, root, "filesystem");
+      await expect(full.resolve(join(root, path))).rejects.toThrow(new Error(message));
+    },
+  );
   it.skipIf(process.platform === "win32")(
     "admits absolute in-workbench paths to ordinary POSIX names",
     async () => {

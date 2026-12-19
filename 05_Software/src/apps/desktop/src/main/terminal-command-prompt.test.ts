@@ -60,6 +60,22 @@ it("prompts a PowerShell outside Full Language with allowed commands behind a di
   expect(other).not.toMatch(/\[(Console|scriptblock|Convert|Text\.Encoding)\]/);
 });
 
+it("keeps the marker out of the prompt function's source, which a command can print (S15)", () => {
+  const prompt = new TerminalCommandPrompt();
+  for (const clean of [true, false]) {
+    const script = Buffer.from(prompt.startup("powershell", {}, clean).args.at(-1)!, "base64").toString(
+      "utf16le",
+    );
+    const hook = script.slice(script.indexOf("function global:prompt"), script.indexOf("$veraPrompt }") + 13);
+    expect(hook).toContain("$veraPrompt }");
+    expect(hook).not.toContain("\u001b");
+    expect(hook).not.toContain("\u0007");
+    const nonce = prompt.marker.slice("\u001b]633;VERA;".length, -1);
+    expect(hook).toContain(`Write-Host -NoNewline "$([char]27)]633;VERA;${nonce}$([char]7)"`);
+    expect(hook).toContain(`Write-Host -NoNewline "$([char]27)]633;VERA;${nonce};constrained$([char]7)"`);
+  }
+});
+
 it("marks a terminal constrained only by the constrained marker, stripped when split in either part", async () => {
   // A cut inside the shared prefix, and one inside ";constrained", past the Full marker's length.
   for (const cut of [20, new TerminalCommandPrompt().marker.length + 3]) {

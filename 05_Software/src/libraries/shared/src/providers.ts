@@ -105,7 +105,6 @@ export function tokenBudgetFits(limits: { contextWindow: number; maxOutputTokens
 export const modelLimitSchema = z
   .strictObject({ id: curatedModelIdSchema, contextWindow: positive, maxOutputTokens: positive })
   .refine(tokenBudgetFits, { path: ["maxOutputTokens"] });
-export type ModelLimit = z.infer<typeof modelLimitSchema>;
 /** Exact model IDs of one provider: unique, without whitespace, at most 10000. */
 const modelIdList = z
   .array(z.string().min(1).max(200).regex(/^\S+$/))
@@ -229,6 +228,8 @@ const metadata = {
     .regex(/^[\s\S]{3}…[\s\S]{4}$/u)
     .nullable(),
   storage: z.enum(["encrypted", "unprotected", "memory"]).nullable(),
+  /** A saved key exists but could not be decrypted on this computer; it must be entered again. */
+  keyUnreadable: z.literal(true).optional(),
 };
 export const providerListSchema = z.strictObject({
   openai: z.strictObject({

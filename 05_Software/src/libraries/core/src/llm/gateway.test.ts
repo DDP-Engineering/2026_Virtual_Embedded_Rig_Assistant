@@ -202,7 +202,8 @@ describe("model gateway", () => {
     expect(JSON.stringify(out)).not.toContain(secret);
     expect(JSON.stringify(out)).not.toContain(retained);
     const last = out.at(-1);
-    expect(last?.type).toBe(finish === "stop" ? "done" : "error");
+    // An unknown finish reason ends a complete reply normally (U20 of the 2026-12-19 review), still scrubbed.
+    expect(last?.type).toBe("done");
     if (last?.type === "done" || last?.type === "error") {
       const message = last.type === "done" ? last.message : last.partial;
       expect(message).toMatchObject({
@@ -784,6 +785,12 @@ it("budgets an LM Studio model for the context the server loaded when it is smal
   // A loaded context larger than the saved one does not raise it: the user's value is a ceiling.
   loaded.set("custom:local/org/model", 2_000_000);
   expect(gateway.capabilities("custom:local/org/model").contextWindow).toBe(1048576);
+  // A small loaded context lowers the saved output too, so input room remains and the model answers.
+  loaded.set("custom:local/org/model", 8192);
+  const small = gateway.capabilities("custom:local/org/model");
+  expect(small).toMatchObject({ contextWindow: 8192, maxOutputTokens: 2048 });
+  expect(small.inputBudget).toBeGreaterThan(5000);
+  expect((await events(gateway)).at(-1)?.type).toBe("done");
 });
 
 it("uses per-model discovered context and optional LM Studio generation parameters", async () => {
@@ -1126,4 +1133,157 @@ it("gives a curated connection's other models the limits saved for them, capped 
   expect(limits("capped").maxOutputTokens).toBe(16384);
   // A model without saved limits keeps the independent default.
   expect(limits("unset").maxOutputTokens).toBe(4096);
+});
+
+// G3 of the 2026-12-19 review: the arguments are parsed leniently for display, so cut text became a short `write`.
+it("flags tool calls whose streamed argument text is not whole JSON, even when the server says tool_calls", async () => {
+  const chunk = (delta: object, finish: string | null = null) =>
+    `data: ${JSON.stringify({ id: "test", model: "org/model", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
+  const call = (index: number, args: string) =>
+    chunk({
+      tool_calls: [
+        { index, id: `call_${index}`, type: "function", function: { name: "write", arguments: args } },
+      ],
+    });
+  const body = [
+    call(0, '{"path":"a.c","content":"printf("hi");"}'),
+    call(1, '{"path":"b.c","content":"int main(void) {'),
+    call(2, '{"path":"c.c","content":"line 1\nline 2"}'),
+    call(3, '{"path":"d.c",'),
+    chunk({ tool_calls: [{ index: 3, function: { arguments: '"content":"ok"}' } }] }),
+    call(4, ""),
+    chunk({}, "tool_calls"),
+    "data: [DONE]\n\n",
+  ].join("");
+  const { url } = await endpoint((_req, res) => {
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    res.end(body);
+  });
+  const seen: LlmEvent[] = [];
+  for await (const event of setup(url).gateway.stream({
+    model: "custom:local/org/model",
+    system: "system",
+    messages: [{ role: "user", content: "write", timestamp: 0 }],
+    tools: [],
+    signal: new AbortController().signal,
+  }))
+    seen.push(event);
+  const done = seen.at(-1);
+  if (done?.type !== "done") throw Error(`Expected done, got ${JSON.stringify(done)}`);
+  const calls = done.message.content.flatMap((part, index) =>
+    part.type === "toolCall" ? [[index, part.id] as const] : [],
+  );
+  const flagged = (done.invalidArguments ?? []).map((index) => calls.find(([at]) => at === index)?.[1]);
+  // Unescaped quotes and cut text are flagged; a raw newline (repaired), split deltas and no text are not.
+  expect(flagged.sort()).toEqual(["call_0", "call_1"]);
+});
+
+// U20 of the 2026-12-19 review: these refusals showed the server's raw JSON, and a quota read "rate limit".
+it("words a missing, unloaded or loading local model and an exhausted quota plainly", async () => {
+  let reply: [number, object] = [404, {}];
+  const { url } = await endpoint((req, res) => {
+    req.resume();
+    req.on("end", () => {
+      res.writeHead(reply[0], { "content-type": "application/json" });
+      res.end(JSON.stringify(reply[1]));
+    });
+  });
+  const { gateway } = setup(url);
+  for (const [status, body, messageKey] of [
+    [
+      404,
+      { error: { message: 'Model "org/model" not found', code: "model_not_found" } },
+      "provider.modelNotFound",
+    ],
+    [
+      404,
+      {
+        error: {
+          message:
+            "No models loaded. Please load a model in the developer page or use the `lms load` command.",
+        },
+      },
+      "provider.noModelLoaded",
+    ],
+    [
+      503,
+      { error: { code: 503, message: "Loading model", type: "unavailable_error" } },
+      "provider.modelLoading",
+    ],
+    [
+      429,
+      {
+        error: {
+          message: "You exceeded your current quota.",
+          type: "insufficient_quota",
+          code: "insufficient_quota",
+        },
+      },
+      "provider.quota",
+    ],
+    [429, { error: { message: "Rate limit reached for requests" } }, "provider.rateLimit"],
+    [404, { error: { message: "Unknown route" } }, "provider.failure"],
+  ] as const) {
+    reply = [status, body];
+    expect((await events(gateway)).at(-1), messageKey).toMatchObject({
+      type: "error",
+      error: { code: "PROVIDER", messageKey },
+    });
+  }
+});
+
+// U20 of the 2026-12-19 review: llama.cpp's "eos_token" finish reason turned a complete reply into an error.
+it("keeps a reply whose finish reason is unknown as a normal end, while a content filter still fails", async () => {
+  let finish = "eos_token";
+  const { url } = await endpoint((_req, res) => {
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    res.end(
+      `data: ${JSON.stringify({ id: "t", model: "org/model", choices: [{ index: 0, delta: { content: "Complete answer." }, finish_reason: null }] })}\n\n` +
+        `data: ${JSON.stringify({ id: "t", model: "org/model", choices: [{ index: 0, delta: {}, finish_reason: finish }] })}\n\ndata: [DONE]\n\n`,
+    );
+  });
+  const { gateway } = setup(url);
+  const done = (await events(gateway)).at(-1);
+  if (done?.type !== "done") throw Error(`Expected done, got ${JSON.stringify(done)}`);
+  expect(done.message.stopReason).toBe("stop");
+  expect(done.message.errorMessage).toBeUndefined();
+  expect(done.message.content).toEqual([expect.objectContaining({ type: "text", text: "Complete answer." })]);
+  finish = "content_filter";
+  expect((await events(gateway)).at(-1)?.type).toBe("error");
+});
+
+// M16 of the 2026-12-19 review: a local model's inline reasoning was shown and stored as the answer.
+it("moves a local model's inline <think> block, split across deltas, from the answer to its reasoning", async () => {
+  let parts = ["<thi", "nk>Let me", " check.</th", "ink>\n\nThe answer", " is 4."];
+  const { url } = await endpoint((_req, res) => {
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    res.end(
+      parts
+        .map(
+          (content) =>
+            `data: ${JSON.stringify({ id: "t", model: "org/model", choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\n`,
+        )
+        .join("") +
+        `data: ${JSON.stringify({ id: "t", model: "org/model", choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\ndata: [DONE]\n\n`,
+    );
+  });
+  const { gateway } = setup(url);
+  const seen = await events(gateway);
+  const streamed = (type: "text" | "reasoning") =>
+    seen.flatMap((event) => (event.type === type ? [event.delta] : [])).join("");
+  expect(streamed("text")).toBe("The answer is 4.");
+  expect(streamed("reasoning")).toBe("Let me check.");
+  const done = seen.at(-1);
+  if (done?.type !== "done") throw Error(`Expected done, got ${JSON.stringify(done)}`);
+  expect(done.message.content).toEqual([
+    { type: "thinking", thinking: "Let me check." },
+    expect.objectContaining({ type: "text", text: "The answer is 4." }),
+  ]);
+  // A block never closed is reasoning to the end: no answer, rather than the reasoning as one.
+  parts = ["<think>Still", " thinking <"];
+  const open = await events(gateway);
+  expect(open.filter((event) => event.type === "text")).toEqual([]);
+  expect(open.flatMap((event) => (event.type === "reasoning" ? [event.delta] : [])).join("")).toBe(
+    "Still thinking <",
+  );
 });

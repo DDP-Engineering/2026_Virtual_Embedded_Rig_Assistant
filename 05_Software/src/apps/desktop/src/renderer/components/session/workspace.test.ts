@@ -756,6 +756,61 @@ test("New Workbench prefills Instructions from the folder's agent instructions f
   await settle();
   expect((await api.invoke("workbench.pinned.get", {})).content).toBe("# Bench rules\nUse 3V3.\n");
 });
+// M9 of the 2026-12-19 review: the model gets only the first 16 KiB of a larger agent file.
+test("New Workbench says when the agent instructions are larger than the model gets", async () => {
+  const invoke = api.invoke.bind(api);
+  const large = `# Bench rules\n${"Use 3V3 on every rail.\n".repeat(1_000)}`;
+  vi.spyOn(api, "invoke").mockImplementation((async (channel: string, request: unknown) => {
+    if (channel === "app.chooseFolder") return { folder: "/mock/large-rules" };
+    const value = await invoke(channel as "app.info", request as never);
+    if (channel !== "workbench.inspect") return value;
+    return { ...(value as object), agentInstructions: { file: "AGENTS.md", text: large } };
+  }) as typeof api.invoke);
+  await mount();
+  await act(async () => button("New Workbench").click());
+  const page = container.querySelector<HTMLElement>("[data-workbench-create]");
+  if (!page) throw Error("Missing creation page");
+  await act(async () => page.querySelector<HTMLButtonElement>('[data-action="choose-create"]')?.click());
+  await settle();
+  expect(page.querySelector("[data-instructions-oversized]")?.textContent).toContain("16");
+});
+test("New Workbench drops instructions edited from one folder's agent file when another folder is chosen", async () => {
+  const invoke = api.invoke.bind(api);
+  const folders = ["/mock/board-a", "/mock/board-b"];
+  const agentFiles: Record<string, { file: string; text: string }> = {
+    "/mock/board-a": { file: "AGENTS.md", text: "Board A rules\n" },
+    "/mock/board-b": { file: "CLAUDE.md", text: "Board B rules\n" },
+  };
+  vi.spyOn(api, "invoke").mockImplementation((async (channel: string, request: unknown) => {
+    if (channel === "app.chooseFolder") return { folder: folders.shift() };
+    const value = await invoke(channel as "app.info", request as never);
+    if (channel !== "workbench.inspect") return value;
+    const found = value as unknown as { folder: string };
+    return { ...found, agentInstructions: agentFiles[found.folder] ?? null };
+  }) as typeof api.invoke);
+  await mount();
+  await act(async () => button("New Workbench").click());
+  const page = container.querySelector<HTMLElement>("[data-workbench-create]");
+  if (!page) throw Error("Missing creation page");
+  const section = (name: string) =>
+    act(async () => page.querySelector<HTMLButtonElement>(`[data-project-section="${name}"]`)?.click());
+  const choose = async () => {
+    await section("general");
+    await act(async () => page.querySelector<HTMLButtonElement>('[data-action="choose-create"]')?.click());
+    await settle();
+    await section("instructions");
+  };
+  const field = () => page.querySelector<HTMLTextAreaElement>("#pinned-content");
+  await choose();
+  const user = userEvent.setup();
+  const first = field();
+  if (!first) throw Error("Missing instructions field");
+  await act(async () => user.type(first, "edited for A"));
+  expect(first.value).toBe("Board A rules\nedited for A");
+  await choose();
+  expect(field()?.value).toBe("Board B rules\n");
+  expect(page.querySelector("[data-agent-instructions]")?.textContent).toContain("CLAUDE.md");
+});
 // REQ-UX-7f289a2c REQ-FUNC-3815bacc
 test("New Workbench drafts skills, keeps existing instructions, ignores Enter and resets after Create", async () => {
   pickFolder("/mock/with-notes", [{ name: "flash-esp32", description: "Flash ESP32 boards" }]);
@@ -1450,11 +1505,25 @@ test("transcript search marks rows once typing pauses, and Enter applies what wa
   // The mock turn ends before searching, so no turn outlives this test.
   await vi.waitFor(() => expect(button("Send")).toBeTruthy(), { timeout: 5000 });
   await settle();
-  const scrolled = vi.fn();
+  const scrolled = vi.fn(function (this: Element) {
+    return this;
+  });
   const original = Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView = scrolled;
+  // jsdom has no CSS highlights: a stand-in registry records what the search marks.
+  const highlights = new Map<string, { ranges: Range[] }>();
+  const globals = globalThis as Record<string, unknown>;
+  const saved = { CSS: globals.CSS, Highlight: globals.Highlight };
+  globals.CSS = { highlights };
+  globals.Highlight = class {
+    ranges: Range[];
+    constructor(...ranges: Range[]) {
+      this.ranges = ranges;
+    }
+  };
   onTestFinished(() => {
     Element.prototype.scrollIntoView = original;
+    Object.assign(globals, saved);
   });
   await act(async () => user.keyboard("{Control>}f{/Control}"));
   const box = container.querySelector<HTMLInputElement>(
@@ -1471,7 +1540,14 @@ test("transcript search marks rows once typing pauses, and Enter applies what wa
   await act(async () => user.type(box, "Needle{Enter}"));
   // Enter did not wait for the pause: it stepped to a match of "Needle".
   expect(marked()).toBeGreaterThan(0);
-  expect(scrolled).toHaveBeenCalled();
+  // The word itself is marked and scrolled to, not the middle of the whole message (U6).
+  const ranges = highlights.get("transcript-search")?.ranges ?? [];
+  expect(ranges.map((range) => range.toString())).toContain("Needle");
+  const target = scrolled.mock.contexts.at(-1) as Element;
+  expect(target.closest("[data-search-match]")).toBeTruthy();
+  expect(target.hasAttribute("data-search-match")).toBe(false);
+  await act(async () => user.keyboard("{Escape}"));
+  expect(highlights.has("transcript-search")).toBe(false);
 });
 test("a failed rename shows its error in the session list, above the rows", async () => {
   await api.invoke("workbench.open", { folder: "/mock/demo-board" });
@@ -3072,4 +3148,22 @@ test("sidebar menu triggers and icon-only buttons have names; summaries carry th
   }
   for (const control of container.querySelectorAll<HTMLButtonElement>("#sidebar button"))
     expect(control.getAttribute("aria-label") || text(control), control.outerHTML).toBeTruthy();
+});
+// U7 of the 2026-12-19 review: New Workbench reopened on the folder of the workbench just created.
+test("New Workbench starts empty after a workbench created from Open Workbench's folder", async () => {
+  pickFolder("/mock/u7-plain");
+  await mount();
+  await act(async () =>
+    container.querySelector<HTMLButtonElement>('[data-action="open-workbench-nav"]')?.click(),
+  );
+  await settle();
+  const page = container.querySelector<HTMLElement>("[data-workbench-create]");
+  expect(page?.querySelector("[data-selected-folder]")?.textContent).toBe("/mock/u7-plain");
+  await act(async () => page?.querySelector<HTMLButtonElement>('[data-action="create-workbench"]')?.click());
+  await settle();
+  expect(container.querySelector('[data-workbench="active"] h3')?.textContent).toBe("u7-plain");
+  await act(async () => button("New Workbench").click());
+  await settle();
+  expect(container.querySelector("[data-workbench-create] [data-selected-folder]")).toBeNull();
+  expect(container.querySelector<HTMLInputElement>("#workbench-name")?.value).toBe("");
 });

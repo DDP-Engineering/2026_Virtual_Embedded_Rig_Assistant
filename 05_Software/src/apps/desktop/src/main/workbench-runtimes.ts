@@ -44,6 +44,8 @@ export class WorkbenchRuntimes<R extends WorkbenchRuntime> {
   private queue: Promise<void> = Promise.resolve();
   private pending = 0;
   private shutdown = false;
+  /** The app-exit close of every session while it runs; undefined before it starts and once it ends. */
+  private closingSessions: Promise<void> | undefined;
   constructor(
     private readonly options: {
       /** A runtime with no open workbench; it calls `settled` when its owned work may have settled. */
@@ -163,12 +165,21 @@ export class WorkbenchRuntimes<R extends WorkbenchRuntime> {
   /** App exit: ends the sessions of every runtime. Later lifecycle changes return BUSY. */
   closeSessions(): Promise<void> {
     this.shutdown = true;
-    return this.serial(() => each(this.all(), (runtime) => runtime.sessions.close()));
+    const closing = this.serial(() => each(this.all(), (runtime) => runtime.sessions.close()));
+    this.closingSessions = closing;
+    const done = () => {
+      if (this.closingSessions === closing) this.closingSessions = undefined;
+    };
+    void closing.then(done, done);
+    return closing;
   }
   /** App exit, after closeSessions: closes every workbench, releasing its lock, database and indexing. */
   closeWorkbenches(): Promise<void> {
     this.shutdown = true;
-    return this.serial(() => each(this.all(), (runtime) => runtime.workbench.close()));
+    const close = () => each(this.all(), (runtime) => runtime.workbench.close());
+    // The quit gave up on a session close that hangs: queued behind it, no workbench released its lock,
+    // database or indexing before the app exited (G10). Nothing else can join the queue after shutdown.
+    return this.closingSessions ? close() : this.serial(close);
   }
   private make(): R {
     const runtime: R = this.options.create(() => this.settled(runtime));

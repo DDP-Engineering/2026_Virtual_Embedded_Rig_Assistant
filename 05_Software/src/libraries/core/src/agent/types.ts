@@ -64,6 +64,8 @@ export interface RuntimeHost {
   steering?(): (RuntimeInput & { messageId: string })[];
   /** An exception the turn loop reports only as a generic error; the host scrubs secrets before it writes the text. */
   log?(message: string): void;
+  /** A stored tool call already has this identity (any session of the workbench). */
+  toolCallIdTaken?(id: string): boolean;
 }
 export type RuntimeEvent =
   | { type: "turn.started"; turnId: string }

@@ -197,3 +197,30 @@ it("bounds waiting debug entries, keeps every other level and reports the droppe
     await rm(dir, { recursive: true, force: true });
   }
 });
+// G9 of the 2026-12-19 review: one repeated entry filled the daily log.
+it("counts an entry identical to the one before it instead of writing it again", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "vera-logs-"));
+  try {
+    const date = new Date("2026-10-01T10:00:00Z");
+    const logger = createLogger(dir, { now: () => date, sleep: async () => {} });
+    for (let i = 0; i < 700; i++) logger.log("warn", "docs.index.failed", { kind: "pdf" });
+    logger.log("info", "other");
+    logger.log("warn", "docs.index.failed", { kind: "pdf" });
+    logger.log("warn", "docs.index.failed", { kind: "pdf" });
+    await logger.flush();
+    const lines = (await readFile(join(dir, "vera-2026-10-01.log"), "utf8"))
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    expect(lines.map(({ message, data }) => [message, data])).toEqual([
+      ["docs.index.failed", { kind: "pdf" }],
+      ["log.repeated", { message: "docs.index.failed", count: 699 }],
+      ["other", undefined],
+      ["docs.index.failed", { kind: "pdf" }],
+      ["log.repeated", { message: "docs.index.failed", count: 1 }],
+    ]);
+    expect(lines[0]).toMatchObject({ timestamp: date.toISOString(), level: "warn" });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

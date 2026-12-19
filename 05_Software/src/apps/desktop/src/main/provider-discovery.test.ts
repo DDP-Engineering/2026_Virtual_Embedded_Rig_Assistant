@@ -137,3 +137,14 @@ it("rejects invalid/oversized responses and endpoints with credentials, queries 
     await expect(discoverProvider({ endpoint: "http://localhost:1234" }, h)).rejects.toBeDefined();
   }
 });
+
+// U9 of the 2026-12-19 review: "Cannot reach {{endpoint}}" was shown without the endpoint.
+it("names the endpoint it cannot reach", async () => {
+  const h = host();
+  h.fetch.mockRejectedValue(new TypeError("fetch failed"));
+  await expect(discoverProvider({ endpoint: "http://localhost:1234" }, h)).rejects.toMatchObject({
+    code: "OFFLINE",
+    messageKey: "errors.OFFLINE",
+    params: { endpoint: "http://localhost:1234" },
+  });
+});

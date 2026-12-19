@@ -60,12 +60,16 @@ it.each([
     });
   }
 });
-async function mount(language = "en") {
+async function mount(language = "en", exaUnreadable = false) {
   await i18n.changeLanguage(language);
   let snapshot = {
     preferences: { enabled: true, provider: "exa", authentication: "anonymous" },
     keys: {
-      exa: { keyConfigured: false, storage: null as string | null },
+      exa: {
+        keyConfigured: false,
+        storage: null as string | null,
+        ...(exaUnreadable ? { keyUnreadable: true as const } : {}),
+      },
       tavily: { keyConfigured: false, storage: null as string | null },
       brave: { keyConfigured: false, storage: null as string | null },
     },
@@ -161,6 +165,19 @@ it("saves explicit API-key mode and clears the password draft without echoing a 
   expect(container!.querySelector<HTMLInputElement>("#web-api-key")?.value).toBe("");
   expect(container!.textContent).not.toContain(key);
 });
+it.each(["en", "ro", "de", "fr"])(
+  "says a saved key that cannot be decrypted here must be entered again, until a new key is saved (U11): %s",
+  async (language) => {
+    const user = await mount(language, true);
+    const notice = () => container!.querySelector("[data-web-key-unreadable]");
+    expect(notice()?.textContent).toBe(i18n.t("webAccess.keyUnreadable"));
+    expect(notice()?.textContent).not.toContain("webAccess.");
+    await act(async () => user.selectOptions(container!.querySelector("#web-authentication")!, "api-key"));
+    await act(async () => user.type(container!.querySelector("#web-api-key")!, "owned-new-exa-key"));
+    await act(async () => user.click(container!.querySelector("[data-settings-save]")!));
+    expect(notice()).toBeNull();
+  },
+);
 
 it.each(["en", "ro", "de"])(
   "selects providers and clears cross-provider draft keys with translated capability labels: %s",

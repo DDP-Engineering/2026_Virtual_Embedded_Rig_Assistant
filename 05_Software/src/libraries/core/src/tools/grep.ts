@@ -26,13 +26,15 @@ export const grepParams = z.strictObject({
     .min(1)
     .max(advancedSettings.grepResults.max)
     .optional()
-    .describe("Maximum matching lines for content, or matching files for files and count."),
+    .describe(
+      "Maximum matching lines for content, or matching files for files and count. Capped by the Grep results setting (500 by default); a larger value is lowered to it.",
+    ),
 });
 export const grepTool: ToolDefinition = {
   name: "grep",
   class: "read",
   description:
-    "Search allowed text files with a JavaScript regex. path is a folder or one file; glob filters names (*.log matches at any depth). skippedFiles counts files not searched because they are too large or binary.",
+    "Search allowed text files with a JavaScript regex. path is a folder or one file; glob filters names (*.log matches at any depth). skippedFiles counts files not searched because they are too large or binary. truncated means more may exist: reason timeout says the search stopped at the time limit; found and returned say how many matches were found and how many fit the result, and note says how to narrow the search.",
   params: grepParams,
   async execute(ctx, raw, signal) {
     const parsed = grepParams.parse(raw);
@@ -60,6 +62,12 @@ export const grepTool: ToolDefinition = {
       truncated: result.truncated,
       ...(result.reason ? { reason: result.reason } : {}),
       ...(result.skipped ? { skippedFiles: result.skipped } : {}),
+      // A retry stops at the same place: only a narrower search reaches the files after it.
+      ...(result.reason === "timeout"
+        ? {
+            note: `Stopped at the time limit${result.searchedThrough ? ` after searching up to ${result.searchedThrough}` : ""}; files are searched in path order. Narrow path or glob to search the rest.`,
+          }
+        : {}),
     };
     if (parsed.output === "files")
       return { paths: (result.files ?? []).map((file) => file.path), ...metadata };
@@ -85,10 +93,13 @@ function fitMatches(
     limited
       ? `Returned ${returned} of the first ${found} matches; the search stopped at ${maxResults} matches, so more may exist. Narrow pattern, path or glob, or use output "count" for totals per file.`
       : `Returned ${returned} of ${found} matches; the rest did not fit the tool result size. Narrow pattern, path or glob, or use output "count" for totals per file.`;
+  // A search stopped at the time limit keeps saying so beside the count.
+  const notes = (returned: number) =>
+    typeof metadata.note === "string" ? `${note(returned)} ${metadata.note}` : note(returned);
   if (!limited && JSON.stringify({ matches, ...metadata }).length <= limit) return { matches, ...metadata };
   // Measured with the largest counts, so the final note and numbers are never longer than reserved.
   let remaining =
-    limit - JSON.stringify({ matches: [], ...metadata, found, returned: found, note: note(found) }).length;
+    limit - JSON.stringify({ matches: [], ...metadata, found, returned: found, note: notes(found) }).length;
   let returned = 0;
   for (const match of matches) {
     remaining -= JSON.stringify(match).length + (returned ? 1 : 0);
@@ -101,6 +112,6 @@ function fitMatches(
     truncated: metadata.truncated || limited || returned < found,
     found,
     returned,
-    note: note(returned),
+    note: notes(returned),
   };
 }

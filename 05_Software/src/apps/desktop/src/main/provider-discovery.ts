@@ -73,7 +73,8 @@ export async function discoverProvider(
       headers: key ? { Authorization: `Bearer ${key}` } : {},
     });
   } catch {
-    throw signal.aborted ? interruption() : veraError("OFFLINE");
+    // The message names the endpoint; without it the user read "Cannot reach . Retry." (U9).
+    throw signal.aborted ? interruption() : { ...veraError("OFFLINE"), params: { endpoint: origin } };
   }
   if (signal.aborted) throw interruption();
   if (response.status === 401 || response.status === 403) throw veraError("DENIED");

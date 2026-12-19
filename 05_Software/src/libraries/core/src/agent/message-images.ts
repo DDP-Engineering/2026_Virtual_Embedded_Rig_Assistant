@@ -17,8 +17,10 @@ export function imageRequestMessage(
   images?: readonly (ImageContent | undefined)[],
   scrub = (text: string) => text,
 ): UserMessage {
+  // Without image parts the model must not answer as if it had seen the image (M15).
   const labels = paths.map(
-    (path, index) => `Image attachment: ${path}${images && !images[index] ? " (image unavailable)" : ""}`,
+    (path, index) =>
+      `Image attachment: ${path}${!images ? " (not shown: this model cannot see images)" : !images[index] ? " (image unavailable)" : ""}`,
   );
   const { timestamp } = message;
   if (!images && typeof message.content === "string") {

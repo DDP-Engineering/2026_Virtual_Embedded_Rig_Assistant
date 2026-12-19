@@ -137,6 +137,50 @@ export class TailBuffer {
 }
 
 /**
+ * The position lines of an error record that quote the command wrapper (shell.ts) instead of the
+ * command: Invoke-Expression reports a command that does not parse at its own place in the wrapper, and
+ * an unclosed bracket at the status line the wrapper appends to the command.
+ */
+const WRAPPER_POSITION =
+  /At line:\d+ char:\d+\r?\n\+ [^\n]*(?:\$veraCommand\b|\$veraScript\b|\$global:veraOk = \$\?)[^\n]*\n\+ *~+\r?\n/g;
+/** Position lines still arriving at the end of the text, or the start of their first line. */
+const OPEN_POSITION = /(?:At line:[^\n]*(?:\n[^\n]*){0,2}|\bA(?:t(?: (?:l(?:i(?:ne?)?)?)?)?)?)(?![\s\S])/;
+
+/**
+ * Cleans one decoded stream of the Windows PowerShell wrapper of the built-in command tool. Removes the
+ * spaces and tabs at the end of each line: Windows PowerShell pads its formatted lines to the console
+ * width, 4,096 columns. Spaces that end a chunk are held until the next one shows whether the line goes
+ * on; those that end the stream are kept, as after a prompt the program printed without a newline.
+ * Removes the position lines that quote the wrapper's own source (S10); lines that may start them are
+ * held until they are complete.
+ */
+export class LineEndTrimmer {
+  private held = "";
+  private position = "";
+
+  push(chunk: string): string {
+    const text = (this.held + chunk).replace(/[ \t]+(?=\r?\n)/g, "");
+    const end = /[ \t]+$/.exec(text);
+    this.held = end ? end[0] : "";
+    return this.withoutWrapper(end ? text.slice(0, end.index) : text, false);
+  }
+
+  end(): string {
+    const out = this.withoutWrapper("", true) + this.held;
+    this.held = "";
+    return out;
+  }
+
+  private withoutWrapper(text: string, final: boolean): string {
+    const out = (this.position + text).replace(WRAPPER_POSITION, "");
+    const open = final ? null : OPEN_POSITION.exec(out);
+    const held = open && out.length - open.index <= HOLD_LIMIT ? open.index : out.length;
+    this.position = out.slice(held);
+    return out.slice(0, held);
+  }
+}
+
+/**
  * Drops terminal redraws from one decoded stream for the model's copy of the output: CRLF becomes LF,
  * and a line a bare CR returns over keeps only its last state, held until the line ends. A progress bar
  * redrawn 400 times then costs one line (two when its start was passed on before the first CR).
@@ -173,6 +217,11 @@ export class RedrawCollapser {
       }
     });
     return out;
+  }
+
+  /** The latest state of the line being redrawn, not yet passed on; empty when there is none (S8). */
+  get pending(): string {
+    return this.held ?? "";
   }
 
   end(): string {

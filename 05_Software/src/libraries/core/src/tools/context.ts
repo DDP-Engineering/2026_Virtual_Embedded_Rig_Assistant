@@ -26,6 +26,10 @@ import type { TodoHost } from "./todo.js";
 export interface ReadFingerprint {
   sha256: string;
   mtimeMs: number;
+  /** Read with asText: a file classed as binary that has no NUL bytes may then be changed as text. */
+  asText?: true;
+  /** The encoding read decoded the file with, when not UTF-8; edit and write keep it (M14). */
+  encoding?: string;
 }
 export interface ToolContext {
   /** Delegated authority is assigned by SessionService for every turn of a child. */

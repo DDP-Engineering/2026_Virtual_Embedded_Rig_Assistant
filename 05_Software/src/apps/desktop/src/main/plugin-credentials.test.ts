@@ -1,4 +1,6 @@
 // REQ-SEC-1ffb429b, REQ-SEC-2fda27e4
+
+import { pluginCredentialListSchema } from "@vera/shared";
 import { expect, it, vi } from "vitest";
 import { CredentialFile } from "./credentials.js";
 import { PluginCredentialService, programCredentials } from "./plugin-credentials.js";
@@ -129,4 +131,18 @@ it("stores a CODESYS device user only with its username and keeps it apart from 
   expect(await port.read("mqtt", "lab")).toBeUndefined();
   expect(await h.codesys.remove({ ref: "lab" })).toEqual({});
   expect(await port.read("codesys", "lab")).toBeUndefined();
+});
+
+it("lists a saved credential that cannot be decrypted here, until it is entered again (U11)", async () => {
+  const h = harness();
+  const entry = { encoding: "safeStorage", value: Buffer.from("other-pc").toString("base64"), weak: false };
+  h.disk.set(
+    "/data/credentials.json",
+    JSON.stringify({ schemaVersion: 1, entries: { "mqtt:bench": entry, "wokwi:ci": entry } }),
+  );
+  const list = pluginCredentialListSchema.parse(await h.service.list());
+  expect(list.credentials).toEqual([{ ref: "bench", storage: null, keyUnreadable: true }]);
+  await h.service.save({ ref: "bench", password: PASSWORD });
+  expect((await h.service.list()).credentials).toEqual([{ ref: "bench", storage: "encrypted" }]);
+  expect((await h.wokwi.list()).credentials).toEqual([{ ref: "ci", storage: null, keyUnreadable: true }]);
 });

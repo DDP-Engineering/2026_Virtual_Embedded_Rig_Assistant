@@ -208,7 +208,11 @@ export const ToolDetails = memo(function ToolDetails({
               ? t("documents.searchChanging")
               : t("documents.searchUnavailable")
             : (reportedError ?? string(result?.output) ?? string(result?.text) ?? string(result?.message));
-  const raw = item.preview ?? update ?? item.summary;
+  // The shared session state marks a tool cut off by an ended turn in English; show it in the UI language (U23).
+  const raw =
+    item.preview ??
+    update ??
+    (item.summary === "Interrupted." ? t("toolActivity.interrupted") : item.summary);
   // A program approval shows the exact command, folder and shell, so the raw arguments are not repeated.
   const programApproval = approvals?.some((approval) => approval.program) ?? false;
   return (

@@ -51,7 +51,11 @@ export type LlmEvent =
   | { type: "tool"; index: number; delta: string }
   /** The model's visible reasoning, for display only; it never joins the reply text. */
   | { type: "reasoning"; delta: string }
-  | { type: "done"; message: AssistantMessage }
+  /**
+   * `invalidArguments`: content indices of tool calls whose streamed argument text was not valid JSON (cut
+   * off, or a character not escaped). The parsed arguments of such a call are a guess and must not run.
+   */
+  | { type: "done"; message: AssistantMessage; invalidArguments?: number[] }
   | { type: "error"; error: VeraError; aborted: boolean; partial?: AssistantMessage };
 export interface LlmGateway {
   /** Resolve live model metadata before synchronous budgeting/validation. */

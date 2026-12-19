@@ -35,6 +35,9 @@
   list-style: none;
   margin: 0;
   padding: 0;
+}
+
+.provider-directory ul {
   min-height: 0;
   overflow: auto;
 }
@@ -81,14 +84,12 @@
   border: 0;
 }
 
+/* The model list is paged, so it does not scroll in a box of its own as well: the provider detail
+   scrolls, and no row is cut at the bottom of an inner box (U14). */
 .provider-models {
-  flex: 1;
+  flex: 1 0 auto;
   border-top: 1px solid var(--border);
   padding-top: 0.6rem;
-}
-
-.provider-models:has(.provider-model-items > li) {
-  min-height: min(12rem, 34dvh);
 }
 
 .provider-model-items > li,
@@ -203,8 +204,9 @@
   justify-self: start;
 }
 
+/* Seven digits (a 1,048,576-token context window) fit beside the padding and the spin buttons (U15). */
 .provider-dialog .provider-fields input[type="number"] {
-  width: min(100%, 11ch);
+  width: min(100%, 16ch);
 }
 
 .provider-model-options[open] {

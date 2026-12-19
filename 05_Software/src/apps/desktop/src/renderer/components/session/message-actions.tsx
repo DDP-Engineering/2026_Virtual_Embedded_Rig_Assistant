@@ -274,7 +274,10 @@ export function CodeBlock({
             className="message-action"
             data-run-block
             aria-label={t("chatActions.runShell", { shell })}
-            title={t("chatActions.runShell", { shell })}
+            // Disabled with the Terminal tab hidden: the tooltip says how to enable it (U18).
+            title={
+              navigation?.available ? t("chatActions.runShell", { shell }) : t("chatActions.runNeedsTerminal")
+            }
             disabled={!dispatchable || streaming || busy || !navigation?.available}
             onClick={() => {
               void run();

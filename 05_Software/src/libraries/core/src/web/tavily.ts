@@ -6,6 +6,7 @@ import {
   publicWebUrl,
   WEB_PAGE_BYTES,
   WEB_PAGE_CHARACTERS,
+  type WebPageCache,
   type WebProvider,
   type WebReadRequest,
   type WebSearchRequest,
@@ -20,7 +21,7 @@ const searchReply = z.object({
 const extractReply = z.object({ results: z.array(z.object({ url: z.string(), raw_content: z.string() })) });
 const withoutFragment = (url: string) => url.replace(/#.*$/, "");
 export class TavilyWebProvider implements WebProvider {
-  constructor(private readonly options: WebHttpOptions = {}) {}
+  constructor(private readonly options: WebHttpOptions & { pages?: WebPageCache } = {}) {}
   private call(path: "search" | "extract", body: unknown, signal: AbortSignal) {
     const headers: Record<string, string> = { "content-type": "application/json" };
     if (this.options.apiKey) headers.Authorization = `Bearer ${webApiKeySchema.parse(this.options.apiKey)}`;
@@ -74,23 +75,30 @@ export class TavilyWebProvider implements WebProvider {
     const args = webReadSchema.parse(request);
     const requested = publicWebUrl(args.url);
     const page = withoutFragment(requested);
-    const parsed = extractReply.safeParse(
-      await this.call("extract", { urls: [page], extract_depth: "basic", format: "markdown" }, signal),
-    );
-    if (!parsed.success) throw Error("Web service returned an invalid extraction response.");
-    const source = parsed.data.results.find((s) => {
-      try {
-        return withoutFragment(publicWebUrl(s.url)) === page && !!s.raw_content.trim();
-      } catch {
-        return false;
-      }
-    });
-    if (!source) throw Error("Web service could not extract the requested page. Try another source.");
+    const extract = async () => {
+      const parsed = extractReply.safeParse(
+        await this.call("extract", { urls: [page], extract_depth: "basic", format: "markdown" }, signal),
+      );
+      if (!parsed.success) throw Error("Web service returned an invalid extraction response.");
+      const source = parsed.data.results.find((s) => {
+        try {
+          return withoutFragment(publicWebUrl(s.url)) === page && !!s.raw_content.trim();
+        } catch {
+          return false;
+        }
+      });
+      if (!source) throw Error("Web service could not extract the requested page. Try another source.");
+      return source.raw_content;
+    };
+    // Later windows of the same page reuse the extracted text (V4).
+    const text = this.options.pages
+      ? await this.options.pages.get(`tavily:${page}`, extract)
+      : await extract();
     const { content, ...window } = pageWindow(
-      source.raw_content.slice(0, WEB_PAGE_CHARACTERS),
+      text.slice(0, WEB_PAGE_CHARACTERS),
       args.offset,
       args.maxCharacters,
-      source.raw_content.length <= WEB_PAGE_CHARACTERS,
+      text.length <= WEB_PAGE_CHARACTERS,
     );
     return {
       provider: "tavily",

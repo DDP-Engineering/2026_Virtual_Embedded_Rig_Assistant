@@ -73,6 +73,24 @@ export function zeroUsage(): AssistantMessage["usage"] {
 const TOOL_LIMIT_SUMMARY =
   "This turn reached its tool-call limit, so no tools are available now. Do not call tools. In two or three sentences, tell the user what you completed and what remains, so they can continue in their next message.";
 
+/** Sent with a view_image result whose pixels are no longer attached to the request. */
+export const IMAGE_NOT_ATTACHED = "[The image is no longer attached. Call view_image again to see it.]";
+
+/**
+ * A caught value as a log line: an Error's stack, otherwise the value's JSON. A VERA error is a plain
+ * object, which String() turned into "[object Object]" and so hid its code.
+ */
+export function errorText(error: unknown): string {
+  if (error instanceof Error) return error.stack ?? error.message;
+  if (typeof error === "object" && error !== null)
+    try {
+      return JSON.stringify(error);
+    } catch {
+      /* A value JSON cannot hold falls back to its string form. */
+    }
+  return String(error);
+}
+
 export function toolResult(
   call: ToolCall,
   text: string,
@@ -88,8 +106,17 @@ export function toolResult(
     timestamp,
   };
 }
-/** Interrupted calls are repaired only in the request view; persisted messages remain verbatim. */
-export function buildContext(stored: Message[], _now: number, currentStart = stored.length): Message[] {
+/**
+ * Interrupted calls are repaired only in the request view; persisted messages remain verbatim. `clone`
+ * off shares the stored messages, for a caller that only reads them (V1: the copy cost grew per step).
+ */
+export function buildContext(
+  stored: Message[],
+  _now: number,
+  currentStart = stored.length,
+  clone = true,
+): Message[] {
+  const copy = <T>(value: T): T => (clone ? structuredClone(value) : value);
   const out: Message[] = [];
   for (let i = 0; i < stored.length; i++) {
     const m = stored[i];
@@ -107,14 +134,14 @@ export function buildContext(stored: Message[], _now: number, currentStart = sto
         timestamp: m.timestamp,
       });
     }
-    out.push(structuredClone(m));
+    out.push(copy(m));
     if (m.role !== "assistant") continue;
     const calls = m.content.filter((c): c is ToolCall => c.type === "toolCall");
     const answered = new Set<string>();
     while (stored[i + 1]?.role === "toolResult") {
       const result = stored[++i] as ToolResultMessage;
       answered.add(result.toolCallId);
-      out.push(structuredClone(result));
+      out.push(copy(result));
     }
     for (const call of calls)
       if (!answered.has(call.id))
@@ -211,10 +238,28 @@ export class ReferenceRuntime implements AgentRuntime {
       }
     }
   }
+  /**
+   * Gives every tool call of a reply an identity of its own before anything uses it. Some servers number
+   * calls per reply (`functions.read:0`), repeat one or send none; the identity keys the stored call, its
+   * events and its run, so a repeat ended the turn with an internal error and Retry failed the same way.
+   * A provider's unique identity is never changed: ChatGPT pairs it with the reply's reasoning.
+   */
+  private uniqueCallIds(reply: AssistantMessage): void {
+    const seen = new Set<string>();
+    for (const part of reply.content) {
+      if (part.type !== "toolCall") continue;
+      if (!part.id || seen.has(part.id) || this.host.toolCallIdTaken?.(part.id)) {
+        const original = part.id;
+        part.id = `${part.id || "call"}_${this.host.nextId()}`;
+        this.report("Tool call identity replaced", `${JSON.stringify(original)} -> ${part.id}`);
+      }
+      seen.add(part.id);
+    }
+  }
   /** The host log is the only place a swallowed exception is kept; a failing logger cannot change the turn. */
   private report(where: string, error: unknown): void {
     try {
-      this.host.log?.(`${where}: ${error instanceof Error ? (error.stack ?? error.message) : String(error)}`);
+      this.host.log?.(`${where}: ${errorText(error)}`);
     } catch {
       /* Logging is best effort. */
     }
@@ -429,7 +474,12 @@ export class ReferenceRuntime implements AgentRuntime {
     const withResultImages = (message: Message): Message => {
       if (message.role !== "toolResult") return message;
       const image = resultImages.get(message);
-      return image ? { ...message, content: [...message.content, image] } : message;
+      if (image) return { ...message, content: [...message.content, image] };
+      // A viewed image whose pixels are no longer sent (an earlier turn, or more images since) says so:
+      // with only its path, a model answered that it could no longer see it instead of viewing it again.
+      return message.toolName === "view_image" && !message.isError
+        ? { ...message, content: [...message.content, { type: "text", text: IMAGE_NOT_ATTACHED }] }
+        : message;
     };
     const turnOffer = turnToolOffers(init.tools, init.compactToolOffers ?? false);
     const toolsFor = (capabilities: ModelCapabilities) => (summarizing ? [] : turnOffer(capabilities));
@@ -454,13 +504,21 @@ export class ReferenceRuntime implements AgentRuntime {
         ...this.transcript.filter((_, index) => index >= currentStart && !recoveredPositions.has(index)),
         ...queued.filter((message) => !recovered.has(message.messageId)).map(userMessage),
       ];
-      const historicalEnd = buildContext(this.transcript.slice(0, currentStart), this.host.now()).length;
+      // The views below only read the messages, and every count copies what it keeps, so the history is
+      // not copied here (V1).
+      const historicalEnd = buildContext(
+        this.transcript.slice(0, currentStart),
+        this.host.now(),
+        currentStart,
+        false,
+      ).length;
       const scale = this.compactor.scale(init.model);
+      const compactionTools = toolsFor(capabilities);
       const compacted = await this.compactor.prepare(
         {
           system: system(),
-          tools: toolSpecs(toolsFor(capabilities)),
-          messages: buildContext(requestMessages.map(withResultImages), this.host.now(), currentStart),
+          tools: toolSpecs(compactionTools),
+          messages: buildContext(requestMessages.map(withResultImages), this.host.now(), currentStart, false),
         },
         capabilities,
         init.contextPolicy,
@@ -492,21 +550,31 @@ export class ReferenceRuntime implements AgentRuntime {
         }
         return true;
       };
-      const view = {
-        ...init.contextPolicy.prepare(
-          {
-            system: system(),
-            tools,
-            messages: [...compacted.messages, ...arrivals.map(userMessage)],
-          },
-          currentCapabilities,
-          true,
-          undefined,
-          scale,
-        ),
-        compactionStatus: compacted.compactionStatus,
-        requestViewTokens: 0,
-      };
+      // The compaction view already measured this request when nothing arrived and the offer and the
+      // capabilities are unchanged; measuring it again cost a copy and a count of the whole history (V1).
+      const unchanged =
+        compacted.fits &&
+        !arrivals.length &&
+        offered.length === compactionTools.length &&
+        offered.every((tool, index) => tool.name === compactionTools[index]?.name) &&
+        JSON.stringify(currentCapabilities) === JSON.stringify(capabilities);
+      const view = unchanged
+        ? compacted
+        : {
+            ...init.contextPolicy.prepare(
+              {
+                system: system(),
+                tools,
+                messages: [...compacted.messages, ...arrivals.map(userMessage)],
+              },
+              currentCapabilities,
+              true,
+              undefined,
+              scale,
+            ),
+            compactionStatus: compacted.compactionStatus,
+            requestViewTokens: 0,
+          };
       view.requestViewTokens = view.contextTokens;
       const { messages, fits, rawTokens, ...budget } = view;
       if (signal.aborted || !fits)
@@ -541,6 +609,7 @@ export class ReferenceRuntime implements AgentRuntime {
       this.emit({ type: "usage.updated", inputTokens, outputTokens, ...budget, promptIds });
       const messageId = this.host.nextId();
       let final: AssistantMessage | undefined;
+      let invalidArguments: number[] = [];
       let usageRecorded = false;
       const reportUsage = (message: AssistantMessage | undefined) => {
         if (!message || usageRecorded) return;
@@ -602,8 +671,10 @@ export class ReferenceRuntime implements AgentRuntime {
             this.emit({ type: "tool.delta", messageId, index: event.index, text: event.delta });
           else if (event.type === "reasoning")
             this.emit({ type: "reasoning.delta", messageId, text: event.delta });
-          else if (event.type === "done") final = event.message;
-          else {
+          else if (event.type === "done") {
+            final = event.message;
+            invalidArguments = event.invalidArguments ?? [];
+          } else {
             retainPartial(event.partial);
             reportUsage(event.partial ?? final);
             if (signal.aborted || event.aborted) return "aborted";
@@ -641,6 +712,7 @@ export class ReferenceRuntime implements AgentRuntime {
         this.emit({ type: "error", code: "PROVIDER", messageKey: "errors.PROVIDER", retryable: true });
         return "error";
       }
+      this.uniqueCallIds(final);
       this.transcript.push(structuredClone(final));
       const reply = final.content
         .filter((c) => c.type === "text")
@@ -705,6 +777,8 @@ export class ReferenceRuntime implements AgentRuntime {
         return "end";
       }
       const results = new Map<string, ToolResultMessage>();
+      // The arguments of these calls were parsed from text that was not whole JSON: a cut `write` would pass.
+      const unparsed = new Set(invalidArguments.map((index) => final?.content[index]));
       let imagesInStep = 0;
       const runOne = async (call: ToolCall) => {
         if (signal.aborted) return;
@@ -714,6 +788,10 @@ export class ReferenceRuntime implements AgentRuntime {
         let image: ImageContent | undefined;
         let failed = false;
         try {
+          if (unparsed.has(call))
+            throw Error(
+              "Not executed: the arguments were not valid JSON (cut off, or a character not escaped). Send the call again with complete, valid JSON arguments.",
+            );
           const tool = offeredByName.get(call.name);
           if (!tool)
             throw Error(

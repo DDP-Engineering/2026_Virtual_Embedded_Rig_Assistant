@@ -505,3 +505,32 @@ test("switching to a copied session reports its new folder and does not reuse th
     session: { folder: copy.folder, workbenchId: copy.config.id, sessionId: session.id },
   });
 });
+
+// U4 of the 2026-12-19 review: only the shown session's subscription put withdrawn text back.
+test("Stop from the sidebar puts the queued text of a session that is not shown back in its composer", async () => {
+  const { draftKeyOf, drafts } = await import("./session/composer-drafts.js");
+  const bench = await api.invoke("workbench.create", { folder: "/mock/u4-queued", name: "Queued" });
+  const busy = await api.invoke("session.create", { workbenchId: bench.config.id });
+  await api.invoke("session.send", { sessionId: busy.id, text: "stream slowly please" });
+  const other = await api.invoke("session.create", { workbenchId: bench.config.id });
+  // The mock delivers a queued message when its turn starts; the real service keeps it waiting.
+  const invoke = api.invoke.bind(api);
+  vi.spyOn(api, "invoke").mockImplementation((async (channel: string, payload: never) => {
+    const result = await invoke(channel as never, payload);
+    if (channel !== "session.get" || (payload as { sessionId: string }).sessionId !== busy.id) return result;
+    const got = result as Response<"session.get">;
+    const waiting = { kind: "user", id: "message_u4", text: "Then read the UART", pending: true };
+    return { ...got, snapshot: { ...got.snapshot, items: [...got.snapshot.items, waiting] } };
+  }) as typeof api.invoke);
+  await mount();
+  const user = userEvent.setup();
+  await vi.waitFor(() => expect(control(bench)).toBeTruthy());
+  // Another session of the workbench is shown.
+  await act(async () => (container.querySelector(`[data-session="${other.id}"]`) as HTMLElement).click());
+  await settle();
+  expect(container.querySelector(`[data-session="${other.id}"]`)?.getAttribute("aria-current")).toBe("page");
+  await act(async () => user.click(summary(bench)));
+  await act(async () => user.click(item(bench, "stop-active-session", busy.id)));
+  await settle(100);
+  expect(drafts.get(draftKeyOf(bench.config.id, busy.id))?.text).toBe("Then read the UART");
+});

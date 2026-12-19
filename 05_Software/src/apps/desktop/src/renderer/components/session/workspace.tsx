@@ -32,6 +32,37 @@ import { ContextIndicator } from "./usage-meter.js";
 const pendingSends = new Set<string>();
 /** A transcript search mounts and marks every row, so it follows the typing once it pauses (3.4). */
 const SEARCH_DELAY_MS = 250;
+/** The CSS highlight that marks the searched text (`::highlight(transcript-search)` in styles.css). */
+const SEARCH_HIGHLIGHT = "transcript-search";
+
+/**
+ * Marks each occurrence of the searched text in a matching message and scrolls to the first one.
+ * Scrolling the whole message to the middle left the word off screen in a long reply (U6).
+ */
+function revealMatch(message: HTMLElement, term: string): void {
+  const needle = term.toLocaleLowerCase();
+  const ranges: Range[] = [];
+  const walker = document.createTreeWalker(message, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node && needle; node = walker.nextNode()) {
+    const text = node.textContent ?? "";
+    const lower = text.toLocaleLowerCase();
+    // Lower case can change a text's length (rarely); its offsets then do not map back.
+    if (lower.length !== text.length) continue;
+    for (let at = lower.indexOf(needle); at >= 0; at = lower.indexOf(needle, at + needle.length)) {
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + needle.length);
+      ranges.push(range);
+    }
+  }
+  if (typeof Highlight !== "undefined" && typeof CSS !== "undefined" && CSS.highlights)
+    CSS.highlights.set(SEARCH_HIGHLIGHT, new Highlight(...ranges));
+  // A match split by formatting has no single text node: the message itself is then scrolled to.
+  (ranges[0]?.startContainer.parentElement ?? message).scrollIntoView({ block: "center" });
+}
+function clearMatch(): void {
+  if (typeof CSS !== "undefined" && CSS.highlights) CSS.highlights.delete(SEARCH_HIGHLIGHT);
+}
 /** Controls where Escape already means "leave this control": there it never asks to stop the turn. */
 const OWN_ESCAPE =
   "select, input, textarea:not(#chat-message), [contenteditable], [role=combobox], [role=listbox], [role=menu], [role=menuitem], details[open]";
@@ -245,6 +276,7 @@ export function SessionWorkspace({
     }
   }, [composerFocusRequest, composerReady, shown]);
   function closeSearch() {
+    clearMatch();
     setSearching(false);
     setSearch("");
     workspace.current?.querySelector<HTMLElement>("[data-transcript]")?.focus();
@@ -459,6 +491,7 @@ export function SessionWorkspace({
               onChange={(e) => {
                 setSearch(e.target.value);
                 searchStep.current = -1;
+                clearMatch();
               }}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) {
@@ -472,7 +505,8 @@ export function SessionWorkspace({
                   const direction = e.shiftKey ? -1 : 1;
                   const current = e.shiftKey && searchStep.current === -1 ? 0 : searchStep.current;
                   searchStep.current = (current + direction + matches.length) % matches.length;
-                  matches[searchStep.current]?.scrollIntoView({ block: "center" });
+                  const match = matches[searchStep.current];
+                  if (match) revealMatch(match, search);
                   return;
                 }
                 if (e.key === "Escape" && !e.nativeEvent.isComposing) {
@@ -542,6 +576,7 @@ export function SessionWorkspace({
         <Composer
           key={`${workbenchId}/${id}`}
           sessionId={id}
+          dropZone={workspace}
           dictationMode={dictationMode}
           chatVisible={shown}
           workbenchId={workbenchId}

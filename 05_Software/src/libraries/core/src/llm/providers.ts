@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
-import type { Model, TSchema } from "@earendil-works/pi-ai";
+import type { AssistantMessage, Model, TSchema } from "@earendil-works/pi-ai";
 import { anthropicMessagesApi } from "@earendil-works/pi-ai/api/anthropic-messages.lazy";
 import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completions.lazy";
 import { createModels, createProvider, type MutableModels } from "@earendil-works/pi-ai/models";
 import { openaiProvider } from "@earendil-works/pi-ai/providers/openai";
+import { repairJson } from "@earendil-works/pi-ai/utils/json-parse";
 import {
   type CuratedModel,
   type CuratedProviderPreset,
@@ -14,6 +15,7 @@ import {
   type ModelCapabilities,
   modelReferenceSchema,
   networkFailure,
+  newConnectionOutputTokens,
   type ProviderCatalog,
   type Settings,
   veraError,
@@ -47,6 +49,7 @@ import {
 } from "./preset-connection.js";
 import { scrub } from "./scrub.js";
 import { createStreamScrubber } from "./stream-scrub.js";
+import { createThinkSplitter, splitInlineThinking } from "./think-split.js";
 
 export type { AuthInteraction, Models } from "@earendil-works/pi-ai";
 export type { MutableModels } from "@earendil-works/pi-ai/models";
@@ -89,6 +92,10 @@ function customModel(
   const profile = config.models?.find((m) => m.id === id);
   const configured = profile?.contextWindow ?? config.contextWindow;
   if (config.protocol === "lmstudio" && !profile) throw veraError("NOT_FOUND");
+  const saved = profile?.maxOutputTokens ?? config.maxOutputTokens;
+  // A model loaded with a smaller context also gets the output of a new connection of that size: the
+  // saved output alone (16,384 by default) left no input room below about 17,400 tokens.
+  const lowered = !!loaded && loaded < configured;
   return {
     id,
     name: curated?.name ?? profile?.name ?? id,
@@ -102,8 +109,8 @@ function customModel(
         ? ["text", "image"]
         : ["text"],
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
-    contextWindow: loaded && loaded < configured ? loaded : configured,
-    maxTokens: profile?.maxOutputTokens ?? config.maxOutputTokens,
+    contextWindow: lowered ? (loaded as number) : configured,
+    maxTokens: lowered ? Math.min(saved, newConnectionOutputTokens(loaded as number)) : saved,
     compat: { supportsStore: false, supportsDeveloperRole: false, supportsReasoningEffort: false },
   };
 }
@@ -174,6 +181,37 @@ function limits(
     ...(supportsTools !== undefined ? { supportsTools } : {}),
     ...(reasoningOptions.length ? { reasoningOptions: [...reasoningOptions] } : {}),
   };
+}
+/**
+ * The streamed argument text of a tool call is whole JSON, by pi-ai's own repair of raw control characters
+ * and stray backslashes. No text (a provider that sends the arguments only at the end) is not judged.
+ */
+export function completeJson(raw: string): boolean {
+  if (!raw.trim()) return true;
+  for (const text of [raw, repairJson(raw)])
+    try {
+      JSON.parse(text);
+      return true;
+    } catch {}
+  return false;
+}
+/**
+ * pi-ai fails a Chat Completions reply on a finish reason it does not know, such as llama.cpp's
+ * "eos_token", though the reply is complete. A content filter or network error stays a failure.
+ */
+function unknownFinishReason(message: AssistantMessage): boolean {
+  const reason = message.rawStopReason;
+  return (
+    !!reason &&
+    reason !== "content_filter" &&
+    reason !== "network_error" &&
+    message.errorMessage === `Provider finish_reason: ${reason}`
+  );
+}
+/** A reply ended by an unknown finish reason, kept as a normal end of the turn. */
+function stopped(message: AssistantMessage): AssistantMessage {
+  const { errorMessage: _error, ...rest } = message;
+  return { ...rest, stopReason: message.content.some((c) => c.type === "toolCall") ? "toolUse" : "stop" };
 }
 function containsCredential(value: unknown, key: string): boolean {
   if (typeof value === "string") return value.includes(key);
@@ -908,12 +946,17 @@ export function createPiAiGateway(
         const outputScrub = (text: string) => (request.maskOutput?.() === false ? text : redact(text));
         const textScrubber = createStreamScrubber(secrets, redact, request.maskOutput);
         const reasoningScrubber = createStreamScrubber(secrets, redact, request.maskOutput);
+        // A Chat Completions server (LM Studio, llama.cpp, Ollama) may leave the model's <think> block in the reply text.
+        const inlineThink = resolved.model.api === "openai-completions" ? createThinkSplitter() : undefined;
         let sourceDeltas = 0;
         const toolScrubbers = new Map<number, ReturnType<typeof createStreamScrubber>>();
+        // The provider's own argument text: the parsed arguments are always an object, even from cut text.
+        const rawArguments = new Map<number, string>();
         held = function* () {
-          const thought = reasoningScrubber.flush();
+          const split = inlineThink?.flush();
+          const thought = reasoningScrubber.push(split?.thinking ?? "") + reasoningScrubber.flush();
           if (thought) yield { type: "reasoning", delta: thought };
-          const tail = textScrubber.flush();
+          const tail = textScrubber.push(split?.text ?? "") + textScrubber.flush();
           if (tail) yield { type: "text", delta: tail, sourceDeltas };
           for (const [index, redactor] of toolScrubbers) {
             const delta = redactor.flush();
@@ -924,12 +967,16 @@ export function createPiAiGateway(
           request.onActivity?.();
           if (event.type === "text_delta") {
             if (event.delta) sourceDeltas++;
-            const delta = textScrubber.push(event.delta);
+            const split = inlineThink?.push(event.delta) ?? { text: event.delta, thinking: "" };
+            const thought = split.thinking && reasoningScrubber.push(split.thinking);
+            if (thought) yield { type: "reasoning", delta: thought };
+            const delta = textScrubber.push(split.text);
             if (delta) yield { type: "text", delta, sourceDeltas };
           } else if (event.type === "thinking_delta") {
             const delta = reasoningScrubber.push(event.delta);
             if (delta) yield { type: "reasoning", delta };
           } else if (event.type === "toolcall_delta") {
+            rawArguments.set(event.contentIndex, (rawArguments.get(event.contentIndex) ?? "") + event.delta);
             let redactor = toolScrubbers.get(event.contentIndex);
             if (!redactor) {
               redactor = createStreamScrubber(secrets, redact, request.maskOutput);
@@ -952,15 +999,28 @@ export function createPiAiGateway(
                 return;
               }
             }
-            if (event.type === "done")
+            const finished =
+              event.type === "done"
+                ? event.message
+                : unknownFinishReason(event.error)
+                  ? stopped(event.error)
+                  : undefined;
+            if (finished) {
+              const invalidArguments = [...rawArguments]
+                .filter(([index, raw]) => finished.content[index]?.type === "toolCall" && !completeJson(raw))
+                .map(([index]) => index);
+              const split = inlineThink
+                ? splitInlineThinking(finished)
+                : { message: finished, index: (at: number) => at };
               yield {
                 type: "done",
                 message: {
-                  ...scrubAssistantMessage(event.message, outputScrub, host.now(), true, redact),
+                  ...scrubAssistantMessage(split.message, outputScrub, host.now(), true, redact),
                   ...reasoningOrigin,
                 },
+                ...(invalidArguments.length ? { invalidArguments: invalidArguments.map(split.index) } : {}),
               };
-            else
+            } else if (event.type === "error")
               yield {
                 type: "error",
                 error: mapProviderError(event.error.errorMessage ?? "", redact, endpoint, failure),

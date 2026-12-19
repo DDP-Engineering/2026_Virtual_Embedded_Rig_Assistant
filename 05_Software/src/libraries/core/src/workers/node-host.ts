@@ -15,6 +15,8 @@ interface Pending {
   matches: GrepMatch[];
   files?: GrepFileResult[];
   value?: WorkerResult["value"];
+  /** Grep: the last file searched, from the worker's progress after each batch. */
+  searched?: string;
   worker?: Worker;
   terminal: boolean;
   timer?: ReturnType<typeof setTimeout>;
@@ -108,6 +110,7 @@ export class NodeWorkerPool implements WorkerPool {
             error?: string;
             value?: WorkerResult["value"];
             failure?: WorkerResult["failure"];
+            path?: string;
           }) => {
             if (job.terminal) return;
             if (performance.now() >= job.deadline) {
@@ -122,6 +125,8 @@ export class NodeWorkerPool implements WorkerPool {
               job.files ??= [];
               job.files.push(message.file);
               partial = message.file;
+            } else if (message.type === "progress" && message.path) {
+              job.searched = message.path;
             } else if (message.type === "checkpoint" && message.value) {
               job.value = message.value;
               partial = message.value;
@@ -177,6 +182,7 @@ export class NodeWorkerPool implements WorkerPool {
           matches: job.matches,
           ...(job.files ? { files: job.files } : {}),
           ...(job.value ? { value: job.value } : {}),
+          ...(result.reason === "timeout" && job.searched ? { searchedThrough: job.searched } : {}),
           ...result,
         });
         this.pump();

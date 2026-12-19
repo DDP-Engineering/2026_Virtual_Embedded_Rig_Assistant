@@ -5,9 +5,10 @@ import userEvent from "@testing-library/user-event";
 import type { SessionSummary } from "@vera/shared";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, expect, it, onTestFinished, vi } from "vitest";
+import { api } from "../../api/index.js";
 import i18n from "../../i18n.js";
-import { SessionList } from "./session-list.js";
+import { EXPORT_NOTICE_MS, SessionList } from "./session-list.js";
 
 vi.mock("../../api/index.js", async () => {
   const { createMockApi } = await import("../../mocks/mockApi.js");
@@ -238,4 +239,45 @@ it("moves sessions among their siblings and disables Move at a sibling-group edg
   expect(action(4, "down")?.disabled).toBe(true);
   await act(async () => action(2, "down")?.click());
   expect(move).toHaveBeenCalledWith(id(2), 1);
+});
+
+it("names a cut title and why row actions wait, and clears the export notice after a few seconds (U18)", async () => {
+  const title = "Bring-up of the second UART on the evaluation board";
+  const view = await render([session(1, { title, status: "running" }), session(2)]);
+  const entry = (n: number) => row(view, n)?.closest(".session-entry") as HTMLElement;
+  expect(row(view, 1)?.querySelector("strong")?.title).toBe(title);
+  const waiting = (n: number) =>
+    [...entry(n).querySelectorAll<HTMLButtonElement>(".session-actions button")].filter((button) =>
+      [i18n.t("chat.archive"), i18n.t("chat.rename"), i18n.t("chat.delete")].includes(
+        button.textContent ?? "",
+      ),
+    );
+  expect(waiting(1)).toHaveLength(3);
+  for (const button of waiting(1)) {
+    expect(button.disabled).toBe(true);
+    expect(button.title).toBe(i18n.t("chat.sessionBusy"));
+  }
+  for (const button of waiting(2)) {
+    expect(button.disabled).toBe(false);
+    expect(button.hasAttribute("title")).toBe(false);
+  }
+  const invoke = vi.spyOn(api, "invoke").mockResolvedValue({ exported: true } as never);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  onTestFinished(() => {
+    vi.useRealTimers();
+    invoke.mockRestore();
+  });
+  const exportButton = [...entry(2).querySelectorAll<HTMLButtonElement>("button")].find(
+    (button) => button.textContent === i18n.t("chat.exportMarkdown"),
+  );
+  await act(async () => exportButton?.click());
+  const notice = () =>
+    [...view.querySelectorAll('[role="status"]')].find(
+      (node) => node.textContent === i18n.t("chat.exported"),
+    );
+  expect(notice()).toBeTruthy();
+  await act(async () => vi.advanceTimersByTime(EXPORT_NOTICE_MS - 1));
+  expect(notice()).toBeTruthy();
+  await act(async () => vi.advanceTimersByTime(1));
+  expect(notice()).toBeUndefined();
 });

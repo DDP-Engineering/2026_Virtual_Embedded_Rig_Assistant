@@ -52,8 +52,24 @@ export class ApplicationDataAccessError extends Error {
   }
 }
 
+/** A path the workbench's ignore rules leave out; list skips such a link without naming it. */
+export class IgnoredPathError extends Error {
+  constructor() {
+    super("Path is ignored by the workbench.");
+  }
+}
+
 export const windowsNameAlias = (part: string) =>
   /[ .]$/.test(part) || /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])\s*(\.|$)/i.test(part);
+
+/**
+ * A short sentence for a name Windows refuses, instead of the long system error of the rename or open
+ * that would otherwise fail on it (U19).
+ */
+function assertWindowsName(part: string): void {
+  if (/[<>"|?*]/.test(part))
+    throw Error(`The name "${part}" contains characters Windows does not allow in file names: < > : " | ? *`);
+}
 
 export function validateRelativePath(path: string): string {
   const slash = path.replaceAll("\\", "/");
@@ -191,8 +207,7 @@ export class PathGuard {
   private allowed(path: string): void {
     if (this.allowSessionAttachments && sessionAttachmentLocation(path)) return;
     if (this.allowRunLogs && (runLogLocation(path) || downloadLocation(path))) return;
-    if (path && (this.ignored(path) || this.ignored(`${path}/`)))
-      throw Error("Path is ignored by the workbench.");
+    if (path && (this.ignored(path) || this.ignored(`${path}/`))) throw new IgnoredPathError();
   }
 
   /** Rechecks host authority synchronously at the final side-effect boundary. */
@@ -242,6 +257,8 @@ export class PathGuard {
         ? path
         : validateRelativePath(path),
     );
+    if (process.platform === "win32")
+      for (const segment of path.replaceAll("\\", "/").split("/")) assertWindowsName(segment);
     const binding =
       this.scope === "filesystem"
         ? undefined

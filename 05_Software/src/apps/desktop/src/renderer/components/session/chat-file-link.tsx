@@ -1,12 +1,14 @@
-import { absoluteChatFilePath, chatHtmlReport, opensExternally } from "@vera/shared";
+import { absoluteChatFilePath, chatHtmlReport, opensExternally, viewerExtensionKind } from "@vera/shared";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
+import { useDocumentViewer } from "../documents/viewer-context.js";
 import { FileLinkMenu } from "./file-link-menu.js";
 
 /**
- * Opens a workbench file a message links to the way the Files tree does: a document in its default application,
- * any other file (a mesh, a CAD model, a source file) shown selected in the system's file manager.
+ * Opens a workbench file a message links to: in VERA's viewer when it can show the file, else the way the Files
+ * tree does: a document in its default application, any other file (a mesh, a CAD model) shown selected in the
+ * system's file manager.
  */
 export function WorkbenchFileLink({
   path,
@@ -30,13 +32,22 @@ export function WorkbenchFileLink({
   const html = !!sessionId && !!workbenchId && chatHtmlReport(path);
   const menuEnabled = workbenchId && !absoluteChatFilePath(path);
   const external = opensExternally(path);
+  // A workbench file VERA's viewer shows opens there, like the citation chip beside it (F2).
+  const openDocument = useDocumentViewer();
+  const extension = /\.[^./]+$/.exec(path)?.[0]?.toLowerCase() ?? "";
+  const viewer =
+    openDocument && !html && !absoluteChatFilePath(path) && viewerExtensionKind(extension) !== "unknown"
+      ? openDocument
+      : undefined;
   const label = failed
     ? t("chat.fileLinkFailed", { path })
     : html
       ? t("chat.fileLinkBrowserNamed", { path })
-      : external
-        ? t("documents.openExternalNamed", { path })
-        : t("chat.fileLinkReveal", { path });
+      : viewer
+        ? t("chat.fileLinkViewer", { path })
+        : external
+          ? t("documents.openExternalNamed", { path })
+          : t("chat.fileLinkReveal", { path });
   return (
     <>
       <button
@@ -50,6 +61,7 @@ export function WorkbenchFileLink({
         aria-busy={opening || undefined}
         aria-haspopup={html ? "dialog" : menuEnabled ? "menu" : undefined}
         onClick={async () => {
+          if (viewer) return viewer({ path });
           if (pending.current) return;
           pending.current = true;
           setOpening(true);

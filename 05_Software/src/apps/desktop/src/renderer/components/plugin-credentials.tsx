@@ -179,10 +179,16 @@ function PluginCredentialsForm({
         </p>
       ) : (
         <ul className="plugin-credential-list">
-          {list.credentials.map(({ ref, storage: location }) => (
+          {list.credentials.map(({ ref, storage: location, keyUnreadable }) => (
             <li key={ref} data-credential={ref}>
               <code>{ref}</code>{" "}
-              <span className="muted">{text.stored(storage[location ?? "encrypted"])}</span>{" "}
+              {keyUnreadable ? (
+                <span role="status" data-key-unreadable>
+                  {t("webAccess.keyUnreadable")}
+                </span>
+              ) : (
+                <span className="muted">{text.stored(storage[location ?? "encrypted"])}</span>
+              )}{" "}
               <button
                 type="button"
                 data-action="credential-replace"

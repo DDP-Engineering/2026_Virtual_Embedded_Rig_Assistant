@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import { ChatImports, chatImportRoots } from "./chat-import.js";
-import { discoverChats, readChat } from "./chat-import-source.js";
+import { discoverChats, jsonLines, readChat } from "./chat-import-source.js";
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -327,4 +327,33 @@ it("shortens a long first prompt to a title at a word, with an ellipsis (B10)", 
     "Please check the boot log of the bench controller and…",
     [{ role: "user", text: prompt }],
   );
+});
+
+it("imports a chat whose text holds U+2028 or U+2029, which JSON leaves unescaped (G4)", async () => {
+  const { claude, claudePath } = await fixture();
+  const text = "Line one line two end";
+  await writeFile(
+    claudePath,
+    [
+      { type: "user", message: { role: "user", content: "Separators" } },
+      { type: "assistant", message: { role: "assistant", content: [{ type: "text", text }] } },
+    ]
+      .map((line) => JSON.stringify(line))
+      .join("\r\n"),
+  );
+  const local = await discoverChats("claude", claude);
+  expect(await readChat(local.chats[0]!)).toEqual([
+    { role: "user", text: "Separators" },
+    { role: "assistant", text },
+  ]);
+});
+
+it("splits JSON Lines only at LF, across chunk and multi-byte character boundaries", async () => {
+  const bytes = Buffer.from('{"a":"ă b"}\r\n{"c":1}\n\n{"d":2}', "utf8");
+  async function* chunks() {
+    for (let index = 0; index < bytes.length; index += 3) yield bytes.subarray(index, index + 3);
+  }
+  const lines: string[] = [];
+  for await (const line of jsonLines(chunks())) lines.push(line);
+  expect(lines).toEqual(['{"a":"ă b"}', '{"c":1}', "", '{"d":2}']);
 });

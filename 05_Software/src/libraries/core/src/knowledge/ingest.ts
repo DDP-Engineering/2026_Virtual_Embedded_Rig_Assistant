@@ -218,6 +218,12 @@ export class Ingester {
    */
   private readonly attempted = new Set<string>();
   /**
+   * When this open last confirmed a document's result that is not an index (needs OCR, failed, binary)
+   * for its content. The size-and-time shortcut covered indexed documents only, so every pass read
+   * and hashed these again (G8).
+   */
+  private readonly settled = new Map<string, number>();
+  /**
    * True for a folder the walk and the watcher must not enter, or a file that is no document:
    * neither is listed further, opened or recorded (TASK-e5310cdb).
    */
@@ -485,6 +491,7 @@ export class Ingester {
         if (failedOnly) {
           this.attempted.clear();
           this.crashes.clear();
+          this.settled.clear();
         }
         await this.runPass(!failedOnly);
       } finally {
@@ -738,6 +745,15 @@ export class Ingester {
     }
   }
   private async ingest(guard: PathGuard, path: string): Promise<DocumentStatus> {
+    const status = await this.ingestOnce(guard, path);
+    const row = this.rows.get(path);
+    // A content-hashed result that processing will not change until the file does.
+    if (row?.sha256 && ["needs_ocr", "failed", "unsupported"].includes(row.status))
+      this.settled.set(path, this.options.now().getTime());
+    else this.settled.delete(path);
+    return status;
+  }
+  private async ingestOnce(guard: PathGuard, path: string): Promise<DocumentStatus> {
     const old = this.rows.get(path);
     const kind = documentKind(path);
     let record: Omit<DocumentRecord, "id"> = {
@@ -797,6 +813,21 @@ export class Ingester {
         !this.needsEmbedding(old)
       )
         return "indexed";
+      // The same for a result that is not an index, once this open has confirmed it for this content.
+      const settledAt = this.settled.get(path);
+      if (
+        old &&
+        settledAt !== undefined &&
+        old.status !== "indexed" &&
+        old.status !== "pending" &&
+        // A failure is tried once per open and again under other embedding settings, as below.
+        (old.status !== "failed" || (!!old.sha256 && this.attempted.has(attemptKey(old.sha256)))) &&
+        old.kind === kind &&
+        old.bytes === before.size &&
+        old.mtime === record.mtime &&
+        settledAt - before.mtimeMs > RACY_MS
+      )
+        return old.status;
       const inspect = this.options.process?.inspect ?? inspectSource;
       const inspection = await inspect({
         root: this.options.root,

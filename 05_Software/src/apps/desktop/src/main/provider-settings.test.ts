@@ -173,6 +173,21 @@ describe("safe provider settings", () => {
       hint: null,
     });
   });
+  it("flags a saved key that cannot be decrypted on this computer until a new key is saved (U11)", async () => {
+    const h = harness();
+    await h.settings.load();
+    const entry = { encoding: "safeStorage", value: Buffer.from("other-pc").toString("base64"), weak: false };
+    h.disk.set("/data/credentials.json", JSON.stringify({ schemaVersion: 1, entries: { openai: entry } }));
+    expect((await h.service.list()).openai).toEqual({
+      id: "openai",
+      configured: false,
+      hint: null,
+      storage: null,
+      keyUnreadable: true,
+    });
+    await h.service.save({ provider: "openai", apiKey: key });
+    expect((await h.service.list()).openai.keyUnreadable).toBeUndefined();
+  });
   it("fully hides a short key equal to the hint separator", async () => {
     const h = harness();
     await h.settings.load();

@@ -71,6 +71,7 @@ export class ProviderSettings {
         configured: keyless || (credential?.type === "api_key" && !!credential.key),
         hint: this.credentials.containsSecret(hint) ? null : hint,
         storage: this.credentials.storage(id),
+        ...(this.credentials.unreadable(id) ? { keyUnreadable: true as const } : {}),
       };
     };
     const openai = {

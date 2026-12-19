@@ -10,6 +10,7 @@ import {
   webSearchSchema as searchSchema,
   WEB_PAGE_BYTES,
   WEB_PAGE_CHARACTERS,
+  type WebPageCache,
   type WebProvider,
   type WebReadRequest,
   type WebResult,
@@ -41,6 +42,7 @@ export class ExaWebProvider implements WebProvider {
       timeoutMs?: number;
       apiKey?: string;
       reuseConnection?: boolean;
+      pages?: WebPageCache;
     } = {},
   ) {}
 
@@ -103,22 +105,25 @@ export class ExaWebProvider implements WebProvider {
 
   async read(request: WebReadRequest, signal: AbortSignal): Promise<WebResult> {
     const args = readSchema.parse(request);
-    // The whole page is requested and the window cut here: Exa has no start position, and its text can end
-    // short of the size asked for, which hid that a page went on.
-    const text = (
-      await this.call(
-        "web_fetch_exa",
-        { urls: [publicWebUrl(args.url)], maxCharacters: WEB_PAGE_CHARACTERS },
-        signal,
-      )
-    ).trim();
-    // The title and URL lines, then lines such as Published and Author, end at the first blank line.
-    const blank = text.search(/\n[ \t]*\n/);
-    const match = /^#\s*([^\n]*)\nURL:\s*(\S+)/.exec(blank < 0 ? "" : text.slice(0, blank));
-    if (!match)
-      throw new WebFailure("Web provider returned an invalid response. Try a different source URL.");
-    const [, title = "", url = ""] = match;
-    const body = text.slice(blank).trim();
+    const requested = publicWebUrl(args.url);
+    const fetchPage = async () => {
+      // The whole page is requested and the window cut here: Exa has no start position, and its text can
+      // end short of the size asked for, which hid that a page went on.
+      const text = (
+        await this.call("web_fetch_exa", { urls: [requested], maxCharacters: WEB_PAGE_CHARACTERS }, signal)
+      ).trim();
+      // The title and URL lines, then lines such as Published and Author, end at the first blank line.
+      const blank = text.search(/\n[ \t]*\n/);
+      const match = /^#\s*([^\n]*)\nURL:\s*(\S+)/.exec(blank < 0 ? "" : text.slice(0, blank));
+      if (!match)
+        throw new WebFailure("Web provider returned an invalid response. Try a different source URL.");
+      const [, title = "", url = ""] = match;
+      return { title, url, body: text.slice(blank).trim() };
+    };
+    // Later windows of the same page reuse the fetched text (V4).
+    const { title, url, body } = this.options.pages
+      ? await this.options.pages.get(`exa:${requested}`, fetchPage)
+      : await fetchPage();
     const { content, ...window } = pageWindow(
       body,
       args.offset,

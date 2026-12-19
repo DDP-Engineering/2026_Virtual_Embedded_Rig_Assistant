@@ -14,8 +14,11 @@ export interface CommandShellHost {
   environment(): Record<string, string>;
 }
 
-/** VERA's and Electron's own state, never part of a command's environment. */
-const internalVariable = /^(?:VERA(?:_|$)|ELECTRON_|NODE_OPTIONS$|NODE_EXTRA_CA_CERTS$)/i;
+/**
+ * VERA's and Electron's own state, never part of a command's environment. NODE_EXTRA_CA_CERTS is not
+ * one: VERA never sets it, and removing it broke TLS behind a corporate certificate (S11).
+ */
+const internalVariable = /^(?:VERA(?:_|$)|ELECTRON_|NODE_OPTIONS$)/i;
 /**
  * The user's own environment without VERA's state: a command or terminal in VERA finds the same tokens,
  * proxies and tool settings as the user's other terminals.
@@ -195,12 +198,27 @@ const powershellOptions = ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command
 /**
  * Formats objects for a wide page, not for the 120 columns of a console that is not there: Out-Default
  * dropped table columns and cut values with "..." without a sign in the result. Lines longer than the
- * width are not wrapped, and the padding of table rows is removed.
+ * width are not wrapped, and the padding of table rows is removed. Used where PowerShell starts without
+ * a console it can widen (pwsh on Linux and macOS).
  */
-const formattedOutput = "| Out-String -Stream -Width 4096 | ForEach-Object { $_.TrimEnd() }";
+const wideOutput = "| Out-String -Stream -Width 4096 | ForEach-Object { $_.TrimEnd() }";
+/**
+ * On Windows the console is widened to CONSOLE_COLUMNS before PowerShell starts, so Out-Default formats
+ * whole tables itself. A native program at the end of the command then writes straight to VERA's pipe.
+ * Behind Out-String, PowerShell relayed its output line by line: a line without a final newline (a
+ * password prompt) was lost at a timeout, a bare CR became a new line, stdout and stderr written together
+ * arrived reversed, and a helper the command left running held the command until it ended. Formatted
+ * lines come padded to the console width; the runner trims line ends (RunRequest.trimLineEnds).
+ */
+const consoleOutput = "| Out-Default";
+const CONSOLE_COLUMNS = 4096;
 
-/** Pass literal shell syntax as one argv item; PowerShell's wrapper preserves native exit status. */
-export function shellArguments(shell: CommandShell, command: string): string[] {
+/**
+ * Pass literal shell syntax as one argv item; PowerShell's wrapper preserves native exit status.
+ * `wideConsole`: the PowerShell process runs in a console widened to CONSOLE_COLUMNS.
+ */
+export function shellArguments(shell: CommandShell, command: string, wideConsole = false): string[] {
+  const formattedOutput = wideConsole ? consoleOutput : wideOutput;
   if (shell.kind === "cmd") {
     if (/[\r\n]/.test(command))
       throw Error("Cmd commands must be on one line; use & or && between commands.");
@@ -215,9 +233,11 @@ export function shellArguments(shell: CommandShell, command: string): string[] {
   // A command that does not parse never sets veraOk; the status of the statement that ran it decides.
   // The no-BOM input encoding keeps Windows PowerShell from starting a pipe into a native program with
   // a byte-order mark; Constrained Language cannot set it.
+  // Write-Error at the top of the command names the script it runs in, which is this wrapper (S10);
+  // without $MyInvocation it names itself and quotes the command's own line, as a cmdlet error does.
   return [
     ...powershellOptions,
-    `$veraCommand = '${literal}'; $global:veraOk = $null; $global:LASTEXITCODE = $null; if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { $OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); try { [Console]::InputEncoding = $OutputEncoding } catch { }; . ([scriptblock]::Create($veraCommand)) ${formattedOutput} } else { Invoke-Expression $veraCommand ${formattedOutput} }; $veraRan = $?; if ($null -eq $global:veraOk) { $global:veraOk = $veraRan }; if ($global:veraOk) { exit 0 }; if ($null -eq $LASTEXITCODE) { exit 1 }; exit $LASTEXITCODE`,
+    `$veraCommand = '${literal}'; $MyInvocation = $null; $global:veraOk = $null; $global:LASTEXITCODE = $null; if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { $OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); try { [Console]::InputEncoding = $OutputEncoding } catch { }; . ([scriptblock]::Create($veraCommand)) ${formattedOutput} } else { Invoke-Expression $veraCommand ${formattedOutput} }; $veraRan = $?; if ($null -eq $global:veraOk) { $global:veraOk = $veraRan }; if ($global:veraOk) { exit 0 }; if ($null -eq $LASTEXITCODE) { exit 1 }; exit $LASTEXITCODE`,
   ];
 }
 
@@ -229,6 +249,8 @@ export interface CommandInvocation {
   windowsVerbatimArguments: boolean;
   /** Where the process starts when it cannot start in the command's own directory. */
   cwd?: string;
+  /** PowerShell pads formatted lines to the widened console: the spaces at line ends are removed. */
+  trimLineEnds?: true;
 }
 
 /**
@@ -305,10 +327,14 @@ export function commandInvocation(
       "/d",
       "/s",
       "/c",
-      `"chcp 65001 >nul & "${shell.executable}" ${powershellOptions.join(" ")} "${bootstrap}""`,
+      `"chcp 65001 >nul & mode con cols=${CONSOLE_COLUMNS} >nul & "${shell.executable}" ${powershellOptions.join(" ")} "${bootstrap}""`,
     ],
-    env: { [SCRIPT_VARIABLE]: args.at(-1) as string, ...(network ? { [CWD_VARIABLE]: network } : {}) },
+    env: {
+      [SCRIPT_VARIABLE]: shellArguments(shell, command, true).at(-1) as string,
+      ...(network ? { [CWD_VARIABLE]: network } : {}),
+    },
     windowsVerbatimArguments: true,
+    trimLineEnds: true,
     ...(network ? { cwd: win32.dirname(cmd) } : {}),
   };
 }

@@ -3,7 +3,7 @@ import { parentPort } from "node:worker_threads";
 import { decodeRegisterArgsSchema, formatLineRef, parseLineRef } from "@vera/shared";
 import type { GrepFileResult, GrepMatch, WorkerTask } from "../ports.js";
 import { PathGuard } from "../workbench/path-guard.js";
-import { isBinary, utf16Bom, validUtf8 } from "./binary.js";
+import { decodeCp1252, isBinary, utf16Bom, validUtf8 } from "./binary.js";
 import { discoverFilePaths, inspectDiscoveredFile, resolveDiscoveryPath } from "./discovery.js";
 import { readFilePrefix, readGuardedFile, textLines } from "./files.js";
 import { grepParams } from "./grep.js";
@@ -13,6 +13,23 @@ import { LogFailure } from "./log-failure.js";
 const SNIFF_BYTES = 8192;
 /** Candidates inspected at once; the same batch size as file discovery. */
 const CLASSIFY_BATCH = 16;
+/** Characters returned of a matching line, and of each context line. */
+const MATCH_CHARS = 16_000;
+const CONTEXT_CHARS = 2_000;
+/** Characters kept before the match when a long matching line is cut. */
+const BEFORE_MATCH = 1_000;
+
+/**
+ * The returned part of a matching line. A longer line (minified JSON, a hex record, a one-line log) is
+ * cut around the match, which can lie past the first characters; `column` and `lineChars` say it is a
+ * part. The text itself stays as in the file, so it can be copied into edit.
+ */
+function lineWindow(line: string, regex: RegExp): { text: string; column?: number; lineChars?: number } {
+  if (line.length <= MATCH_CHARS) return { text: line };
+  const at = regex.exec(line)?.index ?? 0;
+  const start = Math.max(0, Math.min(at - BEFORE_MATCH, line.length - MATCH_CHARS));
+  return { text: line.slice(start, start + MATCH_CHARS), column: start + 1, lineChars: line.length };
+}
 
 /** Dedicated task entry, bundled independently by each host; never called by main-thread tools. */
 async function execute(task: WorkerTask) {
@@ -108,10 +125,28 @@ async function execute(task: WorkerTask) {
         }
       return { file, skip: undefined };
     };
-    // Classification runs a batch at a time, as file discovery does: a build folder is mostly files to
-    // skip, and one at a time their checks alone approached the task deadline. Results keep path order.
+    // A searchable file is read in the same batch: one read at a time, 20,001 small files needed 22 s
+    // against the 10 s task deadline, and every retry stopped at the same path.
+    const load = async (candidate: string) => {
+      const item = await classify(candidate);
+      if (!item || item.skip) return item;
+      try {
+        return {
+          ...item,
+          read: await readGuardedFile(guard, item.file.path, maxFileBytes, signal, { allowGrowth: true }),
+        };
+      } catch {
+        return { ...item, read: undefined };
+      }
+    };
+    // The last file searched, sent after each batch: a search stopped at the deadline says how far it got.
+    let searched: string | undefined;
+    // Classification and reads run a batch at a time, as file discovery does: a build folder is mostly
+    // files to skip, and one at a time their checks alone approached the task deadline. Matching keeps
+    // path order.
     search: for (let start = 0; start < paths.length; start += CLASSIFY_BATCH) {
-      const batch = await Promise.all(paths.slice(start, start + CLASSIFY_BATCH).map(classify));
+      const batch = await Promise.all(paths.slice(start, start + CLASSIFY_BATCH).map(load));
+      if (searched) port.postMessage({ type: "progress", path: searched });
       for (const [offset, item] of batch.entries()) {
         const index = start + offset;
         if (!item || reportedFiles?.has(item.file.path)) continue;
@@ -121,16 +156,13 @@ async function execute(task: WorkerTask) {
           continue;
         }
         const file = item.file;
-        let bytes: Buffer;
-        let path: string;
-        try {
-          const read = await readGuardedFile(guard, file.path, maxFileBytes, signal, { allowGrowth: true });
-          bytes = read.bytes;
-          path = read.target.relative;
-        } catch {
+        if (!("read" in item) || !item.read) {
           skipped++;
           continue;
         }
+        const bytes = item.read.bytes;
+        const path = item.read.target.relative;
+        searched = path;
         if (reportedFiles?.has(path)) continue;
         const bom = utf16Bom(bytes);
         if (!bom && isBinary(bytes)) {
@@ -142,7 +174,11 @@ async function execute(task: WorkerTask) {
         try {
           decoded = bom
             ? new TextDecoder(bom, { fatal: true }).decode(bytes)
-            : bytes.toString(validUtf8(bytes) ? "utf8" : "latin1");
+            : validUtf8(bytes)
+              ? bytes.toString("utf8")
+              : // As read and edit decode it: Latin-1 turned € and curly quotes into C1 controls, so a
+                // search for them failed and a copied line was "not found" by edit.
+                decodeCp1252(bytes);
         } catch {
           skipped++;
           continue;
@@ -160,19 +196,20 @@ async function execute(task: WorkerTask) {
           const match: GrepMatch = {
             path,
             line: i + 1,
-            text: text.slice(0, 16000),
+            ...lineWindow(text, regex),
             ...(!isAbsolute(path) || parseLineRef(`${path}#L${i + 1}-L${i + 1}`)
               ? { ref: formatLineRef({ path, start: i + 1, end: i + 1 }) }
               : {}),
           };
-          if (match.text.length < text.length) truncated = true;
+          if (match.lineChars !== undefined) truncated = true;
           const context = args.context;
           if (context)
             match.context = lines.slice(Math.max(0, i - context), i + context + 1).flatMap((line, n) => {
               const number = Math.max(0, i - context) + n + 1;
               if (number === i + 1) return [];
-              if (line.length > 2000) truncated = true;
-              return [{ line: number, text: line.slice(0, 2000) }];
+              if (line.length <= CONTEXT_CHARS) return [{ line: number, text: line }];
+              truncated = true;
+              return [{ line: number, text: line.slice(0, CONTEXT_CHARS), lineChars: line.length }];
             });
           port.postMessage({ type: "partial", match });
           if (++returned >= maxResults) break;

@@ -36,7 +36,8 @@ async function run(gateway: LlmGateway, model: string, elapse: number) {
     }))
       events.push(event);
   })();
-  await vi.advanceTimersByTimeAsync(elapse);
+  // A stopped or timed-out reply then waits up to half a second for the provider's reply so far.
+  await vi.advanceTimersByTimeAsync(elapse + 1_000);
   await done;
   return events;
 }
@@ -77,4 +78,25 @@ it("reports a silent stream as a timeout naming the limit in seconds", async () 
     await new Promise<void>((resolve) => request.signal.addEventListener("abort", () => resolve()));
   };
   expect(await run(timedGateway(inner(silent), 300_000), "openai/m", 300_000)).toEqual([timeout(300)]);
+});
+
+// G12 of the 2026-12-19 review: the usage of a stopped or timed-out reply was not counted.
+it("passes on the reply so far, with its usage, that a provider sends when the request is aborted", async () => {
+  const usage = { input: 1200, output: 40, cacheRead: 0, cacheWrite: 0, totalTokens: 1240 };
+  const partial = { role: "assistant", content: [], usage, stopReason: "aborted" } as unknown as Extract<
+    LlmEvent,
+    { type: "error" }
+  >["partial"];
+  const answering = async function* (request: LlmRequest) {
+    await new Promise<void>((resolve) => request.signal.addEventListener("abort", () => resolve()));
+    yield {
+      type: "error",
+      error: { code: "PROVIDER", messageKey: "errors.PROVIDER" },
+      aborted: true,
+      partial,
+    };
+  } as (request: LlmRequest) => AsyncIterable<LlmEvent>;
+  expect(await run(timedGateway(inner(answering), 30_000), "openai/m", 30_000)).toEqual([
+    { ...timeout(30), partial },
+  ]);
 });

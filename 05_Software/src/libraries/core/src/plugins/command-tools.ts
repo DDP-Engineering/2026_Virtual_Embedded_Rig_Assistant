@@ -14,7 +14,9 @@ import type { ProgramChangeRequest } from "./program-request.js";
 import { foreground, outputChars, programTimeout } from "./program-tools.js";
 import { commandInvocation, shellArguments } from "./shell.js";
 
-/** Variable names a failed command lists at most. */
+/** Explains PowerShell's exit code 1 when nothing says why (S9). */
+const SILENT_FAILURE =
+  "Exit code 1 without output: the last PowerShell statement failed silently, such as a cmdlet whose error -ErrorAction SilentlyContinue hid, or a program that exited with code 1.";
 
 const params = z.strictObject({
   command: z
@@ -78,7 +80,7 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
       command: { originalCwd, background, timeoutMs: timeoutMs ?? null },
     };
     guard.assertAuthorized();
-    return { request, guard, invocation, shell };
+    return { request, guard, shell };
   };
   const first = await current(signal);
   let used = false;
@@ -111,12 +113,15 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
         executable: launch.executable,
         args: launch.args,
         ...(launch.windowsVerbatimArguments ? { windowsVerbatimArguments: true } : {}),
+        ...(launch.trimLineEnds ? { trimLineEnds: true } : {}),
         cwd: originalCwd,
         ...(launch.cwd ? { launcherCwd: launch.cwd } : {}),
-        // Output is a pipe, where Python would write in the ANSI code page and fail on other characters.
-        // The user's own value wins.
+        // Output is a pipe, where Python would write in the ANSI code page and fail on other characters,
+        // and would hold its own lines in a block buffer: they arrived after a child's output, and a
+        // timeout lost them. The user's own values win.
         commandEnvironment: () => ({
           PYTHONIOENCODING: "utf-8",
+          PYTHONUNBUFFERED: "1",
           ...shellHost.environment(),
           ...launch.env,
         }),
@@ -140,6 +145,14 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
         timeoutMs,
         requested: args.timeout,
       });
+      // PowerShell's status is that of the last statement, also when its error was hidden (S9).
+      if (
+        prepared.shell.kind === "powershell" &&
+        result.exitCode === 1 &&
+        result.output === "" &&
+        !result.note
+      )
+        result.note = SILENT_FAILURE;
       return result;
     },
   });

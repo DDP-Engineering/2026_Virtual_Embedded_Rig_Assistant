@@ -6,6 +6,12 @@ import { readGitignores } from "../knowledge/selection.js";
 import { permanentIgnoreDirectories } from "../workbench/ignore.js";
 import { type GuardedPath, type PathGuard, validateRelativePath } from "../workbench/path-guard.js";
 
+/**
+ * Windows file names ignore letter case, so a pattern does too: `agents.md` finds `AGENTS.md` and
+ * `**\/*.MD` finds `notes.md`, as `read` of the same path would.
+ */
+const caseInsensitive = process.platform === "win32";
+
 export function validateGlob(pattern: string): void {
   validateRelativePath(pattern);
   if (pattern.replaceAll("\\", "/").split("/").includes(".."))
@@ -48,7 +54,7 @@ export async function discoverFilePaths(
     const name = isAbsolute(base.relative) ? basename(base.relative) : base.relative;
     const negated = anywhere.startsWith("!") && !anywhere.startsWith("!(");
     guard.assertAuthorized();
-    if (negated || !picomatch(anywhere, { dot: true, posix: true })(name)) return [];
+    if (negated || !picomatch(anywhere, { dot: true, posix: true, nocase: caseInsensitive })(name)) return [];
     return [base.relative];
   }
   if (!own.isDirectory()) throw Error("Search path must be an ordinary file or directory.");
@@ -65,6 +71,7 @@ export async function discoverFilePaths(
     dot: true,
     onlyFiles: true,
     followSymbolicLinks: false,
+    caseSensitiveMatch: !caseInsensitive,
     ignore: skipped.flatMap((folder) => [`**/${folder}/**`, `**/${folder.toUpperCase()}/**`]),
   });
   signal.throwIfAborted();

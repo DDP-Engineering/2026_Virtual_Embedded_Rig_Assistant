@@ -133,6 +133,17 @@ export function sanitizeSessionSnapshot(
   };
 }
 
+/**
+ * Session text masking for one projection: `masked` is read once, not per string, because reading the
+ * masking setting copies the whole settings object and a session holds thousands of strings (V2).
+ */
+export function sessionMasker(
+  masked: () => boolean,
+  scrub: (text: string) => string,
+): (text: string) => string {
+  return masked() ? scrub : (text) => text;
+}
+
 /** The snapshot main sends to the renderer: scrubbed first, then bounded (PERF-06), so no cut splits a secret. */
 export function rendererSessionSnapshot(
   snapshot: SessionState,

@@ -1,7 +1,13 @@
 import { type WebAccessSettings, type WebProviderId, webProviders } from "@vera/shared";
 import { BraveWebProvider } from "./brave.js";
 import { ExaWebProvider } from "./exa.js";
-import type { WebProvider, WebReadRequest, WebResult, WebSearchRequest } from "./provider.js";
+import {
+  WebPageCache,
+  type WebProvider,
+  type WebReadRequest,
+  type WebResult,
+  type WebSearchRequest,
+} from "./provider.js";
 import { TavilyWebProvider } from "./tavily.js";
 
 export class WebAccessBlocked extends Error {
@@ -28,6 +34,8 @@ export class ConfiguredWebProvider implements WebProvider {
   private generation = 0;
   private closed = false;
   private readonly exaTurns = new Set<WebTurn>();
+  /** Pages recently read, so the next web_read windows of a page do not fetch it again (V4). */
+  private readonly pages = new WebPageCache();
   constructor(
     private readonly host: {
       config(): WebAccessSettings;
@@ -108,6 +116,7 @@ export class ConfiguredWebProvider implements WebProvider {
   }
   revoke() {
     this.generation++;
+    this.pages.clear();
     for (const turn of this.exaTurns) this.closeExaTurn(turn);
     for (const controller of this.active) controller.abort(new WebAccessBlocked("cancelled"));
   }
@@ -119,7 +128,7 @@ export class ConfiguredWebProvider implements WebProvider {
 
   private exaProvider(key: string | undefined, timeoutMs: number | undefined, turn: WebTurn | undefined) {
     const timing = timeoutMs === undefined ? {} : { timeoutMs };
-    const options = { ...(key ? { apiKey: key } : {}), ...timing };
+    const options = { ...(key ? { apiKey: key } : {}), ...timing, pages: this.pages };
     if (!turn) return new ExaWebProvider(options);
     if (!turn.exa || turn.exa.key !== key || turn.exa.timeoutMs !== timeoutMs) {
       this.closeExaTurn(turn);
@@ -190,7 +199,7 @@ export class ConfiguredWebProvider implements WebProvider {
         (providerId === "exa"
           ? this.exaProvider(key, timeoutMs, turn)
           : providerId === "tavily"
-            ? new TavilyWebProvider({ ...(key ? { apiKey: key } : {}), ...timing })
+            ? new TavilyWebProvider({ ...(key ? { apiKey: key } : {}), ...timing, pages: this.pages })
             : // Brave has no anonymous mode, so the checks above leave a key here.
               new BraveWebProvider({ apiKey: key ?? "", ...timing }));
       const result =

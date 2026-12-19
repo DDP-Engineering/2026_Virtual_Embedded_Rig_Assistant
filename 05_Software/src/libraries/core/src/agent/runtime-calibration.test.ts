@@ -109,6 +109,19 @@ it("counts another model cold again and never keeps a ratio above one", async ()
   );
 });
 
+it("counts a changed model with the ratio saved for it, while the session ratio belongs to another (G13)", () => {
+  const compactor = new ContextCompactor();
+  compactor.calibration = { modelRef: "replay/scenario", ratio: 0.3 };
+  expect(compactor.scale("replay/other")).toBe(COLD_CALIBRATION_RATIO);
+  compactor.applicationCalibration = { modelRef: "replay/other", ratio: 0.2 };
+  expect(compactor.scale("replay/other")).toBeCloseTo(0.22);
+  expect(compactor.scale("replay/scenario")).toBeCloseTo(0.33);
+  // A report of the new model replaces both.
+  compactor.calibrate("replay/other", 25, 100);
+  expect(compactor.scale("replay/other")).toBeCloseTo(0.275);
+  expect(compactor.scale("replay/scenario")).toBe(COLD_CALIBRATION_RATIO);
+});
+
 it("counts conservatively, cold or measured, while provider token counts are off", async () => {
   const compactor = conservativeCompactor();
   const f = fixture(compactor);

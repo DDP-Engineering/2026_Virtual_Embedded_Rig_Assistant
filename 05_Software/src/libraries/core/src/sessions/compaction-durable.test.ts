@@ -339,13 +339,56 @@ it("uses the application calibration for a fresh session at the first 32K dispat
   env.service.send(otherWarmup, "Measure the other model");
   expect((await env.service.waitIdle(otherWarmup))?.stopReason).toBe("end");
   expect(await env.host.modelCalibrations.forModel("scripted/another").read()).toBeDefined();
+  // A model change in an existing session uses the ratio saved for the new model, as a fresh session
+  // does, not the cold ratio (G13).
   env.service.send(warmup, largePrompt);
-  expect((await env.service.waitIdle(warmup))?.stopReason).toBe("limit");
-  expect(gateway.requests).toHaveLength(3);
+  expect((await env.service.waitIdle(warmup))?.stopReason).toBe("end");
+  expect(gateway.requests).toHaveLength(4);
+});
+
+it("counts with the ratio saved for the new model after a model change, until it reports (G13)", async () => {
+  const gateway = scriptedGateway(32_768, () => 5_000);
+  const env = await durableSetup(gateway);
+  const records = new Map<string, string>();
+  env.host.modelCalibrations = new ModelCalibrationStore(
+    env.host.root,
+    {
+      read: async (path) => records.get(path),
+      writeAtomic: async (path, content) => {
+        records.set(path, content);
+      },
+    },
+    () => [],
+  );
+  await env.host.modelCalibrations.forModel("scripted/another").save(0.2);
+  const id = env.service.create().id;
+  env.service.send(id, "Measure the model");
+  expect((await env.service.waitIdle(id))?.stopReason).toBe("end");
+  env.host.model = () => "scripted/another";
+  // The provider reports nothing, so the new model never replaces the saved ratio in this test.
+  gateway.stream = ((original) =>
+    async function* (request: LlmRequest) {
+      for await (const event of original.call(gateway, request)) {
+        if (event.type === "done") event.message.usage.input = 0;
+        yield event;
+      }
+    })(gateway.stream);
+  env.service.send(id, "After the change");
+  expect((await env.service.waitIdle(id))?.stopReason).toBe("end");
+  const counted = preflight(env.events(id));
+  const raw = new ContextPolicy().prepare(
+    {
+      system: gateway.requests[1]?.system ?? "",
+      tools: gateway.requests[1]?.tools ?? [],
+      messages: gateway.requests[1]?.messages ?? [],
+    },
+    gateway.capabilities("scripted/another"),
+  ).rawTokens;
+  expect(counted?.contextTokens).toBe(Math.ceil(raw * 0.2 * 1.1));
 });
 
 /** A small window whose provider reports the conservative estimate, so counts stay conservative. */
-function smallWindow(window = 60000) {
+function smallWindow(window = 64000) {
   return scriptedGateway(
     window,
     (request) =>

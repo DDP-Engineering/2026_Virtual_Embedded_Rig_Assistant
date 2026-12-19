@@ -28,11 +28,16 @@ import type { Clock, ProcessExit, ProcessHost } from "../ports.js";
 import { PathGuard } from "../workbench/path-guard.js";
 import type { HeldLeases, LeaseClaim, ResourceLeases } from "./leases.js";
 import { hostVariable, killProcessTree } from "./process-tree.js";
-import { OutputDecoder, RedrawCollapser, TailBuffer } from "./run-output.js";
+import { LineEndTrimmer, OutputDecoder, RedrawCollapser, TailBuffer } from "./run-output.js";
 
 export interface RunRequest {
   /** Host-quoted Windows Cmd invocation from the built-in command tool only. */
   windowsVerbatimArguments?: boolean;
+  /**
+   * Remove spaces and tabs at line ends from the log and the result: Windows PowerShell pads its formatted
+   * lines to the width of the console the built-in command tool widens.
+   */
+  trimLineEnds?: boolean;
   /** Original command text, supplied only by the built-in command tool. */
   command?: string;
   /** Host-filtered full user environment for built-in shell commands only. */
@@ -136,6 +141,11 @@ export interface RunRead {
   stopped?: true;
   /** Output since the previous read, at most `tailChars` characters. */
   output: string;
+  /**
+   * A running program's line still being redrawn with CR (a progress line): its latest state, which
+   * `output` gets only when the line ends. Never consumed by the read (S8).
+   */
+  partial?: string;
   truncated: boolean;
   running: boolean;
   error?: string;
@@ -495,6 +505,7 @@ class Run implements ActiveRun {
   private readonly decoders = { stdout: new OutputDecoder(), stderr: new OutputDecoder() };
   /** The model's copy drops progress redraws; the log keeps them. */
   private readonly redraws = { stdout: new RedrawCollapser(), stderr: new RedrawCollapser() };
+  private readonly lineEnds: Record<"stdout" | "stderr", LineEndTrimmer> | undefined;
   private readonly tail: TailBuffer;
   private readonly abort = () => this.kill("stopped");
   private stopUnconfirmed = false;
@@ -523,6 +534,9 @@ class Run implements ActiveRun {
     this.volumes = volumeNames(request.programArgs ?? request.args, settings.devicePath);
     this.volumeKeys = new Set(this.volumes.map((volume) => volume.key));
     this.tail = new TailBuffer(request.tailChars ?? settings.tailChars);
+    this.lineEnds = request.trimLineEnds
+      ? { stdout: new LineEndTrimmer(), stderr: new LineEndTrimmer() }
+      : undefined;
     this.done = new Promise((resolve) => {
       this.settle = resolve;
     });
@@ -650,8 +664,12 @@ class Run implements ActiveRun {
   }
 
   read(consume = true, maxChars?: number): RunRead {
+    const partial = this.result
+      ? ""
+      : [this.redraws.stdout.pending, this.redraws.stderr.pending].filter(Boolean).join("\n");
     return {
       ...readRun(this.tail, this.result, consume, maxChars),
+      ...(partial && { partial }),
       ...(this.stopUnconfirmed && {
         error: RUN_STOP_UNCONFIRMED,
         ...(this.reason === "timedOut" && { timedOut: true as const }),
@@ -833,7 +851,8 @@ class Run implements ActiveRun {
     }
   }
 
-  private appendStream(stream: "stdout" | "stderr", text: string): void {
+  private appendStream(stream: "stdout" | "stderr", decoded: string): void {
+    const text = this.lineEnds ? this.lineEnds[stream].push(decoded) : decoded;
     this.append(text, this.redraws[stream].push(text));
   }
 
@@ -867,6 +886,8 @@ class Run implements ActiveRun {
     this.request.signal?.removeEventListener("abort", this.abort);
     for (const stream of ["stdout", "stderr"] as const) {
       this.appendStream(stream, this.decoders[stream].end());
+      const held = this.lineEnds?.[stream].end() ?? "";
+      if (held) this.append(held, this.redraws[stream].push(held));
       this.append("", this.redraws[stream].end());
     }
     if (exit.error) this.write(`\n[VERA] The program could not start: ${exit.error}\n`);

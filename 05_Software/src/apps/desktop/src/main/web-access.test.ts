@@ -1,6 +1,7 @@
 // REQ-FUNC-5e129df5
 import { existsSync } from "node:fs";
 import { SettingsService } from "@vera/core";
+import { webAccessSnapshotSchema } from "@vera/shared";
 import { beforeAll, expect, it, vi } from "vitest";
 import { CredentialFile } from "./credentials.js";
 
@@ -208,4 +209,21 @@ it("rolls back a failed provider switch without changing other credential slots"
   expect(h.settings.get().settings.webAccess).toMatchObject({ provider: "exa", authentication: "api-key" });
   expect(await h.credentials.read("web:exa")).toMatchObject({ key });
   expect(await h.credentials.read("web:tavily")).toBeUndefined();
+});
+it("flags a saved key that cannot be decrypted on this computer until a new key is saved (U11)", async () => {
+  const h = await harness();
+  const unreadable = {
+    encoding: "safeStorage",
+    value: Buffer.from("other-pc").toString("base64"),
+    weak: false,
+  };
+  h.disk.set(
+    "/data/credentials.json",
+    JSON.stringify({ schemaVersion: 1, entries: { "web:exa": unreadable } }),
+  );
+  const before = webAccessSnapshotSchema.parse(await h.service.get());
+  expect(before.keys.exa).toEqual({ keyConfigured: false, storage: null, keyUnreadable: true });
+  expect(before.keys.tavily).toEqual({ keyConfigured: false, storage: null });
+  await h.service.save({ ...preferences, authentication: "api-key", apiKey: key });
+  expect((await h.service.get()).keys.exa).toEqual({ keyConfigured: true, storage: "encrypted" });
 });

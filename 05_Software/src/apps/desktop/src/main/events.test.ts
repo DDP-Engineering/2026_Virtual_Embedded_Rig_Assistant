@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { scrub } from "@vera/core";
+import { createMaskingResolver, scrub } from "@vera/core";
 import { emptySessionState, eventEnvelopeSchema, sessionStateSchema, workbenchSchema } from "@vera/shared";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import * as sessionOutput from "./events.js";
@@ -630,4 +630,37 @@ it("scrubs credential material from the scoped OpenAI limit app event before sen
     ...envelope,
     event: { ...event, modelRef: "openai/[REDACTED]" },
   });
+});
+
+it("masks a whole session with one masking decision and the same output as one decision per string (V2)", () => {
+  const secret = "fake-v2-masking-secret";
+  const redact = (text: string) => scrub(text, [secret]);
+  const state = emptySessionState();
+  state.title = `title ${secret}`;
+  for (let index = 0; index < 2500; index++)
+    state.items.push(
+      index % 2
+        ? { kind: "user", id: `u${index}`, text: `ask ${index} ${secret}` }
+        : {
+            kind: "tool",
+            id: `t${index}`,
+            turnId: null,
+            name: "read",
+            args: { path: secret },
+            status: "ok",
+            preview: `${secret} ${index}`,
+          },
+    );
+  for (const agent of [true, false]) {
+    const settings = vi.fn(() => ({ privacy: { mask: { agent } } }) as never);
+    const maskingFor = createMaskingResolver(settings);
+    const perString = (text: string) => (maskingFor({}, "agent") ? redact(text) : text);
+    const expected = sessionOutput.rendererSessionSnapshot(state, perString);
+    settings.mockClear();
+    const content = sessionOutput.sessionMasker(() => maskingFor({}, "agent"), redact);
+    const output = sessionOutput.rendererSessionSnapshot(state, content);
+    expect(settings).toHaveBeenCalledTimes(1);
+    expect(output).toEqual(expected);
+    expect(JSON.stringify(output).includes(secret)).toBe(!agent);
+  }
 });

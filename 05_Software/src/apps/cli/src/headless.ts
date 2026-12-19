@@ -25,6 +25,8 @@ process.on("SIGINT", stop);
 process.on("SIGTERM", stop);
 process.on("SIGHUP", stop);
 process.stdout.on("error", () => controller.abort());
+/** The folder a command works in, for a plain-words error after the JSON event. */
+let workbench: unknown;
 try {
   const argv = process.argv.slice(2);
   const loaded = new Map<string, { key?: string; error?: unknown }>();
@@ -52,6 +54,7 @@ try {
     }
   }
   const options = parseCommand(argv);
+  workbench = options && "workbench" in options ? options.workbench : undefined;
   if (!options) process.stdout.write(`${logger.scrub(USAGE)}\n`);
   else if (options.kind === "index" || options.kind === "search")
     process.exitCode = await runDocuments(options, logger, controller.signal);
@@ -89,6 +92,12 @@ try {
     process.exitCode = 2;
   } else {
     reportError(error, logger);
+    // The JSON event alone said only "errors.NOT_FOUND" for a folder that is not a workbench (U22).
+    if (typeof workbench === "string" && (error as { code?: unknown } | null)?.code === "NOT_FOUND")
+      process.stderr.write(
+        `${logger.scrub(`vera: ${workbench} is not a VERA workbench, or it was not found. Create it with New Workbench in the desktop app, or pass the folder of an existing one.`)}
+`,
+      );
     process.exitCode = 1;
   }
 } finally {

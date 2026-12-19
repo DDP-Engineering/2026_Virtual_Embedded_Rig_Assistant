@@ -164,6 +164,8 @@ describe("literal shell syntax", () => {
       // A command that does not parse never sets veraOk: the statement's own status decides, and the
       // exit follows the formatted output instead of running inside the evaluated command.
       expect(args[4]).toContain("$global:veraOk = $null;");
+      // Write-Error at the top of the command then names itself, not the wrapper's source (S10).
+      expect(args[4]).toMatch(/^\$veraCommand = '[\s\S]*'; \$MyInvocation = \$null; .*Invoke-Expression/);
       expect(args[4]).toMatch(
         /TrimEnd\(\) \} \}; \$veraRan = \$\?; if \(\$null -eq \$global:veraOk\) \{ \$global:veraOk = \$veraRan \}; if \(\$global:veraOk\) \{ exit 0 \}/,
       );
@@ -180,6 +182,20 @@ describe("Windows PowerShell launch", () => {
     kind: "powershell" as const,
   };
   const env = { ComSpec: "C:\\Windows\\System32\\cmd.exe" };
+  it("widens the console so Out-Default formats whole tables and native output passes straight", () => {
+    const launch = commandInvocation(shell, "node flash.js", env);
+    expect(launch.args.at(-1)).toMatch(/^"chcp 65001 >nul & mode con cols=4096 >nul & "C:\\Windows\\/);
+    const script = launch.env.VERA_COMMAND_SCRIPT ?? "";
+    expect(script).toContain(". ([scriptblock]::Create($veraCommand)) | Out-Default }");
+    expect(script).toContain("Invoke-Expression $veraCommand | Out-Default }");
+    expect(script).not.toContain("Out-String");
+    // The padding of formatted lines to the console width is removed by the runner.
+    expect(launch.trimLineEnds).toBe(true);
+    // Without a console to widen (pwsh on Linux and macOS) the wide Out-String formatting stays.
+    const pwsh = commandInvocation({ executable: "/usr/bin/pwsh", kind: "powershell" }, "ls", env);
+    expect(pwsh.args.at(-1)).toContain("| Out-String -Stream -Width 4096");
+    expect(pwsh.trimLineEnds).toBeUndefined();
+  });
   it("starts in the command's own directory on a local drive", () => {
     const launch = commandInvocation(shell, "Get-Location", env, "D:\\work\\bench");
     expect(launch.cwd).toBeUndefined();
@@ -264,6 +280,8 @@ it("passes the user's environment on, credential variables included, without VER
     vera_test_mode: "1",
     ELECTRON_RUN_AS_NODE: "1",
     NODE_OPTIONS: "--inspect",
+    // The user's own corporate certificate setting stays (S11).
+    NODE_EXTRA_CA_CERTS: "/etc/ssl/corp.pem",
     EMPTY: "",
     UNSET: undefined,
   });
@@ -273,6 +291,7 @@ it("passes the user's environment on, credential variables included, without VER
     GH_TOKEN: "ghp_value",
     OPENAI_API_KEY: "b",
     HTTPS_PROXY: "http://proxy:8080",
+    NODE_EXTRA_CA_CERTS: "/etc/ssl/corp.pem",
     EMPTY: "",
   });
 });

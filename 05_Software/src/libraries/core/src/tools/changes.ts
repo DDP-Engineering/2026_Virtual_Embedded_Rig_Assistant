@@ -8,10 +8,10 @@ import { replaceFile } from "../artifacts/store.js";
 import type { ProgramChangeRequest } from "../plugins/program-request.js";
 import { type GuardedPath, PathGuard } from "../workbench/path-guard.js";
 import type { WriteQueue } from "../workbench/write-queue.js";
-import { decodeCp1252, encodeCp1252, isBinary, utf16Bom } from "./binary.js";
+import { isBinary, textCodec, utf16Bom } from "./binary.js";
 import type { ToolContext } from "./context.js";
 import { toolPathGuard } from "./context.js";
-import { lineEndingMatches, replaceKeepingLineEndings } from "./line-endings.js";
+import { exactMatches, lineEndingMatches, replaceKeepingLineEndings } from "./line-endings.js";
 
 export const writeParams = z.strictObject({ path: z.string().min(1), content: z.string() });
 export const editParams = z.strictObject({
@@ -152,33 +152,58 @@ export async function prepareChange(
   if (target.relative === ".") throw Error("Choose a workbench file.");
   const before = await contents(target);
   const beforeSha256 = before === null ? null : hash(before);
-  if (before !== null && !ctx.lastReads.has(target.key))
+  const read = ctx.lastReads.get(target.key);
+  // The encoding read decoded the file with (M14): edit and write keep it.
+  const recorded = before === null ? undefined : read?.encoding;
+  const utf16 = recorded === "utf-16le" || recorded === "utf-16be";
+  // What the file is comes first: a binary read keeps no fingerprint, so "read it first" sent the model
+  // back to a read that answered binary again.
+  if (before !== null && utf16Bom(before) && !utf16)
+    throw Error("This file is UTF-16. Read it with read first; edit and write then keep its encoding.");
+  if (before !== null && !utf16 && isBinary(before)) {
+    // Without NUL bytes it may be text in a single-byte encoding, which read shows with asText and edit
+    // changes byte for byte in that encoding. A file with NUL bytes is never changed as text.
+    if (before.includes(0)) throw Error("Cannot change a binary file with text tools.");
+    if (!read?.asText)
+      throw Error(
+        "This file looks binary but has no NUL bytes: if it is text in a single-byte encoding, read it with asText: true first.",
+      );
+  }
+  if (before !== null && !read)
     throw Error(
       tool === "write" ? "Read the file before overwriting it." : "Read the file before editing it.",
     );
-  if (before !== null && ctx.lastReads.get(target.key)?.sha256 !== beforeSha256) throw conflict();
-  if (before !== null && utf16Bom(before))
-    throw Error("This file is UTF-16. The write and edit tools do not modify UTF-16 files.");
-  if (before !== null && isBinary(before)) throw Error("Cannot change a binary file with text tools.");
+  if (before !== null && read?.sha256 !== beforeSha256) throw conflict();
   let replacements = 0;
   let output: string;
-  // A file that is not valid UTF-8 (cp1252 vendor sources) is changed byte for byte as Windows-1252, the
-  // decoding read shows; decoding it as UTF-8 would turn every such byte in the whole file into U+FFFD on
-  // save. Every byte decodes and encodes back to itself. A rewrite keeps that encoding while its text
-  // fits it, and becomes UTF-8 only when it brings a character Windows-1252 lacks.
+  // A file that is not valid UTF-8 is changed byte for byte in the encoding read showed it in: the one
+  // read recorded (a chosen encoding, UTF-16), else Windows-1252 (cp1252 vendor sources). Decoding it as
+  // UTF-8 would turn every such byte in the whole file into U+FFFD on save. A change keeps that encoding,
+  // and a character the encoding lacks is refused rather than turning the file into UTF-8.
   const legacy = before !== null && !Buffer.from(before.toString("utf8"), "utf8").equals(before);
-  const singleByte = legacy && (!("content" in args) || encodeCp1252(args.content) !== undefined);
-  const original = before === null ? "" : singleByte ? decodeCp1252(before) : before.toString("utf8");
-  if (singleByte && "newString" in args && encodeCp1252(args.newString) === undefined)
+  const encoding = recorded && recorded !== "utf-8" ? recorded : legacy ? "windows-1252" : undefined;
+  const codec = encoding ? textCodec(encoding) : undefined;
+  if (encoding && !codec)
     throw Error(
-      "This file is not UTF-8. Use only Windows-1252 characters in newString, or rewrite it with write.",
+      `Edit and write cannot write ${encoding}; they keep UTF-8, UTF-16 and single-byte encodings.`,
     );
+  const original = before === null ? "" : codec ? codec.decode(before) : before.toString("utf8");
+  if (before !== null && codec && !codec.encode(original)?.equals(before))
+    throw Error(`This file has bytes that are not valid ${encoding}, so a change would alter them.`);
+  // The first character the file's encoding lacks, named in a short refusal.
+  const unencodable = (text: string) => {
+    const char = Array.from(text).find((each) => !codec?.encode(each));
+    return Error(
+      `This file is ${encoding}, which has no "${char}". Use only characters ${encoding} can hold.`,
+    );
+  };
+  if (codec && "newString" in args && !codec.encode(args.newString)) throw unencodable(args.newString);
   if ("content" in args) {
     output = args.content;
     if (before !== null) {
       // An overwrite keeps the file's format, as edit does: models write LF and no BOM, and a file that
       // silently changes its line endings shows every line as changed in the approval and in Git.
-      const bom = !singleByte && original.startsWith("\ufeff") && !output.startsWith("\ufeff");
+      const bom = original.startsWith("\ufeff") && !output.startsWith("\ufeff");
       if (original.includes("\r\n") && !/(?<!\r)\n/.test(original) && !output.includes("\r"))
         output = output.replace(/\n/g, "\r\n");
       if (bom) output = `\ufeff${output}`;
@@ -190,27 +215,28 @@ export async function prepareChange(
     const crlf = text.includes("\r\n");
     const normalize = (value: string) => (crlf ? value.replace(/\r?\n/g, "\r\n") : value);
     // The exact text first: in a file with mixed line endings an LF passage matches only as written.
-    // Then the CRLF form, for a model that sends LF for a CRLF file.
-    const exact = text.split(args.oldString);
-    const parts = exact.length > 1 ? exact : text.split(normalize(args.oldString));
+    // Then the CRLF form, for a model that sends LF for a CRLF file. In a file with only CRLF the CRLF
+    // form comes first: an LF passage that starts with a line break matched after the line's CR, and
+    // the replacement then brought bare LF lines into the file (G6).
+    const onlyCrlf = crlf && !/(?<!\r)\n/.test(text);
+    const forms = onlyCrlf
+      ? [normalize(args.oldString), args.oldString]
+      : [args.oldString, normalize(args.oldString)];
+    const found = forms.map((form) => exactMatches(text, form)).find((ranges) => ranges.length);
     // Last, with CRLF and LF alike: a passage that crosses from CRLF lines into LF lines.
-    const mixed = parts.length > 1 ? [] : lineEndingMatches(text, args.oldString);
-    replacements = parts.length > 1 ? parts.length - 1 : mixed.length;
+    const matches = found ?? lineEndingMatches(text, args.oldString);
+    replacements = matches.length;
     if (!replacements)
       throw Error(
         "oldString was not found. Read the file and use its exact text, without the line-number prefix.",
       );
     if (replacements > 1 && !args.replaceAll)
       throw Error(`oldString has ${replacements} matches. Use unique text or replaceAll.`);
-    // The replacement follows the line endings of what it replaces.
-    const newString =
-      exact.length > 1 && /(?<!\r)\n/.test(args.oldString) ? args.newString : normalize(args.newString);
-    output =
-      bom +
-      (parts.length > 1 ? parts.join(newString) : replaceKeepingLineEndings(text, mixed, args.newString));
+    // The replacement follows the line endings of what it replaces, or of the line it is in.
+    output = bom + replaceKeepingLineEndings(text, matches, args.newString);
   }
-  const after = singleByte ? encodeCp1252(output) : Buffer.from(output, "utf8");
-  if (!after) throw Error("This file is not UTF-8. Use only Windows-1252 characters.");
+  const after = codec ? codec.encode(output) : Buffer.from(output, "utf8");
+  if (!after) throw unencodable(output);
   const afterSha256 = hash(after);
   const unchanged = beforeSha256 === afterSha256;
   const changePath = guard.scope === "filesystem" ? target.absolute.replaceAll("\\", "/") : target.relative;
@@ -377,7 +403,14 @@ export function commitChange(options: CommitOptions): PreparedChange["apply"] {
         currentGuard?.assertAuthorized();
         await replaceFile(temporary, target.absolute);
         renamed = true;
-        ctx.lastReads.set(target.key, { sha256: afterSha256, mtimeMs });
+        // A file read with asText stays text, in the encoding it was read in, for the next edit.
+        const { asText, encoding } = ctx.lastReads.get(target.key) ?? {};
+        ctx.lastReads.set(target.key, {
+          sha256: afterSha256,
+          mtimeMs,
+          ...(asText ? { asText } : {}),
+          ...(encoding ? { encoding } : {}),
+        });
         let publish: (() => void) | undefined;
         try {
           publish = host.db.transaction(() => {

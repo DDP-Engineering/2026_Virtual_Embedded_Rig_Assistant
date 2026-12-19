@@ -110,3 +110,28 @@ it("routes only the selected provider and omits or blocks unsupported Brave read
   );
   expect(h.create).toHaveBeenCalledTimes(calls);
 });
+
+it("reuses a read page for its next windows until web access settings change (V4)", async () => {
+  const page = "https://example.com/rm.pdf";
+  const fetch = vi.fn(async () =>
+    Response.json({ results: [{ url: page, raw_content: `${"p".repeat(2000)}END` }] }),
+  );
+  vi.stubGlobal("fetch", fetch);
+  try {
+    const provider = new api.ConfiguredWebProvider({
+      config: () => ({ enabled: true, provider: "tavily", authentication: "anonymous" }),
+      getKey: async () => undefined,
+    });
+    const read = (offset: number) =>
+      provider.read({ url: page, maxCharacters: 1000, offset }, new AbortController().signal);
+    await read(0);
+    await read(1000);
+    expect((await read(2000)).sources[0]?.content).toBe("END");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    provider.revoke();
+    await read(1000);
+    expect(fetch).toHaveBeenCalledTimes(2);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

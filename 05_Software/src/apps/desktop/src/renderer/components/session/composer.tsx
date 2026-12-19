@@ -13,6 +13,7 @@ import { ArrowUp, ImagePlus, Square, X } from "lucide-react";
 import {
   type ReactNode,
   type Ref,
+  type RefObject,
   useCallback,
   useEffect,
   useImperativeHandle,
@@ -38,6 +39,11 @@ import { ImageAttachmentChip } from "./image-attachment-chip.js";
 import { ReasoningPicker } from "./reasoning-picker.js";
 
 const turnDrafts = new Map<string, TurnConfiguration>();
+/** Grows the message box with its text. */
+function fitHeight(element: HTMLTextAreaElement) {
+  element.style.height = "auto";
+  element.style.height = `${element.scrollHeight}px`;
+}
 
 export type ComposerState = Pick<SessionState, "mode" | "modelRef" | "status" | "activeTurnId" | "reasoning">;
 
@@ -63,7 +69,10 @@ export function Composer({
   workbenchId,
   nextStepInput,
   nextStepOnTab,
+  dropZone,
 }: {
+  /** Where a dropped file is attached: the whole conversation; the message box without it. */
+  dropZone?: RefObject<HTMLElement | null>;
   inspectorControls?: ReactNode;
   dictationMode?: DictationRecordingMode | undefined;
   chatVisible?: boolean;
@@ -158,25 +167,21 @@ export function Composer({
   const tooManyImages = images.length > maxImages;
   useLayoutEffect(() => {
     const element = input.current;
-    if (!element || element.value !== text) return;
-    const resize = () => {
-      element.style.height = "auto";
-      element.style.height = `${element.scrollHeight}px`;
-    };
-    resize();
-    let width = element.clientWidth;
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? undefined
-        : new ResizeObserver(() => {
-            if (element.clientWidth !== width) {
-              width = element.clientWidth;
-              resize();
-            }
-          });
-    observer?.observe(element);
-    return () => observer?.disconnect();
+    if (element && element.value === text) fitHeight(element);
   }, [text]);
+  // One observer for the composer's life, not one per keystroke (P8): a width change rewraps the draft.
+  useLayoutEffect(() => {
+    const element = input.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    let width = element.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (element.clientWidth === width) return;
+      width = element.clientWidth;
+      fitHeight(element);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
   const running = !!state.activeTurnId;
   const selectedModel = turnDraft ? turnDraft.modelRef : state.modelRef;
   const savedReasoning = state.reasoning ?? null;
@@ -246,6 +251,44 @@ export function Composer({
     if (!imageLocked && sessionId && workbenchId && !submitting.current)
       void attachments?.addImages?.(workbenchId, sessionId, files);
   }
+  // A file dropped anywhere on the conversation, not only on the message box, is attached (U13).
+  const form = useRef<HTMLFormElement>(null);
+  const dropHandlers = useRef({ over: (_event: DragEvent) => {}, drop: (_event: DragEvent) => {} });
+  dropHandlers.current = {
+    over: (event) => {
+      const data = event.dataTransfer;
+      if (!data?.types.some((type) => type === WORKBENCH_IMAGE_DRAG || type === "Files")) return;
+      event.preventDefault();
+      data.dropEffect = imageLocked || imageDraft?.pending ? "none" : "copy";
+    },
+    drop: (event) => {
+      const data = event.dataTransfer;
+      if (!data) return;
+      if (data.types.includes(WORKBENCH_IMAGE_DRAG)) {
+        event.preventDefault();
+        const path = data.getData(WORKBENCH_IMAGE_DRAG);
+        const owner = `${workbenchId}/`;
+        if (workbenchId && path.startsWith(owner)) addImages([path.slice(owner.length)]);
+        return;
+      }
+      const files = Array.from(data.files);
+      if (!files.length) return;
+      event.preventDefault();
+      addImages(files);
+    },
+  };
+  useEffect(() => {
+    const zone = dropZone?.current ?? form.current;
+    if (!zone) return;
+    const over = (event: DragEvent) => dropHandlers.current.over(event);
+    const drop = (event: DragEvent) => dropHandlers.current.drop(event);
+    zone.addEventListener("dragover", over);
+    zone.addEventListener("drop", drop);
+    return () => {
+      zone.removeEventListener("dragover", over);
+      zone.removeEventListener("drop", drop);
+    };
+  }, [dropZone]);
   const { providers, subscription, subscriptionModels, catalog, models, connections } = useModelCatalog();
   const { imageModelPending, warnTextOnly } = useImageModelWarning(
     workbenchId,
@@ -424,25 +467,7 @@ export function Composer({
       )}
       <div ref={setReasoningNotice} className="composer-reasoning-notice" />
       <form
-        onDragOver={(event) => {
-          if (event.dataTransfer.types.some((type) => type === WORKBENCH_IMAGE_DRAG || type === "Files")) {
-            event.preventDefault();
-            event.dataTransfer.dropEffect = imageLocked || imageDraft?.pending ? "none" : "copy";
-          }
-        }}
-        onDrop={(event) => {
-          if (event.dataTransfer.types.includes(WORKBENCH_IMAGE_DRAG)) {
-            event.preventDefault();
-            const path = event.dataTransfer.getData(WORKBENCH_IMAGE_DRAG);
-            const owner = `${workbenchId}/`;
-            if (workbenchId && path.startsWith(owner)) addImages([path.slice(owner.length)]);
-            return;
-          }
-          const files = Array.from(event.dataTransfer.files);
-          if (!files.length) return;
-          event.preventDefault();
-          addImages(files);
-        }}
+        ref={form}
         onSubmit={(e) => {
           e.preventDefault();
           void submit();

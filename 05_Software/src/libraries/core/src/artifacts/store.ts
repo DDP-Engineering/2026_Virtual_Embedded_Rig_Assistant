@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { constants, realpathSync, type Stats } from "node:fs";
-import { lstat, mkdir, open, realpath, rename, rm } from "node:fs/promises";
+import { lstat, mkdir, open, realpath, rename, rm, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import {
@@ -67,6 +67,13 @@ export async function replaceFile(from: string, to: string): Promise<void> {
       return await rename(from, to);
     } catch (error) {
       if (!["EPERM", "EBUSY", "EACCES"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error;
+      // A read-only file refuses the rename the same way; Perforce and vendor SDKs leave many (U12).
+      const mode = await stat(to).then(
+        (info) => info.mode,
+        () => undefined,
+      );
+      if (mode !== undefined && !(mode & 0o200))
+        throw Error("The file is read-only. Make it writable (for example, check it out), then try again.");
       if (attempt === 2) throw Error("The file is open in another program. Close it there and try again.");
       await delay(100 * (attempt + 1));
     }

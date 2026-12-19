@@ -496,6 +496,11 @@ main {
   outline: 0.15rem solid var(--ring);
   outline-offset: 0.2rem;
 }
+/* The searched text itself, after Enter in transcript search (U6). */
+::highlight(transcript-search) {
+  background-color: Mark;
+  color: MarkText;
+}
 .markdown {
   min-width: 0;
   display: grid;
@@ -892,20 +897,6 @@ fieldset {
 legend {
   padding: 0;
   margin-bottom: 0.6rem;
-}
-.scale-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.language-field {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
-}
-.language-field select {
-  max-width: 100%;
 }
 .metadata {
   display: grid;
@@ -1360,23 +1351,6 @@ legend {
   min-width: 0;
   padding: 0;
   border: 0;
-}
-.provider-list {
-  padding: 0;
-  list-style: none;
-}
-.provider-list > li {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 1rem;
-  padding-block: 1rem;
-  border-block-start: 1px solid var(--border);
-}
-.provider-list > li > div {
-  min-width: 0;
-  max-width: 100%;
-  overflow-wrap: anywhere;
 }
 .provider-status {
   display: flex;
@@ -2475,27 +2449,6 @@ legend {
   margin: 0;
   overflow: auto;
 }
-
-.provider-group {
-  margin-block: 1.25rem 0;
-  min-width: 0;
-}
-/* Groups share one left edge; a thin line separates them instead of nested boxes. */
-.provider-group + .provider-group {
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--border);
-}
-.provider-group > h3 {
-  margin: 0 0 0.75rem;
-}
-.provider-group .provider-card {
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.provider-group .provider-card > p {
-  margin-block: 0.25rem;
-}
 .provider-actions {
   align-items: center;
 }
@@ -3087,19 +3040,6 @@ legend {
   height: 3rem;
   color: var(--primary);
 }
-.workbench-config-summary {
-  display: grid;
-  grid-template-columns: minmax(8rem, 1fr) minmax(0, 3fr);
-  gap: 0.7rem 1rem;
-  margin-block: 1.5rem;
-}
-.workbench-config-summary dt {
-  color: var(--muted-foreground);
-}
-.workbench-config-summary dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-}
 .workbench-session-summary {
   margin-top: 2rem;
   overflow-x: auto;
@@ -3119,15 +3059,6 @@ legend {
 }
 .workbench-session-summary td:first-child button {
   text-align: start;
-}
-@media (max-width: 600px) {
-  .workbench-config-summary {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.3rem;
-  }
-  .workbench-config-summary dd {
-    margin-bottom: 0.8rem;
-  }
 }
 
 /* Keyboard shortcuts: a Settings page like the others (full width, page card, normal heading). */
@@ -3330,17 +3261,6 @@ legend {
   list-style: none;
   padding: 0;
   margin: 0;
-}
-.delegation-row {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
-  min-height: 1.75rem;
-}
-.delegation-row button {
-  overflow-wrap: anywhere;
-  text-align: start;
 }
 .session-workspace > .transcript-frame {
   position: relative;
@@ -3930,25 +3850,6 @@ legend {
   margin: 0;
   color: var(--muted-foreground);
 }
-.activity-preview {
-  color: var(--muted-foreground);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
-}
-.activity-prompt-usage {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.85rem;
-  margin: 0.15rem 0.75rem 0.65rem;
-  color: var(--muted-foreground);
-  font-size: 0.85em;
-  font-variant-numeric: tabular-nums;
-}
-.activity-prompt-usage span {
-  overflow-wrap: anywhere;
-}
 .session-entry {
   position: relative;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -4277,8 +4178,6 @@ legend {
   padding-bottom: 0.75rem;
   border-bottom: 0.0625rem solid var(--border);
 }
-.plugin-card-header,
-.plugin-actions,
 .plugin-program-heading {
   display: flex;
   align-items: center;
@@ -4323,9 +4222,6 @@ legend {
 }
 .plugin-pack-group {
   display: block;
-}
-.plugin-actions {
-  margin-top: 0.25rem;
 }
 /* The card's first line: name and badges on the left, its actions and More actions on the right. */
 .plugin-card-top {
@@ -4466,11 +4362,6 @@ legend {
 .plugin-sha {
   color: var(--muted-foreground);
   font-family: var(--font-mono, monospace);
-}
-.plugin-enable {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
 }
 /* Plugin catalog: source, URL and channel settings, packs and catalog plugins (REQ-UX-72a349a1,
    REQ-UX-9207423e, REQ-UX-84d8cad7). */
@@ -4618,9 +4509,6 @@ legend {
 }
 .plugin-row-description {
   color: var(--muted-foreground);
-}
-.plugin-discovery {
-  padding-block: 0.4rem;
 }
 @media (max-width: 46rem) {
   .plugin-library-search-row,

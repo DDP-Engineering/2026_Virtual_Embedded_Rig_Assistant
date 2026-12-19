@@ -1,13 +1,15 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync } from "node:fs";
-import { mkdir, mkdtemp, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, open, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as api from "../index.js";
 import { readGuardedFile } from "./files.js";
 import { readWindow } from "./read-window.js";
+
+vi.mock("node:fs/promises", { spy: true });
 
 let root: string;
 beforeEach(async () => {
@@ -178,6 +180,7 @@ it("reads a short single-byte text that looks binary when asked to read it as te
   await writeFile(join(root, "short.txt"), latin1);
   expect(await api.readTool.execute(ctx, { path: "short.txt" }, new AbortController().signal)).toMatchObject({
     binary: true,
+    note: expect.stringContaining("asText: true"),
   });
   expect(
     await api.readTool.execute(ctx, { path: "short.txt", asText: true }, new AbortController().signal),
@@ -189,16 +192,52 @@ it("reads a short single-byte text that looks binary when asked to read it as te
     Buffer.alloc(64),
   ]);
   await writeFile(join(root, "image.png"), png);
-  expect(await api.readTool.execute(ctx, { path: "image.png" }, new AbortController().signal)).toMatchObject({
-    binary: true,
-    bytes: png.length,
-  });
+  const image = await api.readTool.execute(ctx, { path: "image.png" }, new AbortController().signal);
+  expect(image).toMatchObject({ binary: true, bytes: png.length });
+  // A file with NUL bytes gets no text hint.
+  expect(image).not.toHaveProperty("note");
   expect(
     await api.readTool.execute(ctx, { path: "image.png", asText: true }, new AbortController().signal),
   ).toMatchObject({
     text: expect.stringMatching(/^1: ‰PNG\n/),
     sha256: createHash("sha256").update(png).digest("hex"),
   });
+});
+// M14 of the 2026-12-19 review: asText always decoded as Windows-1252 and no result named the encoding.
+it("names the encoding it decoded and reads another one when asked", async () => {
+  const ctx = context();
+  const signal = new AbortController().signal;
+  // "Привет" in Windows-1251.
+  const cyrillic = Buffer.from([0xcf, 0xf0, 0xe8, 0xe2, 0xe5, 0xf2]);
+  await writeFile(join(root, "ru.txt"), cyrillic);
+  await writeFile(join(root, "plain.txt"), "plain\n");
+  expect(await api.readTool.execute(ctx, { path: "ru.txt", asText: true }, signal)).toMatchObject({
+    text: "1: Ïðèâåò",
+    encoding: "windows-1252",
+  });
+  expect(await api.readTool.execute(ctx, { path: "ru.txt", encoding: "cp1251" }, signal)).toMatchObject({
+    text: "1: Привет",
+    encoding: "windows-1251",
+  });
+  // Edit and write keep the encoding the read used.
+  expect(
+    ctx.lastReads.get([...ctx.lastReads.keys()].find((key) => key.endsWith("ru.txt")) ?? ""),
+  ).toMatchObject({ asText: true, encoding: "windows-1251" });
+  expect(await api.readTool.execute(ctx, { path: "plain.txt" }, signal)).not.toHaveProperty("encoding");
+  await expect(api.readTool.execute(ctx, { path: "ru.txt", encoding: "klingon" }, signal)).rejects.toThrow(
+    'Unknown encoding "klingon". Use a label such as windows-1251',
+  );
+});
+// U19 of the 2026-12-19 review: a locked file returned the raw EBUSY system error with the absolute path.
+it("says a locked file is locked by another program", async () => {
+  await writeFile(join(root, "locked.log"), "data\n");
+  const busy = Object.assign(Error("EBUSY: resource busy or locked, open 'C:\\x\\locked.log'"), {
+    code: "EBUSY",
+  });
+  vi.mocked(open).mockRejectedValueOnce(busy);
+  await expect(
+    api.readTool.execute(context(), { path: "locked.log" }, new AbortController().signal),
+  ).rejects.toThrow("locked.log is locked by another program. Close it there, or wait, and read it again.");
 });
 it("counts mixed line endings when a CRLF crosses a read block boundary", async () => {
   const path = "mixed.txt";

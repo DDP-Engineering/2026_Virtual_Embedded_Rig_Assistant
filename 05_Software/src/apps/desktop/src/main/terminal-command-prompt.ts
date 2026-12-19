@@ -37,7 +37,10 @@ export class TerminalCommandPrompt {
     clean: boolean,
   ): { args: string[]; env: Record<string, string> } {
     if (shell === "powershell") {
-      const hook = `$global:VeraOriginalPrompt = $function:prompt; function global:prompt { $veraPrompt = & $global:VeraOriginalPrompt; if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { Write-Host -NoNewline '${this.marker}' } else { Write-Host -NoNewline '${this.constrainedMarker}' }; $veraPrompt }`;
+      // The prompt function builds its marker from character codes: a command that prints the function
+      // (`$function:prompt`) must not print the marker and prove a prompt while it runs (S15).
+      const [esc, bel] = ["$([char]27)", "$([char]7)"];
+      const hook = `$global:VeraOriginalPrompt = $function:prompt; function global:prompt { $veraPrompt = & $global:VeraOriginalPrompt; if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { Write-Host -NoNewline "${esc}]633;VERA;${this.nonce}${bel}" } else { Write-Host -NoNewline "${esc}]633;VERA;${this.nonce};constrained${bel}" }; $veraPrompt }`;
       // The initial read bypasses ConsoleHost/PSReadLine editing and its post-prompt cursor queries.
       const full = `[Console]::Write("PS $($executionContext.SessionState.Path.CurrentLocation)> ${this.marker}"); $veraInitialCommand = [Console]::ReadLine(); if ($null -ne $veraInitialCommand) { . ([scriptblock]::Create($veraInitialCommand)) }; Remove-Variable veraInitialCommand -ErrorAction SilentlyContinue`;
       // Constrained Language refuses those .NET calls; these cmdlets are allowed and also read one line.

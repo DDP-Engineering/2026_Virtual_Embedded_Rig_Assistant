@@ -39,6 +39,7 @@ import { ArtifactsTab } from "./components/session/artifacts-tab.js";
 import { type Attachments, AttachmentsContext } from "./components/session/attachments.js";
 import { BookmarksTab } from "./components/session/bookmarks-tab.js";
 import { ChangesTab } from "./components/session/changes-tab.js";
+import { restoreWithdrawnText } from "./components/session/composer-drafts.js";
 import { ContextTab } from "./components/session/context-tab.js";
 import { PlanTab } from "./components/session/plan-tab.js";
 import { SessionBookmarksProvider } from "./components/session/session-bookmarks.js";
@@ -813,16 +814,37 @@ export function App() {
         stopSession={(id) => {
           // Stop leaves the sidebar usable and the shown workbench and session as they are.
           setSessionError(undefined);
-          api.invoke("session.stop", { sessionId: id }).then(
-            () => {
-              changed();
-              void client.invalidateQueries({ queryKey: ["session.activity"] });
-            },
-            (e) => {
-              setSessionErrorAt("navigation");
-              setSessionError(e);
-            },
+          // Stop withdraws the session's queued messages. Only the shown session's subscription puts
+          // their text back in its composer, so for another session the text is read first (U4).
+          // A session of a background workbench is out of reach of session.get and of this composer.
+          const own = sessionActivity.data?.some(
+            (row) => row.workbenchId === benchId && row.sessions.some((session) => session.id === id),
           );
+          const queued =
+            benchId && own && id !== shownSessionId
+              ? api.invoke("session.get", { sessionId: id }).then(
+                  ({ snapshot }) =>
+                    snapshot.items
+                      .flatMap((item) =>
+                        item.kind === "user" && item.pending && !item.parentSessionId ? [item.text] : [],
+                      )
+                      .join("\n\n"),
+                  () => "",
+                )
+              : Promise.resolve("");
+          void queued
+            .then(() => api.invoke("session.stop", { sessionId: id }))
+            .then(
+              async () => {
+                if (benchId) restoreWithdrawnText(benchId, id, await queued);
+                changed();
+                void client.invalidateQueries({ queryKey: ["session.activity"] });
+              },
+              (e) => {
+                setSessionErrorAt("navigation");
+                setSessionError(e);
+              },
+            );
         }}
         remove={async (folder) => {
           if (folder === activeWorkbench?.folder && !(await leaveEditor())) return;
@@ -1135,6 +1157,8 @@ export function App() {
                         shown={!settings && !plugins && help === undefined && newWorkbench}
                         created={(value) => {
                           setCreatedCount((count) => count + 1);
+                          // The folder Open Workbench handed over is used: the next New Workbench starts empty (U7).
+                          setCreateFolder(undefined);
                           benchChanged(value);
                           // The next thing a user does with a new workbench is ask something.
                           const workbenchId = value.config.id;

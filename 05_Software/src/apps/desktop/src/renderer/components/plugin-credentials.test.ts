@@ -20,10 +20,12 @@ afterEach(async () => {
 });
 const PASSWORD = "typed-broker-password";
 
-async function mount(language: string, scope: "mqtt" | "wokwi" = "mqtt") {
+async function mount(language: string, scope: "mqtt" | "wokwi" = "mqtt", unreadable = false) {
   await i18n.changeLanguage(language);
   let list: PluginCredentialList = {
-    credentials: [{ ref: "lab", storage: "encrypted" }],
+    credentials: [
+      unreadable ? { ref: "lab", storage: null, keyUnreadable: true } : { ref: "lab", storage: "encrypted" },
+    ],
     secureStorage: true,
   };
   vi.mocked(api.invoke).mockImplementation(async (name, raw) => {
@@ -129,3 +131,20 @@ it.each(["en", "ro"])("says while a typed secret is too short to be masked (H6):
   await act(async () => user.type(field(t("mqttCredentials.password")), "-12345678"));
   expect(notice()).toBeNull();
 });
+
+it.each(["en", "ro", "de", "fr"])(
+  "says a saved credential that cannot be decrypted here must be entered again (U11): %s",
+  async (language) => {
+    const user = await mount(language, "mqtt", true);
+    const t = i18n.getFixedT(language);
+    const entry = container!.querySelector('[data-credential="lab"]')!;
+    expect(entry.querySelector("[data-key-unreadable]")?.textContent).toBe(t("webAccess.keyUnreadable"));
+    expect(entry.textContent).not.toContain(
+      t("mqttCredentials.stored", { storage: t("webAccess.storage.encrypted") }),
+    );
+    expect(entry.textContent).not.toMatch(/webAccess\./);
+    // Replace puts the reference into the form, so the credential can be entered again.
+    await act(async () => user.click(button(entry, t("mqttCredentials.replace"))));
+    expect(field(t("mqttCredentials.reference")).value).toBe("lab");
+  },
+);

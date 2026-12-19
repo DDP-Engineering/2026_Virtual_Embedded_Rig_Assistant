@@ -189,6 +189,38 @@ it("returns windows of a long page with where to continue and the page's length"
   await expect(read({ maxCharacters: 1000, offset: 3000 })).rejects.toThrow(/has 3000 characters/);
 });
 
+it("reads later windows of a page from the recently fetched text instead of fetching it again (V4)", async () => {
+  const page = `${"a".repeat(1000)}${"b".repeat(1000)}`;
+  let reply = `# Long\nURL: https://example.com/long.pdf\n\n${page}`;
+  const fixture = mcp(() => text(reply));
+  let clock = 0;
+  const pages = new api.WebPageCache(4, 10 * 60_000, () => clock);
+  const provider = new api.ExaWebProvider({ fetch: fixture.fetch, pages });
+  const read = (offset: number, url = "https://example.com/long.pdf") =>
+    provider.read({ url, maxCharacters: 1000, offset }, new AbortController().signal);
+  expect((await read(0)).sources[0]?.content).toBe("a".repeat(1000));
+  expect((await read(1000)).sources[0]?.content).toBe("b".repeat(1000));
+  expect(fixture.calls).toHaveLength(1);
+  // Another page is fetched; an invalid reply is not kept, so the next read fetches again.
+  reply = "no header";
+  await expect(read(0, "https://example.com/other")).rejects.toThrow(/invalid response/);
+  await expect(read(0, "https://example.com/other")).rejects.toThrow(/invalid response/);
+  expect(fixture.calls).toHaveLength(3);
+  // After ten minutes the page is fetched again.
+  reply = `# Long\nURL: https://example.com/long.pdf\n\n${"c".repeat(2000)}`;
+  clock = 10 * 60_000;
+  expect((await read(1000)).sources[0]?.content).toBe("c".repeat(1000));
+  expect(fixture.calls).toHaveLength(4);
+});
+
+it("keeps only the last few pages", async () => {
+  const pages = new api.WebPageCache(2);
+  const fetchPage = vi.fn(async () => "text");
+  for (const key of ["a", "b", "a", "c", "a", "b"]) await pages.get(key, fetchPage);
+  // "a" stays the most recent; "b" fell out when "c" came in.
+  expect(fetchPage).toHaveBeenCalledTimes(4);
+});
+
 it.each([
   "http://127.0.0.1/a",
   "http://192.168.1.2/",

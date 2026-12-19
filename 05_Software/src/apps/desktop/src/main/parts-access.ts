@@ -62,6 +62,9 @@ export class PartsAccessService {
         keys[supplier] = {
           keyConfigured: value?.type === "api_key" && !!value.key,
           storage: this.host.credentials.storage(credentialId(supplier)),
+          ...(this.host.credentials.unreadable(credentialId(supplier))
+            ? { keyUnreadable: true as const }
+            : {}),
         };
       }
       const snapshot = {

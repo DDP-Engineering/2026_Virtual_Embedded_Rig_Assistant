@@ -9,6 +9,8 @@ class ScriptedRuntime implements WorkbenchRuntime {
   /** Owned work: queued operations, active turns, approvals or compaction. */
   work = false;
   failClose = false;
+  /** A session close that does not end until this settles. */
+  sessionsHang: Promise<void> | undefined;
   constructor(
     readonly name: string,
     readonly settled: () => void,
@@ -55,7 +57,10 @@ class ScriptedRuntime implements WorkbenchRuntime {
       if (drain) this.record("drain");
       return operation();
     },
-    close: async () => this.record("sessions.close"),
+    close: async () => {
+      this.record("sessions.close");
+      await this.sessionsHang;
+    },
     idle: () => !this.work,
     busy: () => this.work,
     beginShutdown: () => {
@@ -377,4 +382,17 @@ it("retains a terminal workbench without switching the Desktop foreground", asyn
   expect(second.runtime.workbench.getSnapshot().folder).toBe("B");
   await second.release();
   expect(runtimes.all()).not.toContain(second.runtime);
+});
+
+// G10 of the 2026-12-19 review: the workbench close waited in the queue behind a hung session close.
+it("closes every workbench on exit even while a session close still hangs", async () => {
+  const { runtimes, events, runtimeOf } = harness();
+  await runtimes.open("A");
+  (runtimeOf("A") as ScriptedRuntime).sessionsHang = new Promise(() => {});
+  events.length = 0;
+  void runtimes.closeSessions();
+  await settle();
+  expect(events).toEqual(["r0:sessions.close"]);
+  await runtimes.closeWorkbenches();
+  expect(events).toEqual(["r0:sessions.close", "r0:close"]);
 });

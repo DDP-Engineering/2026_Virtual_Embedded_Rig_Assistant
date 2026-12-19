@@ -119,7 +119,7 @@ it.each([
             { type: "text" as const, text: "Image attachment: queued.jpeg" },
             { type: "image" as const, data: "", mimeType: "image/jpeg" },
           ]
-        : "Queued\nImage attachment: queued.jpeg",
+        : "Queued\nImage attachment: queued.jpeg (not shown: this model cannot see images)",
   };
   const fixed = { system: "", tools: [] };
   const imageCost = conservativeCounter({ ...fixed, messages: [expected] }).tokens;

@@ -15,8 +15,12 @@ export interface GrepMatch {
   path: string;
   line: number;
   text: string;
+  /** A long line is returned in part: the 1-based column of the first returned character. */
+  column?: number;
+  /** Set when the text is part of a longer line: the line's full length in characters. */
+  lineChars?: number;
   ref?: string;
-  context?: { line: number; text: string }[];
+  context?: { line: number; text: string; lineChars?: number }[];
 }
 /** One matching file, or its complete matching-line count in count mode. */
 export interface GrepFileResult {
@@ -43,6 +47,8 @@ export interface WorkerResult {
   /** Grep: files not searched because they are too large, binary or unreadable. */
   skipped?: number;
   reason?: "timeout" | "aborted";
+  /** Grep stopped at the deadline: files are searched in path order, and this one was the last. */
+  searchedThrough?: string;
   error?: string;
 }
 export interface WorkerPool {

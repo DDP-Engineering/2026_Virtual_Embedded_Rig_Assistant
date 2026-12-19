@@ -5,6 +5,7 @@ import {
   capToolResult,
   interactiveShellArguments,
   OutputDecoder,
+  RedrawCollapser,
   type TerminalReader,
 } from "@vera/core";
 import {
@@ -83,6 +84,32 @@ const LINE_ALIGN_CHARS = 4096;
  * secret starts with is shown, with its colours, at once; a fragment this long can be a secret arriving.
  */
 const SECRET_PREFIX_HOLD = 4;
+/** Erase scrollback (ED 3), sent by `clear` and by `cls` through ConPTY. */
+const CLEAR_SCROLLBACK = "\u001b[3J";
+/**
+ * What a full-screen program (an editor, a pager, `top`) drew on the alternate screen: when it switches
+ * back, the panel shows the main screen as it was, so the agent's copy drops it too (S14).
+ */
+// biome-ignore lint/suspicious/noControlCharactersInRegex: the mode switches are escape sequences.
+const ALTERNATE_SCREEN = /\u001b\[\?(?:1049|1047|47)h[\s\S]*?\u001b\[\?(?:1049|1047|47)l/g;
+/**
+ * The line `execute` types into PowerShell for a block, as the shell echoes it: the char codes of
+ * Constrained Language or the Base64 of Full Language. The agent's copy shows the block instead (S13).
+ */
+const DISPATCHED =
+  /Invoke-Expression \(-join \[char\[\]\]\((\d{1,5}(?:,\d{1,5})*)\)\)|\. \(\[scriptblock\]::Create\(\[Text\.Encoding\]::UTF8\.GetString\(\[Convert\]::FromBase64String\('([A-Za-z0-9+/]*={0,2})'\)\)\)\)/g;
+function dispatchedBlocks(text: string, scrub: (text: string) => string): string {
+  return text.replace(DISPATCHED, (_line, codes: string | undefined, base64: string | undefined) =>
+    scrub(
+      codes
+        ? codes
+            .split(",")
+            .map((code) => String.fromCharCode(Number(code)))
+            .join("")
+        : Buffer.from(base64 ?? "", "base64").toString("utf8"),
+    ),
+  );
+}
 /** Names the switch as the Terminal tab labels it (terminal.consent in the locales). */
 const NO_SHARED_TERMINAL =
   'No terminal is shared with the agent. The user can open one in the Terminal tab and turn on "Allow agent to read this terminal".';
@@ -445,7 +472,7 @@ export class TerminalService {
       this.creating--;
     }
   }
-  private publicOutput(entry: Entry, text = entry.output): string {
+  private publicOutput(entry: Entry, text = entry.output, head = entry.headDecoder): string {
     const secrets = this.host.secrets();
     // A secret split over PTY callbacks must not reveal its leading fragment on an interim poll.
     const trim = (value: string) => {
@@ -472,8 +499,8 @@ export class TerminalService {
       } while (cut < previous);
       return { text: value.slice(0, cut), held: value.length - cut };
     };
-    if (entry.headDecoder) {
-      const plain = entry.headDecoder.previewText(text);
+    if (head) {
+      const plain = head.previewText(text);
       return this.host.scrub(withoutClippedSecret(trim(plain).text, secrets));
     }
     const raw = trim(text),
@@ -596,7 +623,8 @@ export class TerminalService {
         const data = {
           leases: entries.map((entry) => ({ id: entry.id, grant: entry.grant })),
           terminals: entries.map((entry) => ({ id: entry.id, number: entry.number, running: entry.running })),
-          ...(id ? { terminalId: id } : {}),
+          // One shared terminal is the one meant: its output comes with the list, saving a model step.
+          ...(id ? { terminalId: id } : entries.length === 1 ? { terminalId: entries[0]?.id } : {}),
         };
         return data;
       },
@@ -650,17 +678,26 @@ export class TerminalService {
     return from ? text + output.slice(from) : output;
   }
   private recent(entry: Entry, mask: boolean): { text: string; truncated?: true } {
-    const raw = this.unwrapped(entry);
-    const output = mask ? this.publicOutput(entry, raw) : raw;
-    const text = entry.headDecoder
-      ? mask
-        ? output
-        : entry.headDecoder.previewText(output)
-      : this.strip(output);
+    const whole = this.unwrapped(entry).replace(ALTERNATE_SCREEN, "");
+    // `clear` and `cls` erase the scrollback: the panel is empty, so the agent's copy starts there too.
+    const cleared = whole.lastIndexOf(CLEAR_SCROLLBACK);
+    const raw = cleared < 0 ? whole : whole.slice(cleared + CLEAR_SCROLLBACK.length);
+    // The head decoder's escape state belongs to the buffer start; after a complete clear sequence the
+    // text starts with none.
+    const head = cleared < 0 ? entry.headDecoder : undefined;
+    const output = mask ? this.publicOutput(entry, raw, head) : raw;
+    const stripped = head ? (mask ? output : head.previewText(output)) : this.strip(output);
+    const plain =
+      entry.shell === "powershell"
+        ? dispatchedBlocks(stripped, mask ? (text) => this.host.scrub(text) : (text) => text)
+        : stripped;
+    // As for runs (K8): a line redrawn in place keeps its last state, so 400 progress redraws cost a line.
+    const redraws = new RedrawCollapser();
+    const text = redraws.push(plain) + redraws.end();
     const size = this.limits().agentChars;
     return {
       text: text.length <= size ? text : lineTail(text, size),
-      ...(entry.dropped > 0 || text.length > size ? { truncated: true } : {}),
+      ...((entry.dropped > 0 && cleared < 0) || text.length > size ? { truncated: true } : {}),
     };
   }
   private strip(text: string): string {

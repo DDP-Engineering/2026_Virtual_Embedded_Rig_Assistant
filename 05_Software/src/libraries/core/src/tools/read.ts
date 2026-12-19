@@ -136,7 +136,7 @@ export const readTool: ToolDefinition = {
   name: "read",
   class: "read",
   description:
-    "Read numbered text from a workbench file or exact current-session artifact:<name>. Continue at nextOffset (and column nextColumn) when present; lineClipped means the last line is partial; growing means the file was being appended to, so read again for newer lines. Every read returns the whole file's SHA-256; a binary file (firmware image, flash backup) returns binary, bytes and sha256 instead of text, so use read to hash a file; asText reads a single-byte text reported as binary. Use read_doc for PDFs.",
+    "Read numbered text from a workbench file or exact current-session artifact:<name>. Continue at nextOffset (and column nextColumn) when present; lineClipped means the last line is partial; growing means the file was being appended to, so read again for newer lines. Every read returns the whole file's SHA-256; a binary file (firmware image, flash backup) returns binary, bytes and sha256 instead of text, so use read to hash a file; asText reads a single-byte text reported as binary. Text is detected as UTF-8, UTF-16 with a BOM, or else Windows-1252; encoding in the result names it when it is not UTF-8. For another encoding (a Cyrillic or Greek text) pass encoding, a label such as windows-1251, iso-8859-7 or utf-16le; edit and write then keep it, for UTF-16 and single-byte encodings. Use read_doc for PDFs.",
   params: z.strictObject({
     path: z
       .string()
@@ -153,6 +153,11 @@ export const readTool: ToolDefinition = {
       .describe("Number of lines to read."),
     column: z.number().int().min(1).optional().describe("First character of the first line, from 1."),
     asText: z.boolean().optional(),
+    encoding: z
+      .string()
+      .min(1)
+      .optional()
+      .describe("Decode the text with this encoding label instead of detecting it; implies asText."),
   }),
   async execute(ctx, raw, signal) {
     const args = readTool.params.parse(raw) as {
@@ -161,7 +166,18 @@ export const readTool: ToolDefinition = {
       limit?: number;
       column?: number;
       asText?: boolean;
+      encoding?: string;
     };
+    // The decoder's own name for the label (cp1251 is windows-1251), or a sentence for an unknown one (M14).
+    let chosen: string | undefined;
+    if (args.encoding !== undefined)
+      try {
+        chosen = new TextDecoder(args.encoding).encoding;
+      } catch {
+        throw Error(
+          `Unknown encoding "${args.encoding}". Use a label such as windows-1251, windows-1250, iso-8859-7, shift_jis or utf-16le.`,
+        );
+      }
     const offset = args.offset ?? 1;
     const column = args.column ?? 1;
     const lines = toolLimit(ctx, "readLines");
@@ -199,7 +215,8 @@ export const readTool: ToolDefinition = {
       allowGrowth: true,
       describeBinary: true,
       column,
-      ...(args.asText ? { asText: true } : {}),
+      ...(args.asText || chosen ? { asText: true } : {}),
+      ...(chosen ? { encoding: chosen } : {}),
     }).catch((error) => {
       // Deleted between the check and the read.
       if (entryDisappeared(error)) throw missing();
@@ -215,13 +232,25 @@ export const readTool: ToolDefinition = {
         bytes: file.size,
         sha256: file.sha256,
         ...(file.growing ? { growing: true } : {}),
+        // Named only in the tool description, the option was not tried for a short cp1252 note.
+        ...(file.maybeText
+          ? { note: "No NUL bytes: this may be text in a single-byte encoding. Read it with asText: true." }
+          : {}),
       };
     }
     // A clipped line after others is left for the next page, where it starts whole.
     const deferClippedLine = file.lineClipped && file.selected.length > 1;
     const selected = deferClippedLine ? file.selected.slice(0, -1) : file.selected;
+    // What the text was decoded as; UTF-8 goes unnamed. "latin1" is the Windows-1252 fallback.
+    const encoding = chosen ?? (file.encoding === "latin1" ? "windows-1252" : file.encoding);
     guard.assertAuthorized();
-    ctx.lastReads.set(file.target.key, { sha256: file.sha256, mtimeMs: file.mtimeMs });
+    // edit and write keep the encoding the text was read in.
+    ctx.lastReads.set(file.target.key, {
+      sha256: file.sha256,
+      mtimeMs: file.mtimeMs,
+      ...(args.asText || chosen ? { asText: true } : {}),
+      ...(encoding !== "utf-8" ? { encoding } : {}),
+    });
     return fitPage(
       selected,
       file.lineClipped && !deferClippedLine,
@@ -238,6 +267,7 @@ export const readTool: ToolDefinition = {
         return {
           text: kept.map((line) => `${line.line}: ${line.text}`).join("\n"),
           ...(isAbsolute(file.target.relative) ? { path: file.target.relative } : {}),
+          ...(encoding !== "utf-8" ? { encoding } : {}),
           totalLines: file.totalLines,
           truncated: cut || file.truncated,
           ...(next.column !== undefined ? { lineClipped: true } : {}),

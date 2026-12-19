@@ -310,6 +310,43 @@ it("keeps a reader at the end there when a width change rewraps the text, and le
     globalThis.ResizeObserver = original;
   }
 });
+it("keeps a following reader at the end when a rewrap scrolls before the resize observer runs (U16)", async () => {
+  await render(conversation(3));
+  const node = viewport();
+  expect(node.scrollTop).toBe(6 * ROW - VIEWPORT);
+  // The right panel opened: the text rewrapped taller and a scroll event came first.
+  rewrapped = 200;
+  await act(async () => node.dispatchEvent(new Event("scroll")));
+  expect(node.scrollTop).toBe(6 * ROW + 200 - VIEWPORT);
+  expect(container.querySelector(".transcript-latest")).toBeNull();
+  // New content still follows.
+  await render(conversation(4));
+  expect(node.scrollTop).toBe(8 * ROW + 200 - VIEWPORT);
+});
+
+it("resumes following when the reader scrolls back near the end, where Latest goes away (U17)", async () => {
+  await render(conversation(10));
+  const node = viewport();
+  const end = 20 * ROW - VIEWPORT;
+  expect(node.scrollTop).toBe(end);
+  const scrollTo = async (top: number) => {
+    node.scrollTop = top;
+    await act(async () => node.dispatchEvent(new Event("scroll")));
+  };
+  const latest = () => container.querySelector(".transcript-latest");
+  await scrollTo(end);
+  await scrollTo(end - 30);
+  // A small scroll up already stops following.
+  await render(conversation(11));
+  expect(node.scrollTop).toBe(end - 30);
+  await scrollTo(end - 300);
+  expect(latest()).not.toBeNull();
+  // Back within the Latest threshold, though not at the very end: following resumes.
+  await scrollTo(22 * ROW - VIEWPORT - 40);
+  expect(latest()).toBeNull();
+  await render(conversation(12));
+  expect(node.scrollTop).toBe(24 * ROW - VIEWPORT);
+});
 // REQ-UX-a4cf0527
 it("mounts the resolved first rows and chunk size, read when the session is shown", async () => {
   setAppAdvanced({ transcriptRows: 20, transcriptChunkRows: 50 });

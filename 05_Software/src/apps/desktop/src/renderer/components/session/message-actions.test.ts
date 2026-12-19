@@ -435,3 +435,20 @@ it.each(["en", "ro", "de", "fr"])(
     );
   },
 );
+
+it("says why Run is disabled while the Terminal tab is hidden (U18)", async () => {
+  await act(async () =>
+    root.render(
+      createElement(
+        TerminalNavigation.Provider,
+        { value: { workbenchId: owner, available: false, reveal, active: undefined } },
+        createElement(Markdown, { text: `\`\`\`powershell\n${text}\n\`\`\``, assistantActions: true }),
+      ),
+    ),
+  );
+  expect(run().disabled).toBe(true);
+  expect(run().title).toBe(i18n.t("chatActions.runNeedsTerminal"));
+  await render();
+  expect(run().disabled).toBe(false);
+  expect(run().title).toBe(i18n.t("chatActions.runShell", { shell: "powershell" }));
+});

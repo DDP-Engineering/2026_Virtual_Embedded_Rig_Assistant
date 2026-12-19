@@ -80,6 +80,25 @@ export function createLogger(directory: string, clock: Clock, keep?: () => numbe
   let pendingDebug = 0;
   let droppedDebug = 0;
   let scheduled = false;
+  // An entry identical to the one before it (level, message and data) is counted, not written again:
+  // one repeated failure wrote 706 lines in two hours (G9). The count is written as one line before the
+  // next different entry, at a day change and on flush.
+  let last: { day: string; body: string; message: string } | undefined;
+  let repeats = 0;
+  function writeRepeats(): void {
+    if (!repeats || !last) return;
+    const timestamp = clock.now().toISOString();
+    pending.push({
+      day: last.day,
+      text: JSON.stringify({
+        timestamp,
+        level: "info",
+        message: "log.repeated",
+        data: { message: last.message, count: repeats },
+      }),
+    });
+    repeats = 0;
+  }
   async function prune(day: string): Promise<void> {
     const count = retained();
     if (count === undefined || (day === prunedDay && count === prunedKeep)) return;
@@ -134,15 +153,20 @@ export function createLogger(directory: string, clock: Clock, keep?: () => numbe
         return;
       }
       // Capture now so callers cannot mutate queued entries. Redact again at write time.
-      let serialized: string;
+      let body: string;
       try {
-        serialized = redact(
-          JSON.stringify({ timestamp, level, message, ...(data === undefined ? {} : { data }) }),
-        );
+        body = redact(JSON.stringify({ level, message, ...(data === undefined ? {} : { data }) }));
       } catch {
-        serialized = JSON.stringify({ timestamp, level, message: "log.serialization.failed" });
+        body = JSON.stringify({ level, message: "log.serialization.failed" });
       }
-      pending.push({ day: timestamp.slice(0, 10), text: serialized });
+      const day = timestamp.slice(0, 10);
+      if (last && last.body === body && last.day === day) {
+        repeats++;
+        return;
+      }
+      writeRepeats();
+      last = { day, body, message };
+      pending.push({ day, text: `{"timestamp":${JSON.stringify(timestamp)},${body.slice(1)}` });
       if (level === "debug") pendingDebug++;
       if (scheduled) return;
       scheduled = true;
@@ -168,6 +192,14 @@ export function createLogger(directory: string, clock: Clock, keep?: () => numbe
       };
     },
     async flush() {
+      if (repeats) {
+        writeRepeats();
+        // A repeat leaves the next entry to be written in full, so the count stays next to its entry.
+        last = undefined;
+        queue = queue.then(drain).catch((error: unknown) => {
+          failure ??= error;
+        });
+      }
       await queue;
       if (failure !== undefined) {
         const error = failure;

@@ -79,6 +79,8 @@ export const partsAccessSnapshotSchema = z.strictObject({
     z.strictObject({
       keyConfigured: z.boolean(),
       storage: z.enum(["encrypted", "unprotected", "memory"]).nullable(),
+      /** A saved key exists but could not be decrypted on this computer; it must be entered again. */
+      keyUnreadable: z.literal(true).optional(),
     }),
   ),
   secureStorage: z.boolean(),

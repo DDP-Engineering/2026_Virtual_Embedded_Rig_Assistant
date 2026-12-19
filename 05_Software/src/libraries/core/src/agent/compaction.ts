@@ -189,12 +189,16 @@ export class ContextCompactor {
   applicationCalibration: { modelRef: string; ratio: number } | undefined;
   /**
    * The count scale for a model: its measured ratio with the margin, or the cold ratio until a request has
-   * measured it. With provider token counts off there is none and the conservative estimate counts.
+   * measured it. The session's own ratio wins; after a model change the ratio saved for the new model
+   * applies until it reports. With provider token counts off there is none and the conservative estimate
+   * counts.
    */
   scale(modelRef: string): number | undefined {
     if (!this.settings.calibrated) return undefined;
-    const sample = this.calibration ?? this.applicationCalibration;
-    return sample?.modelRef === modelRef ? sample.ratio * this.settings.margin : COLD_CALIBRATION_RATIO;
+    const sample = [this.calibration, this.applicationCalibration].find(
+      (value) => value?.modelRef === modelRef,
+    );
+    return sample ? sample.ratio * this.settings.margin : COLD_CALIBRATION_RATIO;
   }
   /** Keep the ratio of a reported input count to the estimate it answered; returns what was kept. */
   calibrate(
@@ -281,7 +285,8 @@ export class ContextCompactor {
       !!summarize &&
       (force || (settings.automatic && raw.contextTokens > raw.inputBudgetTokens * settings.trigger));
     const finish = (request: ContextInput, status: CompactionView["compactionStatus"]): CompactionView => {
-      const view = count(request);
+      // Within the budget, reduction changes nothing: the raw count of the same request is its view (V1).
+      const view = request === base && raw.contextTokens <= raw.inputBudgetTokens ? raw : count(request);
       return { ...view, compactionStatus: status, requestViewTokens: view.contextTokens };
     };
     if (!summarize || !this.above) return finish(base, cached ? "completed" : "none");

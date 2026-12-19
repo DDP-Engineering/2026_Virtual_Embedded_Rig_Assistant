@@ -96,11 +96,20 @@ it("starts Windows PowerShell under Cmd with the UTF-8 code page while the appro
   const started = host.programs[0];
   expect(started?.executable).toBe("D:\\Win\\System32\\cmd.exe");
   expect(started?.options.windowsVerbatimArguments).toBe(true);
-  expect(started?.args.at(-1)).toMatch(/^"chcp 65001 >nul & "C:\\Windows\\.*powershell\.exe" -NoLogo/);
+  // The console is widened so that Out-Default formats whole tables and native output passes straight.
+  expect(started?.args.at(-1)).toMatch(
+    /^"chcp 65001 >nul & mode con cols=4096 >nul & "C:\\Windows\\.*powershell\.exe" -NoLogo/,
+  );
+  expect(started?.options.env.VERA_COMMAND_SCRIPT).toMatch(/\| Out-Default \}/);
+  expect(started?.options.env.VERA_COMMAND_SCRIPT).not.toContain("Out-String");
   // The command itself never reaches Cmd's parser; it travels in the environment.
   expect(started?.args.join(" ")).not.toContain("a & b.txt");
-  // Python writes UTF-8 to the captured pipe instead of failing in the ANSI code page.
-  expect(started?.options.env).toMatchObject({ PATH: "C:\\bin", PYTHONIOENCODING: "utf-8" });
+  // Python writes UTF-8 to the captured pipe instead of failing in the ANSI code page, line by line.
+  expect(started?.options.env).toMatchObject({
+    PATH: "C:\\bin",
+    PYTHONIOENCODING: "utf-8",
+    PYTHONUNBUFFERED: "1",
+  });
   expect(started?.options.env.VERA_COMMAND_SCRIPT).toContain(command.replaceAll("'", "''"));
   // A local directory needs no detour past Cmd.
   expect(started?.options.cwd).toBe(root);
@@ -110,10 +119,14 @@ it("starts Windows PowerShell under Cmd with the UTF-8 code page while the appro
 
 it("keeps the user's own Python output encoding", async () => {
   if (!ctx.programs?.host.shell) throw Error("Missing shell host");
-  ctx.programs.host.shell.environment = () => ({ PATH: "/bin", PYTHONIOENCODING: "latin-1" });
+  ctx.programs.host.shell.environment = () => ({
+    PATH: "/bin",
+    PYTHONIOENCODING: "latin-1",
+    PYTHONUNBUFFERED: "",
+  });
   const call = await prepare({ command: "python tool.py", background: true });
   const result = await call.apply(signal());
-  expect(host.programs[0]?.options.env).toMatchObject({ PYTHONIOENCODING: "latin-1" });
+  expect(host.programs[0]?.options.env).toMatchObject({ PYTHONIOENCODING: "latin-1", PYTHONUNBUFFERED: "" });
   await runner.stopRun(root, String(result.handle));
 });
 
@@ -198,6 +211,31 @@ it("returns foreground exit, both ends of a long output and the complete log, in
   expect(await readFile(join(root, String(output.log)), "utf8")).toBe("a".repeat(13_000));
   expect(consume).toHaveBeenCalledOnce();
   await expect(call.apply(signal())).rejects.toThrow("already used");
+});
+
+it("explains PowerShell's exit code 1 without output, and only then (S9)", async () => {
+  if (!ctx.programs?.host.shell) throw Error("Missing shell host");
+  ctx.programs.host.shell.resolve = async () => ({ executable: "/usr/bin/pwsh", kind: "powershell" });
+  const run = async (finish: (child: NonNullable<(typeof host.programs)[number]>) => void) => {
+    const started = host.programs.length;
+    const call = await prepare({ command: "Get-Item C:/nope -ErrorAction SilentlyContinue" });
+    const result = call.apply(signal());
+    await vi.waitFor(() => expect(host.programs.length).toBe(started + 1));
+    const child = host.programs.at(-1);
+    if (!child) throw Error("Missing child");
+    finish(child);
+    return result;
+  };
+  const silent = await run((child) => child.finish({ code: 1, signal: null }));
+  expect(silent).toMatchObject({ exitCode: 1, output: "" });
+  expect(silent.note).toMatch(/^Exit code 1 without output: .*-ErrorAction SilentlyContinue/);
+  const shown = await run((child) => {
+    child.print("Get-Item : Cannot find path\n");
+    child.finish({ code: 1, signal: null });
+  });
+  expect(shown.note).toBeUndefined();
+  const ok = await run((child) => child.finish({ code: 0, signal: null }));
+  expect(ok.note).toBeUndefined();
 });
 
 it("shares handles with output/until and stop, survives a completed tool turn, and stops with its session", async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { OutputDecoder, RedrawCollapser, TailBuffer } from "./run-output.js";
+import { LineEndTrimmer, OutputDecoder, RedrawCollapser, TailBuffer } from "./run-output.js";
 
 const bytes = (...parts: (string | number[])[]) =>
   Buffer.concat(parts.map((part) => (typeof part === "string" ? Buffer.from(part) : Buffer.from(part))));
@@ -148,5 +148,71 @@ describe("RedrawCollapser", () => {
 
   it("releases a line still being redrawn when the output ends", () => {
     expect(collapse("a\rb\rlast state")).toBe("last state");
+  });
+
+  it("exposes the held state of the line being redrawn until it ends (S8)", () => {
+    const redraws = new RedrawCollapser();
+    expect(redraws.push("start\n\rFlashing 5%")).toBe("start\n");
+    expect(redraws.pending).toBe("Flashing 5%");
+    redraws.push("\rFlashing 100%");
+    expect(redraws.pending).toBe("Flashing 100%");
+    expect(redraws.push("\n")).toBe("Flashing 100%\n");
+    expect(redraws.pending).toBe("");
+  });
+});
+
+describe("LineEndTrimmer", () => {
+  const run = (...chunks: string[]) => {
+    const trimmer = new LineEndTrimmer();
+    return chunks.map((chunk) => trimmer.push(chunk)).join("") + trimmer.end();
+  };
+  it("removes the console padding of formatted lines, also across chunks", () => {
+    const padded = `Name${" ".repeat(4092)}\r\nboard.c${" ".repeat(4089)}\r\n`;
+    expect(run(padded)).toBe("Name\r\nboard.c\r\n");
+    expect(run("Name    ", "    \r\n", "x \t", "\n")).toBe("Name\r\nx\n");
+  });
+  it("keeps spaces inside a line, before a bare CR and at the end of the stream", () => {
+    expect(run("a  ", "b\n")).toBe("a  b\n");
+    expect(run("Flashing 5% \rFlashing 10%\n")).toBe("Flashing 5% \rFlashing 10%\n");
+    // A prompt the program printed without a newline stays as written.
+    expect(run("Enter password for user@host: ")).toBe("Enter password for user@host: ");
+  });
+  it("holds trailing spaces only until the next chunk shows whether the line goes on", () => {
+    const trimmer = new LineEndTrimmer();
+    expect(trimmer.push("Erasing   ")).toBe("Erasing");
+    expect(trimmer.push("flash\n")).toBe("   flash\n");
+    expect(trimmer.end()).toBe("");
+  });
+  it("removes the position lines that quote the command wrapper, also split over chunks (S10)", () => {
+    // Recorded from Windows PowerShell 5.1 in Constrained Language for the command `foo(`.
+    const parse = [
+      "Invoke-Expression : At line:2 char:20\r\n",
+      "+ $global:veraOk = $?\r\n",
+      "+                    ~\r\n",
+      "Missing closing ')' in expression.\r\n",
+      "At line:2 char:359\r\n",
+      "+ ... mmand)) | Out-Default } else { Invoke-Expression $veraCommand | Out-D ...\r\n",
+      "+                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r\n",
+      "    + CategoryInfo          : ParserError: (:) [Invoke-Expression], ParseException\r\n",
+    ].join("");
+    const expected =
+      "Invoke-Expression : Missing closing ')' in expression.\r\n    + CategoryInfo          : ParserError: (:) [Invoke-Expression], ParseException\r\n";
+    expect(run(parse)).toBe(expected);
+    for (const size of [1, 3, 7, 40])
+      expect(run(...(parse.match(new RegExp(`[\\s\\S]{1,${size}}`, "g")) ?? []))).toBe(expected);
+    // The command's own position lines stay, and so does text that only starts like them.
+    const own =
+      "Get-Item : Cannot find path\r\nAt line:1 char:1\r\n+ Get-Item C:/nope\r\n+ ~~~~~~~~~~~~~~~~\r\n";
+    expect(run(own)).toBe(own);
+    expect(run("At line:1 char:1")).toBe("At line:1 char:1");
+    expect(run("A", "t home\n")).toBe("At home\n");
+  });
+  it("passes text on at once unless it may start those position lines", () => {
+    const trimmer = new LineEndTrimmer();
+    expect(trimmer.push("Continue? [y/N]")).toBe("Continue? [y/N]");
+    expect(trimmer.push("\r\nAt line:3 char:1\r\n")).toBe("\r\n");
+    expect(trimmer.push("+ Write-Output 1\r\n+ ~~~~~~~~~~~~~~\r\n")).toBe(
+      "At line:3 char:1\r\n+ Write-Output 1\r\n+ ~~~~~~~~~~~~~~\r\n",
+    );
   });
 });

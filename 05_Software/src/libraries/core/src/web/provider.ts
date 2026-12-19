@@ -145,3 +145,35 @@ export function pageWindow(text: string, offset: number, maxCharacters: number, 
     ...(more && complete ? { totalCharacters: text.length } : {}),
   };
 }
+
+/**
+ * The last pages web_read fetched, so the later windows of a page reuse its text instead of fetching up to
+ * WEB_PAGE_CHARACTERS again (V4). A few entries for a short time, keyed by provider and URL; a failed fetch
+ * is not kept.
+ */
+export class WebPageCache {
+  private readonly pages = new Map<string, { at: number; page: unknown }>();
+  constructor(
+    private readonly limit = 4,
+    private readonly ttlMs = 10 * 60_000,
+    private readonly clock: () => number = Date.now,
+  ) {}
+  async get<T>(key: string, fetchPage: () => Promise<T>): Promise<T> {
+    const hit = this.pages.get(key);
+    this.pages.delete(key);
+    if (hit && this.clock() - hit.at < this.ttlMs) {
+      this.pages.set(key, hit);
+      return hit.page as T;
+    }
+    const page = await fetchPage();
+    this.pages.set(key, { at: this.clock(), page });
+    for (const oldest of this.pages.keys()) {
+      if (this.pages.size <= this.limit) break;
+      this.pages.delete(oldest);
+    }
+    return page;
+  }
+  clear(): void {
+    this.pages.clear();
+  }
+}

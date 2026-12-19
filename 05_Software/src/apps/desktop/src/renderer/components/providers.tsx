@@ -492,12 +492,12 @@ function CredentialStatus({
   provider,
   keyOptional = false,
 }: {
-  provider: Pick<ProviderList["openai"], "configured" | "hint" | "storage">;
+  provider: Pick<ProviderList["openai"], "configured" | "hint" | "storage" | "keyUnreadable">;
   keyOptional?: boolean;
 }) {
   const { t } = useTranslation();
   const storageWarning = provider.storage === "memory" || provider.storage === "unprotected";
-  if (provider.configured && !provider.hint && !storageWarning) return null;
+  if (provider.configured && !provider.hint && !storageWarning && !provider.keyUnreadable) return null;
   return (
     <div role="status" className="provider-status">
       {!provider.configured && (
@@ -506,6 +506,7 @@ function CredentialStatus({
       {provider.hint && <code data-provider-hint>{provider.hint}</code>}
       {provider.storage === "memory" && <span>{t("providers.memory")}</span>}
       {provider.storage === "unprotected" && <span>{t("providers.unprotected")}</span>}
+      {provider.keyUnreadable && <span data-key-unreadable>{t("providers.keyUnreadable")}</span>}
     </div>
   );
 }
