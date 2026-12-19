@@ -115,6 +115,14 @@ it("classifies all actual v5 commands, normalized spellings and highest-risk col
   for (const command of [...reads, ...burns]) expect(help).toContain(command);
   const commands = [...help.matchAll(/^[│|] ([a-z][a-z0-9-]+) {2,}/gm)].map((v) => v[1]);
   expect(commands.sort()).toEqual([...reads, ...burns].sort());
+  // `<command> --help` only prints help: the help of every irreversible subcommand is safe.
+  const subcommandHelp = m.programs.espefuse?.subcommandHelp;
+  expect([...(subcommandHelp?.commands ?? [])].sort()).toEqual([...burns].sort());
+  for (const command of burns)
+    expect(
+      classifyCommand(m.rules ?? [], "espefuse", [command, "--help"], undefined, subcommandHelp).risk,
+      command,
+    ).toBe("safe");
 });
 
 it("keeps espsecure local file operations safe and blocks HSM forms", async () => {
