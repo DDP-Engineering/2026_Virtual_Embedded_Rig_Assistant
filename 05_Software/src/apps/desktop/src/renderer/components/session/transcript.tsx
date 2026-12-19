@@ -246,17 +246,21 @@ export function Transcript({
     // Rows prepended above a reader who scrolled up keep their place by Chromium's scroll anchoring.
     const prepended = shownFirst.current !== first;
     shownFirst.current = first;
+    // A scroll event is dispatched on the next frame, after this commit may have added content: a
+    // position at the end of the previous range still follows, unless a marker jump suspended it.
+    const atPreviousEnd = !prepended && node.scrollTop >= settledMax.current - END_SLACK;
+    // A move down to that end which no scroll event has reported yet is the reader's return to the end,
+    // as onScroll would count it; a position a scroll event already reported keeps its `away`.
+    const returned = atPreviousEnd && node.scrollTop > lastTop.current + 1;
     if (toTop.current) {
       // At the top while chunks mount: stay there until the first message is in.
       if (!first) toTop.current = false;
       node.scrollTop = 0;
     } else if (
-      // A scroll event is dispatched on the next frame, after this commit may have added content: a
-      // position at the end of the previous range still follows, unless a marker jump suspended it.
       suspended.current === null &&
-      !away.current &&
-      (following.current || (!prepended && node.scrollTop >= settledMax.current - END_SLACK))
+      (returned || (!away.current && (following.current || atPreviousEnd)))
     ) {
+      away.current = false;
       following.current = true;
       node.scrollTop = node.scrollHeight;
       // The position the next scroll event compares with: a move up from here is the reader's own.
