@@ -15,14 +15,14 @@ The AEGIS requirements were reconciled with the code (the code is authoritative)
 
 ## Findings (not requirement edits)
 - core-plugins-1: REQ-DATA-d7846d7a help-page rules (en/ro/de/fr, UTF-8, <=256 KiB, store.ts:344-357) have no core test.
-- core-plugins-1: REQ-FUNC-8c38d223 stopRun can also fail INTERNAL runs.stopUnconfirmed (runner.ts:1642).
-- plugins-3: spec `.agentic/specs/REQ-DATA-29b9a988.md:1` says ngspice-tool 0.3.1 (plugin is 0.4.0).
-- plugins-3: REQ-REL-aa8de0c7 verification claims "later files unconfirmed" but the test deploys two files.
+- core-plugins-1: REQ-FUNC-8c38d223 stopRun can also fail INTERNAL runs.stopUnconfirmed (runner.ts:1642). FIXED: requirement and verification name it.
+- plugins-3: spec `.agentic/specs/REQ-DATA-29b9a988.md:1` says ngspice-tool 0.3.1 (plugin is 0.4.0). FIXED: version dropped from the title.
+- plugins-3: REQ-REL-aa8de0c7 verification claims "later files unconfirmed" but the test deploys two files. FIXED: verification matches the test.
 - core-plugins-2: OWNER CONFIRM - REQ-SEC-f0170107 rewritten: shell commands inherit user credential variables (shell.ts:17-31, tested) - security requirement now weaker.
 - core-plugins-2: proxy variables with user:pass@ reach plugin programs (runner.ts:264-272) though credential variables are otherwise kept out (REQ-SEC-f5c114de).
 - core-plugins-2: REQ-PLAT-fae260c3 verification says Ubuntu run "still owed".
-- core-plugins-2: REQ-SEC-610a4015 lacks created/spec/priority keys.
-- plugins-7: gdb-debug.test.ts:330 describe cites REQ-SEC-ad412ce8 (check it still exists).
+- core-plugins-2: REQ-SEC-610a4015 lacks created/spec/priority keys. FIXED: keys added (priority normal).
+- plugins-7: gdb-debug.test.ts:330 describe cites REQ-SEC-ad412ce8 (check it still exists). CHECKED: it exists and is active; no change.
 - plugins-9: firmware-rust-quality plugin.yaml says `rust-quality fetch` "changes no project file" but fetch creates Cargo.lock (cli.py:251-266) - doc note wrong. FIXED: note and README corrected, plugin 0.1.2.
 - plugins-9: esp32-efuse `burn-key-digest --help` asks irreversible confirmation (missing from subcommandHelp). FIXED: added to subcommandHelp and to the catalog reviewed list, with a test, plugin 0.2.3.
 - renderer-other-workbench: REQ-UX-4a040007 AA contrast "in both themes" - e2e checks light/dark only, not named themes.
@@ -35,7 +35,7 @@ The AEGIS requirements were reconciled with the code (the code is authoritative)
 - cli-and-tools: Bypass still refuses .vera/workbench.yaml and .vera/plugins writes (REQ-SEC-294dcab2).
 - agent-llm: DEPTH - provider requirements (~49) checked via test names and key code paths, not line by line.
 - agent-llm: REQ-FUNC-63733e2c rewritten: queued messages are withdrawn on Stop and on error (old text said they survive a Stop).
-- renderer-components-1: affected_paths missing implementing files: REQ-FUNC-ab1df4d4 git-compare-form.tsx; REQ-REL-2c5c00b6 documents/byte-window.ts; REQ-UX-263ddff4 provider-preset-selector.tsx. REQ-FUNC-a1040002 duplicate link.
+- renderer-components-1: affected_paths missing implementing files: REQ-FUNC-ab1df4d4 git-compare-form.tsx; REQ-REL-2c5c00b6 documents/byte-window.ts; REQ-UX-263ddff4 provider-preset-selector.tsx. REQ-FUNC-a1040002 duplicate link. FIXED: paths added, duplicate removed.
 - plugins-4: analysis-skills behavior (ambiguous runs, register decoding, etc.) now verified by Inspection only - real-model harnesses deleted in 7cf68776; 23 verifications rewritten.
 - plugins-5: arduino-tool --network without --password-file sends empty password= (upload.py:219-220).
 - plugins-5: mqtt-tools stop says (SIGTERM) on Windows too. FIXED: stop messages no longer name the signal, plugin 0.2.4.

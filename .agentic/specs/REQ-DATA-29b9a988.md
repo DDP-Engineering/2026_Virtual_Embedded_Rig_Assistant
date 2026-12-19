@@ -1,4 +1,4 @@
-# REQ-DATA-29b9a988 — ngspice plugin: engine, ngspice-tool 0.3.1 and the two platform extensions
+# REQ-DATA-29b9a988 — ngspice plugin: engine, ngspice-tool and the two platform extensions
 
 The official plugin `ngspice` (`05_Software/plugins/ngspice/`) runs reproducible local circuit simulations. Program
 `ngspice` is the engine (found, or on Windows the pinned official build); program `ngspice-tool` is a

@@ -6,9 +6,9 @@ title = "Stop a program run from the desktop app"
 
 status = "active"
 
-requirement = "When the user stops a running program run of the open workbench, the program runner shall kill the run's process tree and the run shall end as stopped, and a run id that is not running in that workbench shall be NOT_FOUND."
+requirement = "When the user stops a running program run of the open workbench, the program runner shall kill the run's process tree and the run shall end as stopped, and a run id that is not running in that workbench shall be NOT_FOUND. If, on Windows, the end of the process tree is not confirmed within the stop bound, the stop shall fail with INTERNAL and the message runs.stopUnconfirmed, and the run shall stay running so a later stop can retry."
 
-verification = "Runner unit test with a fake process host: stopping an active background run kills its tree and its record ends stopped; stopping it again, or stopping it through another workbench, is NOT_FOUND."
+verification = "Runner unit test with a fake process host: stopping an active background run kills its tree and its record ends stopped; stopping it again, or stopping it through another workbench, is NOT_FOUND. \"bounds Windows %s (command %j) and keeps a live run retryable\": on a fake Windows host whose tree kill never confirms, the stop rejects with runs.stopUnconfirmed after its bound and the run stays live."
 
 affected_paths = ["05_Software/src/libraries/core/src/plugins/runner.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/apps/desktop/src/renderer/mocks/mockApi.ts"]
 
@@ -21,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-03
-updated = 2026-11-03
+updated = 2026-12-19
