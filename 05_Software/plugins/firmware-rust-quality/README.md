@@ -21,7 +21,7 @@ Python 3.11+) builds every cargo command itself; `cargo` is a found program and 
 | Operation | Risk | What it does |
 |---|---|---|
 | `inspect --manifest <Cargo.toml or folder>` | safe | Packages, lock file, `no_std`, build scripts, configured target, fuzz targets, toolchain, installed targets. |
-| `fetch --manifest ... [--fuzz]` | device-write | `cargo fetch --locked`: downloads the locked dependencies into cargo's cache; the only network step. |
+| `fetch --manifest ... [--fuzz]` | device-write | Creates a missing `Cargo.lock` (`cargo generate-lockfile`), then `cargo fetch --locked` downloads the locked dependencies into cargo's cache; the only network step. |
 | `clippy --manifest ... [--target] [--package] [--features] [--profile default\|embedded\|pedantic] [--lint deny:clippy::x]... [--baseline <run>] [--suppressions <file>]` | device-write | `cargo clippy --locked --offline --message-format=json`; writes a run folder. |
 | `fixes --run <run>` | safe | clippy's machine-applicable suggestions as whole-line edits, `ready` or `conflict`. |
 | `compare --base <run> --head <run>` | safe | New, fixed, unknown and unchanged findings. |

@@ -1,6 +1,6 @@
 format: 1
 id: firmware-rust-quality
-version: 0.1.1
+version: 0.1.2
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Rust firmware quality (clippy, cargo-fuzz)
 summary: Check embedded Rust with clippy lint profiles on the locked project offline, and fuzz no_std crates with cargo-fuzz on Linux.
@@ -46,7 +46,7 @@ rules:
     timeout: 3600
   - match: "rust-quality fetch *"
     risk: device-write
-    note: Network. Downloads the dependencies Cargo.lock names into cargo's cache (crates.io or the project's registries); changes no project file.
+    note: Network. Creates a missing Cargo.lock (for --fuzz, also fuzz/Cargo.lock) with cargo generate-lockfile, then downloads the dependencies it names into cargo's cache (crates.io or the project's registries); changes no other project file.
     timeout: 1800
   - match: "rust-quality {fuzz,reproduce} *"
     risk: device-write
