@@ -22,6 +22,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- Update TypeScript to 7.1.2, the native compiler: a full typecheck takes about 3 s; the translation check parses through its new API.
 - Update lucide-react to 1.94.0; the icons look the same.
 - Update Electron to 44.13.3, and Vitest, Tailwind CSS, Playwright Test and electron-builder within their major versions.
 - Update patch and minor dependency releases, including React 19.3.1, better-sqlite3 13.2.0, sharp 0.35.6, pdfjs-dist 6.5.438, Transformers.js 4.3.2 and electron-updater 6.8.11.

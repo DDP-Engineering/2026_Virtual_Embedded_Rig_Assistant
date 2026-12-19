@@ -3,7 +3,17 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { importSoftware, software } from "../environment/software.mjs";
 
-const { default: ts } = await importSoftware("typescript");
+// TypeScript 7 parses in its native process: the sync API holds one connection, closed when the run ends.
+const { API, ScriptKind } = await importSoftware("typescript/sync");
+const ts = await importSoftware("typescript/ast/is");
+let api;
+const parser = () => {
+  if (!api) {
+    api = new API({ cwd: software });
+    process.once("exit", () => api.close());
+  }
+  return api;
+};
 
 function flatten(value, prefix = "", result = new Set()) {
   for (const [key, entry] of Object.entries(value)) {
@@ -20,7 +30,8 @@ export function auditCatalogs(catalogs, sources) {
   const errors = new Set();
   const used = new Set();
   for (const source of sources) {
-    const tree = ts.createSourceFile("renderer.tsx", source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+    using retained = parser().createSourceFile("renderer.tsx", source, { scriptKind: ScriptKind.TSX });
+    const tree = retained.sourceFile;
     const contracts = new Set();
     function visit(node) {
       if (
@@ -53,7 +64,7 @@ export function auditCatalogs(catalogs, sources) {
             errors.add("unregistered dynamic translation call");
         }
       }
-      ts.forEachChild(node, visit);
+      node.forEachChild(visit);
     }
     visit(tree);
   }
