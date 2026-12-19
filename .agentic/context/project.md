@@ -94,6 +94,7 @@ Main decisions:
 - Embeddings run locally with a bundled model, so indexed documents never leave the computer.
 - zod is the only schema language for IPC, settings, tool input and stored data.
 - No accounts, roles or app login; the OS account is the security boundary.
+- Security is proportionate: on-premises models for sensitive work, online models at the user's own risk. Existing protections stay and defects in them are fixed; further hardening only when the user asks (`AGENTS.md`, Security posture).
 - Programs run only as plugins declare them, with argument arrays, never a shell line; risk levels apply per command form, not per program.
 
 Versions are pinned exactly.

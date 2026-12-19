@@ -10,6 +10,23 @@ Do not open AEGIS tasks, journals or requirements for anything else: repository 
 remotes, labels, configuration, `02_Tools` setup), planning documents in
 `00_Planning/plan/`, standalone documentation, brainstorming, research or questions. Do those directly.
 
+## Security posture
+
+VERA is used with on-premises models when the work is sensitive, or with online models when the user
+accepts the exposure or the work is not critical. Keep security work proportionate to that:
+
+- Keep the protections the product has (permission modes and approvals, workbench confinement, the
+  credential store and scrubbing of stored secrets, plugin risk rules, the network egress list) and fix
+  real defects in them: wrong behavior, data loss, approval or rule text that misstates what a command
+  does, anything that runs without the approval its mode requires.
+- Do not add hardening on your own initiative: no masking or filtering of the user's environment, no
+  official-only restrictions, extra confirmations, sandboxing or encryption layers. Do not report
+  trade-offs the code makes on purpose as findings (commands and terminals inherit the user's credential
+  variables; plugin programs receive the proxy settings with their credentials); document them in the
+  requirement instead.
+- Propose new security work only when the user asks, or when a change would send data beyond the user's
+  machine and the model provider they chose.
+
 <!-- AEGIS:BEGIN (managed by .agentic/aegis.py init) -->
 
 ## AEGIS workflow
