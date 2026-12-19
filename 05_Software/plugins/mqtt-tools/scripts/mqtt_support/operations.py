@@ -316,7 +316,7 @@ def subscribe(run: Run) -> None:
         connection.close()
     reason = capture["endReason"]
     if reason == "stopped":
-        raise Ended("incomplete", "stopped", "VERA ended the capture (SIGTERM); capture.unsubscribed says whether the broker confirmed the UNSUBSCRIBE, and the client disconnected.")
+        raise Ended("incomplete", "stopped", "VERA ended the capture; capture.unsubscribed says whether the broker confirmed the UNSUBSCRIBE, and the client disconnected.")
     if reason == "auth-revoked":
         raise Ended("incomplete", "auth-revoked", "The broker refused the credential when the capture reconnected; messages before the gap are kept.")
     if reason == "disconnected":
@@ -342,7 +342,7 @@ def _send(run: Run, connection: Connection, entry: dict[str, Any], data: bytes, 
     if code is None:
         run.save()
         if STOP.requested:
-            raise Ended("incomplete", "stopped", "VERA ended the run (SIGTERM) after the PUBLISH was sent and before it was acknowledged; it may have been delivered.")
+            raise Ended("incomplete", "stopped", "VERA ended the run after the PUBLISH was sent and before it was acknowledged; it may have been delivered.")
         raise Ended("incomplete", "delivery-unknown", "The connection was lost or the broker did not acknowledge the PUBLISH; it may have been delivered and is not sent again.")
     if getattr(code, "is_failure", False):
         published["delivery"] = "refused"
@@ -450,7 +450,7 @@ def request(run: Run) -> None:
     if answer is not None:
         return
     if STOP.requested:
-        raise Ended("incomplete", "stopped", "VERA ended the run (SIGTERM) while waiting for the response; the request was delivered as recorded and is not revoked.")
+        raise Ended("incomplete", "stopped", "VERA ended the run while waiting for the response; the request was delivered as recorded and is not revoked.")
     if not connection.connected and time.monotonic() < deadline:
         raise Ended("incomplete", "disconnected", "The connection was lost before a correlated response arrived; the request was delivered as recorded.")
     raise Ended("fail", "response-timeout", f"No response with correlation {correlation} arrived within {int(timeout * 1000)} ms; the command may have acted and is not sent again.")

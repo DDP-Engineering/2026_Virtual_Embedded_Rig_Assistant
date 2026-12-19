@@ -28,7 +28,7 @@ POLL = 0.05
 
 
 class StopFlag:
-    """Set by SIGTERM; every wait checks it."""
+    """Set by VERA's Stop (SIGTERM, or the break event on Windows); every wait checks it."""
 
     requested = False
 
@@ -116,7 +116,7 @@ class Connection:
         while self.connack is None:
             if STOP.requested:
                 self.drop()
-                raise Ended("incomplete", "stopped", "VERA ended the run (SIGTERM) before the broker accepted the connection.")
+                raise Ended("incomplete", "stopped", "VERA ended the run before the broker accepted the connection.")
             if time.monotonic() > deadline:
                 self.drop()
                 raise Ended("error", "connect-timeout", f"The broker sent no CONNACK within {self.profile.data['connect']['timeoutMs']} ms.")
@@ -157,7 +157,7 @@ class Connection:
         timeout = self.profile.data["connect"]["timeoutMs"] / 1000
         if not self.wait(lambda: mid in self.subacks, timeout):
             if STOP.requested:
-                raise Ended("incomplete", "stopped", "VERA ended the run (SIGTERM) before the broker granted the subscription.")
+                raise Ended("incomplete", "stopped", "VERA ended the run before the broker granted the subscription.")
             if not self.connected:
                 raise Ended("incomplete", "disconnected", "The connection was lost before the broker granted the subscription.")
             raise Ended("error", "connect-timeout", "The broker sent no SUBACK.")

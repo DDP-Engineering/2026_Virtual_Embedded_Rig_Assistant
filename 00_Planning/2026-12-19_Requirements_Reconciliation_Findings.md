@@ -24,7 +24,7 @@ The AEGIS requirements were reconciled with the code (the code is authoritative)
 - core-plugins-2: REQ-SEC-610a4015 lacks created/spec/priority keys.
 - plugins-7: gdb-debug.test.ts:330 describe cites REQ-SEC-ad412ce8 (check it still exists).
 - plugins-9: firmware-rust-quality plugin.yaml says `rust-quality fetch` "changes no project file" but fetch creates Cargo.lock (cli.py:251-266) - doc note wrong. FIXED: note and README corrected, plugin 0.1.2.
-- plugins-9: esp32-efuse `burn-key-digest --help` asks irreversible confirmation (missing from subcommandHelp). FIXED: added to subcommandHelp with a test, plugin 0.2.3.
+- plugins-9: esp32-efuse `burn-key-digest --help` asks irreversible confirmation (missing from subcommandHelp). FIXED: added to subcommandHelp and to the catalog reviewed list, with a test, plugin 0.2.3.
 - renderer-other-workbench: REQ-UX-4a040007 AA contrast "in both themes" - e2e checks light/dark only, not named themes.
 - shared-2: embedding model switch: confirmation carries `count` (shared/workbench.ts:81) but save never compares it (removed in 1796caec) - REQ-FUNC-c746b7e9 rewritten to code.
 - core-sessions: DEPTH - ~40 of 100 compared line by line; the rest path/test-name/title level only.
@@ -38,7 +38,7 @@ The AEGIS requirements were reconciled with the code (the code is authoritative)
 - renderer-components-1: affected_paths missing implementing files: REQ-FUNC-ab1df4d4 git-compare-form.tsx; REQ-REL-2c5c00b6 documents/byte-window.ts; REQ-UX-263ddff4 provider-preset-selector.tsx. REQ-FUNC-a1040002 duplicate link.
 - plugins-4: analysis-skills behavior (ambiguous runs, register decoding, etc.) now verified by Inspection only - real-model harnesses deleted in 7cf68776; 23 verifications rewritten.
 - plugins-5: arduino-tool --network without --password-file sends empty password= (upload.py:219-220).
-- plugins-5: mqtt-tools stop says (SIGTERM) on Windows too.
+- plugins-5: mqtt-tools stop says (SIGTERM) on Windows too. FIXED: stop messages no longer name the signal, plugin 0.2.4.
 - tests-evaluators-misc: help advanced-settings.md (4 langs) lacks the pinnedContextKiB row ("Workbench instructions limit (KiB)"), 54 rows for 55 settings. FIXED: row added in four languages; a tooling help test now checks every setting has a row.
 - shared-1: DEPTH - two sub-agents cut off partway; files they passed were counted unchanged, 5 spot-checked.
 - core-tools-knowledge: DEPTH - indices 57-125 (knowledge, skills, help, diagnostics, storage, downloads) checked constants + test existence, not traced in depth.
