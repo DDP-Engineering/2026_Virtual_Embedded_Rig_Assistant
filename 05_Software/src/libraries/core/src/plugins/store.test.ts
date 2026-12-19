@@ -18,7 +18,7 @@ import { classifyCommand, PLUGIN_LIMITS, pluginManifestSchema, pluginOperations 
 import { zipSync } from "fflate";
 import { afterEach, expect, it } from "vitest";
 import { parse, stringify } from "yaml";
-import { PluginStore, pluginIntegrity } from "./store.js";
+import { PluginStore, pluginIntegrity, previewPluginZip } from "./store.js";
 
 const roots: string[] = [];
 afterEach(async () => {
@@ -644,4 +644,24 @@ it("lists the languages of a package's help and keeps help out of its data files
   const { composition } = await f.store.review(source);
   expect(composition?.help).toEqual(["en", "fr"]);
   expect(composition?.files).toEqual(["data/x.csv"]);
+});
+
+it("carries the package's UTF-8 help pages of at most 256 KiB by language in a review and a zip preview", async () => {
+  const f = await fixture();
+  const files = packageFiles({
+    "help/en.md": "# Help\n\nText.\n",
+    // Exactly 256 KiB is kept.
+    "help/ro.md": `# Ajutor\n\n${"x".repeat(256 * 1024 - 10)}`,
+    // Not UTF-8, and one byte over the limit: both are left out.
+    "help/de.md": new Uint8Array([0x23, 0x20, 0xff, 0xfe, 0x0a]),
+    "help/fr.md": "x".repeat(256 * 1024 + 1),
+  });
+  const pages = { en: files["help/en.md"], ro: files["help/ro.md"] };
+  expect(Buffer.byteLength(pages.ro as string)).toBe(256 * 1024);
+  expect((await f.store.review(await f.folder(files))).help).toEqual(pages);
+  const zipped = zipSync(Object.fromEntries(bytes(files)), { level: 1 });
+  expect(previewPluginZip(zipped, "esp32-esptool.zip").help).toEqual(pages);
+  // A package without help carries none.
+  expect((await f.store.review(await f.folder(packageFiles()))).help).toBeUndefined();
+  expect(previewPluginZip(zipSync(Object.fromEntries(bytes(packageFiles()))), "p.zip").help).toBeUndefined();
 });

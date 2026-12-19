@@ -14,7 +14,7 @@ The AEGIS requirements were reconciled with the code (the code is authoritative)
 - plugins-1: `tests/plugins/lab-validation.test.ts:1990` installs lab-validation-0.3.1.zip, manifest 0.3.2 -> same.
 
 ## Findings (not requirement edits)
-- core-plugins-1: REQ-DATA-d7846d7a help-page rules (en/ro/de/fr, UTF-8, <=256 KiB, store.ts:344-357) have no core test.
+- core-plugins-1: REQ-DATA-d7846d7a help-page rules (en/ro/de/fr, UTF-8, <=256 KiB, store.ts:344-357) have no core test. FIXED: store test added and linked.
 - core-plugins-1: REQ-FUNC-8c38d223 stopRun can also fail INTERNAL runs.stopUnconfirmed (runner.ts:1642). FIXED: requirement and verification name it.
 - plugins-3: spec `.agentic/specs/REQ-DATA-29b9a988.md:1` says ngspice-tool 0.3.1 (plugin is 0.4.0). FIXED: version dropped from the title.
 - plugins-3: REQ-REL-aa8de0c7 verification claims "later files unconfirmed" but the test deploys two files. FIXED: verification matches the test.
