@@ -77,14 +77,14 @@ it("saves preferences/key separately, masks metadata and anonymous never sends t
   expect(h.create).toHaveBeenLastCalledWith("exa", undefined, { timeoutMs: 30_000 });
   expect((await h.service.get()).keys.exa.keyConfigured).toBe(true);
 });
-it("requires weak-storage consent, supports memory choice and rolls back a failed preferences write", async () => {
+it("saves a key unprotected without a storage prompt and rolls back a failed preferences write", async () => {
+  // REQ-SEC-ef8590c6
   const h = await harness(false);
   expect(await h.service.save({ ...preferences, authentication: "api-key", apiKey: key })).toEqual({
-    status: "consent-required",
+    status: "saved",
   });
-  expect((await h.service.get()).keys.exa.keyConfigured).toBe(false);
-  await h.service.save({ ...preferences, authentication: "api-key", apiKey: key, storageConsent: false });
-  expect((await h.service.get()).keys.exa.storage).toBe("memory");
+  expect((await h.service.get()).keys.exa).toEqual({ keyConfigured: true, storage: "unprotected" });
+  expect((await h.service.get()).secureStorage).toBe(false);
   h.files.writeAtomic.mockImplementation(async (p, value) => {
     if (p.endsWith("settings.json")) throw Error("write failed");
     h.disk.set(p, value);
@@ -95,7 +95,6 @@ it("requires weak-storage consent, supports memory choice and rolls back a faile
       apiKey: "replacement",
       authentication: "api-key",
       enabled: false,
-      storageConsent: false,
     }),
   ).rejects.toMatchObject({ code: "INTERNAL" });
   expect(h.settings.get().settings.webAccess.enabled).toBe(true);

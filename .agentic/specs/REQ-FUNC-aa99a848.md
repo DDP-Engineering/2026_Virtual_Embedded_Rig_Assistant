@@ -32,11 +32,9 @@ same `CredentialFile` as the plugin credentials:
 - `loginCredentials.list` `{}` -> `{credentials: [{ref, username?, host?, note?, storage, keyUnreadable?}],
   secureStorage}`: the `login:` entries sorted by reference, at most 64. A saved entry that cannot be decrypted on
   this computer is listed by reference with `keyUnreadable: true` and no user name. The password is never returned.
-- `loginCredentials.save` `{ref, username, password?, host?, note?, storageConsent?}` -> `{status: "saved" |
-  "consent-required"}`. A save without `password` keeps the password of the stored login and replaces user name,
-  host and note; without a stored login it is INVALID. Without secure storage and without a choice it returns
-  `consent-required` and stores nothing, as for plugin credentials; `storageConsent: false` keeps the login in
-  memory for this run.
+- `loginCredentials.save` `{ref, username, password?, host?, note?}` -> `{status: "saved"}`. A save without
+  `password` keeps the password of the stored login and replaces user name, host and note; without a stored login
+  it is INVALID. Without secure storage the login is stored unprotected, as for plugin credentials.
 - `loginCredentials.remove` `{ref}` -> `{}`.
 - An invalid request is INVALID and stores nothing; a failed write keeps its error (the credentials-file message) or
   is INTERNAL. A change notifies `settings.changed`.
@@ -62,10 +60,8 @@ confirmation. Profile protocol call:
 {op: "logins", request: {action: "remove", ref}}                   -> login list
 ```
 
-Desktop saves a terminal login with `storageConsent: false`: encrypted where protected storage is available,
-otherwise in memory only, as for plugin credentials entered in the terminal. An edit of a login the user already
-stored unprotected (with consent in Settings) keeps it in the file (`storageConsent: true`). A failed save keeps the
-typed password on the page.
+Desktop saves a terminal login like a login saved in Settings: encrypted where protected storage is available,
+otherwise unprotected. A failed save keeps the typed password on the page.
 
 ### 4 CLI
 

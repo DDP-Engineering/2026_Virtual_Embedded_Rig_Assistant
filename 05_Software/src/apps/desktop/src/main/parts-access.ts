@@ -88,18 +88,13 @@ export class PartsAccessService {
   }
   /** Store only the supplier credential when the editor does not own the preferences. */
   saveKey(supplier: PartsSupplierId, credential: PartsCredential) {
-    return this.persist(
-      { preferences: partsSearchDefaults, supplier, credential, storageConsent: false },
-      false,
-    );
+    return this.persist({ preferences: partsSearchDefaults, supplier, credential }, false);
   }
   private persist(request: PartsAccessSave, savePreferences: boolean) {
     const parsed = partsAccessSaveSchema.safeParse(request);
     if (!parsed.success) return Promise.reject(veraError("INVALID"));
     return this.enqueue(async () => {
       const input = parsed.data;
-      if (input.credential && !this.host.credentials.secureStorage && input.storageConsent === undefined)
-        return { status: "consent-required" as const };
       const id = input.supplier ? credentialId(input.supplier) : undefined;
       const restore = id ? await this.host.credentials.checkpoint(id) : async () => {};
       const before = this.host.settings.get().settings.partsSearch;
@@ -108,15 +103,11 @@ export class PartsAccessService {
       try {
         if (id && input.credential) {
           const { secret, id: publicPart } = input.credential;
-          await this.host.credentials.modify(
-            id,
-            async () => ({
-              type: "api_key",
-              key: secret,
-              ...(publicPart ? { env: { id: publicPart } } : {}),
-            }),
-            input.storageConsent === undefined ? undefined : { storageConsent: input.storageConsent },
-          );
+          await this.host.credentials.modify(id, async () => ({
+            type: "api_key",
+            key: secret,
+            ...(publicPart ? { env: { id: publicPart } } : {}),
+          }));
         }
         if (savePreferences) await this.host.settings.update({ partsSearch: input.preferences });
       } catch {

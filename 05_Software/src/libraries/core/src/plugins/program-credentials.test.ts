@@ -167,7 +167,7 @@ describe("credential hand-off (REQ-SEC-3f57f781)", () => {
   });
 });
 
-describe("SSH agent socket (REQ-SEC-adb91424)", () => {
+describe("SSH agent socket (REQ-SEC-f5c114de)", () => {
   const withAgent = (tier: "official" | "local") => {
     const plugin = mqttPlugin(tier);
     const declared = plugin.manifest.programs["mqtt-tool"] as NonNullable<
@@ -179,10 +179,10 @@ describe("SSH agent socket (REQ-SEC-adb91424)", () => {
       manifest: { ...plugin.manifest, programs: { "mqtt-tool": { ...rest, sshAgent: true as const } } },
     };
   };
-  it("gives an official program declaring sshAgent the host's SSH_AUTH_SOCK, and no other program", async () => {
+  it("gives every program the user's SSH_AUTH_SOCK, whatever its tier or declaration", async () => {
     host = new FakeHost("linux", { PATH: "/usr/bin", SSH_AUTH_SOCK: "/run/user/1000/ssh-agent.sock" });
     runner = new ProgramRunner({ host, clock: { sleep: async () => {} } });
-    plugins = [withAgent("official")];
+    plugins = [withAgent("local")];
     const result = (await prepare(["identify", "--board", "pi"])).apply(signal());
     await vi.waitFor(() => expect(host.programs).toHaveLength(1));
     expect(host.programs[0]?.options.env?.SSH_AUTH_SOCK).toBe("/run/user/1000/ssh-agent.sock");
@@ -191,13 +191,9 @@ describe("SSH agent socket (REQ-SEC-adb91424)", () => {
     plugins = [mqttPlugin()];
     const other = (await prepare(["check-profile"])).apply(signal());
     await vi.waitFor(() => expect(host.programs).toHaveLength(2));
-    expect(host.programs[1]?.options.env).not.toHaveProperty("SSH_AUTH_SOCK");
+    expect(host.programs[1]?.options.env?.SSH_AUTH_SOCK).toBe("/run/user/1000/ssh-agent.sock");
     host.programs[1]?.finish({ code: 0, signal: null });
     await other;
-  });
-  it("refuses a non-official plugin declaring sshAgent before approval", async () => {
-    plugins = [withAgent("local")];
-    await expect(prepare(["identify"])).rejects.toThrow(/SSH agent.*official/);
   });
 });
 

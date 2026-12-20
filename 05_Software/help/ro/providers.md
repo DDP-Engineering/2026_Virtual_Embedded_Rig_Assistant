@@ -134,7 +134,7 @@ O imagine trimisă unui model părăsește calculatorul dacă furnizorul ruleaz�
 
 ## Chei și stocare securizată
 
-Cheile sunt stocate criptat cu stocarea securizată a sistemului de operare. Când aceasta nu este disponibilă, VERA îți cere să alegi: **Folosește doar pentru această rulare** păstrează cheia în memorie până la închiderea VERA, **Salvează fără criptare sigură** o salvează într-un fișier pe care îl poate citi oricine are acces la contul tău. Pentru a înlocui o cheie, introdu una nouă; pentru a o elimina, folosește **Elimină cheia salvată**. **Elimină** șterge o conexiune.
+Cheile sunt stocate criptat cu stocarea securizată a sistemului de operare. Când aceasta nu este disponibilă, VERA le salvează necriptate într-un fișier pe care îl poate citi oricine are acces la contul tău, iar pagina de setări semnalează acest lucru. Pentru a înlocui o cheie, introdu una nouă; pentru a o elimina, folosește **Elimină cheia salvată**. **Elimină** șterge o conexiune.
 
 ## Alege un model
 

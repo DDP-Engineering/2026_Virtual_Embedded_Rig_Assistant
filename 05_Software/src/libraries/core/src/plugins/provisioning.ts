@@ -1014,7 +1014,7 @@ export class Provisioner implements ProgramResolver {
     return unset ? undefined : value;
   }
 
-  /** Runs a program from the runtime folder with the minimal environment, a timeout and a tree kill. */
+  /** Runs a program from the runtime folder with `programEnvironment`, a timeout and a tree kill. */
   private async execute(
     executable: string,
     args: readonly string[],

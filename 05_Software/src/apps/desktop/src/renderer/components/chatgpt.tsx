@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
-import { ConsentDialog } from "./consent-dialog.js";
 import { ErrorMessage } from "./error-message.js";
 import { ProviderTest } from "./provider-test.js";
 
@@ -109,7 +108,7 @@ export function Chatgpt({ disabled, test }: { disabled: boolean; test?: { model:
         />
       ) : (
         <div className="workbench-actions">
-          {state && !state.connected && !waiting && state.state !== "consent-required" && (
+          {state && !state.connected && !waiting && (
             <button
               type="button"
               disabled={busy || status.isError}
@@ -161,13 +160,6 @@ export function Chatgpt({ disabled, test }: { disabled: boolean; test?: { model:
             {t("chatgpt.submit")}
           </button>
         </form>
-      )}
-      {state?.state === "consent-required" && (
-        <ConsentDialog
-          pending={pending}
-          choice={(consent) => run(() => api.invoke("providers.chatgpt.login", { storageConsent: consent }))}
-          cancel={() => void run(() => api.invoke("providers.chatgpt.cancel", {}))}
-        />
       )}
     </div>
   );

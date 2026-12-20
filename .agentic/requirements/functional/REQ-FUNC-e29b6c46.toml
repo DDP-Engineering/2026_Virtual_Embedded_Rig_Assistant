@@ -10,7 +10,9 @@ requirement = """
 When an engineer selects the ChatGPT subscription in interactive terminal chat, VERA shall authorize with the Desktop browser OAuth flow and use a subscription catalog model in that workbench session, reusing the shared Desktop profile and its credential storage policy and ending an incomplete sign-in on cancellation or timeout.
 """
 
-verification = "terminal-chatgpt.test.ts \"offers browser authentication only in chat and keeps API credentials out of the subscription\" and \"releases the hidden input listener on overflow and on browser callback completion\"; chatgpt-auth.test.ts \"only cancels an owned terminal login\", \"cancels the actual pinned callback server and frees port1455 without contacting a model\", \"times out after ten minutes with a safe error\" and \"weak storage waits for explicit choice and memory login stays off disk\"; the CLI profile-terminal.test.ts checks the Desktop profile is used by default."
+verification = """
+terminal-chatgpt.test.ts "offers browser authentication only in chat and keeps API credentials out of the subscription" and "releases the hidden input listener on overflow and on browser callback completion"; chatgpt-auth.test.ts "only cancels an owned terminal login", "cancels the actual pinned callback server and frees port1455 without contacting a model", "times out after ten minutes with a safe error" and "weak storage signs in without a choice and keeps the tokens in the file"; the CLI profile-terminal.test.ts checks the Desktop profile is used by default.
+"""
 
 affected_paths = ["05_Software/src/apps/cli/src/terminal-chatgpt.ts", "05_Software/src/apps/cli/src/profile-terminal.ts", "05_Software/src/apps/cli/src/terminal-command.ts", "05_Software/src/apps/desktop/src/main/profile-terminal.ts", "05_Software/src/apps/desktop/src/main/chatgpt-auth.ts", "05_Software/src/apps/desktop/src/main/credentials.ts", "05_Software/src/apps/desktop/src/main/open-external.ts", "05_Software/src/libraries/core/src/llm/chatgpt-login.ts"]
 
@@ -23,4 +25,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-11
-updated = 2026-12-19
+updated = 2026-12-20

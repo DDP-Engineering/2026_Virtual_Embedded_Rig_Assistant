@@ -6,11 +6,9 @@ title = "Save terminal web preferences"
 
 status = "active"
 
-requirement = """
-When a user saves web access from the terminal, VERA shall save the web preferences through the profile web service and apply the application and workbench browser switches to that profile and the bound workbench, refusing the save with CONFLICT when the web revision, the bound workbench or either switch changed since it was read and with DENIED when the workbench switch is changed on a read-only workbench, and returning consent-required without changing the switches when the web service requires consent.
-"""
+requirement = "When a user saves web access from the terminal, VERA shall save the web preferences through the profile web service and apply the application and workbench browser switches to that profile and the bound workbench, refusing the save with CONFLICT when the web revision, the bound workbench or either switch changed since it was read and with DENIED when the workbench switch is changed on a read-only workbench."
 
-verification = "profile-terminal.test.ts saves draft web preferences with both switches on from a terminal and asserts one save through the profile web service and the workbench switch written to the bound workbench's configuration. Inspection: terminal-web.ts guards every write against the read revision, workbench and switches (CONFLICT), refuses a workbench switch change on a read-only workbench (DENIED) and returns consent-required before changing the switches."
+verification = "profile-terminal.test.ts saves draft web preferences with both switches on from a terminal and asserts one save through the profile web service and the workbench switch written to the bound workbench's configuration. Inspection: terminal-web.ts guards every write against the read revision, workbench and switches (CONFLICT) and refuses a workbench switch change on a read-only workbench (DENIED)."
 
 affected_paths = ["05_Software/src/apps/desktop/src/main/terminal-web.ts"]
 
@@ -23,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-12
-updated = 2026-12-19
+updated = 2026-12-20

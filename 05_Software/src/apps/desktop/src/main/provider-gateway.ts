@@ -30,7 +30,6 @@ import {
 import type { CredentialFile } from "./credentials.js";
 import { discoverProvider } from "./provider-discovery.js";
 import type { ProviderSettings } from "./provider-settings.js";
-import { subscriptionStore } from "./subscription-store.js";
 
 /** How long a background read of LM Studio's loaded models may take. */
 const LOADED_WINDOW_WAIT_MS = 5000;
@@ -62,7 +61,7 @@ export class ProviderGateway {
       createPiAiGateway({
         settings: () => settings.get().settings,
         credentials,
-        subscriptionCredentials: subscriptionStore(credentials),
+        subscriptionCredentials: credentials,
         now: () => clock.now().getTime(),
         presets: providers.presets,
         beginOpenAiRateLimitObservation: (modelRef) => providers.openAiRateLimits.begin(modelRef),

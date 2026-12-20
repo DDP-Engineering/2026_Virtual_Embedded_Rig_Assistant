@@ -23,23 +23,20 @@ export const mqttCredentialSaveSchema = z.strictObject({
   ref: credentialReferenceSchema,
   username: z.string().max(256).refine(noControl, "No control characters.").optional(),
   password: z.string().min(1).max(1024).refine(noControl, "No control characters."),
-  storageConsent: z.boolean().optional(),
 });
 /** A Wokwi CI token under a reference; it has no username. */
 export const wokwiCredentialSaveSchema = z.strictObject({
   ref: credentialReferenceSchema,
   token: z.string().min(1).max(1024).refine(noControl, "No control characters."),
-  storageConsent: z.boolean().optional(),
 });
 /** A CODESYS runtime device user: the username is required. */
 export const codesysCredentialSaveSchema = z.strictObject({
   ref: credentialReferenceSchema,
   username: z.string().min(1).max(256).refine(noControl, "No control characters."),
   password: z.string().min(1).max(1024).refine(noControl, "No control characters."),
-  storageConsent: z.boolean().optional(),
 });
 export const pluginCredentialSaveResultSchema = z.strictObject({
-  status: z.enum(["saved", "consent-required"]),
+  status: z.literal("saved"),
 });
 export const pluginCredentialRemoveSchema = z.strictObject({ ref: credentialReferenceSchema });
 export const pluginCredentialListSchema = z.strictObject({
@@ -47,7 +44,7 @@ export const pluginCredentialListSchema = z.strictObject({
     .array(
       z.strictObject({
         ref: credentialReferenceSchema,
-        storage: z.enum(["encrypted", "unprotected", "memory"]).nullable(),
+        storage: z.enum(["encrypted", "unprotected"]).nullable(),
         /** A saved credential exists but could not be decrypted on this computer; it must be entered again. */
         keyUnreadable: z.literal(true).optional(),
       }),

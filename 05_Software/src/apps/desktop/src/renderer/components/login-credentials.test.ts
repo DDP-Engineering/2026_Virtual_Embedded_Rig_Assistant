@@ -20,13 +20,15 @@ afterEach(async () => {
 });
 const PASSWORD = "typed-pi-password";
 
+/** The list's secureStorage; a test of the unencrypted-storage notice sets it to false. */
+let secure = true;
 async function mount(language: string) {
   await i18n.changeLanguage(language);
   let list: LoginCredentialList = {
     credentials: [
       { ref: "bench-pi", username: "pi", host: "192.168.1.40", note: "Bench 2", storage: "encrypted" },
     ],
-    secureStorage: true,
+    secureStorage: secure,
   };
   vi.mocked(api.invoke).mockImplementation(async (name, raw) => {
     const input = raw as { ref: string; username: string };
@@ -118,4 +120,20 @@ it("needs a password before saving a new login", async () => {
   await act(async () => user.type(field(t("logins.name")), "lab"));
   await act(async () => user.type(field(t("logins.username")), "admin"));
   expect(button(container!, t("logins.save")).disabled).toBe(true);
+});
+
+// REQ-UX-99837616
+it("says keys are saved without encryption only when the system offers none", async () => {
+  secure = false;
+  try {
+    await mount("en");
+    const notice = container!.querySelector("[data-storage-notice]");
+    expect(notice?.textContent).toBe(i18n.t("providers.unencryptedNotice"));
+  } finally {
+    secure = true;
+  }
+  await act(async () => root?.unmount());
+  container?.remove();
+  await mount("en");
+  expect(container!.querySelector("[data-storage-notice]")).toBeNull();
 });

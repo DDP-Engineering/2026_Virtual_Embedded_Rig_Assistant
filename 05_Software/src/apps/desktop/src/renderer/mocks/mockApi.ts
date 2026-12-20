@@ -1709,7 +1709,7 @@ What this plugin does.
           keys: Object.fromEntries(
             webProviderIds.map((id) => [
               id,
-              { keyConfigured: webKeyConfigured[id], storage: webKeyConfigured[id] ? "memory" : null },
+              { keyConfigured: webKeyConfigured[id], storage: webKeyConfigured[id] ? "encrypted" : null },
             ]),
           ),
           secureStorage: true,
@@ -1778,7 +1778,7 @@ What this plugin does.
           keys: Object.fromEntries(
             partsSupplierIds.map((id) => [
               id,
-              { keyConfigured: partsKeyConfigured[id], storage: partsKeyConfigured[id] ? "memory" : null },
+              { keyConfigured: partsKeyConfigured[id], storage: partsKeyConfigured[id] ? "encrypted" : null },
             ]),
           ),
           secureStorage: true,
@@ -1823,7 +1823,7 @@ What this plugin does.
         const { scope } = channels["pluginCredentials.list"].request.parse(input.data);
         const refs = { mqtt: mqttCredentialRefs, wokwi: wokwiCredentialRefs, codesys: codesysCredentialRefs };
         value = {
-          credentials: [...refs[scope]].sort().map((ref) => ({ ref, storage: "memory" })),
+          credentials: [...refs[scope]].sort().map((ref) => ({ ref, storage: "encrypted" })),
           secureStorage: true,
         };
         break;
@@ -2068,7 +2068,7 @@ What this plugin does.
         const meta = (id: string, keyless = false) => ({
           configured: keyless || providerHints.has(id),
           hint: providerHints.get(id) ?? null,
-          storage: providerHints.has(id) ? "memory" : null,
+          storage: providerHints.has(id) ? "encrypted" : null,
         });
         value = {
           openai: { id: "openai", ...settings.providers.openai, ...meta("openai") },

@@ -234,8 +234,8 @@ describe("command line (REQ-FUNC-8e22989a)", () => {
       args: raw,
     });
   });
-  // REQ-PLAT-e0d8f3cf
-  it("passes the desktop's display variables only to a program that declares windows (gui: true)", async () => {
+  // REQ-SEC-f5c114de: the display variables are part of the user's environment, with or without gui: true.
+  it("passes the desktop's display variables to every program", async () => {
     (host.env as Record<string, string>).DISPLAY = ":0";
     (host.env as Record<string, string>).XAUTHORITY = "/home/u/.Xauthority";
     const rules = [{ match: "{echo,editor} status *", risk: "safe" }];
@@ -245,18 +245,10 @@ describe("command line (REQ-FUNC-8e22989a)", () => {
         editor: "1",
       }),
     ];
-    for (const [name, expected] of [
-      ["echo", false],
-      ["editor", true],
-    ] as const) {
+    for (const name of ["echo", "editor"] as const) {
       const result = (await prepare({ program: name, args: ["status"] })).apply(signal());
       const process = await spawned(name === "echo" ? 1 : 2);
-      if (expected)
-        expect(process.options.env).toMatchObject({ DISPLAY: ":0", XAUTHORITY: "/home/u/.Xauthority" });
-      else {
-        expect(process.options.env).not.toHaveProperty("DISPLAY");
-        expect(process.options.env).not.toHaveProperty("XAUTHORITY");
-      }
+      expect(process.options.env).toMatchObject({ DISPLAY: ":0", XAUTHORITY: "/home/u/.Xauthority" });
       process.finish({ code: 0, signal: null });
       await result;
     }

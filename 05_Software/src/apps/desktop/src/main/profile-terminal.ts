@@ -188,10 +188,7 @@ class BoundSession {
     const auth = this.host.auth();
     if ((await auth.status()).connected) return;
     this.signal.throwIfAborted();
-    const start = await auth.login(
-      this.host.credentials.secureStorage ? {} : { storageConsent: false },
-      this.loginOwner,
-    );
+    const start = await auth.login({}, this.loginOwner);
     let status = start;
     try {
       while (!status.connected) {

@@ -161,6 +161,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - industrial-catalog 0.3.0, electrical-model 0.2.0, power-quality-pfc 0.3.0: http(s) source links are kept as written.
 - Remove the local-network block of the web tools: `web_download` and granted Interactive Browser origins reach private, loopback and link-local addresses and local names, and `web_download` sends a `user:password@` of its URL to that host as Basic authentication; `web_read` still fetches through the web provider.
 - Remove the credential refusal of URLs: the plugin package index and proxy settings accept a user name and password, arduino-cli 0.4.1 accepts them in `--index-url`, and parts-search 0.5.1 keeps datasheet and product links that carry them.
+- Remove the storage choice: without the system's secure encryption, keys, passwords and ChatGPT tokens are saved unencrypted in the profile folder, Settings shows a notice and terminal secret prompts say Unencrypted; replacing a web key in the terminal no longer asks for a confirmation.
+- Remove the plugin environment allowlist: plugin programs of every tier get the user's whole environment, like shell commands, without VERA's own state (`VERA`, `VERA_*`, `ELECTRON_*`, `NODE_OPTIONS`); a program whose own variables configure uv gets none of the user's `UV_*`, `PYTHONHOME`, `PYTHONPATH` or `VIRTUAL_ENV`.
 
 ## [0.14.0] - 2026-12-16
 

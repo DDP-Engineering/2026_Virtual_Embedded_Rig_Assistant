@@ -111,7 +111,7 @@ If a failed navigation closes the browser, grant access again before retrying.
 
 ## Logins
 
-**Settings → Logins** keeps the user names and passwords the agent uses to sign in to your devices, brokers, SSH hosts and web interfaces. Give each login a **Name** (lowercase letters, digits and dashes), a **User name** and a **Password**, and optionally a **Host or URL** and a **Note**, then select **Save login**. **Edit** changes a login; leave the password empty to keep the stored one. **Remove** deletes it. If this computer has no protected storage, VERA asks whether to keep the login unprotected or in memory only.
+**Settings → Logins** keeps the user names and passwords the agent uses to sign in to your devices, brokers, SSH hosts and web interfaces. Give each login a **Name** (lowercase letters, digits and dashes), a **User name** and a **Password**, and optionally a **Host or URL** and a **Note**, then select **Save login**. **Edit** changes a login; leave the password empty to keep the stored one. **Remove** deletes it. If this computer has no protected storage, VERA saves the login without encryption, and the page says so.
 
 The agent reads logins with the `credential_get` tool, without an approval, in every permission mode: it lists names, user names, hosts and notes, and reads a password when a task needs it. It can also read the credentials stored for the MQTT, Wokwi and CODESYS plugins, but never your provider keys or sign-ins. A password the agent reads goes to your model provider like the rest of the conversation; use an on-premises model when it must stay on your network.
 

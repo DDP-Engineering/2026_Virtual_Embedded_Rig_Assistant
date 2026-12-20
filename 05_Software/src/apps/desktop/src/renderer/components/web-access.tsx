@@ -12,9 +12,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
 import { BrowserSettings } from "./browser-settings.js";
-import { ConsentDialog } from "./consent-dialog.js";
 import { ErrorMessage } from "./error-message.js";
 import { SettingsPageHeader } from "./settings-page-header.js";
+import { StorageNotice } from "./storage-notice.js";
 import "./web-access.css";
 
 export function WebAccessPanel({ dirtyChanged }: { dirtyChanged?: ((dirty: boolean) => void) | undefined }) {
@@ -45,7 +45,6 @@ function WebAccessForm({
   const storageDescriptions = {
     encrypted: t("webAccess.storage.encrypted"),
     unprotected: t("webAccess.storage.unprotected"),
-    memory: t("webAccess.storage.memory"),
   };
   const client = useQueryClient();
   const [provider, setProvider] = useState<WebProviderId>(snapshot.preferences.provider);
@@ -65,7 +64,6 @@ function WebAccessForm({
   const [benchBrowser, setBenchBrowser] = useState<boolean>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>();
-  const [consent, setConsent] = useState(false);
   const savingNow = useRef(false);
   const [testing, setTesting] = useState(false),
     [visible, setVisible] = useState(false);
@@ -119,7 +117,7 @@ function WebAccessForm({
     setBenchBrowser(undefined);
     setError(undefined);
   };
-  const save = async (storageConsent?: boolean) => {
+  const save = async () => {
     if (savingNow.current) return;
     savingNow.current = true;
     setSaving(true);
@@ -131,14 +129,8 @@ function WebAccessForm({
           provider,
           authentication,
           ...(authentication === "api-key" && key.trim() ? { apiKey: key.trim() } : {}),
-          ...(storageConsent === undefined ? {} : { storageConsent }),
         };
-        const response = await api.invoke("web.access.save", request);
-        if (response.status === "consent-required") {
-          setConsent(true);
-          return;
-        }
-        setConsent(false);
+        await api.invoke("web.access.save", request);
         setKey("");
         await refresh();
       }
@@ -300,9 +292,12 @@ function WebAccessForm({
                 />
               </label>
             )}
+            <StorageNotice secureStorage={snapshot.secureStorage} />
             {keyMetadata.keyConfigured && (
               <p data-web-key-status>
-                {t("webAccess.storedKey", { storage: storageDescriptions[keyMetadata.storage ?? "memory"] })}
+                {t("webAccess.storedKey", {
+                  storage: storageDescriptions[keyMetadata.storage ?? "encrypted"],
+                })}
               </p>
             )}
             {keyMetadata.keyUnreadable && (
@@ -341,7 +336,6 @@ function WebAccessForm({
           disabled={saving}
         />
       </div>
-      {consent && <ConsentDialog pending={saving} choice={save} cancel={() => setConsent(false)} />}
       {visible && (
         <WebTestDialog
           provider={provider}

@@ -3,7 +3,6 @@ import {
   type Credential,
   type CredentialInfo,
   type CredentialStore,
-  type CredentialWriteOptions,
   credentialSecretValues,
   type FileAccess,
   type Logger,
@@ -18,7 +17,7 @@ export interface CredentialCrypto {
 }
 /** A failed write of the credentials file names the file problem, not an internal error (U11). */
 const unsaved = () => ({ ...veraError("INTERNAL"), messageKey: "provider.credentialsUnsaved" });
-export type CredentialStorage = "encrypted" | "unprotected" | "memory" | null;
+export type CredentialStorage = "encrypted" | "unprotected" | null;
 type Entry = { encoding: "safeStorage" | "unprotected"; value: string; weak: boolean };
 /**
  * The credentials format; its version stays 1 during development (AGENTS.md). An entry that could not
@@ -182,7 +181,7 @@ export class CredentialFile implements CredentialStore {
   modify(
     id: string,
     fn: (current: Credential | undefined) => Promise<Credential | undefined>,
-    options?: CredentialWriteOptions,
+    options?: AuthOperationOptions,
   ): Promise<Credential | undefined> {
     return this.enqueue(async () => {
       if (!id || id === "__proto__" || id === "constructor" || id === "prototype") throw veraError("INVALID");
@@ -193,35 +192,29 @@ export class CredentialFile implements CredentialStore {
       if (!credential(next)) throw veraError("INVALID");
       next = structuredClone(next);
       options?.signal?.throwIfAborted();
+      // Without OS encryption the entry is saved as it can be and marked weak; the settings show that notice.
       const secure = this.secureStorage;
-      if (!secure && options?.storageConsent === undefined) throw veraError("DENIED");
-      const memory = !secure && options?.storageConsent === false;
       const entries = { ...this.document.entries };
-      if (memory) delete entries[id];
-      else {
-        try {
-          const text = JSON.stringify(next);
-          const available = this.host.crypto.isEncryptionAvailable();
-          entries[id] = {
-            encoding: available ? "safeStorage" : "unprotected",
-            value: (available ? this.host.crypto.encryptString(text) : Buffer.from(text)).toString("base64"),
-            weak: !secure,
-          } satisfies Entry;
-        } catch {
-          throw veraError("INTERNAL");
-        }
+      try {
+        const text = JSON.stringify(next);
+        const available = this.host.crypto.isEncryptionAvailable();
+        entries[id] = {
+          encoding: available ? "safeStorage" : "unprotected",
+          value: (available ? this.host.crypto.encryptString(text) : Buffer.from(text)).toString("base64"),
+          weak: !secure,
+        } satisfies Entry;
+      } catch {
+        throw veraError("INTERNAL");
       }
       const document = { ...this.document, entries };
-      if (!memory || Object.hasOwn(this.document.entries, id)) {
-        try {
-          await this.host.files.writeAtomic(this.host.file, JSON.stringify(document, null, 2));
-        } catch {
-          throw unsaved();
-        }
+      try {
+        await this.host.files.writeAtomic(this.host.file, JSON.stringify(document, null, 2));
+      } catch {
+        throw unsaved();
       }
       this.document = document;
       this.values.set(id, next);
-      this.locations.set(id, memory ? "memory" : secure ? "encrypted" : "unprotected");
+      this.locations.set(id, secure ? "encrypted" : "unprotected");
       this.unreadableIds.delete(id);
       return structuredClone(next);
     }, options);
@@ -245,7 +238,7 @@ export class CredentialFile implements CredentialStore {
       this.unreadableIds.delete(id);
     }, options);
   }
-  /** Main-only transaction undo: restore encoded entry and location without re-encryption or consent. */
+  /** Main-only transaction undo: restore encoded entry and location without re-encryption. */
   checkpoint(id: string): Promise<() => Promise<void>> {
     return this.enqueue(async () => {
       const value = await this.read(id);

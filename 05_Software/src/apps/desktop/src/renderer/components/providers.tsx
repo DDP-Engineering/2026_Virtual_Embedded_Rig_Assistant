@@ -11,7 +11,6 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
 import { Chatgpt } from "./chatgpt.js";
 import { useConfirmation } from "./confirmation-dialog.js";
-import { ConsentDialog } from "./consent-dialog.js";
 import { CustomEditor, customVersion } from "./custom-provider-editor.js";
 import { ErrorMessage } from "./error-message.js";
 import { LmStudioEditor, LmStudioModelEditor } from "./lmstudio-editor.js";
@@ -21,6 +20,7 @@ import { type ProviderId, ProviderModels } from "./provider-models.js";
 import { ProviderPresetSelector } from "./provider-preset-selector.js";
 import { ProviderTest } from "./provider-test.js";
 import { SettingsPageHeader } from "./settings-page-header.js";
+import { StorageNotice } from "./storage-notice.js";
 import "./providers.css";
 
 type Custom = ProviderList["custom"][number];
@@ -52,12 +52,10 @@ export function Providers({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>();
   const [editing, setEditing] = useState<Editor>();
-  const [consent, setConsent] = useState(false);
   const [selectedId, setSelectedId] = useState<ProviderId>();
   const [draftDefault, setDraftDefault] = useState<string | null>();
   const [ticks, setTicks] = useState<Partial<Record<ProviderId, string[]>>>({});
   const [savingTicks, setSavingTicks] = useState(false);
-  const proposed = useRef<{ request: ProviderSave; done: () => void } | undefined>(undefined);
   const effectiveDefault = draftDefault === undefined ? defaultModel : draftDefault;
   const changedDefault = draftDefault !== undefined && draftDefault !== defaultModel;
   const dirty = Object.keys(ticks).length > 0 || changedDefault;
@@ -70,12 +68,6 @@ export function Providers({
           void client.invalidateQueries({ queryKey: ["providers.list"] });
       }),
     [client],
-  );
-  useEffect(
-    () => () => {
-      proposed.current = undefined;
-    },
-    [],
   );
   const connected = subscription.data?.connected === true;
   // Signing out removes the subscription card, so its pending ticks go too.
@@ -97,23 +89,16 @@ export function Providers({
     setError(undefined);
     try {
       // Keys stay in the imperative call and local draft, outside Query mutation caches.
-      const result = await api.invoke("providers.save", request);
-      if (result.status === "consent-required") {
-        proposed.current = { request, done };
-        setConsent(true);
-      } else {
-        proposed.current = undefined;
-        setConsent(false);
-        done();
-        const fresh = await list.refetch();
-        if (request.provider === "openai") setSelectedId("openai");
-        else {
-          const id =
-            request.id ?? fresh.data?.custom.find(({ name }) => name === request.config.name.trim())?.id;
-          if (id) setSelectedId(id as `custom:${string}`);
-        }
-        void client.invalidateQueries({ queryKey: ["providers.catalog"] });
+      await api.invoke("providers.save", request);
+      done();
+      const fresh = await list.refetch();
+      if (request.provider === "openai") setSelectedId("openai");
+      else {
+        const id =
+          request.id ?? fresh.data?.custom.find(({ name }) => name === request.config.name.trim())?.id;
+        if (id) setSelectedId(id as `custom:${string}`);
       }
+      void client.invalidateQueries({ queryKey: ["providers.catalog"] });
     } catch (failure) {
       setError(failure);
     } finally {
@@ -123,15 +108,6 @@ export function Providers({
   function close() {
     setEditing(undefined);
     setError(undefined);
-  }
-  function cancelConsent() {
-    proposed.current?.done();
-    proposed.current = undefined;
-    setConsent(false);
-  }
-  async function choice(storageConsent: boolean) {
-    const draft = proposed.current;
-    if (draft) await save({ ...draft.request, storageConsent }, draft.done);
   }
   async function remove(id: "openai" | `custom:${string}`) {
     const name =
@@ -240,6 +216,7 @@ export function Providers({
         onSave={() => void saveTicks()}
       />
       {list.isPending && <p role="status">{t("home.loading")}</p>}
+      <StorageNotice secureStorage={list.data?.secureStorage} />
       {((error !== undefined && !editing) || list.isError) && <ErrorMessage error={error ?? list.error} />}
       {list.isError && (
         <button type="button" onClick={() => void list.refetch()}>
@@ -443,7 +420,6 @@ export function Providers({
           {error !== undefined && <ErrorMessage error={error} />}
         </ProviderDialog>
       )}
-      {consent && <ConsentDialog pending={pending} choice={choice} cancel={cancelConsent} />}
     </section>
   );
 }
@@ -496,7 +472,7 @@ function CredentialStatus({
   keyOptional?: boolean;
 }) {
   const { t } = useTranslation();
-  const storageWarning = provider.storage === "memory" || provider.storage === "unprotected";
+  const storageWarning = provider.storage === "unprotected";
   if (provider.configured && !provider.hint && !storageWarning && !provider.keyUnreadable) return null;
   return (
     <div role="status" className="provider-status">
@@ -504,7 +480,6 @@ function CredentialStatus({
         <span>{keyOptional ? t("providers.noKey") : t("providers.notConfigured")}</span>
       )}
       {provider.hint && <code data-provider-hint>{provider.hint}</code>}
-      {provider.storage === "memory" && <span>{t("providers.memory")}</span>}
       {provider.storage === "unprotected" && <span>{t("providers.unprotected")}</span>}
       {provider.keyUnreadable && <span data-key-unreadable>{t("providers.keyUnreadable")}</span>}
     </div>

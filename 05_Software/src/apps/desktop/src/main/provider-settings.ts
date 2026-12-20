@@ -147,10 +147,7 @@ export class ProviderSettings {
       return failed;
     }
   }
-  save(
-    request: ProviderSave,
-    options?: { bindKeyToEndpoint: boolean },
-  ): Promise<{ status: "saved" | "consent-required" }> {
+  save(request: ProviderSave, options?: { bindKeyToEndpoint: boolean }): Promise<{ status: "saved" }> {
     const parsed = providerSaveSchema.safeParse(request);
     if (!parsed.success) return Promise.reject(veraError("INVALID"));
     return this.enqueue(async () => {
@@ -238,8 +235,6 @@ export class ProviderSettings {
         if (found >= 0) providers.custom[found] = config;
         else providers.custom.push(config);
       }
-      if (input.apiKey && !this.credentials.secureStorage && input.storageConsent === undefined)
-        return { status: "consent-required" };
       const restore = await this.credentials.checkpoint(id);
       const resumeLimits =
         id === "openai" && input.apiKey !== undefined
@@ -250,11 +245,7 @@ export class ProviderSettings {
         if (input.apiKey !== undefined) {
           if (input.apiKey) {
             const key = input.apiKey;
-            await this.credentials.modify(
-              id,
-              async () => ({ type: "api_key", key }),
-              input.storageConsent === undefined ? {} : { storageConsent: input.storageConsent },
-            );
+            await this.credentials.modify(id, async () => ({ type: "api_key", key }));
           } else await this.credentials.delete(id);
           changed = true;
         }

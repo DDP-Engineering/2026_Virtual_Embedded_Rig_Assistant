@@ -62,7 +62,7 @@ normal command approvals and removal rechecked at apply/spawn. This does not wid
 plugin arguments, indexing or fixed storage authority;
 background lifetime excludes the completed turn signal. Commands are arbitrary shell syntax under
 OS-account permissions, not a filesystem sandbox. `RunRequest.commandEnvironment` is host-only and
-used by built-in commands; declared plugins retain the minimal environment policy. `commandEnvironment` is the user's own environment, credential-named variables included, without VERA's and Electron's state (`VERA_*`, `ELECTRON_*`, `NODE_OPTIONS`, `NODE_EXTRA_CA_CERTS`); terminal tabs use the same. NodeProcessHost
+used by built-in commands; declared plugin programs get the same user environment through `programEnvironment` (see the runner). `commandEnvironment` is the user's own environment, credential-named variables included, without VERA's and Electron's state (`VERA`, `VERA_*`, `ELECTRON_*`, `NODE_OPTIONS`); terminal tabs use the same. NodeProcessHost
 keeps stdin closed; logs remain local raw Program runs logs and output disclosure returns them as written.
 Focused proof: `plugins/{command-tools,shell}.test.ts`, `agent/program-approvals.test.ts`,
 `sessions/programs.test.ts` and `tests/integration/commands.test.ts`.

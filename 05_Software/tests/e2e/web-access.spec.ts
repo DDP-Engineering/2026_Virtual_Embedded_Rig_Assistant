@@ -180,7 +180,7 @@ test("native Web access controls anonymous/key use, revokes calls, persists and 
     await page.locator("[data-web-close]").click();
     await page.locator("#web-api-key").fill(key);
     await page.locator("[data-settings-save]").click();
-    if (!draft.secureStorage) await page.locator("dialog[open] button").nth(1).click();
+    if (!draft.secureStorage) await expect(page.locator("[data-storage-notice]").first()).toBeVisible();
     await expect(page.locator("#web-api-key")).toHaveValue("");
     const stored = await page.evaluate(() =>
       (window as unknown as { vera: VeraBridge }).vera.invoke("web.access.get", {}),
@@ -216,7 +216,7 @@ test("native Web access controls anonymous/key use, revokes calls, persists and 
     if (process.env.VERA_WEB_ACCESS_SCREENSHOT)
       await page.screenshot({ path: process.env.VERA_WEB_ACCESS_SCREENSHOT.replace(".png", "-brave.png") });
     await page.locator("[data-settings-save]").click();
-    if (!stored.secureStorage) await page.locator("dialog[open] button").nth(1).click();
+    if (!stored.secureStorage) await expect(page.locator("[data-storage-notice]").first()).toBeVisible();
     await expect(page.locator("#web-api-key")).toHaveValue("");
     await page.locator("[data-web-test]").click();
     await expect(page.locator('[data-web-test-status="pass"]')).toBeVisible();
@@ -226,7 +226,7 @@ test("native Web access controls anonymous/key use, revokes calls, persists and 
     await page.locator("#web-authentication").selectOption("api-key");
     await page.locator("#web-api-key").fill(tavilyKey);
     await page.locator("[data-settings-save]").click();
-    if (!stored.secureStorage) await page.locator("dialog[open] button").nth(1).click();
+    if (!stored.secureStorage) await expect(page.locator("[data-storage-notice]").first()).toBeVisible();
     await expect(page.locator("#web-api-key")).toHaveValue("");
     const allKeys = await page.evaluate(() =>
       (window as unknown as { vera: VeraBridge }).vera.invoke("web.access.get", {}),

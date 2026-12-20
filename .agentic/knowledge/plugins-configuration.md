@@ -47,10 +47,9 @@ the status block's Configuration check "Needs configuration: <names>". `renderer
 its state and embeds `PluginCredentialsPanel` (mqtt, wokwi, codesys) or `PartsAccessPanel` (parts); both forms invalidate
 `["plugin-configuration"]` after a change, and Check again re-asks for workbench files.
 
-SSH agent socket (REQ-SEC-adb91424): a program of an official plugin that declares `sshAgent: true` gets
-`RunRequest.inherit: ["SSH_AUTH_SOCK"]`, so the runner copies the host's SSH_AUTH_SOCK (when set) into that run's
-and its cleanup run's environment; prepare refuses the declaration of any other tier before approval. No other
-program receives it, and no key or password passes through VERA.
+SSH agent socket: every plugin program gets the user's SSH_AUTH_SOCK with the rest of the user's environment
+(REQ-SEC-f5c114de). The manifest's `sshAgent: true` is a declaration only; it gates nothing, and no key or
+password passes through VERA.
 
 ## Change map
 

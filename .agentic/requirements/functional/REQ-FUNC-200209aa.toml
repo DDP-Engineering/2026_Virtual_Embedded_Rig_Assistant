@@ -6,11 +6,9 @@ title = "Edit logins from the terminal"
 
 status = "active"
 
-requirement = """
-When the terminal user opens /logins or the Logins row of /settings, the terminal shall list the stored logins and add, edit and remove them through Desktop, collecting the password at a hidden prompt outside the composer and keeping a new login in memory only when protected storage is unavailable and a login the user already stored unprotected in its file.
-"""
+requirement = "When the terminal user opens /logins or the Logins row of /settings, the terminal shall list the stored logins and add, edit and remove them through Desktop, collecting the password at a hidden prompt outside the composer."
 
-verification = "CLI test: the panel lists the logins the logins op returns; Add login collects name, user name, password (rendered as dots, never as text) and host and sends one logins save request with the password; editing a stored login with an empty password sends no password; Remove asks for confirmation and sends a remove request; a failed save keeps the typed password for the retry. Desktop test: the logins op lists, saves a new login with storageConsent false, keeps an unprotected login in the file on edit, and removes through the login service."
+verification = "CLI test: the panel lists the logins the logins op returns; Add login collects name, user name, password (rendered as dots, never as text) and host and sends one logins save request with the password; editing a stored login with an empty password sends no password; Remove asks for confirmation and sends a remove request; a failed save keeps the typed password for the retry. Desktop test: the logins op lists, saves a login through the login service and removes through it."
 
 affected_paths = ["05_Software/src/apps/cli/src/terminal-logins.ts", "05_Software/src/apps/cli/src/terminal-login-copy.ts", "05_Software/src/apps/cli/src/terminal-settings.ts", "05_Software/src/apps/cli/src/terminal-controls.ts", "05_Software/src/apps/cli/src/terminal-preferences-copy.ts", "05_Software/src/libraries/shared/src/terminal-logins.ts", "05_Software/src/libraries/shared/src/terminal-session.ts", "05_Software/src/libraries/shared/src/terminal-settings.ts", "05_Software/src/apps/desktop/src/main/profile-terminal.ts", "05_Software/src/apps/desktop/src/main/terminal-preferences.ts", "05_Software/src/apps/desktop/src/main/login-credentials.ts", "05_Software/src/apps/cli/src/terminal-menu.ts"]
 

@@ -105,7 +105,7 @@ Replay, OpenAI and custom model output reach the session as received. Raw execut
 
 ## Key behaviors
 
-The profile terminal plugin picker offers F3 for catalog installation and F4 for an absolute folder or ZIP. The `review`, `install`, `trust`, `provision` and `configure` forms of `/plugins` share the setup panel. Installation leaves enablement unchanged. The main process binds each confirmation to a single review on that terminal connection and verifies package identity through the store. Terminal setup files live in shared, desktop main and CLI as `terminal-plugin-setup.ts`. Tests exercise the panel in `terminal-controls.test.ts` and the authenticated boundary in `profile-terminal.test.ts`.
+The profile terminal plugin picker offers F3 for catalog installation and F4 for an absolute folder or ZIP. The `review`, `install`, `trust`, `provision` and `configure` forms of `/plugins` share the setup panel. Installation leaves enablement unchanged. The main process binds each confirmation to a single review on that terminal connection and verifies package identity through the store. Terminal setup files live in shared, desktop main and CLI as `terminal-plugin-setup.ts`. Hidden secret prompts are labelled with the storage they get, Encrypted or Unencrypted, and ask no storage question (REQ-UX-43b56d08). Tests exercise the panel in `terminal-controls.test.ts` and the authenticated boundary in `profile-terminal.test.ts`.
 
 `/logins` (and the Logins row of `/settings`) opens the stored logins: add, edit (an empty password keeps the stored one) and remove, through the terminal `logins` call that Desktop answers with `LoginCredentialService` (`terminal-logins.ts`, REQ-FUNC-200209aa).
 

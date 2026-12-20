@@ -6,11 +6,9 @@ title = "Store and remove Wokwi tokens without returning them"
 
 status = "active"
 
-requirement = """
-The desktop app shall let the user store a Wokwi token under a reference as wokwi:<ref> and remove it, asking for consent before weak storage, and its list response shall hold only the references, their storage, a marker on a saved token that cannot be decrypted on this computer, and whether secure storage is available, never a token.
-"""
+requirement = "The desktop app shall let the user store a Wokwi token under a reference as wokwi:<ref> and remove it, and its list response shall hold only the references, their storage, a marker on a saved token that cannot be decrypted on this computer, and whether secure storage is available, never a token."
 
-verification = "Main test: wokwi save stores {type api_key, key} under wokwi:<ref> without username; without secure storage the first save returns consent-required; list returns only refs, storage and secureStorage, never the token, and ignores mqtt: entries; an entry that cannot be decrypted is listed with keyUnreadable; remove deletes wokwi:<ref>; a save with username is invalid."
+verification = "Main test: wokwi save stores {type api_key, key} under wokwi:<ref> without username; without secure storage the first save answers saved; list returns only refs, storage and secureStorage, never the token, and ignores mqtt: entries; an entry that cannot be decrypted is listed with keyUnreadable; remove deletes wokwi:<ref>; a save with username is invalid."
 
 affected_paths = ["05_Software/src/apps/desktop/src/main/plugin-credentials.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/libraries/shared/src/plugin-credentials.ts", "05_Software/src/libraries/shared/src/ipc.ts"]
 
@@ -23,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-12-19
+updated = 2026-12-20

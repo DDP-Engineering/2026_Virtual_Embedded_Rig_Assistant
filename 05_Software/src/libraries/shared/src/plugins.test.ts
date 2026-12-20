@@ -179,7 +179,7 @@ it("reports the field path of each invalid manifest field", () => {
       "programs.esptool.version.match",
     ],
     [{ programs: { esptool: { ...program, env: { HOME: ph("home") } } } }, "programs.esptool.env.HOME"],
-    // REQ-PLAT-e0d8f3cf: gui is only ever `true` (a program that opens windows).
+    // Spec REQ-DATA-4d4471f9: gui is only ever `true` (a program that opens windows).
     [{ programs: { esptool: { ...program, gui: false } } }, "programs.esptool.gui"],
     // A file program (never run) installs only by download.
     [{ programs: { esptool: { ...program, file: true } } }, "programs.esptool.file"],
@@ -209,7 +209,7 @@ it("reports the field path of each invalid manifest field", () => {
   expect(paths({ ...canonical, id: "Bad_ID", name: "" })).toEqual(["id", "name"]);
 });
 
-// REQ-SEC-adb91424
+// Spec REQ-DATA-4d4471f9
 it("accepts sshAgent: true on a program and nothing else", () => {
   const withAgent = (sshAgent: unknown) => ({
     ...canonical,

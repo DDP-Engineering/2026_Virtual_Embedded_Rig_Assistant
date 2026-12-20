@@ -67,10 +67,7 @@ export class TerminalWeb {
       return webAccess.removeKey({ provider: request.provider }, expected.revision, guard);
     const benchChanged = request.bench !== expected.bench;
     if (benchChanged && workbench.getSnapshot().readOnly) throw veraError("DENIED");
-    if (request.web) {
-      const result = await webAccess.save(request.web, expected.revision, guard);
-      if (result.status === "consent-required") return result;
-    }
+    if (request.web) await webAccess.save(request.web, expected.revision, guard);
     if (request.app !== expected.app) await settings.update({ interactiveBrowser: request.app }, guard);
     if (benchChanged)
       await workbench.updateConfig(

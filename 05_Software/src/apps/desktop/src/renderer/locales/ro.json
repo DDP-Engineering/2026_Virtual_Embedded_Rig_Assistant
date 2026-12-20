@@ -552,7 +552,6 @@
     "optionalKey": "Opțional. Lasă gol pentru a păstra cheia salvată; o cheie nouă o înlocuiește.",
     "clearKey": "Elimină cheia salvată",
     "notConfigured": "Nicio cheie configurată",
-    "memory": "Disponibilă doar pentru această rulare",
     "unprotected": "Salvată fără criptare sigură",
     "keyUnreadable": "Cheia salvată nu a putut fi decriptată pe acest computer. Introduceți-o din nou.",
     "save": "Salvează",
@@ -561,10 +560,7 @@
     "add": "Adaugă furnizor",
     "cancel": "Anulează",
     "saving": "Se salvează furnizorul…",
-    "consentTitle": "Stocarea sigură a credențialelor nu este disponibilă",
-    "consentWarning": "Acest calculator nu poate proteja cheia prin criptare sigură. Salvarea pe disc o poate expune oricui poate citi fișierul. Alege dacă o folosești doar pentru această rulare sau o salvezi fără criptare sigură.",
-    "memoryChoice": "Folosește doar pentru această rulare",
-    "diskChoice": "Salvează fără criptare sigură",
+    "unencryptedNotice": "Acest calculator nu oferă criptare sigură. Cheile și parolele se salvează necriptate în dosarul de profil VERA.",
     "test": "Testează",
     "testing": "Se testează furnizorul…",
     "testStage": "Se verifică {{step}}…",
@@ -1372,7 +1368,6 @@
     "close": "Închide",
     "storage": {
       "encrypted": "stocare criptată",
-      "memory": "doar în memorie",
       "unprotected": "stocare neprotejată"
     },
     "results": {

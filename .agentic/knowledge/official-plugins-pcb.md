@@ -62,7 +62,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   (KiCad)", default off; activity `design`), Windows x64 and Linux x64. Program `kicad-cli`: found as the kicad
   plugin finds it, range `>=10.0,<11`, every `kicad-cli {sch,pcb,fp,sym,jobset}` command blocked. Program
   `kicad-layout-tool` = `scripts/kicad_layout_tool.py` (PEP 723: kicad-python 0.8.0, protobuf 5.29.6, pynng 0.9.0),
-  `uses: [kicad-cli]`, `gui: true` (its runs get the desktop's display variables for the PCB editor), operations
+  `uses: [kicad-cli]`, `gui: true` (a declaration only; every program gets the user's display variables, which the PCB editor needs), operations
   open/edit/close safe (they change only a run folder and the editor window the helper started). The PCB editor is `pcbnew` next to that kicad-cli. `open` refuses (`binding`) while any KiCad API
   answers, copies the board, `<stem>.kicad_pro`, `.kicad_dru`, `fp-lib-table` and the folder's `.kicad_sch` files
   into `<results>/<run-id>/candidate/`, starts the editor on the copy (DEVNULL handles, PID in state.json), binds

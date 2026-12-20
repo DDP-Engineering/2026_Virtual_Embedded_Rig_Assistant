@@ -860,7 +860,7 @@ it("binds setup confirmation to the reviewed local, catalog or workbench package
     Object.assign(host.credentials, { secureStorage: false });
     const value = await call({ op: "pluginSetup", request: input });
     expect(value).toMatchObject({ secure: false, states: [{ state: "stored", refs: ["lab"] }] });
-    expect(save).toHaveBeenCalledWith(expect.objectContaining({ storageConsent: false }));
+    expect(save).not.toHaveBeenCalledWith(expect.objectContaining({ storageConsent: expect.anything() }));
     expect(JSON.stringify(value)).not.toContain(input.secret);
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ ref: "lab", token: input.secret }));
   });
@@ -878,7 +878,7 @@ it("saves a terminal supplier key without replacing Desktop supplier preferences
   await expect(service.saveKey("digikey", { secret: "marker" })).rejects.toMatchObject({ code: "INVALID" });
   expect(modify).not.toHaveBeenCalled();
   await service.saveKey("digikey", { id: "client", secret: "marker" });
-  expect(modify).toHaveBeenCalledWith("parts:digikey", expect.any(Function), { storageConsent: false });
+  expect(modify).toHaveBeenCalledWith("parts:digikey", expect.any(Function));
   expect(update).not.toHaveBeenCalled();
 });
 
@@ -922,7 +922,7 @@ it("preserves the original lease on a blocked switch and confines rename, resume
     expect(release).toHaveBeenCalledTimes(1);
   });
 });
-it("saves selected models through provider settings without plaintext consent or hints", async () => {
+it("saves selected models through provider settings without hints", async () => {
   const { host } = fixture();
   expect(terminalCallSchema.safeParse({ op: "providers", request: { action: "list" } }).success).toBe(true);
   host.providers.save = vi.fn().mockResolvedValue({ status: "saved" });
@@ -937,9 +937,11 @@ it("saves selected models through provider settings without plaintext consent or
       op: "providers",
       request: { action: "save", value: { provider: "openai", apiKey: "synthetic", model: "first" } },
     });
-    expect(host.providers.save).toHaveBeenCalledWith(expect.objectContaining({ storageConsent: false }), {
-      bindKeyToEndpoint: true,
-    });
+    // REQ-SEC-faeb7ed2: the key goes to provider settings, which store it like a key entered in Desktop.
+    expect(host.providers.save).toHaveBeenCalledWith(
+      { provider: "openai", apiKey: "synthetic", model: "first" },
+      { bindKeyToEndpoint: true },
+    );
     await call({ op: "providers", request: { action: "enable", id: "custom:lab", models: ["two"] } });
     expect(host.providers.enableModels).toHaveBeenCalledWith({
       providers: [{ id: "custom:lab", models: ["two"] }],

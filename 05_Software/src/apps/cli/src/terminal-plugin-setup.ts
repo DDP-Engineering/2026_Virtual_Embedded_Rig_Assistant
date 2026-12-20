@@ -183,7 +183,9 @@ export async function openPluginSetup(
           if (setting.kind === "value") out.push(clip(setting.value));
         }
         if (setting.kind === "secret") {
-          out.push(s.profile + "  ·  " + setting.scope + "  ·  " + (config.secure ? c.secure : c.memory));
+          out.push(
+            s.profile + "  ·  " + setting.scope + "  ·  " + (config.secure ? c.secure : c.unprotected),
+          );
           if (item.refs?.length) out.push(clip(item.refs.join(", ")));
           const parts = setting.scope === "parts";
           if (phase === "ref" && parts) out.push(partsSupplierIds.join(", "));

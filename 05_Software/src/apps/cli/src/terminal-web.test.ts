@@ -29,13 +29,7 @@ async function open(configured = false, secureStorage = true) {
           secureStorage,
         },
       };
-    if (r.action === "save")
-      return {
-        status:
-          r.web?.apiKey && !secureStorage && r.web.storageConsent === undefined
-            ? "consent-required"
-            : "saved",
-      };
+    if (r.action === "save") return { status: "saved" };
     if (r.action === "test") return { status: "pass", durationMs: 37 };
     return null;
   });
@@ -115,7 +109,8 @@ it("masks pending keys, discards them on provider changes and tests without savi
   expect(JSON.stringify(writes)).not.toContain(token);
   expect(session.send).not.toHaveBeenCalled();
 });
-it("requires confirmation for removal and replacement and supports memory only", async () => {
+// REQ-SEC-bf8ce9cc, REQ-SEC-cd819f3a
+it("replaces a stored key without a confirmation and confirms removal", async () => {
   const { press, screen, control } = await open(true, false);
   await press(...Array(6).fill(down), enter, esc);
   expect(control).toHaveBeenCalledTimes(2);
@@ -125,15 +120,9 @@ it("requires confirmation for removal and replacement and supports memory only",
     request: expect.objectContaining({ action: "remove", provider: "exa" }),
   });
   await press(up, up, up, enter, token, enter, down, down, down, down, enter);
-  expect(screen()).toContain("Replace");
-  await press(down, enter);
-  expect(screen()).toContain("memory");
-  await press(down, enter);
-  expect(control).toHaveBeenCalledWith({
-    op: "web",
-    request: expect.objectContaining({
-      action: "save",
-      web: expect.objectContaining({ apiKey: token, storageConsent: false }),
-    }),
-  });
+  expect(screen()).not.toContain("Replace");
+  const saves = control.mock.calls.filter(([c]) => c.op === "web" && c.request.action === "save");
+  expect(saves).toHaveLength(1);
+  expect(saves[0]?.[0]).toMatchObject({ request: { web: { apiKey: token } } });
+  expect(JSON.stringify(saves[0]?.[0])).not.toContain("storageConsent");
 });

@@ -101,19 +101,12 @@ export class WebAccessService {
         !(savedKey?.type === "api_key" && savedKey.key)
       )
         throw veraError("INVALID");
-      if (input.apiKey && !this.host.credentials.secureStorage && input.storageConsent === undefined)
-        return { status: "consent-required" as const };
       const restore = await this.host.credentials.checkpoint(id);
       this.saving = true;
       this.provider.revoke();
       try {
         const apiKey = input.apiKey;
-        if (apiKey)
-          await this.host.credentials.modify(
-            id,
-            async () => ({ type: "api_key", key: apiKey }),
-            input.storageConsent === undefined ? undefined : { storageConsent: input.storageConsent },
-          );
+        if (apiKey) await this.host.credentials.modify(id, async () => ({ type: "api_key", key: apiKey }));
         await this.host.settings.update({
           webAccess: {
             enabled: input.enabled,

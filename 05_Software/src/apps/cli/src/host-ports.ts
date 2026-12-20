@@ -8,7 +8,6 @@ import type {
   Clock,
   Credential,
   CredentialStore,
-  CredentialWriteOptions,
   FileAccess,
   Logger,
   PathProvider,
@@ -52,7 +51,7 @@ export class MemoryCredentials implements CredentialStore {
   modify(
     id: string,
     fn: (current: Credential | undefined) => Promise<Credential | undefined>,
-    options?: CredentialWriteOptions,
+    options?: AuthOperationOptions,
   ): Promise<Credential | undefined> {
     return this.serial(async () => {
       options?.signal?.throwIfAborted();

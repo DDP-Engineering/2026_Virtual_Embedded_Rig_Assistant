@@ -167,3 +167,34 @@ it.each(["en", "ro", "de", "fr"])(
     expect(notice?.textContent).not.toContain("providers.");
   },
 );
+
+// REQ-UX-99837616, REQ-UX-fb4b9424
+it.each([false, true])(
+  "shows the unencrypted-storage notice only without secure storage (secure=%s)",
+  async (secure) => {
+    await i18n.changeLanguage("en");
+    vi.mocked(api.invoke).mockImplementation((async (channel: string) => {
+      if (channel === "providers.list")
+        return {
+          openai: { id: "openai", configured: false, hint: null, storage: null },
+          chatgpt: { id: "chatgpt" },
+          custom: [{ ...connection, storage: secure ? "encrypted" : "unprotected" }],
+          secureStorage: secure,
+        };
+      if (channel === "providers.chatgpt.status") return { connected: false, state: "idle" };
+      if (channel === "providers.models") return { models: ["alpha"].map(model) };
+      return {};
+    }) as never);
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    await act(async () =>
+      root?.render(createElement(QueryClientProvider, { client }, createElement(Providers))),
+    );
+    await act(async () => new Promise((done) => setTimeout(done, 30)));
+    const notice = container.querySelector("[data-storage-notice]");
+    if (secure) expect(notice).toBeNull();
+    else expect(notice?.textContent).toBe(i18n.t("providers.unencryptedNotice"));
+  },
+);

@@ -17,9 +17,7 @@ import type { CredentialFile } from "./credentials.js";
 function parseSave(
   scope: PluginCredentialScope,
   request: unknown,
-):
-  | { ref: string; secret: string; username?: string | undefined; storageConsent?: boolean | undefined }
-  | undefined {
+): { ref: string; secret: string; username?: string | undefined } | undefined {
   if (scope === "mqtt") {
     const parsed = mqttCredentialSaveSchema.safeParse(request);
     return parsed.success ? { ...parsed.data, secret: parsed.data.password } : undefined;
@@ -66,22 +64,21 @@ export class PluginCredentialService {
       secureStorage: credentials.secureStorage,
     };
   }
-  async save(request: unknown): Promise<{ status: "saved" | "consent-required" }> {
+  async save(request: unknown): Promise<{ status: "saved" }> {
     const parsed = parseSave(this.scope, request);
     if (!parsed) throw veraError("INVALID");
-    const { ref, secret, username, storageConsent } = parsed;
+    const { ref, secret, username } = parsed;
     const { credentials } = this.host;
-    if (!credentials.secureStorage && storageConsent === undefined) return { status: "consent-required" };
     const id = pluginCredentialId(this.scope, ref);
     const existing = (await credentials.list()).filter((entry) => entry.providerId.startsWith(this.prefix));
     if (existing.length >= PLUGIN_CREDENTIALS_MAX && !existing.some((entry) => entry.providerId === id))
       throw veraError("INVALID");
     try {
-      await credentials.modify(
-        id,
-        async () => ({ type: "api_key", key: secret, ...(username ? { env: { username } } : {}) }),
-        storageConsent === undefined ? undefined : { storageConsent },
-      );
+      await credentials.modify(id, async () => ({
+        type: "api_key",
+        key: secret,
+        ...(username ? { env: { username } } : {}),
+      }));
     } catch {
       throw veraError("INTERNAL");
     }

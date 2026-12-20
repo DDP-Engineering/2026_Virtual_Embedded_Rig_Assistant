@@ -29,6 +29,7 @@ import { PathGuard } from "../workbench/path-guard.js";
 import type { HeldLeases, LeaseClaim, ResourceLeases } from "./leases.js";
 import { hostVariable, killProcessTree } from "./process-tree.js";
 import { LineEndTrimmer, OutputDecoder, RedrawCollapser, TailBuffer } from "./run-output.js";
+import { commandEnvironment } from "./shell.js";
 
 export interface RunRequest {
   /** Host-quoted Windows Cmd invocation from the built-in command tool only. */
@@ -66,17 +67,10 @@ export interface RunRequest {
   /** The program's own variables, already resolved. */
   env?: Readonly<Record<string, string>>;
   /**
-   * Host variables this run also receives beyond the allowlist (SSH_AUTH_SOCK for a program declaring sshAgent,
-   * REQ-SEC-adb91424), copied when the host has them; the cleanup run receives them too.
-   */
-  inherit?: readonly string[];
-  /**
    * Written to stdin, which is then closed (a credential line, spec REQ-DATA-96d18686 section 1); never logged or
    * recorded. Without it stdin is closed from the start.
    */
   input?: string;
-  /** The program opens windows (manifest `gui: true`): pass the host's display variables. */
-  display?: boolean;
   /** Kill the process tree after this many milliseconds; no limit when absent. */
   timeoutMs?: number;
   /** Characters of output kept for the result; the runner's own setting when absent. */
@@ -253,46 +247,6 @@ type RunnerSettings = Required<
 export const RUN_LOG_NOT_KEPT =
   "[VERA] The output of this successful run was not kept (Settings > Advanced > Keep output of successful runs).\n";
 
-/** Variables copied from the host environment (plugins architecture §3.2), plus every LC_* variable. */
-// APPDATA and LOCALAPPDATA are where Windows tools keep their per-user data (arduino-cli logs "Unable to get Local App
-// Data Folder" without them); they name folders, like USERPROFILE, and hold no secret.
-const INHERITED = [
-  "SystemRoot",
-  "HOME",
-  "USERPROFILE",
-  "APPDATA",
-  "LOCALAPPDATA",
-  "TEMP",
-  "TMP",
-  "TMPDIR",
-  "LANG",
-  "LANGUAGE",
-  // Where rustup keeps its toolchains and cargo its home: a moved Rust install is found on PATH but runs only with them.
-  "RUSTUP_HOME",
-  "CARGO_HOME",
-  // Behind a corporate proxy a tool reaches its package index or device cloud only with these; they are
-  // read in either case, so both spellings are listed for the platforms that tell them apart.
-  "HTTP_PROXY",
-  "HTTPS_PROXY",
-  "NO_PROXY",
-  "ALL_PROXY",
-  "http_proxy",
-  "https_proxy",
-  "no_proxy",
-  "all_proxy",
-  "SSL_CERT_FILE",
-  "REQUESTS_CA_BUNDLE",
-  "CURL_CA_BUNDLE",
-  // Where an installed SDK or runtime lives: its tools are found on PATH but run only with these.
-  "JAVA_HOME",
-  "ZEPHYR_BASE",
-  "ZEPHYR_SDK_INSTALL_DIR",
-  "IDF_PATH",
-  "IDF_TOOLS_PATH",
-  "PICO_SDK_PATH",
-];
-/** The desktop session variables a program that opens windows needs (manifest `gui: true`), and only such a program. */
-export const DISPLAY_VARIABLES = ["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR"] as const;
 const RUN_FILE = /^([0-9A-HJKMNP-TV-Z]{26})\.(?:log|json)$/;
 const PRUNE_BATCH_SIZE = 8;
 const RUN_RECORD = /^[0-9A-HJKMNP-TV-Z]{26}\.json$/;
@@ -415,16 +369,20 @@ export function sameProbe(left: string, right: string): boolean {
   return long === short || long.startsWith(`${short}:`) || long.startsWith(`${short}-`);
 }
 
+/** The user's variables a program that configures uv does not get: uv's own and those that relocate Python. */
+const UV_OWNED = /^(?:UV_|PYTHONHOME$|PYTHONPATH$|VIRTUAL_ENV$)/i;
+
 /**
- * The minimal environment of a run: allowlisted host variables (with `display`, also the desktop session's display
- * variables), the program's own, then the fixed two.
+ * The environment of a run (REQ-SEC-f5c114de): the user's environment without VERA's own state, as for a shell
+ * command, without Windows' per-drive `=X:` entries, the managed tool directories before PATH, the program's own
+ * variables, then the fixed two. Names compare case-insensitively on Windows. A program whose own variables configure
+ * uv gets none of the user's `UV_*` settings nor the Python location variables (PYTHONHOME, PYTHONPATH, VIRTUAL_ENV)
+ * that would point the managed Python elsewhere, so VERA's pinned uv setup stays as declared (REQ-SEC-e0567486).
  */
 export function programEnvironment(
   host: ProcessHost,
   toolPaths: readonly string[],
   own: Readonly<Record<string, string>> = {},
-  display = false,
-  inherit: readonly string[] = [],
 ): Record<string, string> {
   const windows = host.platform === "win32";
   const same = (left: string, right: string) =>
@@ -434,19 +392,11 @@ export function programEnvironment(
     for (const key of Object.keys(env)) if (same(key, name)) delete env[key];
     env[name] = value;
   };
+  const uv = Object.keys(own).some((name) => /^UV_/i.test(name));
+  for (const [name, value] of Object.entries(commandEnvironment(host.env)))
+    if (!name.startsWith("=") && !(uv && UV_OWNED.test(name))) set(name, value);
   const path = [...toolPaths, hostVariable(host, "PATH")].filter(Boolean).join(windows ? ";" : ":");
   if (path) set("PATH", path);
-  for (const [name, value] of Object.entries(host.env)) {
-    if (value === undefined) continue;
-    const inherited = [...INHERITED, ...(display ? DISPLAY_VARIABLES : [])].find((candidate) =>
-      same(candidate, name),
-    );
-    const requested = inherit.find((candidate) => same(candidate, name));
-    if (inherited) set(inherited, value);
-    else if (requested) set(requested, value);
-    else if (windows && same(name, "PATHEXT")) set("PATHEXT", value);
-    else if ((windows ? name.toUpperCase() : name).startsWith("LC_")) set(name, value);
-  }
   for (const [name, value] of Object.entries(own)) set(name, value);
   set("PYTHONUTF8", "1");
   set("NO_COLOR", "1");
@@ -623,13 +573,7 @@ class Run implements ActiveRun {
       cwd: this.request.launcherCwd ?? cwd,
       env:
         this.request.commandEnvironment?.() ??
-        programEnvironment(
-          host,
-          this.settings.toolPaths,
-          { ...this.request.env, ...this.supervisionEnv() },
-          this.request.display === true,
-          this.request.inherit,
-        ),
+        programEnvironment(host, this.settings.toolPaths, { ...this.request.env, ...this.supervisionEnv() }),
       group: host.platform !== "win32",
       output: (stream, chunk) => this.appendStream(stream, this.decoders[stream].write(chunk)),
       ...(this.request.input === undefined ? {} : { input: this.request.input }),
@@ -823,13 +767,11 @@ class Run implements ActiveRun {
       const decoders = { stdout: new OutputDecoder(), stderr: new OutputDecoder() };
       const child = host.spawn(this.request.executable, cleanup.args, {
         cwd: this.cwd,
-        env: programEnvironment(
-          host,
-          this.settings.toolPaths,
-          { ...this.request.env, VERA_RUN_CONTROL: control, VERA_CLEANUP_OF: this.id },
-          this.request.display === true,
-          this.request.inherit,
-        ),
+        env: programEnvironment(host, this.settings.toolPaths, {
+          ...this.request.env,
+          VERA_RUN_CONTROL: control,
+          VERA_CLEANUP_OF: this.id,
+        }),
         group: host.platform !== "win32",
         output: (stream, chunk) => this.append(decoders[stream].write(chunk)),
       });
@@ -1292,9 +1234,10 @@ async function readRecord(path: string, id: string): Promise<ProgramRunRecord | 
 
 /**
  * Runs resolved executables for plugins (plugins architecture §3.2) through the host's ProcessHost:
- * guarded working directory, minimal environment, decoded output with a capped tail and a full log in
- * `.vera/runs/`, timeouts and Stop that kill the whole process tree, at most `maxBackground` background
- * runs per session and a serial-port guard against ports held by unfinished runs.
+ * guarded working directory, the user's environment without VERA's state (`programEnvironment`), decoded
+ * output with a capped tail and a full log in `.vera/runs/`, timeouts and Stop that kill the whole process
+ * tree, at most `maxBackground` background runs per session and a serial-port guard against ports held by
+ * unfinished runs.
  */
 export class ProgramRunner {
   private readonly active = new Map<string, ActiveRun>();

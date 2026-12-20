@@ -20,13 +20,15 @@ afterEach(async () => {
 });
 const PASSWORD = "typed-broker-password";
 
+/** The list's secureStorage; a test of the unencrypted-storage notice sets it to false. */
+let secure = true;
 async function mount(language: string, scope: "mqtt" | "wokwi" = "mqtt", unreadable = false) {
   await i18n.changeLanguage(language);
   let list: PluginCredentialList = {
     credentials: [
       unreadable ? { ref: "lab", storage: null, keyUnreadable: true } : { ref: "lab", storage: "encrypted" },
     ],
-    secureStorage: true,
+    secureStorage: secure,
   };
   vi.mocked(api.invoke).mockImplementation(async (name, raw) => {
     const input = raw as { ref: string; scope: string };
@@ -135,3 +137,19 @@ it.each(["en", "ro", "de", "fr"])(
     expect(field(t("mqttCredentials.reference")).value).toBe("lab");
   },
 );
+
+// REQ-UX-99837616
+it("says keys are saved without encryption only when the system offers none", async () => {
+  secure = false;
+  try {
+    await mount("en");
+    const notice = container!.querySelector("[data-storage-notice]");
+    expect(notice?.textContent).toBe(i18n.t("providers.unencryptedNotice"));
+  } finally {
+    secure = true;
+  }
+  await act(async () => root?.unmount());
+  container?.remove();
+  await mount("en");
+  expect(container!.querySelector("[data-storage-notice]")).toBeNull();
+});

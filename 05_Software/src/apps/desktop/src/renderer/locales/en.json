@@ -552,7 +552,6 @@
     "optionalKey": "Optional. Leave empty to keep the saved key; a new key replaces it.",
     "clearKey": "Remove the saved key",
     "notConfigured": "No key configured",
-    "memory": "Available only for this run",
     "unprotected": "Saved without secure encryption",
     "keyUnreadable": "The saved key could not be decrypted on this computer. Enter it again.",
     "save": "Save",
@@ -561,10 +560,7 @@
     "add": "Add provider",
     "cancel": "Cancel",
     "saving": "Saving provider…",
-    "consentTitle": "Secure credential storage unavailable",
-    "consentWarning": "This computer cannot protect this key with secure encryption. Saving it on disk may expose it to anyone who can read the file. Choose whether to use it only for this run or store it without secure encryption.",
-    "memoryChoice": "Use only for this run",
-    "diskChoice": "Store without secure encryption",
+    "unencryptedNotice": "This computer offers no secure encryption. Keys and passwords are saved without encryption in VERA's profile folder.",
     "test": "Test",
     "testing": "Testing provider…",
     "testStage": "Checking {{step}}…",
@@ -1372,7 +1368,6 @@
     "close": "Close",
     "storage": {
       "encrypted": "encrypted storage",
-      "memory": "memory only",
       "unprotected": "unprotected storage"
     },
     "results": {

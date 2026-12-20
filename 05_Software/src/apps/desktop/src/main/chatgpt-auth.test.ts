@@ -5,7 +5,6 @@ import { createModels, createProvider } from "@earendil-works/pi-ai/models";
 import { createCollections, SettingsService } from "@vera/core";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { CredentialFile } from "./credentials.js";
-import { subscriptionStore } from "./subscription-store.js";
 
 let ChatgptAuth: typeof import("./chatgpt-auth.js").ChatgptAuth;
 beforeAll(async () => {
@@ -236,11 +235,12 @@ describe("ChatGPT login lifecycle", () => {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
   });
-  it("refresh retains explicit memory consent through the mapped store and registers rotated tokens", async () => {
+  it("refresh keeps weak-storage tokens in the file and registers rotated tokens", async () => {
+    // REQ-SEC-2361cc1e
     const h = await harness(undefined, false);
-    await h.auth.login({ storageConsent: false });
+    await h.auth.login({});
     await h.auth.settled();
-    const view = subscriptionStore(h.credentials);
+    const view = h.credentials;
     const c = createCollections(h.credentials, view);
     const provider = c.subscription.getProvider("openai");
     if (!provider?.auth.oauth) throw Error("OAuth missing");
@@ -254,8 +254,10 @@ describe("ChatGPT login lifecycle", () => {
     await view.modify("chatgpt", async () => ({ ...token, expires: 0 }));
     await Promise.all([c.subscription.getAuth("openai"), c.subscription.getAuth("openai")]);
     expect(refresh).toHaveBeenCalledOnce();
-    expect(h.credentials.storage("chatgpt")).toBe("memory");
-    expect(h.disk.has("/data/credentials.json")).toBe(false);
+    expect(h.credentials.storage("chatgpt")).toBe("unprotected");
+    expect(JSON.parse(h.disk.get("/data/credentials.json") ?? "").entries.chatgpt).toMatchObject({
+      weak: true,
+    });
   });
   it("stores OAuth in chatgpt, selects subscription only without another active provider", async () => {
     const login = vi.fn(async (i: AuthInteraction) => {
@@ -350,14 +352,16 @@ describe("ChatGPT login lifecycle", () => {
     await h.auth.logout();
     expect(h.settings.get().settings.defaultModel).toBe("openai/kept");
   });
-  it("weak storage waits for explicit choice and memory login stays off disk", async () => {
+  it("weak storage signs in without a choice and keeps the tokens in the file", async () => {
+    // REQ-SEC-2361cc1e
     const h = await harness(undefined, false);
-    expect(await h.auth.login({})).toMatchObject({ state: "consent-required" });
-    expect(await h.credentials.read("chatgpt")).toBeUndefined();
-    await h.auth.login({ storageConsent: false });
+    expect(await h.auth.login({})).toMatchObject({ state: "pending" });
     await h.auth.settled();
-    expect(h.credentials.storage("chatgpt")).toBe("memory");
-    expect(h.disk.has("/data/credentials.json")).toBe(false);
+    expect(h.credentials.storage("chatgpt")).toBe("unprotected");
+    expect(JSON.parse(h.disk.get("/data/credentials.json") ?? "").entries.chatgpt).toMatchObject({
+      encoding: "unprotected",
+      weak: true,
+    });
   });
   it("keeps tokens out of public status and events on success/error/logout", async () => {
     const h = await harness();

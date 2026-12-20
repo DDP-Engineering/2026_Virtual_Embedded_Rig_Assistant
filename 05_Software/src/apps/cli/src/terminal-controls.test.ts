@@ -493,6 +493,41 @@ it("keeps plugin credentials out of the conversation and configuration display",
   expect(session.send).not.toHaveBeenCalled();
 });
 
+// REQ-UX-43b56d08
+it.each([
+  [true, "Encrypted"],
+  [false, "Unencrypted"],
+])("labels hidden secret prompts with the storage they get (secure=%s)", async (secure, label) => {
+  const { session } = fixture();
+  session.control = vi.fn(async (call: TerminalCall) => {
+    if (call.op === "pluginSetup")
+      return {
+        id: "meter",
+        sha256: "e".repeat(64),
+        secure,
+        settings: { key: { kind: "secret", scope: "wokwi", description: "CI token" } },
+        states: [{ name: "key", kind: "secret", state: "missing" }],
+      };
+    if (call.op === "providers" && call.request.action === "list")
+      return {
+        openai: { id: "openai", configured: false, hint: null, storage: null },
+        chatgpt: { id: "chatgpt" },
+        custom: [],
+        secureStorage: secure,
+        connected: false,
+      };
+    throw Error("unexpected");
+  });
+  const setup = await terminalControl("/plugins configure meter", session, model, copy);
+  if (typeof setup === "string" || !("input" in setup)) throw Error("missing setup");
+  expect(setup.render()).toContain(`wokwi  ·  ${label}`);
+  const providers = await terminalControl("/providers add lmstudio", session, model, copy);
+  if (typeof providers === "string" || !("input" in providers)) throw Error("missing provider panel");
+  for (const data of ["Bench", "\r", "http://localhost:9000/v1", "\r"]) await providers.input(data);
+  expect(providers.render()).toContain(`Hidden input  ·  ${label}`);
+  expect(`${setup.render()}${providers.render()}`).not.toMatch(/memory/i);
+});
+
 it("offers setup from the keyboard picker, names mismatched package folders and hides obsolete hints", async () => {
   const { session } = fixture();
   const control = vi.fn(async (call: TerminalCall) => {

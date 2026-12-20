@@ -94,14 +94,11 @@ setInterval(() => {}, 1000);
     });
     page.on("pageerror", (error) => consoleErrors.push(error.stack ?? error.message));
     await invoke(page, "app.settings.update", { language: "en" });
-    let saved = await invoke(page, "providers.save", { provider: "openai", apiKey: secret, model: "unused" });
-    if (saved.status === "consent-required")
-      saved = await invoke(page, "providers.save", {
-        provider: "openai",
-        apiKey: secret,
-        model: "unused",
-        storageConsent: false,
-      });
+    const saved = await invoke(page, "providers.save", {
+      provider: "openai",
+      apiKey: secret,
+      model: "unused",
+    });
     expect(saved.status).toBe("saved");
     const workbench = await invoke(page, "workbench.create", { folder: bench, name: "Terminal acceptance" });
     await page.reload();

@@ -19,6 +19,8 @@ afterEach(async () => {
 });
 const KEY = "mouser-key-typed-by-user";
 
+/** The list's secureStorage; a test of the unencrypted-storage notice sets it to false. */
+let secure = true;
 async function mount(language: string, mouserUnreadable = false) {
   await i18n.changeLanguage(language);
   let snapshot: PartsAccessSnapshot = {
@@ -31,7 +33,7 @@ async function mount(language: string, mouserUnreadable = false) {
           : { keyConfigured: false, storage: null },
       ]),
     ) as PartsAccessSnapshot["keys"],
-    secureStorage: true,
+    secureStorage: secure,
   };
   vi.mocked(api.invoke).mockImplementation(async (name, raw) => {
     const input = raw as Record<string, never>;
@@ -134,3 +136,19 @@ it.each(["en", "ro", "de", "fr"])(
     await vi.waitFor(() => expect(notice()).toBeNull());
   },
 );
+
+// REQ-UX-99837616
+it("says keys are saved without encryption only when the system offers none", async () => {
+  secure = false;
+  try {
+    await mount("en");
+    const notice = container!.querySelector("[data-storage-notice]");
+    expect(notice?.textContent).toBe(i18n.t("providers.unencryptedNotice"));
+  } finally {
+    secure = true;
+  }
+  await act(async () => root?.unmount());
+  container?.remove();
+  await mount("en");
+  expect(container!.querySelector("[data-storage-notice]")).toBeNull();
+});

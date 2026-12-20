@@ -12,7 +12,7 @@ const validAuthentication = (value: { provider: WebProviderId; authentication: s
   value.authentication === "api-key" || webProviders[value.provider].anonymous;
 export const webCredentialMetadataSchema = z.strictObject({
   keyConfigured: z.boolean(),
-  storage: z.enum(["encrypted", "unprotected", "memory"]).nullable(),
+  storage: z.enum(["encrypted", "unprotected"]).nullable(),
   /** A saved key exists but could not be decrypted on this computer; it must be entered again. */
   keyUnreadable: z.literal(true).optional(),
 });
@@ -32,9 +32,9 @@ export const webApiKeySchema = z
   .max(4096)
   .regex(/^[!-~]+$/);
 export const webAccessSaveSchema = webAccessSettingsSchema
-  .safeExtend({ apiKey: webApiKeySchema.optional(), storageConsent: z.boolean().optional() })
+  .safeExtend({ apiKey: webApiKeySchema.optional() })
   .refine((value) => value.authentication === "api-key" || value.apiKey === undefined);
-export const webAccessSaveResultSchema = z.strictObject({ status: z.enum(["saved", "consent-required"]) });
+export const webAccessSaveResultSchema = z.strictObject({ status: z.literal("saved") });
 export const webAccessSnapshotSchema = z.strictObject({
   preferences: webAccessSettingsSchema,
   keys: z.record(webProviderIdSchema, webCredentialMetadataSchema),

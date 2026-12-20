@@ -152,34 +152,33 @@ describe("main encrypted credential store", () => {
   it.each([
     [false, "unknown"],
     [true, "basic_text"],
-  ])("requires explicit weak-storage choice available=%s backend=%s", async (available, backend) => {
-    const h = harness(available, backend);
-    await expect(
-      h.store.modify("openai", async () => ({ type: "api_key", key: secret })),
-    ).rejects.toMatchObject({ code: "DENIED" });
-    expect(h.disk.size).toBe(0);
-    await h.store.modify("openai", async () => ({ type: "api_key", key: secret }), { storageConsent: false });
-    expect(await h.store.read("openai")).toEqual({ type: "api_key", key: secret });
-    expect(h.disk.size).toBe(0);
-    expect(await h.reload().read("openai")).toBeUndefined();
-    expect(h.store.storage("openai")).toBe("memory");
-    await h.store.modify("openai", async () => ({ type: "api_key", key: secret }), { storageConsent: true });
-    expect(await h.reload().read("openai")).toEqual({ type: "api_key", key: secret });
-    expect(h.crypto.encryptString).toHaveBeenCalledTimes(available ? 1 : 0);
-    expect(h.store.storage("openai")).toBe("unprotected");
-  });
-  it("refusal replaces a disk key with memory only, while preserving other slots", async () => {
-    const h = harness(true, "basic_text");
-    await h.store.modify("other", async () => ({ type: "api_key", key: "fake-other-private" }), {
-      storageConsent: true,
+  ])(
+    "saves without a storage choice when the system cannot encrypt, available=%s backend=%s",
+    async (available, backend) => {
+      // REQ-SEC-47e726a7
+      const h = harness(available, backend);
+      await h.store.load();
+      expect(h.store.secureStorage).toBe(false);
+      await h.store.modify("openai", async () => ({ type: "api_key", key: secret }));
+      expect(JSON.parse(h.disk.get("/data/credentials.json") ?? "").entries.openai).toMatchObject({
+        encoding: available ? "safeStorage" : "unprotected",
+        weak: true,
+      });
+      expect(await h.reload().read("openai")).toEqual({ type: "api_key", key: secret });
+      expect(h.crypto.encryptString).toHaveBeenCalledTimes(available ? 1 : 0);
+      expect(h.store.storage("openai")).toBe("unprotected");
+    },
+  );
+  it("reports a credential saved on a system that encrypts as encrypted", async () => {
+    // REQ-SEC-47e726a7
+    const h = harness();
+    await h.store.modify("openai", async () => ({ type: "api_key", key: secret }));
+    expect(JSON.parse(h.disk.get("/data/credentials.json") ?? "").entries.openai).toMatchObject({
+      encoding: "safeStorage",
+      weak: false,
     });
-    await h.store.modify("openai", async () => ({ type: "api_key", key: "fake-old-private" }), {
-      storageConsent: true,
-    });
-    const reload = h.reload();
-    await reload.modify("openai", async () => ({ type: "api_key", key: secret }), { storageConsent: false });
-    expect(await h.reload().read("openai")).toBeUndefined();
-    expect(await h.reload().read("other")).toEqual({ type: "api_key", key: "fake-other-private" });
+    expect(h.store.secureStorage).toBe(true);
+    expect(h.store.storage("openai")).toBe("encrypted");
   });
   it.each([
     // Version 1 is the only credentials format during development (AGENTS.md).

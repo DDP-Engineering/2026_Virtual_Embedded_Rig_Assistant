@@ -1,12 +1,12 @@
 schema = 1
 id = "REQ-SEC-f5c114de"
-title = "Give programs a minimal environment"
+title = "Give plugin programs the user's environment"
 status = "active"
-requirement = "When starting a declared plugin program, the runner shall give it only these variables from VERA's environment: PATH (managed tool directories first, then the system PATH), SystemRoot, HOME, USERPROFILE, APPDATA, LOCALAPPDATA, TEMP, TMP, TMPDIR, LANG, LANGUAGE, RUSTUP_HOME, CARGO_HOME, HTTP_PROXY, HTTPS_PROXY, NO_PROXY and ALL_PROXY (also in lowercase, with any credentials their values carry), SSL_CERT_FILE, REQUESTS_CA_BUNDLE, CURL_CA_BUNDLE, JAVA_HOME, ZEPHYR_BASE, ZEPHYR_SDK_INSTALL_DIR, IDF_PATH, IDF_TOOLS_PATH, PICO_SDK_PATH and LC_*, PATHEXT on Windows, DISPLAY, WAYLAND_DISPLAY, XAUTHORITY and XDG_RUNTIME_DIR for a program declaring gui, the variables the run request inherits (SSH_AUTH_SOCK for a program of an official plugin declaring sshAgent), then the program's declared variables, then PYTHONUTF8=1 and NO_COLOR=1, with names compared case-insensitively on Windows."
-verification = "With a fake host whose environment holds OPENAI_API_KEY, VERA_TOKEN, a lowercase Path, SystemRoot, LANG and LC_ALL, start a run with two managed directories and a program variable; the spawned environment equals exactly the allowlisted values, PATH begins with the managed directories, Windows yields one PATH key, a program PYTHONUTF8=0 is overridden to 1, and no credential variable is present; proxy and SDK location variables pass while credential variables do not. The echo fixture's printed environment through a real host omits OPENAI_API_KEY."
-affected_paths = ["05_Software/src/libraries/core/src/plugins/runner.ts", "05_Software/tests/fixtures/echo-program/echo.mjs"]
+requirement = "When starting a declared plugin program or its cleanup run, the runner shall give it the user's environment without VERA's own state (variables named VERA or starting with VERA_ or ELECTRON_, and NODE_OPTIONS) and without Windows per-drive =X: entries, with PATH holding the managed tool directories before the user's PATH, then the program's declared variables, then PYTHONUTF8=1 and NO_COLOR=1, comparing names case-insensitively on Windows; a program whose declared variables set a UV_* variable gets none of the user's UV_*, PYTHONHOME, PYTHONPATH or VIRTUAL_ENV (REQ-SEC-e0567486)."
+verification = "runner.test.ts: a fake host holding GH_TOKEN, LM_LICENSE_FILE, SSH_AUTH_SOCK, DISPLAY, PATHEXT, VERA_TOKEN, ELECTRON_RUN_AS_NODE, NODE_OPTIONS, a lowercase Path and =C: yields an environment with the user's variables and none of VERA_TOKEN, ELECTRON_RUN_AS_NODE, NODE_OPTIONS or =C:; PATH begins with the managed directories and Windows yields one PATH key; a program PYTHONUTF8=0 is overridden to 1 and a declared variable replaces the user's value. process-hosts.test.ts: the echo fixture's printed environment through a real host holds a stubbed user variable and omits a stubbed VERA_ variable."
+affected_paths = ["05_Software/src/libraries/core/src/plugins/runner.ts", "05_Software/src/libraries/core/src/plugins/shell.ts", "05_Software/src/libraries/core/src/plugins/program-tools.ts", "05_Software/tests/fixtures/echo-program/echo.mjs"]
 linked_tests = ["05_Software/src/libraries/core/src/plugins/runner.test.ts", "05_Software/tests/integration/process-hosts.test.ts"]
 spec = ""
 priority = "high"
 created = 2026-11-02
-updated = 2026-12-19
+updated = 2026-12-20

@@ -227,7 +227,7 @@ it("publishes the official kicad-layout package, its pack and skill (REQ-PLAT-39
   expect(m.programs["kicad-layout-tool"]).toMatchObject({
     install: { script: "scripts/kicad_layout_tool.py" },
     uses: ["kicad-cli"],
-    // It starts KiCad's PCB editor: its runs get the desktop's display variables (REQ-PLAT-e0d8f3cf).
+    // It starts KiCad's PCB editor (a declaration: every run gets the user's environment, REQ-SEC-f5c114de).
     gui: true,
   });
   const script = await readFile(tool, "utf8");
@@ -704,7 +704,7 @@ describe.skipIf(!gui)(
       dir = await bench();
       await mkdir(join(dir, ".vera"));
     });
-    /** The helper started by VERA's own ProgramRunner (closed stdin, allowlisted environment, display opt-in). */
+    /** The helper started by VERA's own ProgramRunner (closed stdin, the user's environment). */
     const viaRunner = async (args: string[]) => {
       const runner = new core.ProgramRunner({ host: new core.NodeProcessHost(spawn), clock: { sleep } });
       const started = await runner.start({
@@ -717,7 +717,6 @@ describe.skipIf(!gui)(
           PYTHONDONTWRITEBYTECODE: "1",
           VERA_PROGRAM_KICAD_CLI: kicadCli,
         },
-        display: true,
         timeoutMs: 300_000,
       });
       const result = await started.done;

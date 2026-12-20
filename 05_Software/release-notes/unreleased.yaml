@@ -25,10 +25,10 @@ entries:
   - category: new
     topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
     text:
-      en: Store logins in Settings or with /logins; the agent reads them to sign in to your devices.
-      ro: Salvezi autentificări în Setări sau cu /logins; agentul le citește ca să se conecteze.
-      de: Anmeldungen in Einstellungen oder mit /logins speichern; der Agent meldet sich damit an.
-      fr: Enregistrez des identifiants dans Paramètres ou avec /logins ; l’agent s’en sert pour se connecter.
+      en: Store logins in Settings or /logins for the agent; Settings says when keys are saved unencrypted.
+      ro: Salvezi autentificări în Setări sau cu /logins; Setări arată când cheile se salvează necriptat.
+      de: Anmeldungen in Einstellungen oder /logins speichern; ein Hinweis nennt unverschlüsselte Schlüssel.
+      fr: Identifiants dans Paramètres ou /logins pour l’agent ; Paramètres signale les clés non chiffrées.
   - category: improved
     topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
     text:

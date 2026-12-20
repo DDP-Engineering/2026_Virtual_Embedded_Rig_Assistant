@@ -65,13 +65,13 @@ before spawning. Ordinary program calls use PathGuard.
   EPIPE ignored) and, off Windows, `detached` so it leads its own process group. Provisioner probes and uv calls start
   the same way, never detached on Windows (a console program such as KiCad's kicad-cli started detached prints
   nothing).
-- The environment holds only PATH (tool paths first), SystemRoot, HOME, USERPROFILE, APPDATA,
-  LOCALAPPDATA (Windows tools keep per-user data there), TEMP, TMP, TMPDIR, LANG, LANGUAGE, RUSTUP_HOME, CARGO_HOME (a moved Rust install) and LC_* from
-  the host,
-  DISPLAY, WAYLAND_DISPLAY, XAUTHORITY and XDG_RUNTIME_DIR only for `display` (manifest `gui: true`), the names in
-  `inherit` (SSH_AUTH_SOCK for `sshAgent`), then the program's variables (a supervised run adds VERA_RUN_CONTROL and
-  VERA_RESOURCE_STATE), then PYTHONUTF8=1 and NO_COLOR=1; names compare case-insensitively on Windows, so one PATH
-  key remains. The built-in command tool passes its own filtered user environment (`commandEnvironment`).
+- `programEnvironment` gives a program the user's whole environment, as shell commands get it
+  (`commandEnvironment`: without `VERA`, `VERA_*`, `ELECTRON_*` and `NODE_OPTIONS`; Windows `=X:` drive entries are dropped),
+  with PATH as the tool paths first, then the program's variables (a supervised run adds VERA_RUN_CONTROL and
+  VERA_RESOURCE_STATE), then PYTHONUTF8=1 and NO_COLOR=1 (REQ-SEC-f5c114de). When the program's own variables set
+  any `UV_*`, none of the user's `UV_*`, PYTHONHOME, PYTHONPATH or VIRTUAL_ENV pass, so provisioning and uv script runs stay reproducible
+  (REQ-SEC-e0567486). Names compare case-insensitively on Windows, so one key per variable remains. Plugins that
+  need a fixed environment (platformio, zephyr, freecad, gdb-debug) build it in their own scripts.
 - `cwd` resolves through `PathGuard` and must be a directory, else DENIED; a symlinked `.vera/runs`
   is DENIED. All refusals (DENIED, BUSY) happen before anything is spawned.
 - Timeout, Stop, abort and the lifecycle stops kill the tree: Windows runs a System32 PowerShell helper that
@@ -151,7 +151,7 @@ before spawning. Ordinary program calls use PathGuard.
 
 - `REQ-FUNC-e08c858b` — original argument values reach the process host unchanged, no shell.
 - `REQ-FUNC-dbcd3311` — stdin ends at once: closed, or the run's input then end of input.
-- `REQ-SEC-f5c114de` — minimal environment without VERA's credentials.
+- `REQ-SEC-f5c114de` — the user's environment without VERA's state, then the program's variables.
 - `REQ-REL-380ee422` — provisioner probes and uv calls are not detached on Windows (process group only elsewhere).
 - `REQ-FUNC-cb84887a` / `REQ-SEC-7a6c3f5f` — guarded cwd; DENIED outside, ignored or not a directory.
 - `REQ-FUNC-58d65f31` / `REQ-FUNC-691dd257` — timeout and Stop/abort kill the tree.

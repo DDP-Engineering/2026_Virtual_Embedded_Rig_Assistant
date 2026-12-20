@@ -10,8 +10,8 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
-import { ConsentDialog } from "./consent-dialog.js";
 import { ErrorMessage } from "./error-message.js";
+import { StorageNotice } from "./storage-notice.js";
 import "./web-access.css";
 
 /** The parts-search plugin's Configuration: supplier switches, credentials (never shown back) and region. */
@@ -57,7 +57,6 @@ function PartsAccessForm({ snapshot }: { snapshot: PartsAccessSnapshot }) {
   const storage = {
     encrypted: t("webAccess.storage.encrypted"),
     unprotected: t("webAccess.storage.unprotected"),
-    memory: t("webAccess.storage.memory"),
   };
   const outcomes: Record<PartsAccessTestResult["status"] | "testing", string> = {
     testing: t("partsSearch.results.testing"),
@@ -79,7 +78,6 @@ function PartsAccessForm({ snapshot }: { snapshot: PartsAccessSnapshot }) {
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<unknown>();
-  const [consent, setConsent] = useState<Pending>();
   const [results, setResults] = useState<
     Partial<Record<PartsSupplierId, PartsAccessTestResult["status"] | "testing">>
   >({});
@@ -112,18 +110,12 @@ function PartsAccessForm({ snapshot }: { snapshot: PartsAccessSnapshot }) {
       if (alive.current) setBusy(false);
     }
   };
-  const save = (pending?: Pending, storageConsent?: boolean) =>
+  const save = (pending?: Pending) =>
     run(async () => {
-      const result = await api.invoke("parts.access.save", {
+      await api.invoke("parts.access.save", {
         preferences,
         ...(pending ? { supplier: pending.supplier, credential: pending.credential } : {}),
-        ...(storageConsent === undefined ? {} : { storageConsent }),
       });
-      if (result.status === "consent-required" && pending) {
-        setConsent(pending);
-        throw undefined;
-      }
-      setConsent(undefined);
       if (pending) setSecrets((current) => ({ ...current, [pending.supplier]: { secret: "", id: "" } }));
       await refresh();
     }).catch(() => {});
@@ -164,6 +156,7 @@ function PartsAccessForm({ snapshot }: { snapshot: PartsAccessSnapshot }) {
   );
   return (
     <>
+      <StorageNotice secureStorage={snapshot.secureStorage} />
       <fieldset disabled={busy}>
         <legend>{t("partsSearch.region")}</legend>
         {field("country", "[A-Z]{2}")}
@@ -279,13 +272,6 @@ function PartsAccessForm({ snapshot }: { snapshot: PartsAccessSnapshot }) {
         {saved && <span role="status">{t("partsSearch.saved")}</span>}
       </div>
       {error !== undefined && <ErrorMessage error={error} />}
-      {consent && (
-        <ConsentDialog
-          pending={busy}
-          choice={(choice) => save(consent, choice)}
-          cancel={() => setConsent(undefined)}
-        />
-      )}
     </>
   );
 }

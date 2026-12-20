@@ -2,19 +2,19 @@ schema = 1
 
 id = "REQ-SEC-bf8ce9cc"
 
-title = "Confirm terminal web key changes"
+title = "Confirm terminal web key removal"
 
 status = "active"
 
-requirement = """
-When changing an existing web key from the terminal, VERA shall require explicit confirmation of replacement or deletion for the selected provider.
-"""
+requirement = "When removing a stored web key from the terminal, VERA shall require explicit confirmation of the removal for the selected provider."
 
-verification = "terminal-web.test.ts \"requires confirmation for removal and replacement and supports memory only\": Escape at the removal confirmation sends nothing, confirming removes the key of the selected provider only, and replacing a stored key asks for confirmation before the save."
+verification = """
+terminal-web.test.ts "replaces a stored key without a confirmation and confirms removal": Escape at the removal confirmation sends nothing, confirming removes the key of the selected provider only, and replacing a stored key saves at once.
+"""
 
 affected_paths = ["05_Software/src/apps/cli/src/terminal-web.ts"]
 
-linked_tests = ["05_Software/src/apps/cli/src/terminal-web.test.ts", "05_Software/src/apps/desktop/src/main/profile-terminal.test.ts", "05_Software/src/apps/desktop/src/main/web-access.test.ts"]
+linked_tests = ["05_Software/src/apps/cli/src/terminal-web.test.ts"]
 
 
 spec = ""
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-12
-updated = 2026-12-19
+updated = 2026-12-20

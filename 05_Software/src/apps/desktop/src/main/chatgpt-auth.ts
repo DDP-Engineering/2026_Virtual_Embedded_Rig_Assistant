@@ -15,14 +15,12 @@ import {
   veraError,
 } from "@vera/shared";
 import type { CredentialFile } from "./credentials.js";
-import { subscriptionStore } from "./subscription-store.js";
 
 const LOGIN_TIMEOUT_MS = 600000;
 type Prompt = { id: string; resolve: (value: string) => void; reject: (reason: unknown) => void };
 type Attempt = {
   owner?: symbol | undefined;
   ctrl: AbortController;
-  consent?: boolean;
   prompt?: Prompt | undefined;
   task: Promise<void>;
   timedOut: boolean;
@@ -30,7 +28,6 @@ type Attempt = {
 export class ChatgptAuth {
   private pending: Attempt | undefined;
   private error: VeraError | undefined;
-  private consentRequired = false;
   private promptSequence = 0;
   private closed = false;
   private loggingOut = false;
@@ -50,15 +47,7 @@ export class ChatgptAuth {
       ...(c?.type === "oauth" && Number.isFinite(new Date(c.expires).getTime())
         ? { expiresAt: new Date(c.expires).toISOString() }
         : {}),
-      state: this.pending?.prompt
-        ? "manual"
-        : this.pending
-          ? "pending"
-          : this.error
-            ? "error"
-            : this.consentRequired
-              ? "consent-required"
-              : "idle",
+      state: this.pending?.prompt ? "manual" : this.pending ? "pending" : this.error ? "error" : "idle",
       ...(this.pending?.prompt ? { promptId: this.pending.prompt.id } : {}),
       ...(this.error ? { error: this.error } : {}),
     });
@@ -83,19 +72,12 @@ export class ChatgptAuth {
       return this.status();
     }
     if (this.pending) throw veraError("BUSY");
-    if (!this.host.credentials.secureStorage && request.storageConsent === undefined) {
-      this.error = undefined;
-      this.consentRequired = true;
-      return this.status();
-    }
-    this.consentRequired = false;
     this.error = undefined;
     const attempt: Attempt = {
       owner,
       ctrl: new AbortController(),
       task: Promise.resolve(),
       timedOut: false,
-      ...(request.storageConsent !== undefined ? { consent: request.storageConsent } : {}),
     };
     this.pending = attempt;
     const timer = setTimeout(() => {
@@ -103,7 +85,6 @@ export class ChatgptAuth {
       attempt.ctrl.abort();
     }, LOGIN_TIMEOUT_MS);
     const credentials = this.host.credentials;
-    const store = subscriptionStore(credentials, () => attempt.consent);
     const interaction: AuthInteraction = {
       signal: attempt.ctrl.signal,
       notify: (event) => {
@@ -149,8 +130,8 @@ export class ChatgptAuth {
     attempt.task = Promise.resolve()
       .then(async () => {
         const collection =
-          this.host.createCollection?.(this.mapped(store)) ??
-          createCollections(credentials, store).subscription;
+          this.host.createCollection?.(this.mapped(credentials)) ??
+          createCollections(credentials, credentials).subscription;
         await loginChatgpt(collection, interaction, () => this.host.settings.get().settings.installationId);
         attempt.ctrl.signal.throwIfAborted();
         if (this.host.settings.get().settings.defaultModel === null) {
@@ -200,7 +181,6 @@ export class ChatgptAuth {
     if (owner && attempt?.owner !== owner) return {};
     attempt?.ctrl.abort();
     await attempt?.task;
-    this.consentRequired = false;
     if (!attempt?.timedOut) this.error = undefined;
     return {};
   }

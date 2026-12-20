@@ -165,14 +165,11 @@ test("a capture traces a delegated session's failing run to its exit code and le
     const runs = await invoke(page, "diagnostics.capture.runs", { workbenchId: idA, captureId });
     expect(runs.runs).toHaveLength(1);
     const runId = runs.runs[0]?.id ?? "";
-    let saved = await invoke(page, "providers.save", { provider: "openai", apiKey: SECRET, model: "unused" });
-    if (saved.status === "consent-required")
-      saved = await invoke(page, "providers.save", {
-        provider: "openai",
-        apiKey: SECRET,
-        model: "unused",
-        storageConsent: false,
-      });
+    const saved = await invoke(page, "providers.save", {
+      provider: "openai",
+      apiKey: SECRET,
+      model: "unused",
+    });
     expect(saved.status).toBe("saved");
     const preview = await invoke(page, "diagnostics.capture.preview", { workbenchId: idA, captureId, runId });
     expect(preview.text).toContain("checking [REDACTED]");

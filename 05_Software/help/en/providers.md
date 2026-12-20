@@ -134,7 +134,7 @@ An image sent to a model leaves your computer if the provider runs remotely. The
 
 ## Keys and secure storage
 
-Keys are stored encrypted with your operating system's secure storage. When that is not available, VERA asks you to choose: **Use only for this run** keeps the key in memory until VERA closes, **Store without secure encryption** saves it in a file that anyone with access to your account can read. To replace a key, enter a new one; to remove it, use **Remove the saved key**. **Remove** deletes a connection.
+Keys are stored encrypted with your operating system's secure storage. When that is not available, VERA saves them without encryption in a file that anyone with access to your account can read, and the settings page says so. To replace a key, enter a new one; to remove it, use **Remove the saved key**. **Remove** deletes a connection.
 
 ## Choose a model
 

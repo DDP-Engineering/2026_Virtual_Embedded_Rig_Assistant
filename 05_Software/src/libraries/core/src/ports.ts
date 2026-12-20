@@ -86,7 +86,7 @@ export interface ProcessSpawnOptions {
 }
 export interface ProcessHost {
   readonly platform: string;
-  /** The host's own environment; the runner copies only allowlisted names from it. */
+  /** The host's own environment; a program run gets it without VERA's state (`programEnvironment`). */
   readonly env: Readonly<Record<string, string | undefined>>;
   /** No shell, hidden window, closed stdin (or the run's input, then closed), piped stdout and stderr. */
   spawn(executable: string, args: readonly string[], options: ProcessSpawnOptions): SpawnedProcess;
@@ -105,17 +105,13 @@ export interface CredentialInfo {
 export interface AuthOperationOptions {
   signal?: AbortSignal;
 }
-/** Host extension used only for an explicit weak-storage choice. */
-export interface CredentialWriteOptions extends AuthOperationOptions {
-  storageConsent?: boolean;
-}
 export interface CredentialStore {
   read(providerId: string, options?: AuthOperationOptions): Promise<Credential | undefined>;
   list(options?: AuthOperationOptions): Promise<readonly CredentialInfo[]>;
   modify(
     providerId: string,
     fn: (current: Credential | undefined) => Promise<Credential | undefined>,
-    options?: CredentialWriteOptions,
+    options?: AuthOperationOptions,
   ): Promise<Credential | undefined>;
   delete(providerId: string, options?: AuthOperationOptions): Promise<void>;
 }

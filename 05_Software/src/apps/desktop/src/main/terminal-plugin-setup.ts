@@ -178,7 +178,7 @@ export class TerminalPluginSetup {
   }
 }
 
-/** Weak storage uses the Desktop memory-only option. No terminal command approves plaintext persistence. */
+/** Saves like the Desktop settings: encrypted when the system can, otherwise unprotected (REQ-SEC-47e726a7). */
 async function saveCredential({ ref, secret, scope, username }: Save, host: TerminalPluginHost) {
   if (scope === "parts") {
     const parsed = partsSupplierIdSchema.safeParse(ref);
@@ -190,7 +190,6 @@ async function saveCredential({ ref, secret, scope, username }: Save, host: Term
     throw veraError("INVALID");
   await host.pluginCredentials[scope].save({
     ref,
-    storageConsent: false,
     ...(scope === "wokwi" ? { token: secret } : { username, password: secret }),
   });
 }

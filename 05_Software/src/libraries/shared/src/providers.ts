@@ -206,7 +206,7 @@ export const providerSettingsSchema = z
       new Set(value.custom.map((c) => c.name.toLowerCase())).size === value.custom.length &&
       new Set(value.custom.map((c) => c.slug)).size === value.custom.length,
   );
-const credentialInput = { apiKey: z.string().max(16384).optional(), storageConsent: z.boolean().optional() };
+const credentialInput = { apiKey: z.string().max(16384).optional() };
 export const providerSaveSchema = z.discriminatedUnion("provider", [
   z.strictObject({
     provider: z.literal("openai"),
@@ -227,7 +227,7 @@ const metadata = {
     .max(15)
     .regex(/^[\s\S]{3}…[\s\S]{4}$/u)
     .nullable(),
-  storage: z.enum(["encrypted", "unprotected", "memory"]).nullable(),
+  storage: z.enum(["encrypted", "unprotected"]).nullable(),
   /** A saved key exists but could not be decrypted on this computer; it must be entered again. */
   keyUnreadable: z.literal(true).optional(),
 };
@@ -244,7 +244,7 @@ export const providerListSchema = z.strictObject({
   ),
   secureStorage: z.boolean(),
 });
-export const providerSaveResultSchema = z.strictObject({ status: z.enum(["saved", "consent-required"]) });
+export const providerSaveResultSchema = z.strictObject({ status: z.literal("saved") });
 export const providerRemoveSchema = z.strictObject({ id: providerIdSchema });
 /** Updates the model ticks and application default together. A null list offers the whole catalog. */
 export const providerModelsEnableSchema = z

@@ -4,9 +4,9 @@ id = "REQ-SEC-adb91424"
 
 title = "Hand the SSH agent socket only to programs that declare it"
 
-status = "active"
+status = "retired"
 
-requirement = "When a program of an official plugin declares sshAgent: true, the runner shall add the host's SSH_AUTH_SOCK to that program's environment and its cleanup run, and shall refuse such a declaration of a non-official plugin before approval, while every other program's environment stays the allowlist."
+requirement = "When a program of an official plugin declares sshAgent: true, the runner shall add the host's SSH_AUTH_SOCK to that program's environment and its cleanup run, and shall refuse such a declaration of a non-official plugin before approval, while every other program's environment stays the allowlist. Retired 2026-12-20: every plugin program receives the user's environment, SSH_AUTH_SOCK included (WP6 of the Security and Privacy Reduction Plan, decision D6); the sshAgent declaration no longer changes the environment and is no longer refused for a non-official plugin."
 
 verification = "runner tests: a run with inherit [SSH_AUTH_SOCK] receives the host value and one without does not; program-tools refuses a trial plugin declaring sshAgent; the shared schema accepts only true."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-11-14
+updated = 2026-12-20

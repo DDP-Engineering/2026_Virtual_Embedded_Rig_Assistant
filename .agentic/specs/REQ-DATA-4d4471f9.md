@@ -42,12 +42,12 @@ YAML with unique keys and no aliases; every object is strict (an unknown key is 
 | `programs.*.env` | optional map `^[A-Za-z_][A-Za-z0-9_]{0,127}$` → value ≤ 4096 characters; placeholders `${workbench}`, `${pluginDir}` only |
 | `programs.*.timeout` | optional integer seconds, 1–3600 |
 | `programs.*.uses` | optional, 1–8 unique program names of the same plugin; their resolved paths reach the run as `VERA_PROGRAM_<NAME>` |
-| `programs.*.gui` | optional, only `true`: the program opens windows, and only its runs receive `DISPLAY`, `WAYLAND_DISPLAY`, `XAUTHORITY` and `XDG_RUNTIME_DIR` (REQ-PLAT-e0d8f3cf) |
+| `programs.*.gui` | optional, only `true`: the program opens windows; a declaration only, since every run receives the user's environment, display variables included (REQ-SEC-f5c114de) |
 | `programs.*.file` | optional, only `true`, with a download-only install: never run; the version is `version.match` applied to the downloaded file's name; run_program refuses it (REQ-PLAT-e093fdbd) |
 | `programs.*.plan` | optional, only `hil`: core compiles and runs the program's `check` and `run` operations (spec REQ-DATA-5f714098) |
 | `programs.*.resources` | optional `{option: ^--[a-z][a-z0-9-]{0,31}$, kinds: 1–8 unique lab resource kinds, grace: 1–60, cleanup: 1–8 args without placeholders, cleanupTimeout: 1–300}` (spec REQ-DATA-f2cbfc23 §3) |
 | `programs.*.credentials` | optional `{option: ^--[a-z][a-z0-9-]{0,31}$, scope: mqtt or wokwi}` (spec REQ-DATA-96d18686 §1) |
-| `programs.*.sshAgent` | optional, only `true`: an official plugin's runs receive SSH_AUTH_SOCK (REQ-SEC-adb91424) |
+| `programs.*.sshAgent` | optional, only `true`: the program signs in through the system SSH agent; a declaration only, since every run receives the user's environment, SSH_AUTH_SOCK included (REQ-SEC-f5c114de) |
 | `rules` | optional, at most 512; `{match: 1–1024 characters without control characters, risk, note?: 1–512 characters, timeout?: 1–3600}` |
 | `rules[].risk` | `safe`, `device-read`, `device-write`, `irreversible`, `blocked` |
 | `docs` | optional, at most 64 entries of at most 2048 characters; an `https://` or `http://` URL, or a plugin-relative path that exists in the package |

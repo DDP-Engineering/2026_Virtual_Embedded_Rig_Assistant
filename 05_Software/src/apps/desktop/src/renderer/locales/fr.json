@@ -552,7 +552,6 @@
     "optionalKey": "Facultatif. Laissez vide pour conserver la clé enregistrée ; une nouvelle clé la remplace.",
     "clearKey": "Supprimer la clé enregistrée",
     "notConfigured": "Aucune clé configurée",
-    "memory": "Disponible uniquement pour cette exécution",
     "unprotected": "Enregistrée sans chiffrement sécurisé",
     "keyUnreadable": "La clé enregistrée n’a pas pu être déchiffrée sur cet ordinateur. Saisissez-la à nouveau.",
     "save": "Enregistrer",
@@ -561,10 +560,7 @@
     "add": "Ajouter un fournisseur",
     "cancel": "Annuler",
     "saving": "Enregistrement du fournisseur…",
-    "consentTitle": "Stockage sécurisé des identifiants indisponible",
-    "consentWarning": "Cet ordinateur ne peut pas protéger cette clé par un chiffrement sécurisé. L’enregistrer sur le disque peut l’exposer à toute personne capable de lire le fichier. Choisissez de l’utiliser uniquement pour cette exécution ou de la stocker sans chiffrement sécurisé.",
-    "memoryChoice": "Utiliser pour cette exécution seulement",
-    "diskChoice": "Stocker sans chiffrement sécurisé",
+    "unencryptedNotice": "Cet ordinateur n’offre aucun chiffrement sécurisé. Les clés et mots de passe sont enregistrés sans chiffrement dans le dossier de profil de VERA.",
     "test": "Tester",
     "testing": "Test du fournisseur…",
     "testStage": "Vérification de {{step}}…",
@@ -1372,7 +1368,6 @@
     "close": "Fermer",
     "storage": {
       "encrypted": "stockage chiffré",
-      "memory": "mémoire uniquement",
       "unprotected": "stockage non protégé"
     },
     "results": {

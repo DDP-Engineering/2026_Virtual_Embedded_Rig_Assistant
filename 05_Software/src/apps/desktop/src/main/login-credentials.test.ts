@@ -118,15 +118,19 @@ it("keeps at most 64 logins but still replaces a stored one", async () => {
   expect((await h.service.list()).credentials).toHaveLength(64);
 });
 
-it("asks for consent before weak storage and stores nothing until then", async () => {
+it("stores a login unprotected without a storage prompt when the system cannot encrypt", async () => {
   const h = await harness(false);
   const login = { ref: "bench-pi", username: "pi", password: PASSWORD };
-  expect(await h.service.save(login)).toEqual({ status: "consent-required" });
-  expect(await h.credentials.read("login:bench-pi")).toBeUndefined();
-  expect(await h.service.save({ ...login, storageConsent: false })).toEqual({ status: "saved" });
-  expect((await h.service.list()).credentials).toEqual([
-    { ref: "bench-pi", username: "pi", storage: "memory" },
-  ]);
+  expect(await h.service.save(login)).toEqual({ status: "saved" });
+  expect(h.files.writeAtomic).toHaveBeenCalledTimes(1);
+  expect(await h.service.list()).toEqual({
+    credentials: [{ ref: "bench-pi", username: "pi", storage: "unprotected" }],
+    secureStorage: false,
+  });
+  // A storage choice is no longer part of the request.
+  await expect(h.service.save({ ...login, storageConsent: false })).rejects.toMatchObject({
+    code: "INVALID",
+  });
 });
 
 it("lists a saved login that cannot be decrypted here by reference only", async () => {
@@ -144,22 +148,22 @@ it("lists a saved login that cannot be decrypted here by reference only", async 
   ]);
 });
 
-it("lists, saves in memory without protected storage and removes logins for the terminal", async () => {
+it("lists, saves like Settings and removes logins for the terminal", async () => {
   const h = await harness(false);
   const save = vi.spyOn(h.service, "save");
   const login = { ref: "bench-pi", username: "pi", password: PASSWORD };
   expect(await terminalLogins({ action: "save", login }, h.service)).toEqual({
-    credentials: [{ ref: "bench-pi", username: "pi", storage: "memory" }],
+    credentials: [{ ref: "bench-pi", username: "pi", storage: "unprotected" }],
     secureStorage: false,
   });
-  expect(save).toHaveBeenCalledWith({ ...login, storageConsent: false });
+  expect(save).toHaveBeenCalledWith(login);
   expect((await terminalLogins({ action: "list" }, h.service)).credentials).toHaveLength(1);
   expect((await terminalLogins({ action: "remove", ref: "bench-pi" }, h.service)).credentials).toEqual([]);
 });
 
-it("keeps a login stored unprotected with consent in the file when the terminal edits it", async () => {
+it("keeps an unprotected login in the file when the terminal edits it", async () => {
   const h = await harness(false);
-  await h.service.save({ ref: "bench-pi", username: "pi", password: PASSWORD, storageConsent: true });
+  await h.service.save({ ref: "bench-pi", username: "pi", password: PASSWORD });
   expect(h.files.writeAtomic).toHaveBeenCalledTimes(1);
   const result = await terminalLogins(
     { action: "save", login: { ref: "bench-pi", username: "root" } },

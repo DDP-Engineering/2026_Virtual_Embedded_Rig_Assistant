@@ -39,7 +39,7 @@ region. No generic proxy, no endpoint for scripts, no automatic upload of schema
   offers take the currency of the store from a table (unknown stores stay null); a price like `$1,234` reads 1234.
 - Supplier statuses: ok, partial, failed (errors only, or an answer not in the documented shape:
   `unexpected-answer`), key-required, auth, rate-limited, timeout, unavailable.
-- IPC parts.access.get / save {preferences, supplier?, credential? {secret, id?}, storageConsent?} / removeKey /
+- IPC parts.access.get / save {preferences, supplier?, credential? {secret, id?}} / removeKey /
   test {testId, supplier} / cancel. Settings `partsSearch` is optional; readers apply `partsSearchDefaults`
   (every supplier off, US, en, USD, uk.farnell.com).
 - Core exports ConfiguredPartsProvider, PartsAccessBlocked, unavailablePartsTools, officialPartsPlugin,
@@ -53,7 +53,7 @@ region. No generic proxy, no endpoint for scripts, no automatic upload of schema
 - Fixed endpoints only (exact origin and path), redirect error, 30 s per request, 4 MiB body; one retry after 429
   bounded to 5 s; fixed messages per failure, never a body, URL or credential.
 - Credentials in `parts:<id>` slots (`api_key`, `env.id` for DigiKey client id and TME token); snapshot shows only
-  keyConfigured/storage; weak storage needs consent; save and removeKey revoke calls in flight and drop tokens; a
+  keyConfigured/storage; without OS encryption a key is saved unprotected, with no prompt; save and removeKey revoke calls in flight and drop tokens; a
   Web access change revokes too. Supplier answers are returned as sent, unredacted, also when they echo a key.
 - Tokens (DigiKey, TME): one request at a time per supplier and credential, reused until 60 s before expiry on
   the provider's clock, refreshed once on 401/403.
@@ -69,7 +69,7 @@ REQ-DATA-9fd50acb contract; REQ-FUNC-7b42ac37 search and normalization; REQ-FUNC
 REQ-SEC-1518625d gate; REQ-REL-d9f0b8da revocation; REQ-SEC-2ccecd75 secrets; REQ-SEC-597d9e43 endpoints;
 REQ-REL-ee71e2b0 auth; REQ-REL-94d8d0ca 429; REQ-REL-a953f579 timeout; REQ-REL-51a2423d partial;
 REQ-REL-375c4622 cancel; REQ-FUNC-244f9aef tokens; REQ-FUNC-e6ac90ad key-required; REQ-FUNC-cec25871 notices;
-REQ-UX-664afc86 plugin Configuration form; REQ-SEC-ddb16bb1 consent; REQ-FUNC-fd5a2a7b test; REQ-FUNC-2ed99e46 CLI env;
+REQ-UX-664afc86 plugin Configuration form; REQ-SEC-ddb16bb1 unprotected save; REQ-FUNC-fd5a2a7b test; REQ-FUNC-2ed99e46 CLI env;
 REQ-TEST-d3aeb7d8 live probes (open until the user enters keys).
 
 ## Change map

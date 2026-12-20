@@ -50,10 +50,10 @@ export class LoginCredentialService {
     return { credentials: items, secureStorage: credentials.secureStorage };
   }
   /** Without a password, the stored login keeps its password and takes the new user name, host and note. */
-  async save(request: unknown): Promise<{ status: "saved" | "consent-required" }> {
+  async save(request: unknown): Promise<{ status: "saved" }> {
     const parsed = loginCredentialSaveSchema.safeParse(request);
     if (!parsed.success) throw veraError("INVALID");
-    const { ref, username, password, host, note, storageConsent } = parsed.data;
+    const { ref, username, password, host, note } = parsed.data;
     const { credentials } = this.host;
     const id = loginCredentialId(ref);
     const current = await credentials.read(id);
@@ -68,19 +68,14 @@ export class LoginCredentialService {
       );
     };
     if (await full()) throw veraError("INVALID");
-    if (!credentials.secureStorage && storageConsent === undefined) return { status: "consent-required" };
     try {
-      await credentials.modify(
-        id,
-        async (latest) => {
-          // Checked again inside the write queue, so two hosts saving at once cannot pass the limit together.
-          if (await full()) throw veraError("INVALID");
-          const key = password ?? (latest?.type === "api_key" ? latest.key : undefined);
-          if (!key) throw veraError("INVALID");
-          return { type: "api_key", key, env: { username, ...(host && { host }), ...(note && { note }) } };
-        },
-        storageConsent === undefined ? undefined : { storageConsent },
-      );
+      await credentials.modify(id, async (latest) => {
+        // Checked again inside the write queue, so two hosts saving at once cannot pass the limit together.
+        if (await full()) throw veraError("INVALID");
+        const key = password ?? (latest?.type === "api_key" ? latest.key : undefined);
+        if (!key) throw veraError("INVALID");
+        return { type: "api_key", key, env: { username, ...(host && { host }), ...(note && { note }) } };
+      });
     } catch (error) {
       // A refused edit or an unsaved credentials file keeps its own message.
       throw veraErrorSchema.safeParse(error).success ? error : veraError("INTERNAL");
@@ -108,15 +103,9 @@ export class LoginCredentialService {
   }
 }
 
-/**
- * The terminal's login edits. No terminal command approves plaintext persistence: a new login on weak storage stays in
- * memory, while an edit keeps a login the user already agreed to store unprotected in its file.
- */
+/** The terminal's login edits, stored like the logins saved in Settings. */
 export async function terminalLogins(request: TerminalLoginsRequest, service: LoginCredentialService) {
-  if (request.action === "save") {
-    const { ref } = request.login;
-    const stored = (await service.list()).credentials.find((entry) => entry.ref === ref)?.storage;
-    await service.save({ ...request.login, storageConsent: stored === "unprotected" });
-  } else if (request.action === "remove") await service.remove({ ref: request.ref });
+  if (request.action === "save") await service.save(request.login);
+  else if (request.action === "remove") await service.remove({ ref: request.ref });
   return service.list();
 }

@@ -105,7 +105,6 @@ test("a background approval is reviewed in its own workbench and streamed text s
       scope: "mqtt",
       ref: "pwb02",
       password: secret,
-      storageConsent: true,
     });
     // A's turn reads its notes, then waits for the user to approve an edit of its board.
     await call("session.send", { sessionId: sessionA, text: "Edit the board" });

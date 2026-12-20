@@ -12,60 +12,70 @@ import {
   type RunRequest,
 } from "./runner.js";
 
-// REQ-PLAT-2ab2eb65: EIM/PowerShell needs executable extensions even for a known launcher.
-it("preserves only Windows PATHEXT case-insensitively for plugin launchers", () => {
-  const env = { PathExt: ".COM;.EXE;.BAT;.CMD", OPENAI_API_KEY: "secret" };
-  expect(programEnvironment(new FakeHost("win32", env), [])).toEqual({
-    PATHEXT: env.PathExt,
-    PYTHONUTF8: "1",
-    NO_COLOR: "1",
-  });
-  expect(programEnvironment(new FakeHost("linux", env), [])).not.toHaveProperty("PATHEXT");
-});
-
-// REQ-SEC-adb91424, REQ-SEC-f5c114de: SSH_AUTH_SOCK only for a run that inherits it.
-it("copies an inherited host variable such as SSH_AUTH_SOCK only when the run asks for it", () => {
-  const env = { SSH_AUTH_SOCK: "/run/user/1000/agent.sock", HOME: "/home/me" };
-  expect(programEnvironment(new FakeHost("linux", env), [])).not.toHaveProperty("SSH_AUTH_SOCK");
-  expect(programEnvironment(new FakeHost("linux", env), [], {}, false, ["SSH_AUTH_SOCK"])).toEqual({
-    HOME: "/home/me",
-    SSH_AUTH_SOCK: "/run/user/1000/agent.sock",
-    PYTHONUTF8: "1",
-    NO_COLOR: "1",
-  });
-  expect(
-    programEnvironment(new FakeHost("win32", { ssh_auth_sock: "x" }), [], {}, false, ["SSH_AUTH_SOCK"]),
-  ).toEqual({
-    SSH_AUTH_SOCK: "x",
-    PYTHONUTF8: "1",
-    NO_COLOR: "1",
-  });
-  expect(programEnvironment(new FakeHost("linux", {}), [], {}, false, ["SSH_AUTH_SOCK"])).not.toHaveProperty(
-    "SSH_AUTH_SOCK",
-  );
-});
-
-// REQ-PLAT-e0d8f3cf: only a program that declares windows (gui: true) gets the desktop's display variables.
-it("passes the display variables only to a program that opens windows", () => {
+// REQ-SEC-f5c114de: the user's whole environment, like a shell command, without VERA's own state.
+it("gives a plugin program the user's environment without VERA's state", () => {
   const env = {
-    PATH: "/usr/bin",
+    GH_TOKEN: "token",
+    LM_LICENSE_FILE: "27000@licenses",
+    SSH_AUTH_SOCK: "/run/user/1000/agent.sock",
     DISPLAY: ":0",
-    WAYLAND_DISPLAY: "wayland-0",
-    XAUTHORITY: "/home/u/.Xauthority",
-    XDG_RUNTIME_DIR: "/run/user/1000",
-    DBUS_SESSION_BUS_ADDRESS: "unix:path=/run/user/1000/bus",
+    PATH: "/usr/bin",
+    VERA: "1",
+    VERA_TOKEN: "vera",
+    ELECTRON_RUN_AS_NODE: "1",
+    NODE_OPTIONS: "--inspect",
+    PYTHONUTF8: "0",
+    APP_MODE: "user",
   };
-  const plain = programEnvironment(new FakeHost("linux", env), []);
-  for (const name of ["DISPLAY", "WAYLAND_DISPLAY", "XAUTHORITY", "XDG_RUNTIME_DIR"])
-    expect(plain).not.toHaveProperty(name);
-  expect(programEnvironment(new FakeHost("linux", env), [], {}, true)).toEqual({
-    PATH: "/usr/bin",
+  expect(programEnvironment(new FakeHost("linux", env), ["/tools/bin"], { APP_MODE: "program" })).toEqual({
+    GH_TOKEN: "token",
+    LM_LICENSE_FILE: "27000@licenses",
+    SSH_AUTH_SOCK: "/run/user/1000/agent.sock",
     DISPLAY: ":0",
-    WAYLAND_DISPLAY: "wayland-0",
-    XAUTHORITY: "/home/u/.Xauthority",
-    XDG_RUNTIME_DIR: "/run/user/1000",
+    PATH: "/tools/bin:/usr/bin",
+    APP_MODE: "program",
     PYTHONUTF8: "1",
     NO_COLOR: "1",
+  });
+});
+
+// REQ-SEC-f5c114de: names compare case-insensitively on Windows, so one PATH key and the program's own value win.
+it("keeps one key per variable on Windows, PATHEXT included", () => {
+  const env = {
+    Path: "C:/bin",
+    PathExt: ".COM;.EXE",
+    Temp: "C:/tmp",
+    vera_home: "x",
+    Electron_Run_As_Node: "1",
+  };
+  expect(programEnvironment(new FakeHost("win32", env), ["C:/tools"], { TEMP: "C:/run" })).toEqual({
+    PATH: "C:/tools;C:/bin",
+    PathExt: ".COM;.EXE",
+    TEMP: "C:/run",
+    PYTHONUTF8: "1",
+    NO_COLOR: "1",
+  });
+});
+
+// REQ-SEC-e0567486: a program configured for VERA's uv gets none of the user's uv settings; others keep them.
+it("drops the user's uv and Python location variables only from a program whose own variables configure uv", () => {
+  const env = {
+    UV_INDEX_URL: "https://index.example",
+    UV_TOOL_DIR: "/home/u/tools",
+    PYTHONHOME: "/opt/other-python",
+    PYTHONPATH: "/opt/ros/lib/python3/site-packages",
+    VIRTUAL_ENV: "/home/u/.venv",
+    HOME: "/home/u",
+  };
+  expect(programEnvironment(new FakeHost("linux", env), [], { UV_NO_CONFIG: "1" })).toEqual({
+    HOME: "/home/u",
+    UV_NO_CONFIG: "1",
+    PYTHONUTF8: "1",
+    NO_COLOR: "1",
+  });
+  expect(programEnvironment(new FakeHost("linux", env), [])).toMatchObject({
+    UV_INDEX_URL: "https://index.example",
+    PYTHONPATH: "/opt/ros/lib/python3/site-packages",
   });
 });
 
@@ -113,7 +123,8 @@ it("admits a host-private cwd only when its canonical directory stays within the
 });
 
 describe("environment", () => {
-  it("copies only allowlisted Windows variables case-insensitively, then program env, then the fixed two", async () => {
+  // REQ-SEC-f5c114de
+  it("copies the user's Windows variables case-insensitively without VERA's, then program env, then the fixed two", async () => {
     host = new FakeHost("win32", {
       OPENAI_API_KEY: "sk-secret",
       VERA_TOKEN: "t",
@@ -132,6 +143,7 @@ describe("environment", () => {
     host.programs[0]?.finish({ code: 0, signal: null });
     await run.done;
     expect(host.programs[0]?.options.env).toEqual({
+      OPENAI_API_KEY: "sk-secret",
       PATH: "C:\\a;C:\\b;C:\\sys",
       SystemRoot: "C:\\Windows",
       USERPROFILE: "C:\\Users\\me",
@@ -140,6 +152,7 @@ describe("environment", () => {
       TMP: "C:\\t2",
       LANG: "ro_RO.UTF-8",
       LC_ALL: "C",
+      ComSpec: "C:\\Windows\\cmd.exe",
       MY_VAR: "1",
       PYTHONUTF8: "1",
       NO_COLOR: "1",
@@ -176,12 +189,15 @@ describe("environment", () => {
     await run.done;
     expect(host.programs[0]?.options.env).toEqual({
       PATH: "/opt/t:/usr/bin",
+      path: "/nope",
       HOME: "/home/me",
       TMPDIR: "/tmp/x",
       LANGUAGE: "de",
       RUSTUP_HOME: "/data/rustup",
       CARGO_HOME: "/data/cargo",
       LC_CTYPE: "C.UTF-8",
+      AWS_SECRET_ACCESS_KEY: "x",
+      ANTHROPIC_API_KEY: "y",
       PYTHONUTF8: "1",
       NO_COLOR: "1",
     });
@@ -1125,25 +1141,4 @@ describe("diagnostic metadata", () => {
     const result = await run.done;
     expect(await readFile(join(root, result.log), "utf8")).toBe("ok\n");
   });
-});
-
-it("passes proxy and SDK location variables on to a plugin program, and still no credential", () => {
-  const env = programEnvironment(
-    new FakeHost("linux", {
-      PATH: "/usr/bin",
-      https_proxy: "http://proxy:8080",
-      NO_PROXY: "localhost",
-      JAVA_HOME: "/opt/java",
-      ZEPHYR_BASE: "/opt/zephyr",
-      GH_TOKEN: "secret",
-    }),
-    [],
-  );
-  expect(env).toMatchObject({
-    https_proxy: "http://proxy:8080",
-    NO_PROXY: "localhost",
-    JAVA_HOME: "/opt/java",
-    ZEPHYR_BASE: "/opt/zephyr",
-  });
-  expect(env).not.toHaveProperty("GH_TOKEN");
 });

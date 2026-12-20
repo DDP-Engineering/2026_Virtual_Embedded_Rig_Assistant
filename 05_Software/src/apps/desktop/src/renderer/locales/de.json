@@ -552,7 +552,6 @@
     "optionalKey": "Optional. Leer lassen, um den gespeicherten Schlüssel zu behalten; ein neuer Schlüssel ersetzt ihn.",
     "clearKey": "Gespeicherten Schlüssel entfernen",
     "notConfigured": "Kein Schlüssel konfiguriert",
-    "memory": "Nur für diesen Lauf verfügbar",
     "unprotected": "Ohne sichere Verschlüsselung gespeichert",
     "keyUnreadable": "Der gespeicherte Schlüssel konnte auf diesem Computer nicht entschlüsselt werden. Geben Sie ihn erneut ein.",
     "save": "Speichern",
@@ -561,10 +560,7 @@
     "add": "Anbieter hinzufügen",
     "cancel": "Abbrechen",
     "saving": "Anbieter wird gespeichert…",
-    "consentTitle": "Sichere Speicherung der Zugangsdaten nicht verfügbar",
-    "consentWarning": "Dieser Computer kann den Schlüssel nicht sicher verschlüsseln. Wer die Datei lesen kann, könnte auf den gespeicherten Schlüssel zugreifen. Wählen Sie die Nutzung nur für diesen Lauf oder die Speicherung ohne sichere Verschlüsselung.",
-    "memoryChoice": "Nur für diesen Lauf verwenden",
-    "diskChoice": "Ohne sichere Verschlüsselung speichern",
+    "unencryptedNotice": "Dieser Computer bietet keine sichere Verschlüsselung. Schlüssel und Passwörter werden unverschlüsselt im VERA-Profilordner gespeichert.",
     "test": "Testen",
     "testing": "Anbieter wird getestet…",
     "testStage": "Prüfe {{step}}…",
@@ -1372,7 +1368,6 @@
     "close": "Schließen",
     "storage": {
       "encrypted": "verschlüsselte Speicherung",
-      "memory": "nur im Arbeitsspeicher",
       "unprotected": "ungeschützte Speicherung"
     },
     "results": {

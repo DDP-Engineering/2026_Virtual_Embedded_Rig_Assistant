@@ -67,18 +67,17 @@ export const partsAccessSaveSchema = z
     preferences: partsSearchSettingsSchema,
     supplier: partsSupplierIdSchema.optional(),
     credential: partsCredentialSchema.optional(),
-    storageConsent: z.boolean().optional(),
   })
   .refine((value) => (value.credential === undefined) === (value.supplier === undefined))
   .refine(pairComplete);
-export const partsAccessSaveResultSchema = z.strictObject({ status: z.enum(["saved", "consent-required"]) });
+export const partsAccessSaveResultSchema = z.strictObject({ status: z.literal("saved") });
 export const partsAccessSnapshotSchema = z.strictObject({
   preferences: partsSearchSettingsSchema,
   keys: z.record(
     partsSupplierIdSchema,
     z.strictObject({
       keyConfigured: z.boolean(),
-      storage: z.enum(["encrypted", "unprotected", "memory"]).nullable(),
+      storage: z.enum(["encrypted", "unprotected"]).nullable(),
       /** A saved key exists but could not be decrypted on this computer; it must be entered again. */
       keyUnreadable: z.literal(true).optional(),
     }),

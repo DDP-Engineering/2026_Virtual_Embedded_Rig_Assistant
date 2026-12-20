@@ -186,7 +186,7 @@ export async function openProviders(
     const lines = [n.providers + "  ·  " + n.all, title];
     if (page.kind === "field")
       lines.push(
-        (hidden ? setup.hidden + "  ·  " + (list.secureStorage ? setup.secure : setup.memory) : "") +
+        (hidden ? setup.hidden + "  ·  " + (list.secureStorage ? setup.secure : setup.unprotected) : "") +
           "  › " +
           (hidden ? "•".repeat(Math.min(value.length, 24)) : value) +
           "▏",

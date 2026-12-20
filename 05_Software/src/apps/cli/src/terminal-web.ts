@@ -127,36 +127,22 @@ export async function openWeb(
     ]);
     menu.message = c.runtime;
   }
-  async function save(storageConsent?: boolean) {
+  async function save() {
     if (enabled && authentication === "api-key" && !key && !source.web.keys[provider].keyConfigured) {
       menu.message = c["key-required"];
       return;
     }
     if (!changed() && app === source.app && bench === source.bench) return menu.close();
     try {
-      const result = webAccessSaveResultSchema.parse(
+      webAccessSaveResultSchema.parse(
         await send({
           action: "save",
           expected: expected(),
           app,
           bench,
-          ...(changed()
-            ? {
-                web: {
-                  enabled,
-                  ...connection(),
-                  ...(storageConsent === undefined ? {} : { storageConsent }),
-                },
-              }
-            : {}),
+          ...(changed() ? { web: { enabled, ...connection() } } : {}),
         }),
       );
-      if (result.status === "consent-required") {
-        menu.choice(c.consent, [s.cancel, c.memory, c.persist], 0, (i) =>
-          i === 0 ? undefined : save(i === 2),
-        );
-        return;
-      }
       saved = true;
       await menu.close();
     } catch (error) {
@@ -166,13 +152,6 @@ export async function openWeb(
           ? c.conflict
           : c.retry;
     }
-  }
-  function submit() {
-    if (key && source.web.keys[provider].keyConfigured) {
-      menu.confirm(c.replace + " · " + webProviders[provider].name, () => save());
-      return;
-    }
-    return save();
   }
   function remove() {
     if (!source.web.keys[provider].keyConfigured) {
@@ -227,7 +206,7 @@ export async function openWeb(
       { label: c.test, select: test },
       { label: c.browser + "  ·  " + (app && bench ? s.on : s.off) + "  ›", select: browser },
       { label: c.remove, select: remove },
-      { label: s.save, select: submit },
+      { label: s.save, select: save },
       { label: s.cancel, select: () => menu.close() },
     ];
   }

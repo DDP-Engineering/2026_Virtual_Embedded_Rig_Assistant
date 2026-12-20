@@ -279,16 +279,17 @@ describe("safe provider settings", () => {
     await service.remove({ id: "openai" });
     expect((await service.list()).openai).toMatchObject({ configured: false, hint: null });
   });
-  it("requires consent before weak saves and never echoes submitted secrets", async () => {
+  it("saves weakly without a storage prompt and never echoes submitted secrets", async () => {
+    // REQ-SEC-47e726a7
     const h = harness(false);
     await h.settings.load();
-    expect(await h.service.save({ provider: "openai", apiKey: key })).toEqual({ status: "consent-required" });
-    expect(await h.credentials.read("openai")).toBeUndefined();
-    expect(await h.service.save({ provider: "openai", apiKey: key, storageConsent: false })).toEqual({
-      status: "saved",
-    });
-    expect((await h.service.list()).openai).toMatchObject({ configured: true, storage: "memory" });
-    expect(h.disk.has("/data/credentials.json")).toBe(false);
+    expect(await h.service.save({ provider: "openai", apiKey: key })).toEqual({ status: "saved" });
+    expect(await h.credentials.read("openai")).toEqual({ type: "api_key", key });
+    const list = await h.service.list();
+    expect(list.openai).toMatchObject({ configured: true, storage: "unprotected" });
+    expect(list.secureStorage).toBe(false);
+    expect(JSON.stringify(list)).not.toContain(key);
+    expect(h.disk.has("/data/credentials.json")).toBe(true);
   });
   it("rejects collisions and malformed URL/budget before mutation", async () => {
     const h = harness();
@@ -338,7 +339,6 @@ describe("safe provider settings", () => {
           provider: "custom",
           config: { ...custom, model: "old" },
           apiKey: key,
-          storageConsent: false,
         });
         const before = h.disk.get("/data/credentials.json");
         const priorEntry = before ? JSON.parse(before).entries[id] : undefined;
@@ -354,15 +354,14 @@ describe("safe provider settings", () => {
                 id,
                 config: { ...custom, model: "changed" },
                 apiKey: "fake-replacement-private",
-                storageConsent: false,
               })
             : h.service.remove({ id }),
         ).rejects.toMatchObject({ code: "INTERNAL" });
         expect(await h.credentials.read(id)).toEqual({ type: "api_key", key });
-        expect(h.credentials.storage(id)).toBe(initial ? "encrypted" : "memory");
+        expect(h.credentials.storage(id)).toBe(initial ? "encrypted" : "unprotected");
         const after = h.disk.get("/data/credentials.json");
         expect(after ? JSON.parse(after).entries[id] : undefined).toEqual(priorEntry);
-        if (initial) expect(after).toBe(before);
+        expect(after).toBe(before);
         expect(h.settings.get().settings.providers.custom[0]?.model).toBe("old");
       }
     },

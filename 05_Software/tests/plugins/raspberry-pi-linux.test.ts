@@ -1518,7 +1518,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
           PI_SSH_DIR: env.PI_SSH_DIR as string,
           ...(windows ? { APPDATA: process.env.APPDATA ?? "" } : {}),
         },
-        inherit: ["SSH_AUTH_SOCK"],
         background: true,
         lease: {
           claims: claimed.resources.map((resource) => ({ ...resource, actuates })),

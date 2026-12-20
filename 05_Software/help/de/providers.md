@@ -134,7 +134,7 @@ Wenn der Anbieter auf einem entfernten Rechner läuft, verlässt das Bild beim S
 
 ## Schlüssel und sichere Speicherung
 
-Schlüssel werden mit dem sicheren Speicher Ihres Betriebssystems verschlüsselt gespeichert. Ist dieser nicht verfügbar, lässt VERA Sie wählen: **Nur für diesen Lauf verwenden** hält den Schlüssel im Arbeitsspeicher, bis VERA beendet wird; **Ohne sichere Verschlüsselung speichern** speichert ihn in einer Datei, die jeder mit Zugriff auf Ihr Konto lesen kann. Um einen Schlüssel zu ersetzen, geben Sie einen neuen ein; um ihn zu entfernen, verwenden Sie **Gespeicherten Schlüssel entfernen**. **Entfernen** löscht eine Verbindung.
+Schlüssel werden mit dem sicheren Speicher Ihres Betriebssystems verschlüsselt gespeichert. Ist dieser nicht verfügbar, speichert VERA sie unverschlüsselt in einer Datei, die jeder mit Zugriff auf Ihr Konto lesen kann, und die Einstellungsseite weist darauf hin. Um einen Schlüssel zu ersetzen, geben Sie einen neuen ein; um ihn zu entfernen, verwenden Sie **Gespeicherten Schlüssel entfernen**. **Entfernen** löscht eine Verbindung.
 
 ## Ein Modell wählen
 

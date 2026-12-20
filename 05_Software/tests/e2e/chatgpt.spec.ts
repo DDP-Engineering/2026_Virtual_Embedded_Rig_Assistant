@@ -84,7 +84,8 @@ test("native pinned OAuth starts the actual callback flow and cancels without br
       await page.evaluate(() => (window as unknown as { vera: VeraBridge }).vera.invoke("providers.list", {}))
     ).secureStorage;
     await card.getByRole("button", { name: "Sign in with ChatGPT", exact: true }).click();
-    if (!secure) await page.getByRole("button", { name: "Use only for this run", exact: true }).click();
+    // REQ-UX-99837616: without OS encryption the page says so; sign-in asks nothing.
+    if (!secure) await expect(page.locator("[data-storage-notice]").first()).toBeVisible();
     await expect(card.getByLabel("Paste the final redirect URL if sign-in does not complete")).toBeVisible();
     await card.getByRole("button", { name: "Cancel", exact: true }).click();
     await expect(card.getByRole("status")).toHaveText("Not signed in");
@@ -121,8 +122,7 @@ test("native subscription fake login persists across restart and signs out throu
       await page.evaluate(() => (window as unknown as { vera: VeraBridge }).vera.invoke("providers.list", {}))
     ).secureStorage;
     await signIn.getByRole("button", { name: "Sign in with ChatGPT", exact: true }).click();
-    if (!secure)
-      await page.getByRole("button", { name: "Store without secure encryption", exact: true }).click();
+    if (!secure) await expect(page.locator("[data-storage-notice]").first()).toBeVisible();
     await expect(
       signIn.getByLabel("Paste the final redirect URL if sign-in does not complete"),
     ).toBeVisible();

@@ -46,33 +46,22 @@ const uvCache = (() => {
   const found = spawnSync(uv, ["cache", "dir"], { encoding: "utf8" });
   return found.status === 0 ? found.stdout.trim() : undefined;
 })();
-const env = (extra: Record<string, string> = {}, display = false) =>
-  core.programEnvironment(
-    { platform: process.platform, env: process.env } as never,
-    [],
-    {
-      ...(uvCache ? { UV_CACHE_DIR: uvCache } : {}),
-      PYTHONDONTWRITEBYTECODE: "1",
-      VERA_PROGRAM_KICAD_CLI: kicadCli,
-      VERA_PROGRAM_JAVA: java,
-      VERA_PROGRAM_FREEROUTING: jar,
-      ...extra,
-    },
-    display,
-  );
+const env = (extra: Record<string, string> = {}) =>
+  core.programEnvironment({ platform: process.platform, env: process.env } as never, [], {
+    ...(uvCache ? { UV_CACHE_DIR: uvCache } : {}),
+    PYTHONDONTWRITEBYTECODE: "1",
+    VERA_PROGRAM_KICAD_CLI: kicadCli,
+    VERA_PROGRAM_JAVA: java,
+    VERA_PROGRAM_FREEROUTING: jar,
+    ...extra,
+  });
 // biome-ignore lint/suspicious/noExplicitAny: result documents are checked field by field.
 type Doc = Record<string, any>;
-const runScript = (
-  script: string,
-  args: string[],
-  cwd: string,
-  extra: Record<string, string> = {},
-  display = false,
-) => {
+const runScript = (script: string, args: string[], cwd: string, extra: Record<string, string> = {}) => {
   const done = spawnSync(uv, ["run", "--quiet", "--script", script, ...args], {
     cwd,
     encoding: "utf8",
-    env: env(extra, display),
+    env: env(extra),
     timeout: 600_000,
     maxBuffer: 16 * 1024 * 1024,
   });
@@ -268,8 +257,6 @@ describe.skipIf(!gui)("freerouting golden path in KiCad's PCB editor (VERA_TEST_
       layoutTool,
       ["open", "--board", "boards/layout.kicad_pcb", "--run-id", "golden"],
       dir,
-      {},
-      true,
     );
     expect(opened.code, opened.stdout).toBe(0);
     try {

@@ -3,8 +3,8 @@ import type { PluginCredentialList, PluginCredentialScope } from "@vera/shared";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
-import { ConsentDialog } from "./consent-dialog.js";
 import { ErrorMessage } from "./error-message.js";
+import { StorageNotice } from "./storage-notice.js";
 import "./web-access.css";
 
 type Draft = { ref: string; username: string; password: string };
@@ -68,9 +68,8 @@ type ScopeText = ReturnType<typeof useScopeText>;
 
 const channels = {
   list: (scope: PluginCredentialScope) => api.invoke("pluginCredentials.list", { scope }),
-  save: (scope: PluginCredentialScope, draft: Draft, storageConsent: boolean | undefined) => {
-    const consent = storageConsent === undefined ? {} : { storageConsent };
-    const common = { ref: draft.ref, ...consent };
+  save: (scope: PluginCredentialScope, draft: Draft) => {
+    const common = { ref: draft.ref };
     if (scope === "wokwi")
       return api.invoke("pluginCredentials.save", { scope, ...common, token: draft.password });
     if (scope === "codesys")
@@ -125,13 +124,11 @@ function PluginCredentialsForm({
   const storage = {
     encrypted: t("webAccess.storage.encrypted"),
     unprotected: t("webAccess.storage.unprotected"),
-    memory: t("webAccess.storage.memory"),
   };
   const [draft, setDraft] = useState<Draft>(empty);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<unknown>();
-  const [consent, setConsent] = useState(false);
   const pending = useRef<Draft>(empty);
   // The plugin page's Configuration states follow every stored or removed reference.
   const refresh = () =>
@@ -154,14 +151,9 @@ function PluginCredentialsForm({
       setBusy(false);
     }
   };
-  const save = (storageConsent?: boolean) =>
+  const save = () =>
     run(async () => {
-      const result = await channels.save(scope, pending.current, storageConsent);
-      if (result.status === "consent-required") {
-        setConsent(true);
-        return false;
-      }
-      setConsent(false);
+      await channels.save(scope, pending.current);
       pending.current = empty;
       setDraft(empty);
       await refresh();
@@ -170,6 +162,7 @@ function PluginCredentialsForm({
   const valid = /^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/.test(draft.ref.trim()) && draft.password.length > 0;
   return (
     <>
+      <StorageNotice secureStorage={list.secureStorage} />
       {list.credentials.length === 0 ? (
         <p className="muted" role="note">
           {text.none}
@@ -265,16 +258,6 @@ function PluginCredentialsForm({
         </div>
       </fieldset>
       {error !== undefined && <ErrorMessage error={error} />}
-      {consent && (
-        <ConsentDialog
-          pending={busy}
-          choice={(choice) => save(choice)}
-          cancel={() => {
-            pending.current = empty;
-            setConsent(false);
-          }}
-        />
-      )}
     </>
   );
 }

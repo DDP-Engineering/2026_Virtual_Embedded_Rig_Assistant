@@ -32,7 +32,7 @@ export class TerminalProviders {
     if (!owner) throw veraError("CONFLICT");
     this.owner = owner;
     try {
-      let current = start ? await auth.login({ storageConsent: false }, owner) : await auth.status(owner);
+      let current = start ? await auth.login({}, owner) : await auth.status(owner);
       while (this.owner === owner) {
         this.signal.throwIfAborted();
         if (current.state === "idle" && current.connected) {
@@ -85,7 +85,7 @@ export class TerminalProviders {
       case "save": {
         const value = r.value;
         this.signal.throwIfAborted();
-        await providers.save({ ...value, storageConsent: false }, { bindKeyToEndpoint: true });
+        await providers.save(value, { bindKeyToEndpoint: true });
         this.host.providerChanged?.(value.provider === "custom" ? value.id : undefined);
         return;
       }

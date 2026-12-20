@@ -27,15 +27,14 @@ A call that does not name the option starts with stdin closed, as every other pr
 for `wokwi`).
 
 Desktop: IPC `mqtt.credentials.list` `{}` -> `{credentials: [{ref, storage}], secureStorage}` (at most 64 entries;
-username and password are never returned); `mqtt.credentials.save` `{ref, username?, password, storageConsent?}` ->
-`{status: "saved" | "consent-required"}` (consent required when OS encryption is unavailable and no choice was given,
-as for provider keys); `mqtt.credentials.remove` `{ref}` -> `{}`. Username 0-256 and password 1-1024 characters
+username and password are never returned); `mqtt.credentials.save` `{ref, username?, password}` ->
+`{status: "saved"}` (stored unprotected when OS encryption is unavailable, as for provider keys); `mqtt.credentials.remove` `{ref}` -> `{}`. Username 0-256 and password 1-1024 characters
 without control characters. The mqtt-tools plugin's Configuration on the Plugins page shows the form "MQTT
 credentials" (its `settings` declare the secret of scope mqtt). The same service, parameterized by scope,
-serves `wokwi.credentials.list` (same response), `wokwi.credentials.save` `{ref, token, storageConsent?}` (token 1-1024
+serves `wokwi.credentials.list` (same response), `wokwi.credentials.save` `{ref, token}` (token 1-1024
 characters without control characters; no username) and `wokwi.credentials.remove` `{ref}`; the wokwi plugin's
 Configuration shows the form "Wokwi tokens". It also serves `codesys.credentials.list`, `codesys.credentials.save`
-`{ref, username, password, storageConsent?}` (username 1-256 and password 1-1024 characters without control
+`{ref, username, password}` (username 1-256 and password 1-1024 characters without control
 characters, both required) and `codesys.credentials.remove` `{ref}`; the codesys plugin's Configuration shows the form
 "CODESYS device users". Each list returns only the entries of its own scope.
 

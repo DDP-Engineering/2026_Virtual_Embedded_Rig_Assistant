@@ -30,9 +30,7 @@ export const loginCredentialSchema = z.strictObject({
   note: text(1024).optional(),
 });
 export type LoginCredential = z.infer<typeof loginCredentialSchema>;
-export const loginCredentialSaveSchema = loginCredentialSchema.extend({
-  storageConsent: z.boolean().optional(),
-});
+export const loginCredentialSaveSchema = loginCredentialSchema;
 export const loginCredentialListSchema = z.strictObject({
   credentials: z
     .array(
@@ -42,7 +40,7 @@ export const loginCredentialListSchema = z.strictObject({
         username: z.string().optional(),
         host: z.string().optional(),
         note: z.string().optional(),
-        storage: z.enum(["encrypted", "unprotected", "memory"]).nullable(),
+        storage: z.enum(["encrypted", "unprotected"]).nullable(),
         keyUnreadable: z.literal(true).optional(),
       }),
     )

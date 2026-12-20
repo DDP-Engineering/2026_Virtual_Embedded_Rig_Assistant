@@ -134,7 +134,7 @@ Une image envoyée à un modèle quitte votre ordinateur si le fournisseur est d
 
 ## Clés et stockage sécurisé
 
-Les clés sont stockées chiffrées dans le stockage sécurisé de votre système d’exploitation. Lorsqu’il n’est pas disponible, VERA vous demande de choisir : **Utiliser pour cette exécution seulement** garde la clé en mémoire jusqu’à la fermeture de VERA, **Stocker sans chiffrement sécurisé** l’enregistre dans un fichier lisible par toute personne ayant accès à votre compte. Pour remplacer une clé, saisissez-en une nouvelle ; pour la supprimer, utilisez **Supprimer la clé enregistrée**. **Supprimer** supprime une connexion.
+Les clés sont stockées chiffrées dans le stockage sécurisé de votre système d’exploitation. Lorsqu’il n’est pas disponible, VERA les enregistre sans chiffrement dans un fichier lisible par toute personne ayant accès à votre compte, et la page des paramètres le signale. Pour remplacer une clé, saisissez-en une nouvelle ; pour la supprimer, utilisez **Supprimer la clé enregistrée**. **Supprimer** supprime une connexion.
 
 ## Choisir un modèle
 

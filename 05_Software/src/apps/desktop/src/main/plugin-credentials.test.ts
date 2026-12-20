@@ -62,14 +62,16 @@ it("stores, lists without secrets and removes an MQTT credential", async () => {
   expect(h.changed).toHaveBeenCalledTimes(2);
 });
 
-it("asks for consent before weak storage and stores nothing until then", async () => {
-  const h = harness(false);
-  expect(await h.service.save({ ref: "bench", password: PASSWORD })).toEqual({ status: "consent-required" });
-  expect(await h.credentials.read("mqtt:bench")).toBeUndefined();
-  expect(await h.service.save({ ref: "bench", password: PASSWORD, storageConsent: true })).toEqual({
-    status: "saved",
+it("stores a credential unprotected without a storage prompt when the system cannot encrypt", async () => {
+  const h = await harness(false);
+  expect(await h.service.save({ ref: "bench", password: PASSWORD })).toEqual({ status: "saved" });
+  expect(await h.service.list()).toEqual({
+    credentials: [{ ref: "bench", storage: "unprotected" }],
+    secureStorage: false,
   });
-  expect((await h.service.list()).credentials).toEqual([{ ref: "bench", storage: "unprotected" }]);
+  await expect(
+    h.service.save({ ref: "bench", password: PASSWORD, storageConsent: true }),
+  ).rejects.toMatchObject({ code: "INVALID" });
 });
 
 it("refuses invalid references and passwords with control characters", async () => {
@@ -106,10 +108,11 @@ it("stores a Wokwi token without a username and keeps the scopes apart", async (
   expect(await h.credentials.read("mqtt:bench")).toBeDefined();
 });
 
-it("asks for consent before storing a Wokwi token weakly", async () => {
-  const h = harness(false);
-  expect(await h.wokwi.save({ ref: "ci", token: "t-1" })).toEqual({ status: "consent-required" });
-  expect(await h.credentials.read("wokwi:ci")).toBeUndefined();
+it("stores a Wokwi token unprotected without a storage prompt when the system cannot encrypt", async () => {
+  const h = await harness(false);
+  expect(await h.wokwi.save({ ref: "ci", token: "t-1" })).toEqual({ status: "saved" });
+  expect(await h.credentials.read("wokwi:ci")).toEqual({ type: "api_key", key: "t-1" });
+  expect(h.credentials.storage("wokwi:ci")).toBe("unprotected");
 });
 
 it("stores a CODESYS device user only with its username and keeps it apart from MQTT (REQ-SEC-0787c32a)", async () => {

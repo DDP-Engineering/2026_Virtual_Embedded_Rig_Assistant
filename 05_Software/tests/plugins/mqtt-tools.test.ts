@@ -1155,7 +1155,7 @@ describe("VERA's runner hands the credential over on stdin (T05-F)", { timeout: 
     await mkdir(join(root, ".vera"), { recursive: true });
     const path = await writeProfile(profile());
     const runner = new core.ProgramRunner({ host: new core.NodeProcessHost(spawn), clock: { sleep } });
-    // VERA's minimal environment hides the user's site-packages; a provisioned helper has paho in its own venv.
+    // The test's Python may not find paho on its own (a user install); a provisioned helper has paho in its own venv.
     const site = spawnSync(
       python,
       ["-c", "import os, paho; print(os.path.dirname(os.path.dirname(paho.__file__)))"],

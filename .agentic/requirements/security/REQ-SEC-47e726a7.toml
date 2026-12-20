@@ -1,12 +1,12 @@
 schema = 1
 id = "REQ-SEC-47e726a7"
-title = "Explicit weak encryption consent"
+title = "Save credentials without encryption when the system offers none"
 status = "active"
-requirement = "When encryption is unavailable or Linux selects basic_text, the credential store shall require an explicit weak-storage decision before saving a secret, keeping a refused credential only in memory for this run."
-verification = "Injected unavailable/basic_text hosts require consent, false keeps memory only across reload, true persists explicitly marked weak storage and encrypted basic_text; secure hosts need no consent."
-affected_paths = ["05_Software/src/apps/desktop/src/main/credentials.ts"]
+requirement = "When the operating system offers no encryption, or Linux selects basic_text, the credential store shall save a credential to credentials.json without asking for a storage choice, sealed with safeStorage where it is available and otherwise as an entry marked unprotected, and report its storage as unprotected."
+verification = "credentials.test.ts: on injected unavailable and basic_text hosts a save with no options writes an unprotected base64 entry and a safeStorage entry marked weak respectively, both read back after reload and both report unprotected while secureStorage is false; a secure host writes an encrypted entry and reports encrypted."
+affected_paths = ["05_Software/src/apps/desktop/src/main/credentials.ts", "05_Software/src/libraries/core/src/ports.ts"]
 linked_tests = ["05_Software/src/apps/desktop/src/main/credentials.test.ts"]
 spec = "specs/REQ-SEC-fe4d5c4c.md"
 priority = "high"
 created = 2026-10-11
-updated = 2026-10-11
+updated = 2026-12-20

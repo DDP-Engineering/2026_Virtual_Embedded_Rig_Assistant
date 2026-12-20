@@ -60,6 +60,8 @@ it.each([
     });
   }
 });
+/** The list's secureStorage; a test of the unencrypted-storage notice sets it to false. */
+let secure = true;
 async function mount(language = "en", exaUnreadable = false) {
   await i18n.changeLanguage(language);
   let snapshot = {
@@ -73,7 +75,7 @@ async function mount(language = "en", exaUnreadable = false) {
       tavily: { keyConfigured: false, storage: null as string | null },
       brave: { keyConfigured: false, storage: null as string | null },
     },
-    secureStorage: true,
+    secureStorage: secure,
     readOnly: false,
   };
   vi.mocked(api.invoke).mockImplementation(async (name, raw) => {
@@ -201,3 +203,19 @@ it.each(["en", "ro", "de"])(
     expect(document.querySelector("dialog[open]")?.textContent).toContain("Brave Search");
   },
 );
+
+// REQ-UX-99837616
+it("says keys are saved without encryption only when the system offers none", async () => {
+  secure = false;
+  try {
+    await mount("en");
+    const notice = container!.querySelector("[data-storage-notice]");
+    expect(notice?.textContent).toBe(i18n.t("providers.unencryptedNotice"));
+  } finally {
+    secure = true;
+  }
+  await act(async () => root?.unmount());
+  container?.remove();
+  await mount("en");
+  expect(container!.querySelector("[data-storage-notice]")).toBeNull();
+});

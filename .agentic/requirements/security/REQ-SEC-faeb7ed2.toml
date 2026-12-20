@@ -2,12 +2,14 @@ schema = 1
 id = "REQ-SEC-faeb7ed2"
 title = "Protect terminal provider sign-in input"
 status = "active"
-requirement = "When the terminal accepts an API key or sign-in response, VERA shall send hidden input to the Desktop authentication or provider service with the existing protected storage policy."
-verification = "terminal-controls.test.ts \"offers profile navigation and saves a discovered endpoint without echoing the draft key\" and \"cancels model edits and sign-in without changing the model or leaking the manual response\": the key and the manual sign-in response never appear in rendered lines; profile-terminal.test.ts \"saves selected models through provider settings without plaintext consent or hints\": the save reaches provider settings with storageConsent false."
+requirement = "When the terminal accepts an API key or sign-in response, VERA shall send hidden input to the Desktop authentication or provider service, which stores it like a key entered in Desktop."
+verification = """
+terminal-controls.test.ts "offers profile navigation and saves a discovered endpoint without echoing the draft key" and "cancels model edits and sign-in without changing the model or leaking the manual response": the key and the manual sign-in response never appear in rendered lines; profile-terminal.test.ts "saves selected models through provider settings without hints": the save reaches provider settings with the key and no storage option.
+"""
 affected_paths = ["05_Software/src/apps/cli/src/terminal-navigation-copy.ts","05_Software/src/apps/cli/src/terminal-provider-editor.ts","05_Software/src/apps/cli/src/terminal-providers.ts","05_Software/src/apps/desktop/src/main/terminal-providers.ts","05_Software/src/libraries/shared/src/terminal-navigation.ts","05_Software/src/apps/cli/src/profile-terminal.ts","05_Software/src/apps/cli/src/session-host.ts","05_Software/src/apps/cli/src/terminal-control-copy.ts","05_Software/src/apps/cli/src/terminal-controls.ts","05_Software/src/apps/cli/src/terminal-preview.ts","05_Software/src/apps/desktop/src/main/chatgpt-auth.ts","05_Software/src/apps/desktop/src/main/index.ts","05_Software/src/apps/desktop/src/main/profile-terminal.ts","05_Software/src/apps/desktop/src/main/provider-settings.ts","05_Software/src/libraries/shared/src/index.ts","05_Software/src/libraries/shared/src/terminal-session.ts"]
 linked_tests = ["05_Software/src/apps/cli/src/terminal-controls.test.ts","05_Software/src/apps/cli/src/terminal-preview.test.ts","05_Software/src/apps/desktop/src/main/chatgpt-auth.test.ts","05_Software/src/apps/desktop/src/main/profile-terminal.test.ts","05_Software/src/apps/desktop/src/main/provider-settings.test.ts"]
 spec = ""
 priority = "normal"
 rationale = ""
 created = 2026-12-12
-updated = 2026-12-19
+updated = 2026-12-20

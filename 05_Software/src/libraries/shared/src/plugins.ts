@@ -341,13 +341,13 @@ export const programSchema = z
       })
       .optional(),
     /**
-     * The program authenticates through the system SSH agent: the runner gives it (and its cleanup run) the host's
-     * SSH_AUTH_SOCK, only for an official plugin (REQ-SEC-adb91424). The agent's keys never leave the agent.
+     * The program authenticates through the system SSH agent. A declaration only: every run receives the user's
+     * environment, SSH_AUTH_SOCK included (REQ-SEC-f5c114de).
      */
     sshAgent: z.literal(true).optional(),
     /**
-     * The program opens windows on the user's desktop: its runs receive the display variables (DISPLAY,
-     * WAYLAND_DISPLAY, XAUTHORITY, XDG_RUNTIME_DIR) that other programs never get.
+     * The program opens windows on the user's desktop. A declaration only: every run receives the user's
+     * environment, the display variables included (REQ-SEC-f5c114de).
      */
     gui: z.literal(true).optional(),
     /**

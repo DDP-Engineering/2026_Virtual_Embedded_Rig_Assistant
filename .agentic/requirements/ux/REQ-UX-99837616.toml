@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-UX-99837616"
+
+title = "Show a notice where credentials are saved without encryption"
+
+status = "active"
+
+requirement = "While the operating system offers no secure encryption, every credential editor of Desktop (Providers, Web access and Logins in Settings, and the MQTT, Wokwi, CODESYS and parts-search credentials in plugin configuration) shall show a notice that saved keys and passwords are stored without encryption in VERA's profile folder."
+
+verification = "storage-notice.test.ts renders the notice for secureStorage false and nothing for true or unknown; the component tests of providers, web access, logins, plugin credentials and parts access render the notice from a list response with secureStorage false and not with true."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/storage-notice.tsx", "05_Software/src/apps/desktop/src/renderer/components/providers.tsx", "05_Software/src/apps/desktop/src/renderer/components/web-access.tsx", "05_Software/src/apps/desktop/src/renderer/components/login-credentials.tsx", "05_Software/src/apps/desktop/src/renderer/components/plugin-credentials.tsx", "05_Software/src/apps/desktop/src/renderer/components/parts-access.tsx", "05_Software/src/apps/desktop/src/renderer/locales/en.json", "05_Software/src/apps/desktop/src/renderer/locales/ro.json", "05_Software/src/apps/desktop/src/renderer/locales/de.json", "05_Software/src/apps/desktop/src/renderer/locales/fr.json"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/storage-notice.test.ts", "05_Software/src/apps/desktop/src/renderer/components/providers.test.ts", "05_Software/src/apps/desktop/src/renderer/components/web-access.test.ts", "05_Software/src/apps/desktop/src/renderer/components/login-credentials.test.ts", "05_Software/src/apps/desktop/src/renderer/components/plugin-credentials.test.ts", "05_Software/src/apps/desktop/src/renderer/components/parts-access.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

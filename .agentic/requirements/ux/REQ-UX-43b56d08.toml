@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-UX-43b56d08"
+
+title = "Label terminal secret prompts with the storage they get"
+
+status = "active"
+
+requirement = "When the profile terminal asks for a provider key or a plugin credential at a hidden prompt, it shall label the prompt Encrypted when the operating system offers secure encryption and Unencrypted otherwise."
+
+verification = "terminal-controls.test.ts renders a provider key prompt and a plugin secret prompt from a list with secureStorage false and finds the Unencrypted label, and with secureStorage true finds Encrypted; neither shows a memory-only label."
+
+affected_paths = ["05_Software/src/apps/cli/src/terminal-providers.ts", "05_Software/src/apps/cli/src/terminal-plugin-setup.ts", "05_Software/src/apps/cli/src/terminal-plugin-copy.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/terminal-controls.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

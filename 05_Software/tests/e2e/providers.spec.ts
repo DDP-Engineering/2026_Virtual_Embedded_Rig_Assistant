@@ -133,8 +133,8 @@ test("provider UI saves masked keys and exposes only bounded hints in every IPC 
     const status = await page.evaluate(() =>
       (window as unknown as { vera: VeraBridge }).vera.invoke("providers.list", {}),
     );
-    if (!status.secureStorage)
-      await section.getByRole("button", { name: "Use only for this run", exact: true }).click();
+    // REQ-UX-99837616: without OS encryption the page says so; the save asks nothing.
+    if (!status.secureStorage) await expect(page.locator("[data-storage-notice]").first()).toBeVisible();
     await expect(input).toHaveCount(0);
     await expect(dialog).toHaveCount(0);
     await expect(section.locator('[data-provider="openai"] [data-provider-hint]')).toHaveText("fak…9Zx4");
@@ -149,33 +149,26 @@ test("provider UI saves masked keys and exposes only bounded hints in every IPC 
     const restart = await app.firstWindow();
     await restart.getByRole("button", { name: "Settings", exact: true }).click();
     await restart.locator('[data-section="providers"]').click();
-    if (status.secureStorage) {
-      await expect(restart.locator('[data-provider="openai"] [data-provider-hint]')).toHaveText("fak…9Zx4");
-      expect(existsSync(join(data, "credentials.json"))).toBe(true);
-      expect(readFileSync(join(data, "credentials.json"), "utf8")).not.toContain(key);
-    } else {
-      await expect(restart.locator('[data-provider="openai"] [data-provider-hint]')).toHaveCount(0);
-      expect(existsSync(join(data, "credentials.json"))).toBe(false);
-    }
+    // Saved either way (REQ-SEC-47e726a7): encrypted, or marked weak when the system cannot encrypt.
+    await expect(restart.locator('[data-provider="openai"] [data-provider-hint]')).toHaveText("fak…9Zx4");
+    expect(existsSync(join(data, "credentials.json"))).toBe(true);
+    const stored = readFileSync(join(data, "credentials.json"), "utf8");
+    expect(stored).not.toContain(key);
+    const entries = Object.values(
+      (JSON.parse(stored) as { entries: Record<string, { weak?: boolean }> }).entries,
+    );
+    expect(entries.some((entry) => entry.weak === true)).toBe(!status.secureStorage);
     await audit(app);
     const beforeEvents = await app.evaluate(
       () => (Reflect.get(globalThis, "veraProviderEvents") as unknown[]).length,
     );
     const shortResult = await restart.evaluate(async () => {
       const bridge = (window as unknown as { vera: VeraBridge }).vera;
-      let result = await bridge.invoke("providers.save", {
+      return bridge.invoke("providers.save", {
         provider: "openai",
         apiKey: "type",
         model: "event-regression",
       });
-      if (result.status === "consent-required")
-        result = await bridge.invoke("providers.save", {
-          provider: "openai",
-          apiKey: "type",
-          model: "event-regression",
-          storageConsent: false,
-        });
-      return result;
     });
     expect(shortResult).toEqual({ status: "saved" });
     const running = app;
@@ -281,7 +274,7 @@ test("custom connections offer a 300 s response timeout and save the entered val
   }
 });
 
-test("custom provider add edit remove and explicit weak storage choices", async () => {
+test("custom provider add edit remove and the unencrypted-storage notice", async () => {
   const data = await mkdtemp(join(tmpdir(), "vera-custom-"));
   let app: ElectronApplication | undefined;
   try {
@@ -312,8 +305,7 @@ test("custom provider add edit remove and explicit weak storage choices", async 
     const list = await page.evaluate(() =>
       (window as unknown as { vera: VeraBridge }).vera.invoke("providers.list", {}),
     );
-    if (!list.secureStorage)
-      await section.getByRole("button", { name: "Store without secure encryption", exact: true }).click();
+    if (!list.secureStorage) await expect(page.locator("[data-storage-notice]").first()).toBeVisible();
     await expect(section.locator('[data-provider-editor="custom"]')).toHaveCount(0);
     // The card lists the provider's catalog, not the configured model; the editor shows the saved edit.
     await row.getByRole("button", { name: "Edit Local fixture", exact: true }).click();

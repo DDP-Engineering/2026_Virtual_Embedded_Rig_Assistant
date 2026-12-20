@@ -149,20 +149,16 @@ it("stores supplier credentials apart from the settings and never shows them in 
     }),
   ).rejects.toMatchObject({ code: "INVALID" });
 });
-it("asks for consent before unprotected storage and stores nothing until then", async () => {
+it("stores a credential unprotected without a storage prompt when the system cannot encrypt", async () => {
+  // REQ-SEC-ddb16bb1
   const h = await harness(false);
   expect(
     await h.service.save({ preferences: preferences(), supplier: "mouser", credential: { secret: KEY } }),
-  ).toEqual({ status: "consent-required" });
-  expect((await h.service.get()).keys.mouser.keyConfigured).toBe(false);
-  expect(h.settings.get().settings.partsSearch).toBeUndefined();
-  await h.service.save({
-    preferences: preferences(),
-    supplier: "mouser",
-    credential: { secret: KEY },
-    storageConsent: true,
-  });
-  expect((await h.service.get()).keys.mouser).toEqual({ keyConfigured: true, storage: "unprotected" });
+  ).toEqual({ status: "saved" });
+  expect(h.settings.get().settings.partsSearch).toEqual(preferences());
+  const snapshot = await h.service.get();
+  expect(snapshot.keys.mouser).toEqual({ keyConfigured: true, storage: "unprotected" });
+  expect(snapshot.secureStorage).toBe(false);
   await h.service.removeKey({ supplier: "mouser" });
   expect((await h.service.get()).keys.mouser.keyConfigured).toBe(false);
   const after = await h.service.provider.search({ query: "mosfet" }, new AbortController().signal);

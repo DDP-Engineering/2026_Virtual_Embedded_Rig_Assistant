@@ -116,13 +116,20 @@ describe.each(["cli", "desktop"] as const)("%s process host", (name) => {
     expect(JSON.parse(result.output)).toEqual({ bytes: 0 });
   });
 
-  it("gives the program the minimal environment without VERA's credentials", async () => {
-    vi.stubEnv("OPENAI_API_KEY", "sk-test-not-forwarded");
+  // REQ-SEC-f5c114de
+  it("gives the program the user's environment without VERA's own state", async () => {
+    vi.stubEnv("LM_LICENSE_FILE", "27000@licenses");
+    vi.stubEnv("VERA_STATE_PROBE", "not-forwarded");
     try {
       const result = await runner.run(request({ ECHO_MODE: "env", OWN: "yes" }));
       const env = JSON.parse(result.output) as Record<string, string>;
-      expect(env.OPENAI_API_KEY).toBeUndefined();
-      expect(env).toMatchObject({ OWN: "yes", PYTHONUTF8: "1", NO_COLOR: "1" });
+      expect(env.VERA_STATE_PROBE).toBeUndefined();
+      expect(env).toMatchObject({
+        LM_LICENSE_FILE: "27000@licenses",
+        OWN: "yes",
+        PYTHONUTF8: "1",
+        NO_COLOR: "1",
+      });
     } finally {
       vi.unstubAllEnvs();
     }
