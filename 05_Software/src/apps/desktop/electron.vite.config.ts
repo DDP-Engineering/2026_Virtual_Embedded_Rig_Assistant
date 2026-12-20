@@ -121,6 +121,10 @@ export default defineConfig(({ command }) => ({
         ),
         "@vera/core/replay": resolve(root, "../../libraries/core/src/llm/replay.ts"),
         "@vera/core": resolve(root, "../../libraries/core/src/index.ts"),
+        // fflate's Node build declares a top-level `require`, which collides with the `require` that
+        // electron-vite's CommonJS shim adds to the same Rolldown chunk. VERA uses only fflate's
+        // synchronous and streaming APIs, which are the same in its browser build.
+        fflate: resolve(root, "../../../node_modules/fflate/esm/browser.js"),
       },
     },
     define: {
@@ -135,7 +139,7 @@ export default defineConfig(({ command }) => ({
     },
     build: {
       outDir: resolve(buildRoot, "main"),
-      rollupOptions: {
+      rolldownOptions: {
         external: [
           "node-pty",
           "better-sqlite3",
@@ -159,7 +163,14 @@ export default defineConfig(({ command }) => ({
             ? { "embedding-worker": resolve(root, "src/main/packaging/embedding-worker.ts") }
             : {}),
         },
-        output: { format: "es", entryFileNames: "[name].js", chunkFileNames: "[name].js" },
+        output: {
+          format: "es",
+          entryFileNames: "[name].js",
+          chunkFileNames: "[name].js",
+          // Rolldown keeps JSDoc by default; the release check reads the bundle text, where a test
+          // marker quoted in a source comment would read as a test hook. License comments stay.
+          comments: { legal: true, annotation: true, jsdoc: false },
+        },
       },
     },
   },
@@ -167,7 +178,7 @@ export default defineConfig(({ command }) => ({
     resolve: { alias: { "@vera/shared": shared } },
     build: {
       outDir: resolve(buildRoot, "preload"),
-      rollupOptions: {
+      rolldownOptions: {
         input: resolve(root, "src/preload/index.ts"),
         output: { format: "cjs", entryFileNames: "index.cjs" },
       },
@@ -192,7 +203,7 @@ export default defineConfig(({ command }) => ({
       outDir: resolve(buildRoot, "renderer"),
       // electron-vite leaves the renderer unminified by default; the window parses this bundle at startup.
       minify: true,
-      rollupOptions: { input: resolve(root, "src/renderer/index.html") },
+      rolldownOptions: { input: resolve(root, "src/renderer/index.html") },
     },
   },
 }));

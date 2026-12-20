@@ -73,17 +73,17 @@
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
-    "@vitejs/plugin-react": "5.2.0",
+    "@vitejs/plugin-react": "6.3.1",
     "@vitest/coverage-v8": "5.1.2",
     "@xmldom/xmldom": "0.9.12",
     "electron": "44.13.3",
     "electron-builder": "26.18.1",
-    "electron-vite": "5.0.0",
+    "electron-vite": "6.0.0",
     "esbuild": "0.28.2",
     "pdfkit": "0.21.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.1.2",
-    "vite": "7.3.8",
+    "vite": "8.4.4",
     "vitest": "5.1.2"
   },
   "overrides": {
@@ -107,7 +107,6 @@
   },
   "allowScripts": {
     "node-pty@1.1.0": true,
-    "esbuild@0.25.12": true,
     "esbuild@0.28.2": true,
     "better-sqlite3@13.2.0": false,
     "onnxruntime-node@1.30.0": false,

@@ -53,7 +53,7 @@ which owns verified assets, native staging and artifact measurements.
 - Direct dependency versions are exact; install from the committed lockfile using npm ci.
   Core pins @earendil-works/pi-ai 1.10.0 for the gateway, zod 4.6.7/typebox 1.4.10 for tool-schema projection, yaml 2.9.1, ulid 3.0.2 and ignore 7.0.18 for parsing, identity and ignore rules; tinyglobby 0.2.17 for file discovery and diff 9.0.0 for structured unified file patches/counts. Tooling pins esbuild 0.28.2 for isolated worker bundles. The root pins @xmldom/xmldom 0.9.12 so official plugins, which bundle root-installed libraries, parse with the same xmldom as core (mammoth keeps its own 0.8).
 - `.npmrc` sets `save-exact=true` and `engine-strict=true`; `engines` requires Node `>=24 <25`; workspaces are `src/libraries/*` and `src/apps/*`.
-  Besides the pins in [environment](../context/environment.md), the stack pins Vite 7.3.8, React 19.3.1, Tailwind CSS 4.3.3,
+  Besides the pins in [environment](../context/environment.md), the stack pins Vite 8.4.4 (Rolldown; main keeps license comments and drops JSDoc, and bundles fflate's browser build, whose top-level `require` would collide with electron-vite's CommonJS shim), React 19.3.1, Tailwind CSS 4.3.3,
   lucide-react 1.94.0, TanStack Query 5.108.9 (renderer requests), `@huggingface/transformers` 4.3.2 on onnxruntime-node 1.30.0
   (CPU local embeddings; transformers pins that exact onnxruntime-node, so desktop follows it), pdfjs-dist 6.5.438 (PDF text in Node and the renderer viewer) and electron-updater 6.8.11.
 - Desktop Vite main resolves core/shared from source; preload/renderer resolve shared from source.

@@ -22,6 +22,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- Update Vite to 8.4.4 with electron-vite 6.0.0 and the React plugin 6.3.1: the desktop builds with Rolldown, in about 0.6 s for the main process.
 - Update chokidar to 6.0.1, which watches workbench folders recursively on Windows and macOS, and xmldom to 0.9.12 for office documents and the Wireshark automotive output.
 - Update i18next to 27.2.15 and react-i18next to 18.0.4.
 - Update esbuild to 0.28.2, pdfkit to 0.21.0, jsdom to 31.3.0 and the better-sqlite3 types to 9.6.0.
