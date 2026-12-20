@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PathGuard } from "@vera/core";
 import { expect, test, vi } from "vitest";
-import { openPath, revealPath } from "./reveal-path.js";
+import { openPath, revealPath, revealWorkbench } from "./reveal-path.js";
 
 vi.mock("node:fs/promises", async (importOriginal) => {
   const actual = await importOriginal<typeof import("node:fs/promises")>();
@@ -176,4 +176,24 @@ test("checks the allowlist again on the resolved file, which a link or short nam
     resolve.mockRestore();
     await rm(root, { recursive: true, force: true });
   }
+});
+
+// REQ-FUNC-0c165902
+test("opens only a registered workbench folder that still exists, and reports the file manager's failure", async () => {
+  const entries = [
+    { folder: "C:/work/rig", missing: false },
+    { folder: "C:/work/gone", missing: true },
+  ];
+  const open = vi.fn(async (_path: string) => "");
+  await expect(revealWorkbench(entries, "C:/work/rig", open)).resolves.toBeUndefined();
+  expect(open).toHaveBeenCalledExactlyOnceWith("C:/work/rig");
+  open.mockClear();
+  // A missing folder and a folder that is not registered are refused before the file manager is asked.
+  for (const folder of ["C:/work/gone", "C:/elsewhere"])
+    await expect(revealWorkbench(entries, folder, open), folder).rejects.toMatchObject({ code: "NOT_FOUND" });
+  expect(open).not.toHaveBeenCalled();
+  // The OS reports a failure as a non-empty message.
+  await expect(
+    revealWorkbench(entries, "C:/work/rig", async () => "No application is associated."),
+  ).rejects.toMatchObject({ code: "INTERNAL" });
 });

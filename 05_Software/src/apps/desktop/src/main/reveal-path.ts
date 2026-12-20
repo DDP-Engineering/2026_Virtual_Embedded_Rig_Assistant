@@ -40,6 +40,21 @@ export async function revealPath(
 }
 
 /**
+ * Opens a registered workbench folder in the system file manager. Only a folder listed among the
+ * registered entries and not marked missing is opened, so the request cannot name another path.
+ */
+export async function revealWorkbench(
+  entries: readonly { folder: string; missing?: boolean }[],
+  folder: string,
+  open: (path: string) => Promise<string>,
+): Promise<void> {
+  const entry = entries.find((item) => item.folder === folder && !item.missing);
+  if (!entry) throw veraError("NOT_FOUND");
+  // The OS reports a failure as a non-empty message.
+  if (await open(entry.folder)) throw veraError("INTERNAL");
+}
+
+/**
  * Opens a workbench document with the default application. The allowlist is checked before the
  * filesystem is touched, because the OS would run a script or program it is asked to open.
  */

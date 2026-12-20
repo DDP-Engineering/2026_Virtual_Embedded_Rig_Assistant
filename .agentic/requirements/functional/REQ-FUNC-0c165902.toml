@@ -1,11 +1,11 @@
 schema = 1
 id = "REQ-FUNC-0c165902"
-title = "When a registered workbench is pinned or unpinned, VERA shall per"
+title = "Persist workbench pinning, keep registered workbenches and open one in the file manager"
 status = "active"
 requirement = "When a registered workbench is pinned or unpinned, VERA shall persist the choice, keep every registered workbench in the list until the user removes it, and open a registered folder that still exists in the system file manager on request."
-verification = "The core workbench service tests persist pinning across reopen, refuse pinning an unregistered folder with NOT_FOUND and keep every registered workbench across restarts until it is removed; the browser navigation acceptance pins a workbench from its menu."
+verification = "The core workbench service tests persist pinning across reopen, refuse pinning an unregistered folder with NOT_FOUND and keep every registered workbench across restarts until it is removed; the browser navigation acceptance pins a workbench from its menu; desktop reveal tests (reveal-path.test.ts) open a registered folder that still exists, refuse a missing or unregistered folder with NOT_FOUND without asking the file manager, and report the file manager's failure as INTERNAL."
 affected_paths = ["05_Software/src/"]
-linked_tests = ["05_Software/tests/e2e/workbench-navigation.spec.ts", "05_Software/src/libraries/core/src/workbench/service.test.ts::persists registered workbench pinning and rejects unregistered folders", "05_Software/src/libraries/core/src/workbench/service.test.ts::retains all unique registered workbenches, derives missing folder and removes entry across restarts"]
+linked_tests = ["05_Software/tests/e2e/workbench-navigation.spec.ts", "05_Software/src/apps/desktop/src/main/reveal-path.test.ts", "05_Software/src/libraries/core/src/workbench/service.test.ts::persists registered workbench pinning and rejects unregistered folders", "05_Software/src/libraries/core/src/workbench/service.test.ts::retains all unique registered workbenches, derives missing folder and removes entry across restarts"]
 priority = "normal"
 created = 2026-10-28
-updated = 2026-12-19
+updated = 2026-12-20

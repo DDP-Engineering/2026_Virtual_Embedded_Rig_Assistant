@@ -155,7 +155,7 @@ import { ProviderGateway } from "./provider-gateway.js";
 import { ProviderSettings } from "./provider-settings.js";
 import { ProvisionerHosts } from "./provisioner-hosts.js";
 import { recoverRenderer } from "./renderer-recovery.js";
-import { openPath, revealPath } from "./reveal-path.js";
+import { openPath, revealPath, revealWorkbench } from "./reveal-path.js";
 import { RunPresentation } from "./run-presentation.js";
 import { bundledResponse, installSessionPolicy, secureSession, secureWindow } from "./security.js";
 import { exportSession } from "./session-export.js";
@@ -2361,12 +2361,7 @@ ipcMain.handle(
           unreadCompletions.discardWorkbench(remove);
           announceActivity();
         }
-        if (reveal !== undefined) {
-          const entry = entries.find((item) => item.folder === reveal && !item.missing);
-          if (!entry) throw veraError("NOT_FOUND");
-          const error = await shell.openPath(entry.folder);
-          if (error) throw veraError("INTERNAL");
-        }
+        if (reveal !== undefined) await revealWorkbench(entries, reveal, (folder) => shell.openPath(folder));
         return entries;
       },
       ...workbenchMemory(
