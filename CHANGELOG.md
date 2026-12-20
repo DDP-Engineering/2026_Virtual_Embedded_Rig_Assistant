@@ -22,6 +22,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- Update i18next to 27.2.15 and react-i18next to 18.0.4.
 - Update esbuild to 0.28.2, pdfkit to 0.21.0, jsdom to 31.3.0 and the better-sqlite3 types to 9.6.0.
 - Update TypeScript to 7.1.2, the native compiler: a full typecheck takes about 3 s; the translation check parses through its new API.
 - Update lucide-react to 1.94.0; the icons look the same.
