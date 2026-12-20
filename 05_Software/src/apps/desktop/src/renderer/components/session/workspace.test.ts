@@ -622,6 +622,8 @@ test("renderer reload of a read-only workbench disables session mutations", asyn
 test("Welcome creation draft survives Settings navigation while viewer scope changes", async () => {
   await mount();
   const user = userEvent.setup();
+  // The form stays mounted but hidden until New Workbench shows it; a hidden field takes no focus.
+  await act(async () => button("New Workbench").click());
   const name = container.querySelector<HTMLInputElement>("#workbench-name");
   if (!name) throw Error("Missing workbench form");
   await act(async () => user.type(name, "Unsaved board draft"));
