@@ -413,6 +413,7 @@ describe("package", () => {
     for (const args of [
       ["--version"],
       ["--help"],
+      ["-h"],
       ["inspect", "--path", "data/x.csv"],
       ["normalize", "--request", "v.json"],
       ["measure", "--request", "v.json"],
@@ -422,7 +423,8 @@ describe("package", () => {
     ]) {
       const decision = classifyCommand(rules, "lab-validate", args);
       expect(decision.risk, args.join(" ")).toBe("safe");
-      if (args[0] !== "--version" && args[0] !== "--help") expect(decision.notes.join(" ")).not.toBe("");
+      if (!["--version", "--help", "-h"].includes(args[0] as string))
+        expect(decision.notes.join(" ")).not.toBe("");
     }
     // An unknown first argument matches no rule and falls to the default, which is not safe.
     expect(classifyCommand(rules, "lab-validate", ["shell"]).risk).toBe("device-write");
@@ -1831,6 +1833,88 @@ describe("review round 1 cases", { timeout: 180_000 }, () => {
     expect(step).toMatchObject({ samples: 3, width: 2.1e-6 });
     expect(step.effectiveWidth).toBeCloseTo(3e-6, 15);
     expect(step.riseTime1090).toBeCloseTo(2.4e-6, 15);
+  });
+});
+
+describe("comparison gaps and work limits", { timeout: 180_000 }, () => {
+  const gapComparison = (missingData: string) =>
+    base({
+      missingData,
+      sources: { gap: csvSource("data/gap.csv"), ref: csvSource("data/const.csv") },
+      signals: { gap: { source: "gap", channel: "v" }, ref: { source: "ref", channel: "v" } },
+      comparisons: [
+        {
+          id: "g",
+          signal: "gap",
+          reference: "ref",
+          window: { from: "0 s", to: "999 us" },
+          alignment: { method: "none" },
+        },
+      ],
+    });
+
+  it("reports a gap in a comparison window as a note under missingData exclude (REQ-REL-851774fc)", async () => {
+    const excluded = await requestFile(root, "requests/cmpgap-x.json", gapComparison("exclude"));
+    const comparison = resultOf(root, lv(root, ["align", "--request", excluded, "--run-id", "cmpgap-x"]))
+      .comparisons[0];
+    expect(comparison.notes).toContain("gap");
+    expect(comparison.diagnostics).not.toContain("gap");
+    // The gap runs from the last sample before (399 us) to the first after (601 us).
+    expect(comparison.excluded).toBeCloseTo(202e-6, 9);
+    expect(comparison.statistics["max-abs"]).toBe(0);
+    // Under missingData incomplete the same gap limits the comparison instead.
+    const limited = await requestFile(root, "requests/cmpgap-i.json", gapComparison("incomplete"));
+    const strict = resultOf(root, lv(root, ["align", "--request", limited, "--run-id", "cmpgap-i"]))
+      .comparisons[0];
+    expect(strict.diagnostics).toContain("gap");
+    expect(strict.notes).not.toContain("gap");
+  });
+
+  it("refuses a resample above 5 000 000 points with a limit problem and no run folder", async () => {
+    // const.csv spans 999 us: 10 GHz would give 9 990 001 points.
+    const request = await requestFile(
+      root,
+      "requests/huge-resample.json",
+      base({
+        sources: { s: csvSource("data/const.csv") },
+        signals: {
+          s: { source: "s", channel: "v", preprocess: [{ resample: { method: "linear", rate: "10 GHz" } }] },
+        },
+      }),
+    );
+    const refused = lv(root, ["normalize", "--request", request, "--run-id", "huge-resample"]);
+    expect(refused.code).toBe(2);
+    expect(refused.json.problems).toEqual([
+      { code: "limit", message: expect.stringContaining("exceed 5000000; choose a lower rate") },
+    ]);
+    expect(existsSync(join(root, "embedded-lab-results/huge-resample"))).toBe(false);
+  });
+
+  it("refuses a cross-correlation above its work limit with a limit problem and no run folder", async () => {
+    // 1000 samples at 1 us with maxLag 10 ms: 1000 x 20 001 lags exceed the 10 000 000 work limit.
+    const request = await requestFile(
+      root,
+      "requests/huge-xcorr.json",
+      base({
+        sources: { a: csvSource("data/const.csv"), b: csvSource("data/const.csv") },
+        signals: { a: { source: "a", channel: "v" }, b: { source: "b", channel: "v" } },
+        comparisons: [
+          {
+            id: "x",
+            signal: "a",
+            reference: "b",
+            window: { from: "0 s", to: "999 us" },
+            alignment: { method: "cross-correlation", maxLag: "10 ms" },
+          },
+        ],
+      }),
+    );
+    const refused = lv(root, ["align", "--request", request, "--run-id", "huge-xcorr"]);
+    expect(refused.code).toBe(2);
+    expect(refused.json.problems).toEqual([
+      { code: "limit", message: expect.stringContaining("1000 samples x 20001 lags exceed 10000000") },
+    ]);
+    expect(existsSync(join(root, "embedded-lab-results/huge-xcorr"))).toBe(false);
   });
 });
 

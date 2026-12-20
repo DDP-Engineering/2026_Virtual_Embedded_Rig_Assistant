@@ -10,7 +10,7 @@ requirement = """
 When a gap, clipped samples, an evident alias, missing or insufficient bandwidth or a missing or differing condition affects a value, `lab-validate` shall add the diagnostic of spec section 7 and make every criterion on that value `incomplete` instead of passing or failing it; under `missingData: exclude` a gap in an amplitude metric's window or in a comparison's window is instead left out of the computation and reported as a note.
 """
 
-verification = "Tests evaluate criteria over a gap, over the clipped start of a capture, on a frequency with fewer than 4 samples per period, on rise times without and with insufficient bandwidth, and with a source lacking or differing in a condition, and expect each diagnostic and `incomplete`, while a clean window, sufficient bandwidth and an equal condition in other units pass; with `missingData: exclude` the gap criterion passes with the mean over the samples present and the excluded time."
+verification = "Tests evaluate criteria over a gap, over the clipped start of a capture, on a frequency with fewer than 4 samples per period, on rise times without and with insufficient bandwidth, and with a source lacking or differing in a condition, and expect each diagnostic and `incomplete`, while a clean window, sufficient bandwidth and an equal condition in other units pass; with `missingData: exclude` the gap criterion passes with the mean over the samples present and the excluded time, and a comparison over the gap reports it as a note with the excluded time (a limiting gap diagnostic under `incomplete`)."
 
 affected_paths = ["05_Software/plugins/lab-validation/scripts/lab_validation/diagnostics.py", "05_Software/plugins/lab-validation/scripts/lab_validation/decide.py"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-12-19
+updated = 2026-12-20

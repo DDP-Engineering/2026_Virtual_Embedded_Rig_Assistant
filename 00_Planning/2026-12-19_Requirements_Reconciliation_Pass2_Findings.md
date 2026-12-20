@@ -61,7 +61,7 @@ Both tests pass (20 passed, 2 skipped because they need a real espefuse).
 
 - ADDED (2026-12-20, search.test.ts: model-unavailable code falls back in hybrid and semantic modes). Document search falls back to keyword results when the embedding model is missing or altered
   (REQ-FUNC-5e627a51 is verified by inspection only).
-- Lab validation: a comparison over a gap with `missingData: exclude` gives a gap note; `lab-validate -h`
+- ADDED (2026-12-20, lab-validation.test.ts "comparison gaps and work limits" and the -h classification; the two limits are in no requirement). Lab validation: a comparison over a gap with `missingData: exclude` gives a gap note; `lab-validate -h`
   is classified safe; `limit` refusals for a resample above 5,000,000 points and the cross-correlation
   work limit.
 - Commissioning: evidence with physical state "pending" creates a hold (`evidence.py:124`); a write that
