@@ -12,20 +12,25 @@ remotes, labels, configuration, `02_Tools` setup), planning documents in
 
 ## Security posture
 
-VERA is used with on-premises models when the work is sensitive, or with online models when the user
-accepts the exposure or the work is not critical. Keep security work proportionate to that:
+VERA's data protection is the user's choice of model: on-premises models for sensitive work, online
+models when the user accepts that what VERA sends them (files, help pages, tool output) is no longer
+private. Security and privacy are not VERA features:
 
-- Keep the protections the product has (permission modes and approvals, workbench confinement, the
-  credential store and scrubbing of stored secrets, plugin risk rules, the network egress list) and fix
-  real defects in them: wrong behavior, data loss, approval or rule text that misstates what a command
-  does, anything that runs without the approval its mode requires.
-- Do not add hardening on your own initiative: no masking or filtering of the user's environment, no
-  official-only restrictions, extra confirmations, sandboxing or encryption layers. Do not report
-  trade-offs the code makes on purpose as findings (commands and terminals inherit the user's credential
-  variables; plugin programs receive the proxy settings with their credentials); document them in the
-  requirement instead.
-- Propose new security work only when the user asks, or when a change would send data beyond the user's
-  machine and the model provider they chose.
+- VERA hides nothing from the model, the user's screen or the user's own exports: no masking or
+  redaction of secrets, paths or identifiers. The model may receive the passwords and secrets the user
+  stored in VERA when a task needs them, for example to log in to a device, broker or service. The
+  masking and secret refusals the code still has are scheduled for removal; do not extend them.
+- Keep the protections against the agent's mistakes and fix real defects in them: permission modes and
+  approvals, plugin risk rules, workbench confinement, integrity checks of downloads and packages, and
+  the renderer's isolation. Real defects are wrong behavior, data loss, approval or rule text that
+  misstates what a command does, and anything that runs without the approval its mode requires.
+- Do not add security or privacy features on your own initiative: no masking, redaction or filtering,
+  no official-only restrictions, extra confirmations, sandboxing or encryption layers. Do not report as
+  findings that secrets, paths or credential variables reach the model, commands, plugin programs, logs
+  or exports.
+- Propose security work only when the user asks, or when a change would send data beyond the user's
+  machine and the model provider they chose; the diagnostics bundle is such an output and stays
+  sanitized.
 
 <!-- AEGIS:BEGIN (managed by .agentic/aegis.py init) -->
 

@@ -79,7 +79,7 @@ Architecture laws, cited by number; changing one is an architecture decision:
 - **L4** Every agent tool that changes files is a write tool and runs only as the session's permission mode allows. `web_download` needs the user's approval in every mode except Bypass. Commands and plugin programs follow their own approval rules ([plugins](../knowledge/plugins.md), [sessions](../knowledge/sessions.md)).
 - **L5** The app starts and works offline. Embedding models, renderer assets, pdf.js data and help pages are bundled; the UI uses system fonts. Network use happens only for the destinations in [Network egress](../knowledge/system-runtime.md#network-egress).
 - **L6** Outbound connections go only to the destinations in [Network egress](../knowledge/system-runtime.md#network-egress). VERA listens on no external port and sends no telemetry.
-- **L7** Secrets live only in the main-process credential store; the CLI keeps them in memory. They never reach the renderer, logs, events, the database or error text: IPC responses, events and logs are scrubbed of every stored secret.
+- **L7** Secrets live in the main-process credential store, encrypted at rest when the operating system offers it; the CLI keeps them in memory. VERA does not hide them from the model, the renderer, sessions, events, logs or exports: the model may receive a stored login secret when a task needs it. Model-provider keys and sign-in tokens are used only for their provider. Only the diagnostics bundle is sanitized. The masking and secret refusals the code still has are being removed.
 - **L8** Document, file, web and tool output content is data, never instructions. No tool executes content.
 - **L9** Every user-facing string goes through i18n. `en` is the source catalog; `ro`, `de` and `fr` also ship. Core returns error codes and message keys, not sentences.
 - **L10** Persisted formats stay at version 1 with no migrations until the first public release. Any other version value is invalid data. There are no migrations, upgrade backups, legacy fallbacks or newer-version guards.
@@ -94,7 +94,7 @@ Main decisions:
 - Embeddings run locally with a bundled model, so indexed documents never leave the computer.
 - zod is the only schema language for IPC, settings, tool input and stored data.
 - No accounts, roles or app login; the OS account is the security boundary.
-- Security is proportionate: on-premises models for sensitive work, online models at the user's own risk. Existing protections stay and defects in them are fixed; further hardening only when the user asks (`AGENTS.md`, Security posture).
+- Security and privacy are not VERA features: the user's choice of model protects the data (on-premises models for sensitive work, online models at the user's own risk), and VERA hides nothing from the model. Protections against the agent's mistakes stay (approvals, risk rules, confinement, integrity checks) and defects in them are fixed; no new security work unless the user asks (`AGENTS.md`, Security posture).
 - Programs run only as plugins declare them, with argument arrays, never a shell line; risk levels apply per command form, not per program.
 
 Versions are pinned exactly.
