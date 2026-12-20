@@ -22,8 +22,7 @@ test("a background approval is reviewed in its own workbench and streamed text s
   const scripts = join(root, "scripts");
   const secret = "pwb02-native-mqtt-secret";
   for (const folder of [a, b, scripts]) await mkdir(folder);
-  // A reads its notes and its clean board, then edits the board (an edit of a file holding a stored
-  // secret is refused).
+  // A reads its notes and its board, then edits the board.
   await writeFile(join(a, "board.txt"), "Board uses 3.3 V.\nSecond source line.\n");
   await writeFile(join(a, "notes.txt"), `Key ${secret}.\n`);
   await writeFile(join(b, "board.txt"), `Board uses 3.3 V.\nKey ${secret}.\n`);
@@ -96,7 +95,7 @@ test("a background approval is reviewed in its own workbench and streamed text s
     await call("app.settings.update", { language: "en" });
     await call("workbench.create", { folder: b, name: "B" });
     const benchA = await call<WorkbenchSnapshot>("workbench.create", { folder: a, name: "A" });
-    // A's session is titled with the text before it becomes a stored secret, which no title may hold.
+    // A's session title holds the text that then becomes a stored secret.
     const { id: sessionA } = await call<{ id: string }>("session.create", {
       modelRef: "replay/notes-edit",
       mode: "ask",

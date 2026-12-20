@@ -34,9 +34,7 @@ export async function runTurn(
             );
             const { decision, confirmation } = flagged
               ? { decision: flagged, confirmation: undefined }
-              : await promptApproval(event, signal, process.stdin, process.stderr, (text) =>
-                  logger.scrub(text),
-                );
+              : await promptApproval(event, signal, process.stdin, process.stderr);
             if (decision !== "aborted") session.decide(event, decision, confirmation);
           })
           .catch((error) => {
@@ -56,8 +54,6 @@ export async function runTurn(
 export function reportError(error: unknown, logger: ConsoleLogger): void {
   const parsed = veraErrorSchema.safeParse(error);
   const safe = parsed.success ? parsed.data : veraError("INTERNAL");
-  process.stderr.write(
-    `${logger.scrub(JSON.stringify({ event: { type: "error", ...safe, retryable: false } }))}\n`,
-  );
+  process.stderr.write(`${JSON.stringify({ event: { type: "error", ...safe, retryable: false } })}\n`);
   logger.log("error", safe.messageKey, safe.params);
 }

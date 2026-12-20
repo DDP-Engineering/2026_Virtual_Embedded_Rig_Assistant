@@ -1,6 +1,6 @@
 // REQ-SEC-e7d03547
 import { expect, it } from "vitest";
-import { createSanitizer } from "./sanitize.js";
+import { createSanitizer, credentialSecretValues } from "./sanitize.js";
 
 // Fictive values only: none of them is a real credential.
 const STORED = "fictive-provider-key-0123456789";
@@ -73,4 +73,23 @@ it("replaces private key blocks, credentials in URLs and cookie values", () => {
     expect(text).not.toContain(value);
   expect(text).toContain("https://[REDACTED]@git.example.test/board.git");
   expect(text).toContain("Set-Cookie: [REDACTED]");
+});
+
+it("reads the secret values of a stored credential, not its identifiers, public OAuth scopes or short values", () => {
+  expect(
+    credentialSecretValues({
+      type: "api_key",
+      key: "fictive-key-value",
+      env: { username: "fictive-long-username", password: "fictive-password-1", pin: "2026" },
+    }),
+  ).toEqual(["fictive-key-value", "fictive-password-1"]);
+  expect(
+    credentialSecretValues({
+      type: "oauth",
+      access: "fictive-access-token",
+      refresh: "fictive-refresh-token",
+      expires: 1,
+      scopes: ["openid", "profile", "fictive-private-scope"],
+    } as never),
+  ).toEqual(["fictive-access-token", "fictive-refresh-token", "fictive-private-scope"]);
 });

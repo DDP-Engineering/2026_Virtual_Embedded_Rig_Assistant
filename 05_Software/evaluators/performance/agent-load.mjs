@@ -77,7 +77,7 @@ async function indexOnce(cli, corpus, scratch, env) {
 
 /**
  * VERA's own time per model call: a replay model answers at once, so the gap between a tool result
- * and the next tool call is prompt build, budget, scrubbing, persistence and event delivery.
+ * and the next tool call is prompt build, budget, persistence and event delivery.
  */
 async function callsOnce(cli, workbench, scratch, env, steps) {
   const place = await mkdtemp(join(scratch, "calls-"));

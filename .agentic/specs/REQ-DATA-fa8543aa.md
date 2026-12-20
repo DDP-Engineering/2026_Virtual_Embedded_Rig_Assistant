@@ -33,10 +33,10 @@ Status: active
 - INFERRED technical contract: renderer offsets never index a different canonical, redacted or
   truncated string. The host validates the supplied occurrence, projection and quote against the
   authoritative revision before recording a target. Client claims are not target authority.
-- OBSERVED (shared projectPlan; core host scrub): renderer-visible plan text is the retained
-  text scrubbed of known secrets. Comment, quote and history presentation shows it as stored,
-  with unconditional error scrubbing. Identity fields remain protocol data. (Session masking was
-  removed 2026-12-20.)
+- OBSERVED (shared projectPlan): renderer-visible plan text is the retained text, bounded to 200
+  characters. Comment, quote and history presentation shows it as stored. Identity fields remain
+  protocol data. (Session masking was removed 2026-12-20; known-secret scrubbing of plan, comment
+  and error text was removed 2026-12-20, TASK-8f46140f.)
 - INFERRED technical contract: projection changes that invalidate a saved range require renewed
   target validation, never application of old offsets to newly projected text or disclosure of
   hidden canonical text to repair the UI. A changed projection cannot silently target a fragment.
@@ -202,8 +202,8 @@ current synchronous event store and existing host/runtime interfaces, not observ
   complete exact displayed step text (at most the existing 200 UTF16 units), and `range` is
   null for a whole step or `{ start, end, quote }` with the range semantics above. The owning
   workbench/session is carried by the event/request scope, never inferred from text.
-- Factor the current pure todo projection (scrub text then slice to 200, or 199 when 200 would split a surrogate pair; scrub optional ID,
-  preserve status) into shared `plan-review.ts`. Core compares
+- Factor the current pure todo projection (slice text to 200, or 199 when 200 would split a surrogate pair; keep the optional ID
+  and status) into shared `plan-review.ts`. Core compares
   the incoming stepText and quote to the current projected step before storing a target.
   No renderer-provided canonical text, string similarity or cryptographic token is needed.
 - Core snapshot projection derives each draft's `stale` flag before sanitization: revision differs
@@ -215,7 +215,7 @@ current synchronous event store and existing host/runtime interfaces, not observ
   still one session subscription/poll loop. Pass workbenchId through SessionViewProvider to the
   hook and key the provider by workbench. Invalidate an in-flight old projection before applying
   its reply and hide retained projection while refreshing. Host admission always revalidates.
-  Historical quotes are scrubbed as independent strings, not sliced using obsolete offsets.
+  Historical quotes are kept as independent strings, not sliced using obsolete offsets.
 
 ### D2 — Durable events and snapshots
 
@@ -241,8 +241,8 @@ current synchronous event store and existing host/runtime interfaces, not observ
 - Core comment operations write only events, never transcript/model messages; session deletion
   already cascades events. JSON export naturally retains the new format-1 events; existing
   desktop sanitization covers every nested comment/quote/plan in export and presentation. Reuse a
-  typed shared feedback-content mapper from desktop events.ts and CLI session-output.ts to scrub
-  only data fields, never comment/review/message identities, counters or discriminants. CLI gains
+  typed shared feedback projection (`projectPlanReview`) that bounds only data fields, never
+  comment/review/message identities, counters or discriminants. CLI gains
   no review command. Submitted review text already appears in Markdown; no new export format.
 
 ### D3 — User-only IPC and scope

@@ -18,7 +18,6 @@ export async function partsFromEnvironment(
   env: Record<string, string | undefined>,
   base: PartsSearchSettings,
   store: CredentialStore,
-  register: (secret: string) => unknown,
 ): Promise<PartsSearchSettings> {
   const settings = structuredClone(base);
   for (const [supplier, secretName, idName] of partsEnvironment) {
@@ -27,7 +26,6 @@ export async function partsFromEnvironment(
     const complete = !!secret && (!idName || !!id);
     settings.suppliers[supplier].enabled = complete;
     if (!complete) continue;
-    for (const value of [secret, id]) if (value) register(value);
     if (
       !partsSecretSchema.safeParse(secret).success ||
       (id !== undefined && !partsSecretSchema.safeParse(id).success)

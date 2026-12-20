@@ -16,7 +16,7 @@ afterEach(async () => {
 
 const note = { title: "CAN setup", body: "Use 500 kbit/s on bench A.", tags: ["CAN"] };
 
-async function setup(draft = note, mode?: (value: string) => string) {
+async function setup(draft = note) {
   const root = await mkdtemp(join(tmpdir(), "vera-memory-"));
   cleanup.push(() => rm(root, { recursive: true, force: true }));
   const scripts = join(root, "scripts");
@@ -46,7 +46,6 @@ async function setup(draft = note, mode?: (value: string) => string) {
     model: (ref: string | null) => ref ?? "replay/memory_save",
     prompt: () => "Test",
     memory: { enabled: () => enabled, notes: () => notes, canConfirm: () => canConfirm },
-    ...(mode && { scrub: mode }),
   };
   const service = new SessionService(host);
   cleanup.push(() => service.close());
@@ -222,7 +221,6 @@ it("bounds Unicode search data and uses exact IDs only in the current repository
     read: () => notes,
     write: () => notes,
     record: () => {},
-    scrub: (s: string) => s,
   };
   const hits = searchMemory(authority, { query: "CAN", limit: 10 });
   expect(hits.status).toBe("found");
@@ -277,21 +275,17 @@ it("preserves the approved result when Stop follows immediately and recovery ret
   expect(notes.list().total).toBe(1);
 });
 
-it("protects the known credential in memory tool arguments", async () => {
+it("proposes and saves a note that holds a stored secret like any other", async () => {
   const secret = "local-known-secret";
-  const { service, notes, db } = await setup({ ...note, body: secret }, (text) =>
-    text.replaceAll(secret, "[REDACTED]"),
-  );
+  const { service, notes, db } = await setup({ ...note, body: secret });
   const { id } = service.create();
   service.send(id, "Remember the setup.");
+  await vi.waitFor(() => expect(service.memoryPending(id)).not.toBeNull());
+  const proposal = service.memoryPending(id);
+  if (!proposal) throw Error("Missing proposal");
+  expect(JSON.stringify(proposal)).toContain(secret);
+  service.decideMemory(id, proposal.proposalId, "approve");
   await service.waitIdle(id);
-  expect(service.memoryPending(id)).toBeNull();
-  expect(notes.list().total).toBe(0);
-  for (const [table, column] of [
-    ["events", "payload_json"],
-    ["messages", "content_json"],
-    ["tool_calls", "args_json"],
-  ] as const) {
-    expect(JSON.stringify(db.prepare(`SELECT ${column} FROM ${table}`).all())).not.toContain(secret);
-  }
+  expect(notes.list().total).toBe(1);
+  expect(JSON.stringify(db.prepare("SELECT args_json FROM tool_calls").all())).toContain(secret);
 });

@@ -52,7 +52,7 @@ Si le fichier `settings.json` est invalide, VERA affiche son chemin et les param
 
 ## Journaux
 
-VERA écrit un fichier journal par jour, `vera-YYYY-MM-DD.log`, dans le dossier `logs` de son dossier de données, et conserve les sept plus récents, ou le nombre fixé par **Conservation des journaux** dans les [paramètres avancés](advanced-settings.md). Les clés et les autres secrets connus sont retirés des journaux. La sortie des programmes des plugins ne figure pas dans ces journaux, mais dans `.vera/runs/` du banc de travail.
+VERA écrit un fichier journal par jour, `vera-YYYY-MM-DD.log`, dans le dossier `logs` de son dossier de données, et conserve les sept plus récents, ou le nombre fixé par **Conservation des journaux** dans les [paramètres avancés](advanced-settings.md). La sortie des programmes des plugins ne figure pas dans ces journaux, mais dans `.vera/runs/` du banc de travail.
 
 Le journal quotidien contient toujours une ligne quand un tour de l’agent ou une exécution de programme ou de commande commence et se termine, avec ses identifiants, son résultat, sa durée et son code de sortie, et **Journalisation étendue** dans les [paramètres avancés](advanced-settings.md) ajoute des lignes `diag.` détaillées. Aucune ne contient de messages ni de sortie de programme.
 

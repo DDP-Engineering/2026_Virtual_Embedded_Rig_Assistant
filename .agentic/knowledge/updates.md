@@ -77,7 +77,7 @@ hand upgrades in place and keeps app data; an older installer rolls back the sam
 - WorkbenchRuntimes synchronously checks pending lifecycle changes and each runtime SessionsHost's queued
   operations/core activity, then locks new admission on all of them.
   Main drains session/workbench/settings/log persistence before explicit quitAndInstall.
-- Errors/logs expose bounded categories. Notes are bounded React text and scrubbed at transport.
+- Errors/logs expose bounded categories. Notes are bounded React text.
 
 ## Change map
 

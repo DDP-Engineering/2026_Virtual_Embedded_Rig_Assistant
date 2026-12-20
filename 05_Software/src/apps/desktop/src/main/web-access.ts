@@ -69,13 +69,11 @@ export class WebAccessService {
         };
       }
       const state = this.host.settings.get();
-      const snapshot = {
+      return {
         preferences: state.settings.webAccess,
         keys,
         secureStorage: this.host.credentials.secureStorage,
       };
-      if (this.host.credentials.containsSecret(snapshot)) throw veraError("INVALID");
-      return snapshot;
     });
   }
   private enqueue<T>(action: () => Promise<T>): Promise<T> {
@@ -88,7 +86,6 @@ export class WebAccessService {
     return operation;
   }
   save(request: WebAccessSave, expected?: number, guard?: () => void) {
-    if (typeof request?.apiKey === "string") this.host.credentials.registerSecret(request.apiKey);
     const parsed = webAccessSaveSchema.safeParse(request);
     if (!parsed.success) return Promise.reject(veraError("INVALID"));
     return this.enqueue(async () => {
@@ -174,7 +171,6 @@ export class WebAccessService {
     });
   }
   test(request: WebAccessTest): Promise<WebAccessTestResult> {
-    if (typeof request?.apiKey === "string") this.host.credentials.registerSecret(request.apiKey);
     const parsed = webAccessTestSchema.safeParse(request);
     if (!parsed.success) return Promise.reject(veraError("INVALID"));
     if (this.closed) return Promise.reject(veraError("DENIED"));

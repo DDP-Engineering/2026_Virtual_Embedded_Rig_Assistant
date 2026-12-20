@@ -10,8 +10,8 @@ approval/runtime/event projection; [IPC](ipc-boundary.md) owns authorization/tra
 
 ## Purpose and boundaries
 
-SessionService projects completed SQLite changes for the active workbench. Main serves validated,
-scrubbed summaries/details and confines native reveal to that workbench. Renderer presents ordered
+SessionService projects completed SQLite changes for the active workbench. Main serves validated
+summaries/details and confines native reveal to that workbench. Renderer presents ordered
 session history through the shared API; application/edit approval persistence remains in core tools.
 
 ## Public interface
@@ -49,7 +49,7 @@ session history through the shared API; application/edit approval persistence re
 - Only applied rows represent completed changes; pending/conflict rows remain owned by write recovery.
 - Stored patch bytes and counts survive later file edits and process restart. No schema migration is needed.
 - Core stays Electron-independent; the exact authorized main frame, sandbox, vera://app and preload
-  contracts remain the shared boundary. Main scrubs path/diff while preserving identities/dates/counts.
+  contracts remain the shared boundary. Main passes path/diff, identities, dates and counts through as stored.
 - Snapshot replay covers changes during initial loading. Obsolete list/detail/reveal outcomes and
   subscriptions are isolated when the session/workbench changes or the view unmounts.
 - Native reveal never accepts arbitrary host paths. The existing lifecycle queue holds the current

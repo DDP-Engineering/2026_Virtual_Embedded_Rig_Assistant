@@ -81,7 +81,7 @@ import {
   utilityProcess,
 } from "electron";
 import { getAppInfo } from "./app-info.js";
-import { exportArtifact, exportName, publicArtifact, revealArtifact } from "./artifacts.js";
+import { exportArtifact, exportName, revealArtifact } from "./artifacts.js";
 import { AgentBrowser } from "./browser/agent-browser.js";
 import { BrowserError } from "./browser/failure.js";
 import { BrowserHost } from "./browser/host.js";
@@ -103,7 +103,7 @@ import { DisplayIdentities, loadDisplayIdentityKey } from "./display-identities.
 import { publicViewer, publicWebDownload } from "./document-viewer.js";
 import { createDesktopDownloadTransfer } from "./download-transfer.js";
 import { createEmbeddingWarmup } from "./embedding-warmup.js";
-import { createEventEmitter, publicGuard, rendererSessionSnapshot, sanitizeEvent } from "./events.js";
+import { createEventEmitter, publicGuard, rendererEvent, rendererSessionSnapshot } from "./events.js";
 import { createFileAccess } from "./file-access.js";
 import { BranchReviewService } from "./git/branch-review-service.js";
 import { GitDiffService } from "./git/diff-service.js";
@@ -167,7 +167,6 @@ import { popupWindowMenu, restoreWindowBounds, titleBarOverlay, windowBackground
 import { loadWindowState, saveWindowState, type WindowState } from "./window-state.js";
 import { openWiresharkFrame } from "./wireshark.js";
 import { WiresharkFrameSnapshots } from "./wireshark-snapshots.js";
-import { publicWorkbenchFolders } from "./workbench-folders.js";
 import { workbenchMemory } from "./workbench-memory.js";
 import { WorkbenchRuntimes } from "./workbench-runtimes.js";
 import { createDesktopWorkerPool } from "./worker-pool.js";
@@ -259,7 +258,7 @@ function applySavedTheme(theme: Settings["theme"]) {
   syncWindowTheme();
 }
 nativeTheme.on("updated", syncWindowTheme);
-// IPC waits for this before dispatch: responses are redacted with every stored secret. It never rejects;
+// IPC waits for this before dispatch, so handlers see every stored credential. It never rejects;
 // a credential file that fails to load leaves credential operations failing, not the window (PERF-11).
 let credentialsReady: Promise<void> = Promise.resolve();
 /** An application Advanced value for the app-wide services (worker pool, program runner, web provider). */
@@ -361,19 +360,16 @@ function projectEvent(envelope: EventEnvelope, owner: () => WorkbenchSnapshot): 
         guard: publicGuard(envelope.event.guard, (text) => display.shown(envelope.id, text)),
       },
     };
-  if (envelope.topic !== "session") return sanitizeEvent(envelope, (text) => credentials.scrub(text));
-  return sanitizeEvent(envelope, (text) => credentials.scrub(text), sessionImageIdentity(owner()));
+  if (envelope.topic !== "session") return envelope;
+  return rendererEvent(envelope, sessionImageIdentity(owner()));
 }
 const eventTarget = () => window?.webContents;
-const eventScrub = (text: string) => credentials.scrub(text);
-export const emitAppEvent = createEventEmitter(eventTarget, eventScrub, (envelope) =>
+export const emitAppEvent = createEventEmitter(eventTarget, (envelope) =>
   projectEvent(envelope, () => workbench().getSnapshot()),
 );
 /** The events of one runtime's sessions, projected for that runtime's workbench whatever the foreground. */
 function runtimeEvents(owner: WorkbenchService) {
-  return createEventEmitter(eventTarget, eventScrub, (envelope) =>
-    projectEvent(envelope, () => owner.getSnapshot()),
-  );
+  return createEventEmitter(eventTarget, (envelope) => projectEvent(envelope, () => owner.getSnapshot()));
 }
 /** Activity readers refresh after live session events, acknowledgements or workbench transitions. */
 function announceActivity(): void {
@@ -490,7 +486,6 @@ function sessionImageIdentity(owner: WorkbenchSnapshot): (path: string) => strin
 }
 const display = new DisplayDocuments(
   workbench,
-  (text) => credentials.scrub(text),
   new DisplayIdentities(
     loadDisplayIdentityKey(join(dataLocations.paths.userData, "display-identities.json"), (event) =>
       logger.log("warn", event),
@@ -606,7 +601,7 @@ const diagnostics = new DiagnosticsHub({
   platform: process.platform,
   changed: (workbenchId) =>
     emitAppEvent({ topic: "app", id: "app", event: { type: "diagnostics.capture", workbenchId } }),
-  secrets: () => credentials.knownSecrets(),
+  secrets: () => credentials.secretValues(),
   home: homedir(),
   userData: dataLocations.paths.userData,
   logs: dataLocations.paths.logs,
@@ -847,7 +842,7 @@ async function openActivitySession(target: ActivitySessionTarget & { pending?: (
         }),
       );
       return {
-        workbench: publicWorkbenchFolders(warmPrograms(snapshot), (text) => credentials.scrub(text)),
+        workbench: warmPrograms(snapshot),
         sessionId: target.sessionId,
       };
     } catch (error) {
@@ -870,9 +865,9 @@ const sessionOptions: Omit<
       unreadCompletions.add({
         folder: owner.folder,
         workbenchId: owner.config.id,
-        workbenchName: credentials.scrub(owner.config.name).slice(0, 80),
+        workbenchName: owner.config.name.slice(0, 80),
         sessionId: id,
-        title: credentials.scrub(event.title).slice(0, 60),
+        title: event.title.slice(0, 60),
       });
     }
     sessionNotifications.observe(owner, id, event);
@@ -916,7 +911,6 @@ const sessionOptions: Omit<
     }),
   settings,
   gateway: () => modelGateway,
-  credentials,
   clock: systemClock,
   workers: fileWorkers,
   embeddings: (model) => indexer.embeddings(model),
@@ -983,7 +977,6 @@ const router = new SessionRouter(() => runtimes.all());
 const chatImports = new ChatImports({
   roots: chatImportRoots(),
   recent: () => settings.get().settings.recentWorkbenches,
-  scrub: (text) => credentials.scrub(text),
   withWorkbench: async (target, task) => {
     function verify(snapshot: WorkbenchSnapshot) {
       if (snapshot.folder !== target.folder || snapshot.config.id !== target.id) throw veraError("NOT_FOUND");
@@ -1260,17 +1253,13 @@ ipcMain.handle(
             ...view,
             enabled,
             canGrant,
-            origins: canGrant
-              ? browserAccess.origins(owner).filter((origin) => !credentials.containsSecret(origin))
-              : [],
-            currentUrl:
-              view.currentUrl && !credentials.containsSecret(view.currentUrl) ? view.currentUrl : null,
+            origins: canGrant ? [...browserAccess.origins(owner)] : [],
+            currentUrl: view.currentUrl || null,
           };
         }),
       "browser.session.grant": ({ origin, ...owner }) =>
         ownedBrowser(owner, (browser, canGrant) => {
           if (!canGrant) throw veraError("DENIED");
-          if (credentials.containsSecret(origin)) throw veraError("INVALID");
           try {
             browserAccess.grant(owner, origin);
           } catch (error) {
@@ -1699,7 +1688,7 @@ ipcMain.handle(
           workbench().readDocuments(workbenchId, async () => ({
             workbenchId,
             downloads: (await service.listDownloads())
-              .map((record) => publicWebDownload(record, (text) => credentials.scrub(text)))
+              .map((record) => publicWebDownload(record))
               .filter((record) => record !== undefined),
           })),
         ),
@@ -1708,7 +1697,7 @@ ipcMain.handle(
           workbench().readDocuments(workbenchId, async () => ({
             workbenchId,
             downloadId,
-            content: publicViewer(await service.openDownload(downloadId), (text) => credentials.scrub(text)),
+            content: publicViewer(await service.openDownload(downloadId)),
           })),
         ),
       "downloads.reveal": ({ downloadId }) =>
@@ -1721,21 +1710,13 @@ ipcMain.handle(
       "providers.chatgpt.cancel": () => chatgpt.cancel(),
       "providers.chatgpt.status": () => chatgpt.status(),
       "providers.chatgpt.logout": () => chatgpt.logout(),
-      "artifacts.list": ({ sessionId }) =>
-        router.inSession(sessionId, (s) =>
-          s.listArtifacts(sessionId).map((a) => publicArtifact(a, (text) => credentials.scrub(text))),
-        ),
-      "artifacts.open": ({ artifactId }) =>
-        sessions().run(async (s) =>
-          publicArtifact(await s.openArtifact(artifactId), (text) => credentials.scrub(text)),
-        ),
+      "artifacts.list": ({ sessionId }) => router.inSession(sessionId, (s) => s.listArtifacts(sessionId)),
+      "artifacts.open": ({ artifactId }) => sessions().run((s) => s.openArtifact(artifactId)),
       "artifacts.reveal": ({ artifactId }) =>
         sessions().run((s) => revealArtifact(s, artifactId, (path) => shell.showItemInFolder(path))),
       "artifacts.export": async ({ artifactId }) => {
         const owner = workbench().getSnapshot().config.id;
-        const name = await sessions().run((s) =>
-          exportName(s, artifactId, (text) => credentials.scrub(text)),
-        );
+        const name = await sessions().run((s) => exportName(s, artifactId));
         const path = await chooseSavePath({ defaultPath: name });
         if (path === null) return { exported: false };
         return sessions().run((s) => {
@@ -1744,19 +1725,11 @@ ipcMain.handle(
             root: workbench().getSnapshot().folder,
             choose: async () => path,
             write: (target, content) => createFileAccess(systemClock).writeAtomic(target, content),
-            scrub: (text) => credentials.scrub(text),
           });
         });
       },
-      "changes.list": ({ sessionId }) =>
-        router.inSession(sessionId, (s) =>
-          s.listChanges(sessionId).map((c) => ({ ...c, path: credentials.scrub(c.path) })),
-        ),
-      "changes.get": ({ changeId }) =>
-        sessions().run((s) => {
-          const c = s.getChange(changeId);
-          return { ...c, path: credentials.scrub(c.path), diff: credentials.scrub(c.diff) };
-        }),
+      "changes.list": ({ sessionId }) => router.inSession(sessionId, (s) => s.listChanges(sessionId)),
+      "changes.get": ({ changeId }) => sessions().run((s) => s.getChange(changeId)),
       "app.revealPath": ({ path }) =>
         sessions().run(() =>
           revealPath(
@@ -1781,10 +1754,6 @@ ipcMain.handle(
       "session.localFile.open": ({ path, workbenchId, sessionId }) => {
         const route = router.session(sessionId, workbenchId);
         const target = display.resolve(workbenchId, path);
-        const authorizePath = (value: string) => {
-          if (credentials.containsSecret(value)) throw veraError("DENIED");
-        };
-        authorizePath(target);
         return openChatFile(target, {
           scope: () => {
             const owner = router.verify(route);
@@ -1792,7 +1761,6 @@ ipcMain.handle(
             return { root: owner.folder, grants: owner.config.additional_folders };
           },
           protectedRoots: [dataLocations.paths.userData, dataLocations.paths.logs],
-          authorizePath,
           confirm: async (resolved) => {
             if (!window || window.isDestroyed() || quitting) throw veraError("DENIED");
             const result = await dialog.showMessageBox(
@@ -1894,13 +1862,11 @@ ipcMain.handle(
             root: owner.folder,
             choose: async () => path,
             write: (target, content) => createFileAccess(systemClock).writeAtomic(target, content),
-            scrub: (text) => credentials.scrub(text),
           }),
         );
       },
       "session.create": ({ modelRef, mode, workbenchId, reuseEmpty, acknowledged }) =>
         router.inWorkbench(workbenchId, (s) => {
-          if (credentials.containsSecret(modelRef)) throw { code: "INVALID", messageKey: "errors.INVALID" };
           if (mode === "bypass" && acknowledged !== true) throw veraError("DENIED");
           return s.create(modelRef, mode, reuseEmpty);
         }),
@@ -1911,11 +1877,7 @@ ipcMain.handle(
           const value = s.get(sessionId);
           return {
             ...value,
-            snapshot: rendererSessionSnapshot(
-              value.snapshot,
-              (text) => credentials.scrub(text),
-              sessionImageIdentity(owner),
-            ),
+            snapshot: rendererSessionSnapshot(value.snapshot, sessionImageIdentity(owner)),
           };
         }),
       "session.item.detail": ({ sessionId, itemId, field }) =>
@@ -1948,7 +1910,6 @@ ipcMain.handle(
       // Plan feedback and review reach the runtime holding the session in the named workbench.
       ...planReviewHandlers(
         (workbenchId, sessionId) => router.session(sessionId, workbenchId).runtime.sessions,
-        (value) => credentials.containsSecret(value),
       ),
       "session.bookmark": ({ sessionId, messageId, bookmarked }) =>
         router.inSession(
@@ -2015,8 +1976,6 @@ ipcMain.handle(
         router.inSession(
           sessionId,
           (service) => {
-            if (credentials.containsSecret("path" in source ? source.path : source.name))
-              throw veraError("INVALID");
             if ("path" in source && /__vera_display_[A-Za-z0-9_-]+\.(?:\/|$)/.test(source.path))
               throw veraError("DENIED");
             return service.attachImage(sessionId, source);
@@ -2025,7 +1984,6 @@ ipcMain.handle(
           workbenchId,
         ),
       "session.image.capability": async ({ workbenchId, sessionId, modelRef }) => {
-        if (credentials.containsSecret(modelRef)) throw { code: "INVALID", messageKey: "errors.INVALID" };
         const route = router.session(sessionId, workbenchId);
         return route.runtime.sessions.imageCapability(
           workbenchId,
@@ -2042,8 +2000,6 @@ ipcMain.handle(
           async (s, owner) => {
             // Image identities resolve only while the session's workbench is shown (Display identities).
             const paths = images?.map((path) => display.resolveSessionImagePath(owner.config.id, path));
-            if (configuration && credentials.containsSecret(configuration))
-              throw { code: "INVALID", messageKey: "errors.INVALID" };
             const sent = configuration
               ? await s.sendConfigured(sessionId, text, configuration, paths)
               : paths?.length
@@ -2091,31 +2047,11 @@ ipcMain.handle(
           { purpose: "metadata" },
         ),
       "session.reasoning.get": ({ sessionId, modelRef }) =>
-        router.inSession(sessionId, async (s) => {
-          if (credentials.containsSecret(modelRef)) throw { code: "INVALID", messageKey: "errors.INVALID" };
-          const value = await s.reasoningOptions(sessionId, modelRef);
-          return {
-            modelRef: credentials.scrub(value.modelRef),
-            options: value.options.map((v) => credentials.scrub(v)),
-            selected: value.selected === null ? null : credentials.scrub(value.selected),
-          };
-        }),
+        router.inSession(sessionId, (s) => s.reasoningOptions(sessionId, modelRef)),
       "session.reasoning.set": ({ sessionId, modelRef, reasoning }) =>
-        router.inSession(sessionId, async (s) => {
-          if (credentials.containsSecret(modelRef) || credentials.containsSecret(reasoning))
-            throw { code: "INVALID", messageKey: "errors.INVALID" };
-          const value = await s.setReasoning(sessionId, reasoning, modelRef);
-          return {
-            modelRef: credentials.scrub(value.modelRef),
-            options: value.options.map((v) => credentials.scrub(v)),
-            selected: value.selected === null ? null : credentials.scrub(value.selected),
-          };
-        }),
+        router.inSession(sessionId, (s) => s.setReasoning(sessionId, reasoning, modelRef)),
       "session.model.set": ({ sessionId, modelRef }) =>
-        router.inSession(sessionId, (s) => {
-          if (credentials.containsSecret(modelRef)) throw { code: "INVALID", messageKey: "errors.INVALID" };
-          return s.setModel(sessionId, modelRef);
-        }),
+        router.inSession(sessionId, (s) => s.setModel(sessionId, modelRef)),
       "session.mode.set": ({ sessionId, mode, acknowledged }) =>
         router.inSession(sessionId, (s) => s.setMode(sessionId, mode, acknowledged)),
       "providers.discover": (request) => modelGateway.discover(request),
@@ -2223,7 +2159,6 @@ ipcMain.handle(
       },
       "chatImport.import": (request) => chatImports.import(request),
       "app.settings.update": async (patch) => {
-        if (credentials.containsSecret(patch)) throw { code: "INVALID", messageKey: "errors.INVALID" };
         const result = await settings.update(patch);
         if (result.settings.theme !== savedTheme) applySavedTheme(result.settings.theme);
         // The package index and proxy reach uv-run programs through their resolved environment.
@@ -2244,10 +2179,7 @@ ipcMain.handle(
       },
       "workbench.inspect": ({ folder }) => workbench().inspect(folder),
       "workbench.scanDocs": ({ folder, gitignore }) => workbench().scanDocuments(folder, gitignore),
-      "workbench.previewDocs": async ({ folder, ...docs }) => {
-        const preview = await workbench().previewDocuments(folder, docs);
-        return { ...preview, guard: publicGuard(preview.guard, (text) => credentials.scrub(text)) };
-      },
+      "workbench.previewDocs": ({ folder, ...docs }) => workbench().previewDocuments(folder, docs),
       "workbench.relativeFolder": async ({ root, folder }) => ({
         path: await workbench().relativeFolder(root, folder),
       }),
@@ -2255,25 +2187,19 @@ ipcMain.handle(
       "workbench.create": ({ folder, name, config, instructions }) =>
         workbenchTransition(async () => {
           embeddingWarmup.cancel();
-          return publicWorkbenchFolders(
-            warmPrograms(
-              await replaceForeground(() =>
-                runtimes.create(folder, name, {
-                  ...(config ? { config } : {}),
-                  ...(instructions !== undefined ? { instructions } : {}),
-                }),
-              ),
+          return warmPrograms(
+            await replaceForeground(() =>
+              runtimes.create(folder, name, {
+                ...(config ? { config } : {}),
+                ...(instructions !== undefined ? { instructions } : {}),
+              }),
             ),
-            (text) => credentials.scrub(text),
           );
         }),
       "workbench.open": ({ folder }) =>
         workbenchTransition(async () => {
           embeddingWarmup.cancel();
-          return publicWorkbenchFolders(
-            warmPrograms(await replaceForeground(() => runtimes.open(folder))),
-            (text) => credentials.scrub(text),
-          );
+          return warmPrograms(await replaceForeground(() => runtimes.open(folder)));
         }),
       "workbench.close": async () => {
         await workbenchTransition(async () => {
@@ -2293,13 +2219,8 @@ ipcMain.handle(
         if (reveal !== undefined) await revealWorkbench(entries, reveal, (folder) => shell.openPath(folder));
         return entries;
       },
-      ...workbenchMemory(
-        workbench,
-        (value) => credentials.containsSecret(value),
-        (expectedCount) => sessions().resetMemory(expectedCount),
-      ),
-      "workbench.config.get": async () =>
-        publicWorkbenchFolders(await workbench().getConfig(), (text) => credentials.scrub(text)),
+      ...workbenchMemory(workbench, (expectedCount) => sessions().resetMemory(expectedCount)),
+      "workbench.config.get": () => workbench().getConfig(),
       "workbench.storage": ({ workbenchId }) => workbench().storageSize(workbenchId),
       "workbench.config.update": ({
         patch,
@@ -2309,23 +2230,18 @@ ipcMain.handle(
         addAdditionalFolders,
         removeAdditionalFolders,
       }) =>
-        workbench()
-          .updateConfig(
-            workbenchPatchSchema.parse(patch),
-            workbenchId,
-            removeCommandPrefixes,
-            {
-              ...(addAdditionalFolders ? { add: addAdditionalFolders } : {}),
-              ...(removeAdditionalFolders ? { remove: removeAdditionalFolders } : {}),
-            },
-            embeddingSwitch,
-          )
-          .then((value) => publicWorkbenchFolders(value, (text) => credentials.scrub(text))),
+        workbench().updateConfig(
+          workbenchPatchSchema.parse(patch),
+          workbenchId,
+          removeCommandPrefixes,
+          {
+            ...(addAdditionalFolders ? { add: addAdditionalFolders } : {}),
+            ...(removeAdditionalFolders ? { remove: removeAdditionalFolders } : {}),
+          },
+          embeddingSwitch,
+        ),
       "workbench.additionalFolders.list": async ({ workbenchId }) =>
-        (await workbench().listAdditionalFolders(workbenchId)).map(({ id, path }) => ({
-          id,
-          label: credentials.scrub(path),
-        })),
+        (await workbench().listAdditionalFolders(workbenchId)).map(({ id, path }) => ({ id, label: path })),
       "workbench.additionalFolders.choose": async ({ workbenchId }) => {
         let path: string | undefined;
         if (__VERA_TEST__ && process.env.VERA_TEST_DIALOG_PATH) path = process.env.VERA_TEST_DIALOG_PATH;
@@ -2337,19 +2253,15 @@ ipcMain.handle(
         }
         if (!path) return null;
         const chosen = await workbench().chooseAdditionalFolder(path, workbenchId);
-        return { id: chosen.id, label: credentials.scrub(chosen.path) };
+        return { id: chosen.id, label: chosen.path };
       },
       "workbench.commandPrefixes.list": async ({ workbenchId }) =>
-        (await workbench().listCommandPrefixes(workbenchId)).map(({ id, prefix }) => ({
-          id,
-          label: credentials.scrub(prefix),
-        })),
+        (await workbench().listCommandPrefixes(workbenchId)).map(({ id, prefix }) => ({ id, label: prefix })),
       "workbench.pinned.get": () => workbench().getPinned(),
       "workbench.pinned.update": ({ content, workbenchId }) => workbench().updatePinned(content, workbenchId),
       "workbench.files": ({ query }) => workbench().files(query),
     },
     log: (failure) => logger.log("error", "ipc.internal", failure),
-    sanitize: (value) => credentials.sanitize(value),
     ready: () => credentialsReady,
   }),
 );
@@ -2746,7 +2658,6 @@ if (!firstInstance) {
             scriptedGateway({
               settings: () => settings.get().settings,
               credentials,
-              scrub: (text) => credentials.scrub(text),
               now: () => systemClock.now().getTime(),
             }),
           );
@@ -2870,7 +2781,7 @@ if (!firstInstance) {
         dialog.showErrorBox(
           app.getName(),
           Object.entries(detail)
-            .map(([key, value]) => `${key}: ${credentials.scrub(String(value))}`)
+            .map(([key, value]) => `${key}: ${String(value)}`)
             .join("\n"),
         );
       try {

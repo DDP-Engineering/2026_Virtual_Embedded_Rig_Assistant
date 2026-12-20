@@ -39,7 +39,7 @@ function providerErrorEvent(error: VeraError, limit = false): Extract<RuntimeEve
       ? providerRetryAfterSchema.safeParse(error.params?.retryAfter).data
       : undefined;
   const seconds = error.params?.reason === "timeout" ? error.params.seconds : undefined;
-  // The provider's own (already scrubbed) reason, so "Provider error:" says what failed.
+  // The provider's own reason, so "Provider error:" says what failed.
   const message =
     error.messageKey === "provider.failure" && typeof error.params?.message === "string"
       ? error.params.message.trim().slice(0, 600)
@@ -569,7 +569,6 @@ export class ReferenceRuntime implements AgentRuntime {
               },
               currentCapabilities,
               true,
-              undefined,
               scale,
             ),
             compactionStatus: compacted.compactionStatus,

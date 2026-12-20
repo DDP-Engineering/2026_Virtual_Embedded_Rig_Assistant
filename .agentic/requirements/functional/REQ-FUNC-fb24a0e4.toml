@@ -7,10 +7,10 @@ title = "Take Wokwi tokens for CLI runs from the environment"
 status = "active"
 
 requirement = """
-When the CLI starts a session, it shall offer as credential wokwi:<ref> each VERA_WOKWI_TOKEN_<REF> variable, held in memory only and registered as a secret.
+When the CLI starts a session, it shall offer as credential wokwi:<ref> each VERA_WOKWI_TOKEN_<REF> variable, held in memory only.
 """
 
-verification = "plugin-credentials-env.test.ts: VERA_WOKWI_TOKEN_BENCH_1 is stored in the memory store as wokwi:bench-1, registered as a secret and read by the program credential port as the password; an empty VERA_WOKWI_TOKEN_EMPTY is not stored; a token with a control character is refused with INVALID."
+verification = "plugin-credentials-env.test.ts: VERA_WOKWI_TOKEN_BENCH_1 is stored in the memory store as wokwi:bench-1 and read by the program credential port as the password; an empty VERA_WOKWI_TOKEN_EMPTY is not stored; a token with a control character is refused with INVALID."
 
 affected_paths = ["05_Software/src/apps/cli/src/plugin-credentials-env.ts", "05_Software/src/apps/cli/src/run.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-12-19
+updated = 2026-12-20

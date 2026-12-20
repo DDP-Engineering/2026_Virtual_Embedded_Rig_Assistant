@@ -23,15 +23,13 @@ it.each([
   output.on("data", (chunk) => {
     text += chunk.toString();
   });
-  const promise = promptApproval(request, new AbortController().signal, input, output, (s) =>
-    s.replaceAll("secret", "[redacted]"),
-  );
+  const promise = promptApproval(request, new AbortController().signal, input, output);
   input.write("invalid\n");
   input.write(answer);
   expect(await promise).toEqual({ decision });
   expect(text).toContain("-old\n+new");
   expect(text).toContain("Choose A");
-  expect(text).not.toContain("secret");
+  expect(text).toContain("secret");
   expect(text).not.toContain("\u001b");
   expect(input.listenerCount("data")).toBe(0);
 });

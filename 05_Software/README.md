@@ -257,7 +257,7 @@ The schema is strict: unknown keys are invalid and webAccess is required. Settin
 An unreadable or invalid file, including any other schemaVersion, gives INVALID, stays untouched and stops
 startup (app.startup.failed); the CLI fails the same way. There are no migrations or backups.
 Accepted partial updates serialize and emit settings.changed after successful atomic saves.
-Host logs retain seven UTC daily JSON-line files under userData/logs and redact registered secrets.
+Host logs retain seven UTC daily JSON-line files under userData/logs, written as given.
 [Application data](../.agentic/knowledge/app-data.md) routes schemas, validation and host adapters.
 
 Before browser acceptance, run `python ../02_Tools/environment/npmw.py npx playwright install chromium` once
@@ -309,7 +309,7 @@ Run from this folder on a copy of the demo workbench:
 python ../02_Tools/environment/npmw.py npm run vera -- run --workbench <copied-demo-dir> --prompt "Read the board" --provider replay --script tests/fixtures/llm-scripts/read-then-answer.jsonl
 ```
 
-`--provider openai --model <id>` uses `OPENAI_API_KEY`; `--provider custom --base-url <http(s)://host/v1> --model <id>` (with optional `--context-window <tokens>` and `--max-output <tokens>`, defaults 32 768 and 4 096) uses the ordinary custom gateway and takes its key from `--key-file <file>` or from the environment variable that `--key-env <NAME>` names, never from `OPENAI_API_KEY` by itself. For OpenAI, a plain UTF-8 `--key-file <file>` or `--key-env <NAME>` overrides `OPENAI_API_KEY`; the two options cannot be combined. Credentials remain in memory and all event/log/usage output passes through the shared scrubber. Provider defaults to OpenAI, which requires `--model`; replay explicitly selects only the supplied script.
+`--provider openai --model <id>` uses `OPENAI_API_KEY`; `--provider custom --base-url <http(s)://host/v1> --model <id>` (with optional `--context-window <tokens>` and `--max-output <tokens>`, defaults 32 768 and 4 096) uses the ordinary custom gateway and takes its key from `--key-file <file>` or from the environment variable that `--key-env <NAME>` names, never from `OPENAI_API_KEY` by itself. For OpenAI, a plain UTF-8 `--key-file <file>` or `--key-env <NAME>` overrides `OPENAI_API_KEY`; the two options cannot be combined. Credentials remain in memory; event, log and usage output is printed as produced. Provider defaults to OpenAI, which requires `--model`; replay explicitly selects only the supplied script.
 
 `--format jsonl` (default) emits `{sessionId,seq?,event}` records; live events omit `seq`. `--format pretty` emits one escaped line per event. `--session <id>` resumes the workbench's persisted session transcript and prints new events using the invocation's selected provider/model. `--data <dir>` preserves settings in that directory; the default data directory is temporary and removed after the run. Sessions remain in `<workbench>/.vera/vera.db`. SIGINT/SIGTERM abort the active turn and drain sessions/workers before releasing the workbench lock. Exit codes are0 for `end`/help,1 for operational errors, `error`, `aborted` or `limit`, and2 with usage text for invalid arguments. Context budgets and the10000ms grep worker deadline use the same core policy as desktop; irreducible input prints structured `CONTEXT_LIMIT` before gateway dispatch.
 
@@ -409,7 +409,7 @@ Settings → Providers configures OpenAI API keys/models and multiple OpenAI-com
 
 Settings → Providers → Test reports reachability, authentication, tools and streaming separately in en/ro/de. Unsupported `/models` listing is skipped; authentication, echo-tool completion and multiple streamed text chunks are measured. A tested custom provider records `supportsTools` only if its configuration is still current and writable. Public catalogs/results contain no credential values.
 
-Core pins `@earendil-works/pi-ai`1.1.0. Model references use `providerId/modelId` and preserve slashes in model IDs. Selection is session, workbench, then app default. Fresh capabilities expose context/output limits, safety margin and input budget before dispatch. OpenAI uses its pinned static catalog; custom endpoints discover `/models` and attach configured limits to IDs. API authentication uses the main credential store; subscription collection remains empty. Malformed discovered IDs fail at the core boundary. Errors distinguish offline, authentication, rate limit and context failure. Streams scrub retained credentials across text/tool chunk boundaries and recursively scrub assistant metadata/signatures, preserve numeric usage and use the host Clock for terminal timestamps.
+Core pins `@earendil-works/pi-ai`1.1.0. Model references use `providerId/modelId` and preserve slashes in model IDs. Selection is session, workbench, then app default. Fresh capabilities expose context/output limits, safety margin and input budget before dispatch. OpenAI uses its pinned static catalog; custom endpoints discover `/models` and attach configured limits to IDs. API authentication uses the main credential store; subscription collection remains empty. Malformed discovered IDs fail at the core boundary. Errors distinguish offline, authentication, rate limit and context failure. Streams pass text, tool chunks and assistant metadata/signatures through as sent, preserve numeric usage and use the host Clock for terminal timestamps.
 
 Automated model tests use deterministic replay or loopback scripted servers. Unit tests and native/browser acceptance reject non-loopback requests. A build made with `VERA_TEST=1` can select a JSONL fixture directory through `VERA_REPLAY_DIR`; release emits neither replay implementation nor registration. Scripts use one object per line with `text`, `toolCalls:[{name,args}]` and optional first-line `match`; `replay/<filename>` selects explicitly and `replay/auto` matches the latest user text. The step is the assistant count since that user; successful tool-result JSON string fields and `{name,ref}` artifact bindings replace `{{field}}` and `{{artifact:name}}`. Core's explicit `@vera/core/replay` subpath is for tests.
 
@@ -419,13 +419,13 @@ Run real-provider smoke manually from this folder after configuring a real OpenA
 python ../02_Tools/environment/npmw.py npm run smoke:live -- --provider custom:ollama --data <absolute VERA userData>
 ```
 
-Use `--provider openai` for the stored OpenAI configuration; omit `--data` to use the installed app store. The command builds release, launches the ordinary main host, prints scrubbed per-step JSON and exits0 only when mandatory steps pass (unsupported listing may be skipped). Linux requires a desktop display or `xvfb-run -a`. Manual smoke may consume API quota; it is separate from automated checks and must be observed before declaring WP09 complete.
+Use `--provider openai` for the stored OpenAI configuration; omit `--data` to use the installed app store. The command builds release, launches the ordinary main host, prints per-step JSON and exits0 only when mandatory steps pass (unsupported listing may be skipped). Linux requires a desktop display or `xvfb-run -a`. Manual smoke may consume API quota; it is separate from automated checks and must be observed before declaring WP09 complete.
 
 The session workspace supports keyboard session CRUD, Enter/Shift+Enter composer, @ path completion, model catalogs, Stop, Markdown/code, tool disclosures, citation chips and usage/context limits. Browser `?mock=chat` adds empty, streaming, tool/citation, invalid citation, provider error and context-limit sessions. Chat component tests live in `src/apps/desktop/src/renderer/components/session/workspace.test.ts`; native Stop/restart/reload/grep acceptance in `tests/e2e/chat-ui.spec.ts`.
 
-The composer permission picker sets the current session to read-only, ask, auto-edit or bypass (full file access with automatic approvals, after a warning) and stays available during an active turn. Ask and protected auto-edit changes show inline cards with the prepared patch, byte count, Approve/Deny and Approve-and-switch actions. Focus the card for A/D. Stop or selecting read-only aborts waiting changes; mismatched/stale decisions conflict. New sessions inherit the workbench mode. Known credential-bearing patches are refused before approval persistence and require a human edit. Approval cards persist across reload/restart with their final decision; the sidebar marks waiting sessions. Focused approval tests: core sessions/approvals.test.ts, workspace.test.ts, CLI prompt/process tests and tests/e2e/approvals.spec.ts.
+The composer permission picker sets the current session to read-only, ask, auto-edit or bypass (full file access with automatic approvals, after a warning) and stays available during an active turn. Ask and protected auto-edit changes show inline cards with the prepared patch, byte count, Approve/Deny and Approve-and-switch actions. Focus the card for A/D. Stop or selecting read-only aborts waiting changes; mismatched/stale decisions conflict. New sessions inherit the workbench mode. Approval cards persist across reload/restart with their final decision; the sidebar marks waiting sessions. Focused approval tests: core sessions/approvals.test.ts, workspace.test.ts, CLI prompt/process tests and tests/e2e/approvals.spec.ts.
 
-The repository npm configuration keeps CLI stdout as event-only JSONL by suppressing run-script banners. Replay records decode JSON escapes and scrub registered credentials before temporary staging and durable messages.
+The repository npm configuration keeps CLI stdout as event-only JSONL by suppressing run-script banners. Replay records decode JSON escapes before temporary staging and durable messages.
 
 
 ## Session artifacts
@@ -534,13 +534,12 @@ foreground, UTF-8, stdin EOF, environment, background readiness/tree stop and li
 The same probe bundles for the pinned Linux Node under WSL2. Original TERM-01 receipts and logs
 are retained under ignored `test-outputs/command-platform/platform/`; WSL2 is not native Ubuntu proof.
 
-Command prefix policy lives in shared/src/command-prefix.ts with hostile-boundary tests. ApprovalGate consumes exact live grants; WorkbenchService persists user-selected agent.allowed_commands in format1. The approval card saves chosen prefixes and workbench-command-prefixes.tsx lists masked labels with stable removal identities in the Agent editor.
+Command prefix policy lives in shared/src/command-prefix.ts with hostile-boundary tests. ApprovalGate consumes exact live grants; WorkbenchService persists user-selected agent.allowed_commands in format1. The approval card saves chosen prefixes and workbench-command-prefixes.tsx lists the saved prefixes with stable removal identities in the Agent editor.
 
 Additional workbench folders use shared workbench additional_folders format1 validation and host-owned
 WorkbenchService selection/removal identities. renderer/components/workbench-folders.tsx supplies
-General and overview lists; desktop main/workbench-folders.ts omits masked paths from descriptive
-configuration. Core tools/additional-folders.test.ts and e2e/additional-folders.spec.ts cover access,
-revocation, protected aliases and masked grants. Storage and indexing stay in the main workbench.
+General and overview lists; grants stay with host-owned identities across unrelated saves. Core
+tools/additional-folders.test.ts and e2e/additional-folders.spec.ts cover access, revocation and protected aliases. Storage and indexing stay in the main workbench.
 
 Display documents use desktop `main/display-documents.ts` for live per-workbench presentation and
 `main/display-identities.ts` for authenticated opaque sensitive paths/references. A format-1

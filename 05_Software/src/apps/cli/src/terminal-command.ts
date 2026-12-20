@@ -171,7 +171,6 @@ export async function terminalCommand(args: string[], discover = false): Promise
       const { readFile } = await import("node:fs/promises");
       // The renderer owns the console. Diagnostics must never interleave with its raw-mode frames.
       const logger = new ConsoleLogger(() => {});
-      if (process.env.OPENAI_API_KEY) logger.registerSecret(process.env.OPENAI_API_KEY);
       const key = options.keyFile
         ? (await readFile(options.keyFile, "utf8")).trim()
         : environmentKey(options.provider, process.env, options.keyEnv).key;

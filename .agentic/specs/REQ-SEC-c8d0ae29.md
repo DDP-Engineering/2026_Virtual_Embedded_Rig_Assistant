@@ -16,11 +16,6 @@ independently registered URL and accepts a saved ID only for the requested prese
 Catalog lookup may instead take an explicitly entered draft key. Fetch refuses redirects.
 
 Discovery returns discovered model IDs, a manual-entry reason, or a structured failure.
-Catalog data is bounded and validated. A provider-controlled ID containing a known secret
-fails validation. Inference diagnostics and default stream output are scrubbed using the
-saved key and the host's retained secret set.
-
-A terminal tool call containing a credential known only to
-the current request is rejected before raw tool arguments reach session processing.
-Matching uses provider-controlled strings and exact non-string JSON scalar values.
-Ordinary tool calls retain their existing execution semantics.
+Catalog data is bounded and validated. Inference diagnostics and stream output pass as the
+provider sent them, and tool calls keep their existing execution semantics. (The known-secret ID
+check, output scrubbing and the request-key tool-call refusal were removed 2026-12-20, TASK-8f46140f.)

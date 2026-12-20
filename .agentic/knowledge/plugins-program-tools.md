@@ -63,7 +63,7 @@ plugin arguments, indexing or fixed storage authority;
 background lifetime excludes the completed turn signal. Commands are arbitrary shell syntax under
 OS-account permissions, not a filesystem sandbox. `RunRequest.commandEnvironment` is host-only and
 used by built-in commands; declared plugins retain the minimal environment policy. `commandEnvironment` is the user's own environment, credential-named variables included, without VERA's and Electron's state (`VERA_*`, `ELECTRON_*`, `NODE_OPTIONS`, `NODE_EXTRA_CA_CERTS`); terminal tabs use the same. NodeProcessHost
-keeps stdin closed; logs remain local raw Program runs logs and output disclosure is scrubbed.
+keeps stdin closed; logs remain local raw Program runs logs and output disclosure returns them as written.
 Focused proof: `plugins/{command-tools,shell}.test.ts`, `agent/program-approvals.test.ts`,
 `sessions/programs.test.ts` and `tests/integration/commands.test.ts`.
 
@@ -152,8 +152,8 @@ Focused proof: `plugins/{command-tools,shell}.test.ts`, `agent/program-approvals
 - Desktop `SessionsHost` recomputes `<programs>` entries only when the workbench, its plugin skill list or the
   generation (`invalidatePrograms()`) changes. A plugin edited after install still lists until then, but
   run_program loads plugins on every call and refuses it.
-- Desktop main redacts known credentials from the program payload (executable, args, cwd, notes, file
-  paths) of events and snapshots; the confirmation word is not redacted.
+- Desktop events and snapshots carry the program payload (executable, args, cwd, notes, file paths) as
+  recorded.
 
 ## Change map
 
@@ -177,8 +177,8 @@ Focused proof: `plugins/{command-tools,shell}.test.ts`, `agent/program-approvals
 - `REQ-FUNC-7cf311ae` — CLI typed confirmation.
 - `REQ-FUNC-bce7d786` / `REQ-FUNC-9b38f5a8` / `REQ-FUNC-8e22989a` / `REQ-FUNC-90a95bef` — run_program
   foreground and background results, command line, timeout cap.
-- `REQ-SEC-affac265` / `REQ-SEC-08f730b3` / `REQ-SEC-c730711e` / `REQ-SEC-370f2d9b` / `REQ-SEC-b9d4244f` —
-  refusals before approval, policy refusals, re-prepare and consume, re-hash before spawn, credentials.
+- `REQ-SEC-affac265` / `REQ-SEC-08f730b3` / `REQ-SEC-c730711e` / `REQ-SEC-370f2d9b` —
+  refusals before approval, policy refusals, re-prepare and consume, re-hash before spawn.
 - `REQ-FUNC-e54f89a4` / `REQ-FUNC-da3adc80` / `REQ-SEC-e9bc4628` / `REQ-FUNC-c6761a12` /
   `REQ-FUNC-b70bb17e` — program_output, waitMs/until, until bound, unknown handles, program_stop.
 - `REQ-FUNC-ea2dfb26` / `REQ-FUNC-29dd2b92` — session stop stops runs; tools only with a program host.

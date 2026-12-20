@@ -19,7 +19,6 @@ import { parseDirectCatalog } from "./direct-catalog.js";
 import { mapProviderError, providerDiscoveryTimeoutError } from "./errors.js";
 import { parseFireworksPage, parseHostedCatalog } from "./hosted-catalog.js";
 import { parseOpenCodeCatalog } from "./opencode.js";
-import { scrub } from "./scrub.js";
 
 const MAX_CATALOG_BYTES = 2 * 1024 * 1024;
 export const openCodePlan = (binding: ProviderBinding) =>
@@ -176,7 +175,7 @@ export function curatedTokenLimits(
 export async function discoverPresetModels(
   binding: ProviderBinding,
   key: string | undefined,
-  host: { fetch?: typeof fetch; scrub(text: string): string; timeoutMs?: number },
+  host: { fetch?: typeof fetch; timeoutMs?: number },
   signal?: AbortSignal,
 ): Promise<CuratedDiscovery> {
   if (signal?.aborted) return { status: "failed", error: veraError("DENIED") };
@@ -187,11 +186,10 @@ export async function discoverPresetModels(
   const opencode = catalog.kind === "openai-models" ? catalog.opencode : undefined;
   const metadata = catalog.kind === "openai-models" ? catalog.metadata : undefined;
   const endpoint = catalog.kind === "manual" ? binding.inference : catalog.url;
-  const redact = (text: string) => host.scrub(key ? scrub(text, [key]) : text);
   if (!key || !providerKeyMatches(binding, key)) {
     return {
       status: "failed",
-      error: mapProviderError("", redact, endpoint, {
+      error: mapProviderError("", endpoint, {
         status: 401,
         ...(keyScope ? { scoped: { operation: "catalog" } } : {}),
         ...(qwenCloud ? { qwenCloud: { plan: qwenCloud, operation: "catalog" } } : {}),
@@ -220,7 +218,7 @@ export async function discoverPresetModels(
         requestSignal.throwIfAborted();
         return {
           status: "failed",
-          error: mapProviderError("", redact, endpoint, { offline: true }),
+          error: mapProviderError("", endpoint, { offline: true }),
         };
       }
       requestSignal.throwIfAborted();
@@ -231,7 +229,7 @@ export async function discoverPresetModels(
             : undefined;
         if (!opencode && !qwenCloud && !keyScope) void response.body?.cancel().catch(() => {});
         requestSignal.throwIfAborted();
-        const error = mapProviderError("", redact, endpoint, {
+        const error = mapProviderError("", endpoint, {
           status: response.status,
           ...(keyScope ? { scoped: { operation: "catalog", body } } : {}),
           ...(opencode ? { openCode: { operation: "catalog", body } } : {}),
@@ -255,12 +253,7 @@ export async function discoverPresetModels(
         const page = parseFireworksPage(body, binding.models);
         fireworksProfiles.push(...page.profiles);
         if (page.nextPageToken) {
-          if (
-            seenTokens.size >= 19 ||
-            seenTokens.has(page.nextPageToken) ||
-            redact(page.nextPageToken) !== page.nextPageToken
-          )
-            throw veraError("PROVIDER");
+          if (seenTokens.size >= 19 || seenTokens.has(page.nextPageToken)) throw veraError("PROVIDER");
           seenTokens.add(page.nextPageToken);
           url.searchParams.set("pageToken", page.nextPageToken);
           continue;
@@ -280,15 +273,6 @@ export async function discoverPresetModels(
       const models =
         keyScope === "mimo-api" ? ids.filter((id) => binding.models?.some((model) => model.id === id)) : ids;
       requestSignal.throwIfAborted();
-      if (
-        models.some((id) => redact(id) !== id) ||
-        profiles?.some(
-          (profile) =>
-            redact(profile.name) !== profile.name ||
-            profile.reasoningOptions?.some((option) => redact(option) !== option),
-        )
-      )
-        return { status: "failed", error: veraError("INVALID") };
       if (!models.length) return { status: "manual", reason: "empty" };
       if (profiles && new Set(models).size !== models.length) throw veraError("PROVIDER");
       return { status: "discovered", models: [...new Set(models)], ...(profiles ? { profiles } : {}) };

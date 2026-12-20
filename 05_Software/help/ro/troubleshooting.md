@@ -52,7 +52,7 @@ Dacă `settings.json` este invalid, VERA afișează la pornire calea fișierului
 
 ## Jurnale
 
-VERA scrie câte un fișier jurnal pe zi, `vera-YYYY-MM-DD.log`, în folderul `logs` din folderul său de date și le păstrează pe cele mai noi șapte sau câte sunt setate la **Păstrarea logurilor** în [Setări avansate](advanced-settings.md). Cheile și alte secrete cunoscute sunt eliminate din jurnale. Ieșirea programelor pluginurilor nu se află în aceste jurnale, ci în `.vera/runs/` din workbench.
+VERA scrie câte un fișier jurnal pe zi, `vera-YYYY-MM-DD.log`, în folderul `logs` din folderul său de date și le păstrează pe cele mai noi șapte sau câte sunt setate la **Păstrarea logurilor** în [Setări avansate](advanced-settings.md). Ieșirea programelor pluginurilor nu se află în aceste jurnale, ci în `.vera/runs/` din workbench.
 
 Logul zilnic are mereu câte o linie când o tură a agentului sau o rulare de program ori comandă începe și se termină, cu identificatorii, rezultatul, durata și codul de ieșire, iar **Jurnalizare extinsă** din [Setări avansate](advanced-settings.md) adaugă linii `diag.` detaliate. Niciuna nu conține mesaje sau ieșirea programelor.
 

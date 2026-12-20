@@ -24,7 +24,6 @@ export async function testConnection(
   model?: string,
   signal: AbortSignal = new AbortController().signal,
   now: () => number = Date.now,
-  scrub: (text: string) => string = (text) => text,
   options: {
     reasoning?: "off" | "low" | "on";
     maxOutputTokens?: number;
@@ -42,7 +41,7 @@ export async function testConnection(
     const catalog = await gateway.models(provider, signal, true);
     report({ step: "reachability", status: catalog.reachability });
   } catch (error) {
-    report({ step: "reachability", status: "fail", error: mapProviderError(error, scrub, "") });
+    report({ step: "reachability", status: "fail", error: mapProviderError(error, "") });
   }
   let reference: string;
   try {
@@ -50,7 +49,7 @@ export async function testConnection(
     gateway.capabilities(reference);
   } catch (error) {
     report(
-      { step: "authentication", status: "fail", error: mapProviderError(error, scrub, "") },
+      { step: "authentication", status: "fail", error: mapProviderError(error, "") },
       { step: "tools", status: "skipped" },
       { step: "streaming", status: "skipped" },
     );
@@ -102,7 +101,7 @@ export async function testConnection(
       })) {
         if (event.type === "text" && event.delta)
           deltas = event.sourceDeltas === undefined ? deltas + 1 : Math.max(deltas, event.sourceDeltas);
-        if (event.type === "error") error = mapProviderError(event.error, scrub, "");
+        if (event.type === "error") error = mapProviderError(event.error, "");
         if (event.type === "done")
           passed =
             step === "tools"
@@ -114,7 +113,7 @@ export async function testConnection(
                 : event.message.content.some((c) => c.type === "text" && c.text.trim().length > 0);
       }
     } catch (failure) {
-      error = mapProviderError(failure, scrub, "");
+      error = mapProviderError(failure, "");
     }
     report({
       step,

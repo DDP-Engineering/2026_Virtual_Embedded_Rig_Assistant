@@ -230,8 +230,7 @@ it("fails the first dispatch if its selected reasoning disappears during model r
 });
 
 it("rejects invalid launch options before allocating a child", async () => {
-  const privateText = 'synthetic"secret';
-  const h = await setup({ scrub: (text) => text.replaceAll(privateText, "[REDACTED]") });
+  const h = await setup();
   const parent = h.service.create();
   await expect(h.service.launchDelegated(parent.id, { ...launch, instruction: " " })).rejects.toMatchObject(
     failure("INVALID"),
@@ -242,9 +241,6 @@ it("rejects invalid launch options before allocating a child", async () => {
   await expect(h.service.launchDelegated(parent.id, { ...launch, reasoning: "high" })).rejects.toMatchObject(
     failure("INVALID"),
   );
-  await expect(
-    h.service.launchDelegated(parent.id, { ...launch, instruction: privateText }),
-  ).rejects.toMatchObject(failure("INVALID"));
   expect(h.service.list().map((session) => session.id)).toEqual([parent.id]);
   expect(h.requests).toEqual([]);
 });

@@ -59,7 +59,6 @@ export function bindDelegatedSessionHost(
   >,
   callerId: string,
   callerTurn: () => string,
-  knownSecrets: () => readonly string[],
 ) {
   const inspect = ({ sessionId, turnId, messageId }: z.infer<typeof statusParams>) =>
     service.monitorDelegated(callerId, sessionId, turnId, messageId);
@@ -71,7 +70,6 @@ export function bindDelegatedSessionHost(
   // Approvals this binding has already returned from a wait: the next wait stays with the child.
   const reportedApprovals = new Set<string>();
   return {
-    resultSecrets: knownSecrets,
     async launch(args: z.infer<typeof launchParams>, signal: AbortSignal, callId?: string) {
       const launch = await service.launchDelegated(
         callerId,

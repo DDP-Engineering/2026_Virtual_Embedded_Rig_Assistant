@@ -140,12 +140,8 @@ it("lets a first request that the conservative estimate refused reach a 32K mode
   const request = { system: "s".repeat(30_000), tools: [], messages: [] };
   const policy = new ContextPolicy();
   expect(policy.prepare(request, window).fits).toBe(false);
-  expect(
-    policy.prepare(request, window, true, undefined, new ContextCompactor().scale("replay/any")).fits,
-  ).toBe(true);
-  expect(
-    policy.prepare(request, window, true, undefined, conservativeCompactor().scale("replay/any")).fits,
-  ).toBe(false);
+  expect(policy.prepare(request, window, true, new ContextCompactor().scale("replay/any")).fits).toBe(true);
+  expect(policy.prepare(request, window, true, conservativeCompactor().scale("replay/any")).fits).toBe(false);
 });
 
 it("ignores an implausibly small report, as from a prefix-caching server, and keeps the earlier ratio", async () => {

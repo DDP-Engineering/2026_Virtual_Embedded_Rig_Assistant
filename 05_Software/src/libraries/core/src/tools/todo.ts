@@ -1,4 +1,4 @@
-import { projectPlan, type SessionEvent, type TodoItem, todoItemsSchema } from "@vera/shared";
+import { type SessionEvent, type TodoItem, todoItemsSchema } from "@vera/shared";
 import type Database from "better-sqlite3";
 import { z } from "zod";
 import type { TodosRepository } from "../storage/repos/todos.js";
@@ -11,7 +11,6 @@ export interface TodoHost {
   now(): string;
   assertWritable(): void;
   record(event: SessionEvent): () => void;
-  scrub?: (text: string) => string;
 }
 
 const params = z
@@ -99,11 +98,10 @@ export const todoTool: ToolDefinition = {
     if (input.items === undefined) {
       const row = host.repository.get(host.sessionId);
       const stored = row ? todoItemsSchema.parse(JSON.parse(row.items_json)) : [];
-      const items = host.scrub ? projectPlan(stored, host.scrub) : stored;
-      return planPage(items, input.offset ?? 1, limit);
+      return planPage(stored, input.offset ?? 1, limit);
     }
     host.assertWritable();
-    const items = host.scrub ? projectPlan(input.items, host.scrub) : input.items;
+    const { items } = input;
     let publish: (() => void) | undefined;
     const stored = host.db.transaction(() => {
       signal.throwIfAborted();

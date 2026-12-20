@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { openDb, SessionHub, SessionService } from "@vera/core";
 import { channels } from "@vera/shared";
 import { expect, it } from "vitest";
-import { rendererSessionSnapshot, sanitizeEvent } from "./events.js";
+import { rendererEvent, rendererSessionSnapshot } from "./events.js";
 import { type ChannelHandlers, createInvokeRouter } from "./ipc-router.js";
 
 it("validates bookmark IPC and rejects assistant, foreign, readonly and archived targets", async () => {
@@ -46,22 +46,17 @@ it("validates bookmark IPC and rejects assistant, foreign, readonly and archived
     const request = { sessionId: id, messageId: "u", bookmarked: true };
     const invoke = (input: unknown) => router(event, "session.bookmark", input);
     expect(await invoke(request)).toEqual({ ok: true, value: {} });
-    expect(rendererSessionSnapshot(service.get(id).snapshot, () => "redacted").bookmarkedMessageIds).toEqual([
-      "u",
-    ]);
+    expect(rendererSessionSnapshot(service.get(id).snapshot).bookmarkedMessageIds).toEqual(["u"]);
     expect(
-      sanitizeEvent(
-        {
-          topic: "session",
-          id,
-          event: {
-            type: "message.bookmarked",
-            messageId: "u",
-            bookmarked: true,
-          },
+      rendererEvent({
+        topic: "session",
+        id,
+        event: {
+          type: "message.bookmarked",
+          messageId: "u",
+          bookmarked: true,
         },
-        () => "redacted",
-      ),
+      }),
     ).toMatchObject({ event: { messageId: "u", bookmarked: true } });
     const before = service.revision(id);
     for (const input of [

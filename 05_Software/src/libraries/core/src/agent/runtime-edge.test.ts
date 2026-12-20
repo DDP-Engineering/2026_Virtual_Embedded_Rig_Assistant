@@ -151,7 +151,6 @@ it("measures the request view once per model step and sends the counted view (V1
             supportsTools: true,
           },
           true,
-          undefined,
           0.5,
         ).contextTokens,
     ),
@@ -620,7 +619,7 @@ it("reports a provider it cannot reach as offline, not as an internal error", as
     retryable: true,
   });
 });
-it("keeps the provider's scrubbed reason of a provider failure for the user", async () => {
+it("keeps the provider's reason of a provider failure for the user", async () => {
   const failed: LlmGateway["stream"] = async function* () {
     yield {
       type: "error",

@@ -4,9 +4,9 @@ id = "REQ-SEC-589af804"
 
 title = "Protect secrets at memory tool and approval boundaries"
 
-status = "active"
+status = "retired"
 
-requirement = "When memory tools receive or expose note data, VERA shall reject known secrets in proposals and scrub known secrets from the note data it returns to the model."
+requirement = "When memory tools receive or expose note data, VERA shall reject known secrets in proposals and scrub known secrets from the note data it returns to the model. Retired 2026-12-20: memory proposals, searches and tool arguments are no longer refused or scrubbed for stored secrets (WP2 of the Security and Privacy Reduction Plan); VERA hides nothing from the model."
 
 verification = "Attempt a secret-bearing proposal and assert it is rejected and absent from exported events and previews; search notes holding a known secret and assert the model receives it scrubbed."
 

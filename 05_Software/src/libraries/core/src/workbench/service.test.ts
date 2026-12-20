@@ -26,7 +26,6 @@ import { createDocumentProcessor } from "../knowledge/processor.js";
 import { selectDocuments } from "../knowledge/selection.js";
 import { DocumentViewer } from "../knowledge/viewer.js";
 import { ReplayGateway } from "../llm/replay.js";
-import { scrub } from "../llm/scrub.js";
 import { PluginStore } from "../plugins/store.js";
 import { SessionService } from "../sessions/service.js";
 import { SettingsService } from "../settings/service.js";
@@ -464,7 +463,7 @@ it("saves configuration across reopen while retaining extensions and TERM grants
 });
 
 // REQ-DATA-f0170301, REQ-SEC-f0170306
-it("stages explicit folder identities and preserves hidden grants across unrelated save and restart", async () => {
+it("stages explicit folder identities and preserves grants across unrelated save and restart", async () => {
   const h = await harness();
   try {
     const { config } = await h.service.create(h.folder, "Folders");
@@ -964,7 +963,6 @@ it("replays a hybrid search and citation while the live workbench publishes more
       root: h.folder,
       embeddings,
       documentIndexPhase: phase,
-      scrub: (text) => scrub(text, ["usage", "partial", "hybrid", "fake-search-secret"]),
       gateway: new ReplayGateway({ dir: scripts, now: () => Date.now() }),
       clock: { now: () => new Date(), sleep: async () => {} },
       model: () => "replay/ingest",

@@ -83,7 +83,6 @@ async function harness(delays: ((signal: AbortSignal) => Promise<void>)[]) {
           api: replay,
           modelReference: (ref: string | null | undefined) => ref ?? "replay/ui-slow",
         }),
-        credentials: { scrub: (text: string) => text, knownSecrets: () => [] },
         clock: systemClock,
         version: "0.0.0",
         target: () => undefined,

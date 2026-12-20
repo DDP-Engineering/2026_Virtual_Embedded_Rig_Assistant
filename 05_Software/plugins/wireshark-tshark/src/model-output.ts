@@ -363,5 +363,5 @@ export function maskCaptureOutput(text: string, scrub: (text: string) => string,
       masked = JSON.stringify(result);
     }
   }
-  return masked.length <= limit ? masked : capToolResult(result, [], limit).text;
+  return masked.length <= limit ? masked : capToolResult(result, limit).text;
 }

@@ -50,13 +50,12 @@ UTC dates determine filenames; a serialized asynchronous queue preserves order a
 newest matching vera-YYYY-MM-DD.log files up to the resolved Log retention (default seven,
 REQ-FUNC-4a030008); nothing is pruned while the retention cannot be read yet. Other files remain. flush exposes I/O failures
 and the queue recovers for later entries; host error logging cannot crash IPC.
-Registered non-empty secrets are scrubbed from log content (raw and JSON-escaped forms),
-longest first, covering nested keys/values and repeated occurrences. JSON syntax stays intact. Secret registration returns
-an idempotent disposer; the main credential store retains registration through process exit.
+Log content is written as given; JSON syntax stays intact. (Log secret redaction and its registration were
+removed 2026-12-20, TASK-8f46140f, decision D3.)
 
 ## Acceptance
 Unit tests cover defaults/UUIDs, invalid and other-version files, interrupted rename/retry exhaustion,
 strict patches, concurrent updates and shutdown, portable selection,
-log rotation/levels and secret redaction. Native Electron update-to-dark survives restart on both
+log rotation/levels. Native Electron update-to-dark survives restart on both
 Windows and Ubuntu; mock settings preserve the same shape and event semantics.
 UI and credential/provider configuration are routed through their current component pages. [LLM gateway](REQ-FUNC-05ee1ae5.md) owns model requests; update execution has its own seam.

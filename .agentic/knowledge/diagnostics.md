@@ -78,7 +78,8 @@ workbench. Core owns the pure projection, the bounded `CaptureRecorder`, the exp
   tool result named (`toolResult`); a call of a run-starting tool (`RUN_TOOLS`: run_command, run_program,
   wireshark_dumpcap) with neither is `unknown`, never guessed. HIL plan holds and live Dumpcap runs carry the
   call and turn ids and are observed like other runs; a run stopped before it spawned still reports a start.
-  Each source counts the texts it masked and cut. Daily log lines are kept by `workbenchKey`. Known secrets,
+  Each source counts the texts it masked and cut. Daily log lines are kept by `workbenchKey`. Stored credential values
+  (`credentialSecretValues` over the desktop credential file: values of 16 characters or more, longest first, also in their JSON-escaped form),
   credential-shaped values (bearer and key formats, private key blocks, URL user:password, cookie values) and
   the workbench, application data and home folders are replaced in every text;
   sessions without activity in the interval, other workbenches' log lines and plugin-internal logs never

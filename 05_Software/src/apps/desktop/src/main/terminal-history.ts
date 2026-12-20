@@ -4,7 +4,6 @@ import type { SessionEvent, SessionState, TerminalReady } from "@vera/shared";
 export function terminalHistory(
   items: SessionState["items"],
   project: (event: SessionEvent) => SessionEvent,
-  scrub: (text: string) => string,
 ): TerminalReady["history"] {
   const history: NonNullable<TerminalReady["history"]> = [];
   let remaining = 512 * 1024;
@@ -18,7 +17,7 @@ export function terminalHistory(
         : { type: "message.done", messageId: item.id, text: item.text, citations: [] },
     );
     if (event.type !== "message.user" && event.type !== "message.done") continue;
-    const text = scrub(event.text);
+    const { text } = event;
     history.push({ role: item.kind, text: text.length > remaining ? "…" + text.slice(-remaining) : text });
     remaining -= text.length;
   }

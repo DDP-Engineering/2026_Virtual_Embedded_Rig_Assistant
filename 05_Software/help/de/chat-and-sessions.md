@@ -205,4 +205,4 @@ Jedes Terminal beginnt privat. Wie Sie dem Agenten das Lesen eines Terminals erl
 
 ## Agent, Artefakte und Exporte
 
-Werkzeugergebnisse für den Anbieter, gestreamte Antworten, die Sitzungssuche, gespeicherte Artefakte und JSON-/Markdown-Sitzungsexporte enthalten den Text so, wie er gelesen oder gespeichert wurde. Anbieterfehler, Verbindungstests und Diagnoseprotokolle maskieren gespeicherte Zugangsdaten immer. Terminalzugriffe benötigen weiterhin die Zustimmung für genau dieses Terminal.
+Werkzeugergebnisse für den Anbieter, gestreamte Antworten, die Sitzungssuche, gespeicherte Artefakte und JSON-/Markdown-Sitzungsexporte enthalten den Text so, wie er gelesen oder gespeichert wurde. Anbieterfehler, Verbindungstests und das lokale Protokoll zeigen gespeicherte Zugangsdaten unverändert; nur ein Diagnoseexport ersetzt sie. Terminalzugriffe benötigen weiterhin die Zustimmung für genau dieses Terminal.

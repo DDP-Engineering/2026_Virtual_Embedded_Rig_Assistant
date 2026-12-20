@@ -12,31 +12,12 @@ export const programToolNames: readonly string[] = [
 /** The default Tool result size; sessions resolve their own (REQ-FUNC-f6f79cd2). */
 export const TOOL_RESULT_CAP = 32000;
 
-// Leave a known secret whole at the cut, so the result never holds part of it.
-function resultPrefix(text: string, limit: number, tokens: readonly string[]): string {
-  let cut = limit;
-  let previous: number;
-  do {
-    previous = cut;
-    for (const token of tokens) {
-      const at = text.indexOf(token, Math.max(0, cut - token.length + 1));
-      if (at >= 0 && at < cut) cut = at;
-    }
-  } while (cut < previous);
-  return text.slice(0, cut);
+function resultPrefix(text: string, limit: number): string {
+  return text.slice(0, limit);
 }
 
-function resultSuffix(text: string, limit: number, tokens: readonly string[]): string {
-  let cut = text.length - limit;
-  let previous: number;
-  do {
-    previous = cut;
-    for (const token of tokens) {
-      const at = text.indexOf(token, Math.max(0, cut - token.length + 1));
-      if (at >= 0 && at < cut) cut = at + token.length;
-    }
-  } while (cut > previous);
-  return text.slice(cut).replace(/^[\uDC00-\uDFFF]/, "");
+function resultSuffix(text: string, limit: number): string {
+  return text.slice(text.length - limit).replace(/^[\uDC00-\uDFFF]/, "");
 }
 
 /**
@@ -48,7 +29,7 @@ function keptLength(length: number, size: number, excess: number): number {
   return Math.min(length - 1, Math.max(Math.floor(length / 2), proportional));
 }
 
-function jsonExcerpt(content: string, budget: number, tokens: readonly string[], side: "start" | "end") {
+function jsonExcerpt(content: string, budget: number, side: "start" | "end") {
   if (content.length <= budget && JSON.stringify(content).length - 2 <= budget) return content;
   let low = 0;
   let high = Math.min(content.length, budget);
@@ -59,17 +40,12 @@ function jsonExcerpt(content: string, budget: number, tokens: readonly string[],
     else high = middle - 1;
   }
   return side === "start"
-    ? resultPrefix(content, low, tokens).replace(/[\uD800-\uDBFF]$/, "")
-    : resultSuffix(content, low, tokens);
+    ? resultPrefix(content, low).replace(/[\uD800-\uDBFF]$/, "")
+    : resultSuffix(content, low);
 }
 
 /** Reserve space for complete citations before distributing the remaining budget to excerpts. */
-function capWebResult(
-  result: Record<string, unknown>,
-  limit: number,
-  tokens: readonly string[],
-  page: boolean,
-) {
+function capWebResult(result: Record<string, unknown>, limit: number, page: boolean) {
   if (
     !Array.isArray(result.sources) ||
     !result.sources.length ||
@@ -104,7 +80,6 @@ function capWebResult(
     source.content = jsonExcerpt(
       excerpts[index] ?? "",
       Math.floor(remaining / (sources.length - index)),
-      tokens,
       "start",
     );
     remaining -= JSON.stringify(source.content).length - 2;
@@ -118,23 +93,18 @@ function capWebResult(
   return JSON.stringify(result);
 }
 
-function capDelegatedReply(result: Record<string, unknown>, limit: number, tokens: readonly string[]) {
+function capDelegatedReply(result: Record<string, unknown>, limit: number) {
   const reply = result.reply;
   if (typeof reply !== "string") return undefined;
   const marker = "\n[truncated]\n";
   const budget = limit - JSON.stringify({ ...result, reply: marker }).length;
   if (budget < 0) return undefined;
-  const head = jsonExcerpt(reply, Math.floor(budget / 2), tokens, "start");
-  const tail = jsonExcerpt(reply, budget - (JSON.stringify(head).length - 2), tokens, "end");
+  const head = jsonExcerpt(reply, Math.floor(budget / 2), "start");
+  const tail = jsonExcerpt(reply, budget - (JSON.stringify(head).length - 2), "end");
   return JSON.stringify({ ...result, reply: `${head}${marker}${tail}` });
 }
 
-export function capToolResult(
-  value: Record<string, unknown>,
-  protectedStrings: readonly string[] = [],
-  limit = TOOL_RESULT_CAP,
-  toolName?: string,
-) {
+export function capToolResult(value: Record<string, unknown>, limit = TOOL_RESULT_CAP, toolName?: string) {
   const result = JSON.parse(JSON.stringify(value)) as Record<string, unknown>;
   let text = JSON.stringify(result);
   let truncated = result.truncated === true;
@@ -157,15 +127,12 @@ export function capToolResult(
       };
     truncated = true;
     result.truncated = true;
-    const tokens = protectedStrings
-      .flatMap((token) => [token, JSON.stringify(token).slice(1, -1)])
-      .filter((token) => token.length > 1);
     if (toolName === "web_search" || toolName === "web_read") {
-      const web = capWebResult(result, limit, tokens, toolName === "web_read");
+      const web = capWebResult(result, limit, toolName === "web_read");
       if (web !== undefined) return { text: web, truncated };
     }
     if (toolName === "session_status" || toolName === "session_wait") {
-      const reply = capDelegatedReply(result, limit, tokens);
+      const reply = capDelegatedReply(result, limit);
       if (reply !== undefined) return { text: reply, truncated };
     }
     const tailKey =
@@ -213,12 +180,12 @@ export function capToolResult(
       const item = best.owner[best.key];
       const kept = keptLength((item as string | unknown[]).length, best.size, text.length - limit);
       if (best.owner === result && best.key === tailKey && typeof item === "string") {
-        result[tailKey] = `[truncated]\n${resultSuffix(item, kept, tokens)}`;
+        result[tailKey] = `[truncated]\n${resultSuffix(item, kept)}`;
         text = JSON.stringify(result);
         continue;
       }
       if (toolName === "read" && best.owner === result && best.key === "text" && typeof item === "string") {
-        const prefix = resultPrefix(item, kept, tokens);
+        const prefix = resultPrefix(item, kept);
         const boundary = item[prefix.length] === "\n" ? prefix.length : prefix.lastIndexOf("\n");
         const page = boundary < 0 ? prefix.replace(/[\uD800-\uDBFF]$/, "") : prefix.slice(0, boundary);
         result.text = page;
@@ -243,7 +210,7 @@ export function capToolResult(
           const before = best.owner[counter];
           best.owner[counter] = (typeof before === "number" ? before : 0) + item.length - kept;
         }
-      } else best.owner[best.key] = `${resultPrefix(String(item), kept, tokens)}\n[truncated]`;
+      } else best.owner[best.key] = `${resultPrefix(String(item), kept)}\n[truncated]`;
       if (typeof result.ref === "string" && typeof result.text === "string") {
         const ref = parseLineRef(result.ref);
         const last = [...result.text.matchAll(/(?:^|\n)(\d+): /g)].at(-1);

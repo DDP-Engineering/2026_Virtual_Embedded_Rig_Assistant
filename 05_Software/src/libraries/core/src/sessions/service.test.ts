@@ -162,7 +162,6 @@ it("keeps the creation-time next-step preference and saves suggestions outside t
   let enabled = false;
   const { service, gateway, host } = await setup({
     suggestNextSteps: () => enabled,
-    scrub: (text) => text.replaceAll("private-value", "[REDACTED]"),
   });
   const requests: boolean[] = [];
   gateway.stream = async function* (request) {
@@ -242,7 +241,7 @@ it("searches full persisted and pending messages literally and exports their ord
   expect(service.exportSession(s.id).events.at(-1)?.event.type).toBe("message.delivered");
 });
 it("search reads only the rows SQLite keeps and loses no case-folded or escaped hit", async () => {
-  const { service, handle } = await setup({ scrub: (text) => text.replaceAll("sk-key", "[REDACTED]") });
+  const { service, handle } = await setup();
   const s = service.create();
   const other = service.create();
   const hub = new core.SessionHub(handle.db, () => "2026-01-01T00:00:00.000Z");
@@ -254,7 +253,6 @@ it("search reads only the rows SQLite keeps and loses no case-folded or escaped 
   hub.emit(other.id, { type: "message.user", messageId: "o", text: "Nothing 100% here" });
   for (const query of ['"BOOT\\LOADER"', "khz", "4K", "sk-key", "WITH SK-KEY AT"])
     expect(service.search(query).map((r) => r.id)).toEqual([s.id]);
-  expect(service.search("redacted")).toEqual([]);
   expect(service.search("100%").map((r) => r.id)).toEqual([other.id]);
   const events = new core.EventsRepository(handle.db);
   expect(events.messageTexts(s.id, "flash")).toHaveLength(1);
@@ -639,7 +637,6 @@ it.each([null, "high"])(
     const gateway = createPiAiGateway({
       settings: () => settings,
       now: () => 123,
-      scrub: (text) => text,
       credentials: {
         read: async (slot) =>
           slot === "openai"
@@ -1220,7 +1217,7 @@ it("titles a session from its first message without cutting a surrogate pair", a
   expect(service.list()[0]?.title).toBe(`${"x".repeat(59)}…`);
 });
 it("keeps a stored secret in the title made from the first message", async () => {
-  const { service } = await setup({ scrub: (text) => text.replaceAll("sk-key", "[REDACTED]") });
+  const { service } = await setup();
   const s = service.create();
   service.send(s.id, `Use sk-key ${"x".repeat(80)}`);
   await service.waitIdle(s.id);

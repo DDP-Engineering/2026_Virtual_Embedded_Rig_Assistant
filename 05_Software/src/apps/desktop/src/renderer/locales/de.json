@@ -1,7 +1,4 @@
 {
-  "secretMasking": {
-    "short": "Werte mit weniger als {{count}} Zeichen werden in Protokollen und Fehlermeldungen nicht geschwärzt."
-  },
   "memory": {
     "title": "Gedächtnis",
     "appDefault": "Agentengedächtnis standardmäßig aktivieren",

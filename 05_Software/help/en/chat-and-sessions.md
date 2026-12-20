@@ -205,4 +205,4 @@ Every terminal starts private. To let the agent read one, see [Permissions](perm
 
 ## Agent, artifacts and exports
 
-Tool results sent to the provider, streamed answers, session search, saved artifacts and JSON/Markdown session exports contain the text as read or stored. Provider errors, connection tests and diagnostic logs always mask stored credentials. Terminal reads still require consent for that specific terminal.
+Tool results sent to the provider, streamed answers, session search, saved artifacts and JSON/Markdown session exports contain the text as read or stored. Provider errors, connection tests and the local log show stored credentials as they are; only a diagnostics export replaces them. Terminal reads still require consent for that specific terminal.

@@ -105,39 +105,22 @@ export function equalPlanTarget(left: PlanTarget, right: PlanTarget): boolean {
 }
 
 /** The exact todo presentation used for both selection and authoritative anchor validation. */
-export function projectPlan(items: readonly TodoItem[], content: (text: string) => string): TodoItem[] {
-  return items.map((item) => {
-    const text = content(item.text);
-    return {
-      ...item,
-      text: text.slice(0, splitsSurrogate(text, 200) ? 199 : 200),
-      ...(item.id === undefined ? {} : { id: content(item.id) }),
-    };
-  });
+export function projectPlan(items: readonly TodoItem[]): TodoItem[] {
+  return items.map((item) => ({
+    ...item,
+    text: item.text.slice(0, splitsSurrogate(item.text, 200) ? 199 : 200),
+  }));
 }
 
-/** Scrub data only; a retained quote is not sliced again using offsets into a previous projection. */
-export function mapPlanCommentContent<T extends PlanComment>(
-  comment: T,
-  content: (text: string) => string,
-): T {
-  return {
-    ...comment,
-    text: content(comment.text),
-    target: {
-      ...comment.target,
-      stepText: content(comment.target.stepText).slice(0, 200),
-      range: comment.target.range
-        ? { ...comment.target.range, quote: content(comment.target.range.quote) }
-        : null,
-    },
-  };
+/** Bounds the quoted step text; a retained quote is not sliced again using offsets into a previous projection. */
+export function projectPlanComment<T extends PlanComment>(comment: T): T {
+  return { ...comment, target: { ...comment.target, stepText: comment.target.stepText.slice(0, 200) } };
 }
 
-export function mapPlanReviewContent(review: PlanReview, content: (text: string) => string): PlanReview {
+export function projectPlanReview(review: PlanReview): PlanReview {
   return {
     ...review,
-    plan: projectPlan(review.plan, content),
-    comments: review.comments.map((comment) => mapPlanCommentContent(comment, content)),
+    plan: projectPlan(review.plan),
+    comments: review.comments.map((comment) => projectPlanComment(comment)),
   };
 }

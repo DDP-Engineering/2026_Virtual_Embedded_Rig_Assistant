@@ -10,7 +10,7 @@ requirement = """
 When the command-line interface starts with supplier credential environment variables, it shall hold them only in memory and enable each supplier whose variables are all present for that run.
 """
 
-verification = "parts-env.test.ts \"holds supplier credentials from the environment in memory and enables only complete suppliers\": MOUSER_API_KEY and TME_API_TOKEN with TME_API_SECRET enable Mouser and TME and fill memory-only slots with the secrets registered for scrubbing; DIGIKEY_CLIENT_ID without DIGIKEY_CLIENT_SECRET leaves DigiKey disabled; a key with a space is refused; the CLI provider refuses while Web access is off."
+verification = "parts-env.test.ts \"holds supplier credentials from the environment in memory and enables only complete suppliers\": MOUSER_API_KEY and TME_API_TOKEN with TME_API_SECRET enable Mouser and TME and fill memory-only slots; DIGIKEY_CLIENT_ID without DIGIKEY_CLIENT_SECRET leaves DigiKey disabled; a key with a space is refused; the CLI provider refuses while Web access is off."
 
 affected_paths = ["05_Software/src/apps/cli/src/parts-env.ts", "05_Software/src/apps/cli/src/run.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-12-19
+updated = 2026-12-20

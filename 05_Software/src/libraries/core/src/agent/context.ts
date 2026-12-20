@@ -97,13 +97,7 @@ export function minimumResult(result: ToolResultMessage): ToolResultMessage {
 }
 export class ContextPolicy {
   constructor(private readonly count: TokenCounter = conservativeCounter) {}
-  prepare(
-    input: ContextInput,
-    capabilities: ModelCapabilities,
-    reduce = true,
-    scrubAttachmentText?: (text: string) => string,
-    scale?: number,
-  ): ContextView {
+  prepare(input: ContextInput, capabilities: ModelCapabilities, reduce = true, scale?: number): ContextView {
     const vision = acceptsImages(capabilities);
     const messages = structuredClone(input.messages).map((message) =>
       !vision && message.role === "toolResult"
@@ -130,12 +124,7 @@ export class ContextPolicy {
       const projected = messages.map((message) => {
         const paths = imagePaths(message);
         return message.role === "user" && paths.length
-          ? imageRequestMessage(
-              message,
-              paths,
-              vision ? paths.map(() => imageEstimate) : undefined,
-              scrubAttachmentText,
-            )
+          ? imageRequestMessage(message, paths, vision ? paths.map(() => imageEstimate) : undefined)
           : message;
       });
       const value = counted(this.count({ ...input, messages: projected }));

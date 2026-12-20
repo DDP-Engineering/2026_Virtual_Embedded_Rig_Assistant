@@ -570,10 +570,6 @@ it("rejects pending abort/ownership loss/disabled tools/credential names and lea
     /ownership lost/,
   );
   host.assertWritable = () => {};
-  host.scrub = (s) => s.replaceAll("credential", "[redacted]");
-  await expect(store.save(host, { name: "credential.md", content: "safe" }, signal)).rejects.toThrow(
-    /credential/,
-  );
   const context = core.createToolContext(root);
   context.artifacts = host;
   expect(

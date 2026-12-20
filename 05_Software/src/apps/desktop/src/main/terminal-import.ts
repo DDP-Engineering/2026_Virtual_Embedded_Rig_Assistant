@@ -49,15 +49,8 @@ async function readSource(path: string, root: string, profile: string) {
 }
 
 /** Only delivered chat text is eligible. Attachment paths, operations and settings never leave the parser. */
-export async function readTranscript(
-  path: string,
-  root: string,
-  profile: string,
-  scrub: (text: string) => string,
-  expected?: string,
-) {
+export async function readTranscript(path: string, root: string, profile: string, expected?: string) {
   try {
-    if (scrub(path) !== path) throw veraError("DENIED");
     const bytes = await readSource(path, root, profile);
     const digest = createHash("sha256").update(bytes).digest("hex");
     if (expected !== undefined && expected !== digest) throw veraError("CONFLICT");
@@ -67,7 +60,7 @@ export async function readTranscript(
     const messages: { role: "user" | "assistant"; text: string }[] = [];
     const queued = new Map<string, string>();
     const add = (role: "user" | "assistant", text: string) => {
-      if (text.trim()) messages.push({ role, text: scrub(text) });
+      if (text.trim()) messages.push({ role, text });
     };
     for (const { event } of source.events) {
       switch (event.type) {
@@ -90,7 +83,7 @@ export async function readTranscript(
       }
     }
     if (!messages.length) throw veraError("INVALID");
-    return { digest, title: sessionTitle(scrub(source.session.title)), messages };
+    return { digest, title: sessionTitle(source.session.title), messages };
   } catch (error) {
     throw veraErrorSchema.safeParse(error).data ?? veraError("INVALID");
   }

@@ -1,13 +1,7 @@
 import { realpathSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { SessionService } from "@vera/core";
-import { type ArtifactSummary, veraError } from "@vera/shared";
-
-/** An artifact as the renderer receives it; one whose name holds a stored secret is refused. */
-export function publicArtifact<T extends ArtifactSummary>(artifact: T, scrub: (text: string) => string): T {
-  if (scrub(artifact.name) !== artifact.name) throw veraError("INVALID");
-  return artifact;
-}
+import { veraError } from "@vera/shared";
 
 export async function revealArtifact(
   service: SessionService,
@@ -42,16 +36,11 @@ export function exportDestination(root: string, path: string): string {
     throw veraError("DENIED");
   return target;
 }
-/** The verified artifact name a save dialog offers; a name that holds a secret is refused. */
-export async function exportName(
-  service: SessionService,
-  id: string,
-  scrub: (text: string) => string,
-): Promise<string> {
+/** The verified artifact name a save dialog offers. */
+export async function exportName(service: SessionService, id: string): Promise<string> {
   const {
     artifact: { name },
   } = await service.verifiedArtifact(id);
-  if (scrub(name) !== name) throw veraError("INVALID");
   return name;
 }
 export async function exportArtifact(
@@ -61,10 +50,9 @@ export async function exportArtifact(
     root: string;
     choose(name: string): Promise<string | null>;
     write(path: string, content: string): Promise<void>;
-    scrub(text: string): string;
   },
 ): Promise<{ exported: boolean }> {
-  const path = await options.choose(await exportName(service, id, options.scrub));
+  const path = await options.choose(await exportName(service, id));
   if (path === null) return { exported: false };
   const { artifact } = await service.verifiedArtifact(id);
   await options.write(exportDestination(options.root, path), artifact.content);

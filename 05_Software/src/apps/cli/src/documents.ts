@@ -3,22 +3,16 @@ import { DocumentKnowledge, DocumentsRepository, SettingsService, WorkbenchServi
 import { resolveAdvanced } from "@vera/shared";
 import type { DocumentOptions } from "./args.js";
 import { createDocumentServices } from "./document-processor.js";
-import { type ConsoleLogger, createNodeFiles, createPaths, nodeClock } from "./host-ports.js";
+import { createNodeFiles, createPaths, nodeClock } from "./host-ports.js";
 import { cliVersion } from "./version.js";
 
-export async function runDocuments(
-  options: DocumentOptions,
-  logger: ConsoleLogger,
-  signal: AbortSignal,
-): Promise<number> {
+export async function runDocuments(options: DocumentOptions, signal: AbortSignal): Promise<number> {
   const cleanup: (() => Promise<unknown>)[] = [];
   let remove = () => {};
   let failure: unknown;
   let resultCode = 1;
   try {
     signal.throwIfAborted();
-    if ([options.workbench, options.query, options.pathGlob].some((v) => v && logger.scrub(v) !== v))
-      throw Error("Invalid invocation field.");
     const location = await createPaths(options.data);
     cleanup.push(location.close);
     const files = createNodeFiles(nodeClock),
@@ -56,7 +50,7 @@ export async function runDocuments(
       await workbench.reindexDocuments();
       signal.throwIfAborted();
       const rows = new DocumentsRepository(workbench.getDatabase()).list();
-      process.stdout.write(`${logger.scrub(JSON.stringify({ documents: rows }))}\n`);
+      process.stdout.write(`${JSON.stringify({ documents: rows })}\n`);
       resultCode = rows.some((r) => r.status === "failed") ? 1 : 0;
     } else {
       const db = workbench.getDatabase();
@@ -75,7 +69,7 @@ export async function runDocuments(
         },
         signal,
       );
-      process.stdout.write(`${logger.scrub(JSON.stringify(result))}\n`);
+      process.stdout.write(`${JSON.stringify(result)}\n`);
       resultCode = 0;
     }
   } catch (error) {

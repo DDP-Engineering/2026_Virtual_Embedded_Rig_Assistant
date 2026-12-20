@@ -1,4 +1,3 @@
-import { veraError } from "@vera/shared";
 import type { ChannelHandlers } from "./ipc-router.js";
 import type { SessionsHost } from "./sessions.js";
 
@@ -14,7 +13,6 @@ type PlanChannel =
  */
 export function planReviewHandlers(
   host: (workbenchId: string, sessionId: string) => SessionsHost,
-  containsSecret: (value: unknown) => boolean,
 ): Pick<ChannelHandlers, PlanChannel> {
   return {
     "session.plan.comment.save": ({ workbenchId, sessionId, ...change }) => {
@@ -22,7 +20,6 @@ export function planReviewHandlers(
       const scope = sessions.captureScope(workbenchId);
       return sessions.run(
         (service) => {
-          if ("text" in change && containsSecret(change.text)) throw veraError("INVALID");
           service.savePlanComment(sessionId, change);
           return {};
         },

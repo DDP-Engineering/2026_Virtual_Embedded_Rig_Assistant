@@ -325,7 +325,6 @@ describe("International MiniMax and Z.AI plans through the desktop gateway", () 
           error: expect.objectContaining({ messageKey: "provider.auth" }),
         }),
       );
-      expect(JSON.stringify(rejected)).not.toContain(key(offering));
       expect(rejected.steps.slice(2).map(({ status }) => status)).toEqual(["skipped", "skipped"]);
       expect(fetcher).toHaveBeenCalledTimes(4);
       response = "hold";

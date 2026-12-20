@@ -45,13 +45,11 @@ export async function exportTerminalSession(
   options: {
     root: string;
     userData: string;
-    scrub: (value: string) => string;
     signal: AbortSignal;
   },
 ) {
   const { path, format } = call;
-  if (!local(path) || !path.toLowerCase().endsWith(`.${format}`) || options.scrub(path) !== path)
-    throw veraError("DENIED");
+  if (!local(path) || !path.toLowerCase().endsWith(`.${format}`)) throw veraError("DENIED");
   function validate() {
     options.signal.throwIfAborted();
   }
@@ -65,7 +63,6 @@ export async function exportTerminalSession(
   await exportSession(service, id, format, {
     root: options.root,
     choose: async () => target,
-    scrub: options.scrub,
     write: async (dest, content) => {
       // The Desktop guard resolves existing aliases. Never follow a final link when creating a file.
       if (dest !== target) throw veraError("DENIED");

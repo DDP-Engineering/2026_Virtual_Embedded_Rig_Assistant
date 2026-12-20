@@ -52,7 +52,7 @@ If `settings.json` is invalid, VERA shows its path and the affected settings in 
 
 ## Logs
 
-VERA writes one log file per day, `vera-YYYY-MM-DD.log`, in the `logs` folder of its data folder, and keeps the newest seven, or the number set as **Log retention** in [Advanced settings](advanced-settings.md). Keys and other known secrets are removed from the logs. Program output of plugins is not in these logs but in `.vera/runs/` of the workbench.
+VERA writes one log file per day, `vera-YYYY-MM-DD.log`, in the `logs` folder of its data folder, and keeps the newest seven, or the number set as **Log retention** in [Advanced settings](advanced-settings.md). Program output of plugins is not in these logs but in `.vera/runs/` of the workbench.
 
 The daily log always has one line when an agent turn or a program or command run starts and ends, with its identifiers, result, duration and exit code, and **Extended logging** in [Advanced settings](advanced-settings.md) adds detailed `diag.` lines. Neither holds messages or program output.
 

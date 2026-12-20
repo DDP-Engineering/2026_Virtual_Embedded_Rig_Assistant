@@ -3,7 +3,7 @@
 ## Routing
 
 Select for settings.json, installationId, schemaVersion, app.settings.get/update, portable data,
-PathProvider/Clock/FileAccess/Logger, atomic writes and secret redaction. Start with
+PathProvider/Clock/FileAccess/Logger, atomic writes and daily logs. Start with
 05_Software/src/libraries/core/src/settings/service.ts and src/libraries/shared/src/settings.ts.
 Focused tests sit beside the service and main adapters. Native lifecycle is
 [desktop-shell](desktop-shell.md); validated transport is [ipc-boundary](ipc-boundary.md).
@@ -24,7 +24,7 @@ marker selects `<app folder>/data/` for Desktop. Profile-backed terminal chat sh
 |---|---|
 | `settings.json` | Non-secret preferences (this page) |
 | `credentials.json` | `safeStorage`-encrypted secrets ([providers](providers.md)) |
-| `logs/vera-YYYY-MM-DD.log` | Redacted JSON-line logs (this page) |
+| `logs/vera-YYYY-MM-DD.log` | JSON-line logs (this page) |
 | `skills/<name>/SKILL.md` | User skills ([skills](skills.md)) |
 | `plugins/` | `installed/`, `staging/`, `workbenches/`, `runtime/` (uv's CPython and plugin programs), `catalog/` ([plugins](plugins.md)) |
 | `window-state.json` | Window bounds ([desktop-shell](desktop-shell.md)) |
@@ -52,7 +52,7 @@ invalidates its resolved-shell binding. Windows defaults to pwsh, then Windows P
 accepts a native bash/sh; PowerShell runs with no profile, noninteractive, UTF-8 in Full Language (Constrained
 Language keeps the console code page), cmd runs `/d /s /c` on one line; Linux uses bash -lc, else sh -c
 (core plugins/shell.ts). The shell host inherits user variables
-except VERA/Electron state, credential-bearing names and any value changed by the credential scrubber.
+except VERA/Electron state and NODE_OPTIONS, so credential variables reach commands as in the user's other terminals.
 VERA's ONNX Runtime opt-out (ORT_DISABLE_TELEMETRY, and on Windows ORT_RUNNING_UNIT_TESTS) is inherited too
 (REQ-SEC-b4170ade, accepted in TASK-8460f2c9 RULING-003).
 Login profiles may modify the child's environment. Tests: core settings/service.test.ts,
@@ -101,7 +101,7 @@ plugins/shell.test.ts and renderer components/command-settings.test.ts.
   - **Resolver:** `resolveAdvanced` picks session > workbench > app > default and skips invalid values, reporting each ignored key by name (REQ-DATA-33a90ef2).
   VeraApi exposes getSettings/updateSettings; mockApi uses the same schemas and event behavior.
 - PathProvider supplies userData/settings/logs; Clock supplies now/sleep; FileAccess supplies
-  read/writeAtomic; Logger supplies log/registerSecret/flush.
+  read/writeAtomic; Logger supplies log/flush.
 - `userData/model-calibration/` holds optional, atomically replaced format-1 ratio records keyed
   by a hash of the provider/model reference and any custom connection address and protocol.
   Readers treat absent or invalid records as cold estimates. The records contain no request content.
@@ -109,7 +109,7 @@ plugins/shell.test.ts and renderer components/command-settings.test.ts.
   instance lock for Desktop. An explicitly selected terminal profile takes precedence. Without the marker an explicit user-data-dir precedes installed userData. Selected override
   directories are created recursively before Electron setPath, whose contract requires existence.
 - Logs contain ISO UTC timestamp, debug/info/warn/error level, message and optional data in
-  userData/logs/vera-YYYY-MM-DD.log. registerSecret returns idempotent unregistration. Entries wait in one
+  userData/logs/vera-YYYY-MM-DD.log. Entries wait in one
   queue that drains with one append per day and batch; at most `MAX_PENDING_DEBUG` (5000) debug entries
   wait, further ones are dropped and reported by one `log.debug.dropped` warning with their count; other
   levels are always kept. What the turn, run, Extended logging and failure lines contain is
@@ -137,7 +137,8 @@ Renderer preferences consume this snapshot through Query and i18next; [renderer 
 - Updates serialize, merge against the latest state, and emit after successful changed saves.
   Failed saves preserve memory/events and allow later updates. No-op patches emit nothing.
 - Close denies new updates and drains accepted work; logs drain after window close.
-- Log content keys/values are scrubbed before serialization and at write time, preserving valid JSON.
+- Log lines are written as given; failure details keep the logger's Bearer/Basic and password/token/API-key
+  pattern replacement.
   Rotation retains the newest daily logs up to the resolved Log retention (1-90, default 7) and unrelated files;
   it prunes with the first entry, on a day change and with the next entry after the value changes. The desktop
   builds the logger before its settings service; while the retention getter throws nothing is pruned, and the first
@@ -150,7 +151,7 @@ Renderer preferences consume this snapshot through Query and i18next; [renderer 
 | Settings schema/validation/update | shared settings.ts; core settings/service.ts | service.test.ts |
 | Atomic filesystem/retry | main file-access.ts | file-access.test.ts |
 | Portable locations | main data-locations.ts and index.ts | data-locations.test.ts |
-| Levels/rotation/redaction | main logger.ts | logger.test.ts |
+| Levels/rotation | main logger.ts | logger.test.ts |
 | Native persistence | main index.ts; IPC contracts | tests/e2e/shell.spec.ts |
 
 ## Key behaviors
@@ -166,11 +167,8 @@ Renderer preferences consume this snapshot through Query and i18next; [renderer 
 - REQ-FUNC-4a030006 — validated settings bridge/API/mock.
 - REQ-PLAT-4a030007 — portable data selected before readiness.
 - REQ-FUNC-4a030008 — structured levels and UTC daily logs kept up to the resolved Log retention.
-- REQ-SEC-4a030009 — registered-secret content redaction.
 
 ## Files
-
-- src/libraries/shared/src/privacy.ts — `secretMinLength`, the shortest registered stored secret.
 
 Paths below are relative to 05_Software.
 

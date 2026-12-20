@@ -15,6 +15,8 @@ const id = "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C";
 const otherId = "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0D";
 const secrets = ["mqtt-password-one", "mqtt-password-two"];
 const rawPaths = secrets.map((secret) => `docs/${secret}.txt`);
+/** A path part shaped like an identity is always encoded, so this path crosses as an opaque identity. */
+const markedPath = "docs/__vera_display_note.";
 function fixture() {
   let config = workbenchSchema.parse({ format: 1, id, name: "Display" });
   const content = (path: string): ViewerContent => ({
@@ -72,7 +74,6 @@ function fixture() {
   };
   const display = new DisplayDocuments(
     () => host as unknown as WorkbenchService,
-    (text) => secrets.reduce((s, secret) => s.replaceAll(secret, "[REDACTED]"), text),
     new DisplayIdentities(Buffer.alloc(32, 1)),
   );
   return {
@@ -182,7 +183,7 @@ describe("Display boundary", () => {
     expect(second.properties.extension).toBe(first.properties.extension);
     expect((await f.display.stat(id, "docs/file.txt")).properties.extension).toBe(".txt");
   });
-  it("keeps colliding entries and counts with opaque identities and original labels", async () => {
+  it("keeps colliding entries and counts with their paths and original labels", async () => {
     const f = fixture();
     const tree = channels["docs.tree"].response.parse(await f.display.tree(id, "docs"));
     expect(tree.entries.map((entry) => entry.name)).toEqual(secrets.map((secret) => `${secret}.txt`));
@@ -190,7 +191,7 @@ describe("Display boundary", () => {
     expect(new Set(tree.entries.map((entry) => entry.path)).size).toBe(2);
     expect(tree.truncated).toBe(true);
     const first = tree.entries[0];
-    expect(first?.path).not.toContain(secrets[0]);
+    expect(first?.path).toBe(rawPaths[0]);
     expect((await f.display.read(id, first?.path as string)).content).toMatchObject({
       lines: [secrets[0]],
       displayPath: rawPaths[0],
@@ -251,15 +252,16 @@ describe("Display boundary", () => {
   });
   it("refuses forged and foreign identities before disk access and reopens stable identities", async () => {
     const f = fixture();
-    const token = f.display.path(id, rawPaths[0] as string);
+    const token = f.display.path(id, markedPath);
+    expect(token).not.toBe(markedPath);
     await expect(f.display.read(id, `${token}/wrong`)).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(f.host.readText).not.toHaveBeenCalled();
     f.switch();
     await expect(f.display.read(id, token)).rejects.toMatchObject({ code: "CONFLICT" });
     await expect(f.display.read(otherId, token)).rejects.toMatchObject({ code: "NOT_FOUND" });
-    const next = f.display.path(otherId, rawPaths[0] as string);
+    const next = f.display.path(otherId, markedPath);
     f.display.close();
-    expect((await f.display.read(otherId, next)).content).toMatchObject({ lines: [secrets[0]] });
+    expect((await f.display.read(otherId, next)).content).toMatchObject({ lines: [secrets[1]] });
   });
   it("rejects late replies after ownership changes or close/reopen", async () => {
     const f = fixture();
@@ -299,7 +301,7 @@ it("publishes bounded byte windows through opaque identities", async () => {
 
 it("refuses forged, foreign, mismatched and stale byte identities", async () => {
   const f = fixture();
-  const token = f.display.path(id, rawPaths[0] as string);
+  const token = f.display.path(id, markedPath);
   await expect(f.display.readBytes(id, `${token}/wrong`, 0, 1)).rejects.toMatchObject({ code: "NOT_FOUND" });
   await expect(f.display.readBytes(otherId, token, 0, 1)).rejects.toMatchObject({ code: "CONFLICT" });
   expect(f.host.readBytes).not.toHaveBeenCalled();
@@ -354,14 +356,16 @@ it("encodes a background workbench's session image identities that resolve only 
   const plain = `docs/${secrets[0]}.png`;
   const alias = `./docs//../${secrets[0]}.png`;
   const tokens = [plain, alias].map((path) => f.display.sessionImagePath(owner, path));
-  for (const token of tokens) expect(token).not.toContain(secrets[0]);
-  // The shown workbench (id) can resolve neither: the identities belong to the other workbench.
-  for (const token of tokens) {
+  // A plain path crosses as it is; an alias crosses as an identity of the other workbench.
+  expect(tokens[0]).toBe(plain);
+  expect(tokens[1]).not.toContain(secrets[0]);
+  // Neither resolves while the other workbench is in the background.
+  for (const token of tokens)
     expect(() => f.display.resolveSessionImagePath(otherId, token)).toThrow(
       expect.objectContaining({ code: "CONFLICT" }),
     );
-    expect(() => f.display.resolveSessionImagePath(id, token)).toThrow();
-  }
+  // The shown workbench (id) cannot resolve the alias: that identity belongs to the other workbench.
+  expect(() => f.display.resolveSessionImagePath(id, tokens[1] as string)).toThrow();
   // The foreground's own identities are the ones it issued before.
   const shown = f.display.sessionImagePath({ config: { id }, folder: "/owned" }, plain);
   expect(shown).toBe(f.display.path(id, plain));
@@ -488,7 +492,7 @@ it.each(["utf-16le", "utf-16be"] as const)(
 );
 
 describe("transcript image thumbnails", () => {
-  it("returns a bounded PNG through opaque Display identities", async () => {
+  it("returns a bounded PNG through Display identities", async () => {
     const f = fixture();
     const { default: sharp } = await import("sharp");
     const bytes = await sharp({
@@ -506,7 +510,7 @@ describe("transcript image thumbnails", () => {
     }));
     const original = `docs/${secrets[0]}.png`;
     const path = f.display.path(id, original);
-    expect(path).not.toContain(secrets[0]);
+    expect(path).toBe(original);
     const reply = channels["docs.imageThumbnail"].response.parse(await f.display.imageThumbnail(id, path));
     expect(reply).toMatchObject({ workbenchId: id, path, displayPath: original, preview: { format: "png" } });
     const metadata = await sharp(Buffer.from(reply.preview?.thumbnail ?? "", "base64")).metadata();

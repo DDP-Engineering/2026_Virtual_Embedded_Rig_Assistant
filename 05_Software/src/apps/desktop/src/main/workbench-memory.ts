@@ -4,11 +4,7 @@ import { type MemoryNoteMetadata, type Request, type Response, veraError } from 
 type Scope = Pick<Request<"workbench.memory.get">, "workbenchId" | "indexLease">;
 
 /** Provides Desktop note management independently of the agent memory preference. */
-export function workbenchMemory(
-  current: () => WorkbenchService,
-  containsSecret: (value: unknown) => boolean,
-  reset: (expectedCount: number) => number,
-) {
+export function workbenchMemory(current: () => WorkbenchService, reset: (expectedCount: number) => number) {
   function owner({ workbenchId, indexLease }: Scope) {
     const service = current();
     const snapshot = service.getSnapshot();
@@ -26,7 +22,6 @@ export function workbenchMemory(
     ): Response<"workbench.memory.list"> => {
       const { query, page } = request;
       const service = owner(request);
-      if (containsSecret(query)) throw veraError("DENIED");
       const repo = service.memoryNotes();
       const { items, total } = query ? repo.search(query, page) : repo.list(page);
       return {
@@ -39,7 +34,6 @@ export function workbenchMemory(
       required(owner(request), request.noteId),
     "workbench.memory.update": (request: Request<"workbench.memory.update">) => {
       const service = owner(request);
-      if (containsSecret(request.draft)) throw veraError("DENIED");
       required(service, request.noteId);
       return service.memoryNotes().update(request.noteId, request.revision, request.draft, { kind: "user" });
     },

@@ -109,7 +109,6 @@ export async function fixture(sameWorkbenchId = false) {
     await pinnedWait();
     return { content: "Pinned board context" };
   });
-  const containsSecret = (value: unknown) => typeof value === "string" && value.includes("credential-secret");
   const host = new mainSessions.SessionsHost({
     workbench: {
       getSnapshot: () => ({ folder: current.folder, config: current.config, readOnly: false }),
@@ -128,10 +127,6 @@ export async function fixture(sameWorkbenchId = false) {
     version: "0",
     target: () => undefined,
     emit: () => {},
-    credentials: {
-      scrub: (text: string) => text.replaceAll("credential-secret", "[REDACTED]"),
-      knownSecrets: () => ["credential-secret"],
-    },
     programs: { runner: { stopSession: async () => {} }, resolver: { resolve } },
   } as never);
   onTestFinished(async () => {
@@ -146,7 +141,6 @@ export async function fixture(sameWorkbenchId = false) {
     id,
     host,
     gateway,
-    containsSecret,
     skills,
     loadPlugins,
     resolve,

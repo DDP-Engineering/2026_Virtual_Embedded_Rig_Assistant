@@ -4,43 +4,22 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { ConsoleLogger, createNodeFiles, createPaths, MemoryCredentials, nodeClock } from "./host-ports.js";
 
-it("scrubs subscription tokens and credential metadata while retaining ordinary scope names", async () => {
-  const logger = new ConsoleLogger(() => {});
-  const store = new MemoryCredentials((secret) => logger.registerSecret(secret));
-  await store.modify("chatgpt", async () => ({
-    type: "oauth",
-    access: "synthetic-access",
-    refresh: "synthetic-refresh",
-    expires: Date.now() + 60_000,
-    clientId: "synthetic-client",
-    scopes: ["profile", "email", "synthetic-private-scope"],
-  }));
-  expect(logger.scrub("profile email")).toBe("profile email");
-  expect(
-    logger.scrub("synthetic-access synthetic-refresh synthetic-client synthetic-private-scope"),
-  ).not.toContain("synthetic");
-  await store.close();
-  expect(await store.read("chatgpt")).toBeUndefined();
-});
-
-it("retains registered credentials and scrubs valid JSON console lines including escaped keys/data", async () => {
+it("writes console lines as given, stored credentials included", async () => {
   const lines: string[] = [],
     logger = new ConsoleLogger((line) => lines.push(line));
+  const store = new MemoryCredentials();
   const key = 'fictional-key-15-"\\\n';
-  const unregister = logger.registerSecret(key);
+  await store.modify("openai", async () => ({ type: "api_key", key }));
   logger.log("error", key, { [key]: key });
-  unregister();
-  logger.log("info", key);
   await logger.flush();
-  expect(lines).toHaveLength(2);
   expect(lines.map((line) => JSON.parse(line))).toEqual([
-    { level: "error", message: "[REDACTED]", data: { "[REDACTED]": "[REDACTED]" } },
-    { level: "info", message: "[REDACTED]" },
+    { level: "error", message: key, data: { [key]: key } },
   ]);
+  await store.close();
+  expect(await store.read("openai")).toBeUndefined();
 });
 it("serializes memory credential mutations, retains undefined values and honors aborts without corrupting state", async () => {
-  const registered: string[] = [],
-    store = new MemoryCredentials((key) => registered.push(key));
+  const store = new MemoryCredentials();
   await store.modify("openai", async () => ({ type: "api_key", key: "first" }));
   let release = () => {};
   const gate = new Promise<void>((done) => {
@@ -76,7 +55,6 @@ it("serializes memory credential mutations, retains undefined values and honors 
   expect(await store.list()).toEqual([{ providerId: "openai", type: "api_key" }]);
   await store.delete("openai");
   expect(await store.read("openai")).toBeUndefined();
-  expect(registered).toEqual(["first", "second"]);
   await store.close();
 });
 it("cleans owned temporary paths and preserves supplied data and atomic writes", async () => {

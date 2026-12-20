@@ -156,12 +156,7 @@ export class ToolRegistry {
     });
   }
   private capResult(ctx: ToolContext, name: string, value: Record<string, unknown>) {
-    return capToolResult(
-      value,
-      delegationNames.has(name) ? ctx.delegation?.resultSecrets() : undefined,
-      toolLimit(ctx, "toolResultChars"),
-      name,
-    );
+    return capToolResult(value, toolLimit(ctx, "toolResultChars"), name);
   }
   specs(disabled: readonly string[] = []) {
     return toolSpecs(

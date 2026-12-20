@@ -1,8 +1,8 @@
 schema = 1
 id = "REQ-SEC-1f2e8558"
 title = "Keep curated credentials out of public provider output"
-status = "active"
-requirement = "When a curated credential appears in a provider response, VERA shall redact the credential from catalog data and errors, and reject a terminal tool call that carries it."
+status = "retired"
+requirement = "When a curated credential appears in a provider response, VERA shall redact the credential from catalog data and errors, and reject a terminal tool call that carries it. Retired 2026-12-20: curated keys are no longer redacted from provider output and a tool call holding one is no longer refused (WP2 of the Security and Privacy Reduction Plan); VERA hides nothing from the model; the key stays bound to its connection (REQ-SEC-c8d0ae29)."
 verification = "Echo retained keys in catalog data and errors, and stream a short key across tool deltas. Assert catalog data and errors omit keys and the terminal tool call is rejected."
 affected_paths = ["05_Software/src/libraries/core/src/llm/preset-connection.ts", "05_Software/src/libraries/core/src/llm/providers.ts", "05_Software/src/apps/desktop/src/main/provider-settings.ts"]
 linked_tests = ["05_Software/src/apps/desktop/src/main/provider-presets.test.ts", "05_Software/src/apps/desktop/src/main/credentials.test.ts"]

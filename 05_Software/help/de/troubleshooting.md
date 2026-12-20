@@ -52,7 +52,7 @@ Ist die Datei `settings.json` ungültig, zeigt VERA beim Start ihren Pfad und di
 
 ## Protokolle
 
-VERA schreibt eine Protokolldatei pro Tag, `vera-YYYY-MM-DD.log`, in den Ordner `logs` seines Datenordners und behält die neuesten sieben oder die unter **Aufbewahrung der Logs** in den [erweiterten Einstellungen](advanced-settings.md) gesetzte Zahl. Schlüssel und andere bekannte Geheimnisse werden aus den Protokollen entfernt. Die Programmausgabe von Plugins steht nicht in diesen Protokollen, sondern in `.vera/runs/` des Workbenchs.
+VERA schreibt eine Protokolldatei pro Tag, `vera-YYYY-MM-DD.log`, in den Ordner `logs` seines Datenordners und behält die neuesten sieben oder die unter **Aufbewahrung der Logs** in den [erweiterten Einstellungen](advanced-settings.md) gesetzte Zahl. Die Programmausgabe von Plugins steht nicht in diesen Protokollen, sondern in `.vera/runs/` des Workbenchs.
 
 Das Tagesprotokoll hat immer eine Zeile, wenn ein Agentenzug oder ein Programm- oder Befehlslauf beginnt und endet, mit Kennungen, Ergebnis, Dauer und Exitcode, und **Erweiterte Protokollierung** in den [erweiterten Einstellungen](advanced-settings.md) fügt ausführliche `diag.`-Zeilen hinzu. Keine davon enthält Nachrichten oder Programmausgaben.
 

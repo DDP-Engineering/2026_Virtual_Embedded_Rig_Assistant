@@ -16,7 +16,6 @@ import {
   type WorkbenchConfig,
   type WorkbenchPatch,
 } from "@vera/shared";
-import type { CredentialFile } from "./credentials.js";
 import type { PluginListingHost } from "./plugin-list-host.js";
 import { profilePatch, profileRows } from "./terminal-preferences.js";
 
@@ -24,7 +23,6 @@ export interface TerminalSettingsHost {
   applyTheme(theme: Settings["theme"]): void;
   settings: SettingsService;
   pluginListings: PluginListingHost;
-  credentials: CredentialFile;
 }
 
 /** Mirror the Desktop Bypass review for the leased workbench, never the focused window. */
@@ -39,9 +37,7 @@ async function bypassRules(
   const rules = installed
     .filter((p) => enabled.includes(p.id) && !p.issues.length && p.tier !== "trial")
     .flatMap((p) =>
-      (p.irreversible ?? []).map((r) =>
-        host.credentials.scrub(`${p.name ?? p.id}: ${r.match}${r.note ? ` — ${r.note}` : ""}`),
-      ),
+      (p.irreversible ?? []).map((r) => `${p.name ?? p.id}: ${r.match}${r.note ? ` — ${r.note}` : ""}`),
     );
   return { rules, token: createHash("sha256").update(JSON.stringify(rules)).digest("hex") };
 }
@@ -62,19 +58,18 @@ export async function terminalSettings(
   function rows(current = config) {
     const session = service.get(id).snapshot;
     const profile = host.settings.get().settings;
-    const clean = (model: string | null) => (model === null ? null : host.credentials.scrub(model));
     const result = terminalSettingRows(
       scope,
       { app: profile.advanced, workbench: current.advanced, session: session.advanced },
       {
-        profile: clean(profile.defaultModel),
-        workbench: clean(current.agent.model),
+        profile: profile.defaultModel,
+        workbench: current.agent.model,
         mode: scope === "session" ? session.mode : current.agent.permission_mode,
       },
     );
     const { layout, origin } = statusLayout(boundLayouts(profile.terminalStatus, current.id, id), scope);
     result.push({ key: "statusline", value: layout.preset, origin });
-    if (scope === "profile") result.unshift(...profileRows(profile, host.credentials));
+    if (scope === "profile") result.unshift(...profileRows(profile));
     return result;
   }
   if (call.op === "settings") return rows();
@@ -100,7 +95,6 @@ export async function terminalSettings(
   if (isTerminalProfileKey(key)) {
     if (scope !== "profile") throw veraError("INVALID");
     const patch = profilePatch(key, value);
-    if (host.credentials.containsSecret(patch)) throw veraError("INVALID");
     const saved = await host.settings.update(patch, () => validate());
     if (key === "theme") host.applyTheme(saved.settings.theme);
   } else if (key === "permissions") {
@@ -117,8 +111,7 @@ export async function terminalSettings(
     } else await save({ agent: { permission_mode: mode } });
   } else if (key === "defaultModel") {
     const parsed = modelReferenceSchema.nullable().safeParse(value);
-    if (!parsed.success || (parsed.data !== null && host.credentials.containsSecret(parsed.data)))
-      throw veraError("INVALID");
+    if (!parsed.success) throw veraError("INVALID");
     const model = parsed.data;
     if (model !== null && !terminalChoicesSchema.parse(await models()).includes(model))
       throw veraError("INVALID");

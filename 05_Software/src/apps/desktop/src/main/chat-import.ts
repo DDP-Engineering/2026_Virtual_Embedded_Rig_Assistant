@@ -49,7 +49,6 @@ export class ChatImports {
     private readonly host: {
       roots: Record<ChatImportSource, string>;
       recent: () => readonly Destination[];
-      scrub: (text: string) => string;
       withWorkbench: <T>(destination: Destination, task: (write: WriteChat) => Promise<T>) => Promise<T>;
     },
   ) {}
@@ -65,23 +64,22 @@ export class ChatImports {
     );
     if (this.generation !== generation) throw veraError("CONFLICT");
     this.files = new Map(discovered.flatMap(({ chats }) => chats.map((chat) => [randomUUID(), chat])));
-    const scrub = this.host.scrub;
     return {
       sources: discovered.map(({ source, availability, limited }) => ({ source, availability, limited })),
       chats: [...this.files]
         .map(([id, chat]) => ({
           id,
           source: chat.source,
-          title: scrub(chat.title).slice(0, 250),
-          project: scrub(chat.project).slice(0, 4096),
+          title: chat.title.slice(0, 250),
+          project: chat.project.slice(0, 4096),
           modifiedAt: chat.modifiedAt,
           size: chat.size,
         }))
         .sort((a, b) => b.modifiedAt - a.modifiedAt),
       destinations: this.host.recent().map((entry) => ({
         key: destinationKey(entry),
-        name: scrub(entry.name),
-        folder: scrub(entry.folder),
+        name: entry.name,
+        folder: entry.folder,
       })),
     };
   }

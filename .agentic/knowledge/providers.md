@@ -2,7 +2,7 @@
 
 ## Routing
 
-Select for credentials.json, CredentialStore, safeStorage, weak-storage consent, known-secret scrub,
+Select for credentials.json, CredentialStore, safeStorage, weak-storage consent, diagnostics secret values,
 providers.list/save/remove and Settings Providers. Connection tests route to [LLM gateway](llm-gateway.md). Start with main credentials.ts and
 provider-settings.ts under `05_Software/src/apps/desktop/src`. Configuration schemas live in shared providers.ts.
 [Application data](app-data.md) owns settings validation/atomic ports; [IPC boundary](ipc-boundary.md)
@@ -12,7 +12,7 @@ owns sender/schema transport; [renderer foundation](renderer-foundation.md) owns
 ## Purpose and boundaries
 
 Desktop main owns all stored credential values, safeStorage and provider operations. Core exposes
-the structural pi-ai 1.10.0 port and pure scrub(text,secrets). Shared owns non-secret configurations and
+the structural pi-ai 1.10.0 port and `credentialSecretValues` (diagnostics/sanitize.ts). Shared owns non-secret configurations and
 strict public projections. Renderer holds a password draft until save/cancel and reads metadata through Query.
 
 ## Public interface
@@ -51,7 +51,7 @@ strict public projections. Renderer holds a password draft until save/cancel and
 - CredentialStore read/list/modify/delete accepts optional AbortSignal. modify callback undefined
   preserves the credential and callback rejection propagates unchanged; mutations and delete share a global store mutex.
 - CredentialFile load/read/list/modify/delete/checkpoint/close supplies schema1 encrypted base64 records and
-  registered logging/scrub. storage returns encrypted/unprotected/memory/null; secureStorage identifies
+  secretValues() for the diagnostics sanitizer. storage returns encrypted/unprotected/memory/null; secureStorage identifies
   an available non-basic_text backend. Main starts load() at app ready beside the settings load; a load whose file read fails
   stays memoized, so read/list/modify reject and the file is never rewritten; close() still resolves so shutdown
   goes on to settings and logs. A damaged file does not fail the load (see Invariants). Explicit storageConsent controls weak writes. Main-only checkpoint returns an undo operation that restores the exact encoded entry, value and location without crypto or new consent.
@@ -105,18 +105,13 @@ strict public projections. Renderer holds a password draft until save/cancel and
   entries stay usable. Failed atomic saves retain source bytes. Accepted queues drain before logs.
 - Credential ids: `openai`, `chatgpt`, `custom:<slug>`, `preset:<slug>:<sha256 of preset/binding/protocol/auth/routes>`, `web:<provider>`, `parts:<supplier>`,
   `mqtt:<ref>` and `wokwi:<ref>`.
-- Credential fields named `username`, `user` or `id` hold public identifiers and are not registered as secrets.
-- A secret shorter than 6 characters (`SECRET_MIN_LENGTH`) is not registered for scrubbing, so it is
-  never replaced by `[REDACTED]`; scrub replaces each registered secret and its JSON-escaped form,
-  longest first.
-- Every loaded/submitted/replaced/deleted secret remains registered through process exit. Logger scrubs
-  content at capture/write; IPC error params and event user text are scrubbed before transport.
-  The six published OAuth scopes openid/profile/email/offline_access/resource.invoke/chatgpt.tokens.use.direct
-  are public permission names, not registered secrets; ordinary profile tool keys remain usable.
-  Unknown scopes, extension metadata and all access/refresh values retain conservative redaction.
+- `secretValues()` lists every string field of 16 characters or more of the stored credentials for the
+  diagnostics sanitizer, except
+  the credential type, the public identifier fields `username`, `user` and `id`, and the six published OAuth
+  scopes openid/profile/email/offline_access/resource.invoke/chatgpt.tokens.use.direct. Unknown scopes,
+  extension metadata and all access/refresh values are listed. Logs, IPC and events carry values as given.
 - Public metadata contains no credential value. Keys up to7 Unicode characters have null hints;
-  longer keys disclose first3/last4 with at least one hidden character; hints reconstructing a complete current or registered secret are null. Known-secret configuration
-  text is rejected; low-entropy known keys match whole text values for this guard.
+  longer keys disclose first3/last4 with at least one hidden character; a hint equal to its key is null.
 - Strict provider writes validate unique names/slugs, HTTP(S)/v1 URLs without credentials/query/fragment,
   positive safe integer budgets with max(1024,ceil(context*0.05)) safety margin, and secret-free fields.
 - Image-enabled model IDs are bounded, unique and free of whitespace. An explicit empty list clears the choices.
@@ -134,7 +129,7 @@ strict public projections. Renderer holds a password draft until save/cancel and
 | MiniMax M Plan quota | main minimax-quota.ts and provider-settings.ts | minimax-quota.test.ts; renderer workspace.test.ts |
 | Configuration/IPC shape | shared providers.ts/ipc.ts | provider-settings and bridge/router tests |
 | Settings format | shared settings.ts; core settings/service.ts | service.test.ts |
-| Error/event redaction | core llm/scrub.ts; main store/router/events | scrub/credentials/provider/events tests |
+| Diagnostics secret values | core diagnostics/sanitize.ts; main credentials.ts | sanitize.test.ts; credentials.test.ts |
 | Subscription lifecycle/consent/refresh | main chatgpt-auth/subscription-store; renderer chatgpt | chatgpt-auth.test.ts; chatgpt.test.ts; tests/e2e/chatgpt.spec.ts |
 | Masked/localized forms | renderer components/providers.tsx | tests/e2e/providers.spec.ts and mock.spec.ts |
 | Per-model image opt-in | renderer components/{provider-image-switch,lmstudio-editor,providers}.tsx | provider-settings.test.ts and tests/e2e/{providers,providers-layout}.spec.ts |
@@ -142,13 +137,12 @@ strict public projections. Renderer holds a password draft until save/cancel and
 ## Key behaviors
 
 - REQ-FUNC-2d36afc2/46e99b33/7da240db — login lifecycle, guarded manual redirect and sign-out.
-- REQ-SEC-2361cc1e — OAuth retained scrubbing, log/IPC/event redaction and weak-storage consent.
+- REQ-SEC-2361cc1e — OAuth secrets kept in the main credential host, and weak-storage consent.
 - REQ-UX-a5037b51 — localized subscription controls and composer models.
 - REQ-FUNC-fd4f7d07 — ordinary release subscription sessions across application restart and sign-out.
 
 - REQ-SEC-fe4d5c4c — atomic encrypted persistence and pi-ai structural contract.
 - REQ-SEC-47e726a7 — explicit weak-storage decision and memory-only refusal.
-- REQ-SEC-cf3aa5a4 — retained known-secret log/scrub registration.
 - REQ-FUNC-f19cac5e — validated configuration CRUD/defaults and rollback.
 - REQ-SEC-0b898261 — public metadata and bounded/short hints.
 - REQ-FUNC-6c666347 — validated provider IPC boundary.
@@ -162,20 +156,20 @@ strict public projections. Renderer holds a password draft until save/cancel and
 
 Paths relative to `05_Software`.
 
-- src/libraries/core/src/ports.ts and llm/scrub.ts — structural store contract and pure redaction.
+- src/libraries/core/src/ports.ts and diagnostics/sanitize.ts — structural store contract and credential secret values.
 - src/libraries/shared/src/{providers,settings,ipc,index}.ts — config formats and transport.
 - src/apps/desktop/src/main/{chatgpt-auth,subscription-store,open-external}.ts and tests — main-owned OAuth, explicit refresh consent and confirmed external opening.
 - src/libraries/shared/src/chatgpt.ts; renderer components/{chatgpt,consent-dialog}.tsx and chatgpt.test.ts; tests/e2e/chatgpt.spec.ts — strict metadata and native/browser controls.
 - src/apps/desktop/src/main/{credentials,provider-settings}.ts — crypto persistence and coordinated operations.
 - src/apps/desktop/src/renderer/components/provider-image-switch.tsx — model-specific switch shared by both custom editors.
-- src/apps/desktop/src/main/{index,ipc-router,events}.ts — startup/drain, handlers, known-secret response guards.
+- src/apps/desktop/src/main/{index,ipc-router,events}.ts — startup/drain, handlers and the settled credential load gate.
 - src/apps/desktop/src/renderer/components/{providers,settings}.tsx, provider-models.tsx, provider-preset-selector.tsx, {openai-provider,custom-provider,lmstudio}-editor.tsx, providers.css and providers.test.ts — provider list and detail panel, model ticks and default, add/edit dialog, masked forms and consent modal.
 - src/apps/desktop/src/renderer/components/model-catalog.ts and model-catalog.test.ts — picker catalogs filtered by ticks.
 - src/apps/desktop/src/renderer/mocks/mockApi.ts — metadata-only provider fixtures.
 - src/apps/desktop/src/renderer/locales/{en,ro,de,fr}.json and styles.css — translations and rem/layout.
-- Main credentials/provider-settings tests, core scrub/settings tests, bridge/router/mock regressions,
+- Main credentials/provider-settings tests, core sanitize/settings tests, bridge/router/mock regressions,
   tests/e2e/{providers,mock,shell}.spec.ts — deterministic fictional secrets and native/browser regressions.
 
 Desktop main registers the exact-pinned pi-ai public standalone OAuth entrypoint before composing authentication and gateway services, so login, refresh and token conversion are available in compiled Electron bundles. Core remains platform-independent. Focused native acceptance starts the actual bundled OAuth callback/prompt and cancels without opening a browser or exchanging tokens; scripted persistence and real personal acceptance remain separate.
 
-Exa/Tavily/Brave search access is separate from AI providers: Settings > Web access owns provider-specific access and separate web:<provider> credentials. It reuses CredentialFile encryption, redaction and explicit weak-storage consent, without joining LLM provider/model selection. See [web access](web-search.md).
+Exa/Tavily/Brave search access is separate from AI providers: Settings > Web access owns provider-specific access and separate web:<provider> credentials. It reuses CredentialFile encryption and explicit weak-storage consent, without joining LLM provider/model selection. See [web access](web-search.md).

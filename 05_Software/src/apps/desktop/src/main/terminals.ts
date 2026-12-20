@@ -561,7 +561,6 @@ export class TerminalService {
             // not shared yet, and the agent can say how.
             ...(entries.length === 0 ? { message: NO_SHARED_TERMINAL } : {}),
           },
-          [],
           limit,
           "terminal_read",
         ).text;

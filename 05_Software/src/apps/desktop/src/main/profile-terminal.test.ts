@@ -253,11 +253,7 @@ function fixture(folder = "board") {
     },
     acquire,
     project,
-    credentials: {
-      containsSecret: (v: string) => JSON.stringify(v).includes("protected-value"),
-      sanitize: (value: unknown) => value,
-      scrub: (v: string) => v.replaceAll("protected-value", "***"),
-    },
+    credentials: {},
     gateway: () => ({
       api: { capabilities: () => ({ input: ["text"] }) },
       modelReference: () => model,
@@ -378,7 +374,7 @@ it("reviews a local transcript once, refreshes resources and binds only the impo
       await writeFile(bad, Buffer.alloc(8 * 1024 * 1024 + 1));
       await expect(review(bad)).rejects.toMatchObject({ code: "INVALID" });
       const first = await review();
-      expect(first).toMatchObject({ count: 2, title: "***" });
+      expect(first).toMatchObject({ count: 2, title: "protected-value" });
       data.session.mode = "bypass";
       await writeFile(path, JSON.stringify(data));
       await expect(call({ op: "import", token: first.token })).rejects.toMatchObject({ code: "CONFLICT" });
@@ -388,10 +384,10 @@ it("reviews a local transcript once, refreshes resources and binds only the impo
       expect(await read()).toMatchObject({
         type: "binding",
         id: imported,
-        history: [{ role: "user", text: "***" }],
+        history: [{ role: "user", text: "protected-value" }],
       });
       expect(await read()).toMatchObject({ type: "result", n: 9 });
-      expect(importTranscript).toHaveBeenCalledWith(id, "***", [
+      expect(importTranscript).toHaveBeenCalledWith(id, "protected-value", [
         { role: "user", text: "Import" },
         { role: "assistant", text: "Reply" },
       ]);
@@ -588,9 +584,6 @@ it("binds two turns, provider choices and a single release to the authenticated 
     expect(await call({ op: "models" })).toEqual([model]);
     for (const text of ["first", "second"])
       expect(await call({ op: "send", text })).toEqual({ stopReason: "end" });
-    await expect(call({ op: "send", text: "contains protected-value" })).rejects.toMatchObject({
-      code: "INVALID",
-    });
     await expect(call({ op: "open", folder: "other", subscription: false })).rejects.toMatchObject({
       code: "CONFLICT",
     });
@@ -651,7 +644,9 @@ it("binds capability edits and explicit skill reads to the authenticated workben
     if (!skill) throw Error();
     expect(skill.plugin).toBe("board");
     expect(JSON.stringify(skill)).not.toContain("protected-value");
-    expect(await call({ op: "showSkill", name: skill.name, revision: skill.revision })).toBe("Read ***");
+    expect(await call({ op: "showSkill", name: skill.name, revision: skill.revision })).toBe(
+      "Read protected-value",
+    );
     for (const [kind, name] of [
       ["skills", "probe-skill"],
       ["tools", "read"],
@@ -792,7 +787,7 @@ it("binds setup confirmation to the reviewed local, catalog or workbench package
     pluginCredentials: { wokwi: { save } },
     pluginSettingStates: async () => [{ name: "token", kind: "secret", state: "stored", refs: ["lab"] }],
   });
-  Object.assign(host.credentials, { secureStorage: true, registerSecret: vi.fn() });
+  Object.assign(host.credentials, { secureStorage: true });
   const initial = {
     op: "pluginSetup",
     request: { action: "review", source: "local", target: "/fixture" },
@@ -876,7 +871,7 @@ it("saves a terminal supplier key without replacing Desktop supplier preferences
   const modify = vi.fn();
   const service = new PartsAccessService({
     settings: { get: () => ({ settings: {} }), update },
-    credentials: { secureStorage: true, registerSecret: vi.fn(), checkpoint: async () => vi.fn(), modify },
+    credentials: { secureStorage: true, checkpoint: async () => vi.fn(), modify },
     createProvider: () => ({ revoke: vi.fn() }),
     changed: vi.fn(),
   } as unknown as ConstructorParameters<typeof PartsAccessService>[0]);

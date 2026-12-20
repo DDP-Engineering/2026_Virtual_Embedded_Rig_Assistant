@@ -69,7 +69,7 @@ export class ProviderSettings {
       const hint = credentialHint(credential?.type === "api_key" ? credential.key : undefined);
       return {
         configured: keyless || (credential?.type === "api_key" && !!credential.key),
-        hint: this.credentials.containsSecret(hint) ? null : hint,
+        hint,
         storage: this.credentials.storage(id),
         ...(this.credentials.unreadable(id) ? { keyUnreadable: true as const } : {}),
       };
@@ -151,8 +151,6 @@ export class ProviderSettings {
     request: ProviderSave,
     options?: { bindKeyToEndpoint: boolean },
   ): Promise<{ status: "saved" | "consent-required" }> {
-    // Submitted keys register even when configuration validation rejects the request.
-    if (typeof request?.apiKey === "string") this.credentials.registerSecret(request.apiKey);
     const parsed = providerSaveSchema.safeParse(request);
     if (!parsed.success) return Promise.reject(veraError("INVALID"));
     return this.enqueue(async () => {
@@ -240,7 +238,6 @@ export class ProviderSettings {
         if (found >= 0) providers.custom[found] = config;
         else providers.custom.push(config);
       }
-      if (this.credentials.containsSecret(providers)) throw veraError("INVALID");
       if (input.apiKey && !this.credentials.secureStorage && input.storageConsent === undefined)
         return { status: "consent-required" };
       const restore = await this.credentials.checkpoint(id);
@@ -355,8 +352,6 @@ export class ProviderSettings {
         const changed = parsed.data.providers.find(({ id }) => id === provider);
         if (changed?.models && !changed.models.includes(model)) defaultModel = null;
       }
-      if (this.credentials.containsSecret(providers) || this.credentials.containsSecret(defaultModel))
-        throw veraError("INVALID");
       try {
         await this.settings.update({ providers, ...(defaultModel === undefined ? {} : { defaultModel }) });
       } catch {

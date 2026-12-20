@@ -1,17 +1,10 @@
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, rmdir } from "node:fs/promises";
 import { createServer } from "node:net";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { AuthInteraction, Credential, LoginOptions } from "@earendil-works/pi-ai";
 import { createModels, createProvider } from "@earendil-works/pi-ai/models";
 import { createCollections, SettingsService } from "@vera/core";
-import { channels } from "@vera/shared";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { CredentialFile } from "./credentials.js";
-import { createEventEmitter } from "./events.js";
-import { type ChannelHandlers, createInvokeRouter } from "./ipc-router.js";
-import { createLogger } from "./logger.js";
 import { subscriptionStore } from "./subscription-store.js";
 
 let ChatgptAuth: typeof import("./chatgpt-auth.js").ChatgptAuth;
@@ -50,7 +43,7 @@ async function harness(
       disk.set(p, v);
     },
   };
-  const logger = { log: vi.fn(), registerSecret: vi.fn(() => () => {}), flush: async () => {} };
+  const logger = { log: vi.fn(), flush: async () => {} };
   const settings = new SettingsService({
     files,
     paths: { userData: "/data", settings: "/data/settings.json", logs: "/data/logs" },
@@ -194,57 +187,6 @@ describe("ChatGPT login lifecycle", () => {
     expect(await h.auth.status()).toMatchObject({ connected: true, state: "idle" });
     expect((await h.auth.status()).error).toBeUndefined();
   });
-  it("projects auth status and token-bearing errors/events through the real IPC redaction boundary", async () => {
-    const h = await harness();
-    await h.auth.login({});
-    await h.auth.settled();
-    const frame = { url: "vera://app/index.html" };
-    const sent: unknown[] = [];
-    const contents = {
-      mainFrame: frame,
-      isDestroyed: () => false,
-      send: (_name: string, value: unknown) => {
-        sent.push(value);
-      },
-    };
-    const handlers = Object.fromEntries(
-      Object.keys(channels).map((name) => [
-        name,
-        () => {
-          throw {
-            code: "PROVIDER",
-            messageKey: "provider.failure",
-            params: { message: token.access + token.refresh },
-          };
-        },
-      ]),
-    ) as unknown as ChannelHandlers;
-    handlers["providers.chatgpt.status"] = () => h.auth.status();
-    const route = createInvokeRouter({
-      target: () => ({ webContents: contents, url: frame.url }),
-      handlers,
-      log: () => {},
-      sanitize: (v) => h.credentials.sanitize(v),
-    });
-    const sender = { sender: contents, senderFrame: frame };
-    const status = await route(sender, "providers.chatgpt.status", {});
-    const failure = await route(sender, "providers.chatgpt.logout", {});
-    const emit = createEventEmitter(
-      () => contents,
-      (text) => h.credentials.scrub(text),
-    );
-    emit({
-      topic: "session",
-      id: "ses_01JB8Z6Q4M7N2K5R9T3V8X1Y0C",
-      seq: 1,
-      event: { type: "message.delta", messageId: "m", text: token.access + token.refresh },
-    });
-    expect(status).toMatchObject({ ok: true, value: { connected: true } });
-    expect(failure).toMatchObject({ ok: false, error: { code: "PROVIDER" } });
-    expect(sent).toHaveLength(1);
-    for (const secret of [token.access, token.refresh])
-      expect(JSON.stringify([status, failure, sent])).not.toContain(secret);
-  });
   it("cancels the actual pinned callback server and frees port1455 without contacting a model", async () => {
     const h = await harness();
     const real = new ChatgptAuth({
@@ -314,45 +256,8 @@ describe("ChatGPT login lifecycle", () => {
     expect(refresh).toHaveBeenCalledOnce();
     expect(h.credentials.storage("chatgpt")).toBe("memory");
     expect(h.disk.has("/data/credentials.json")).toBe(false);
-    expect(h.logger.registerSecret).toHaveBeenCalledWith("fake-rotated-access-WP21");
   });
-  it("redacts access/refresh in real logs and actual IPC/events even after sign-out", async () => {
-    const scratch = join(tmpdir(), "vera-wp21-TASK-5423a330");
-    await mkdir(scratch, { recursive: true });
-    const folder = await mkdtemp(join(scratch, "logger-"));
-    const clock = { now: () => new Date("2026-10-12T12:00:00Z"), sleep: async () => {} };
-    const logger = createLogger(folder, clock);
-    const h = await harness();
-    const file = new CredentialFile({
-      file: "/credential",
-      files: h.files,
-      crypto: {
-        isEncryptionAvailable: () => true,
-        getSelectedStorageBackend: () => "unknown",
-        encryptString: (t) => Buffer.from(t),
-        decryptString: (b) => b.toString(),
-      },
-      logger,
-      platform: "win32",
-    });
-    try {
-      await file.modify("chatgpt", async () => token);
-      logger.log("error", token.access, { message: token.refresh });
-      await file.delete("chatgpt");
-      logger.log("warn", token.refresh, { retained: token.access });
-      await logger.flush();
-      const text = await readFile(join(folder, "vera-2026-10-12.log"), "utf8");
-      expect(text).not.toContain(token.access);
-      expect(text).not.toContain(token.refresh);
-      expect(text).toContain("[REDACTED]");
-    } finally {
-      await file.close();
-      await logger.flush();
-      await rm(folder, { recursive: true, force: true });
-      await rmdir(scratch).catch(() => {});
-    }
-  });
-  it("stores OAuth in chatgpt, registers both tokens, selects subscription only without another active provider", async () => {
+  it("stores OAuth in chatgpt, selects subscription only without another active provider", async () => {
     const login = vi.fn(async (i: AuthInteraction) => {
       i.notify({ type: "auth_url", url: "https://auth.openai.com/api/accounts/authorize?state=fake" });
       return token;
@@ -365,8 +270,6 @@ describe("ChatGPT login lifecycle", () => {
     expect(h.settings.get().settings.defaultModel).toBe("chatgpt/fake-subscription");
     expect(login.mock.calls[0]?.[0].signal).toBeDefined();
     expect(h.openExternal).toHaveBeenCalledOnce();
-    expect(h.logger.registerSecret).toHaveBeenCalledWith(token.access);
-    expect(h.logger.registerSecret).toHaveBeenCalledWith(token.refresh);
     expect(await h.auth.status()).toMatchObject({
       connected: true,
       expiresAt: new Date(token.expires).toISOString(),
@@ -467,7 +370,6 @@ describe("ChatGPT login lifecycle", () => {
       expect(JSON.stringify([responses, h.changed.mock.calls, h.logger.log.mock.calls])).not.toContain(
         secret,
       );
-      expect(h.credentials.scrub(secret)).not.toContain(secret);
     }
   });
 });

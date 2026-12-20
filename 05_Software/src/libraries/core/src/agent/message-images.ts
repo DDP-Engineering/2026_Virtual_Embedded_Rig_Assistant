@@ -15,7 +15,6 @@ export function imageRequestMessage(
   message: UserMessage,
   paths: readonly string[],
   images?: readonly (ImageContent | undefined)[],
-  scrub = (text: string) => text,
 ): UserMessage {
   // Without image parts the model must not answer as if it had seen the image (M15).
   const labels = paths.map(
@@ -24,9 +23,8 @@ export function imageRequestMessage(
   );
   const { timestamp } = message;
   if (!images && typeof message.content === "string") {
-    // Scrub the full text once for matching rules that span lines.
     const text = [message.content, ...labels];
-    return { role: "user", timestamp, content: scrub(text.filter(Boolean).join("\n")) };
+    return { role: "user", timestamp, content: text.filter(Boolean).join("\n") };
   }
   const content =
     typeof message.content === "string"
@@ -35,7 +33,7 @@ export function imageRequestMessage(
         : []
       : [...message.content];
   for (const [index, label] of labels.entries()) {
-    content.push({ type: "text", text: scrub(label) });
+    content.push({ type: "text", text: label });
     const image = images?.[index];
     if (image) content.push(image);
   }

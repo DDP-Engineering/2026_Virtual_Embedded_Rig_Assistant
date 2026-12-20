@@ -35,7 +35,7 @@ import { subscriptionStore } from "./subscription-store.js";
 /** How long a background read of LM Studio's loaded models may take. */
 const LOADED_WINDOW_WAIT_MS = 5000;
 
-/** Main owns gateway lifetime, current settings, credentials, and retained-secret scrubbing. */
+/** Main owns gateway lifetime, current settings and credentials. */
 export class ProviderGateway {
   readonly api: LlmGateway;
   private closed = false;
@@ -63,7 +63,6 @@ export class ProviderGateway {
         settings: () => settings.get().settings,
         credentials,
         subscriptionCredentials: subscriptionStore(credentials),
-        scrub: (text) => credentials.scrub(text),
         now: () => clock.now().getTime(),
         presets: providers.presets,
         beginOpenAiRateLimitObservation: (modelRef) => providers.openAiRateLimits.begin(modelRef),
@@ -131,8 +130,6 @@ export class ProviderGateway {
     );
   }
   discoverPreset(input: CuratedDiscoveryRequest): Promise<CuratedDiscovery> {
-    // The key is a local draft until providers.save. Register it for masking even if validation fails.
-    if (typeof input?.apiKey === "string") this.credentials.registerSecret(input.apiKey);
     return this.track(async () => {
       const parsed = curatedDiscoveryRequestSchema.safeParse(input);
       if (!parsed.success) return { status: "failed", error: veraError("INVALID") };
@@ -156,7 +153,6 @@ export class ProviderGateway {
           binding,
           key,
           {
-            scrub: (text) => this.credentials.scrub(text),
             timeoutMs:
               resolveAdvanced("providerDiscoveryTimeout", { app: this.settings.get().settings.advanced })
                 .value * 1000,
@@ -208,7 +204,6 @@ export class ProviderGateway {
           model,
           this.lifetime.signal,
           () => this.clock.now().getTime(),
-          (text) => this.credentials.scrub(text),
           {
             onStep,
             ...(profile?.reasoningOptions?.includes("off")

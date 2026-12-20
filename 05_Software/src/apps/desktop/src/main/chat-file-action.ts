@@ -43,7 +43,6 @@ export async function openChatFile(
   host: {
     scope: () => Scope;
     protectedRoots: readonly string[];
-    authorizePath?: (path: string) => void;
     confirm: (path: string) => Promise<boolean>;
     open: (path: string) => Promise<string>;
     reveal: (path: string) => void;
@@ -92,7 +91,6 @@ export async function openChatFile(
       if (!stat.isFile() || stat.isSymbolicLink()) throw veraError("DENIED");
       if ((await guard.resolve(path)).key !== target.key) throw veraError("CONFLICT");
       authorize();
-      host.authorizePath?.(target.absolute);
       return { ...target, stat };
     } catch (error) {
       const known = veraErrorSchema.safeParse(error);

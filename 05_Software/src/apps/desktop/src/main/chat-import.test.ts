@@ -101,7 +101,6 @@ it("skips redirected directories and reports replaced files or unknown handles w
   const host = new ChatImports({
     roots: { claude, codex },
     recent: () => [{ id: "wb_01J71DG3SPFFJF38YNP2PD0M4A", name: "Fixture workbench", folder: root }],
-    scrub: (text) => text,
     withWorkbench: async (_destination, task) => task(write),
   });
   const catalog = await host.list();
@@ -142,7 +141,6 @@ it("says a chat failed because it is past the import limits", async () => {
   const host = new ChatImports({
     roots: { claude, codex },
     recent: () => [{ id: "wb_01J71DG3SPFFJF38YNP2PD0M4A", name: "Fixture workbench", folder: root }],
-    scrub: (text) => text,
     withWorkbench: async (_destination, task) => task(write),
   });
   const catalog = await host.list();
@@ -259,7 +257,6 @@ it("says a chat is still being written or a rewound Claude chat has no complete 
   const host = new ChatImports({
     roots: { claude, codex },
     recent: () => [{ id: "wb_01J71DG3SPFFJF38YNP2PD0M4A", name: "Fixture workbench", folder: root }],
-    scrub: (text) => text,
     withWorkbench: async (_destination, task) => task(write),
   });
   const catalog = await host.list();
@@ -294,7 +291,6 @@ it("creates the Codex session title from the surviving chat after the original p
   const host = new ChatImports({
     roots: { claude, codex },
     recent: () => [{ id: "wb_01J71DG3SPFFJF38YNP2PD0M4A", name: "Fixture workbench", folder: root }],
-    scrub: (text) => text,
     withWorkbench: async (_destination, task) => task(write),
   });
   const catalog = await host.list();
@@ -316,7 +312,6 @@ it("shortens a long first prompt to a title at a word, with an ellipsis (B10)", 
   const host = new ChatImports({
     roots: { claude, codex },
     recent: () => [{ id: "wb_01J71DG3SPFFJF38YNP2PD0M4A", name: "Fixture workbench", folder: root }],
-    scrub: (text) => text,
     withWorkbench: async (_destination, task) => task(write),
   });
   const catalog = await host.list();

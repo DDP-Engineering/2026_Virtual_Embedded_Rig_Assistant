@@ -5,7 +5,6 @@ import { defaultSettings } from "@vera/shared";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import type { CredentialStore } from "../ports.js";
 import type { LlmEvent, LlmGateway } from "./gateway.js";
-import { scrub } from "./scrub.js";
 
 let createPiAiGateway: typeof import("./providers.js")["createPiAiGateway"];
 let resolveModelReference: typeof import("./gateway.js")["resolveModelReference"];
@@ -57,7 +56,6 @@ function setup(url: string) {
   const gateway = createPiAiGateway({
     settings: () => settings,
     credentials,
-    scrub: (s) => scrub(s, [secret]),
     now: () => 0,
   });
   return { settings, gateway };
@@ -107,7 +105,6 @@ describe("model gateway", () => {
           return credentials.read(id, options);
         },
       },
-      scrub: (text) => text,
       now: () => 0,
     });
     const emitted: LlmEvent[] = [];
@@ -195,7 +192,7 @@ describe("model gateway", () => {
     if (last?.type !== "done" && last?.type !== "error") throw Error("terminal response");
     expect(last.type === "done" ? last.message.timestamp : last.partial?.timestamp).toBe(0);
   });
-  it("scrubs host and injected gateway failures in connection results", async () => {
+  it("reports host and injected gateway failures in connection results", async () => {
     const { gateway } = setup("http://127.0.0.1:1/v1");
     const failing: LlmGateway = {
       ...gateway,
@@ -206,16 +203,9 @@ describe("model gateway", () => {
         throw new Error(secret);
       },
     };
-    const result = await testConnection(
-      failing,
-      "custom:local",
-      undefined,
-      undefined,
-      () => 0,
-      (s) => scrub(s, [secret]),
-    );
-    expect(JSON.stringify(result)).not.toContain(secret);
+    const result = await testConnection(failing, "custom:local", undefined, undefined, () => 0);
     expect(result.steps).toHaveLength(4);
+    expect(result.steps[0]).toMatchObject({ step: "reachability", status: "fail" });
   });
   it("lists the static OpenAI catalog before auth without network and ignores ambient keys", async () => {
     const { gateway } = setup("http://127.0.0.1:1/v1");
@@ -392,7 +382,7 @@ describe("model gateway", () => {
     [429, "rate_limit"],
     [400, "context"],
     [500, "provider"],
-  ])("maps HTTP %i safely with retry-after and no automatic retry", async (status, reason) => {
+  ])("maps HTTP %i with retry-after and no automatic retry", async (status, reason) => {
     let calls = 0;
     const { url } = await endpoint((_req, res) => {
       calls++;
@@ -408,7 +398,6 @@ describe("model gateway", () => {
     const last = result.at(-1);
     expect(last).toMatchObject({ type: "error", error: { code: "PROVIDER", params: { reason } } });
     if (status === 429) expect(last).toMatchObject({ error: { params: { retryAfter: "7" } } });
-    expect(JSON.stringify(result)).not.toContain(secret);
     expect(calls).toBe(1);
   });
   it.each([
@@ -512,7 +501,6 @@ it("waits for response headers up to the custom connection's timeout, 300 s by d
   const gateway = createPiAiGateway({
     settings: () => settings,
     credentials,
-    scrub: (s) => s,
     now: () => 0,
     fetch: hang,
     presets: [
@@ -605,7 +593,6 @@ it("waits for hosted response headers as long as the host's header wait, read at
   const gateway = createPiAiGateway({
     settings: () => settings,
     credentials,
-    scrub: (s) => s,
     now: () => 0,
     fetch: hang,
     headerWaitMs: () => wait,
@@ -713,7 +700,6 @@ it("budgets an LM Studio model for the context the server loaded when it is smal
   const gateway = createPiAiGateway({
     settings: () => settings,
     credentials,
-    scrub: (s) => s,
     now: () => 0,
     loadedContextWindow: (provider, id) => loaded.get(`${provider}/${id}`),
     localModelUsed: (provider) => used.push(provider),
@@ -800,7 +786,6 @@ it("sends the OpenAI API model's output budget and keeps input room on smaller m
   const gateway = createPiAiGateway({
     settings: () => defaultSettings("00000000-0000-4000-8000-000000000001"),
     now: () => 0,
-    scrub: (text) => text,
     credentials: {
       ...credentials,
       read: async () => ({ type: "api_key", key: "sk-synthetic-openai-test-key" }),
@@ -833,7 +818,6 @@ it("loads ChatGPT models and native reasoning from the account catalog, includin
   const gateway = createPiAiGateway({
     settings: () => settings,
     now: () => now,
-    scrub: (s) => s,
     credentials: {
       ...credentials,
       read: async () => ({
@@ -923,7 +907,6 @@ it("isolates cancellation of callers sharing ChatGPT catalog discovery", async (
   const gateway = createPiAiGateway({
     settings: () => defaultSettings("00000000-0000-4000-8000-000000000001"),
     now: () => 0,
-    scrub: (s) => s,
     credentials: {
       ...credentials,
       read: async () => ({
@@ -971,7 +954,7 @@ it("isolates cancellation of callers sharing ChatGPT catalog discovery", async (
   expect(loads).toBe(1);
 });
 
-it("protects provider errors and connection tests", async () => {
+it("reports provider errors as the provider sent them, in streams and connection tests", async () => {
   const { url } = await endpoint((req, res) => {
     if (req.url?.endsWith("/models"))
       return void res
@@ -984,17 +967,10 @@ it("protects provider errors and connection tests", async () => {
   const { gateway } = setup(url);
   const output = await events(gateway);
   expect(output.at(-1)?.type).toBe("error");
-  expect(JSON.stringify(output)).not.toContain(secret);
-  const connection = await testConnection(
-    gateway,
-    "custom:local",
-    "org/model",
-    undefined,
-    () => 0,
-    (s) => scrub(s, [secret]),
-  );
+  expect(JSON.stringify(output)).toContain(secret);
+  const connection = await testConnection(gateway, "custom:local", "org/model", undefined, () => 0);
   expect(connection.steps.some((step) => step.status === "fail")).toBe(true);
-  expect(JSON.stringify(connection)).not.toContain(secret);
+  expect(JSON.stringify(connection)).toContain(secret);
 });
 
 it("streams model text split across deltas as the provider sent it and keeps the final usage", async () => {
@@ -1042,7 +1018,6 @@ it("gives a curated connection's other models the limits saved for them, capped 
   const gateway = createPiAiGateway({
     settings: () => settings,
     credentials,
-    scrub: (s) => s,
     now: () => 0,
     presets: [
       {

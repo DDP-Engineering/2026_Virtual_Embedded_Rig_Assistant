@@ -38,7 +38,7 @@ async function harness(secure = true) {
       encryptString: (value) => Buffer.from(Buffer.from(value).map((b) => b ^ 90)),
       decryptString: (value) => Buffer.from(value.map((b) => b ^ 90)).toString(),
     },
-    logger: { log: vi.fn(), registerSecret: vi.fn(() => () => {}), flush: vi.fn(async () => {}) },
+    logger: { log: vi.fn(), flush: vi.fn(async () => {}) },
   });
   const search = vi.fn().mockResolvedValue(result),
     create = vi.fn(() => ({ search, read: vi.fn().mockResolvedValue(result) }));

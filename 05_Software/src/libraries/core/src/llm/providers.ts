@@ -33,7 +33,6 @@ import {
 } from "./curated-adapters.js";
 import { contextOverflow, isProviderSizeRefusal, mapProviderError, type ProviderFailure } from "./errors.js";
 import { type LlmEvent, type LlmGateway, type LlmRequest, splitModelReference } from "./gateway.js";
-import { scrubAssistantMessage } from "./message-scrub.js";
 import { openCodeCompatibility } from "./opencode.js";
 import { PresetCatalogCache } from "./preset-catalog-cache.js";
 import {
@@ -47,7 +46,6 @@ import {
   usesPresetCatalog,
   usesRegionalCatalog,
 } from "./preset-connection.js";
-import { scrub } from "./scrub.js";
 import { createThinkSplitter, splitInlineThinking } from "./think-split.js";
 
 export type { AuthInteraction, Models } from "@earendil-works/pi-ai";
@@ -56,7 +54,6 @@ export type { MutableModels } from "@earendil-works/pi-ai/models";
 export interface GatewayHost {
   settings(): Settings;
   credentials: CredentialStore;
-  scrub(text: string): string;
   now(): number;
   fetch?: typeof fetch;
   /** Optional host observer for an existing native API-key Responses request. */
@@ -211,16 +208,6 @@ function stopped(message: AssistantMessage): AssistantMessage {
   const { errorMessage: _error, ...rest } = message;
   return { ...rest, stopReason: message.content.some((c) => c.type === "toolCall") ? "toolUse" : "stop" };
 }
-function containsCredential(value: unknown, key: string): boolean {
-  if (typeof value === "string") return value.includes(key);
-  if (Array.isArray(value)) return value.some((item) => containsCredential(item, key));
-  if (value !== null && typeof value === "object")
-    return Object.entries(value).some(([name, item]) => name.includes(key) || containsCredential(item, key));
-  return (
-    (value === null || typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value))) &&
-    String(value) === key
-  );
-}
 export function createCollections(
   credentials: CredentialStore,
   subscriptionCredentials = credentials,
@@ -329,7 +316,7 @@ export function createPiAiGateway(
         const cached = stale();
         if (cached) return cached;
       }
-      if (!response.ok) throw mapProviderError("", host.scrub, endpoint, { status: response.status });
+      if (!response.ok) throw mapProviderError("", endpoint, { status: response.status });
       const models = parseChatGptCatalog(await response.json(), (id) =>
         collections.subscription.getModel("openai", id),
       );
@@ -560,9 +547,9 @@ export function createPiAiGateway(
             return {
               reachability: "pass",
               models: [...catalog.values()].map(({ model, reasoningOptions }) => ({
-                id: host.scrub(model.id),
-                name: host.scrub(model.name),
-                reference: host.scrub(`chatgpt/${model.id}`),
+                id: model.id,
+                name: model.name,
+                reference: `chatgpt/${model.id}`,
                 ...limits(model, undefined, undefined, reasoningOptions),
               })),
             };
@@ -572,9 +559,9 @@ export function createPiAiGateway(
           return {
             reachability: listed === null ? "skipped" : "pass",
             models: models.getModels("openai").map((m) => ({
-              id: host.scrub(m.id),
-              name: host.scrub(m.name),
-              reference: host.scrub(`${provider}/${m.id}`),
+              id: m.id,
+              name: m.name,
+              reference: `${provider}/${m.id}`,
               ...limits(m),
             })),
           };
@@ -596,7 +583,7 @@ export function createPiAiGateway(
               await verifyCatalogCredential(provider, connection, key, signal);
             const discovery = snapshot?.result;
             if (probe && !key)
-              throw mapProviderError("", host.scrub, endpoint, {
+              throw mapProviderError("", endpoint, {
                 status: 401,
                 ...(keyScope ? { scoped: { operation: "catalog" } } : {}),
                 ...(qwenCloud ? { qwenCloud: { plan: qwenCloud, operation: "catalog" } } : {}),
@@ -640,7 +627,6 @@ export function createPiAiGateway(
                 connection,
                 profiles,
               );
-              if (host.scrub(id) !== id) throw veraError("INVALID");
               const service = [
                 connection.preset.label,
                 connection.binding.label ?? (keyScope ? connection.binding.id : undefined),
@@ -650,9 +636,9 @@ export function createPiAiGateway(
               const label = custom.name === connection.preset.label ? service : `${service} · ${custom.name}`;
               return {
                 id,
-                name: host.scrub(model.name),
-                reference: host.scrub(`${provider}/${id}`),
-                providerName: host.scrub(label),
+                name: model.name,
+                reference: `${provider}/${id}`,
+                providerName: label,
                 curated: true,
                 inputVerified: !!profile?.input,
                 contextVerified: profile?.contextWindow !== undefined,
@@ -667,9 +653,9 @@ export function createPiAiGateway(
           return {
             reachability: listed === null ? "skipped" : "pass",
             models: custom.models.map((profile) => ({
-              id: host.scrub(profile.id),
-              name: host.scrub(profile.name),
-              reference: host.scrub(`${provider}/${profile.id}`),
+              id: profile.id,
+              name: profile.name,
+              reference: `${provider}/${profile.id}`,
               ...limits(
                 customModel(
                   custom,
@@ -689,20 +675,19 @@ export function createPiAiGateway(
         return {
           reachability: ids === null ? "skipped" : "pass",
           models: [...new Set([custom.model, ...(ids ?? [])])].map((id) => ({
-            id: host.scrub(id),
-            name: host.scrub(id),
-            reference: host.scrub(`${provider}/${id}`),
+            id,
+            name: id,
+            reference: `${provider}/${id}`,
             ...limits(customModel(custom, provider, id), custom.supportsTools),
           })),
         };
       } catch (error) {
-        throw mapProviderError(error, host.scrub, endpoint);
+        throw mapProviderError(error, endpoint);
       }
     },
     async *stream(request: LlmRequest): AsyncIterable<LlmEvent> {
       let endpoint = "";
       const failure: ProviderFailure = {};
-      let redact = host.scrub;
       // The text the inline <think> splitter still holds; set once it exists.
       let held: () => Generator<LlmEvent> = function* () {};
       try {
@@ -742,8 +727,6 @@ export function createPiAiGateway(
           ? prepared.credential
           : await host.credentials.read(resolved.slot, { signal: request.signal });
         const curatedKey = resolved.curated && key?.type === "api_key" ? key.key : undefined;
-        if (curatedKey) redact = (text) => host.scrub(scrub(text, [curatedKey]));
-        const unregisteredKey = curatedKey && host.scrub(curatedKey) === curatedKey ? curatedKey : undefined;
         request.signal.throwIfAborted();
         if (
           (resolved.curated && !curatedKey) ||
@@ -753,7 +736,7 @@ export function createPiAiGateway(
         ) {
           yield {
             type: "error",
-            error: mapProviderError("", host.scrub, endpoint, { ...failure, status: 401 }),
+            error: mapProviderError("", endpoint, { ...failure, status: 401 }),
             aborted: false,
           };
           return;
@@ -934,8 +917,6 @@ export function createPiAiGateway(
             ...(request.sessionId ? { sessionId: request.sessionId } : {}),
           },
         );
-        // Model output reaches the session as the provider sent it; only provider errors are scrubbed.
-        const verbatim = (text: string) => text;
         // A Chat Completions server (LM Studio, llama.cpp, Ollama) may leave the model's <think> block in the reply text.
         const inlineThink = resolved.model.api === "openai-completions" ? createThinkSplitter() : undefined;
         let sourceDeltas = 0;
@@ -960,19 +941,6 @@ export function createPiAiGateway(
             if (event.delta) yield { type: "tool", index: event.contentIndex, delta: event.delta };
           } else if (event.type === "done" || event.type === "error") {
             yield* held();
-            // A tool call that holds a key the credential store does not know is refused.
-            if (unregisteredKey) {
-              const terminal = event.type === "done" ? event.message : event.error;
-              const keyInCall = terminal.content.some(
-                (content) =>
-                  content.type === "toolCall" &&
-                  containsCredential([content.id, content.name, content.arguments], unregisteredKey),
-              );
-              if (keyInCall) {
-                yield { type: "error", error: veraError("INVALID"), aborted: request.signal.aborted };
-                return;
-              }
-            }
             const finished =
               event.type === "done"
                 ? event.message
@@ -988,21 +956,19 @@ export function createPiAiGateway(
                 : { message: finished, index: (at: number) => at };
               yield {
                 type: "done",
-                message: {
-                  ...scrubAssistantMessage(split.message, verbatim, host.now(), true, redact),
-                  ...reasoningOrigin,
-                },
+                message: { ...split.message, timestamp: host.now(), ...reasoningOrigin },
                 ...(invalidArguments.length ? { invalidArguments: invalidArguments.map(split.index) } : {}),
               };
             } else if (event.type === "error")
               yield {
                 type: "error",
-                error: mapProviderError(event.error.errorMessage ?? "", redact, endpoint, failure),
+                error: mapProviderError(event.error.errorMessage ?? "", endpoint, failure),
                 aborted: event.reason === "aborted",
                 partial: {
-                  ...scrubAssistantMessage(event.error, verbatim, host.now(), true, redact),
+                  ...event.error,
+                  timestamp: host.now(),
                   ...reasoningOrigin,
-                  errorMessage: redact(event.error.errorMessage ?? ""),
+                  errorMessage: event.error.errorMessage ?? "",
                 },
               };
           }
@@ -1012,7 +978,7 @@ export function createPiAiGateway(
         yield* held();
         yield {
           type: "error",
-          error: mapProviderError(error, redact, endpoint, failure),
+          error: mapProviderError(error, endpoint, failure),
           aborted: request.signal.aborted,
         };
       } finally {
@@ -1055,7 +1021,7 @@ export function createPiAiGateway(
     if (model !== current.model && !profiles.has(model) && !documentedModel) {
       if (snapshot?.result.status === "failed") throw snapshot.result.error;
       if (!key)
-        throw mapProviderError("", host.scrub, connection.binding.inference, {
+        throw mapProviderError("", connection.binding.inference, {
           status: 401,
           ...(keyScope ? { scoped: { operation: "inference" } } : {}),
           ...(qwenCloud ? { qwenCloud: { plan: qwenCloud, operation: "inference" } } : {}),
@@ -1087,7 +1053,7 @@ export function createPiAiGateway(
   async function list(endpoint: string, provider: string, signal?: AbortSignal): Promise<string[] | null> {
     const key = await host.credentials.read(provider, signal ? { signal } : {});
     if (provider === "openai" && (key?.type !== "api_key" || !key.key))
-      throw mapProviderError("", host.scrub, endpoint, { status: 401 });
+      throw mapProviderError("", endpoint, { status: 401 });
     let response: globalThis.Response;
     try {
       response = await (host.fetch ?? globalThis.fetch)(`${endpoint.replace(/\/+$/, "")}/models`, {
@@ -1096,11 +1062,11 @@ export function createPiAiGateway(
         headers: key?.type === "api_key" && key.key ? { Authorization: `Bearer ${key.key}` } : {},
       });
     } catch (error) {
-      throw mapProviderError(error, host.scrub, endpoint, { offline: true });
+      throw mapProviderError(error, endpoint, { offline: true });
     }
     if ([404, 405, 501].includes(response.status)) return null;
     if (!response.ok)
-      throw mapProviderError(await response.text(), host.scrub, endpoint, {
+      throw mapProviderError(await response.text(), endpoint, {
         status: response.status,
         retryAfter: response.headers.get("retry-after") ?? undefined,
       });
@@ -1112,7 +1078,7 @@ export function createPiAiGateway(
       !Array.isArray(body.data) ||
       body.data.length > 10000
     )
-      throw mapProviderError("", host.scrub, endpoint);
+      throw mapProviderError("", endpoint);
     return body.data.map((m: unknown) => {
       if (
         !m ||
@@ -1123,7 +1089,7 @@ export function createPiAiGateway(
         m.id.length > 200 ||
         !modelReferenceSchema.safeParse(`${provider}/${m.id}`).success
       )
-        throw mapProviderError("", host.scrub, endpoint);
+        throw mapProviderError("", endpoint);
       return m.id;
     });
   }

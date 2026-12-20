@@ -62,7 +62,7 @@ export interface RuntimeHost {
   approve(call: Readonly<ToolCall>, signal: AbortSignal): Promise<"approved" | "denied" | "aborted">;
   /** Durable, undelivered user messages; detached FIFO snapshot, without consuming them. */
   steering?(): (RuntimeInput & { messageId: string })[];
-  /** An exception the turn loop reports only as a generic error; the host scrubs secrets before it writes the text. */
+  /** An exception the turn loop reports only as a generic error; the host writes the text to its log. */
   log?(message: string): void;
   /** A stored tool call already has this identity (any session of the workbench). */
   toolCallIdTaken?(id: string): boolean;

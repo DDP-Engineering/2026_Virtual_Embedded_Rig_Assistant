@@ -11,7 +11,7 @@ type Entry = { fingerprint: string; started: number; published: number; snapshot
 export class PresetCatalogCache {
   private readonly entries = new Map<string, Entry>();
 
-  constructor(private readonly host: { fetch?: typeof fetch; scrub(text: string): string; now(): number }) {}
+  constructor(private readonly host: { fetch?: typeof fetch; now(): number }) {}
 
   profiles(slot: string): Map<string, CuratedModel> | undefined {
     return this.entries.get(slot)?.snapshot?.profiles;

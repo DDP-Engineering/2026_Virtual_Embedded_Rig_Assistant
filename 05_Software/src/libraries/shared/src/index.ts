@@ -40,7 +40,6 @@ export * from "./plugin-catalog.js";
 export * from "./plugin-credentials.js";
 export * from "./plugin-settings.js";
 export * from "./plugins.js";
-export * from "./privacy.js";
 export * from "./program-rules.js";
 export * from "./provider-discovery.js";
 export * from "./provider-presets.js";

@@ -4,11 +4,9 @@ import {
   type CredentialInfo,
   type CredentialStore,
   type CredentialWriteOptions,
+  credentialSecretValues,
   type FileAccess,
   type Logger,
-  registerCredentialSecrets,
-  SECRET_MIN_LENGTH,
-  scrub,
 } from "@vera/core";
 import { veraError } from "@vera/shared";
 
@@ -54,7 +52,6 @@ export class CredentialFile implements CredentialStore {
   private locations = new Map<string, CredentialStorage>();
   /** Stored entries that could not be read here (e.g. a profile moved to another PC) (U11). */
   private unreadableIds = new Set<string>();
-  private secrets = new Set<string>();
   private loading: Promise<void> | undefined;
   private queue: Promise<void> = Promise.resolve();
   private closed = false;
@@ -84,41 +81,9 @@ export class CredentialFile implements CredentialStore {
   unreadableEntries(): readonly string[] {
     return [...this.unreadableIds];
   }
-  registerSecret(secret: string): void {
-    if (secret.length < SECRET_MIN_LENGTH || this.secrets.has(secret)) return;
-    this.secrets.add(secret);
-    this.host.logger.registerSecret(secret);
-  }
-  private register(value: Credential): void {
-    registerCredentialSecrets(value, (secret) => this.registerSecret(secret));
-  }
-  scrub(text: string): string {
-    return scrub(text, this.secrets);
-  }
-  /** Main-process redaction boundary only; never included in public provider metadata. */
-  knownSecrets(): readonly string[] {
-    return [...this.secrets];
-  }
-  /** Advances when a new credential can change the redaction of retained output. */
-  get redactionRevision(): number {
-    return this.secrets.size;
-  }
-  /** Compare public data values, not protocol/schema field names. */
-  containsSecret(value: unknown): boolean {
-    if (typeof value === "string") return [...this.secrets].some((secret) => value.includes(secret));
-    if (Array.isArray(value)) return value.some((item) => this.containsSecret(item));
-    if (object(value)) return Object.values(value).some((item) => this.containsSecret(item));
-    return false;
-  }
-  sanitize<T>(value: T): T {
-    const walk = (item: unknown): unknown => {
-      if (typeof item === "string") return this.scrub(item);
-      if (Array.isArray(item)) return item.map(walk);
-      if (object(item))
-        return Object.fromEntries(Object.entries(item).map(([k, v]) => [this.scrub(k), walk(v)]));
-      return item;
-    };
-    return walk(value) as T;
+  /** The stored credential values, read by the diagnostics bundle sanitizer (REQ-SEC-e7d03547). */
+  secretValues(): string[] {
+    return [...this.values.values()].flatMap(credentialSecretValues);
   }
   load(): Promise<void> {
     // A failed read (a file locked by a scanner, a drive not ready) is tried again by the next
@@ -156,7 +121,6 @@ export class CredentialFile implements CredentialStore {
         continue;
       }
       const { encoding, value: encoded, weak } = entry as Entry;
-      this.register(value);
       values.set(id, value);
       locations.set(id, weak ? "unprotected" : "encrypted");
       entries[id] = { encoding, value: encoded, weak };
@@ -228,7 +192,6 @@ export class CredentialFile implements CredentialStore {
       if (next === undefined) return this.read(id);
       if (!credential(next)) throw veraError("INVALID");
       next = structuredClone(next);
-      this.register(next);
       options?.signal?.throwIfAborted();
       const secure = this.secureStorage;
       if (!secure && options?.storageConsent === undefined) throw veraError("DENIED");

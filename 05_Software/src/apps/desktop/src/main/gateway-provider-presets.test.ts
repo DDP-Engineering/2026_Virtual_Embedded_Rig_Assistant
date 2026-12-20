@@ -407,7 +407,6 @@ describe("Hugging Face, NVIDIA NIM and Vercel AI Gateway presets", () => {
       denied = true;
       const rejected = (await collect(h.gateway.api.stream(prompt(reference)))).at(-1);
       expect(rejected).toMatchObject({ type: "error", aborted: false, error: { code: "PROVIDER" } });
-      expect(JSON.stringify(rejected)).not.toContain(fixtureKey(service));
       expect(posts()).toBe(before + 1);
       expect(h.gateway.api.selectedModel(id)).toBe(service.gated);
     },

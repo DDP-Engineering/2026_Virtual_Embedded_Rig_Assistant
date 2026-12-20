@@ -45,16 +45,16 @@ Returns `{ runs: ProgramRun[] }`, newest id first, at most 50. A `ProgramRun` is
 - `log`: `.vera/runs/<id>.log`.
 
 Malformed, oversized or linked records are skipped. A missing `.vera/runs` gives an empty list. Desktop main
-redacts known credentials from each run's `args` and `error` before they reach the renderer.
+passes each run's `args` and `error` to the renderer as recorded.
 `workbenchId` must be the open workbench (CONFLICT otherwise, as other workbench channels).
 
 ## Log — `runs.log {workbenchId, id}`
 
 Returns `{ id, text, truncated, running }`: the last 1 MiB (1 048 576 bytes) of `<id>.log`, decoded as
 UTF-8 with replacement characters. A truncated tail starts after its first line break, so it never begins
-inside a line (a multibyte character or a secret the redaction would then miss). An id that is
+inside a line (a multibyte character). An id that is
 not a ULID, or a log that does not exist or is not a regular file (a link included), is NOT_FOUND. Desktop main
-redacts known credentials from `text`, as it does for documents and program approvals.
+returns `text` as read.
 
 ## Stop — `runs.stop {workbenchId, id}`
 

@@ -7,7 +7,6 @@ import {
   memoryNoteRevisionSchema,
   memorySaveInputSchema,
   memorySearchInputSchema,
-  veraError,
 } from "@vera/shared";
 import { z } from "zod";
 import type { ToolDefinition } from "./context.js";
@@ -16,7 +15,6 @@ export interface AgentMemory {
   available(write: boolean): boolean;
   search(input: MemorySearchInput): Record<string, unknown>;
   save(input: MemorySaveInput, callId: string, signal: AbortSignal): Promise<MemoryReceipt>;
-  safeInput(input: unknown): boolean;
 }
 
 export const memorySearchTool: ToolDefinition = {
@@ -57,7 +55,6 @@ export const memorySaveTool: ToolDefinition = {
   }),
   async execute(ctx, input, signal, callId) {
     if (!ctx.memory?.available(true) || !callId) return { status: "unavailable" };
-    if (!ctx.memory.safeInput(input)) throw veraError("DENIED");
     const receipt = await ctx.memory.save(memorySaveInputSchema.parse(input), callId, signal);
     return receipt.status === "approved" ? { ...receipt, committed: true } : receipt;
   },

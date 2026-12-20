@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { SessionService } from "@vera/core";
 import { veraError } from "@vera/shared";
 import { afterEach, expect, it, vi } from "vitest";
-import { exportArtifact, exportName, publicArtifact, revealArtifact } from "./artifacts.js";
+import { exportArtifact, exportName, revealArtifact } from "./artifacts.js";
 
 const cleanup: string[] = [];
 afterEach(async () => {
@@ -37,9 +37,9 @@ it("cancels without writing and verifies source again after dialog before export
   }));
   const service = { verifiedArtifact: verify } as unknown as SessionService;
   const write = vi.fn(async () => {});
-  expect(
-    await exportArtifact(service, "id", { root, choose: async () => null, write, scrub: (s) => s }),
-  ).toEqual({ exported: false });
+  expect(await exportArtifact(service, "id", { root, choose: async () => null, write })).toEqual({
+    exported: false,
+  });
   expect(write).not.toHaveBeenCalled();
   const target = join(root, "export.md");
   expect(
@@ -50,7 +50,6 @@ it("cancels without writing and verifies source again after dialog before export
         return target;
       },
       write,
-      scrub: (s) => s.replace("secret", "[redacted]"),
     }),
   ).toEqual({ exported: true });
   expect(write).toHaveBeenCalledWith(target, "ă secret");
@@ -65,19 +64,15 @@ it("cancels without writing and verifies source again after dialog before export
         return target;
       },
       write,
-      scrub: (s) => s,
     }),
   ).rejects.toMatchObject({ code: "CONFLICT" });
   expect(write).toHaveBeenCalledTimes(1);
 });
-it("offers the verified name to the save dialog and refuses a name that holds a secret", async () => {
+it("offers the verified name to the save dialog", async () => {
   const service = {
     verifiedArtifact: () => ({ path: "source", artifact: { name: "summary.md", content: "test" } }),
   } as unknown as SessionService;
-  await expect(exportName(service, "id", (s) => s)).resolves.toBe("summary.md");
-  await expect(exportName(service, "id", (s) => s.replace("summary", "[redacted]"))).rejects.toMatchObject({
-    code: "INVALID",
-  });
+  await expect(exportName(service, "id")).resolves.toBe("summary.md");
 });
 it("refuses managed runtime destinations including redirected parents", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-export-"));
@@ -97,31 +92,12 @@ it("refuses managed runtime destinations including redirected parents", async ()
     join(root, "alias/..folder/report.md"),
   ])
     await expect(
-      exportArtifact(service, "id", { root, choose: async () => target, write, scrub: (s) => s }),
+      exportArtifact(service, "id", { root, choose: async () => target, write }),
     ).rejects.toMatchObject({ code: "DENIED" });
   expect(write).not.toHaveBeenCalled();
   const outside = join(root, "..export.md");
-  expect(
-    await exportArtifact(service, "id", { root, choose: async () => outside, write, scrub: (s) => s }),
-  ).toEqual({ exported: true });
+  expect(await exportArtifact(service, "id", { root, choose: async () => outside, write })).toEqual({
+    exported: true,
+  });
   expect(write).toHaveBeenCalledWith(outside, "test");
-});
-
-it("publishes descriptions and content as stored and refuses a name that holds a secret", () => {
-  const artifact = {
-    artifactId: "art_01K7A0V0000000000000000000",
-    sessionId: "ses_01K7A0V0000000000000000000",
-    name: "summary.md",
-    mime: "text/markdown" as const,
-    bytes: 12,
-    sha256: "a".repeat(64),
-    description: "secret note",
-    createdAt: "2026-10-12T10:00:00.000Z",
-    content: "secret text",
-  };
-  const scrub = (s: string) => s.replaceAll("secret", "[redacted]");
-  expect(publicArtifact(artifact, scrub)).toEqual(artifact);
-  expect(() => publicArtifact({ ...artifact, name: "secret.md" }, scrub)).toThrow(
-    expect.objectContaining({ code: "INVALID" }),
-  );
 });

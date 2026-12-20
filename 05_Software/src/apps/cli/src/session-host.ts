@@ -43,7 +43,6 @@ import {
   resolveAdvanced,
   resolveNextSteps,
   type SessionEvent,
-  secretMinLength,
   type TerminalCall,
   veraError,
 } from "@vera/shared";
@@ -61,7 +60,6 @@ import { cliProgramCredentials, pluginCredentialsFromEnvironment } from "./plugi
 import { createCliProcessHost } from "./process-host.js";
 import { createCliProvisioner } from "./provisioning.js";
 import { packagedResources } from "./resources.js";
-import { sessionOutput } from "./session-output.js";
 import { cliVersion } from "./version.js";
 import { createCliWorkerPool } from "./worker-pool.js";
 
@@ -118,12 +116,8 @@ export async function withSessionHost<T>(
     resources.push(() => settings.close());
     await settings.load();
     signal.throwIfAborted();
-    const store = new MemoryCredentials((secret) => logger.registerSecret(secret));
+    const store = new MemoryCredentials();
     resources.push(() => store.close());
-    if (key) logger.registerSecret(key);
-    // Reject known-secret user/configuration fields before they can reach durable storage.
-    for (const value of [options.prompt, options.workbench, options.model, options.baseUrl, options.session])
-      if (value && logger.scrub(value) !== value) throw veraError("INVALID");
     const provider = options.provider === "custom" ? "custom:cli" : options.provider;
     if (provider === "chatgpt") throw veraError("INVALID");
     if (key) await store.modify(provider, async () => ({ type: "api_key", key }));
@@ -134,10 +128,7 @@ export async function withSessionHost<T>(
       ["brave", "BRAVE_SEARCH_API_KEY"],
     ] as const) {
       const key = process.env[variable];
-      if (key) {
-        logger.registerSecret(key);
-        await store.modify(`web:${provider}`, async () => ({ type: "api_key", key }));
-      }
+      if (key) await store.modify(`web:${provider}`, async () => ({ type: "api_key", key }));
     }
     const web = new ConfiguredWebProvider({
       config: () => config.webAccess,
@@ -153,7 +144,6 @@ export async function withSessionHost<T>(
       process.env,
       config.partsSearch ?? partsSearchDefaults,
       store,
-      (secret) => logger.registerSecret(secret),
     );
     const bundled = packagedResources
       ? join(packagedResources, "plugins")
@@ -172,16 +162,7 @@ export async function withSessionHost<T>(
     );
     // MQTT broker credentials and Wokwi tokens, also environment-only and in memory: approved runs of the official
     // mqtt-tools and wokwi plugins read them.
-    await pluginCredentialsFromEnvironment(
-      process.env,
-      store,
-      (secret) => logger.registerSecret(secret),
-      // H6: say which credential log redaction leaves visible; the value itself is never printed.
-      (id) =>
-        process.stderr.write(
-          `vera: ${id} is shorter than ${secretMinLength} characters and is not redacted from logs.\n`,
-        ),
-    );
+    await pluginCredentialsFromEnvironment(process.env, store);
     resources.push(() => parts.close());
     let gateway: LlmGateway, model: string;
     if (options.provider === "replay") {
@@ -222,7 +203,6 @@ export async function withSessionHost<T>(
       gateway = createPiAiGateway({
         settings: () => config,
         credentials: store,
-        scrub: (text) => logger.scrub(text),
         now: () => nodeClock.now().getTime(),
         headerWaitMs: () => resolveAdvanced("headerWait", { app: config.advanced }).value * 1000,
       });
@@ -376,9 +356,7 @@ export async function withSessionHost<T>(
       },
       model: () => model,
       assertWritable: () => workbench.assertSessionWritable(),
-      scrub: (text) => logger.scrub(text),
       log: (message) => logger.log("error", message),
-      knownSecrets: () => logger.knownSecrets(),
       prompt: (mode) =>
         buildSystemPrompt({
           workbench: snapshot.config,
@@ -431,10 +409,7 @@ export async function withSessionHost<T>(
         subscribe(listener, approval) {
           assertActive();
           const off = service.subscribe(id, since, (seq, event) => {
-            listener(
-              seq,
-              sessionOutput(event, (text) => logger.scrub(text)),
-            );
+            listener(seq, event);
             if (event.type === "approval.requested") approval?.(event);
           });
           subscriptions.add(off);
@@ -445,13 +420,11 @@ export async function withSessionHost<T>(
         workbench: snapshot.folder,
         answer(questionId, reply) {
           assertActive();
-          if (reply.kind === "text" && logger.scrub(reply.text) !== reply.text) throw veraError("INVALID");
           service.answerQuestion(id, questionId, reply);
         },
         send(prompt) {
           assertActive();
           signal.throwIfAborted();
-          if (logger.scrub(prompt) !== prompt) throw veraError("INVALID");
           service.send(id, prompt);
         },
         waitIdle() {

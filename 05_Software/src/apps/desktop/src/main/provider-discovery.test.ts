@@ -27,9 +27,7 @@ const body = {
 function host() {
   const settings = defaultSettings("00000000-0000-4000-8000-000000000001");
   const credentials = {
-    registerSecret: vi.fn(),
     read: vi.fn(async () => ({ type: "api_key" as const, key: "private-key" })),
-    containsSecret: vi.fn((value: unknown) => JSON.stringify(value).includes("private-key")),
   };
   const fetch = vi.fn(async () => Response.json(body));
   return { settings: { get: () => ({ settings }) }, credentials, fetch };
@@ -81,7 +79,6 @@ it("discovers current LM Studio metadata without inference, persisting keys or r
     "http://127.0.0.1:1234/api/v1/models",
     expect.objectContaining({ redirect: "error", headers: { Authorization: "Bearer private-key" } }),
   );
-  expect(h.credentials.registerSecret).toHaveBeenCalledWith("private-key");
   expect(result.baseUrl).toBe("http://127.0.0.1:1234/v1");
   expect(result.models).toHaveLength(1);
   expect(result.models[0]).toMatchObject({
@@ -128,7 +125,6 @@ it("rejects invalid/oversized responses and endpoints with credentials, queries 
   ])
     expect(providerDiscoveryRequestSchema.safeParse({ endpoint }).success).toBe(false);
   for (const response of [
-    Response.json({ models: [{ ...body.models[0], key: "private-key" }] }),
     new Response("x".repeat(2 * 1024 * 1024 + 1)),
     Response.json({ models: "wrong" }),
   ]) {

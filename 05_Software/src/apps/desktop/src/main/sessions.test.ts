@@ -48,7 +48,6 @@ it("binds a lightweight first session list to the newly opened workbench program
     settings: { get: () => ({ settings: {} }) },
     gateway: () => ({ api: gateway }),
     clock: { now: () => new Date(), sleep: async () => {} },
-    credentials: { scrub: (s: string) => s },
     programs: { runner: { stopSession: async () => {} }, resolver: { resolve: async () => undefined } },
   } as never);
   const captured = (service: SessionService) =>
@@ -117,7 +116,6 @@ it("lists recovered current-workbench sessions without awaiting pending program 
     settings: { get: () => ({ settings: {} }) },
     gateway: () => ({ api: gateway }),
     clock,
-    credentials: { scrub: (s: string) => s.replace("secret", "redacted") },
   } as never);
   try {
     const initial = await host.list(config.id);
@@ -224,7 +222,6 @@ it("keeps session commands responsive while the image capability catalog is pend
     settings: { get: () => ({ settings: {} }) },
     gateway: () => ({ api: gateway, modelReference: () => "chatgpt/text-fixture" }),
     clock: { now: () => new Date(), sleep: async () => {} },
-    credentials: { scrub: (value: string) => value },
   } as never);
   try {
     const session = await host.run((service) => service.create(), { purpose: "metadata" });
@@ -309,7 +306,6 @@ it("awaits pending-change recovery before returning a session snapshot from a re
     settings: { get: () => ({ settings: {} }) },
     gateway: () => ({ api: gateway }),
     clock,
-    credentials: { scrub: (s: string) => s },
   } as never);
   try {
     const snapshot = await host.run((service) => service.get(session.id));
@@ -381,7 +377,6 @@ it("computes the program prompt entries once until plugins or plugin skills chan
     settings: { get: () => ({ settings: { webAccess: {} } }) },
     gateway: () => ({ api: gateway }),
     clock: { now: () => new Date(), sleep: async () => {} },
-    credentials: { scrub: (s: string) => s },
     programs: {
       runner: {},
       resolver: {
@@ -438,7 +433,6 @@ it("loads the enabled plugins once until a plugin, the enabled list or the workb
     settings: { get: () => ({ settings: { webAccess: {} } }) },
     gateway: () => ({ api: gateway }),
     clock: { now: () => new Date(), sleep: async () => {} },
-    credentials: { scrub: (s: string) => s },
     programs: { runner: {}, resolver: { resolve: async () => undefined } },
   } as never);
   // The program prompt entries load the plugins too, once per their own key; count only new loads.
@@ -494,7 +488,6 @@ it("gives sessions the help host with the enabled plugins and names it in the pr
       settings: { get: () => ({ settings: { webAccess: {} } }) },
       gateway: () => ({ api: gateway }),
       clock: { now: () => new Date(), sleep: async () => {} },
-      credentials: { scrub: (s: string) => s },
       version: "0",
       ...(help ? { help: { app: {}, language: () => "fr" } } : {}),
     }) as never;
@@ -542,7 +535,6 @@ it("keeps the session service through a reopen in place and rebinds it when the 
     settings: { get: () => ({ settings: {} }) },
     gateway: () => ({ api: gateway }),
     clock: { now: () => new Date(), sleep: async () => {} },
-    credentials: { scrub: (s: string) => s },
   } as never);
   try {
     const before = await host.run((service) => service, { purpose: "metadata" });
@@ -582,7 +574,6 @@ it("resolves host operations when the settled observer throws", async () => {
     settings: { get: () => ({ settings: {} }) },
     gateway: () => ({ api: gateway }),
     clock: { now: () => new Date(), sleep: async () => {} },
-    credentials: { scrub: (s: string) => s },
     settled: () => {
       signals++;
       throw new Error("observer failed");

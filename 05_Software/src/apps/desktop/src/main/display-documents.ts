@@ -40,8 +40,6 @@ export class DisplayDocuments {
   constructor(
     /** The workbench the window shows; Desktop keeps other workbenches open in the background. */
     private workbench: () => WorkbenchService,
-    /** Redacts known secrets: a path part holding one is shown only as an opaque identity. */
-    private redact: (text: string) => string,
     private identities: DisplayIdentities,
   ) {}
   close() {
@@ -72,7 +70,7 @@ export class DisplayDocuments {
     return this.encodePath(path);
   }
   private encodePath(path: string): string {
-    return this.identities.encode(this.owner, path, (value) => this.redact(value) !== value);
+    return this.identities.encode(this.owner, path, () => false);
   }
   /** Projects Git labels with the same identities that ordinary Files rows use. */
   gitStatus(id: string, status: GitStatus): GitStatus {
@@ -148,8 +146,7 @@ export class DisplayDocuments {
    */
   sessionImagePath(owner: { config: { id: string }; folder: string }, path: string): string {
     const key = `${owner.config.id}\n${owner.folder}`;
-    if (imageReadPath(path) === path)
-      return this.identities.encode(key, path, (value) => this.redact(value) !== value);
+    if (imageReadPath(path) === path) return this.identities.encode(key, path, () => false);
     const payload = Buffer.from(path, "utf8").toString("base64url");
     return this.identities
       .encode(`${key}\nimage-alias`, payload)
@@ -205,14 +202,10 @@ export class DisplayDocuments {
     return original;
   }
   document(id: string, document: DocumentRecord) {
-    return publicDocument(
-      document,
-      (text) => this.shown(id, text),
-      (path) => this.path(id, path),
-    );
+    return publicDocument(document, (path) => this.path(id, path));
   }
   viewer(id: string, content: ViewerContent): ViewerContent {
-    const shown = publicViewer(content, (text) => this.shown(id, text));
+    const shown = publicViewer(content);
     return {
       ...shown,
       path: this.path(id, content.path),
@@ -398,7 +391,6 @@ export class DisplayDocuments {
       results: results.map((hit) =>
         publicDocumentHit(
           hit,
-          (text) => this.shown(id, text),
           (path) => this.path(id, path),
           (ref) => this.ref(id, ref),
         ),

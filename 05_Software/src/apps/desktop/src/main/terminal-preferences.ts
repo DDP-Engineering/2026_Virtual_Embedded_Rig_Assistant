@@ -8,16 +8,15 @@ import {
   typographyDefaults,
   veraError,
 } from "@vera/shared";
-import type { CredentialFile } from "./credentials.js";
 
 /** Only scalar preferences cross the profile connection. Dedicated managers own sensitive operations. */
-export function profileRows(s: Settings, credentials: CredentialFile): TerminalRow[] {
+export function profileRows(s: Settings): TerminalRow[] {
   const values: Record<TerminalProfileKey, TerminalRow["value"]> = {
     language: s.language,
     providers: "/providers",
     webAccess: s.webAccess.enabled,
     webProvider: s.webAccess.provider,
-    shell: credentials.scrub(s.shell ?? ""),
+    shell: s.shell ?? "",
     theme: s.theme,
     textScale: s.textScale,
     chatFontSize: s.chatFontSize ?? typographyDefaults.chatFontSize,

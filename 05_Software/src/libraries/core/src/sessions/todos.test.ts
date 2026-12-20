@@ -194,7 +194,7 @@ it("validates registry and repository boundaries, clears, and rolls back failed 
   ]);
 });
 
-it("denies aborted and unowned mutation and scrubs user fields before storage/events", async () => {
+it("denies aborted and unowned mutation and stores user fields as given", async () => {
   const { service, handle, root, host } = await setup([]);
   const s = service.create();
   const ctx = core.createToolContext(root),
@@ -210,7 +210,6 @@ it("denies aborted and unowned mutation and scrubs user fields before storage/ev
       if (!owned) throw Error("Ownership lost");
     },
     record: (event) => () => records.push(event),
-    scrub: (text) => text.replaceAll("secret", "[REDACTED]"),
   };
   const registry = new core.ToolRegistry(),
     abort = new AbortController();
@@ -223,9 +222,8 @@ it("denies aborted and unowned mutation and scrubs user fields before storage/ev
   expect(records).toEqual([]);
   owned = true;
   expect((await registry.execute(ctx, "todo", { items }, new AbortController().signal)).isError).toBe(false);
-  const scrubbed = [{ id: "[REDACTED]", text: "[REDACTED]", status: "done" }];
-  expect(JSON.parse(repository.get(s.id)?.items_json ?? "null")).toEqual(scrubbed);
-  expect(records).toEqual([{ type: "todo.updated", items: scrubbed }]);
+  expect(JSON.parse(repository.get(s.id)?.items_json ?? "null")).toEqual(items);
+  expect(records).toEqual([{ type: "todo.updated", items }]);
   await service.close();
   const readOnly = new core.SessionService({ ...host, readOnly: true });
   cleanup.push(() => readOnly.close());
@@ -233,7 +231,7 @@ it("denies aborted and unowned mutation and scrubs user fields before storage/ev
   expect(repository.get(s.id)).toBeDefined();
 });
 
-it("pages every saved step within the tool budget and bounds masked text before committing", async () => {
+it("pages every saved step within the tool budget", async () => {
   const { service, handle, root } = await setup([]);
   const session = service.create();
   const repository = new core.TodosRepository(handle.db);
@@ -248,7 +246,6 @@ it("pages every saved step within the tool budget and bounds masked text before 
     now: () => "2026-11-27T00:00:00.000Z",
     assertWritable: () => {},
     record: () => () => writes++,
-    scrub: (text) => text.replaceAll("token", "[REDACTED]"),
   };
   const registry = new core.ToolRegistry();
   const signal = new AbortController().signal;
@@ -258,7 +255,7 @@ it("pages every saved step within the tool budget and bounds masked text before 
     status: "pending" as const,
   }));
   items[0]!.text = `${"a".repeat(189)}token😀tail`;
-  const expected = [{ ...items[0], text: `${"a".repeat(189)}[REDACTED]` }, ...items.slice(1)];
+  const expected = items;
   const result = async (args: Record<string, unknown>) => {
     const reply = await registry.execute(ctx, "todo", args, signal);
     expect(reply.isError).toBe(false);

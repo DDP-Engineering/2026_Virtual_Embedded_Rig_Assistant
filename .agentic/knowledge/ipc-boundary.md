@@ -52,7 +52,7 @@ shortcut. Existing persisted event format remains 1.
   the invalidated custom ID without credential metadata (see [Providers](providers.md)).
 - `providers.openaiRateLimits` accepts only a native OpenAI model reference and returns a strict
   nullable normalized snapshot with no wire headers or credential metadata. The corresponding app
-  event `provider.openaiRateLimits.changed` carries only the redacted model reference for a snapshot
+  event `provider.openaiRateLimits.changed` carries only the model reference for a snapshot
   refresh, or no model when a credential change invalidates every observation.
 - `dictation.get` and `dictation.change` return verified installation summaries, progress and
   effective selection. `dictation.installFile` and `browser.runtime.installFile` carry no path: Desktop
@@ -70,7 +70,7 @@ Strict `terminal.*` user channels bind UUID terminal IDs to the current workbenc
 in main and bound input/dimensions/output. Core receives only a read/publish port, never user IPC
 methods. [User terminals](terminals.md) owns consent, lifecycle and focused terminal IPC tests.
 
-- session.approval.decide accepts optional commandPrefix only for an approved decision without switchToAutoEdit. Shared eligibility validation precedes core exact pending-request and prefix-boundary validation; only the host persists it. No run_command model argument accepts grants. Workbench config events scrub prefix text and omit ineligible redacted spellings; execution reads the authoritative host snapshot. workbench.commandPrefixes.list returns every grant as a SHA256 identity with masked label, bound to the requested workbenchId. Config update accepts optional removeCommandPrefixes IDs with the expected workbenchId; it rejects simultaneous grant replacement/removal and stale IDs. The editor never uses sanitized config strings as grant authority.
+- session.approval.decide accepts optional commandPrefix only for an approved decision without switchToAutoEdit. Shared eligibility validation precedes core exact pending-request and prefix-boundary validation; only the host persists it. No run_command model argument accepts grants. Execution reads the authoritative host snapshot. workbench.commandPrefixes.list returns every grant as a SHA256 identity with its prefix as the label, bound to the requested workbenchId. Config update accepts optional removeCommandPrefixes IDs with the expected workbenchId; it rejects simultaneous grant replacement/removal and stale IDs. The editor removes grants by ID, never by label text.
 
 - `session.bookmarks.remove` accepts exactly `{ sessionId, messageIds }` (1-10000 IDs of 1-200 characters) or `{ sessionId, all: true }` and returns {}; main routes it to SessionService.removeBookmarks without program preparation.
 - `session.bookmark` requires a valid sessionId, 1-200-character messageId and explicit boolean bookmarked, rejects extra/missing fields and returns {}. Main uses SessionsHost.run without program preparation; core checks session/user ownership, archive and writable state. Preload derives permission from the shared channel map and mock sessions mirrors the mutation. Existing generic localized INVALID/DENIED errors cover refusals.
@@ -80,12 +80,12 @@ downloads.list/open are strict workbench-scoped channels; open takes only a UUID
 
 - session.create accepts optional boolean reuseEmpty for the New session command. Response remains SessionSummary; main validates current workbenchId before forwarding the opt-in flag. Core owns transactional reuse and mock mirrors it. Existing callers omitting the flag retain explicit creation.
 
-- session.item.detail takes sessionId, itemId (1-200 chars) and field preview/args/diff and returns `{ text }`: the full text of one field that session.get and live session events carry as an excerpt (`truncated` sizes). Main scrubs the text; core reads only that item's stored event and answers NOT_FOUND for an unknown item, a field the item lacks, or a session outside the open workbench.
+- session.item.detail takes sessionId, itemId (1-200 chars) and field preview/args/diff and returns `{ text }`: the full text of one field that session.get and live session events carry as an excerpt (`truncated` sizes). Main returns the text as stored; core reads only that item's stored event and answers NOT_FOUND for an unknown item, a field the item lacks, or a session outside the open workbench.
 
 - `wireshark.openFrame` accepts a session ID, completed message ID, opaque capture citation and optional bounded display filter. Main routes through the owning session and checks the active workbench again before launching. The renderer receives `{ filterAdjusted }` or a localized diagnostic.
 
-- session.reasoning.get takes sessionId and accepts an optional draft model override, as does session.image.capability. session.reasoning.set takes sessionId/modelRef/reasoning (nullable for Default). Reasoning calls return strict modelRef/options/selected metadata. session.send accepts optional model/reasoning configuration for a fresh turn. Main delegates to the owned session, scrubs returned strings, and rejects credential-bearing model/effort inputs. Preload derives channel authorization from shared contracts; mocks mirror provider profiles and session events.
-- session.localFile.open takes the workbench, session and a normalized ordinary local path. Main checks exact ownership, live additional-folder grants, protected paths and known credentials. PathGuard refuses ignored paths and filesystem redirects. HTML requires native confirmation of the canonical target and revalidation before the shell handoff. Other allowlisted documents open through their default application; other file types are revealed.
+- session.reasoning.get takes sessionId and accepts an optional draft model override, as does session.image.capability. session.reasoning.set takes sessionId/modelRef/reasoning (nullable for Default). Reasoning calls return strict modelRef/options/selected metadata. session.send accepts optional model/reasoning configuration for a fresh turn. Main delegates to the owned session. Preload derives channel authorization from shared contracts; mocks mirror provider profiles and session events.
+- session.localFile.open takes the workbench, session and a normalized ordinary local path. Main checks exact ownership, live additional-folder grants and protected paths. PathGuard refuses ignored paths and filesystem redirects. HTML requires native confirmation of the canonical target and revalidation before the shell handoff. Other allowlisted documents open through their default application; other file types are revealed.
 
 - session.archive.set requires an exact sessionId and boolean archived, rejects
   extra/missing fields and returns a sanitized SessionSummary. Main delegates to
@@ -130,10 +130,9 @@ AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capa
   workbench/tree.ts; docs.openers {} -> {apps}, docs.openWith {workbenchId,path,app},
   docs.reveal {workbenchId,path}, docs.copyPath {workbenchId,path,form}, docs.systemApps
   {workbenchId,path} -> {apps:[{id,name}]} and docs.openSystemApp {workbenchId,path,app} -> {}
-  reach the OS only after core `locateEntry` (TASK-eae3a69e, TASK-c49f03d5, main/openers.ts); main drops listed
-  or found paths the credential scrub would change and scrubs text views.
+  reach the OS only after core `locateEntry` (TASK-eae3a69e, TASK-c49f03d5, main/openers.ts).
   index.volume and docs.volume ({workbenchId} -> {workbenchId, volume|null, guard|null}) carry
-  counters; the guard's folder paths (index.guard and docs.volume) are scrubbed by main
+  counters; the guard's folder paths (index.guard and docs.volume) pass through main
   publicGuard. docs.approve {workbenchId, files: positive integer} -> {} records "Index anyway"
   (TASK-4321c06b). App event indexer.status {state} and the strict empty
   channels indexer.status -> {state} and indexer.restart -> {} belong to the
@@ -143,7 +142,7 @@ AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capa
 - Shared defineChannel, channels, Channel, Request, Response, VeraError and VeraBridge.
 - `git.status` and its workbench event carry the Files view ID and active lease. Desktop main owns the typed operations and [Display presentation](files-git-status.md).
 - `git.commitTips` takes the active Files scope; `git.commitChanges` adds two issued UUIDs for the base and target. The shared `git.branchPatch` request uses only the review UUID and row, never caller-provided revisions or paths.
-- providers.list/save/remove/models/test use strict public projections and key-bearing write requests; [Providers](providers.md) owns main-only values, consent, configuration and bounded hints. Main scrubs known-secret error params and event user text before transport.
+- providers.list/save/remove/models/test use strict public projections and key-bearing write requests; [Providers](providers.md) owns main-only values, consent, configuration and bounded hints.
 - providers.models returns text and image input modalities as part of each model's capabilities. Custom providers.list/save carry the optional imageModels list of enabled IDs per connection. `providers.image.capability` resolves a validated workbench draft model reference (or the application default) and returns its image capability through the main gateway.
 - providers.chatgpt.login/cancel/status/logout use strict metadata and guarded manualCode/promptId requests. app.openExternal requires confirmed:true and HTTP(S); main further confines OAuth to the pinned auth page. [Providers](providers.md) owns secret isolation and lifecycle.
 - app.info accepts a strict empty object and returns name/version/platform/arch/portable/locale,
@@ -157,11 +156,11 @@ AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capa
 - app.chooseFolder and workbench.create/open/close/recent/config.get/config.update/pinned.get/
   pinned.update/files have strict requests/responses; configuration objects retain extensions.
   config.get includes optional folder/readOnly metadata for renderer reload. [Workbench](workbench.md) owns lifecycle semantics.
-- emitAppEvent sends validated app/workbench/session envelopes on vera:event to the current live window. Schema-aware sanitization preserves protocol fields, identities and enums while scrubbing known-secret user text and arbitrary extension keys/values. Provider rate-limit errors in live events and loaded transcripts can carry a bounded HTTP Retry-After value. A value containing a registered secret is omitted.
-- artifacts.list/open/reveal/export use strict shared metadata/content schemas and current SessionsHost lifetime; [Artifacts](artifacts.md) owns verified files, native save cancellation, reveal/export and the refusal of secret-bearing names.
-- changes.list/get use strict summary/detail schemas and current SessionsHost recovery/lifetime. Main scrubs path/diff while preserving IDs/dates/counts. app.revealPath accepts a workbench-relative path, validates canonical confinement/ordinary existence and calls native shell; [Changes](changes.md) owns behavior and proof.
+- emitAppEvent sends validated app/workbench/session envelopes on vera:event to the current live window. rendererEvent gives session message images their identities, session events are bounded like the snapshot, and other envelopes pass as validated. Provider rate-limit errors in live events and loaded transcripts can carry a bounded HTTP Retry-After value.
+- artifacts.list/open/reveal/export use strict shared metadata/content schemas and current SessionsHost lifetime; [Artifacts](artifacts.md) owns verified files, native save cancellation and reveal/export.
+- changes.list/get use strict summary/detail schemas and current SessionsHost recovery/lifetime. Main passes path/diff, IDs, dates and counts through as stored. app.revealPath accepts a workbench-relative path, validates canonical confinement/ordinary existence and calls native shell; [Changes](changes.md) owns behavior and proof.
 - app.openPath({path}) opens a workbench document with the OS default application: main refuses any extension outside shared `externalDocumentExtensions` (DENIED) before the filesystem is touched, then applies the same PathGuard/ordinary-file/identity checks as reveal (DENIED, NOT_FOUND) and checks the allowlist again on the resolved file, since a link or short name may resolve to a script; an OS failure is INTERNAL (REQ-FUNC-d37a2092, REQ-SEC-33b98d33, REQ-REL-85ae1f66).
-- todo.updated and session snapshot todos use shared bounded list validation; core scrubs known secrets from optional todo IDs and text before persistence; Plan consumes the existing snapshot/subscription channels. [Plan](plan.md) owns whole replacement and icons.
+- todo.updated and session snapshot todos use shared bounded list validation; core persists optional todo IDs and text as given; Plan consumes the existing snapshot/subscription channels. [Plan](plan.md) owns whole replacement and icons.
 - Desktop `session.list` includes optional child parent ID, latest turn ID and status. The workbench-scoped `session.delegations.changed` refreshes after commit and the heartbeat recovers missed notifications. Trusted `session.mode.set` requires acknowledgement on a switch to Bypass. `app.settings.delegatedFullAccess.set` requires acknowledgement to enable delegated Full Access and writes the profile policy through SettingsService. Model tool schemas have no access to either setter.
 - Trusted `session.view.set` records a shown session only if its folder, workbench ID and owning session match the verified foreground workbench. Main uses that signal to determine away eligibility for tagged plan questions. Notification activation still carries the exact pending question identity.
 - `session.notification.clicked` sends an opaque UUID to the current trusted renderer.
@@ -174,10 +173,10 @@ AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capa
   acknowledges the selected marker after a successful open. `session.activity.readAll` clears the
   marker store. The app activity event refreshes both queries.
 - session.list/create/get/rename/delete/send/stop/model.set/mode.set/approval.decide use strict shared contracts. subscribe('session',id,sinceSeq,on) registers its listener before vera:subscription control; control authorizes the same current main frame, validates requests and caps active subscriptions at 128 per workbench runtime (BUSY above). Replay/live envelopes bind subscriptionId; unsubscribe and navigation/window/lifecycle cleanup release core listener and transport timers. [Sessions](sessions.md) owns persistence/recovery.
-- `session.send` accepts an optional `images` path array of up to eight entries and requires text or at least one image. `message.user`, `message.queued` and user snapshot items carry the optional array. The session sanitizer projects paths and text while preserving IDs, pending state and timestamps. The service returns localized `IMAGE_FORMAT` and `IMAGE_TOO_LARGE` errors for invalid types and oversized sources.
+- `session.send` accepts an optional `images` path array of up to eight entries and requires text or at least one image. `message.user`, `message.queued` and user snapshot items carry the optional array. Main gives those image paths their Display identities and passes text, IDs, pending state and timestamps through. The service returns localized `IMAGE_FORMAT` and `IMAGE_TOO_LARGE` errors for invalid types and oversized sources.
 - session.approval.decide validates ses_/apv_ ULIDs, lowercase SHA256, approved/denied and approved-only switchToAutoEdit; main forwards to the live SessionService. session.mode.set stays available during active turns and read-only aborts waits. shared/approval-ipc.test.ts and tests/e2e/approvals.spec.ts cover strict values and real exact decisions.
-- Session list/get and mutation summaries carry titles and user fields verbatim; known-secret text/title/model requests are refused. Mock sessions bind delayed responses to their originating workbench and drain aborted turns before switches/close.
-- session.search validates trimmed1..1000 character query; session.export validates session ID and md/json enum, returns exported boolean. Both dispatch through existing exact-frame authorization and serial SessionsHost; renderer supplies no filesystem path. Main shares schema-preserving session sanitizers and the existing native export destination guard.
+- Session list/get and mutation summaries carry titles and user fields verbatim. Mock sessions bind delayed responses to their originating workbench and drain aborted turns before switches/close.
+- session.search validates trimmed1..1000 character query; session.export validates session ID and md/json enum, returns exported boolean. Both dispatch through existing exact-frame authorization and serial SessionsHost; renderer supplies no filesystem path. Main exports the stored events as recorded through the existing native export destination guard.
 - `chatImport.list` exposes masked metadata and opaque selection handles. `chatImport.chooseSource` takes a provider and uses the native folder picker. `chatImport.import` accepts a known workbench key and a bounded list of conversation handles. Main rechecks destination ownership and the source file identity before reading chosen transcripts; the renderer supplies no source file paths.
 - createDeltaCoalescer takes key/merge/emit functions, batches for 50ms, flushes explicitly before
   terminal events and cancels pending values on dispose.
@@ -196,7 +195,7 @@ AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capa
   Foreign, missing or detached frames return DENIED.
 - Unknown/prototype channel names return NOT_FOUND; invalid requests return INVALID before dispatch.
 - Authorized, valid invokes and session subscriptions wait for the settled credential load (`ready`) before
-  dispatch, so responses are redacted with every stored secret (REQ-SEC-613bf976). Unauthorized calls are denied
+  dispatch, so every response sees the loaded credentials (REQ-SEC-613bf976). Unauthorized calls are denied
   without waiting.
 - Invalid responses and unknown handler failures return logged INTERNAL; logs carry channel/category.
 - Shared's sole runtime dependency is zod; Vite resolves the source entrypoint and sandbox preload bundles the shared schemas as CommonJS.
@@ -246,8 +245,8 @@ Paths relative to 05_Software.
 
 Dedicated strict web.access.get/save/removeKey/test/cancel channels expose safe preferences and an exhaustive keys map of provider-specific key-presence/storage metadata. Only save accepts a credential write; test accepts an optional ephemeral draft and returns stable status/timing, never raw errors or a secret. Test/remove require provider id and results identify the tested provider. Cancel matches the caller UUID. Router/preload and mock implement the same surface. See [web access](web-search.md).
 
-Workbench configuration event sanitization preserves the chat.detail protocol enum and scrubs arbitrary chat extensions; main/events.test.ts covers short secrets matching chat/detail/minimal.
+Workbench configuration events carry the chat.detail protocol enum and chat extensions as validated by the shared schema.
 
-Program approval schema carries optional directories [{arg,path}] separately from file SHA-256 bindings. Desktop event/snapshot sanitization redacts directory paths before display/export. Strict shared program-approval-schema.test.ts and main/events.test.ts cover validation/redaction; format versions remain 1.
+Program approval schema carries optional directories [{arg,path}] separately from file SHA-256 bindings. Desktop events and snapshots carry directory paths as recorded. Strict shared program-approval-schema.test.ts covers validation; format versions remain 1.
 
-Optional `tool.done.program` carries structured canonical metadata for outside program calls, including safe commands with no approval record; it is redacted with the same program sanitizer independently of summary bounds.
+Optional `tool.done.program` carries structured canonical metadata for outside program calls, including safe commands with no approval record; it is carried as recorded, independently of summary bounds.

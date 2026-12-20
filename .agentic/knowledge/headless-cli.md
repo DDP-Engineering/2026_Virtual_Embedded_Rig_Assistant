@@ -2,7 +2,7 @@
 
 ## Routing
 
-Select for workbench-backed `vera chat` and its offline preview, `vera run`, `vera index`, `vera search`, `vera plugin`, `vera catalog`, arguments, event/usage formatting, Node host ports and lifecycle. Start at 05_Software/src/apps/cli/src/{index,args,run,session-host,host-ports,session-output}.ts and 02_Tools/build/build-cli.mjs. Focused tests are tests/integration/cli.test.ts and src/apps/cli/src/host-ports.test.ts. [Sessions](sessions.md) owns durable transcript/events/recovery; [agent runtime](agent-runtime.md) owns context policy; [LLM gateway](llm-gateway.md) owns providers/replay; [file tools](file-tools.md) owns confinement and worker deadlines; [software tooling](software-tooling.md) owns npm/TypeScript/verification.
+Select for workbench-backed `vera chat` and its offline preview, `vera run`, `vera index`, `vera search`, `vera plugin`, `vera catalog`, arguments, event/usage formatting, Node host ports and lifecycle. Start at 05_Software/src/apps/cli/src/{index,args,run,session-host,host-ports}.ts and 02_Tools/build/build-cli.mjs. Focused tests are tests/integration/cli.test.ts and src/apps/cli/src/host-ports.test.ts. [Sessions](sessions.md) owns durable transcript/events/recovery; [agent runtime](agent-runtime.md) owns context policy; [LLM gateway](llm-gateway.md) owns providers/replay; [file tools](file-tools.md) owns confinement and worker deadlines; [software tooling](software-tooling.md) owns npm/TypeScript/verification.
 
 ## Purpose and boundaries
 
@@ -26,9 +26,9 @@ Profile sessions use `/settings [profile|workbench|session]` for terminal prefer
 
 `vera run --advanced key=value` can be repeated, and the last value for a key wins. Each value is validated against the shared Advanced registry for the session scope; an unknown key or an out-of-range value is a usage error (exit 2). `session-host.ts` passes them as the host's run values (`advanced.run`): they win over stored session values for that run and are never recorded in the session. The host also reads `settings.advanced` and the workbench `advanced` map. Session keys are `toolCallsPerTurn`, `noOutputTimeout` and the switch `autoCompaction`, which takes on/off/true/false; the gateway's hosted header wait is the resolved application `headerWait`. Proof: `src/apps/cli/src/run-args.test.ts`.
 
-`session-host.ts` composes `createCommandShellHost` with the live settings.shell and logger scrubber, reusing
+`session-host.ts` composes `createCommandShellHost` with the live settings.shell, reusing
 its ProgramRunner/session cleanup. The durable approval path handles run_command and reads saved workbench prefixes for Auto-edit; the TTY prompt
-shows the literal command, cwd and shell. Existing approval flags apply. Command output reaches the model verbatim; diagnostics retain logger scrubbing and commands use closed stdin. `tests/integration/commands.test.ts` exercises the
+shows the literal command, cwd and shell. Existing approval flags apply. Command output reaches the model verbatim and commands use closed stdin. `tests/integration/commands.test.ts` exercises the
 shared real shell path; `src/apps/cli/src/approval-prompt.test.ts` covers immediate prompt consumers.
 
 
@@ -63,10 +63,10 @@ shared real shell path; `src/apps/cli/src/approval-prompt.test.ts` covers immedi
 
 - `npm run vera -- run --workbench <dir> --prompt <text>` with explicit provider options. OpenAI(default) requires model; custom requires base-url/model; replay requires script. Optional --approve all|none supplies explicit user decisions for ask/protected requests. Without it, stdin+stderr TTY opens an abortable A/D prompt on stderr; non-TTY denies safely. A run_program approval shows risk, command, notes and file hashes; one that needs the typed word approves only after the prompt receives it, and flags or a non-TTY deny it (REQ-FUNC-7cf311ae). Ordinary auto-edit uses mode decisions. Optional session/data/key-file/format follow the [CLI spec](../specs/REQ-FUNC-1ed659ec.md). Unknown/duplicate/missing/incompatible flags return usage and 2.
 - artifact_save uses the shared session-class tool, emits artifact.saved without approval and stores verified UTF8 session files; tests/integration/cli.test.ts covers saved summary and valid/missing citations in the real process. [Artifacts](artifacts.md) owns the storage contract.
-- JSONL(default) writes sessionId/optional seq/shared event in order; pretty writes escaped single-line details. stderr contains scrubbed structured operational errors, console JSON log lines and interactive approval prompts with terminal controls escaped. End/help returns 0; operational error/error/aborted/limit returns 1.
+- JSONL(default) writes sessionId/optional seq/shared event in order; pretty writes escaped single-line details. stderr contains structured operational errors, console JSON log lines and interactive approval prompts with terminal controls escaped. End/help returns 0; operational error/error/aborted/limit returns 1.
 - Resume subscribes after the stored sequence and uses explicit invocation model; core preserves the historical transcript. New sessions include creation metadata from sequence 0.
-- PathProvider points to preserved supplied data or an owned temporary folder. Node Clock and atomic FileAccess supply settings/workbench operations. MemoryCredentials serializes mutations, clones values and honors abort. ConsoleLogger retains all registered raw/escaped secrets through exit.
-- MQTT credentials from the environment stay in memory. The broker username is a private identifier passed through the approved helper's credential port and excluded from the known-secret registry. MQTT passwords and Wokwi tokens register as known secrets for log and diagnostics redaction. `plugin-credentials-env.test.ts` and the built replay in `tests/integration/cli.test.ts` cover the distinction (REQ-FUNC-f250eee7).
+- PathProvider points to preserved supplied data or an owned temporary folder. Node Clock and atomic FileAccess supply settings/workbench operations. MemoryCredentials serializes mutations, clones values and honors abort. ConsoleLogger writes log lines as given.
+- MQTT credentials from the environment stay in memory. The broker username and password reach the approved helper through its credential port. `plugin-credentials-env.test.ts` and the built replay in `tests/integration/cli.test.ts` cover the distinction (REQ-FUNC-f250eee7).
 
 ## Plugin drafts
 
@@ -78,7 +78,7 @@ same catalog. Promotion/export controls remain user actions on the desktop Plugi
 
 ## Invariants
 
-- Credentials load from a single-read UTF8 key-file for any provider or from the environment variable that `--key-env <NAME>` names (an unset or empty one is a usage error; both options together are refused) or, without either, from ambient OPENAI_API_KEY for the openai provider only; a custom provider gets no environment key by default and stderr names --key-file and --key-env when the variable is set (REQ-SEC-ac9095ec). OPENAI_API_KEY and a variable named by --key-env are registered for scrubbing before parser diagnostics. Successful key-file reads register before parser diagnostics. Credentials stay in memory; settings store non-secret fields. Known-secret invocation fields are rejected before persistence. Event/tool outputs are scrubbed through the core host, and each serialized output line passes shared scrub again.
+- Credentials load from a single-read UTF8 key-file for any provider or from the environment variable that `--key-env <NAME>` names (an unset or empty one is a usage error; both options together are refused) or, without either, from ambient OPENAI_API_KEY for the openai provider only; a custom provider gets no environment key by default and stderr names --key-file and --key-env when the variable is set (REQ-SEC-ac9095ec). Credentials stay in memory; settings store non-secret fields. Invocation fields, events and tool outputs are kept and printed as given.
 - ContextPolicy and SessionService limits use desktop defaults/settings. CLI supplies WorkbenchService.getWriteQueue and awaits SessionService.waitReady before session operations. Grep, parse_log and decode_register run through the shared host-owned worker adapter with a 10000ms deadline per task that starts when the task gets its worker, termination and fresh-worker capacity; main thread performs no regex matching.
 - `run` composes a plugin ProgramRunner over `createCliProcessHost()`; its `stopAll` is a closing resource, so every program run's process tree ends with the CLI run. The session's ProgramHost uses the workbench's enabled plugins (`loadPlugins`), resolves their programs through `createCliProvisioner` (never installing), adds the command shell host and the memory-only plugin credentials, and every event prints like other session events (REQ-FUNC-59308834).
 - SIGINT/SIGTERM request active-turn abort; reverse cleanup drains session before SQLite/workbench close and disposes workers, credentials/settings and owned temporary locations. Provided data survives. Cleanup attempts all owned resources even after a close error.
@@ -87,7 +87,7 @@ same catalog. Promotion/export controls remain user actions on the desktop Plugi
 
 - Repository .npmrc suppresses npm run-script banners to preserve event-only stdout and avoid raw argument reflection. Explicit replay records decode JSON escapes before canonical serialization is staged, preserving comment/blank-line support and core validation. Process receipts bind the actual executed index/worker paths and bytes, including npm-built dist. Process evidence uses a unique suite directory, exclusive writes, original byte streams and copied bundle hashes for each child.
 
-Replay, OpenAI and custom model output reach the session unscrubbed. Raw execution arguments remain transient authority; saved session arguments/messages are kept verbatim apart from memory-tool argument protection. session-output.ts prints typed JSONL/pretty events as recorded, including session model references with valid-reference fallback; an error whose messageKey holds a stored secret shows `errors.<code>` instead. Stderr diagnostics always scrub. Artifacts are written as the session holds them.
+Replay, OpenAI and custom model output reach the session as received. Raw execution arguments remain transient authority; saved session arguments/messages are kept verbatim. run.ts prints each session event as recorded, as a JSONL or pretty line. Artifacts are written as the session holds them.
 
 ## Change map
 
@@ -98,7 +98,7 @@ Replay, OpenAI and custom model output reach the session unscrubbed. Raw executi
 | History, activity and local references | terminal-preview, terminal-experience, terminal-history, profile-terminal | terminal-preview.test.ts, terminal-controls.test.ts, profile-terminal.test.ts |
 | Interactive preview and restore | terminal-command,terminal-copy,terminal-preview | terminal-preview.test.ts; tests/integration/cli-session.test.ts; packaged terminal probes |
 | Options/exits/event format/resume | index,args,run | tests/integration/cli.test.ts |
-| Node adapters/redaction/cleanup | host-ports,run | host-ports.test.ts;process failures/signals |
+| Node adapters/cleanup | host-ports,run | host-ports.test.ts;process failures/signals |
 | Bundle/bin/command | build-cli,package manifests | typecheck;real npm vera acceptance |
 | Budgets/grep | shared core context/session and worker adapter | loopback first turn; real 10000 ms timeout/replacement; worker-host tests |
 
@@ -112,7 +112,7 @@ The profile terminal shows the effective model, supported reasoning, context use
 
 The terminal keeps at most one status request in flight. Events that arrive meanwhile mark the footer stale and cause one follow-up request when it returns, so a model step with many parallel tool calls cannot flood the host. The host in Desktop main `profile-terminal.ts` allows 32 pending requests per connection. Above that it answers `BUSY` to the request and keeps the connection. It also answers a send over the 1,000,000-character limit of `terminalCallSchema` with `INVALID`/`terminal.promptTooLong` instead of closing. A malformed or out-of-order request still closes the connection. The terminal refuses such a prompt before sending it. Like a prompt typed before any model is selected, the prompt stays in the composer and the status line says what to do. Tests are in `terminal-preview.test.ts` and `profile-terminal.test.ts`.
 
-REQ-FUNC-1ed659ec session; REQ-FUNC-e0645fcd output; REQ-REL-88dd69b2 exits; REQ-SEC-25008e88 redaction; REQ-PLAT-83f14f47 ports/cleanup; REQ-NFR-3d884630 policy parity.
+REQ-FUNC-1ed659ec session; REQ-FUNC-e0645fcd output; REQ-REL-88dd69b2 exits; REQ-SEC-25008e88 in-memory credentials; REQ-PLAT-83f14f47 ports/cleanup; REQ-NFR-3d884630 policy parity.
 
 ## Files
 
@@ -122,12 +122,12 @@ REQ-FUNC-1ed659ec session; REQ-FUNC-e0645fcd output; REQ-REL-88dd69b2 exits; REQ
 
 - Status and layout projection: shared, CLI and Desktop main `terminal-status.ts`, CLI `terminal-status-copy.ts`. Tests in `terminal-status.test.ts`, `terminal-controls.test.ts` and `profile-terminal.test.ts`.
 
-Under 05_Software: src/apps/cli/{package.json,tsconfig.json,vitest.config.ts,src/index.ts,src/args.ts,src/run.ts,src/session-host.ts,src/host-ports.ts,src/session-output.ts,src/session-output.test.ts,src/approval-prompt.ts,src/approval-prompt.test.ts,src/host-ports.test.ts,src/worker-pool.ts,src/grep-worker.ts,src/plugin.ts,src/provisioning.ts,src/catalog.ts,src/kit-tools.ts}; 02_Tools/build/build-cli.mjs; package.json/package-lock.json; tests/integration/cli.test.ts; tests/fixtures/workbenches/demo-board/board.txt; README.md.
+Under 05_Software: src/apps/cli/{package.json,tsconfig.json,vitest.config.ts,src/index.ts,src/args.ts,src/run.ts,src/session-host.ts,src/host-ports.ts,src/approval-prompt.ts,src/approval-prompt.test.ts,src/host-ports.test.ts,src/worker-pool.ts,src/grep-worker.ts,src/plugin.ts,src/provisioning.ts,src/catalog.ts,src/kit-tools.ts}; 02_Tools/build/build-cli.mjs; package.json/package-lock.json; tests/integration/cli.test.ts; tests/fixtures/workbenches/demo-board/board.txt; README.md.
 
-CLI selects Exa/Tavily/Brave through ConfiguredWebProvider and applies the same current global enabled/authentication preference. Anonymous ignores keys. API-key mode reads explicit EXA_API_KEY/TAVILY_API_KEY/BRAVE_SEARCH_API_KEY for the selected provider through MemoryCredentials with redaction; it fails closed when absent and never reads Electron safeStorage credentials. No extra CLI flags or endpoint configuration. See [web access](web-search.md).
+CLI selects Exa/Tavily/Brave through ConfiguredWebProvider and applies the same current global enabled/authentication preference. Anonymous ignores keys. API-key mode reads explicit EXA_API_KEY/TAVILY_API_KEY/BRAVE_SEARCH_API_KEY for the selected provider through MemoryCredentials; it fails closed when absent and never reads Electron safeStorage credentials. No extra CLI flags or endpoint configuration. See [web access](web-search.md).
 
 Parts search: MOUSER_API_KEY, DIGIKEY_CLIENT_ID + DIGIKEY_CLIENT_SECRET, TME_API_TOKEN + TME_API_SECRET,
-FARNELL_API_KEY and RUTRONIK_API_KEY fill memory-only `parts:<id>` slots (registered for redaction, validated as
+FARNELL_API_KEY and RUTRONIK_API_KEY fill memory-only `parts:<id>` slots (validated as
 printable ASCII without spaces); a supplier is enabled for the run exactly when all its variables are present.
 Region inputs come from the CLI settings. parts_search is offered under the same gate as the desktop (Web access,
 official parts-search plugin loaded, a supplier enabled). See [parts search](parts-search.md); code in

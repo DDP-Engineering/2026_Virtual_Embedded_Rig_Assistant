@@ -78,7 +78,6 @@ export class ChatgptAuth {
         this.pending?.ctrl.signal.aborted
       )
         throw veraError("CONFLICT");
-      this.host.credentials.registerSecret(request.manualCode);
       if (this.pending) this.pending.prompt = undefined;
       p.resolve(request.manualCode);
       return this.status();

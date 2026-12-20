@@ -165,30 +165,9 @@ function plainProviderError({ status, qwenCloud }: ProviderFailure, raw: string)
   // A QwenCloud plan other than the Token Plan sends this code for a request rate limit.
   if (!qwenCloud && /\binsufficient_quota\b|exceeded your current quota/i.test(raw)) return "provider.quota";
 }
-export function mapProviderError(
-  error: unknown,
-  scrub: (text: string) => string,
-  endpoint: string,
-  failure: ProviderFailure = {},
-): VeraError {
+export function mapProviderError(error: unknown, endpoint: string, failure: ProviderFailure = {}): VeraError {
   const structured = veraErrorSchema.safeParse(error);
-  if (structured.success) {
-    const params = structured.data.params;
-    return {
-      ...structured.data,
-      messageKey:
-        scrub(structured.data.messageKey) === structured.data.messageKey
-          ? structured.data.messageKey
-          : `errors.${structured.data.code}`,
-      ...(params
-        ? {
-            params: Object.fromEntries(
-              Object.entries(params).map(([k, v]) => [scrub(k), typeof v === "string" ? scrub(v) : v]),
-            ),
-          }
-        : {}),
-    };
-  }
+  if (structured.success) return structured.data;
   if (failure.timeout !== undefined) return timeoutError(failure.timeout * 1000);
   const raw = error instanceof Error ? error.message : typeof error === "string" ? error : "";
   if (
@@ -201,23 +180,22 @@ export function mapProviderError(
       messageKey: "provider.requestTooLarge",
       params: { reason: "request_too_large" },
     };
-  const message = scrub(raw);
   const scopedError = scopedProviderError(failure);
   if (scopedError) return scopedError;
   const qwenCloud = qwenCloudError(failure);
   if (qwenCloud) return qwenCloud;
   // A stream error event carries only the library's message, so the text is matched as well as the error.
   if (failure.offline || networkFailureText(raw) || /connection error/i.test(raw))
-    return { code: "OFFLINE", messageKey: "errors.OFFLINE", params: { endpoint: scrub(endpoint) } };
+    return { code: "OFFLINE", messageKey: "errors.OFFLINE", params: { endpoint } };
   // A network failure wrapped by the model library (an OAuth refresh) names no endpoint of its own.
   if (networkFailure(error))
     return endpoint
-      ? { code: "OFFLINE", messageKey: "errors.OFFLINE", params: { endpoint: scrub(endpoint) } }
+      ? { code: "OFFLINE", messageKey: "errors.OFFLINE", params: { endpoint } }
       : providerOffline;
   const openCode = openCodeError(failure, raw);
   if (openCode) return openCode;
   const plain = plainProviderError(failure, raw);
-  if (plain) return { code: "PROVIDER", messageKey: plain, params: { endpoint: scrub(endpoint) } };
+  if (plain) return { code: "PROVIDER", messageKey: plain, params: { endpoint } };
   const reason =
     failure.status === 401 || failure.status === 403
       ? "auth"
@@ -236,15 +214,15 @@ export function mapProviderError(
           : "provider.failure";
   const retryAfter =
     reason === "rate_limit" && failure.retryAfter
-      ? providerRetryAfterSchema.safeParse(scrub(failure.retryAfter)).data
+      ? providerRetryAfterSchema.safeParse(failure.retryAfter).data
       : undefined;
   return {
     code: "PROVIDER",
     messageKey,
     params: {
       reason,
-      message,
-      endpoint: scrub(endpoint),
+      message: raw,
+      endpoint,
       ...(retryAfter ? { retryAfter } : {}),
     },
   };

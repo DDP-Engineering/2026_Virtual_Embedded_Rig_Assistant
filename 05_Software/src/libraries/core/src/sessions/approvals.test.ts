@@ -362,19 +362,15 @@ it("revokes automatic grants queued before a switch to ask", async () => {
   expect(await readFile(join(root, path), "utf8")).toBe("old\n");
   expect(handle.db.prepare("SELECT * FROM changes").all()).toEqual([]);
 });
-it("refuses prepared diffs containing known credential data before approval persistence", async () => {
-  const { service, host, root, path, handle } = await setup();
-  host.scrub = (text) => text.replaceAll("secret-token", "[redacted]");
+it("approves and applies a prepared diff that holds a stored secret like any other", async () => {
+  const { service, root, path, handle } = await setup();
   await writeFile(join(root, path), "old\nsecret-token\n");
   const s = service.create(null, "auto-edit");
   service.send(s.id, "edit");
   await service.waitIdle(s.id);
-  expect(await readFile(join(root, path), "utf8")).toBe("old\nsecret-token\n");
-  expect(handle.db.prepare("SELECT * FROM approvals").all()).toEqual([]);
-  expect(handle.db.prepare("SELECT * FROM changes").all()).toEqual([]);
-  expect(JSON.stringify(handle.db.prepare("SELECT payload_json FROM events").all())).not.toContain(
-    "secret-token",
-  );
+  expect(handle.db.prepare("SELECT * FROM approvals").all()).toHaveLength(1);
+  expect(handle.db.prepare("SELECT * FROM changes").all()).toHaveLength(1);
+  expect(await readFile(join(root, path), "utf8")).toContain("secret-token");
 });
 
 it.each(["ownership", "database"])("settles a cancelled gate wait after %s failure", async (failure) => {

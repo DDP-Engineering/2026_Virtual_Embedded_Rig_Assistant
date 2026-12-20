@@ -205,4 +205,4 @@ Fiecare terminal pornește privat. Pentru a permite agentului să citească unul
 
 ## Agent, artefacte și exporturi
 
-Rezultatele instrumentelor trimise furnizorului, răspunsurile transmise, căutarea în sesiuni, artefactele salvate și exporturile JSON/Markdown ale sesiunilor conțin textul așa cum a fost citit sau salvat. Erorile furnizorului, testele conexiunii și jurnalele de diagnostic maschează mereu credențialele stocate. Citirea terminalului cere în continuare acordul pentru acel terminal.
+Rezultatele instrumentelor trimise furnizorului, răspunsurile transmise, căutarea în sesiuni, artefactele salvate și exporturile JSON/Markdown ale sesiunilor conțin textul așa cum a fost citit sau salvat. Erorile furnizorului, testele conexiunii și jurnalul local arată credențialele stocate așa cum sunt; doar un export de diagnosticare le înlocuiește. Citirea terminalului cere în continuare acordul pentru acel terminal.

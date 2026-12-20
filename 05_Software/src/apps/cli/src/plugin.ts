@@ -3,18 +3,14 @@ import { join } from "node:path";
 import { PluginStore, registerPluginRuntime, SettingsService } from "@vera/core";
 import { type PluginProgramStatus, requiredPrograms } from "@vera/shared";
 import type { PluginOptions, ScopedPluginOptions } from "./args.js";
-import { type ConsoleLogger, createNodeFiles, createPaths, nodeClock } from "./host-ports.js";
+import { createNodeFiles, createPaths, nodeClock } from "./host-ports.js";
 import { createCliProvisioner } from "./provisioning.js";
 
 /**
  * `vera plugin install`: installs the plugin into `<data>/plugins`, then its programs, and prints one
  * JSON status per program. Exit 0 when every required program is ready, 1 otherwise.
  */
-export async function runPluginInstall(
-  options: PluginOptions,
-  logger: ConsoleLogger,
-  signal: AbortSignal,
-): Promise<number> {
+export async function runPluginInstall(options: PluginOptions, signal: AbortSignal): Promise<number> {
   const location = await createPaths(options.data);
   let releaseRuntime: (() => Promise<void>) | undefined;
   let provisioner: ReturnType<typeof createCliProvisioner> | undefined;
@@ -32,7 +28,7 @@ export async function runPluginInstall(
     signal.throwIfAborted();
     provisioner = createCliProvisioner(store, location.paths.userData, () => settings.get().settings.plugins);
     const statuses = await provisioner.install(installed.id, signal);
-    for (const status of statuses) process.stdout.write(`${logger.scrub(JSON.stringify(status))}\n`);
+    for (const status of statuses) process.stdout.write(`${JSON.stringify(status)}\n`);
     return pluginProgramsReady(statuses) ? 0 : 1;
   } finally {
     try {
@@ -57,11 +53,7 @@ export function pluginProgramsReady(statuses: readonly PluginProgramStatus[]): b
 }
 
 /** User commands: portable source discovery/review and explicit hash acceptance; never auto provision. */
-export async function runScopedPlugin(
-  options: ScopedPluginOptions,
-  logger: ConsoleLogger,
-  signal: AbortSignal,
-): Promise<number> {
+export async function runScopedPlugin(options: ScopedPluginOptions, signal: AbortSignal): Promise<number> {
   const location = await createPaths(options.data);
   let releaseRuntime: (() => Promise<void>) | undefined;
   try {
@@ -83,7 +75,7 @@ export async function runScopedPlugin(
         await settings.load();
         host = createCliProvisioner(store, location.paths.userData, () => settings.get().settings.plugins);
         const statuses = await host.install(options.id ?? "", signal);
-        process.stdout.write(`${logger.scrub(JSON.stringify(statuses))}\n`);
+        process.stdout.write(`${JSON.stringify(statuses)}\n`);
         return pluginProgramsReady(statuses) ? 0 : 1;
       } finally {
         await host?.drain();
@@ -96,7 +88,7 @@ export async function runScopedPlugin(
         : options.kind === "plugin-review"
           ? await store.reviewScoped(options.id ?? "")
           : await store.trustScoped(options.id ?? "", options.sha256 ?? "");
-    process.stdout.write(`${logger.scrub(JSON.stringify(result))}\n`);
+    process.stdout.write(`${JSON.stringify(result)}\n`);
     return 0;
   } finally {
     try {

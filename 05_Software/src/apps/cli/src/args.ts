@@ -454,7 +454,7 @@ export function parseSessionOptions(args: string[], command: "run" | "chat") {
     };
   } catch (error) {
     if (error instanceof UsageError) throw error;
-    // Node's parser diagnostic includes untrusted option values; the output boundary scrubs it.
+    // Node's parser diagnostic names the offending option.
     throw new UsageError(error instanceof Error ? error.message : "Invalid arguments.");
   }
 }

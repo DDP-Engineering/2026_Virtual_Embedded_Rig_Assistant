@@ -89,24 +89,20 @@ it("replays revision counters and stales an old occurrence on every replacement 
 });
 
 it("retains host-proven projection staleness when editing text rather than proving a new target", () => {
-  const masked = shared.mapPlanCommentContent(comment, (text) => text.replaceAll("😀", "[REDACTED]"));
   const state = shared.foldSessionEvents([
-    event({
-      type: "todo.updated",
-      items: shared.projectPlan(plan, (text) => text.replaceAll("😀", "[REDACTED]")),
-    }),
-    event({ type: "plan.comments.saved", comments: [masked] }),
+    event({ type: "todo.updated", items: shared.projectPlan(plan) }),
+    event({ type: "plan.comments.saved", comments: [comment] }),
   ]);
-  state.planComments = [{ ...masked, stale: true }];
+  state.planComments = [{ ...comment, stale: true }];
   const edited = shared.applySessionEvent(
     state,
-    event({ type: "plan.comments.saved", comments: [{ ...masked, text: "Edited feedback" }] }),
+    event({ type: "plan.comments.saved", comments: [{ ...comment, text: "Edited feedback" }] }),
   );
   expect(edited.planComments[0]?.stale).toBe(true);
-  expect(state.planComments[0]?.text).toBe(masked.text);
+  expect(state.planComments[0]?.text).toBe(comment.text);
   const reanchored = {
-    ...masked,
-    target: { ...masked.target, range: { start: 1, end: 11, quote: "[REDACTED]" } },
+    ...comment,
+    target: { ...comment.target, range: { start: 3, end: 4, quote: "B" } },
   };
   const current = shared.applySessionEvent(
     edited,
@@ -152,21 +148,21 @@ it("captures immutable submitted history and derives retry ownership without dro
   expect(c.planComments).toHaveLength(2);
 });
 
-it("maps feedback data without masking protocol identities or reusing old quote offsets", () => {
-  const scrub = (text: string) => text.replaceAll("on", "[REDACTED]").replaceAll("😀", "[REDACTED]");
-  const mapped = shared.mapPlanReviewContent(review, scrub);
+it("projects a submitted review without changing protocol identities, feedback text or quote offsets", () => {
+  const long = `${"x".repeat(199)}😀`;
+  const mapped = shared.projectPlanReview({
+    ...review,
+    plan: [...plan, { text: long, status: "pending" }],
+    comments: [{ ...comment, target: { ...target, stepText: "y".repeat(250) } }],
+  });
   expect(mapped).toMatchObject({
     id: "error",
     turnId: "on",
     messageId: "error",
-    comments: [
-      {
-        id: "on",
-        target: { ...target, stepText: "A[REDACTED]B\nμC", range: { start: 1, end: 3, quote: "[REDACTED]" } },
-      },
-    ],
+    comments: [{ id: "on", text: comment.text, target: { ...target, stepText: "y".repeat(200) } }],
   });
-  expect(mapped.plan[1]?.status).toBe("in_progress");
+  expect(mapped.plan[1]).toEqual(plan[1]);
+  expect(mapped.plan[3]?.text).toBe("x".repeat(199));
   expect(review.comments[0]?.target.range?.quote).toBe("😀");
   expect(shared.sessionEventSchema.safeParse({ type: "plan.review.submitted", review: mapped }).success).toBe(
     true,

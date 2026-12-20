@@ -3,18 +3,15 @@ import { mkdir, mkdtemp, open, readFile, rename, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { setTimeout } from "node:timers/promises";
-import {
-  type AuthOperationOptions,
-  type Clock,
-  type Credential,
-  type CredentialStore,
-  type CredentialWriteOptions,
-  type FileAccess,
-  type Logger,
-  type PathProvider,
-  registerCredentialSecrets,
-  SECRET_MIN_LENGTH,
-  scrub,
+import type {
+  AuthOperationOptions,
+  Clock,
+  Credential,
+  CredentialStore,
+  CredentialWriteOptions,
+  FileAccess,
+  Logger,
+  PathProvider,
 } from "@vera/core";
 
 export const nodeClock: Clock = {
@@ -24,30 +21,15 @@ export const nodeClock: Clock = {
   },
 };
 export class ConsoleLogger implements Logger {
-  private readonly secrets = new Set<string>();
   constructor(private readonly write: (line: string) => void) {}
-  /** Like the desktop credential store, a value shorter than SECRET_MIN_LENGTH is not redacted. */
-  registerSecret(secret: string): () => void {
-    if (secret.length >= SECRET_MIN_LENGTH) this.secrets.add(secret);
-    return () => {};
-  }
-  knownSecrets(): string[] {
-    return [...this.secrets];
-  }
-  scrub(text: string): string {
-    return scrub(text, this.secrets);
-  }
   log(level: Parameters<Logger["log"]>[0], message: string, data?: unknown): void {
-    this.write(
-      `${this.scrub(JSON.stringify({ level, message, ...(data === undefined ? {} : { data }) }))}\n`,
-    );
+    this.write(`${JSON.stringify({ level, message, ...(data === undefined ? {} : { data }) })}\n`);
   }
   async flush(): Promise<void> {}
 }
 export class MemoryCredentials implements CredentialStore {
   private readonly values = new Map<string, Credential>();
   private queue = Promise.resolve();
-  constructor(private readonly register: (secret: string) => unknown) {}
   private serial<T>(operation: () => Promise<T>): Promise<T> {
     const next = this.queue.then(operation);
     this.queue = next.then(
@@ -77,19 +59,7 @@ export class MemoryCredentials implements CredentialStore {
       const previous = this.values.get(id);
       const value = await fn(previous ? structuredClone(previous) : undefined);
       options?.signal?.throwIfAborted();
-      if (value) {
-        if (value.type === "api_key") {
-          if (value.key) this.register(value.key);
-          for (const [name, text] of Object.entries(value.env ?? {})) {
-            // Match Desktop's classification of the MQTT broker identifier.
-            if (name === "username" && id.startsWith("mqtt:")) continue;
-            this.register(text);
-          }
-        } else {
-          registerCredentialSecrets(value, (secret) => this.register(secret));
-        }
-        this.values.set(id, structuredClone(value));
-      }
+      if (value) this.values.set(id, structuredClone(value));
       const result = value ?? previous;
       return result ? structuredClone(result) : undefined;
     });

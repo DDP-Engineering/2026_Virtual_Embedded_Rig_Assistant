@@ -3,7 +3,6 @@ import {
   credentialReferenceSchema,
   type PluginCredentialScope,
   pluginCredentialId,
-  secretMinLength,
   veraError,
 } from "@vera/shared";
 
@@ -14,22 +13,17 @@ const CODESYS_PASSWORD = /^VERA_CODESYS_PASSWORD_([A-Z0-9_]{1,64})$/;
  * Puts plugin credentials from the environment into memory-only entries (spec REQ-DATA-96d18686 §1):
  * `VERA_MQTT_PASSWORD_<REF>` (with `VERA_MQTT_USERNAME_<REF>`) as `mqtt:<ref>` and `VERA_WOKWI_TOKEN_<REF>` as
  * `wokwi:<ref>`, and `VERA_CODESYS_PASSWORD_<REF>` with `VERA_CODESYS_USERNAME_<REF>` (required) as `codesys:<ref>`, where `<REF>` is the reference upper-cased with `-` as `_`. The MQTT username is a broker
- * identifier. Passwords and tokens are registered as known secrets; `short` names each one shorter than
- * `secretMinLength`, which log redaction leaves visible. Returns the stored ids, sorted.
+ * identifier. Returns the stored ids, sorted.
  */
 export async function pluginCredentialsFromEnvironment(
   env: Record<string, string | undefined>,
   store: CredentialStore,
-  register: (secret: string) => unknown,
-  short?: (id: string) => void,
 ): Promise<string[]> {
   const ids: string[] = [];
   const put = async (scope: PluginCredentialScope, name: string, secret: string, username?: string) => {
     const ref = name.toLowerCase().replaceAll("_", "-");
-    register(secret);
     if (!credentialReferenceSchema.safeParse(ref).success || /\p{Cc}/u.test(secret + (username ?? "")))
       throw veraError("INVALID");
-    if (secret.length < secretMinLength) short?.(pluginCredentialId(scope, ref));
     await store.modify(pluginCredentialId(scope, ref), async () => ({
       type: "api_key",
       key: secret,

@@ -144,6 +144,9 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 - Remove privacy masking: the model, documents, Git, run logs, terminals and exports show stored secrets as they are.
 - Remove the masking settings: delete the `privacy` block from `settings.json` and from each `.vera/workbench.yaml`.
+- Remove the secret refusals: commands, file changes, prompts, memory notes, skills, delegated chats and model tool calls that hold a stored secret run like any other.
+- Remove secret redaction from logs, provider errors, events and CLI output; only the diagnostics bundle still replaces stored credential values.
+- Remove the short-secret notice of the plugin credential editor and the CLI.
 
 ## [0.14.0] - 2026-12-16
 

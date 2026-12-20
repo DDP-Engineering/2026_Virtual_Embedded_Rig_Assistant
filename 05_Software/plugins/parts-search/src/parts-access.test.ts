@@ -64,7 +64,6 @@ async function harness(secure = true) {
     },
     logger: {
       log: vi.fn((line: unknown) => void logged.push(JSON.stringify(line))),
-      registerSecret: vi.fn(() => () => {}),
       flush: vi.fn(async () => {}),
     },
   });

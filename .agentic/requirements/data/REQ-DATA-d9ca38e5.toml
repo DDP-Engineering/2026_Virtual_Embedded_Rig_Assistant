@@ -12,9 +12,9 @@ When a summary pass succeeds, VERA shall record in one durable write an internal
 
 verification = "Compact a session, close the database and reopen it: opening the session makes no summary call and returns the same transcript; the first send reuses the saved summary with no summary call; a record whose fingerprint no longer matches is ignored and a new summary runs; a failing durable write leaves the in-memory summary in use and no partial record; the transcript projection and Markdown export omit the record and the JSON export contains it. Inspection: the record and calibration are read only in SessionService.compactor(id), which runs at a turn start."
 
-affected_paths = ["05_Software/src/libraries/core/src/agent/compaction.ts", "05_Software/src/libraries/core/src/agent/runtime.ts", "05_Software/src/libraries/core/src/agent/types.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/events.ts", "05_Software/src/libraries/shared/src/session-state.ts", "05_Software/src/apps/cli/src/session-output.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/agent/compaction.ts", "05_Software/src/libraries/core/src/agent/runtime.ts", "05_Software/src/libraries/core/src/agent/types.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/events.ts", "05_Software/src/libraries/shared/src/session-state.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/sessions/compaction-durable.test.ts", "05_Software/src/libraries/shared/src/session-state.test.ts", "05_Software/src/apps/cli/src/session-output.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/sessions/compaction-durable.test.ts", "05_Software/src/libraries/shared/src/session-state.test.ts"]
 
 
 spec = ""

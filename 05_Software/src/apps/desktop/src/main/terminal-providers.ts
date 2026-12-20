@@ -52,18 +52,18 @@ export class TerminalProviders {
     }
   }
   async handle(r: TerminalProviderRequest) {
-    const { providers, credentials } = this.host;
+    const { providers } = this.host;
     const gateway = this.host.gateway();
     this.signal.throwIfAborted();
     switch (r.action) {
       case "list": {
         const list = await providers.list();
-        return credentials.sanitize({
+        return {
           ...list,
           openai: { ...list.openai, hint: null },
           custom: list.custom.map((c) => ({ ...c, hint: null })),
           connected: (await this.host.auth().status()).connected,
-        });
+        };
       }
       case "test":
         return gateway.test(r.id, r.model);
@@ -77,9 +77,7 @@ export class TerminalProviders {
       case "cancel":
         return this.cancel();
       case "models":
-        return (await gateway.models(r.id, this.signal)).models
-          .map((m) => m.id)
-          .filter((id) => !credentials.containsSecret(id));
+        return (await gateway.models(r.id, this.signal)).models.map((m) => m.id);
       case "discover":
         return gateway.discover(r.value);
       case "preset":

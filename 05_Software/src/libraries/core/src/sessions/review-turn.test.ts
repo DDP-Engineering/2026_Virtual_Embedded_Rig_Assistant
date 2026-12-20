@@ -159,9 +159,6 @@ it("rejects empty, stale, changed-projection and changed-feedback submissions wi
     [{ ...input, plan } as never, "INVALID"],
   ] as const)
     expect(() => env.service.reviewPlan(env.id, request)).toThrow(expect.objectContaining({ code }));
-  env.host.scrub = (text) => text.replaceAll("😀", "[REDACTED]");
-  expect(() => env.service.reviewPlan(env.id, input)).toThrow(expect.objectContaining({ code: "CONFLICT" }));
-  delete env.host.scrub;
   expect(env.service.get(env.id)).toEqual(before);
   env.record(env.id, { type: "todo.updated", items: plan });
   expect(() => env.service.reviewPlan(env.id, { ...input, expectedPlanRevision: 2 })).toThrow(

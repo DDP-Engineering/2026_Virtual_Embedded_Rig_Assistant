@@ -205,4 +205,4 @@ Chaque terminal démarre en privé. Pour autoriser l’agent à en lire un, voir
 
 ## Agent, artefacts et exports
 
-Les résultats d’outils envoyés au fournisseur, les réponses en direct, la recherche dans les sessions, les artefacts enregistrés et les exports JSON/Markdown des sessions contiennent le texte tel qu’il a été lu ou enregistré. Erreurs du fournisseur, tests de connexion et journaux de diagnostic masquent toujours les identifiants stockés. La lecture d’un terminal exige toujours l’accord propre à ce terminal.
+Les résultats d’outils envoyés au fournisseur, les réponses en direct, la recherche dans les sessions, les artefacts enregistrés et les exports JSON/Markdown des sessions contiennent le texte tel qu’il a été lu ou enregistré. Les erreurs du fournisseur, les tests de connexion et le journal local montrent les identifiants stockés tels quels ; seul un export de diagnostic les remplace. La lecture d’un terminal exige toujours l’accord propre à ce terminal.

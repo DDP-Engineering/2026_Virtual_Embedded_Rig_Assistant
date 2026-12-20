@@ -57,13 +57,12 @@ export function promptApproval(
   signal: AbortSignal,
   input: Readable = process.stdin,
   output: Writable = process.stderr,
-  scrub: (text: string) => string = (s) => s,
 ): Promise<PromptDecision> {
   if (signal.aborted) return Promise.resolve({ decision: "aborted" });
   return new Promise((resolve) => {
     // Escape terminal controls from file data; stdout remains the event stream.
     const safe = (text: string) =>
-      [...scrub(text)]
+      [...text]
         .map((c) => {
           const code = c.charCodeAt(0);
           return (code < 32 && code !== 9 && code !== 10) || code === 127

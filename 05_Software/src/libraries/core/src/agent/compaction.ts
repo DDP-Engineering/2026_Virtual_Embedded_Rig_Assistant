@@ -268,7 +268,7 @@ export class ContextCompactor {
   ): Promise<CompactionView> {
     const settings = this.settings;
     const count = (request: ContextInput, reduce = true) =>
-      policy.prepare(request, capabilities, reduce, undefined, scale);
+      policy.prepare(request, capabilities, reduce, scale);
     const measureMessage = (message: Message) =>
       count({ system: "", tools: [], messages: [message] }, false).contextTokens;
     let cached = this.cached;

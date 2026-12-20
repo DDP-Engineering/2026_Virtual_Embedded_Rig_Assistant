@@ -80,7 +80,6 @@ async function harness() {
         workbench,
         settings,
         gateway: () => ({ api: replay, modelReference: () => "replay/read-then-answer" }),
-        credentials: { scrub: (text: string) => text, knownSecrets: () => [] },
         clock: systemClock,
         version: "0.0.0",
         target: () => undefined,

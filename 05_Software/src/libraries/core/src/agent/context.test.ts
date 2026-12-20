@@ -171,7 +171,6 @@ describe("calibrated counting", () => {
       input([...request.messages, assistant(["b"]), big("b")]),
       caps,
       true,
-      undefined,
       0.25,
     );
     expect(scaled.rawTokens).toBeGreaterThan(caps.inputBudget);
@@ -182,11 +181,11 @@ describe("calibrated counting", () => {
   it("never counts above the conservative estimate and leaves exact counts unscaled", () => {
     const request = input([{ role: "user", content: "q", timestamp: 1 }]);
     const conservative = new policy.ContextPolicy().prepare(request, caps);
-    expect(new policy.ContextPolicy().prepare(request, caps, true, undefined, 3).contextTokens).toBe(
+    expect(new policy.ContextPolicy().prepare(request, caps, true, 3).contextTokens).toBe(
       conservative.contextTokens,
     );
     const exact = new policy.ContextPolicy(() => ({ tokens: 1000, estimated: false }));
-    const view = exact.prepare(request, caps, true, undefined, 0.25);
+    const view = exact.prepare(request, caps, true, 0.25);
     expect(view.contextTokens).toBe(1000);
     expect(view.rawTokens).toBe(1000);
   });

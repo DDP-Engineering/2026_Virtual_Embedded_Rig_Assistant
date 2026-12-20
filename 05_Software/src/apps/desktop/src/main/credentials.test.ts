@@ -1,11 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { createFileAccess } from "./file-access.js";
-import { systemClock } from "./host-ports.js";
-import { createLogger } from "./logger.js";
 
 let CredentialFile: typeof import("./credentials.js").CredentialFile;
 beforeAll(async () => {
@@ -17,7 +11,7 @@ beforeAll(async () => {
 const secret = "fake-WP08-only-middle-private-9Zx4";
 function harness(secure = true, backend = "gnome_libsecret", platform = "linux") {
   const disk = new Map<string, string>();
-  const logger = { log: vi.fn(), registerSecret: vi.fn(() => () => {}), flush: vi.fn(async () => {}) };
+  const logger = { log: vi.fn(), flush: vi.fn(async () => {}) };
   const files = {
     read: vi.fn(async (p: string) => disk.get(p)),
     writeAtomic: vi.fn(async (p: string, text: string) => {
@@ -41,7 +35,7 @@ function harness(secure = true, backend = "gnome_libsecret", platform = "linux")
   };
 }
 describe("main encrypted credential store", () => {
-  it("opens the current schema1 synthetic encrypted fixture without rewriting it and scrubs its credentials", async () => {
+  it("opens the current schema1 synthetic encrypted fixture without rewriting it", async () => {
     const raw = readFileSync(
       new URL("../../../../../tests/fixtures/app-data/credentials.json", import.meta.url),
       "utf8",
@@ -54,9 +48,6 @@ describe("main encrypted credential store", () => {
     ]);
     expect(await h.store.read("openai")).toEqual({ type: "api_key", key: "synthetic-WP32-key-only" });
     expect(await h.store.read("chatgpt")).toMatchObject({ type: "oauth", expires: 1900000000000 });
-    expect(
-      h.store.sanitize({ error: "synthetic-WP32-key-only synthetic-WP32-access synthetic-WP32-refresh" }),
-    ).toEqual({ error: "[REDACTED] [REDACTED] [REDACTED]" });
     expect(h.disk.get("/data/credentials.json")).toBe(raw);
     expect(h.files.writeAtomic).not.toHaveBeenCalled();
     await h.store.modify("openai", async () => ({ type: "api_key", key: "synthetic-WP32-replacement" }));
@@ -94,39 +85,33 @@ describe("main encrypted credential store", () => {
       { providerId: "openai", type: "api_key" },
       { providerId: "chatgpt", type: "oauth" },
     ]);
-    for (const key of [secret, "fake-access-private", "fake-refresh-private", "fake-extension-private"])
-      expect(h.logger.registerSecret).toHaveBeenCalledWith(key);
   });
-  it("keeps public OAuth scope words usable as tool keys while redacting tokens and unknown metadata", async () => {
+  it("lists the stored secret values for the diagnostics bundle, without user names or public OAuth scopes", async () => {
     const h = harness();
+    await h.store.modify("mqtt:bench", async () => ({
+      type: "api_key",
+      key: "fake-broker-private",
+      env: { username: "bench-operator" },
+    }));
     await h.store.modify("chatgpt", async () => ({
       type: "oauth",
       access: "private-access-CAP03",
       refresh: "private-refresh-CAP03",
       expires: 42,
-      scopes: [
-        "openid",
-        "profile",
-        "email",
-        "offline_access",
-        "resource.invoke",
-        "chatgpt.tokens.use.direct",
-        "private-custom-scope-CAP03",
-      ],
-      extra: { token: "private-extension-CAP03" },
+      scopes: ["openid", "private-custom-scope-CAP03"],
     }));
-    const input = '{"profile":"iso","email":"not a credential"}';
     for (const store of [h.store, h.reload()]) {
       await store.load();
-      expect(store.scrub(input)).toBe(input);
-      expect(store.knownSecrets()).not.toContain("profile");
-      for (const secret of [
-        "private-access-CAP03",
-        "private-refresh-CAP03",
-        "private-custom-scope-CAP03",
-        "private-extension-CAP03",
-      ])
-        expect(store.scrub(secret)).toBe("[REDACTED]");
+      const values = store.secretValues();
+      expect(values).toEqual(
+        expect.arrayContaining([
+          "fake-broker-private",
+          "private-access-CAP03",
+          "private-refresh-CAP03",
+          "private-custom-scope-CAP03",
+        ]),
+      );
+      for (const visible of ["bench-operator", "openid"]) expect(values).not.toContain(visible);
     }
   });
   it("serializes async modify and delete, undefined leaves unchanged, failures recover", async () => {
@@ -247,28 +232,6 @@ describe("main encrypted credential store", () => {
       { providerId: "malformed", type: "api_key" },
     ]);
   });
-  it("masks keys and passwords but not short values or user names and public ids", async () => {
-    const h = harness();
-    await h.store.modify("mqtt:bench", async () => ({
-      type: "api_key",
-      key: "fake-broker-private",
-      env: { username: "bench-operator" },
-    }));
-    await h.store.modify("parts:digikey", async () => ({
-      type: "api_key",
-      key: "fake-client-secret",
-      env: { id: "fake-client-id", token: "admin" },
-    }));
-    h.store.registerSecret("admin");
-    expect(h.logger.registerSecret.mock.calls).toEqual([["fake-broker-private"], ["fake-client-secret"]]);
-    for (const store of [h.store, h.reload()]) {
-      await store.load();
-      const text = "admin bench-operator fake-client-id";
-      expect(store.scrub(text)).toBe(text);
-      expect(store.containsSecret("admin")).toBe(false);
-      expect(store.scrub("fake-broker-private fake-client-secret")).toBe("[REDACTED] [REDACTED]");
-    }
-  });
   it("failed atomic save and cancellation preserve both memory and disk and close drains mutations", async () => {
     const h = harness();
     await h.store.modify("openai", async () => ({ type: "api_key", key: secret }));
@@ -288,34 +251,6 @@ describe("main encrypted credential store", () => {
     await pending;
     await expect(h.store.delete("openai")).rejects.toMatchObject({ code: "DENIED" });
     expect(await h.reload().read("openai")).toEqual({ type: "api_key", key: "fake-final-private" });
-  });
-  it("registers replaced/deleted/submitted secrets with scrub and real logger", async () => {
-    const directory = await mkdtemp(join(tmpdir(), "vera-credentials-"));
-    try {
-      const logger = createLogger(join(directory, "logs"), systemClock);
-      const h = harness();
-      const store = new CredentialFile({
-        file: join(directory, "credentials.json"),
-        files: createFileAccess(systemClock),
-        crypto: h.crypto,
-        logger,
-        platform: "win32",
-      });
-      await store.modify("openai", async () => ({ type: "api_key", key: secret }));
-      await store.modify("openai", async () => ({ type: "api_key", key: "fake-replaced-private" }));
-      await store.delete("openai");
-      logger.log("error", `provider failed ${secret}`, { detail: "fake-replaced-private" });
-      await logger.flush();
-      const output = await readFile(
-        join(directory, "logs", `vera-${systemClock.now().toISOString().slice(0, 10)}.log`),
-        "utf8",
-      );
-      expect(output).not.toContain(secret);
-      expect(output).not.toContain("fake-replaced-private");
-      expect(store.scrub(`error ${secret} fake-replaced-private`)).toBe("error [REDACTED] [REDACTED]");
-    } finally {
-      await rm(directory, { recursive: true, force: true });
-    }
   });
 });
 

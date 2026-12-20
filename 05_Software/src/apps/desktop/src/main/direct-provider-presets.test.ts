@@ -419,7 +419,6 @@ describe("Direct provider presets through the production provider gateway", () =
       { step: "tools", status: "skipped" },
       { step: "streaming", status: "skipped" },
     ]);
-    expect(JSON.stringify(steps)).not.toContain(service.key);
     expect(fetcher).toHaveBeenCalledTimes(service.catalog ? 2 : 1);
   });
 });

@@ -31,7 +31,6 @@ export { providerDiscoveryTimeoutError } from "./llm/errors.js";
 export * from "./llm/gateway.js";
 export * from "./llm/preset-connection.js";
 export * from "./llm/providers.js";
-export * from "./llm/scrub.js";
 export * from "./plugins/archive.js";
 export * from "./plugins/capture-port.js";
 export * from "./plugins/catalog.js";

@@ -4,8 +4,7 @@ import { MemoryCredentials } from "./host-ports.js";
 import { cliPartsProvider, partsFromEnvironment } from "./parts-env.js";
 
 it("holds supplier credentials from the environment in memory and enables only complete suppliers", async () => {
-  const registered: string[] = [];
-  const store = new MemoryCredentials((secret) => registered.push(secret));
+  const store = new MemoryCredentials();
   const settings = await partsFromEnvironment(
     {
       MOUSER_API_KEY: "mouser-env-key-1",
@@ -15,14 +14,12 @@ it("holds supplier credentials from the environment in memory and enables only c
     },
     partsSearchDefaults,
     store,
-    (secret) => registered.push(secret),
   );
   expect(
     Object.entries(settings.suppliers)
       .filter(([, value]) => value.enabled)
       .map(([id]) => id),
   ).toEqual(["mouser", "tme"]);
-  expect(registered).toEqual(expect.arrayContaining(["mouser-env-key-1", "tme-token-1", "tme-secret-1"]));
   expect(await store.read("parts:mouser")).toEqual({ type: "api_key", key: "mouser-env-key-1" });
   expect(await store.read("parts:tme")).toEqual({
     type: "api_key",
@@ -32,7 +29,7 @@ it("holds supplier credentials from the environment in memory and enables only c
   expect(await store.read("parts:digikey")).toBeUndefined();
   expect(partsSearchDefaults.suppliers.mouser.enabled).toBe(false);
   await expect(
-    partsFromEnvironment({ MOUSER_API_KEY: "has space" }, partsSearchDefaults, store, () => {}),
+    partsFromEnvironment({ MOUSER_API_KEY: "has space" }, partsSearchDefaults, store),
   ).rejects.toMatchObject({ code: "INVALID" });
   const host = cliPartsProvider(store, settings, () => false);
   expect(host.config()).toEqual({ parts: settings, webEnabled: false });

@@ -1,7 +1,4 @@
 {
-  "secretMasking": {
-    "short": "Valorile mai scurte de {{count}} de caractere nu sunt ascunse în jurnale și în mesajele de eroare."
-  },
   "memory": {
     "title": "Memorie",
     "appDefault": "Activează implicit memoria agentului",

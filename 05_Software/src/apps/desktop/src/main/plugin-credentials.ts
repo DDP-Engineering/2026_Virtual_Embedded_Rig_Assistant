@@ -57,7 +57,7 @@ export class PluginCredentialService {
       .filter((ref) => credentialReferenceSchema.safeParse(ref).success)
       .sort()
       .slice(0, PLUGIN_CREDENTIALS_MAX);
-    const list = {
+    return {
       credentials: refs.map((ref) => ({
         ref,
         storage: credentials.storage(this.prefix + ref),
@@ -65,14 +65,8 @@ export class PluginCredentialService {
       })),
       secureStorage: credentials.secureStorage,
     };
-    if (credentials.containsSecret(list)) throw veraError("INVALID");
-    return list;
   }
   async save(request: unknown): Promise<{ status: "saved" | "consent-required" }> {
-    const raw = request as { password?: unknown; token?: unknown } | undefined;
-    // Registered before validation, so even a refused value never reaches a log unredacted.
-    for (const value of [raw?.password, raw?.token])
-      if (typeof value === "string" && value) this.host.credentials.registerSecret(value);
     const parsed = parseSave(this.scope, request);
     if (!parsed) throw veraError("INVALID");
     const { ref, secret, username, storageConsent } = parsed;

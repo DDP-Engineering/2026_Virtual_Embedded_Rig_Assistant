@@ -479,7 +479,6 @@ describe("hosted inference provider presets", () => {
       expect(await discover()).toMatchObject({ status: "failed", error });
       const streamed = (await collect(h.gateway.api.stream(prompt(id, service.model)))).at(-1);
       expect(streamed).toMatchObject({ type: "error", aborted: false, error });
-      expect(JSON.stringify(streamed)).not.toContain(secret(service));
     }
   });
 

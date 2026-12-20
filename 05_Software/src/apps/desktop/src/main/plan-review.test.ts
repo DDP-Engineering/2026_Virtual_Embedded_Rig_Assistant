@@ -8,10 +8,10 @@ import * as mainSessions from "./sessions.js";
 const frame = { url: "vera://app/index.html" };
 const sender = { mainFrame: frame, isDestroyed: () => false };
 const event = { sender, senderFrame: frame };
-function router(host: mainSessions.SessionsHost, containsSecret: (value: unknown) => boolean) {
+function router(host: mainSessions.SessionsHost) {
   return createInvokeRouter({
     target: () => ({ webContents: sender, url: frame.url }),
-    handlers: mainSessions.planReviewHandlers(() => host, containsSecret) as ChannelHandlers,
+    handlers: mainSessions.planReviewHandlers(() => host) as ChannelHandlers,
     log: () => {},
   });
 }
@@ -49,7 +49,7 @@ it("validates four strict, scoped user-only contracts without accepting plan/pro
 
 it("routes metadata and review with no skill/plugin/program preparation and uses the canonical review prompt", async () => {
   const env = await fixture();
-  const invoke = router(env.host, env.containsSecret);
+  const invoke = router(env.host);
   const save = {
     ...env.scope,
     action: "create",
@@ -120,7 +120,7 @@ it("routes metadata and review with no skill/plugin/program preparation and uses
 
 it("rejects empty plans and absent, deleted-last or submitted-only feedback without consuming pending feedback", async () => {
   const env = await fixture(),
-    invoke = router(env.host, env.containsSecret);
+    invoke = router(env.host);
   const stream = vi.spyOn(env.gateway, "stream");
   const review = (planRevision: number, feedbackRevision: number, sessionId = env.id) =>
     invoke(event, "session.plan.review", {
@@ -173,9 +173,9 @@ it("rejects empty plans and absent, deleted-last or submitted-only feedback with
   expect(stream).toHaveBeenCalledOnce();
 });
 
-it("authorizes before dispatch and refuses secrets, malformed targets and foreign IDs without changing drafts", async () => {
+it("authorizes before dispatch and refuses malformed targets and foreign IDs without changing drafts", async () => {
   const env = await fixture();
-  const invoke = router(env.host, env.containsSecret);
+  const invoke = router(env.host);
   const request = {
     ...env.scope,
     action: "create",
@@ -193,7 +193,6 @@ it("authorizes before dispatch and refuses secrets, malformed targets and foreig
   ).toMatchObject({ ok: false, error: { code: "DENIED" } });
   expect(capture).not.toHaveBeenCalled();
   for (const invalid of [
-    { ...request, text: "credential-secret" },
     { ...request, target: { ...env.target, range: { start: 1, end: 2, quote: "\ud83d" } } },
     { ...request, target: { ...env.target, range: { start: 1, end: 3, quote: "forged" } } },
   ])
@@ -218,25 +217,10 @@ it("authorizes before dispatch and refuses secrets, malformed targets and foreig
   expect(new SessionHub(env.a.db, () => "").get(env.id).snapshot.planComments).toEqual([]);
 });
 
-it("accepts a comment quoting a plan step that holds a stored secret", async () => {
-  const env = await fixture();
-  env.record(env.a, { type: "todo.updated", items: [{ text: "credential-secret", status: "pending" }] });
-  const invoke = router(env.host, env.containsSecret);
-  expect(
-    await invoke(event, "session.plan.comment.save", {
-      ...env.scope,
-      action: "create",
-      expectedFeedbackRevision: 0,
-      text: "Review this step",
-      target: { revision: 2, stepIndex: 0, stepText: "credential-secret", range: null },
-    }),
-  ).toEqual({ ok: true, value: {} });
-});
-
 for (const sameWorkbenchId of [false, true])
   it(`captures the originating DB before a queued lifecycle switch (same workbench identity: ${sameWorkbenchId})`, async () => {
     const env = await fixture(sameWorkbenchId);
-    const handlers = mainSessions.planReviewHandlers(() => env.host, env.containsSecret);
+    const handlers = mainSessions.planReviewHandlers(() => env.host);
     let release = () => {},
       entered = () => {};
     const held = new Promise<void>((resolve) => {
@@ -272,7 +256,7 @@ it.each(["config", "pinned"] as const)(
   "rechecks captured DB after awaited review %s and leaves feedback pending in its owner",
   async (held) => {
     const env = await fixture(true),
-      handlers = mainSessions.planReviewHandlers(() => env.host, env.containsSecret);
+      handlers = mainSessions.planReviewHandlers(() => env.host);
     await handlers["session.plan.comment.save"]({
       ...env.scope,
       action: "create",
@@ -297,7 +281,7 @@ it.each(["config", "pinned"] as const)(
 
 it("rejects ordinary preparation before it can probe programs while a review is active", async () => {
   const env = await fixture(),
-    handlers = mainSessions.planReviewHandlers(() => env.host, env.containsSecret);
+    handlers = mainSessions.planReviewHandlers(() => env.host);
   await handlers["session.plan.comment.save"]({
     ...env.scope,
     action: "create",

@@ -219,7 +219,7 @@ export class DiagnosticsHub {
     }
   }
 
-  /** A swallowed agent failure of a workbench, already scrubbed. */
+  /** A swallowed agent failure of a workbench. */
   agentFailure(owner: DiagnosticOwner | undefined, message: string): void {
     this.options.logger.log("error", "agent.turn.failed", {
       ...(owner ? { workbenchId: owner.workbenchId, workbenchKey: workbenchKey(owner.folder) } : {}),

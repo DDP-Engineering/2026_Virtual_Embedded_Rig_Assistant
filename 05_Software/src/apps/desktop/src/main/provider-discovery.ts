@@ -38,13 +38,12 @@ const responseSchema = z.object({
 export async function discoverProvider(
   input: ProviderDiscoveryRequest,
   host: {
-    credentials: Pick<CredentialFile, "registerSecret" | "read" | "containsSecret">;
+    credentials: Pick<CredentialFile, "read">;
     settings: Pick<SettingsService, "get">;
     fetch?: typeof fetch;
     signal?: AbortSignal;
   },
 ) {
-  if (typeof input.apiKey === "string") host.credentials.registerSecret(input.apiKey);
   const request = providerDiscoveryRequestSchema.parse(input);
   const origin = new URL(request.endpoint).origin;
   let key = request.apiKey;
@@ -100,7 +99,6 @@ export async function discoverProvider(
       text += decoder.decode(chunk.value, { stream: true });
     }
     text += decoder.decode();
-    if (host.credentials.containsSecret(text)) throw veraError("INVALID");
     const parsed = responseSchema.safeParse(JSON.parse(text));
     if (!parsed.success) throw veraError("PROVIDER");
     const models = parsed.data.models

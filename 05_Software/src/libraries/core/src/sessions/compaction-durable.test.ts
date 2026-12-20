@@ -158,7 +158,6 @@ export async function durableSetup(gateway: LlmGateway) {
 it("resumes imported plain text under new IDs without replaying or inheriting privileges", async () => {
   const gateway = scriptedGateway(32_768, () => 0);
   const env = await durableSetup(gateway);
-  env.host.scrub = (text) => text.replaceAll("secret", "***");
   const original = env.service.create(null, "bypass");
   const messages = [
     { role: "user", text: "/login secret" },
@@ -169,7 +168,7 @@ it("resumes imported plain text under new IDs without replaying or inheriting pr
   expect(imported).toMatchObject({ title: "Trace", status: "idle", mode: "ask" });
   expect(env.events(imported.id)).toEqual([
     expect.objectContaining({ type: "session.updated" }),
-    expect.objectContaining({ type: "message.user", text: "/login ***" }),
+    expect.objectContaining({ type: "message.user", text: "/login secret" }),
     expect.objectContaining({ type: "message.done", text: "Reply", citations: [] }),
   ]);
   expect(env.events(original.id)).toHaveLength(1);
@@ -179,7 +178,7 @@ it("resumes imported plain text under new IDs without replaying or inheriting pr
   await env.restart();
   env.service.send(imported.id, "Continue");
   expect((await env.service.waitIdle(imported.id))?.stopReason).toBe("end");
-  expect(JSON.stringify(gateway.requests[0]?.messages)).toContain("/login ***");
+  expect(JSON.stringify(gateway.requests[0]?.messages)).toContain("/login secret");
   expect(JSON.stringify(gateway.requests[0]?.messages)).toContain("Reply");
 });
 
@@ -199,7 +198,6 @@ type Usage = Extract<SessionEvent, { type: "usage.updated" }>;
 it("imports an external chat into an empty workbench only once across archive and restart", async () => {
   const gateway = scriptedGateway(32_768, () => 0);
   const env = await durableSetup(gateway);
-  env.host.scrub = (text) => text.replaceAll("secret", "***");
   const key = "a".repeat(64);
   const messages = [
     { role: "user", text: "Ask secret" },
@@ -212,7 +210,7 @@ it("imports an external chat into an empty workbench only once across archive an
   expect(env.events(id)).toEqual([
     expect.objectContaining({ type: "session.updated" }),
     expect.objectContaining({ type: "session.imported", key }),
-    expect.objectContaining({ type: "message.user", text: "Ask ***" }),
+    expect.objectContaining({ type: "message.user", text: "Ask secret" }),
     expect.objectContaining({ type: "message.done", text: "Reply" }),
   ]);
   expect(gateway.requests).toHaveLength(0);

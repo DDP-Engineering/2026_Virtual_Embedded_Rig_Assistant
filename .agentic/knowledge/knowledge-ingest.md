@@ -7,7 +7,7 @@ and source invalidation. Start at core knowledge/ingest.ts and
 storage/repos/documents.ts under05_Software. Focused proof is ingest.test.ts,
 shared documents-ipc.test.ts and native tests/e2e/ingest.spec.ts. Workbench lifecycle
 and locks route to [Workbench](workbench.md), the database schema to
-[Storage](workbench-storage.md), transport/redaction to [IPC](ipc-boundary.md).
+[Storage](workbench-storage.md), transport to [IPC](ipc-boundary.md).
 
 ## Purpose and boundaries
 
@@ -61,7 +61,7 @@ createPdfExtractor accepts optional Node worker resourceLimits; existing ingest 
   chunk has a replacement embedding.
 - index.document carries path and a typed record, null for removal;
   index.progress carries pending/done/failed counters for the reconciliation
-  batch, including skipped paths. Main redacts paths and preserves protocol fields.
+  batch, including skipped paths. Main passes paths and protocol fields through.
 - DocumentProcessor may carry `select` and `inspect` ports; without them the Ingester uses the
   in-process `selectDocuments` (knowledge/selection.ts) and `inspectSource` (knowledge/inspect.ts).
   The desktop app supplies them from the [indexer process](indexer-process.md). An error with
@@ -151,7 +151,7 @@ while .vera content stays permanently excluded from indexed documents.
 | Invalidation/publication/indexes | DocumentsRepository | real schema FTS/synthetic embedding cases and processor/watcher/search integration |
 | Embedding rebuild, restart and failure | Ingester, repos/embedding-rebuild.ts | embedding-ingest.test.ts; tests/e2e/embedding-models.spec.ts |
 | Lifecycle | WorkbenchService | ingest and workbench service tests |
-| IPC/event shape/redaction | shared contracts, main/events | documents-ipc and main events tests; native ingest |
+| IPC/event shape | shared contracts, main/events | documents-ipc and main events tests; native ingest |
 
 ## Key behaviors
 
@@ -165,6 +165,6 @@ while .vera content stays permanently excluded from indexed documents.
 - src/libraries/core/src/storage/repos/documents.ts — metadata and derived cleanup.
 - src/libraries/core/src/workbench/service.ts — ownership/lifecycle/reindex.
 - src/libraries/shared/src/{documents.ts,documents-ipc.test.ts,events.ts,ipc.ts} — contracts.
-- src/apps/desktop/src/main/{index.ts,events.ts,events.test.ts} — IPC and scrubbed events.
+- src/apps/desktop/src/main/{index.ts,events.ts,events.test.ts} — IPC and renderer events.
 - src/apps/desktop/src/renderer/mocks/{mockApi.ts,mockApi.test.ts} — mock reindex.
 - tests/e2e/ingest.spec.ts — native sandboxed host acceptance.

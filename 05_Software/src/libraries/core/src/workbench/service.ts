@@ -1230,13 +1230,13 @@ export class WorkbenchService {
       return { id, path: canonical };
     });
   }
-  /** Complete grant identities survive the secret scrubbing at the presentation boundary. */
+  /** Additional folder grants with their opaque identities. */
   async listAdditionalFolders(expectedId: string): Promise<{ id: string; path: string }[]> {
     const { config } = await this.getConfig();
     if (config.id !== expectedId) throw veraError("CONFLICT");
     return config.additional_folders.map((path) => ({ id: folderId(path), path }));
   }
-  /** Complete authoritative grant identities; secret scrubbing of labels belongs to the host boundary. */
+  /** Allowed command prefixes with their opaque identities. */
   async listCommandPrefixes(expectedId: string): Promise<{ id: string; prefix: string }[]> {
     const { config } = await this.getConfig();
     if (config.id !== expectedId) throw veraError("CONFLICT");

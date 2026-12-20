@@ -67,13 +67,11 @@ export class PartsAccessService {
             : {}),
         };
       }
-      const snapshot = {
+      return {
         preferences: this.host.settings.get().settings.partsSearch ?? partsSearchDefaults,
         keys,
         secureStorage: this.host.credentials.secureStorage,
       };
-      if (this.host.credentials.containsSecret(snapshot)) throw veraError("INVALID");
-      return snapshot;
     });
   }
   private enqueue<T>(action: () => Promise<T>): Promise<T> {
@@ -96,8 +94,6 @@ export class PartsAccessService {
     );
   }
   private persist(request: PartsAccessSave, savePreferences: boolean) {
-    const secret = request?.credential?.secret;
-    if (typeof secret === "string") this.host.credentials.registerSecret(secret);
     const parsed = partsAccessSaveSchema.safeParse(request);
     if (!parsed.success) return Promise.reject(veraError("INVALID"));
     return this.enqueue(async () => {

@@ -171,19 +171,17 @@ it("reports a saved file when recording the change history fails", async () => {
   });
 });
 
-it("denies prepared changes without rows and contains permission errors through the host scrubber", async () => {
-  const { service, root, handle, host } = await setup({
+it("denies prepared changes without rows and reports the permission error", async () => {
+  const { service, root, handle } = await setup({
     allow: ({ tool }) => {
       if (tool.class === "write") throw Error("secret-denial");
       return true;
     },
   });
-  host.scrub = (text) => text.replaceAll("secret-denial", "[redacted]");
   const s = service.create(null, "auto-edit");
   service.send(s.id, "edit");
   await service.waitIdle(s.id);
   expect(await readFile(join(root, "file.txt"), "utf8")).toBe("old\n");
   expect(handle.db.prepare("SELECT * FROM changes").all()).toEqual([]);
-  expect(JSON.stringify(service.get(s.id))).not.toContain("secret-denial");
-  expect(JSON.stringify(service.get(s.id))).toContain("[redacted]");
+  expect(JSON.stringify(service.get(s.id))).toContain("secret-denial");
 });

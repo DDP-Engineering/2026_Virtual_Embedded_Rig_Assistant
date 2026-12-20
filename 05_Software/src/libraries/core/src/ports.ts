@@ -145,7 +145,6 @@ export interface Clock {
 export type LogLevel = "debug" | "info" | "warn" | "error";
 export interface Logger {
   log(level: LogLevel, message: string, data?: unknown): void;
-  registerSecret(secret: string): () => void;
   flush(): Promise<void>;
 }
 export interface FileAccess {

@@ -162,8 +162,7 @@ export async function terminalCapabilities(
         rows.push(entry({ name, source: "unknown", enabled: true, reason: "unavailable" }));
   }
   signal.throwIfAborted();
-  const safe = rows.filter((r) => !host.credentials.containsSecret(r.name));
-  const selected = safe.find((r) => r.name === call.name);
+  const selected = rows.find((r) => r.name === call.name);
   if (call.op === "capabilities") {
     if (call.name && kind === "plugins" && selected) {
       const p = plugins.find((p) => p.id === call.name);
@@ -176,7 +175,7 @@ export async function terminalCapabilities(
         }
       }
     }
-    return host.credentials.sanitize(call.name ? (selected ? [selected] : []) : safe);
+    return call.name ? (selected ? [selected] : []) : rows;
   }
   if (!selected) throw veraError("INVALID");
   if (call.revision !== selected.revision) throw veraError("CONFLICT");
@@ -187,7 +186,7 @@ export async function terminalCapabilities(
       !(source === "user" || source === "workbench" || source === "plugin" || source === "official")
     )
       throw veraError("DENIED");
-    return host.credentials.scrub((await workbench.openSkill(id, source, name)).content);
+    return (await workbench.openSkill(id, source, name)).content;
   }
   if (call.enabled && !canSelectCapability(kind, { ...selected, enabled: false })) throw veraError("DENIED");
   if (call.enabled === selected.enabled) return;

@@ -273,12 +273,7 @@ describe("App-wide concurrent-turn limit", () => {
 
     // The parent agent's session_launch tool reports the same refusal as its result.
     const ctx = createToolContext(a.root);
-    ctx.delegation = bindDelegatedSessionHost(
-      a.service,
-      parent.id,
-      () => "turn-parent",
-      () => [],
-    );
+    ctx.delegation = bindDelegatedSessionHost(a.service, parent.id, () => "turn-parent");
     const launch = delegatedSessionTools.find((tool) => tool.name === "session_launch");
     expect(
       await launch?.execute(

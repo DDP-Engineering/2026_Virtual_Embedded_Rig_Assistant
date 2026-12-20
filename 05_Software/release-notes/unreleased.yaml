@@ -123,10 +123,10 @@ entries:
   - category: improved
     topic: { en: Data & privacy, ro: Date și confidențialitate, de: Daten & Datenschutz, fr: Données et confidentialité }
     text:
-      en: Data & privacy now sets memory; masking is gone, so VERA shows stored secrets as they are.
-      ro: Date și confidențialitate setează memoria; fără mascare, VERA arată secretele așa cum sunt.
-      de: Daten & Datenschutz regelt das Gedächtnis; ohne Maskierung zeigt VERA Geheimnisse unverändert.
-      fr: Données et confidentialité règle la mémoire ; sans masquage, VERA montre les secrets tels quels.
+      en: Data & privacy sets memory; stored secrets show as they are and no longer block tasks.
+      ro: Date și confidențialitate setează memoria; secretele apar așa cum sunt și nu mai blochează.
+      de: Daten & Datenschutz regelt das Gedächtnis; Geheimnisse bleiben sichtbar und blockieren nichts.
+      fr: Données et confidentialité règle la mémoire ; les secrets restent visibles et ne bloquent rien.
   - category: improved
     topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
     text:

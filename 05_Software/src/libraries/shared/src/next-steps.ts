@@ -19,12 +19,12 @@ export function resolveNextSteps(
   return workbench === "on" || (workbench !== "off" && app === true);
 }
 
-/** Keep projected suggestions valid even if redaction changes their length or makes them identical. */
-export function projectNextSteps(steps: readonly string[], scrub: (text: string) => string): string[] {
+/** Keep stored suggestions valid: each within the length limit and none repeated. */
+export function projectNextSteps(steps: readonly string[]): string[] {
   return [
     ...new Set(
       steps.flatMap((step) => {
-        const projected = nextStepSchema.safeParse(scrub(step).slice(0, nextStepMaxLength));
+        const projected = nextStepSchema.safeParse(step.slice(0, nextStepMaxLength));
         return projected.success ? [projected.data] : [];
       }),
     ),

@@ -44,7 +44,7 @@ async function main() {
   );
   const clock = nodeClock;
   const receipt: Record<string, unknown> = { schema: 1, provider, appVersion };
-  const flush = () => writeFile(receiptPath, `${logger.scrub(JSON.stringify(receipt, null, 2))}\n`);
+  const flush = () => writeFile(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`);
 
   type Call = { name: string; args: Record<string, unknown>; result: unknown; status: string };
   function decode(text: string | null): unknown {
@@ -102,8 +102,6 @@ async function main() {
       settings: () => settings,
       credentials,
       ...(credentialFile ? { subscriptionCredentials: credentialFile } : {}),
-      scrub: (text) => logger.scrub(text),
-      knownSecrets: () => logger.knownSecrets(),
       now: Date.now,
     });
     const providerId = provider === "local" ? "custom:analysis-local" : "chatgpt";
@@ -158,9 +156,7 @@ async function main() {
             permissionMode: "read-only" as const,
           },
         }).text,
-      scrub: (text: string) => logger.scrub(text),
-      knownSecrets: () => logger.knownSecrets(),
-      log: (text: string) => console.log(logger.scrub(text)),
+      log: (text: string) => console.log(text),
       maxToolCallsPerTurn: 40,
     };
     const reopen = async () => {
@@ -262,7 +258,7 @@ async function main() {
     console.log(JSON.stringify(checks));
     exit = receipt.passed ? 0 : 1;
   } catch (error) {
-    const message = logger.scrub(error instanceof Error ? error.message : String(error));
+    const message = error instanceof Error ? error.message : String(error);
     receipt.error = { phase, message };
     await flush();
     console.error(`${phase}: ${message}`);

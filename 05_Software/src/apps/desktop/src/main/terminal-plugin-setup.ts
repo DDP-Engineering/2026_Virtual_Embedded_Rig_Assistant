@@ -12,6 +12,7 @@ import {
   type TerminalSetupRequest,
   veraError,
 } from "@vera/shared";
+import type { CredentialFile } from "./credentials.js";
 import type { PartsAccessService } from "./parts-access.js";
 import type { PluginCredentialService } from "./plugin-credentials.js";
 import type { TerminalCapabilityHost } from "./terminal-capabilities.js";
@@ -21,6 +22,7 @@ export interface TerminalPluginHost extends TerminalCapabilityHost {
   catalog: PluginCatalog;
   pluginCredentials: Record<PluginCredentialScope, PluginCredentialService>;
   partsAccess: PartsAccessService;
+  credentials: Pick<CredentialFile, "secureStorage">;
   provisionPlugin(
     store: ProvisionerStore,
     workbenchId: string,
@@ -52,17 +54,15 @@ export class TerminalPluginSetup {
     signal.throwIfAborted();
     const { folder, config } = workbench.getSnapshot();
     const scoped = host.plugins.forWorkbench(folder);
-    const credentials = host.credentials;
     const previous = this.pending;
     this.pending = undefined;
     if (request.action === "catalog") {
       const { plugins } = await host.catalog.view({ signal });
-      return plugins.map((p) => p.id).filter((id) => !credentials.containsSecret(id));
+      return plugins.map((p) => p.id);
     }
     if (request.action === "review") {
       const { source, target } = request;
       if (
-        credentials.containsSecret(target) ||
         !(
           source === "local"
             ? pluginPathRequestSchema.safeParse({ path: target })
@@ -121,7 +121,7 @@ export class TerminalPluginSetup {
         this.pending = { token, request, id, sha256, folder, enabled, ...(runtimeKey ? { runtimeKey } : {}) };
         result.token = token;
       }
-      return credentials.sanitize(result);
+      return result;
     }
     if (request.action === "apply") {
       if (!previous || request.token !== previous.token || previous.folder !== folder)
@@ -146,7 +146,7 @@ export class TerminalPluginSetup {
         };
         try {
           const programs = await host.provisionPlugin(store, config.id, id, signal);
-          return { id, programs: credentials.sanitize(programs) };
+          return { id, programs };
         } finally {
           host.pluginsChanged(id);
         }
@@ -162,7 +162,6 @@ export class TerminalPluginSetup {
       return { id };
     }
     const { id } = request;
-    if (request.action === "credential") credentials.registerSecret(request.secret);
     const loaded = await scoped.load(id);
     const settings = loaded.manifest.settings ?? {};
     const { sha256 } = loaded.record;
@@ -175,13 +174,12 @@ export class TerminalPluginSetup {
       await saveCredential(request, host);
     }
     const states = await host.pluginSettingStates(folder, settings);
-    return credentials.sanitize({ id, sha256, settings, states, secure: credentials.secureStorage });
+    return { id, sha256, settings, states, secure: host.credentials.secureStorage };
   }
 }
 
 /** Weak storage uses the Desktop memory-only option. No terminal command approves plaintext persistence. */
 async function saveCredential({ ref, secret, scope, username }: Save, host: TerminalPluginHost) {
-  if (host.credentials.containsSecret(ref)) throw veraError("INVALID");
   if (scope === "parts") {
     const parsed = partsSupplierIdSchema.safeParse(ref);
     if (!parsed.success) throw veraError("INVALID");

@@ -40,7 +40,6 @@ export function logFailureDetails(error: unknown) {
  * nothing is pruned, so an early entry cannot delete files a longer retention keeps.
  */
 export function createLogger(directory: string, clock: Clock, keep?: () => number): Logger {
-  const secrets = new Map<string, number>();
   let queue = Promise.resolve();
   let failure: unknown;
   // Old files are pruned with the first entry that can read the retention, when the day changes and when the
@@ -56,23 +55,6 @@ export function createLogger(directory: string, clock: Clock, keep?: () => numbe
       return undefined;
     }
   };
-  function redact(serialized: string): string {
-    const tokens = [...secrets.keys()].flatMap((secret) => [secret, JSON.stringify(secret).slice(1, -1)]);
-    const ordered = [...new Set(tokens)].sort((a, b) => b.length - a.length);
-    function text(value: string): string {
-      for (const token of ordered) value = value.replaceAll(token, "[REDACTED]");
-      return value;
-    }
-    function scrub(value: unknown): unknown {
-      if (typeof value === "string") return text(value);
-      if (Array.isArray(value)) return value.map(scrub);
-      if (value !== null && typeof value === "object")
-        return Object.fromEntries(Object.entries(value).map(([key, item]) => [text(key), scrub(item)]));
-      return value;
-    }
-    // Redact content rather than JSON syntax; quotes and slashes stay valid.
-    return JSON.stringify(scrub(JSON.parse(serialized)));
-  }
   // Entries wait here until the single drain appends them, one write per day and batch, so a burst of
   // Extended logging lines costs one file operation instead of one per line. Debug entries beyond the
   // bound are dropped and counted in one warning line; other levels are always kept.
@@ -132,8 +114,7 @@ export function createLogger(directory: string, clock: Clock, keep?: () => numbe
         const day = batch[index]?.day ?? "";
         let next = index;
         let text = "";
-        while (next < batch.length && batch[next]?.day === day)
-          text += `${redact(batch[next++]?.text ?? "{}")}\n`;
+        while (next < batch.length && batch[next]?.day === day) text += `${batch[next++]?.text ?? "{}"}\n`;
         index = next;
         try {
           await mkdir(directory, { recursive: true });
@@ -152,10 +133,10 @@ export function createLogger(directory: string, clock: Clock, keep?: () => numbe
         droppedDebug++;
         return;
       }
-      // Capture now so callers cannot mutate queued entries. Redact again at write time.
+      // Capture now so callers cannot mutate queued entries.
       let body: string;
       try {
-        body = redact(JSON.stringify({ level, message, ...(data === undefined ? {} : { data }) }));
+        body = JSON.stringify({ level, message, ...(data === undefined ? {} : { data }) });
       } catch {
         body = JSON.stringify({ level, message: "log.serialization.failed" });
       }
@@ -178,18 +159,6 @@ export function createLogger(directory: string, clock: Clock, keep?: () => numbe
         .catch((error: unknown) => {
           failure ??= error;
         });
-    },
-    registerSecret(secret) {
-      if (!secret) return () => {};
-      secrets.set(secret, (secrets.get(secret) ?? 0) + 1);
-      let active = true;
-      return () => {
-        if (!active) return;
-        active = false;
-        const count = secrets.get(secret) ?? 0;
-        if (count <= 1) secrets.delete(secret);
-        else secrets.set(secret, count - 1);
-      };
     },
     async flush() {
       if (repeats) {

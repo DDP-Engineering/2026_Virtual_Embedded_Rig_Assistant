@@ -5,8 +5,8 @@
 Select for citation opening, the document tabs of the chat area (open, select, close, kept places,
 per-session sets saved per session), continuous PDF scrolling with zoom/find/snippet, Markdown/HTML/office
 anchors, presentation slides, numbered lines of verified refs, run-log and download tabs, and
-Git comparison and history tabs, recorded session edit tabs, and the opaque Display identities of document names and refs that hold a stored secret.
-Start under05_Software at main/display-documents.ts and display-identities.ts for opaque
+Git comparison and history tabs, recorded session edit tabs, and the Display identities of document paths and refs.
+Start under05_Software at main/display-documents.ts and display-identities.ts for
 Display identities, shared/documents.ts, core/knowledge/viewer.ts and
 renderer/components/documents (viewer-context, document-tabs, pdf-viewer). Focused tests are viewer.test.ts, search.test.ts,
 documents.test.ts, document-tabs.test.ts and tests/e2e/{citations,documents,office-documents}.spec.ts.
@@ -40,10 +40,10 @@ progress travels through existing workbench events.
   SessionService.openCitation resolves a completed assistant citation against
   preceding successful tool results and current file/artifact content.
 - SessionService admits log line refs only for successful parse_log provenance and passes the analysed byte count and SHA256. The viewer reads such a log as parse_log did (guarded direct read up to 50 MiB, replacement decoding, UTF16 with a BOM, growth allowed) and checks the analysed prefix against that hash, independent of document indexing; a rewrite of the analysed part invalidates the citation. Ordinary file and indexed text refs retain binary and index checks, admit UTF16 with a BOM, and decode legacy bytes using file-tool Latin-1 or indexed Windows-1252. Large verified views bind revision and encoding to the byte source, including newline positions in UTF16 code units. Managed program logs can be opened through confined line citations.
-- Managed PDF downloads use downloads.list/open scoped IPC and a downloadId ViewerTarget; see [PDF downloads](pdf-downloads.md). Docs includes saved PDF history, and successful download tool cards open the existing viewer without indexing. Downloads open in a document tab of the chat area like every source, and uncited PDFs omit citation-only labels. Host publicWebDownload scrubs metadata strings and drops invalid redacted records.
+- Managed PDF downloads use downloads.list/open scoped IPC and a downloadId ViewerTarget; see [PDF downloads](pdf-downloads.md). Docs includes saved PDF history, and successful download tool cards open the existing viewer without indexing. Downloads open in a document tab of the chat area like every source, and uncited PDFs omit citation-only labels. Host publicWebDownload drops records that fail the download schema.
 - DisplayDocuments shows Files, Find, document list/search, text/viewer content and index document/guard
-  presentation verbatim; a label over 8192 characters crosses IPC as a `[REDACTED]` placeholder. Path
-  segments and complete refs that hold a stored secret use deterministic AES-GCM identities,
+  presentation verbatim; a label over 8192 characters crosses IPC as a `[REDACTED]` placeholder. Paths
+  and refs cross as written; session image aliases and segments already shaped as an identity use deterministic AES-GCM identities,
   authenticated to workbench ID, canonical folder and original parent using a format-1 host-local key
   in userData/display-identities.json. Path identities end in a dot, outside valid host path syntax;
   ordinary prefix names stay ordinary. Ref identities append a separate authenticated reference
@@ -58,8 +58,8 @@ progress travels through existing workbench events.
   return. App changes reset all cached workbench Display query data; workbench events reset that
   owner only. Properties reloads its current host presentation. Format-1 saved target/key bounds admit opaque
   expansion through 262144 characters. Run full-log tabs use runs.log and show the log verbatim.
-  Download views retain their separate policy. PDF bytes remain exact. Sensitive-name entries cannot attach opaque identities to chat;
-  the existing model admission still rejects stored-secret message text.
+  Download views retain their separate policy. PDF bytes remain exact. Entries whose path holds an identity segment cannot be
+  attached to chat.
 - Finished run logs use a validated runId target and `run:<id>` tab key. The provider loads `runs.log({workbenchId,id,full:true})`, rejects mismatched IDs, then renders ordinary text lines in the existing viewer; the host returns at most the last 8 MiB, and a truncated reply is shown under a first line saying that earlier output is not shown. Run targets persist at renderer version 1 and do not enable file-path actions; log IPC derives the path from the current workbench and ULID.
 - DocumentViewerProvider keeps one tab set per `scope` (`<workbench>/<session>`) for the run:
   `{tabs, active}` with `active` = `CHAT` or a tab key (REQ-UX-5fc1d7d3). `useDocumentViewer()`
@@ -130,7 +130,7 @@ progress travels through existing workbench events.
   shows "page / count" (REQ-UX-e4d5ce0f). Zoom 50-400% in steps comes from Ctrl+wheel (non-passive
   listener) and Ctrl+= / Ctrl+- / Ctrl+0, keeping the page in view (REQ-UX-e8dfdec3). Find covers
   the extracted text of every page with cross-run snippet/search marks. A native disclosure
-  presents the host-scrubbed text of the page in view.
+  presents the extracted text of the page in view.
 - `path#h=` opens the untitled leading section (`data-heading=""`), current and
   focused like any heading anchor; Docs search keeps such hits (REQ-UX-9be5fd96,
   REQ-FUNC-73136b97). Its chip label is "<file> #start".
@@ -174,7 +174,7 @@ progress travels through existing workbench events.
   preceding structured ref issuance in the same session. Client snippets are absent.
 - HTML executes as visible extracted text; Markdown uses inert links/images/raw
   HTML skipping. Artifact content uses the same renderer body as ArtifactsTab.
-- Main shows Docs rows/hits verbatim behind opaque path identities and bounds snippets, while retaining exact binary PDF bytes. Renderer has no Node/fs.
+- Main shows Docs rows/hits verbatim with their paths and bounds snippets, while retaining exact binary PDF bytes. Renderer has no Node/fs.
 - Worker/resources are pinned local build assets; protocol realpath confinement,
   same-origin connect/worker CSP and local font blobs retain offline operation.
   PDF page canvases draw at the display pixel density, lowered so a page never exceeds 16 million
@@ -186,7 +186,7 @@ progress travels through existing workbench events.
 
 | Change | Start | Focused proof |
 |---|---|---|
-| opaque Display / stable identity | main/display-documents.ts, display-identities.ts; renderer documents | display-documents.test.ts; display-identities.test.ts |
+| Display / stable identity | main/display-documents.ts, display-identities.ts; renderer documents | display-documents.test.ts; display-identities.test.ts |
 | wire/source/locator bounds | documents.ts; viewer.ts | documents-ipc.test.ts; viewer.test.ts |
 | provenance/session artifact | SessionService.openCitation | search.test.ts; citations.spec.ts |
 | ownership/lifecycle | WorkbenchService.readDocuments | service.test.ts |

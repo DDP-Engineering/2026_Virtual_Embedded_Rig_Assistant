@@ -2,7 +2,6 @@ import { defaultSettings } from "@vera/shared";
 import { describe, expect, it } from "vitest";
 import type { Credential, CredentialStore } from "../ports.js";
 import { createCollections, createPiAiGateway } from "./providers.js";
-import { scrub } from "./scrub.js";
 
 function store() {
   const entries = new Map<string, Credential>();
@@ -39,7 +38,6 @@ describe("ChatGPT subscription collection", () => {
     const gateway = createPiAiGateway({
       settings: () => settings,
       credentials,
-      scrub: (text) => text,
       now: () => 0,
       fetch: async () =>
         Response.json({
@@ -116,7 +114,6 @@ describe("ChatGPT subscription collection", () => {
     const g = createPiAiGateway({
       settings: () => settings,
       credentials: h.credentials,
-      scrub: (t) => scrub(t, [access, refresh]),
       now: () => 0,
       fetch: fetcher,
     });
@@ -149,12 +146,11 @@ describe("ChatGPT subscription collection", () => {
     expect(payload?.include ?? []).not.toContain("reasoning.encrypted_content");
     expect(payload?.tools[0]?.parameters.required).toEqual(["path"]);
     expect(output.at(-1)?.type).toBe("done");
-    // Model text streams as the provider sent it; only provider failures are scrubbed.
+    // Model text streams as the provider sent it.
     expect(JSON.stringify(output)).toContain(`${access}${refresh} OK`);
     const failed = createPiAiGateway({
       settings: () => settings,
       credentials: h.credentials,
-      scrub: (t) => scrub(t, [access, refresh]),
       now: () => 0,
       fetch: async () =>
         new Response(JSON.stringify({ error: { message: access + refresh } }), {
@@ -171,8 +167,6 @@ describe("ChatGPT subscription collection", () => {
       signal: new AbortController().signal,
     }))
       errors.push(e);
-    expect(JSON.stringify(errors)).not.toContain(access);
-    expect(JSON.stringify(errors)).not.toContain(refresh);
     expect(errors.at(-1)).toMatchObject({ type: "error", error: { code: "PROVIDER" } });
   });
   it("does not fall back to API or ambient credentials when subscription is absent", async () => {
@@ -183,7 +177,6 @@ describe("ChatGPT subscription collection", () => {
     const g = createPiAiGateway({
       settings: () => defaultSettings("1b9dc50c-d87d-484b-88e6-04cb5f7c5a19"),
       credentials: h.credentials,
-      scrub: (t) => t,
       now: () => 0,
     });
     await expect(g.models("chatgpt")).rejects.toMatchObject({ code: "PROVIDER" });
@@ -215,7 +208,6 @@ describe("ChatGPT subscription collection", () => {
     const g = createPiAiGateway({
       settings: () => settings,
       credentials: h.credentials,
-      scrub: (t) => t,
       now: () => 0,
       fetch: async () => {
         requests++;
@@ -248,7 +240,6 @@ describe("ChatGPT subscription collection", () => {
     const g = createPiAiGateway({
       settings: () => settings,
       credentials: h.credentials,
-      scrub: (t) => t,
       now: () => 0,
       fetch: async () =>
         Response.json({

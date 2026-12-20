@@ -44,11 +44,9 @@ CLI: `VERA_MQTT_PASSWORD_<REF>` and optional `VERA_MQTT_USERNAME_<REF>`, `VERA_W
 the reference upper-cased with `-` as `_`, are put in memory-only entries `mqtt:<ref>`, `wokwi:<ref>` and
 `codesys:<ref>` (`{type: "api_key", key: <password>, env: {username}}` as for mqtt).
 
-Both hosts treat an MQTT username as a broker identifier and exclude it from the known-secret registry.
-The credential hand-off still carries it privately and the Desktop credential IPC list returns only reference and
-storage metadata. The CLI continues to register MQTT passwords and Wokwi tokens for redaction, including their
-JSON-escaped forms. A username that also matches an independently registered secret is subject to the existing
-redaction rules for that secret.
+Both hosts treat an MQTT username as a broker identifier. The credential hand-off carries it privately and the
+Desktop credential IPC list returns only reference and storage metadata. The CLI holds MQTT passwords and Wokwi
+tokens in memory for the run. (The known-secret registry and its redaction were removed 2026-12-20, TASK-8f46140f.)
 
 ## 2 Command line
 

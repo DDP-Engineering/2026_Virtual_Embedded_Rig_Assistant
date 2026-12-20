@@ -103,7 +103,6 @@ async function harness(delays: ((signal: AbortSignal) => Promise<void>)[] = []) 
           api: replay,
           modelReference: (ref: string | null | undefined) => ref ?? "replay/read-then-answer",
         }),
-        credentials: { scrub: (text: string) => text, knownSecrets: () => [] },
         clock: systemClock,
         version: "0.0.0",
         target: () => ({ webContents: contents, url: frame.url }),

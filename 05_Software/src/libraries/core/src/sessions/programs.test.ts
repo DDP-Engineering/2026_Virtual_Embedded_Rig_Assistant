@@ -32,7 +32,6 @@ async function setup(
     mode?: PermissionMode;
     programs?: boolean;
     trial?: boolean;
-    scrub?: string;
     disabled?: string[];
     permissions?: core.PermissionEngine;
     prefixes?: string[];
@@ -123,9 +122,6 @@ async function setup(
     ...(options.programs === false ? {} : { programs }),
     ...(options.disabled ? { disabledTools: options.disabled } : {}),
     ...(options.permissions ? { permissions: options.permissions } : {}),
-    ...(options.scrub
-      ? { scrub: (text: string) => text.replaceAll(options.scrub as string, "[REDACTED]") }
-      : {}),
   };
   const service = new core.SessionService(host);
   closes.push(() => service.close());
@@ -255,9 +251,9 @@ describe("built-in shell commands through sessions", () => {
     expect(rig.processes.programs).toHaveLength(3);
   });
   it.each(["ask", "auto-edit", "bypass"] as const)(
-    "runs an approved command and scrubs output in %s",
+    "runs an approved command and returns its output as printed in %s",
     async (mode) => {
-      const rig = await setup({ mode, scrub: "fixture-private-value" });
+      const rig = await setup({ mode });
       rig.programs.shell = {
         resolve: async () => ({ executable: "/bin/bash", kind: "bash" }),
         environment: () => ({ PATH: "/bin" }),
@@ -280,7 +276,7 @@ describe("built-in shell commands through sessions", () => {
       expect(rig.catalogs[0]).toContain("run_command");
       expect(rig.toolResults()[0]).toMatchObject({
         ok: true,
-        summary: expect.stringContaining("[REDACTED]"),
+        summary: expect.stringContaining("fixture-private-value"),
       });
       expect(approvals(rig)).toMatchObject([
         {
@@ -579,22 +575,16 @@ describe("session safeguards", () => {
     expect(await rig.service.waitIdle(rig.session.id)).toEqual({ stopReason: "aborted" });
     expect(process.exited).toBe(true);
   });
-  it("refuses a request holding a known credential (REQ-SEC-b9d4244f)", async () => {
-    const rig = await setup({ scrub: "s3cret", mode: "bypass" });
+  it("runs a request that holds a stored secret through approval like any other", async () => {
+    const rig = await setup({ mode: "bypass" });
     await rig.scripts("secret", [run({ args: ["write", "--token", "s3cret"] }), { text: "Done" }]);
     rig.service.send(rig.session.id, "secret");
+    const child = await spawned(rig);
+    expect(child.args).toContain("s3cret");
+    child.finish({ code: 0, signal: null });
     await rig.service.waitIdle(rig.session.id);
-    expect(rig.toolResults()[0]).toMatchObject({
-      ok: false,
-      summary: expect.stringMatching(/protected credential/),
-    });
-    expect(approvals(rig)).toEqual([]);
-    expect(rig.processes.programs).toHaveLength(0);
-    await rig.scripts("public", [run({ args: ["write", "--token", "public"] }), { text: "Done" }]);
-    rig.service.send(rig.session.id, "public");
-    (await spawned(rig)).finish({ code: 0, signal: null });
-    await rig.service.waitIdle(rig.session.id);
-    expect(rig.toolResults()[1]?.ok).toBe(true);
+    expect(rig.toolResults()[0]?.ok).toBe(true);
+    expect(approvals(rig)).toHaveLength(1);
   });
   it("runs nothing when a named file changes while the approval waits (REQ-SEC-c730711e)", async () => {
     const rig = await setup();

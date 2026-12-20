@@ -139,14 +139,8 @@ import {
   validatePlanReview,
   validatePlanTarget,
 } from "./plan-review.js";
-import {
-  documentSearchToolMetadata,
-  MemoryProtectingContextPolicy,
-  protectMemoryArguments,
-  scrubModelErrors,
-  scrubValue,
-} from "./protected-content.js";
 import { Questions } from "./questions.js";
+import { documentSearchToolMetadata } from "./search-metadata.js";
 import { projectMessageImages, SessionImages } from "./session-images.js";
 import { timedGateway } from "./timed-gateway.js";
 
@@ -229,10 +223,8 @@ export interface SessionHost {
    * It runs on the turn's path: it must return at once, and its errors are contained.
    */
   observeEvent?: (sessionId: string, event: SessionEvent) => void;
-  scrub?: (text: string) => string;
-  /** Receives swallowed turn failures, already scrubbed. */
+  /** Receives swallowed turn failures. */
   log?: (message: string) => void;
-  knownSecrets?: () => readonly string[];
   disabledTools?: readonly string[];
   writeQueue?: WriteQueue;
   /** Plugin programs of the workbench; without it the program tools are not offered. */
@@ -625,13 +617,12 @@ export class SessionService {
     mode: PermissionMode,
     key?: string,
   ): SessionSummary {
-    const scrub = (value: string) => this.host.scrub?.(value) ?? value;
     // Shortened like a first-message title: at a word, with "…", within 60 characters.
-    const id = this.insertSession(modelRef, mode, undefined, sessionTitle(scrub(title).trim()));
+    const id = this.insertSession(modelRef, mode, undefined, sessionTitle(title.trim()));
     if (key) this.hub.record(id, { type: "session.imported", key });
     const transcript: Message[] = [];
     for (const entry of messages) {
-      const text = scrub(entry.text);
+      const { text } = entry;
       const messageId = ulid();
       const timestamp = this.host.clock.now().getTime();
       if (entry.role === "user") {
@@ -693,14 +684,6 @@ export class SessionService {
     const parsed = delegatedLaunchRequestSchema.safeParse(input);
     if (!parsed.success) throw veraError("INVALID");
     const request = parsed.data;
-    const scrub = this.host.scrub;
-    if (
-      scrub &&
-      [request.instruction, request.requestId, request.modelRef, request.reasoning].some(
-        (value) => value !== undefined && scrub(value) !== value,
-      )
-    )
-      throw veraError("INVALID");
 
     const admission = signal
       ? AbortSignal.any([signal, this.delegationShutdown.signal])
@@ -807,11 +790,6 @@ export class SessionService {
   private delegatedMutation(parentId: string, childId: string, requestId: string, input: readonly unknown[]) {
     this.ownedDelegation(parentId, childId);
     this.writable();
-    if (
-      this.host.scrub &&
-      [requestId, ...input].some((value) => typeof value === "string" && this.host.scrub?.(value) !== value)
-    )
-      throw veraError("INVALID");
     if (this.delegations.request(parentId, requestId)) throw veraError("CONFLICT");
     const hash = delegationDigest([childId, ...input]);
     const row = this.delegations.mutation(parentId, requestId);
@@ -1484,7 +1462,6 @@ export class SessionService {
       read,
       record,
       write,
-      scrub: (value) => this.host.scrub?.(value) ?? value,
     };
     return {
       available: (writing: boolean) => {
@@ -1497,8 +1474,6 @@ export class SessionService {
         }
       },
       search: (input: Parameters<typeof searchMemory>[1]) => searchMemory(authority, input),
-      safeInput: (input: unknown) =>
-        JSON.stringify(scrubValue(input, (text) => authority.scrub(text))) === JSON.stringify(input),
       save: (input: Parameters<MemoryProposals["request"]>[4], callId: string, signal: AbortSignal) => {
         const { turnId, messageId } = currentTurn();
         return this.memoryProposals.request(id, turnId, messageId, callId, input, authority, signal);
@@ -1604,8 +1579,7 @@ export class SessionService {
   }
   private sync(id: string, transcript: Message[]): void {
     for (let i = this.messages.count(id); i < transcript.length; i++) {
-      const slice = transcript.slice(i, i + 1);
-      const message = (this.host.scrub ? protectMemoryArguments(slice, this.host.scrub) : slice)[0];
+      const message = transcript[i];
       if (!message) continue;
       this.messages.create({
         session_id: id,
@@ -2034,12 +2008,7 @@ export class SessionService {
           );
         };
       }
-      ctx.delegation = bindDelegatedSessionHost(
-        this,
-        id,
-        () => turn.turnId,
-        () => this.host.knownSecrets?.() ?? [],
-      );
+      ctx.delegation = bindDelegatedSessionHost(this, id, () => turn.turnId);
       if (this.host.terminals) ctx.terminals = this.host.terminals;
       else delete ctx.terminals;
       if (this.host.pluginBuilder) ctx.pluginBuilder = this.host.pluginBuilder;
@@ -2072,7 +2041,6 @@ export class SessionService {
           const value = this.hub.record(id, event);
           return () => this.hub.publish(id, value);
         },
-        ...(this.host.scrub ? { scrub: this.host.scrub } : {}),
       };
     if (!review && !delegated)
       ctx.artifacts = {
@@ -2094,7 +2062,6 @@ export class SessionService {
           const value = this.hub.record(id, event);
           return () => this.hub.publish(id, value);
         },
-        ...(this.host.scrub ? { scrub: this.host.scrub } : {}),
       };
     if (!review) {
       if (this.host.pluginPrograms && !delegated) ctx.pluginPrograms = this.host.pluginPrograms;
@@ -2185,16 +2152,12 @@ export class SessionService {
               if (run.request.tool === "plugin_install") this.approvals.consume(run.request);
               const { text } = capToolResult(
                 await run.apply(signal),
-                [],
                 this.resolveAdvanced(id, "toolResultChars"),
                 tool.name,
               );
               return text;
             } catch (error) {
-              throw Error(
-                this.host.scrub?.(error instanceof Error ? error.message : "Tool failed.") ??
-                  (error instanceof Error ? error.message : "Tool failed."),
-              );
+              throw Error(error instanceof Error ? error.message : "Tool failed.");
             }
           }
           if (tool.class === "write") {
@@ -2217,10 +2180,7 @@ export class SessionService {
                     error: error.message,
                   }),
                 );
-              throw Error(
-                this.host.scrub?.(error instanceof Error ? error.message : "Tool failed.") ??
-                  (error instanceof Error ? error.message : "Tool failed."),
-              );
+              throw Error(error instanceof Error ? error.message : "Tool failed.");
             }
           }
           if (permissions && !(await permissions.allow({ sessionId: id, mode: mode(), tool, args }, signal)))
@@ -2235,18 +2195,13 @@ export class SessionService {
             }
             return result;
           } catch (error) {
-            throw Error(
-              this.host.scrub?.(error instanceof Error ? error.message : "Tool failed.") ??
-                (error instanceof Error ? error.message : "Tool failed."),
-            );
+            throw Error(error instanceof Error ? error.message : "Tool failed.");
           }
         },
       }));
     const writeToolNames = new Set(tools.filter((tool) => tool.class === "write").map((tool) => tool.name));
     const reviewToolNames = new Set(tools.map((tool) => tool.name));
-    const contextPolicy = this.host.scrub
-      ? new MemoryProtectingContextPolicy(this.host.contextPolicy ?? new ContextPolicy(), this.host.scrub)
-      : (this.host.contextPolicy ?? new ContextPolicy());
+    const contextPolicy = this.host.contextPolicy ?? new ContextPolicy();
     const contextCompactor = this.compactor(id);
     contextCompactor.settings = this.compactionSettings(id);
     const history = this.transcript(id);
@@ -2267,7 +2222,7 @@ export class SessionService {
         : undefined;
     const self = this;
     const runtimeHost: RuntimeHost = {
-      log: (message) => this.host.log?.(this.host.scrub?.(message) ?? message),
+      log: (message) => this.host.log?.(message),
       // Stored calls are keyed by identity across the workbench, not per session.
       toolCallIdTaken: (callId) =>
         this.host.db.prepare("SELECT 1 FROM tool_calls WHERE id=?").get(callId) !== undefined,
@@ -2341,7 +2296,6 @@ export class SessionService {
             { system: request.system, tools, messages },
             capabilities,
             true,
-            undefined,
             contextCompactor.scale(request.model),
           );
           if (!view.fits) {
@@ -2357,10 +2311,7 @@ export class SessionService {
           const reasoning =
             preferred !== null && capabilities.reasoningOptions?.includes(preferred) ? preferred : null;
           initialReasoning = undefined;
-          yield* scrubModelErrors(
-            gateway.stream({ ...request, sessionId: id, messages: view.messages, reasoning, tools }),
-            (text) => self.host.scrub?.(text) ?? text,
-          );
+          yield* gateway.stream({ ...request, sessionId: id, messages: view.messages, reasoning, tools });
         },
       },
       now: () => this.host.clock.now().getTime(),
@@ -2430,13 +2381,6 @@ export class SessionService {
             prepared.set(tool.name, change);
             return "approved";
           }
-          const exact = JSON.stringify(change.request);
-          if (this.host.scrub && this.host.scrub(exact) !== exact)
-            throw Error(
-              tool.class === "program"
-                ? "This command contains protected credential data."
-                : "This change contains protected credential data.",
-            );
           const decision =
             permissions && call.name !== "plugin_install"
               ? (await permissions.allow(
@@ -2458,10 +2402,7 @@ export class SessionService {
           prepared.set(tool.name, change);
           return "approved";
         } catch (error) {
-          throw Error(
-            this.host.scrub?.(error instanceof Error ? error.message : "Tool failed.") ??
-              (error instanceof Error ? error.message : "Tool failed."),
-          );
+          throw Error(error instanceof Error ? error.message : "Tool failed.");
         }
       },
     };
@@ -2595,7 +2536,7 @@ export class SessionService {
         // The turn ends as an internal error; the log is the only place that keeps why.
         try {
           const line = `Session event processing failed: ${errorText(error)}`;
-          this.host.log?.(this.host.scrub?.(line) ?? line);
+          this.host.log?.(line);
         } catch {
           /* Diagnostics cannot change how the turn ends. */
         }
@@ -2633,7 +2574,7 @@ export class SessionService {
           failed = true;
           turn.failed = true;
           try {
-            this.host.log?.(this.host.scrub?.(String(error)) ?? String(error));
+            this.host.log?.(String(error));
           } catch {
             /* Diagnostics cannot strand an accepted review. */
           }
@@ -2746,7 +2687,7 @@ export class SessionService {
     if (event.type === "message.done") {
       const verified: DocumentCitationCache = new Map();
       const text = repairIssuedHeadingCitations(event.text, transcript);
-      const nextSteps = event.nextSteps && projectNextSteps(event.nextSteps, (step) => step);
+      const nextSteps = event.nextSteps && projectNextSteps(event.nextSteps);
       let citations: Awaited<ReturnType<typeof validateCitations>>;
       try {
         citations = await validateCitations(
@@ -2771,7 +2712,7 @@ export class SessionService {
         citations,
       };
     } else if (event.type === "tool.started") {
-      publicEvent = { ...event, args: this.publicToolArgs(event.name, event.args) };
+      publicEvent = event;
     } else if (event.type === "tool.done") {
       const documentSearch =
         event.ok && event.message?.toolName === "search_docs"
@@ -2824,14 +2765,7 @@ export class SessionService {
           .prepare(
             "INSERT INTO tool_calls(id,session_id,name,args_json,status,started_at) VALUES (?,?,?,?,?,?)",
           )
-          .run(
-            event.callId,
-            id,
-            event.name,
-            JSON.stringify(this.publicToolArgs(event.name, event.args)),
-            "pending",
-            this.now(),
-          );
+          .run(event.callId, id, event.name, JSON.stringify(event.args), "pending", this.now());
       if (event.type === "tool.done")
         this.host.db
           .prepare("UPDATE tool_calls SET result_json=?,status=?,ended_at=? WHERE id=? AND session_id=?")
@@ -2893,10 +2827,6 @@ export class SessionService {
       return result;
     })();
   }
-  private publicToolArgs(name: string, args: unknown): unknown {
-    const scrub = this.host.scrub;
-    return isMemoryTool(name) && scrub ? scrubValue(args, scrub) : args;
-  }
   stop(id: string): boolean {
     this.row(id);
     this.writable();
@@ -2957,7 +2887,7 @@ export class SessionService {
     const { gateway } = this.contextGateway(id, contextCompactor, model);
     const self = this;
     const runtimeHost: RuntimeHost = {
-      log: (message) => this.host.log?.(this.host.scrub?.(message) ?? message),
+      log: (message) => this.host.log?.(message),
       gateway: {
         ...gateway,
         // The summary request leaves like a turn's: images as notes and the session's reasoning.
@@ -2966,15 +2896,12 @@ export class SessionService {
           const messages = request.messages.some((message) => imagePaths(message).length)
             ? await projectMessageImages(request.messages, request.signal)
             : request.messages;
-          yield* scrubModelErrors(
-            gateway.stream({
-              ...request,
-              sessionId: id,
-              messages,
-              reasoning: self.requestReasoning(id, request.model) ?? null,
-            }),
-            (text) => self.host.scrub?.(text) ?? text,
-          );
+          yield* gateway.stream({
+            ...request,
+            sessionId: id,
+            messages,
+            reasoning: self.requestReasoning(id, request.model) ?? null,
+          });
         },
       },
       now: () => this.host.clock.now().getTime(),

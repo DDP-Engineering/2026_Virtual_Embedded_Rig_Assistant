@@ -27,8 +27,7 @@ reference and token, no username) and the CODESYS device users form (`codesys.cr
 username, password), all rendered by `renderer/components/plugin-credentials.tsx` inside the
 Configuration section of mqtt-tools and wokwi (with Replace, which puts a stored reference into the form); each list
 returns only its own scope's references and storage. The CLI (`apps/cli/src/plugin-credentials-env.ts`) takes `VERA_MQTT_PASSWORD_<REF>`/`VERA_MQTT_USERNAME_<REF>`
-and `VERA_WOKWI_TOKEN_<REF>` into memory-only entries. Both hosts exclude the MQTT username from the known-secret
-registry and carry it privately in the approved helper input. The CLI registers passwords and tokens as known secrets.
+and `VERA_WOKWI_TOKEN_<REF>` into memory-only entries. Both hosts carry the MQTT username in the approved helper input.
 Schemas live in `shared/src/plugin-credentials.ts`. Neither changes a program's environment; only the wokwi helper
 itself puts the token into the one wokwi-cli child it starts.
 

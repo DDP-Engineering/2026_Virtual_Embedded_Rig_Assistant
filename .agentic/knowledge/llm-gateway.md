@@ -6,7 +6,7 @@ Select for LlmGateway, model reference precedence, capabilities/budgets, provide
 
 ## Purpose and boundaries
 
-Core resolves models and wraps exact-pinned pi-ai 1.10.0. Desktop main supplies current settings, stored credentials, Clock and process-lifetime scrubbing, owns accepted-operation drain and records observed custom tool support. Shared projects strict non-secret catalogs and four-step results; renderer renders imperative local test state with en/ro/de/fr presentation. The mock exposes a small offline mock-openai fixture catalog and honors explicit model overrides/auth failure semantics.
+Core resolves models and wraps exact-pinned pi-ai 1.10.0. Desktop main supplies current settings, stored credentials and Clock, owns accepted-operation drain and records observed custom tool support. Shared projects strict non-secret catalogs and four-step results; renderer renders imperative local test state with en/ro/de/fr presentation. The mock exposes a small offline mock-openai fixture catalog and honors explicit model overrides/auth failure semantics.
 
 ## Public interface
 
@@ -68,7 +68,7 @@ Core resolves models and wraps exact-pinned pi-ai 1.10.0. Desktop main supplies 
   and scoped key after catalog I/O before using them for inference. OpenCode key, model or plan, billing and rate-limit errors
   stay on the configured plan. Diagnostics distinguish catalog permission and budget exhaustion.
   OpenCode may use balance for Go Extra Usage according to the workspace’s billing settings.
-Model text, reasoning and tool-call deltas reach the session as the provider sent them; there are no stream scrubbers. SessionService revalidates the actual request budget after durable publication. message-scrub.ts preserves execution tool-call arguments at provider completion and scrubs only the error message. Provider errors and errorMessage diagnostics always use the unconditional scrubber. gateway.test.ts checks verbatim streamed output and scrubbed failures.
+Model text, reasoning and tool-call deltas reach the session as the provider sent them. SessionService revalidates the actual request budget after durable publication. The completed message keeps its tool-call arguments and error message as sent; `mapProviderError` maps provider failures to structured errors. gateway.test.ts checks verbatim streamed output and mapped failures.
 
 - Replay steps optionally declare validated nonnegative integer usage.input and usage.output for deterministic numeric statistics acceptance. Omitted usage stays zero/unreported; totals sum the supplied counts, costs stay zero. Replay fixture parsing validates on scenario use, and replay.test.ts covers invalid measurements. Native prompt-usage.spec.ts exercises real model/tool steps, per-prompt projection and restart without live egress.
 
@@ -77,11 +77,11 @@ Model text, reasoning and tool-call deltas reach the session as the provider sen
   token/account changes, so per-iteration prepareModel calls reuse it without a request (REQ-NFR-4d0324ed), with superseded-publication protection. Individual caller abort detaches from a shared fetch. Optional reasoningOptions project declared levels; LM Studio uses discovered profiles, ordinary API-key catalogs with no declared levels expose none. LlmRequest.reasoning overrides the profile only when supported; Default leaves the provider/profile default. Responses use reasoning.effort. Reasoning-capable OpenAI Responses requests also include `reasoning.encrypted_content` under `store: false`, including Default. The pinned SDK replays the opaque item from the retained assistant history for the same provider and model, and the session service keeps histories separate. QwenCloud Chat Completions uses enable_thinking for the two documented profiles. Other Completions reasoning options use reasoning_effort. VERA records the originating model reference in private history and omits the opaque signature after a switch to another model reference, including equal SDK model IDs across the API-key and ChatGPT sign-in connections.
 
 - resolveModelReference(session,workbench,app), splitModelReference; LlmGateway selectedModel/capabilities/models/stream. Model IDs retain slashes; session wins over workbench over app.
-- createPiAiGateway(host) exposes current OpenAI/custom API collection and OAuth-only subscription collection, mapping pi-ai openai to credential slot chatgpt. Host supplies settings, CredentialStore, scrub, now and optional fetch/knownSecrets.
+- createPiAiGateway(host) exposes current OpenAI/custom API collection and OAuth-only subscription collection, mapping pi-ai openai to credential slot chatgpt. Host supplies settings, CredentialStore, now and optional fetch.
 - ChatGPT models carry chatgpt/<model> references and the same fresh budgets. Subscription requests resolve only stored OAuth, with locked refresh; API requests remain API-key-only. ChatGPT catalogs come from the authenticated live account catalog, while pi-ai owns subscription inference and refresh.
 - capabilities expose input, contextWindow, maxOutputTokens, safetyMargin, inputBudget and optional tool and reasoning support. Custom configured limits are authoritative. OpenAI effective output is capped16384 and context-margin-1.
 - Input modalities come from the ChatGPT account catalog and the pinned OpenAI model list. ChatGPT uses text when its catalog supplies no recognized modality. Custom models add image to text only for an exact enabled model ID in that connection's settings. Replay uses text. Both capabilities and providers.models expose the input list, and the shared acceptsImages helper checks it for image. The main provider gateway applies the same capability to a workbench draft through `providers.image.capability`.
-- providers.models({id}) returns scrubbed catalog metadata. OpenAI default is offline static metadata; connection Test explicitly probes the endpoint. Custom catalogs validate discovered IDs against reference syntax and attach configured capabilities and fall back on404/405/501 only.
+- providers.models({id}) returns catalog metadata. OpenAI default is offline static metadata; connection Test explicitly probes the endpoint. Custom catalogs validate discovered IDs against reference syntax and attach configured capabilities and fall back on404/405/501 only.
 - providers.test({id,model?,testId?}) returns reachability/authentication/tools/streaming ordered pass/fail/skipped rows; with a testId main emits app event provider.test.step {testId,step,status} as each row completes (testConnection onStep). Authentication failure skips downstream probes. Streaming requests a complete multiword sentence and requires multiple nonempty source text chunks; a single-token OK is sufficient for authentication, while one coalesced text chunk fails streaming. Tools requires an offered echo call with exactly the required string text and no extra properties.
 - Each provider test stream uses the conversation inactivity policy (timedGateway) with the app `noOutputTimeout` or the model's own
   response timeout. A timed-out tool probe provides no capability evidence (REQ-REL-f2918101).
@@ -95,9 +95,8 @@ Model text, reasoning and tool-call deltas reach the session as the provider sen
 ## Invariants
 
 - Curated inference uses the pinned Chat Completions adapter and a request-local scoped key. It accepts
-  the exact registered POST path. Curated catalog requests refuse redirects, bound response size,
-  scrub the public result and honor cancellation. A terminal tool call containing a request-only key
-  that the credential store does not know is refused INVALID before it reaches session processing. A successful tool probe can establish support for the saved
+  the exact registered POST path. Curated catalog requests refuse redirects, bound response size
+  and honor cancellation. A successful tool probe can establish support for the saved
   model while its configuration and credential remain current. Curated limits merge the selected
   model's draft and known metadata at save. Other profiles use independent budgets.
 - Main owns stored secrets; API OpenAI ignores ambient environment/OAuth keys, and subscription ignores API-key fallback. Custom requests use conservative compatibility and an optional-key placeholder.
@@ -117,7 +116,7 @@ Model text, reasoning and tool-call deltas reach the session as the provider sen
 
 | Change | Start | Focused verification |
 |---|---|---|
-| Model precedence/capabilities/catalog/auth/streams/errors | core llm gateway/providers/errors/stream-scrub | gateway.test.ts |
+| Model precedence/capabilities/catalog/auth/streams/errors | core llm gateway/providers/errors | gateway.test.ts |
 | Model input modalities | core llm providers/chatgpt-catalog and shared providers | gateway.test.ts, subscription.test.ts and shared providers.test.ts |
 | Hosted model catalogs, isolated keys and tool continuation | shared hosted-provider-presets, core llm hosted-catalog and curated-adapters | desktop main hosted-provider-presets.test.ts |
 | OpenCode and QwenCloud catalogs, scoped streams and diagnostics | core llm opencode, preset-catalog-cache, preset-connection and errors | desktop main opencode-presets.test.ts and qwencloud-presets.test.ts |
@@ -135,7 +134,7 @@ Model text, reasoning and tool-call deltas reach the session as the provider sen
 
 - REQ-FUNC-05ee1ae5/f3e5db81/5f2220ee/762c3864/29854976 — configured collections, selection, fresh budgets, safe catalogs and measured connection steps.
 - REQ-FUNC-95c412df, REQ-FUNC-4dbd29dd, REQ-FUNC-59607b77 and REQ-FUNC-7ea3fa8c — model input modalities and the shared image capability query.
-- REQ-SEC-647da472 — scrubbed structured failures and streamed/final output.
+- REQ-SEC-647da472 — mapped structured provider failures.
 - REQ-TEST-38b20a35/771b99be/c986438f — deterministic replay, release seam elimination and automated egress rejection.
 - REQ-UX-53628854 — localized accessible per-step results.
 - REQ-FUNC-103979aa — manual real-provider smoke.
@@ -144,9 +143,9 @@ Model text, reasoning and tool-call deltas reach the session as the provider sen
 
 All paths are under05_Software.
 
-- src/libraries/core/src/llm/{gateway,providers,chatgpt-catalog,connection,errors,stream-scrub,replay}.ts and {gateway,subscription,replay}.test.ts.
+- src/libraries/core/src/llm/{gateway,providers,chatgpt-catalog,connection,errors,replay}.ts and {gateway,subscription,replay}.test.ts.
 - src/libraries/core/{package.json,src/index.ts}; src/libraries/shared/src/{providers,ipc,errors,settings}.ts — dependency/export and strict contracts.
-- src/apps/desktop/src/main/{provider-gateway,provider-settings,credentials,index}.ts — current-config host, capability persistence, secret registry and test composition.
+- src/apps/desktop/src/main/{provider-gateway,provider-settings,credentials,index}.ts — current-config host, capability persistence, credentials and test composition.
 - src/apps/desktop/electron.vite.config.ts — explicit replay source alias and compile-time test flag.
 - src/apps/desktop/src/renderer/components/{provider-test,providers,error-message}.tsx; locales/{en,ro,de,fr}.json; styles.css; mocks/mockApi.ts and mockApi.test.ts.
 - tests/support/network-{guard,setup}.ts; tests/tooling/{network-guard,build-mode}.test.ts; tests/e2e/{provider-test,mock}.spec.ts.

@@ -1,7 +1,4 @@
 {
-  "secretMasking": {
-    "short": "Les valeurs de moins de {{count}} caractères ne sont pas expurgées des journaux ni des messages d’erreur."
-  },
   "memory": {
     "title": "Mémoire",
     "appDefault": "Activer la mémoire de l’agent par défaut",

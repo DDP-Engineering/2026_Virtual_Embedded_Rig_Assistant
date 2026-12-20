@@ -70,8 +70,7 @@ it("cancels without writing; snapshots after picker and writes structured JSON a
   roots.push(root);
   await mkdir(join(root, ".vera"));
   const write = vi.fn(async (_path: string, _content: string) => {});
-  const scrub = (s: string) => s.replaceAll("secret", "[REDACTED]");
-  expect(await exportSession(service, id, "md", { root, choose: async () => null, write, scrub })).toEqual({
+  expect(await exportSession(service, id, "md", { root, choose: async () => null, write })).toEqual({
     exported: false,
   });
   expect(write).not.toHaveBeenCalled();
@@ -84,11 +83,9 @@ it("cancels without writing; snapshots after picker and writes structured JSON a
           return join(root, name);
         },
         write,
-        scrub,
       }),
     ).toEqual({ exported: true });
     const content = write.mock.calls.at(-1)?.[1];
-    expect(content).not.toContain("[REDACTED]");
     if (format === "json") {
       const result = sessionExportSchema.parse(JSON.parse(String(content)));
       expect(result.session.title).toBe("secret");
@@ -120,7 +117,7 @@ it("rejects relative and managed runtime destinations including junctions", asyn
   const write = vi.fn(async (_path: string, _content: string) => {});
   for (const target of ["relative.md", join(root, ".vera/session.json"), join(root, "alias/session.md")]) {
     await expect(
-      exportSession(service, id, "md", { root, choose: async () => target, write, scrub: (s) => s }),
+      exportSession(service, id, "md", { root, choose: async () => target, write }),
     ).rejects.toMatchObject({ code: target === "relative.md" ? "INVALID" : "DENIED" });
   }
   expect(write).not.toHaveBeenCalled();

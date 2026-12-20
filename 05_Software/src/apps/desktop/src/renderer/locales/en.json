@@ -1,7 +1,4 @@
 {
-  "secretMasking": {
-    "short": "Values shorter than {{count}} characters are not redacted from logs and error messages."
-  },
   "memory": {
     "title": "Memory",
     "appDefault": "Enable agent memory by default",

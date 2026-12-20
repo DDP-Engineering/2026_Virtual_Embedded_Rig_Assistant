@@ -52,8 +52,7 @@ export function createInvokeRouter(options: {
   target: () => RendererTarget | undefined;
   handlers: ChannelHandlers;
   log: (failure: IpcFailure) => void;
-  sanitize?: <T>(value: T) => T;
-  /** Settles once the credential store has loaded, so responses are redacted with every stored secret. */
+  /** Settles once the credential store has loaded, so handlers see every stored credential. */
   ready?: () => Promise<void>;
 }) {
   function authorized(event: InvokeSender): boolean {
@@ -65,7 +64,7 @@ export function createInvokeRouter(options: {
     }
   }
   function internal(channel: Channel, reason: IpcFailure["reason"], detail?: string): InvokeResult<Channel> {
-    // The logger redacts stored secrets; logging cannot break the response path.
+    // Logging cannot break the response path.
     try {
       options.log({ channel, reason, ...(detail ? { detail: detail.slice(0, 4000) } : {}) });
     } catch {
@@ -117,17 +116,7 @@ export function createInvokeRouter(options: {
               )
             : typeof error,
         );
-      const messageKey = options.sanitize?.(known.data.messageKey) ?? known.data.messageKey;
-      return {
-        ok: false,
-        error: {
-          ...known.data,
-          messageKey: messageKey === known.data.messageKey ? messageKey : `errors.${known.data.code}`,
-          ...(known.data.params
-            ? { params: options.sanitize?.(known.data.params) ?? known.data.params }
-            : {}),
-        },
-      };
+      return { ok: false, error: known.data };
     }
   };
 }

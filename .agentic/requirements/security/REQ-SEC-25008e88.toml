@@ -1,9 +1,9 @@
 schema = 1
 id = "REQ-SEC-25008e88"
-title = "Scrub headless credentials and diagnostics"
+title = "Keep headless credentials in memory"
 status = "active"
-requirement = "While credentials are supplied from --key-file, from the environment variable named by --key-env or, for the openai provider, from OPENAI_API_KEY, the CLI shall retain secrets in a process-local credential store, print session output as recorded and unconditionally scrub errors, stderr diagnostics and console logging."
-verification = "Use fictional environment, --key-env and key-file keys with reflected streamed/error text and malformed argument values; all diagnostics contain neither raw nor JSON-escaped values while session output may retain them."
+requirement = "While credentials are supplied from --key-file, from the environment variable named by --key-env or, for the openai provider, from OPENAI_API_KEY, the CLI shall retain secrets in a process-local credential store and print session output, errors, stderr diagnostics and console logging as produced."
+verification = "Use fictional environment, --key-env and key-file keys: the settings file holds no api_key, a streamed key split across chunks is printed as the provider sent it, and the console logger writes lines with stored credentials as given."
 affected_paths = ["05_Software/.npmrc", "05_Software/src/apps/cli/", "02_Tools/build/build-cli.mjs", "05_Software/package.json", "05_Software/package-lock.json", "05_Software/tests/fixtures/workbenches/demo-board/board.txt", "05_Software/tests/integration/cli.test.ts", "05_Software/README.md"]
 linked_tests = ["05_Software/tests/integration/cli.test.ts", "05_Software/src/apps/cli/src/host-ports.test.ts", "05_Software/src/apps/cli/src/provider-key.test.ts"]
 spec = "specs/REQ-FUNC-1ed659ec.md"

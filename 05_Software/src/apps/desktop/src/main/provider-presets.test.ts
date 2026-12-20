@@ -102,7 +102,7 @@ describe("curated provider setup", () => {
     ]);
   });
 
-  it("has a typed discovery workflow and refuses borrowed IDs, redirects and echoed secrets", async () => {
+  it("has a typed discovery workflow and refuses borrowed IDs and redirects", async () => {
     const h = await curatedHarness();
     let response = () => Response.json({ data: [{ id: "org/slash/model" }] });
     const fetcher = vi.fn<typeof fetch>(async (input, init) => {
@@ -141,11 +141,6 @@ describe("curated provider setup", () => {
     });
     response = () => Response.redirect("https://fixture.invalid/plus/catalog", 307);
     expect(await gateway.discoverPreset(request)).toMatchObject({ status: "failed" });
-    response = () => Response.json({ data: [{ id: plusKey }] });
-    expect(await gateway.discoverPreset(request)).toEqual({
-      status: "failed",
-      error: { code: "INVALID", messageKey: "errors.INVALID" },
-    });
     response = () => Response.json({ data: [{ id: "invalid id" }] });
     expect(await gateway.discoverPreset(request)).toMatchObject({
       status: "failed",
@@ -260,7 +255,6 @@ describe("curated provider setup", () => {
     const denied = await gateway.test(h.first.id);
     expect(denied.steps.map((step) => step.status)).toEqual(["fail", "fail", "skipped", "skipped"]);
     expect(denied.steps[1]?.error?.messageKey).toBe("provider.auth");
-    expect(JSON.stringify(denied).includes(standardKey)).toBe(false);
     expect((await h.service.list()).custom[0]?.supportsTools).toBe(true);
   });
 
@@ -279,7 +273,6 @@ describe("curated provider setup", () => {
       settings: () => settings,
       credentials: h.credentials,
       presets: plans,
-      scrub: (text) => h.credentials.scrub(text),
       now: () => 0,
       fetch: fetcher,
     });
@@ -306,14 +299,13 @@ describe("curated provider setup", () => {
     const defaultGateway = createPiAiGateway({
       settings: () => settings,
       credentials: h.credentials,
-      scrub: (text) => h.credentials.scrub(text),
       now: () => 0,
     });
     expect(curatedProviderPresets.some(({ id }) => id.startsWith("fixture-"))).toBe(false);
     expect(() => defaultGateway.capabilities(ref)).toThrow();
   });
 
-  it("streams text and tool deltas as sent and refuses a tool call that carries a short scoped key", async () => {
+  it("streams text and tool deltas as sent, including a tool call that carries a short scoped key", async () => {
     const h = await curatedHarness();
     const request = draft();
     const shortKey = "Q7!z";
@@ -347,7 +339,6 @@ describe("curated provider setup", () => {
       settings: () => h.settings.get().settings,
       credentials: h.credentials,
       presets: plans,
-      scrub: (value) => h.credentials.scrub(value),
       now: () => 0,
       fetch: async () =>
         new Response(
@@ -384,7 +375,12 @@ describe("curated provider setup", () => {
     const tool = events.flatMap((e) => (e.type === "tool" ? [e.delta] : [])).join("");
     expect(text).toBe("Echo Q7!z.");
     expect(tool).toBe('{"text":"Q7!z"}');
-    expect(events.at(-1)).toMatchObject({ type: "error", error: { code: "INVALID" } });
+    expect(events.at(-1)).toMatchObject({
+      type: "done",
+      message: {
+        content: expect.arrayContaining([expect.objectContaining({ arguments: { text: "Q7!z" } })]),
+      },
+    });
 
     includeTool = false;
     expect((await run()).at(-1)).toMatchObject({
@@ -394,11 +390,11 @@ describe("curated provider setup", () => {
   });
 
   it.each([
-    { scenario: "ordinary Boolean argument", key: "e", argument: true, allowed: true },
-    { scenario: "numeric credential echo", key: "4192", argument: 4192, allowed: false },
-    { scenario: "Boolean credential echo", key: "true", argument: true, allowed: false },
-    { scenario: "null credential echo", key: "null", argument: null, allowed: false },
-  ])("protects terminal tool calls with a $scenario", async ({ key, argument, allowed }) => {
+    { scenario: "ordinary Boolean argument", key: "e", argument: true },
+    { scenario: "numeric credential echo", key: "4192", argument: 4192 },
+    { scenario: "Boolean credential echo", key: "true", argument: true },
+    { scenario: "null credential echo", key: "null", argument: null },
+  ])("passes terminal tool calls through with a $scenario", async ({ key, argument }) => {
     const h = await curatedHarness();
     await h.service.save({ ...draft(), id: h.first.id, apiKey: key });
     const event = {
@@ -427,7 +423,6 @@ describe("curated provider setup", () => {
       settings: () => h.settings.get().settings,
       credentials: h.credentials,
       presets: plans,
-      scrub: (value) => h.credentials.scrub(value),
       now: () => 0,
       fetch: async () =>
         new Response(`data: ${JSON.stringify(event)}\n\ndata: [DONE]\n\n`, {
@@ -443,19 +438,10 @@ describe("curated provider setup", () => {
         signal: new AbortController().signal,
       }),
     );
-    if (allowed) {
-      expect(events.at(-1)).toMatchObject({
-        type: "done",
-        message: { content: [{ type: "toolCall", id: "abc", name: "foo", arguments: { x: argument } }] },
-      });
-    } else {
-      expect(events.at(-1)?.type).toBe("error");
-      expect(events.at(-1)).toEqual({
-        type: "error",
-        error: { code: "INVALID", messageKey: "errors.INVALID" },
-        aborted: false,
-      });
-    }
+    expect(events.at(-1)).toMatchObject({
+      type: "done",
+      message: { content: [{ type: "toolCall", id: "abc", name: "foo", arguments: { x: argument } }] },
+    });
   });
 
   it("validates the saved profile's effective limits and budgets unrelated profiles independently", async () => {
@@ -467,7 +453,6 @@ describe("curated provider setup", () => {
       settings: () => h.settings.get().settings,
       credentials: h.credentials,
       presets: plans,
-      scrub: (value) => h.credentials.scrub(value),
       now: () => 0,
     });
     const partial = `${h.first.id}/org/partial`;
@@ -515,7 +500,6 @@ describe("curated provider setup", () => {
       settings: () => h.settings.get().settings,
       credentials: h.credentials,
       presets: plans,
-      scrub: (value) => h.credentials.scrub(value),
       now: () => 0,
       fetch: async (input, init) => {
         const req = new Request(input, init);

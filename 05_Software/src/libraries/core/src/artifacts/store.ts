@@ -28,7 +28,6 @@ export interface ArtifactHost {
   now(): string;
   assertWritable(): void;
   record(event: SessionEvent): () => void;
-  scrub?(text: string): string;
 }
 const key = (path: string) => (process.platform === "win32" ? resolve(path).toLowerCase() : resolve(path));
 const hash = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
@@ -245,8 +244,6 @@ export class ArtifactStore {
       );
     if (Buffer.byteLength(args.content, "utf8") > ARTIFACT_MAX_BYTES)
       throw Error("Artifact content exceeds the 5 MiB UTF8 limit.");
-    if (host.scrub && host.scrub(args.name) !== args.name)
-      throw Error("Artifact name contains protected credential data.");
     return host.queue.run(async () => {
       signal.throwIfAborted();
       host.assertWritable();
@@ -268,11 +265,6 @@ export class ArtifactStore {
       }
       if (previous && !old)
         throw Error("Artifact storage contains an untracked file of that name. Choose another name.");
-      const assertName = () => {
-        if (host.scrub && host.scrub(args.name) !== args.name)
-          throw Error("Artifact name contains protected credential data.");
-      };
-      assertName();
       signal.throwIfAborted();
       const description = args.description === undefined ? null : shortenDescription(args.description);
       const bytes = Buffer.from(args.content, "utf8");
@@ -334,7 +326,6 @@ export class ArtifactStore {
           let publish: () => void;
           try {
             signal.throwIfAborted();
-            assertName();
             publish = this.db.transaction(() => {
               host.assertWritable();
               this.repository.save(row);

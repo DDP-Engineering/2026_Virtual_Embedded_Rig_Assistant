@@ -173,7 +173,7 @@ test("native command prefix approval persists across restart and removal restore
       parse(await readFile(join(folder, ".vera/workbench.yaml"), "utf8")).agent.allowed_commands,
     ).toEqual(["git"]);
     await invoke(page, "providers.remove", { id: "openai" });
-    // Credential redaction remains retained until app exit; restart before the command proof.
+    // Restart before the command proof.
     await app.close();
     app = await launch();
     page = await app.firstWindow();

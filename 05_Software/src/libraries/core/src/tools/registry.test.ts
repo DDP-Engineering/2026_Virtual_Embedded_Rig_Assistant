@@ -185,37 +185,34 @@ it("shortens the one element an array cannot drop and counts the dropped element
     text: `hit${"x".repeat(40_000)}`,
     ref: "logs/boot.log#L7-L7",
   };
-  const one = api.capToolResult({ matches: [match] }, [], 8_000, "grep");
+  const one = api.capToolResult({ matches: [match] }, 8_000, "grep");
   expect(one.text.length).toBeLessThanOrEqual(8_000);
   const kept = JSON.parse(one.text);
   expect(kept.matches).toHaveLength(1);
   expect(kept.matches[0]).toMatchObject({ path: match.path, line: 7, ref: match.ref });
   expect(kept.matches[0].text).toMatch(/^hitx{1000,}\n\[truncated\]$/);
   const several = { matches: [match, ...Array.from({ length: 5 }, () => ({ ...match, text: "hit" }))] };
-  const first = JSON.parse(api.capToolResult(several, [], 8_000, "grep").text);
+  const first = JSON.parse(api.capToolResult(several, 8_000, "grep").text);
   expect(first.matches).toHaveLength(1);
   expect(first.matches[0].text).toMatch(/\[truncated\]$/);
   expect(first.matchesOmitted).toBe(5);
   // An array that only needed fewer elements says how many it lost.
   const rows = JSON.parse(
-    api.capToolResult(
-      { rows: Array.from({ length: 100 }, (_, i) => ({ text: "d".repeat(100), i })) },
-      [],
-      4_000,
-    ).text,
+    api.capToolResult({ rows: Array.from({ length: 100 }, (_, i) => ({ text: "d".repeat(100), i })) }, 4_000)
+      .text,
   );
   expect(rows.rows.length + rows.rowsOmitted).toBe(100);
 });
 it("removes only the excess when a result is slightly over the limit", () => {
   for (const toolName of [undefined, "run_command", "terminal_read"]) {
     const key = toolName === "run_command" ? "output" : "text";
-    const result = api.capToolResult({ [key]: "x".repeat(33_000) }, [], 32_000, toolName);
+    const result = api.capToolResult({ [key]: "x".repeat(33_000) }, 32_000, toolName);
     expect(result.text.length).toBeLessThanOrEqual(32_000);
     expect(result.text.length).toBeGreaterThan(31_000);
   }
   const lines = Array.from({ length: 900 }, (_, i) => `${i + 1}: ${"a".repeat(44)}`).join("\n");
   const read = JSON.parse(
-    api.capToolResult({ text: lines, totalLines: 900, ref: "notes.txt#L1-L900" }, [], 32_000, "read").text,
+    api.capToolResult({ text: lines, totalLines: 900, ref: "notes.txt#L1-L900" }, 32_000, "read").text,
   );
   expect(read.nextOffset).toBeGreaterThan(600);
   // Two large fields share the cut instead of one of them being emptied.
@@ -233,7 +230,6 @@ it.each(["run_command", "run_program", "program_output", "program_stop"])(
         log: ".vera/runs/example.log",
         running: false,
       },
-      [],
       8_000,
       name,
     );
@@ -248,27 +244,20 @@ it.each(["run_command", "run_program", "program_output", "program_stop"])(
   },
 );
 
-it.each(["session_status", "session_wait"])(
-  "keeps both reply ends in %s without cutting through known credentials",
-  (name) => {
-    const marker = "\n[truncated]\n";
-    const opening = "H".repeat(55);
-    const conclusion = "T".repeat(55);
-    const secret = "credential-very-long";
-    const value = {
-      status: "completed",
-      reply: `${opening}${secret}${'"'.repeat(300)}${secret}${conclusion}`,
-    };
-    const limit = JSON.stringify({ ...value, reply: marker, truncated: true }).length + 120;
-    const result = api.capToolResult(value, [secret], limit, name);
-    expect(result.text.length).toBeLessThanOrEqual(limit);
-    expect(JSON.parse(result.text)).toEqual({
-      status: "completed",
-      reply: `${opening}${marker}${conclusion}`,
-      truncated: true,
-    });
-  },
-);
+it.each(["session_status", "session_wait"])("keeps both reply ends in %s", (name) => {
+  const marker = "\n[truncated]\n";
+  const opening = "H".repeat(55);
+  const conclusion = "T".repeat(55);
+  const value = { status: "completed", reply: `${opening}${'"'.repeat(300)}${conclusion}` };
+  const limit = JSON.stringify({ ...value, reply: marker, truncated: true }).length + 110;
+  const result = api.capToolResult(value, limit, name);
+  expect(result.text.length).toBeLessThanOrEqual(limit);
+  expect(JSON.parse(result.text)).toEqual({
+    status: "completed",
+    reply: `${opening}${marker}${conclusion}`,
+    truncated: true,
+  });
+});
 
 it("contains serialization failures and honors explicit tool error results", async () => {
   const cycle: Record<string, unknown> = {};

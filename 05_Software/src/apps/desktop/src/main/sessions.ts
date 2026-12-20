@@ -59,7 +59,6 @@ import {
   type WorkbenchConfig,
   type WorkbenchSnapshot,
 } from "@vera/shared";
-import type { CredentialFile } from "./credentials.js";
 import type { DiagnosticOwner, DiagnosticsHub } from "./diagnostics.js";
 import { authorizedSender, type InvokeSender, type RendererTarget } from "./ipc-router.js";
 import type { ProviderGateway } from "./provider-gateway.js";
@@ -174,8 +173,7 @@ export class SessionsHost {
       allowDelegatedFullAccess?: () => boolean;
       modelCalibrations?: ModelCalibrationStore;
       gateway: () => ProviderGateway;
-      credentials: CredentialFile;
-      /** A swallowed turn failure, already scrubbed, with the workbench it happened in. */
+      /** A swallowed turn failure, with the workbench it happened in. */
       log?: (message: string, owner: DiagnosticOwner) => void;
       /** Diagnostic routing: every published session event and model request of the workbench. */
       diagnostics?: Pick<DiagnosticsHub, "sessionEvent" | "gateway">;
@@ -546,9 +544,7 @@ export class SessionsHost {
             assertCurrent();
             options.workbench.assertSessionWritable();
           },
-          scrub: (text) => options.credentials.scrub(text),
           ...(options.log ? { log: (message: string) => options.log?.(message, owner) } : {}),
-          knownSecrets: () => options.credentials.knownSecrets(),
         });
         this.db = db;
       }

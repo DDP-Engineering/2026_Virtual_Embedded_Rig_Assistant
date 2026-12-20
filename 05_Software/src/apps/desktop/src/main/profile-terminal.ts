@@ -234,11 +234,7 @@ class BoundSession {
     const previous = this.lease;
     const current = s.get(id);
     const history = resume
-      ? terminalHistory(
-          current.snapshot.items,
-          (event) => this.host.project(owner, id, event),
-          (text) => this.host.credentials.scrub(text),
-        )
+      ? terminalHistory(current.snapshot.items, (event) => this.host.project(owner, id, event))
       : [];
     const ready = { id, model, ...(history?.length && { history }) };
     const publish = (seq: number | undefined, event: SessionEvent) => {
@@ -268,7 +264,6 @@ class BoundSession {
     return ready;
   }
   private async open(call: Extract<TerminalCall, { op: "open" }>) {
-    if (this.host.credentials.containsSecret(call.folder)) throw veraError("INVALID");
     const previous = this.lease;
     this.requireIdle();
     const next = await this.host.acquire(call.folder);
@@ -295,7 +290,6 @@ class BoundSession {
         }
       } else model = call.model ?? this.selected(existing, owner.config.agent.model);
       if (!previous && !call.subscription && model.startsWith("chatgpt/")) await this.signIn();
-      if (this.host.credentials.containsSecret(model)) throw veraError("INVALID");
       if (model) {
         await gateway.api.prepareModel?.(model, this.signal);
         gateway.api.capabilities(model);
@@ -372,27 +366,19 @@ class BoundSession {
         this.switching = true;
         try {
           const owner = workbench.getSnapshot();
-          const scrub = (text: string) => this.host.credentials.scrub(text);
           if (call.op === "reviewImport") {
             const { digest, title, messages } = await readTranscript(
               call.path,
               owner.folder,
               this.host.userData,
-              scrub,
             );
             this.signal.throwIfAborted();
             const token = randomUUID();
             this.review = { token, path: call.path, digest, id };
-            return { token, count: messages.length, title, workbench: scrub(owner.folder), digest };
+            return { token, count: messages.length, title, workbench: owner.folder, digest };
           }
           if (!review || review.token !== call.token || review.id !== id) throw veraError("CONFLICT");
-          const source = await readTranscript(
-            review.path,
-            owner.folder,
-            this.host.userData,
-            scrub,
-            review.digest,
-          );
+          const source = await readTranscript(review.path, owner.folder, this.host.userData, review.digest);
           return await sessions.run(
             (service) => {
               this.signal.throwIfAborted();
@@ -435,7 +421,6 @@ class BoundSession {
             exportTerminalSession(service, id, call, {
               root: workbench.getSnapshot().folder,
               userData: this.host.userData,
-              scrub: (text) => this.host.credentials.scrub(text),
               signal: this.signal,
             }),
           { scope },
@@ -464,8 +449,7 @@ class BoundSession {
       case "workbenches":
         return this.host.settings
           .get()
-          .settings.recentWorkbenches.filter((r) => !this.host.credentials.containsSecret(r.folder))
-          .map(({ folder, name }) => ({ folder, name: this.host.credentials.scrub(name) }));
+          .settings.recentWorkbenches.map(({ folder, name }) => ({ folder, name }));
       case "sessions":
         return sessions.run(
           (s) =>
@@ -479,13 +463,12 @@ class BoundSession {
                 });
                 return {
                   id,
-                  title: safe.type === "session.updated" ? this.host.credentials.scrub(safe.title ?? "") : "",
+                  title: safe.type === "session.updated" ? (safe.title ?? "") : "",
                 };
               }),
           { scope },
         );
       case "rename":
-        if (this.host.credentials.containsSecret(call.title)) throw veraError("INVALID");
         return sessions.run(
           (s) => {
             s.rename(id, call.title);
@@ -520,16 +503,11 @@ class BoundSession {
               modelRef: model || null,
             });
             if (labels.type !== "session.updated") throw veraError("INVALID");
-            const scrub = (s: string) => this.host.credentials.scrub(s);
             return sessionStatus(state, {
-              model: scrub(labels.modelRef ?? ""),
-              title: scrub(labels.title ?? ""),
-              workbench: scrub(owner.config.name),
-              reasoning: options?.length
-                ? selected && options.includes(selected)
-                  ? scrub(selected)
-                  : ""
-                : null,
+              model: labels.modelRef ?? "",
+              title: labels.title ?? "",
+              workbench: owner.config.name,
+              reasoning: options?.length ? (selected && options.includes(selected) ? selected : "") : null,
               layouts: boundLayouts(this.host.settings.get().settings.terminalStatus, scope.workbenchId, id),
             });
           },
@@ -554,7 +532,6 @@ class BoundSession {
             (s) => {
               this.signal.throwIfAborted();
               if (sending.signal.aborted) return { idle: Promise.resolve({ stopReason: "aborted" }) };
-              if (this.host.credentials.containsSecret(call.text)) throw veraError("INVALID");
               this.ownedTurn = s.send(id, call.text, { requireIdle: true }).turnId;
               return { idle: s.waitIdle(id) };
             },
@@ -582,14 +559,10 @@ class BoundSession {
           { scope },
         );
       case "answer":
-        if (call.reply.kind === "text" && this.host.credentials.containsSecret(call.reply.text))
-          throw veraError("INVALID");
         return sessions.answerQuestion(scope, id, call.id, call.reply);
       case "model":
         return sessions.run(
           async (s) => {
-            if (this.host.credentials.containsSecret(call.model)) throw veraError("INVALID");
-
             await this.host.gateway().api.prepareModel?.(call.model, this.signal);
             this.host.gateway().api.capabilities(call.model);
             s.setModel(id, call.model);
@@ -600,23 +573,8 @@ class BoundSession {
       case "reasoning":
       case "setReasoning":
         return sessions.run(
-          async (s) => {
-            if (
-              call.op === "setReasoning" &&
-              (this.host.credentials.containsSecret(call.model) ||
-                this.host.credentials.containsSecret(call.value))
-            )
-              throw veraError("INVALID");
-            const current =
-              call.op === "reasoning"
-                ? await s.reasoningOptions(id)
-                : await s.setReasoning(id, call.value, call.model);
-            return {
-              modelRef: this.host.credentials.scrub(current.modelRef),
-              options: current.options.map((v) => this.host.credentials.scrub(v)),
-              selected: current.selected === null ? null : this.host.credentials.scrub(current.selected),
-            };
-          },
+          (s) =>
+            call.op === "reasoning" ? s.reasoningOptions(id) : s.setReasoning(id, call.value, call.model),
           { scope },
         );
       case "models": {
@@ -633,9 +591,7 @@ class BoundSession {
             ),
           ),
         );
-        return catalogs
-          .flatMap((c) => (c.status === "fulfilled" ? c.value : []))
-          .filter((ref) => !this.host.credentials.containsSecret(ref));
+        return catalogs.flatMap((c) => (c.status === "fulfilled" ? c.value : []));
       }
       case "showSkill":
       case "setCapability":

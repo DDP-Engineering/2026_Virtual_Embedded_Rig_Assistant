@@ -1,5 +1,5 @@
 // REQ-SEC-e7d03547
-import { scrub } from "../llm/scrub.js";
+import type { Credential } from "../ports.js";
 
 export interface SanitizerOptions {
   /** Secrets VERA stores (provider keys, plugin credentials), replaced wherever they occur. */
@@ -29,12 +29,52 @@ const NAMED =
 
 const literal = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+/** Published OAuth permission names: not secrets, and replacing "profile" or "email" would garble the text. */
+const publicScopes = new Set([
+  "openid",
+  "profile",
+  "email",
+  "offline_access",
+  "resource.invoke",
+  "chatgpt.tokens.use.direct",
+]);
+const identifierFields = new Set(["type", "username", "user", "id"]);
+/** A shorter stored value, such as a numeric PIN or "admin", would replace ordinary words and numbers. */
+const STORED_SECRET_MIN_LENGTH = 16;
+
+/**
+ * The secret values of a stored credential, for the sanitizer: every string field of at least 16 characters
+ * except the credential type, the identifier fields (username, user, id) and the published OAuth scope names.
+ */
+export function credentialSecretValues(value: Credential): string[] {
+  const found: string[] = [];
+  const walk = (item: unknown): void => {
+    if (typeof item === "string") {
+      if (item.length >= STORED_SECRET_MIN_LENGTH) found.push(item);
+    } else if (Array.isArray(item)) item.forEach(walk);
+    else if (item && typeof item === "object")
+      for (const [key, field] of Object.entries(item)) if (!identifierFields.has(key)) walk(field);
+  };
+  const fields: Record<string, unknown> = { ...value };
+  if (value.type === "oauth" && Array.isArray(fields.scopes))
+    fields.scopes = fields.scopes.filter((scope) => typeof scope !== "string" || !publicScopes.has(scope));
+  walk(fields);
+  return found;
+}
+
 /**
  * Text cleaning for a diagnostic export: known secrets, credential-shaped values and private folder paths
  * are replaced. `masked` tells whether anything was replaced, so the manifest can count it.
  */
 export function createSanitizer(options: SanitizerOptions) {
-  const secrets = [...options.secrets].filter((secret) => secret.length >= 4);
+  // Longest first, each also in its JSON-escaped form, so a secret inside another is not left half replaced.
+  const secrets = [
+    ...new Set(
+      [...options.secrets]
+        .filter((secret) => secret.length >= 4)
+        .flatMap((secret) => [secret, JSON.stringify(secret).slice(1, -1)]),
+    ),
+  ].sort((a, b) => b.length - a.length);
   const folders = options.folders
     .filter((folder) => folder.path.length > 3)
     .flatMap((folder) => {
@@ -54,7 +94,8 @@ export function createSanitizer(options: SanitizerOptions) {
     }));
   return {
     text(input: string): { text: string; masked: boolean } {
-      let text = secrets.length ? scrub(input, secrets) : input;
+      let text = input;
+      for (const secret of secrets) text = text.replaceAll(secret, "[REDACTED]");
       for (const pattern of SHAPED)
         text = text.replace(pattern, (_match, scheme?: string) =>
           scheme && /^(Bearer|Basic)$/.test(scheme) ? `${scheme} [REDACTED]` : "[REDACTED]",

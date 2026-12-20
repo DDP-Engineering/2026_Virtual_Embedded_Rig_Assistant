@@ -79,29 +79,6 @@ it("prunes old daily files with the first entry and when the day changes, not wi
     await rm(dir, { recursive: true, force: true });
   }
 });
-it("registered secrets never appear in any line, including escaped nested values and keys", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "vera-redact-"));
-  try {
-    const logger = createLogger(dir, { now: () => new Date("2026-10-10T00:00:00Z"), sleep: async () => {} });
-    const secrets = ["api-token-123", 'quote"slash\\newline\nsecret', "api-token"];
-    const stop = logger.registerSecret(secrets[0] ?? "");
-    logger.registerSecret(secrets[1] ?? "");
-    logger.registerSecret(secrets[2] ?? "");
-    for (const level of ["debug", "info", "warn", "error"] as const)
-      logger.log(level, secrets.join(" ") + secrets.join(" "), { [secrets[0] ?? ""]: { nested: secrets } });
-    await logger.flush();
-    const content = await readFile(join(dir, "vera-2026-10-10.log"), "utf8");
-    for (const secret of secrets) {
-      expect(content).not.toContain(secret);
-      expect(content).not.toContain(JSON.stringify(secret).slice(1, -1));
-    }
-    for (const line of content.trim().split("\n")) expect(JSON.parse(line).message).toContain("[REDACTED]");
-    stop();
-    stop();
-  } finally {
-    await rm(dir, { recursive: true, force: true });
-  }
-});
 it("flush reports I/O failure and subsequent logging recovers", async () => {
   const dir = await mkdtemp(join(tmpdir(), "vera-log-failure-"));
   try {
@@ -121,18 +98,17 @@ it("flush reports I/O failure and subsequent logging recovers", async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
-it("redaction preserves valid JSON when registered text includes JSON delimiters", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "vera-redact-json-"));
+it("writes text with JSON delimiters verbatim as valid JSON", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "vera-log-json-"));
   try {
     const logger = createLogger(dir, { now: () => new Date("2026-10-10T00:00:00Z"), sleep: async () => {} });
-    logger.registerSecret('"data"');
     logger.log("info", 'contains "data"', { value: '"data"' });
     await logger.flush();
     const line = await readFile(join(dir, "vera-2026-10-10.log"), "utf8");
     expect(JSON.parse(line)).toMatchObject({
       level: "info",
-      message: "contains [REDACTED]",
-      data: { value: "[REDACTED]" },
+      message: 'contains "data"',
+      data: { value: '"data"' },
     });
   } finally {
     await rm(dir, { recursive: true, force: true });

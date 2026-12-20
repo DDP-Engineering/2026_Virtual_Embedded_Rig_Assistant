@@ -104,7 +104,6 @@ export async function setup(contextPolicy?: ContextPolicy, modelContextWindow = 
       modify: async (_slot, apply) => apply(undefined),
       delete: async () => {},
     },
-    scrub: (text) => text,
     now: () => 0,
   });
   const db = await openDb(join(root, "session.db"), { workbenchId: "wb_test", appVersion: "0" });

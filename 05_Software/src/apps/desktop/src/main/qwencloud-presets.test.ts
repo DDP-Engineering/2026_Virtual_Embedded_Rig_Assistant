@@ -469,7 +469,6 @@ describe("QwenCloud presets through the production provider gateway", () => {
           ...(messageKey === "provider.rateLimit" ? { params: { retryAfter: "30" } } : {}),
         },
       });
-      expect(JSON.stringify(last)).not.toContain(plan.key);
     }
   });
 });

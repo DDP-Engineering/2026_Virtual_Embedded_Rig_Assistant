@@ -21,7 +21,7 @@ it("flags a saved supplier key that cannot be decrypted on this computer until i
       encryptString: (value) => Buffer.from(Buffer.from(value).map((b) => b ^ 90)),
       decryptString: (value) => Buffer.from(value.map((b) => b ^ 90)).toString(),
     },
-    logger: { log: vi.fn(), registerSecret: vi.fn(() => () => {}), flush: vi.fn(async () => {}) },
+    logger: { log: vi.fn(), flush: vi.fn(async () => {}) },
   });
   const entry = { encoding: "safeStorage", value: Buffer.from("other-pc").toString("base64"), weak: false };
   disk.set(
