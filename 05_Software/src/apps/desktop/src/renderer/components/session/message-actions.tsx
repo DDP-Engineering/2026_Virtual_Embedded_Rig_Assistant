@@ -35,6 +35,8 @@ export function CopyAction({ text, response = false }: { text: string; response?
     return () => {
       live.current = false;
       clearTimeout(copiedTimer.current);
+      // A chat hidden by <Activity> keeps its state but loses the timer: reset the check mark here.
+      setCopied(false);
     };
   }, []);
   const label = response ? t("chatActions.copyResponse") : t("chatActions.copyCode");

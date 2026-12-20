@@ -68,7 +68,7 @@ it.each([
 );
 
 const hfModel = "deepseek-ai/DeepSeek-V4.1-Flash";
-const nimModel = "meta/muse-glimmer-30b";
+const nimModel = "minimaxai/minimax-m3.1-flash";
 const previewNim = "moonshotai/kimi-k3.1-pro";
 const sparseHf = "fixture-org/Sparse-Route-Chat";
 const vercelModel = "anthropic/claude-sonnet-4.6";
@@ -114,13 +114,13 @@ const services = [
     label: "NVIDIA NIM",
     base: "https://integrate.api.nvidia.com/v1",
     model: nimModel,
-    alternate: "google/gemma-3-12b-it",
+    alternate: "z-ai/glm-5.3-flash",
     gated: "fixture-org/Account-NIM",
     reasoningField: "reasoning_content",
-    profile: { contextWindow: 131072, providerMaxOutputTokens: 131072 },
+    profile: { contextWindow: 262144, providerMaxOutputTokens: 262144 },
     catalogs: [
-      { id: nimModel },
-      { id: "google/gemma-3-12b-it" },
+      { id: nimModel, supports_tools: true },
+      { id: "z-ai/glm-5.3-flash" },
       {
         id: previewNim,
         model_type: "vlm",

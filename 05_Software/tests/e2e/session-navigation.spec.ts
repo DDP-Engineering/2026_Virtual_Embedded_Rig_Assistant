@@ -439,12 +439,13 @@ test("geometry follows disclosures and detail levels, and each session keeps onl
     await expect(page.locator("[data-nav-preview]")).toHaveCount(0);
     await expect(status(page)).toHaveText("");
   }
-  // Only the current navigator and the rail observe the conversation after repeated switches.
+  // Only the current navigator, the rail and the transcript's own follow-the-end observer watch the
+  // conversation after repeated switches.
   expect(
     await page.evaluate(() => (window as unknown as { veraObservers: () => object }).veraObservers()),
   ).toEqual({
     mutation: 1,
-    resize: 2,
+    resize: 3,
   });
 });
 

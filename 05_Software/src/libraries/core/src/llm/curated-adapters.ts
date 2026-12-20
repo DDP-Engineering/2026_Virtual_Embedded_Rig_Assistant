@@ -1,12 +1,10 @@
 import type { Model } from "@earendil-works/pi-ai";
 import { deepseekProvider } from "@earendil-works/pi-ai/providers/deepseek";
-import { kimiCodingProvider } from "@earendil-works/pi-ai/providers/kimi-coding";
 import { moonshotaiProvider } from "@earendil-works/pi-ai/providers/moonshotai";
 import { zaiProvider } from "@earendil-works/pi-ai/providers/zai";
 
 const deepSeekModels = deepseekProvider().getModels();
 const moonshotModels = moonshotaiProvider().getModels();
-const kimiModels = kimiCodingProvider().getModels();
 const zaiModels = zaiProvider().getModels();
 
 export const isMiniMaxPreset = (preset: string | undefined) =>
@@ -37,9 +35,19 @@ export function directCompletionsCompatibility(preset: string, model: string) {
   };
 }
 
+/**
+ * Kimi For Coding's Anthropic Messages options, kept here: pi-ai 1.10 lists the service only as Chat Completions,
+ * so its catalog no longer carries them. Values as pi-ai 1.1.0 shipped them for the messages endpoint.
+ */
+const kimiMessagesCompat: Readonly<Record<string, Model<"anthropic-messages">["compat"]>> = {
+  "kimi-for-coding": { allowEmptySignature: true, forceAdaptiveThinking: true },
+  k3: { allowEmptySignature: true, forceAdaptiveThinking: true },
+  "k3-256k": { forceAdaptiveThinking: true },
+  "kimi-for-coding-highspeed": { forceAdaptiveThinking: true },
+};
+
 export function kimiMessagesCompatibility(model: string) {
-  const pinned = kimiModels.find(({ id }) => id === model) as Model<"anthropic-messages"> | undefined;
-  return pinned?.compat ?? {};
+  return kimiMessagesCompat[model] ?? {};
 }
 
 /** Options documented by the hosted Chat Completions service. */

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { emptySessionState, type TerminalSummary, veraError } from "@vera/shared";
-import { act, createElement } from "react";
+import { Activity, type ActivityProps, act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { api } from "../../api/index.js";
@@ -131,6 +131,31 @@ it("confirms a copy with a check mark and a polite announcement for two seconds;
   } finally {
     vi.useRealTimers();
   }
+});
+
+it("clears the copy confirmation when the chat is hidden before it ends and shown again", async () => {
+  const show = (mode: "visible" | "hidden") =>
+    act(async () =>
+      root.render(
+        createElement(
+          Activity,
+          { mode } as ActivityProps,
+          createElement(
+            TerminalNavigation.Provider,
+            { value: { workbenchId: owner, available: true, reveal } },
+            createElement(Markdown, { text: `\`\`\`powershell\n${text}\n\`\`\``, assistantActions: true }),
+          ),
+        ),
+      ),
+    );
+  await show("visible");
+  const button = () => container.querySelector<HTMLButtonElement>('[aria-label="Copy code block"]')!;
+  await act(async () => button().click());
+  expect(button().hasAttribute("data-copied")).toBe(true);
+  await show("hidden");
+  await show("visible");
+  expect(button().hasAttribute("data-copied")).toBe(false);
+  expect(button().title).toBe("Copy code block");
 });
 
 it("keeps incomplete streaming blocks disabled and makes completed blocks usable", async () => {

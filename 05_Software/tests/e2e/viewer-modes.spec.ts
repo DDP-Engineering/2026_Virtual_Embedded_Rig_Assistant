@@ -94,12 +94,16 @@ test("Files previews reuse one tab and respect the workbench preference", {
     await page.locator('[data-project-section="interface"]').click();
     const option = page.getByRole("combobox", { name: "Tab opening mode", exact: true });
     await expect(option).toHaveValue(before);
-    const restoreBounds = await page.locator("[data-restore-panel-tabs]").boundingBox();
+    // Restore ends the header of the right panel tab group, on the right edge the fields end on.
+    const restore = page.locator("[data-restore-panel-tabs]");
+    const restoreBounds = await restore.boundingBox();
     const optionBounds = await option.boundingBox();
-    if (!restoreBounds || !optionBounds) throw Error("Missing workbench control bounds");
-    expect(restoreBounds.x).toBeGreaterThan(optionBounds.x + optionBounds.width);
+    const headingBounds = await restore.locator("xpath=..").locator("h4").boundingBox();
+    if (!restoreBounds || !optionBounds || !headingBounds) throw Error("Missing workbench control bounds");
+    expect(restoreBounds.y).toBeGreaterThan(optionBounds.y + optionBounds.height);
+    expect(restoreBounds.x + restoreBounds.width).toBeCloseTo(optionBounds.x + optionBounds.width, 0);
     expect(restoreBounds.y + restoreBounds.height / 2).toBeCloseTo(
-      optionBounds.y + optionBounds.height / 2,
+      headingBounds.y + headingBounds.height / 2,
       0,
     );
     await option.selectOption(after);

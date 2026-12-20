@@ -88,7 +88,7 @@ test("marked Bypass selectors confirm each change and cancellation retains the p
   const form = page.locator(".workbench-agent-settings");
   await expect(form.locator("[data-permission-picker]")).toBeVisible();
   const rows = await form
-    .locator(":scope > label, :scope > .workbench-question-setting")
+    .locator(".workbench-setting-rows > label, .workbench-setting-rows > .workbench-question-setting")
     .evaluateAll((elements) =>
       elements.map((element) => {
         const label = element.querySelector(":scope > label, :scope > span")?.getBoundingClientRect();
@@ -104,7 +104,13 @@ test("marked Bypass selectors confirm each change and cancellation retains the p
     rows.every(({ labelRight, controlLeft }) => labelRight < controlLeft),
     JSON.stringify(rows),
   ).toBe(true);
-  expect(rows.every(({ controlLeft }) => controlLeft === rows[0]?.controlLeft)).toBe(true);
+  // The question switch and its value end their row; the other fields start in one column.
+  const [question, ...fields] = [rows.at(-1), ...rows.slice(0, -1)];
+  expect(
+    fields.every(({ controlLeft }) => controlLeft === fields[0]?.controlLeft),
+    JSON.stringify(rows),
+  ).toBe(true);
+  expect(question?.controlLeft).toBeGreaterThan(fields[0]?.controlLeft ?? Number.POSITIVE_INFINITY);
   expect(rows.every(({ top }, index) => index === 0 || top > (rows[index - 1]?.top ?? 0))).toBe(true);
 });
 

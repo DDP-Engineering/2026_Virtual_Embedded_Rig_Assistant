@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { expect, it } from "vitest";
 import { NodeProcessHost } from "./node-process-host.js";
+import { LineEndTrimmer } from "./run-output.js";
 import { commandEnvironment, commandInvocation, detectCommandShells, resolveCommandShell } from "./shell.js";
 
 const host = new NodeProcessHost(spawn);
@@ -26,7 +27,12 @@ for (const option of installed) {
           if (child.pid) host.signal(child.pid, "SIGKILL");
         }, 10000);
         try {
-          return { exit: await child.exit, text: Buffer.concat(chunks).toString("utf8") };
+          const exit = await child.exit;
+          const text = Buffer.concat(chunks).toString("utf8");
+          // As the runner does for the command tool: the widened Windows console pads formatted lines.
+          if (!launch.trimLineEnds) return { exit, text };
+          const trimmer = new LineEndTrimmer();
+          return { exit, text: trimmer.push(text) + trimmer.end() };
         } finally {
           clearTimeout(deadline);
         }
@@ -89,6 +95,7 @@ for (const option of installed) {
         expect((await run("Write-Output $env:VERA_COMMAND_SCRIPT")).text.trim()).toBe("");
       }
     },
-    20000,
+    // About a dozen real shell starts: Windows PowerShell under a full parallel suite can take a minute.
+    60_000,
   );
 }

@@ -89,6 +89,9 @@ setInterval(() => console.log('heartbeat ${secret}'), 200);
     if (!sessionId) throw Error("Missing session");
     await page.locator(".composer [data-permission-picker]").selectOption("bypass");
     await page.locator('[data-action="confirm-bypass"]').click();
+    // The warning closes once the mode is set and gives focus back to the picker; text typed before
+    // then would land in the picker.
+    await expect(page.locator(".composer [data-permission-picker]")).toBeFocused();
     const send = async (model: string, response: string) => {
       if (!sessionId) throw Error("Missing current session");
       await invoke(page, "session.model.set", { sessionId, modelRef: `replay/${model}` });
@@ -172,6 +175,9 @@ setInterval(() => console.log('heartbeat ${secret}'), 200);
     await expect(page.locator("[data-run]")).toHaveCount(0);
     await page.locator(".composer [data-permission-picker]").selectOption("bypass");
     await page.locator('[data-action="confirm-bypass"]').click();
+    // The warning closes once the mode is set and gives focus back to the picker; text typed before
+    // then would land in the picker.
+    await expect(page.locator(".composer [data-permission-picker]")).toBeFocused();
     await send("exit", "Exit checked");
     await expect.poll(async () => (await runs()).find((item) => item.id !== run.id)?.exitCode).toBe(7);
     const final = await runs();

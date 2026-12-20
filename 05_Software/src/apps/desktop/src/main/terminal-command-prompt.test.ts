@@ -156,6 +156,19 @@ it("becomes eligible again when Ctrl+C stops a running command and the prompt re
   expect(prompt.dispatchEligible).toBe(false);
 });
 
+it("keeps a command typed before the first prompt ineligible until the prompt after it", () => {
+  const prompt = new TerminalCommandPrompt();
+  // Typed while the shell starts: it reads the line only after printing its first prompt.
+  for (const key of "Read-Host 'name'") prompt.input(key);
+  prompt.input("\r");
+  prompt.output(`PS C:\\> ${prompt.marker}`, vi.fn());
+  expect(prompt.dispatchEligible).toBe(false);
+  // Its answer ends the command, and the next prompt proves readiness.
+  prompt.input("answer\r");
+  prompt.output(prompt.marker, vi.fn());
+  expect(prompt.dispatchEligible).toBe(true);
+});
+
 it("keeps multiple pasted submissions ineligible when the first one returns to its prompt", () => {
   const prompt = new TerminalCommandPrompt();
   prompt.output(prompt.marker, vi.fn());

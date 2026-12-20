@@ -80,7 +80,7 @@ test("Welcome creates, restarts, reopens recent, edits pinned and closes with va
       };
     });
     expect(ipc.config.config.description).toBe("Demo");
-    expect(ipc.files).not.toContain(".vera/WORKBENCH.md");
+    expect(ipc.files.paths).not.toContain(".vera/WORKBENCH.md");
     expect(ipc.events).toContainEqual(expect.objectContaining({ type: "config.changed" }));
     expect(await outboundAttempts(app)).toEqual([]);
     await app.close();

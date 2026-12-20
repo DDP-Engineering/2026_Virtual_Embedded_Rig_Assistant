@@ -30,7 +30,8 @@ test("native UI skill creation/edit/disable changes the NEXT turn system prompt"
       const request: (typeof requests)[number] = JSON.parse(raw);
       requests.push(request);
       const lastMessage = request.messages.at(-1);
-      const discover = lastMessage?.role === "user" && lastMessage.content === "After creation";
+      // A user message starts with its recorded local time line (REQ-FUNC-ccb22310).
+      const discover = lastMessage?.role === "user" && lastMessage.content.endsWith("\nAfter creation");
       const discoveryCall = {
         tool_calls: [
           {

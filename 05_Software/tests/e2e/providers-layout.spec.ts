@@ -133,7 +133,13 @@ test("provider categories support concurrent connections, presets and aligned ac
   await preset.selectOption("ollama");
   await dialog.getByLabel("Endpoint API key", { exact: true }).fill("private-draft");
   await preset.selectOption("lmstudio");
-  await expect(dialog.getByLabel("Endpoint API key (optional)", { exact: true })).toHaveValue("");
+  // The hint inside the label is the field's description, not part of its name.
+  const optionalKey = dialog.locator('input[type="password"]');
+  await expect(optionalKey).toHaveAccessibleName("Endpoint API key (optional)");
+  await expect(optionalKey).toHaveAccessibleDescription(
+    "Needed only when LM Studio requires authentication for its server.",
+  );
+  await expect(optionalKey).toHaveValue("");
   await expect(dialog.getByLabel("Base URL", { exact: true })).toHaveValue("http://localhost:1234");
   await dialog.locator('[data-action="discover-models"]').click();
   await expect(dialog.locator("[data-discovered-model]")).toHaveValue("mock-local");

@@ -452,11 +452,14 @@ export function TerminalTab({ workbenchId }: { workbenchId: string }) {
       freshTerminals.current.add(target.id);
     }
     setActive(target.id);
-    const timer = window.setTimeout(
-      () =>
-        document.querySelector<HTMLTextAreaElement>(`[data-terminal-id="${target.id}"] textarea`)?.focus(),
-      0,
-    );
+    // A terminal shown only now (the Terminal tab just opened) takes the focus as it mounts.
+    focusRequest.current = target.id;
+    const timer = window.setTimeout(() => {
+      const area = document.querySelector<HTMLTextAreaElement>(`[data-terminal-id="${target.id}"] textarea`);
+      if (!area) return;
+      focusRequest.current = undefined;
+      area.focus();
+    }, 0);
     return () => window.clearTimeout(timer);
   }, [target]);
   useEffect(() => {

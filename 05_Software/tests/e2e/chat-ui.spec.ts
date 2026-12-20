@@ -84,7 +84,8 @@ test("queued steering shows pending during a real running turn and clears on del
     await input.press("Enter");
     await expect(page.locator('[data-message-kind="assistant"]')).toContainText("SLOW START");
     await expect(input).toBeEnabled();
-    await expect(page.getByRole("combobox", { name: "Model", exact: true })).toBeDisabled();
+    // During a turn the model choice is staged for the next turn, so the picker stays usable.
+    await expect(page.getByRole("combobox", { name: "Model", exact: true })).toBeEnabled();
     await input.fill("Steer the running turn");
     await page.locator('[data-action="send-message"]').click();
     const pending = page.locator('[data-message-kind="user"]').filter({ hasText: "Steer the running turn" });

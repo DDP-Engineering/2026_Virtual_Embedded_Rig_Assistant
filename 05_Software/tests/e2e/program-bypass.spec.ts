@@ -107,6 +107,9 @@ test("native Bypass edits and runs in a sibling repository, exports absolute pat
     const picker = page.locator(".composer [data-permission-picker]");
     await picker.selectOption("bypass");
     await page.locator('[data-action="confirm-bypass"]').click();
+    // The warning closes once the mode is set and gives focus back to the picker; text typed before
+    // then would land in the picker.
+    await expect(page.locator(".composer [data-permission-picker]")).toBeFocused();
     const input = page.getByRole("textbox", { name: "Message", exact: true });
     const send = async (message: string, response: string) => {
       await input.fill(message);

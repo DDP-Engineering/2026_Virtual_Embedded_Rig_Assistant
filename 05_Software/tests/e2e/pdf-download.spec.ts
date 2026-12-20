@@ -162,12 +162,19 @@ test("native approved PDF download opens locally, persists offline and rejects f
     const pdfTab = page.locator('[data-document-tabs] [role="tab"]', { hasText: "reference.pdf" });
     await chatTab.click();
     const transcript = page.locator("[data-transcript]");
-    await transcript.evaluate((node) => {
+    // The reader scrolls up from the end, which stops the transcript following it. Scroll events come
+    // once a frame, so the end is reached a frame before scrolling up.
+    await transcript.evaluate(async (node) => {
       const spacer = document.createElement("div");
       spacer.style.flex = "0 0 4000px";
       node.append(spacer);
+      node.scrollTop = node.scrollHeight;
+      for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
+    });
+    await transcript.evaluate((node) => {
       node.scrollTop = 600;
     });
+    await expect.poll(() => transcript.evaluate((node) => node.scrollTop)).toBe(600);
     await pdfTab.click();
     await chatTab.click();
     expect(await transcript.evaluate((node) => node.scrollTop)).toBe(600);

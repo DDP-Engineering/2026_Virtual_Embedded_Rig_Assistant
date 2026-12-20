@@ -613,6 +613,8 @@ test("at the limit set by keyboard the draft stays, a sidebar Stop frees a turn 
     await page.keyboard.press("Control+Comma");
     await keyTo(page, '[role="tab"][aria-selected="true"]');
     await keyTo(page, '[data-section="advanced"]', "ArrowDown", 20);
+    // The section loads its settings first; Tab passes over it until then.
+    await expect(page.locator("[data-show-advanced]")).toBeVisible();
     await keyTo(page, "[data-show-advanced]");
     await page.keyboard.press("Space");
     await expect(page.locator("[data-show-advanced]")).toBeChecked();

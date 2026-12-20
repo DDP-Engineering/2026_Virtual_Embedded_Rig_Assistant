@@ -181,6 +181,9 @@ test("fixed viewport and independent left conversation rail retain composer and 
     await expect(rail).toBeVisible();
   }
   if (process.env.VERA_SCROLL_SCREENSHOT) await page.screenshot({ path: process.env.VERA_SCROLL_SCREENSHOT });
+  // A new session does not keep the long conversation's rail. At 640 px and 150 % the empty hint alone
+  // can overflow a short transcript, as with the wider Linux fonts, so this is checked at a normal height.
+  await page.setViewportSize({ width: 1280, height: 900 });
   await page.locator('[data-action="new-session"]').click();
   await expect(page.getByRole("scrollbar")).toBeHidden();
 });

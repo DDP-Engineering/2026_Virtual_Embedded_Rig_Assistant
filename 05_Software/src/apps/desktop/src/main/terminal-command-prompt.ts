@@ -18,6 +18,8 @@ export class TerminalCommandPrompt {
   readonly constrainedMarker = `\u001b]633;VERA;${this.nonce};constrained\u0007`;
   private state: "starting" | "timed-out" | "ready" | "editing" | "running" | "unverified" = "starting";
   private reportedConstrained = false;
+  /** Input arrived before the shell's first prompt, which the shell prints before reading that input. */
+  private typedBeforePrompt = false;
   private carry = "";
   private listeners = new Set<() => void>();
 
@@ -86,6 +88,7 @@ export class TerminalCommandPrompt {
       return;
     }
     if (this.state !== "ready" && this.state !== "editing") {
+      if (this.state === "starting" || this.state === "timed-out") this.typedBeforePrompt = true;
       this.invalidate();
       return;
     }
@@ -111,7 +114,10 @@ export class TerminalCommandPrompt {
       visible += text.slice(0, found.offset);
       text = text.slice(found.offset + found.control.length);
       if (found.control === this.marker || found.control === this.constrainedMarker) {
-        if (this.state === "starting" || this.state === "timed-out" || this.state === "running") {
+        // The first prompt after typeahead came before the shell read that input, so it proves nothing
+        // about the typed command; the prompt after it does.
+        if (this.typedBeforePrompt) this.typedBeforePrompt = false;
+        else if (this.state === "starting" || this.state === "timed-out" || this.state === "running") {
           this.state = "ready";
           this.reportedConstrained = found.control === this.constrainedMarker;
         }

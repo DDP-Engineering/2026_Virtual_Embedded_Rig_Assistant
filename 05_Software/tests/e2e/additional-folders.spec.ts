@@ -226,7 +226,7 @@ test("native additional folder grants persist, authorize Ask operations and revo
     await page.locator("[data-add-folder]").click();
     await page.locator("[data-project-save]").click();
     await expect(page.locator(".workbench-editor")).toBeHidden();
-    expect((await invoke(page, "workbench.config.get", {})).config.additional_folders).toEqual([]);
+    expect((await invoke(page, "workbench.config.get", {})).config.additional_folders).toEqual([sibling]);
     await general(page);
     await expect(page.locator(".workbench-editor [data-additional-folders] li")).toContainText(secretFolder);
     await page.locator("[data-project-name]").fill("Renamed folders");

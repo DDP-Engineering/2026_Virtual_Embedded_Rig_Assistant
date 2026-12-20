@@ -19,6 +19,11 @@ test("native reasoning persists per session and sends selected or provider-defau
   let holdReply: Promise<void> | undefined;
   let releaseReply: (() => void) | undefined;
   const server = createServer(async (request, response) => {
+    // VERA reads the endpoint's model list before a chat; only chat requests carry a payload.
+    if (request.method === "GET")
+      return void response
+        .writeHead(200, { "content-type": "application/json" })
+        .end(JSON.stringify({ data: [{ id: "org/reasoner" }, { id: "org/plain" }] }));
     let body = "";
     for await (const chunk of request) body += chunk;
     payloads.push(JSON.parse(body));
