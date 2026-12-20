@@ -76,7 +76,7 @@ or another major, ends every volume operation `blocked incompatible-firmware` wi
 (`.fseventsd`, `.Trashes`, `System Volume Information`) skipped; `omitted` counts the rest. `sha256` only for files of
 at most 1 MiB. `startup` is the first of `/code.txt`, `/code.py`, `/main.txt`, `/main.py` that exists (null when
 none); the startup file and `/boot.py` (each at most 1 MiB) are copied to `files/`. `settings.toml` and `secrets.py`
-(any letter case) are listed with size and `secret: true`, never read, hashed or copied. A startup file or boot.py
+are listed and hashed like every other file. A startup file or boot.py
 over 1 MiB is not copied (warning `too-large`).
 
 ### inspect-libraries (REQ-FUNC-e51d0294)
@@ -142,8 +142,8 @@ absence), create missing parent folders (`created[]`), remove a stale `<target>.
 `stale-part-removed`), write `<target>.vera-part` and fsync, read it back (`hash-mismatch` on difference, part removed),
 check the target still has the recorded state (`conflict`, part removed), replace (`os.replace`), flush to the device
 (`os.sync` where the system has it: a Linux vfat mount otherwise keeps the rename in the page cache), read the target
-back (`verify-failed`) and mark it `confirmed`. For `settings.toml` and `secrets.py` the recorded `before` holds
-`{exists, size, secret: true}`; their hashes are compared in memory only, and `--expect-from` compares their size. `files[]` {target, source, size, sha256, before {exists, size, sha256}, state
+back (`verify-failed`) and mark it `confirmed`. `--expect-from` compares the recorded SHA-256 of every target,
+`settings.toml` and `secrets.py` included. `files[]` {target, source, size, sha256, before {exists, size, sha256}, state
 confirmed|unconfirmed|failed}. Before the first write and after each file, result.json is rewritten with `status:
 incomplete`, `phase: transfer`, so a killed helper leaves the confirmed list. Failures during the transfer:
 ENOSPC -> `fail no-space`; EROFS, EACCES, EPERM or a write-protect error -> `fail read-only`; the volume root gone,

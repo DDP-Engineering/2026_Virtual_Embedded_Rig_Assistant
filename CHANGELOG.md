@@ -52,6 +52,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Show live Git changes and inline branch or commit comparisons in separate modes beside Chat.
 - Prepare the next prompt, model and reasoning level while VERA is replying.
 - Group recorded file edits by session turn when their tool call can be linked.
+- wokwi 0.3.0, mqtt-tools 0.2.5, codesys 0.1.1: help says the agent can read a stored login; plugins get it on stdin.
+- wireshark-tshark 0.13.0: `-A` RPCAP credentials ask like any live capture instead of being blocked.
 
 ### Fixed
 
@@ -148,6 +150,15 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Remove the secret refusals: commands, file changes, prompts, memory notes, skills, delegated chats and model tool calls that hold a stored secret run like any other.
 - Remove secret redaction from logs, provider errors, events and CLI output; only the diagnostics bundle still replaces stored credential values.
 - Remove the short-secret notice of the plugin credential editor and the CLI.
+- wireshark-tshark 0.13.0: compact evidence keeps addresses, names, path and filter; it leaves out empty row members.
+- wireshark-tshark 0.13.0: captures with embedded decryption secrets are analyzed; media results name path and filter.
+- ltspice 1.2.0: results, reports and refusals show titles, option cards, LTspice log lines and paths as written.
+- kicad-layout 0.4.0: a failing kicad-cli's message is quoted as kicad-cli wrote it, absolute paths included.
+- arduino-cli 0.4.0: results name real paths, and the configuration hash covers the configuration as written.
+- circuitpython 0.3.0: settings.toml and secrets.py are inspected, hashed and deployed like any other file.
+- wokwi 0.3.0: run output and serial logs are written as wokwi-cli printed them, token included.
+- parts-search 0.5.0: supplier answers and errors are returned as the supplier sent them.
+- industrial-catalog 0.3.0, electrical-model 0.2.0, power-quality-pfc 0.3.0: http(s) source links are kept as written.
 
 ## [0.14.0] - 2026-12-16
 

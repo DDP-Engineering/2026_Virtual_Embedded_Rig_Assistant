@@ -39,7 +39,8 @@ Exit codes: 0 pass, 1 fail, 2 blocked, 3 incomplete or error. One JSON document 
 1. In CODESYS: Device > Communication Settings > Add gateway (`Gateway-1`, localhost:1217), Scan Network, connect to
    the runtime once, trust its certificate and create the device user.
 2. In VERA: the codesys plugin's Configuration, CODESYS device users: reference, username, password (CLI:
-   `VERA_CODESYS_USERNAME_<REF>`, `VERA_CODESYS_PASSWORD_<REF>`).
+   `VERA_CODESYS_USERNAME_<REF>`, `VERA_CODESYS_PASSWORD_<REF>`). codesys-tool receives it on its input when a call
+   names `--credential <ref>`; the agent can read it with `credential_get` when a task needs it.
 3. `lab/resources.json`: a `codesys-runtime` entry with gateway, host, port and the scanned device name.
 
 VERA never adds gateways (CODESYS would keep them in the user's settings), never creates device users and never

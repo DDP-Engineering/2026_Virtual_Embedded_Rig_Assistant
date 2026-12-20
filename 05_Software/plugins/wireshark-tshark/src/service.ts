@@ -260,7 +260,6 @@ async function captureOperation(
       snapshot,
       scanLimit,
       toolLimit(ctx, "toolResultChars"),
-      signal,
     );
   if (args.operation === "media")
     return analyzeMedia(
@@ -271,7 +270,6 @@ async function captureOperation(
       snapshot,
       scanLimit,
       toolLimit(ctx, "toolResultChars"),
-      signal,
     );
   const chosen = "fields" in args ? args.fields : undefined;
   const preset = args.operation === "query" && args.preset ? capturePresets[args.preset] : undefined;

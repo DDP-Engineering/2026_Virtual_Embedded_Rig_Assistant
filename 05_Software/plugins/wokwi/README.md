@@ -13,8 +13,8 @@ wokwi-cli for its version, offline linter and argument checks); no live cloud ru
 
 ## The Wokwi token
 
-Get a CI token from your Wokwi dashboard. It never goes into the project, `workbench.yaml`, the prompt, arguments,
-logs or results.
+Get a CI token from your Wokwi dashboard. It never goes into the project, `workbench.yaml` or command arguments. The
+agent can read the stored token with `credential_get` when a task needs it.
 
 - Desktop: **Plugins > wokwi > Configuration** stores a reference (for example `ci`) and the token in VERA's credential store
   (encrypted by the operating system; unprotected only with your consent).
@@ -24,7 +24,8 @@ A job names the reference as its account; `run-scenario --credential ci` must na
 run, VERA reads the token at that moment and writes it as one line to wokwi-tool's input. wokwi-tool gives it only to
 the one wokwi-cli process it starts, as `WOKWI_CLI_TOKEN` in that process's environment (wokwi-cli reads it from
 nowhere else), and removes every other `WOKWI_*` variable, so the token always goes to `wss://wokwi.com`. Disabling
-the plugin revokes this: a run approved earlier is refused before anything is read.
+the plugin revokes this: a run approved earlier is refused before anything is read. wokwi-tool writes wokwi-cli's
+output and the serial log as wokwi-cli printed them, up to their size limits; nothing in them is replaced.
 
 ## Operations
 

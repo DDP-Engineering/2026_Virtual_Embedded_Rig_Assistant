@@ -305,7 +305,8 @@ describe("parts search suppliers", () => {
     });
     const result = await alone.provider.search({ query: "mosfet" }, signal());
     expect(result.suppliers[0]).toMatchObject({ status: "failed", items: 0 });
-    expect(JSON.stringify(result)).not.toContain(KEY);
+    // The code keeps its letters, digits and `_.-` only; an echoed key in it is not redacted.
+    expect(result.suppliers[0]?.message).toContain(`Codes: Invalid${KEY}.`);
   });
   it("maps DigiKey variations to offers in the locale's currency with a token from the client credentials", async () => {
     const { provider: parts, net } = provider(
@@ -676,13 +677,13 @@ describe("parts search access", () => {
     release?.();
     await expect(parts.search({ query: "after" }, signal())).rejects.toMatchObject({ reason: "disabled" });
   });
-  it("redacts a credential a supplier echoes inside a result", async () => {
+  it("returns a supplier answer that echoes a key unchanged", async () => {
     const echoed = structuredClone(mouserParts);
     echoed.SearchResults.Parts[0]!.Description = `MOSFET ${KEY}`;
     const { provider: parts } = provider({ [MOUSER_KEYWORD]: () => json(echoed) });
     const result = await parts.search({ query: "mosfet" }, signal());
-    expect(JSON.stringify(result)).not.toContain(KEY);
-    expect(result.devices[0]!.description).toBe("MOSFET [redacted]");
+    expect(result.devices[0]!.description).toBe(`MOSFET ${KEY}`);
+    expect(JSON.stringify(result)).not.toContain("[redacted]");
   });
   it("groups offers of one MPN whose manufacturers name one maker, and nothing else (R9)", () => {
     const item = (manufacturer: string, mpn: string, sku: string) => ({

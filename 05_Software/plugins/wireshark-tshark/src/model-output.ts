@@ -1,5 +1,6 @@
 import {
   automotiveLimits,
+  type CaptureNetworkingResult,
   type CapturePacket,
   captureAnalysisSchema,
   captureAutomotiveEvidenceSchema,
@@ -106,10 +107,9 @@ const automotiveResult = z.looseObject({
   }),
 });
 
-function maskAutomotive(
+function fitAutomotive(
   result: z.infer<typeof modelResult>,
   coverage: NonNullable<z.infer<typeof modelResult>["coverage"]>,
-  scrub: (text: string) => string,
   limit: number,
 ) {
   const parsed = automotiveResult.safeParse(result.automotive);
@@ -117,14 +117,14 @@ function maskAutomotive(
   const view = parsed.data;
   result.automotive = view;
   view.selection.addresses = view.selection.addresses.map((value) =>
-    scrub(value).slice(0, captureLimits.valueChars),
+    value.slice(0, captureLimits.valueChars),
   );
   for (const { a, b } of view.conversations) {
-    a.address = scrub(a.address).slice(0, captureLimits.valueChars);
-    b.address = scrub(b.address).slice(0, captureLimits.valueChars);
+    a.address = a.address.slice(0, captureLimits.valueChars);
+    b.address = b.address.slice(0, captureLimits.valueChars);
   }
-  let masked = JSON.stringify(result);
-  while (masked.length > limit && view.rows.length > 1) {
+  let fitted = JSON.stringify(result);
+  while (fitted.length > limit && view.rows.length > 1) {
     view.rows.pop();
     const issueFrames = new Set(Object.values(view.scopeCoverage.issueFrames));
     const frames = new Set([...issueFrames, ...view.rows.flatMap((row) => row.frames)]);
@@ -140,9 +140,9 @@ function maskAutomotive(
     coverage.returned = view.rows.length;
     coverage.partial = true;
     coverage.truncated = true;
-    masked = JSON.stringify(result);
+    fitted = JSON.stringify(result);
   }
-  return masked.length <= limit ? masked : JSON.stringify({ isError: true, reason: "result_limit" });
+  return fitted.length <= limit ? fitted : JSON.stringify({ isError: true, reason: "result_limit" });
 }
 
 /**
@@ -190,113 +190,105 @@ function compactPackets(result: z.infer<typeof modelResult>) {
   };
 }
 
-function maskPacket(packet: CapturePacket, scrub: (text: string) => string) {
+function boundPacket(packet: CapturePacket) {
   for (const values of Object.values(packet.fields)) {
     for (const [index, value] of values.entries()) {
-      const masked = scrub(value);
-      if (masked.length > captureLimits.valueChars) packet.truncated = true;
-      values[index] = masked.slice(0, captureLimits.valueChars);
+      if (value.length > captureLimits.valueChars) packet.truncated = true;
+      values[index] = value.slice(0, captureLimits.valueChars);
     }
   }
 }
 
-function maskNetworking(decoded: unknown, scrub: (text: string) => string, limit: number) {
+/** A member that tells the model nothing: false, null, or an empty list or object. */
+const vacant = (value: unknown) =>
+  value === false ||
+  value === null ||
+  (Array.isArray(value) && value.length === 0) ||
+  (typeof value === "object" && value !== null && Object.keys(value).length === 0);
+
+/**
+ * Compact evidence is a size mode: the rows reach the model without their vacant members, with every address,
+ * name and field value kept. The retained tool record keeps every row whole.
+ */
+function compactNetworking(result: CaptureNetworkingResult) {
+  const { networking } = result;
+  const rows = networking.rows.map((row) =>
+    Object.fromEntries(Object.entries(row).filter(([, v]) => !vacant(v))),
+  );
+  return { ...result, networking: { ...networking, rows } };
+}
+
+function fitNetworking(decoded: unknown, limit: number) {
   const parsed = captureNetworkingResultSchema.safeParse(decoded);
   if (!parsed.success) return JSON.stringify({ isError: true, reason: "network_projection_invalid" });
   const result = parsed.data;
   const view = result.networking;
-  const hideContext = view.evidenceMode === "compact";
-  if (result.capture.source.kind === "workbench") {
-    const masked = hideContext
-      ? "[redacted]"
-      : scrub(result.capture.source.path).slice(0, 1024) || "[redacted]";
-    if (masked !== result.capture.source.path && !view.redactedContext.includes("capture.source.path"))
-      view.redactedContext.push("capture.source.path");
-    result.capture.source.path = masked;
-  }
-  if (result.analysis.filter) {
-    const masked = hideContext ? "[redacted]" : scrub(result.analysis.filter).slice(0, 1024) || "[redacted]";
-    if (masked !== result.analysis.filter && !view.redactedContext.includes("analysis.filter"))
-      view.redactedContext.push("analysis.filter");
-    result.analysis.filter = masked;
-  }
+  if (result.capture.source.kind === "workbench")
+    result.capture.source.path = result.capture.source.path.slice(0, 1024);
+  if (result.analysis.filter) result.analysis.filter = result.analysis.filter.slice(0, 1024);
+  const render = () => JSON.stringify(view.evidenceMode === "compact" ? compactNetworking(result) : result);
   for (const row of view.rows) {
     for (const endpoint of row.kind === "conversation" ? [row.a, row.b] : [row.source, row.destination]) {
-      if (!endpoint?.address) continue;
-      const masked = scrub(endpoint.address);
-      if (masked !== endpoint.address) endpoint.redacted = true;
-      endpoint.address = masked.slice(0, networkLimits.valueChars) || null;
+      if (endpoint?.address) endpoint.address = endpoint.address.slice(0, networkLimits.valueChars);
     }
     if (row.kind !== "observation") continue;
-    const transactionId = row.exchange?.transactionId;
-    if (row.exchange && transactionId && scrub(transactionId) !== transactionId)
-      row.exchange.transactionId = null;
-    for (const [field, originals] of Object.entries(row.fields)) {
-      const masked = originals.map(scrub);
-      if (masked.some((value, index) => value !== originals[index]) && !row.redactedFields.includes(field))
-        row.redactedFields.push(field);
-      if (masked.some((value) => value.length > networkLimits.valueChars)) row.valuesLimited = true;
-      row.fields[field] = masked.map((value) => value.slice(0, networkLimits.valueChars));
+    for (const [field, values] of Object.entries(row.fields)) {
+      if (values.some((value) => value.length > networkLimits.valueChars)) row.valuesLimited = true;
+      row.fields[field] = values.map((value) => value.slice(0, networkLimits.valueChars));
     }
   }
   if (view.rows.some((row) => row.kind === "observation" && row.valuesLimited)) {
     result.coverage.partial = true;
     result.coverage.truncated = true;
   }
-  let masked = JSON.stringify(result);
-  while (masked.length > limit && trimNetworkPage(view, result.coverage)) masked = JSON.stringify(result);
-  return masked.length <= limit ? masked : JSON.stringify({ isError: true, reason: "result_limit" });
+  let fitted = render();
+  while (fitted.length > limit && trimNetworkPage(view, result.coverage)) fitted = render();
+  return fitted.length <= limit ? fitted : JSON.stringify({ isError: true, reason: "result_limit" });
 }
 
-/** Apply agent masking to capture data before enforcing the final model-facing result budget. */
-export function maskCaptureOutput(text: string, scrub: (text: string) => string, limit: number): string {
+/** Render a capture result in its compact model-facing form, fitted to the model-facing result budget. */
+export function fitCaptureOutput(text: string, limit: number): string {
   let decoded: unknown;
   try {
     decoded = JSON.parse(text);
   } catch {
-    return scrub(text);
+    return text;
   }
   const parsed = modelResult.safeParse(decoded);
-  if (!parsed.success) return scrub(text);
+  if (!parsed.success) return text;
   const result = parsed.data;
   if (result.comparison !== undefined && result.analysis) {
     const projection = captureComparisonResultSchema.safeParse(decoded).data;
     if (!projection) return JSON.stringify({ isError: true, reason: "comparison_projection_invalid" });
     const { baseline, candidate, rows } = projection.comparison;
     for (const { capture } of [baseline, candidate]) {
-      if (capture.source.kind === "workbench")
-        capture.source.path = scrub(capture.source.path).slice(0, 1024) || "[redacted]";
+      if (capture.source.kind === "workbench") capture.source.path = capture.source.path.slice(0, 1024);
     }
     for (const { endpoints } of rows) {
-      for (const endpoint of endpoints)
-        endpoint.address = scrub(endpoint.address).slice(0, 240) || "[redacted]";
+      for (const endpoint of endpoints) endpoint.address = endpoint.address.slice(0, 240);
     }
     return fitComparisonReport(projection, limit)
       ? JSON.stringify(projection)
       : JSON.stringify({ isError: true, reason: "result_limit" });
   }
-  if (result.networking !== undefined && result.coverage) return maskNetworking(decoded, scrub, limit);
+  if (result.networking !== undefined && result.coverage) return fitNetworking(decoded, limit);
   if (result.analysis?.mediaProfile && result.coverage) {
     const media = captureMediaResultSchema.safeParse(decoded).data;
     if (!media) return JSON.stringify({ isError: true, reason: "media_projection_invalid" });
-    if (media.capture.source.kind === "workbench") media.capture.source.path = "[redacted]";
-    if (media.analysis.filter) media.analysis.filter = "[redacted]";
-    const masked = JSON.stringify(media);
-    return masked.length <= limit ? masked : JSON.stringify({ isError: true, reason: "result_limit" });
+    const fitted = JSON.stringify(media);
+    return fitted.length <= limit ? fitted : JSON.stringify({ isError: true, reason: "result_limit" });
   }
   if (result.capture?.source.kind === "workbench")
-    result.capture.source.path = scrub(result.capture.source.path).slice(0, 1024);
+    result.capture.source.path = result.capture.source.path.slice(0, 1024);
   for (const reference of result.sources ?? []) {
-    if (reference.source.kind === "workbench")
-      reference.source.path = scrub(reference.source.path).slice(0, 1024);
+    if (reference.source.kind === "workbench") reference.source.path = reference.source.path.slice(0, 1024);
   }
-  if (result.parameters?.filter) result.parameters.filter = scrub(result.parameters.filter).slice(0, 1024);
+  if (result.parameters?.filter) result.parameters.filter = result.parameters.filter.slice(0, 1024);
   if (result.parameters?.selection?.filter)
-    result.parameters.selection.filter = scrub(result.parameters.selection.filter).slice(0, 1024);
-  if (result.analysis?.filter) result.analysis.filter = scrub(result.analysis.filter).slice(0, 1024);
-  if (typeof result.error === "string") result.error = scrub(result.error);
+    result.parameters.selection.filter = result.parameters.selection.filter.slice(0, 1024);
+  if (result.analysis?.filter) result.analysis.filter = result.analysis.filter.slice(0, 1024);
   if (result.automotive !== undefined && result.coverage)
-    return maskAutomotive(result, result.coverage, scrub, limit);
+    return fitAutomotive(result, result.coverage, limit);
   if (result.traffic !== undefined && result.coverage) {
     const traffic = trafficResult.safeParse(result.traffic);
     if (!traffic.success) return JSON.stringify({ isError: true, reason: "traffic_projection_invalid" });
@@ -304,12 +296,11 @@ export function maskCaptureOutput(text: string, scrub: (text: string) => string,
     result.traffic = view;
     for (const row of [view.summary, ...view.rows]) {
       for (const endpoint of [row.a, row.b, row.endpoint]) {
-        if (endpoint) endpoint.address = scrub(endpoint.address).slice(0, captureLimits.valueChars);
+        if (endpoint) endpoint.address = endpoint.address.slice(0, captureLimits.valueChars);
       }
-      if (typeof row.payload === "string") row.payload = scrub(row.payload);
     }
-    let masked = JSON.stringify(result);
-    while (masked.length > limit && view.rows.length > 1) {
+    let fitted = JSON.stringify(result);
+    while (fitted.length > limit && view.rows.length > 1) {
       view.rows.pop();
       const frames = new Set([...view.summaryFrames, ...view.rows.flatMap((row) => row.frames)]);
       view.evidence = view.evidence.filter((item) => frames.has(item.frame.number));
@@ -317,35 +308,33 @@ export function maskCaptureOutput(text: string, scrub: (text: string) => string,
       result.coverage.returned = view.rows.length;
       result.coverage.partial = true;
       result.coverage.truncated = true;
-      masked = JSON.stringify(result);
+      fitted = JSON.stringify(result);
     }
-    return masked.length <= limit ? masked : JSON.stringify({ isError: true, reason: "result_limit" });
+    return fitted.length <= limit ? fitted : JSON.stringify({ isError: true, reason: "result_limit" });
   }
   if (Array.isArray(result.entries)) {
-    for (const entry of result.entries) entry.description = scrub(entry.description).slice(0, 160);
+    for (const entry of result.entries) entry.description = entry.description.slice(0, 160);
   }
   const packets = result.packets ?? (result.packet ? [result.packet] : []);
-  for (const packet of packets) maskPacket(packet, scrub);
+  for (const packet of packets) boundPacket(packet);
   if (result.coverage && packets.some((packet) => packet.truncated)) {
     result.coverage.partial = true;
     result.coverage.truncated = true;
   }
-  if (result.tree) result.tree = scrub(result.tree);
-  if (result.hex) result.hex = scrub(result.hex);
   const render = () => JSON.stringify(compactPackets(result));
-  let masked = render();
-  if (result.coverage && masked.length > limit && packets.length) {
+  let fitted = render();
+  if (result.coverage && fitted.length > limit && packets.length) {
     result.coverage.partial = true;
     result.coverage.truncated = true;
-    while (result.page && packets.length > 1 && masked.length > limit) {
+    while (result.page && packets.length > 1 && fitted.length > limit) {
       packets.pop();
       const last = packets.at(-1);
       if (!last) break;
       result.page.next = { querySha256: result.page.querySha256, afterFrame: last.frame.number };
       result.coverage.returned = packets.length;
-      masked = render();
+      fitted = render();
     }
-    if (masked.length > limit && packets.length === 1) {
+    if (fitted.length > limit && packets.length === 1) {
       const first = packets[0];
       if (first) {
         first.fields = {};
@@ -353,15 +342,15 @@ export function maskCaptureOutput(text: string, scrub: (text: string) => string,
       }
       delete result.tree;
       delete result.hex;
-      masked = render();
+      fitted = render();
     }
   }
   if (result.entries && result.offset !== undefined) {
-    while (result.entries.length > 1 && masked.length > limit) {
+    while (result.entries.length > 1 && fitted.length > limit) {
       result.entries.pop();
       result.nextOffset = result.offset + result.entries.length;
-      masked = JSON.stringify(result);
+      fitted = JSON.stringify(result);
     }
   }
-  return masked.length <= limit ? masked : capToolResult(result, limit).text;
+  return fitted.length <= limit ? fitted : capToolResult(result, limit).text;
 }

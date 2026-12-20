@@ -45,14 +45,13 @@ type Conditions = Record<string, ElectricalCondition>;
 
 const LABEL = "industrial catalog";
 const WARNING_LIMIT = 200;
-const SECRET_NAME = /key|token|secret|passw|auth|sig|credential|session|sid|jwt|bearer|cookie/i;
 const EPSILON = 1e-9;
 const BIG = 1e15;
 const KELVIN = 273.15;
 const sig = (value: number) => Number(value.toPrecision(6));
 const base = (entry: { value: number; unit: string }) => toBaseUnit(entry.value, entry.unit);
 
-/** Why a link may not be kept in a catalog: not http(s), user information or a credential-like query. */
+/** Why a link may not be kept in a catalog: it is not an http(s) link. Any other link is kept as written. */
 export function linkProblem(uri: string): string | undefined {
   let url: URL;
   try {
@@ -61,11 +60,6 @@ export function linkProblem(uri: string): string | undefined {
     return "is not a link";
   }
   if (url.protocol !== "https:" && url.protocol !== "http:") return "must be an https or http link";
-  if (url.username || url.password) return "must not carry user information";
-  for (const name of url.searchParams.keys())
-    if (SECRET_NAME.test(name)) return `must not carry the query parameter ${name}`;
-  for (const name of new URLSearchParams(url.hash.slice(1)).keys())
-    if (SECRET_NAME.test(name)) return `must not carry the fragment parameter ${name}`;
   return undefined;
 }
 

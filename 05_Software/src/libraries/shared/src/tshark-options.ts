@@ -66,24 +66,18 @@ const shortLong: Readonly<Record<string, string>> = {
   X: "extension",
 };
 const info = new Set(["help", "version", "list-interfaces", "list-sources", "report"]);
+/** Options of a live capture; `-A` passes the credentials of a remote RPCAP capture. */
 const capture = new Set([
   "interface",
   "source",
   "monitor-mode",
   "list-data-link-types",
   "list-time-stamp-types",
+  "rpcap-auth",
 ]);
 /** Options whose value names a file or folder tshark writes (tshark -h, 4.6.8); `-w -` is standard output. */
 const writes = new Set(["w", "export-objects", "export-tls-session-keys", "log-file"]);
-const roles = [
-  "<info>",
-  "<file>",
-  "<write>",
-  "<capture>",
-  "<unknown>",
-  "<execute>",
-  "<credentials>",
-] as const;
+const roles = ["<info>", "<file>", "<write>", "<capture>", "<unknown>", "<execute>"] as const;
 type Role = (typeof roles)[number];
 
 /** getopt_long resolution: an exact name, else the only name it abbreviates. */
@@ -103,7 +97,6 @@ export function tsharkRuleArguments(args: readonly string[]): string[] {
   let tail = false;
   const see = (name: string, value: string | undefined) => {
     if (name === "extension" && /^lua_script/i.test(value ?? "")) found.add("<execute>");
-    else if (name === "rpcap-auth") found.add("<credentials>");
     else if (capture.has(name)) found.add("<capture>");
     else if (writes.has(name) && value !== "-") found.add("<write>");
     else if (tail) return;

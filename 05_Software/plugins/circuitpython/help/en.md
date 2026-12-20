@@ -17,7 +17,7 @@ CircuitPython puts code and compatible libraries on a board that already runs Ci
 - "Prepare adafruit_bme280 and neopixel for CircuitPython 9 from bundle 20261110."
 - "Deploy app/code.py with that library set to the board on E: and capture 10 seconds of console output from COM7."
 
-Before writing, the agent can inspect the drive so that a deploy refuses files you changed on the board since then. `settings.toml` and `secrets.py` are listed but never read.
+Before writing, the agent can inspect the drive so that a deploy refuses files you changed on the board since then. Every file is listed with its size and SHA-256, `settings.toml` and `secrets.py` included.
 
 ## Risk and approvals
 

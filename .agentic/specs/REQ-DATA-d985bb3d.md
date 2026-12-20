@@ -132,8 +132,8 @@ on this computer, where wokwi-cli evaluates them. `job.md` shows the same as a l
    WebSocket, the only end the API offers), waits 5 s and kills it.
 5. Writes `exit.json` `{exitCode, endedAt, reason: exited|real-budget|output-limit|stopped|not-started, elapsedS,
    attempts: 1}` (`not-started`: wokwi-cli could not be started at all),
-   then collects (section 7). The token is replaced by `[redacted]` in every byte written from the CLI's output, and no
-   file or stdout document holds it. The run is never repeated.
+   then collects (section 7). The CLI's stdout, stderr and serial log are written as the CLI printed them, up to the
+   bounds of step 4; nothing in them is replaced. The run is never repeated.
 
 ## 7 Outcomes
 

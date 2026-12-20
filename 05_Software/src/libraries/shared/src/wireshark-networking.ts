@@ -50,7 +50,6 @@ const field = z.string().regex(/^[a-z0-9_][a-z0-9_.-]{0,79}$/);
 const networkEndpoints = z.strictObject({
   address: z.string().min(1).max(networkLimits.valueChars).nullable(),
   port: uint.max(65535).nullable(),
-  redacted: z.boolean(),
 });
 const point = {
   section: uint.nullable(),
@@ -118,7 +117,6 @@ const networkObservationSchema = z.strictObject({
     field,
     z.array(z.string().max(networkLimits.valueChars)).min(1).max(networkLimits.fieldValues),
   ),
-  redactedFields: z.array(field).max(100),
   valuesLimited: z.boolean(),
   truncated: z.boolean(),
   symptoms: z.array(networkSymptomsSchema),
@@ -172,9 +170,8 @@ export const networkProjectionSchema = z.strictObject({
   evidenceMode: evidenceModeSchema,
   selectedFields: z.array(field).max(100),
   projectedFields: z.array(field).max(100),
-  fieldAvailability: z.literal("projected_values_may_be_absent_redacted_or_withheld"),
+  fieldAvailability: z.literal("projected_values_may_be_absent_or_withheld"),
   sensitiveData: z.literal("selected_metadata_only"),
-  redactedContext: z.array(z.enum(["capture.source.path", "analysis.filter"])).max(2),
   scopeCoverage: z.strictObject({
     observationPoints: z
       .array(z.strictObject({ section: uint.nullable(), interfaceId: uint.nullable(), packets: uint }))

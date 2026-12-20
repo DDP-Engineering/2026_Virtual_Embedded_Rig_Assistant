@@ -12,17 +12,14 @@ import {
   type ToolDefinition,
   toolLimit,
 } from "../../../src/libraries/core/src/tools/context.js";
-import { maskCaptureOutput } from "./model-output.js";
+import { fitCaptureOutput } from "./model-output.js";
 import { CaptureError } from "./native.js";
 import { inspectWireshark } from "./service.js";
 
 const available = (ctx: ToolContext) => !!ctx.programs && !!ctx.wiresharkPackage;
-/**
- * The compact model-facing form of a capture result, fitted to the session's tool result size. Its own
- * redactions belong to the plugin (WP4); no stored secret is masked here.
- */
+/** The compact model-facing form of a capture result, fitted to the session's tool result size. */
 const publish = (ctx: ToolContext, _args: unknown, output: string) =>
-  maskCaptureOutput(output, (text) => text, toolLimit(ctx, "toolResultChars"));
+  fitCaptureOutput(output, toolLimit(ctx, "toolResultChars"));
 
 async function execute(
   ctx: ToolContext,

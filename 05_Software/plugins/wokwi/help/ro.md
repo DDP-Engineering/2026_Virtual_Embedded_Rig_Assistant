@@ -5,7 +5,7 @@ Acest plugin îi permite agentului să ruleze simulări de firmware și scenarii
 ## Ce necesită
 
 - **wokwi-cli 0.29.1**, pe care **Instalează dependențele** îl descarcă din release-ul lui de pe GitHub (https://github.com/wokwi/wokwi-cli/releases/tag/v0.29.1) și îl verifică prin SHA-256, și **wokwi-tool**, un script Python din plugin pe care VERA îl instalează singură.
-- **Un token Wokwi CI** (`wokwi-token`) din dashboard-ul tău Wokwi, stocat sub o referință precum `ci`. Setează-l în secțiunea **Configurare** de pe pagina pluginului. Tokenul rămâne în depozitul de credențiale al VERA și ajunge doar la o rulare aprobată a acestui plugin; agentul nu îl vede niciodată.
+- **Un token Wokwi CI** (`wokwi-token`) din dashboard-ul tău Wokwi, stocat sub o referință precum `ci`. Setează-l în secțiunea **Configurare** de pe pagina pluginului. Tokenul rămâne în depozitul de credențiale al VERA. O rulare aprobată a acestui plugin îl primește pe intrarea sa, iar agentul îl poate citi cu `credential_get` când o sarcină are nevoie de el.
 - Un proiect Wokwi cu un firmware compilat (`.hex`, `.bin`, `.uf2`, `.elf` sau `flasher_args.json` ESP-IDF) și o diagramă cu exact o placă. Pluginul nu compilează niciodată.
 - Nu sunt necesare hardware sau alte pluginuri.
 

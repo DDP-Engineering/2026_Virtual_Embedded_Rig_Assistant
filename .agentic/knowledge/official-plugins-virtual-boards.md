@@ -35,7 +35,7 @@ tree kill, and the progressive result.json carries the partial report.
 For wokwi, start at plugins/wokwi/plugin.yaml, scripts/wokwi_tool.py and scripts/wokwi_support/ (cli.py dispatch,
 engine.py the pinned wokwi-cli, its child environment and offline lint, project.py wokwi.toml/firmware/origin, diagram.py,
 scenario.py, job.py the job folder and its verification, credential.py the stdin token, run.py the one cloud run with its
-watch loop, outcome.py the outcome table, collect.py, redact.py, report.py) with spec .agentic/specs/REQ-DATA-d985bb3d.md;
+watch loop, outcome.py the outcome table, collect.py, report.py) with spec .agentic/specs/REQ-DATA-d985bb3d.md;
 tests/plugins/wokwi.test.ts with tests/support/fake-wokwi-cli.py owns its coverage - offline evidence plus the real
 wokwi-cli 0.29.1 offline (VERA_TEST_WOKWI_CLI), never a cloud run. Its workspace.py is a byte-identical copy of mqtt-tool's;
 the token hand-off is platform behaviour, see [Plugin configuration and credentials](plugins-configuration.md).
@@ -68,7 +68,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
     times out, the DAC write is unmodeled, the engine owns no TCP/UDP endpoint, and engine.log shows no download.
     No native Ubuntu run yet.
 
-- `wokwi` 0.2.1, ecosystem `arduino` (Arduino pack, group "Cloud simulation (Wokwi)", default off; activity `testing`),
+- `wokwi` 0.3.0, ecosystem `arduino` (Arduino pack, group "Cloud simulation (Wokwi)", default off; activity `testing`),
   Windows x64 and Linux x64. Program `wokwi-cli` = the official wokwi-cli 0.29.1 (sha 0aa185144b92) downloaded by
   SHA-256 from its GitHub release (`wokwi-cli-win-x64.exe`, `wokwi-cli-linuxstatic-x64`), version probe
   `--short-version` in range >=0.29.1,<0.29.2, every direct command blocked. Program `wokwi-tool` = `scripts/wokwi_tool.py`
@@ -93,8 +93,8 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   screenshot part, scenario, offline lint), then the account (`credential-mismatch`) and the CLI build sha before it
   reads the stdin token; a stop before the CLI starts sends nothing; writes result.json incomplete/running, runs
   wokwi-cli once on send/ with `--no-sdcard`, the virtual timeout and exit code 42, a 200 ms watch loop (real budget,
-  serial log 16 MiB, stdout/stderr 4 MiB each, stop signal -> CTRL_BREAK_EVENT/SIGTERM, kill after 5 s), redacts the
-  token from all CLI output it writes, then `exit.json` and the outcome: passed / virtual-timeout / fail-text /
+  serial log 16 MiB, stdout/stderr 4 MiB each, stop signal -> CTRL_BREAK_EVENT/SIGTERM, kill after 5 s), writes the
+  CLI output unchanged up to those bounds, then `exit.json` and the outcome: passed / virtual-timeout / fail-text /
   assertion-failed / auth-failed / network-error / connection-lost / api-error / credential-missing / cli-failed /
   stopped / real-budget-exceeded / output-limit / interrupted, with remote `not-started` (confirmed),
   `closed-by-client` or `unknown`, virtual and real time apart, `connectRetries`. Results `wokwi-run`, `report.md`,
@@ -137,7 +137,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   - `engine/platforms/` (Renode's two STM32F4 descriptions);
   - `stock/stm32f4_discovery.resc`.
 - `05_Software/plugins/wokwi/` — manifest, README, skills wokwi-simulation and wokwi-scenarios, `scripts/wokwi_tool.py`
-  (entry), `scripts/wokwi_support/` (`cli`, `engine`, `project`, `diagram`, `scenario`, `job`, `credential`, `redact`, `run`,
+  (entry), `scripts/wokwi_support/` (`cli`, `engine`, `project`, `diagram`, `scenario`, `job`, `credential`, `run`,
   `outcome`, `collect`, `operations`, `report`, `workspace` shared).
 - `05_Software/tests/plugins/wokwi.test.ts`, `tests/support/fake-wokwi-cli.py` (scripted wokwi-cli recording argv, cwd,
   WOKWI_* environment and the project listing).

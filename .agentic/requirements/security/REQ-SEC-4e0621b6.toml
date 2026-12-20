@@ -2,13 +2,13 @@ schema = 1
 
 id = "REQ-SEC-4e0621b6"
 
-title = "Refuse command-line RPCAP credentials and ask before a tshark Lua script"
+title = "Ask before a tshark Lua script and classify RPCAP credentials as a live capture"
 
 status = "active"
 
-requirement = "If a tshark command passes RPCAP credentials with -A, then VERA shall refuse it as blocked in every permission mode without starting a process; a command that loads a Lua script through -X lua_script shall be classified device-write, with a note that the script runs code on this computer."
+requirement = "When a tshark command loads a Lua script through -X lua_script, VERA shall classify it device-write with a note that the script runs code on this computer, and a command that passes RPCAP credentials with -A shall be classified as a live capture (device-read, with the capture note), not lower."
 
-verification = "Classify -A in both forms as blocked and -X lua_script and lua_scriptN in separate, grouped and attached forms as device-write, keep -x and other -X keys at their own risk, and run the blocked command through a bypass replay session to confirm the refusal and that no process starts."
+verification = "Classify -X lua_script and lua_scriptN in separate, grouped and attached forms as device-write, keep -x and other -X keys at their own risk, and classify -A in separate and attached forms, with an rpcap interface and after a read file and filter text, as device-read with the capture note; a replay session step with -A is not refused as blocked."
 
 affected_paths = ["05_Software/plugins/wireshark-tshark/plugin.yaml", "05_Software/src/libraries/shared/src/tshark-options.ts"]
 
@@ -21,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-11
-updated = 2026-11-28
+updated = 2026-12-20

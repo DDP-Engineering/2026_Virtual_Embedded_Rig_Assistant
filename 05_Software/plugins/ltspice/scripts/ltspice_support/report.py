@@ -1,5 +1,5 @@
 """Run-folder artefacts (spec REQ-DATA-0f9e36a3 §6, §9): series.csv, plot.svg, result.json and report.md, which name
-files relative to the working directory and never by an absolute path."""
+inputs relative to the working directory and quote netlist and LTspice text as written."""
 
 from __future__ import annotations
 

@@ -168,7 +168,7 @@ def passthrough(cwd: Path, cli: Cli, args: list[str], document: dict) -> int:
         done = subprocess.run([cli.executable, "--config-file", str(cli.path), *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=cwd)
     except OSError as error:
         raise Refused([problem("tool-missing", f"arduino-cli could not be started: {error.strerror or error}.")]) from error
-    text = cli.stage.redact(done.stdout.decode("utf-8", "replace")).replace("\r\n", "\n")
+    text = done.stdout.decode("utf-8", "replace").replace("\r\n", "\n")
     document["command"] = ["arduino-cli", *args]
     document["exitCode"] = done.returncode
     document["output"] = text if len(text) <= PASSED_SHOWN else f"[... {len(text) - PASSED_SHOWN} characters left out ...]\n{text[-PASSED_SHOWN:]}"

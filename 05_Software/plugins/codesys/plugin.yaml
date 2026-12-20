@@ -1,6 +1,6 @@
 format: 1
 id: codesys
-version: 0.1.0
+version: 0.1.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: CODESYS engineering and lab runtime
 summary: "Inspect, import, export and build CODESYS projects with your CODESYS, and download, start and stop a lab soft PLC as separate approved steps."

@@ -59,7 +59,7 @@ def _elf(cwd: Path, run: Path, document: dict) -> tuple[Path, str]:
     raise Refused([problem("elf-missing", "This compile kept no ELF program, so its addresses cannot be named.")])
 
 
-def _addr2line(environment: Environment, document: dict) -> Path:
+def _addr2line(document: dict) -> Path:
     toolchain = document.get("toolchain")
     recorded = toolchain.get("addr2line") if isinstance(toolchain, dict) else None
     if not isinstance(recorded, str) or not recorded:
@@ -71,7 +71,7 @@ def _addr2line(environment: Environment, document: dict) -> Path:
                 )
             ]
         )
-    path = Path(recorded.replace("<arduino-home>", str(environment.root)))
+    path = Path(recorded)
     if not path.is_file():
         raise Refused([problem("decode-unavailable", f"The build's addr2line is gone ({recorded[:200]}); was its core removed? Compile again.")])
     return path
@@ -109,7 +109,7 @@ def _sketch_file(raw: str, name: str, source: str) -> str | None:
     return None
 
 
-def frames(output: str, name: str, source: str, redact) -> list[dict[str, Any]]:
+def frames(output: str, name: str, source: str) -> list[dict[str, Any]]:
     found: list[dict[str, Any]] = []
     address = None
     for line in output.replace("\r\n", "\n").split("\n"):
@@ -129,7 +129,7 @@ def frames(output: str, name: str, source: str, redact) -> list[dict[str, Any]]:
         frame: dict[str, Any] = {
             "address": address,
             "function": match.group("function").strip()[:200],
-            "file": in_sketch or (None if raw == "??" else redact(raw)[:300]),
+            "file": in_sketch or (None if raw == "??" else raw[:300]),
             "line": number,
             "sketch": in_sketch is not None,
         }
@@ -145,7 +145,7 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
     build_path, build = _document(cwd, spelled, args.build)
     run_folder = build_path.parent
     elf, elf_sha256 = _elf(cwd, run_folder, build)
-    tool = _addr2line(environment, build)
+    tool = _addr2line(build)
     found: dict[str, Any] = {"addresses": []}
     if args.log:
         try:
@@ -172,7 +172,6 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
         document["status"] = "error"
         document["errors"].append(problem("decode-failed", done.stderr.decode("utf-8", "replace").strip()[:300] or f"addr2line exited {done.returncode}."))
         return 3
-    redact = environment.redact
     document["build"] = workspace.relative(cwd, build_path)
     document["elf"] = {"path": workspace.relative(cwd, elf), "sha256": elf_sha256}
     for key in ("reason", "excvaddr"):
@@ -184,5 +183,5 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
         if not matches:
             document["warnings"].append(problem("elf-mismatch", "The log names another program (its ELF SHA256 differs from this build's): the lines may be wrong. Decode with the build that was on the board."))
     document["addresses"] = addresses
-    document["frames"] = frames(done.stdout.decode("utf-8", "replace"), str(name or ""), str(source or ""), redact)
+    document["frames"] = frames(done.stdout.decode("utf-8", "replace"), str(name or ""), str(source or ""))
     return 0

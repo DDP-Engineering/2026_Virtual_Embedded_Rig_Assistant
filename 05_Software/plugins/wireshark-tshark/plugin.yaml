@@ -1,6 +1,6 @@
 format: 1
 id: wireshark-tshark
-version: 0.12.2
+version: 0.13.0
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Wireshark (TShark)
 summary: Analyse network capture files and capture live traffic with TShark.
@@ -58,7 +58,8 @@ programs:
     version: { args: [--version], match: '^Text2pcap \(Wireshark\) (\d+\.\d+\.\d+)' }
 # tshark syntax projects option roles: <info> exits before capturing, <file> reads -r, <write> names an output
 # file or folder (-w, --export-objects, --export-tls-session-keys, --log-file), <capture> opens an interface (or
-# the default one when no capture file is read), <execute> loads a Lua script, <unknown> is an unrecognised option.
+# the default one when no capture file is read) or passes RPCAP credentials (-A), <execute> loads a Lua script,
+# <unknown> is an unrecognised option.
 # The capture-file utilities read saved files; all but capinfos write a new one.
 rules:
   - { match: "capinfos *", risk: safe, note: "Reads saved capture files and prints their format, packet count, times and hashes." }
@@ -68,10 +69,9 @@ rules:
   - { match: "tshark * <write> *", risk: device-read, note: "Writes the file or folder that -w, --export-objects, --export-tls-session-keys or --log-file names; it may lie outside the workbench." }
   - match: "tshark * <capture> *"
     risk: device-read
-    note: Captures live traffic. Without -r tshark captures on the first interface. Needs Npcap on Windows or dumpcap capture permissions on Linux; extcap interfaces such as sshdump or rpcap reach other hosts.
+    note: Captures live traffic. Without -r tshark captures on the first interface. Needs Npcap on Windows or dumpcap capture permissions on Linux; extcap interfaces such as sshdump or rpcap reach other hosts, and -A passes the rpcap user and password on the command line.
   - { match: "tshark * <unknown> *", risk: device-write, note: An option this plugin does not recognise; check it against tshark -h. }
   - { match: "tshark * <execute> *", risk: device-write, note: "Loads the Lua script that -X lua_script names into TShark, for example the dissector of a project's own protocol. A Lua script can run any code on this computer." }
-  - { match: "tshark * <credentials> *", risk: blocked, note: RPCAP passwords on the command line would be stored in run logs. Configure remote capture outside VERA. }
 tools:
   module: dist/tools.mjs
   names: [wireshark_capture, wireshark_derive, wireshark_import]

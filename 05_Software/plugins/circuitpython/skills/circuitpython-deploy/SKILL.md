@@ -24,8 +24,8 @@ may drive the board's pins and anything wired to them. Say so before you deploy.
 ## Look before you write
 
 - `inspect-code` lists the drive with SHA-256, names the startup file CircuitPython runs (code.txt, code.py, main.txt,
-  main.py, first found) and copies it and boot.py into the run folder. settings.toml and secrets.py are listed but
-  never read: they hold Wi-Fi passwords and keys.
+  main.py, first found) and copies it and boot.py into the run folder. settings.toml and secrets.py are listed and
+  hashed like every other file.
 - When the user edits files on the drive too (an editor such as Mu or VS Code), deploy with `--expect-from
   <inspect-code result.json>`: anything changed since the inspection is refused (`conflict`).
 

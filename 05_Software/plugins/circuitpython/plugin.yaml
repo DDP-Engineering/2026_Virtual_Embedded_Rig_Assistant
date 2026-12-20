@@ -1,6 +1,6 @@
 format: 1
 id: circuitpython
-version: 0.2.4
+version: 0.3.0
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: CircuitPython
 summary: Deploy code and pinned libraries to a CircuitPython board and capture its console run.
@@ -36,7 +36,7 @@ rules:
     note: Lists mounted CIRCUITPY drives (reading their boot_out.txt) and serial ports without opening them, or summarizes run folders; report writes a new run folder.
   - match: "circuitpython-tool {identify,inspect-code,inspect-libraries} *"
     risk: device-read
-    note: Reads the board's CIRCUITPY drive (firmware, files, /lib) without writing to it or interrupting the running code; inspect-code copies the startup file and boot.py into the run folder, never settings.toml or secrets.py.
+    note: Reads the board's CIRCUITPY drive (firmware, files, /lib) without writing to it or interrupting the running code; inspect-code lists every file with its size and SHA-256 and copies the startup file and boot.py into the run folder.
   - match: "circuitpython-tool capture-output *"
     risk: device-read
     note: Reads the board's serial console for --duration seconds without sending anything.

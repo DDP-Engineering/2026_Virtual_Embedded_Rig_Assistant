@@ -14,7 +14,6 @@ import {
 import { captureCitation } from "../../../src/libraries/core/src/wireshark/citations.js";
 import { mediaRtp, rtpFields } from "./media-rtp.js";
 import { CaptureError, invalidOutput, type OfflineTshark } from "./native.js";
-import { requireSecretsFreeCapture } from "./network-capture.js";
 import { protocolStack, readTrafficFacts, readTrafficMatches, type TrafficFact } from "./traffic-native.js";
 
 type Args = Extract<WiresharkCaptureArgs, { operation: "media" }>;
@@ -83,9 +82,7 @@ export async function analyzeMedia(
   snapshot: string,
   scanLimit: number,
   maxChars: number,
-  signal: AbortSignal,
 ) {
-  await requireSecretsFreeCapture(snapshot, capture, signal, undefined, "media");
   const fields = mediaFields[args.mediaProfile];
   const names = ["frame.protocols", ...fields, ...(args.mediaProfile === "voip" ? rtpFields : [])];
   await native.validate(analysis, names);

@@ -155,7 +155,7 @@ it("ships the industrial-catalog plugin in the electrical ecosystem, which enabl
   const { manifest, issues } = validatePluginManifest(parse(text));
   expect(issues).toEqual([]);
   expect(manifest?.ecosystem).toBe("electrical");
-  expect(manifest?.version).toBe("0.2.3");
+  expect(manifest?.version).toBe("0.3.0");
   expect(manifest?.tools?.names).toEqual(
     expect.arrayContaining(["industrial_catalog", "industrial_catalog_import"]),
   );

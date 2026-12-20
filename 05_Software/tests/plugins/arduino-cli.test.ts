@@ -338,7 +338,7 @@ describe("package", { timeout: 30_000 }, () => {
   it("prints its version and lists its operations (REQ-SEC-93d5fc98)", async () => {
     const b = await bench();
     expect(spawnSync(python, ["-I", script, "--version"], { encoding: "utf8" }).stdout.trim()).toBe(
-      "arduino-tool 0.3.3",
+      "arduino-tool 0.4.0",
     );
     const help = spawnSync(python, ["-I", script, "--help"], { encoding: "utf8" }).stdout;
     for (const operation of [
@@ -771,8 +771,17 @@ describe("compile", { timeout: 30_000 }, () => {
     expect(commands(await b.calls())).toContain("compile --fqbn");
   });
 
-  it("compiles a copy into a new run folder with a traceable result and no absolute path (REQ-FUNC-6678cab1, REQ-DATA-e444904d)", async () => {
-    const b = await bench({ compile: { used_libraries: used } });
+  it("compiles a copy into a new run folder with a traceable result naming real paths (REQ-FUNC-6678cab1, REQ-DATA-e444904d)", async () => {
+    const b = await bench();
+    // A core header in VERA's Arduino environment, as the compiler names it.
+    const header = join(b.home, "data/packages/arduino/hardware/avr/1.8.8/cores/arduino/Arduino.h");
+    await b.write({
+      compile: {
+        used_libraries: used,
+        compiler_out: "Using sketch {sketch}\n",
+        compiler_err: `${header}:10:5: warning: unused variable 'x'\n`,
+      },
+    });
     const before = await tree(join(b.work, "sketches"));
     const result = b.run([
       "compile",
@@ -830,12 +839,11 @@ describe("compile", { timeout: 30_000 }, () => {
       "VeraLibrary.ino": before["VeraLibrary/VeraLibrary.ino"],
       "counter_note.h": before["VeraLibrary/counter_note.h"],
     });
-    for (const name of ["result.json", "report.md", "compile.log"]) {
-      const text = await readFile(join(run, name), "utf8");
-      expect(text).not.toContain(b.root);
-      expect(text).not.toContain(b.root.replaceAll("\\", "/"));
-      expect(text).not.toContain(b.root.replaceAll("\\", "\\\\"));
-    }
+    // Paths in VERA's Arduino environment are written as the compiler gives them.
+    expect(saved.diagnostics).toEqual([
+      { severity: "warning", file: header, line: 10, column: 5, message: "unused variable 'x'" },
+    ]);
+    expect(await readFile(join(run, "report.md"), "utf8")).toContain(`${header}:10:5 warning`);
     expect(await readFile(join(run, "report.md"), "utf8")).toContain("| VeraCounter | 1.0.0 | local |");
     expect(await tree(join(b.work, "sketches"))).toEqual(before);
     expect(await readdir(join(b.home, "staging"))).toEqual([]);
@@ -852,6 +860,28 @@ describe("compile", { timeout: 30_000 }, () => {
       "src/VeraCounter.cpp",
     );
     expect(existsSync(join(keptFolder, "owner.json"))).toBe(false);
+    expect(await readFile(join(run, "compile.log"), "utf8")).toContain(
+      `Using sketch ${join(keptFolder, "sketch", "VeraLibrary")}`,
+    );
+    // While another live process holds the kept folder, the build runs in a staging folder, named as it is.
+    await writeFile(join(keptFolder, "owner.json"), JSON.stringify({ format: 1, pid: process.pid }));
+    const staged = b.run([
+      "compile",
+      "--sketch",
+      "sketches/VeraLibrary",
+      "--fqbn",
+      "arduino:avr:uno",
+      "--core",
+      "arduino:avr@1.8.8",
+      ...library,
+      "--run-id",
+      "staged",
+    ]);
+    expect(staged.doc).toMatchObject({ status: "pass", incremental: false });
+    const stagedLog = await readFile(join(b.work, "arduino-iot-results", "staged", "compile.log"), "utf8");
+    expect(stagedLog).toContain(`Using sketch ${join(b.home, "staging")}`);
+    expect(stagedLog).not.toContain("<staging>");
+    await rm(join(keptFolder, "owner.json"));
     const yaml = b.run([
       "compile",
       "--sketch",
@@ -1283,6 +1313,26 @@ describe("upload", { timeout: 30_000 }, () => {
       port: { before: "192.168.1.20", after: "192.168.1.20", protocol: "network" },
     });
     expect(JSON.stringify(result.doc)).not.toContain("fixture-ota-word");
+    // What arduino-cli says about the upload is kept as it is, the password it echoes too.
+    await b.write({ ports: [NETWORK], upload: { error: "No response for password=fixture-ota-word" } });
+    const echoed = b.run([
+      "upload",
+      "--build",
+      b.result,
+      "--network",
+      "--port",
+      "192.168.1.20",
+      "--password-file",
+      "ota.txt",
+      "--run-id",
+      "echoed",
+    ]);
+    expect(echoed.code, echoed.stdout).toBe(3);
+    expect(echoed.doc.errors[0]?.message).toBe("No response for password=fixture-ota-word");
+    expect(await readFile(join(b.work, "arduino-iot-results", "echoed", "upload.log"), "utf8")).toContain(
+      "password=fixture-ota-word",
+    );
+    await b.write({ ports: [NETWORK] });
     // Without a password file the field is empty; what belongs to a serial upload is refused.
     await b.resetCalls();
     expect(b.run(["upload", "--build", b.result, "--network", "--port", "esp-kitchen.local"]).code).toBe(0);
@@ -1587,7 +1637,7 @@ describe("beyond build and upload", { timeout: 30_000 }, () => {
 
   it("decodes a crash log into sketch lines with the build's own addr2line", async () => {
     const b = await bench();
-    // The toolchain lives in VERA's Arduino environment, so the result records it as <arduino-home>.
+    // The toolchain lives in VERA's Arduino environment; the result records its real path.
     const tools = join(b.home, "tools");
     await mkdir(tools, { recursive: true });
     const copy = "/env/builds/VeraBlink-0123abcd/sketch/VeraBlink";
@@ -1611,9 +1661,7 @@ describe("beyond build and upload", { timeout: 30_000 }, () => {
     await b.write({ compile: { build_properties: properties } });
     const built = b.run(base);
     expect(built.code, built.stdout).toBe(0);
-    expect((built.doc.toolchain as { addr2line: string }).addr2line).toMatch(
-      /^<arduino-home>[\\/]tools[\\/]fake-addr2line/,
-    );
+    expect((built.doc.toolchain as { addr2line: string }).addr2line).toBe(addr2line);
     const result = `arduino-iot-results/${built.doc.runId}/result.json`;
     const elf = sha256(Buffer.from("ELF"));
     const panic = (hash: string) =>

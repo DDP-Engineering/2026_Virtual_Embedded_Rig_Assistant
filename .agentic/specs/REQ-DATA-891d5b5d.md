@@ -185,7 +185,8 @@ started, ended, status `completed|refused|failed`, `problems`) holds:
   SHA-256: the candidate, board.json and, for `open`, board-open.json, drc-before.json and the before previews; for
   `edit`, created.json, drc-after.json, the request and the after previews).
 
-`report.md` renders the same. Absolute paths never appear; paths are workbench- or run-relative. The documents the
+`report.md` renders the same. The documents record workbench- or run-relative paths, and a kicad-cli failure message
+is quoted as kicad-cli wrote it. The documents the
 helper prints are at most 11 000 characters (long lists are cut, result.json stays whole) and repeat a run id of at
 most 64 characters.
 

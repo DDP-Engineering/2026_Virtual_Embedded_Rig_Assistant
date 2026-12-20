@@ -59,7 +59,7 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
   format 1), `industrialCatalogDir` (`electrical-automation-catalogs`), `industrialCatalogLimits`,
   `catalogRequirementSchema` (ops >=, <=, ==, covers over `xMin`/`xMax` pairs). Core pure services
   `checkCatalog`/`parseCatalog` (tolerant: unknown keys ignored, unit spellings read, a broken item or
-  parameter set aside with a warning, a credential link dropped with a warning; the file name wins over the
+  parameter set aside with a warning, a link that is not http(s) dropped with a warning; the file name wins over the
   catalog id), shared text normaliser `electrical/text.ts` (AC3 = AC-3, "3 P" = 3P; used by catalog, protection,
   motor and power quality), `voltagesAbove` (a value cited at a higher voltage of the pair holds below) and `deratedValue` (ambient and
   altitude derating; both shared by the catalog tool, protection and motor drives), `findItems`
@@ -116,8 +116,9 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
   REQ-SEC-4dfa2a5b).
 - An industrial catalog is read tolerantly: what cannot be used is set aside with a warning, a file that is not a
   catalog at all is listed invalid, the others stay usable, and every engine that reads a catalog adds one line
-  about its warnings to its result (REQ-DATA-d7e27def, REQ-REL-003c3adc). A link with user information or a
-  credential-like parameter is dropped with a warning, never kept or shown (REQ-SEC-07040413).
+  about its warnings to its result (REQ-DATA-d7e27def, REQ-REL-003c3adc). A link that is not http(s) is
+  dropped with a warning; an http(s) link is kept as written, with any user information, query or fragment
+  (REQ-SEC-07040413).
 - A selection decides only on confirmed values whose conditions cover the requested conditions (`xMin`/`xMax`
   bounds, unit-scaled); the most conservative value counts; absent, off-condition or extracted values are unknown,
   never pass or zero; order is eligible, unknown, eliminated, then order code - never price or name
@@ -169,7 +170,7 @@ Agent input entrypoints capture toolPathGuard(ctx) and retain it across catalog/
 - REQ-DATA-fd465e9f — mark an absent, unconfirmed or off-condition catalog value unknown.
 - REQ-FUNC-b2ae3ed9 — carry the catalog revision and value sources in each selection.
 - REQ-FUNC-ca8c6870 — apply a coordination table only to its exact products and conditions.
-- REQ-SEC-07040413 — never keep catalog source links that carry credentials; files only.
+- REQ-SEC-07040413 — keep only http(s) catalog source links, as written; files only.
 - REQ-REL-003c3adc — list unreadable catalogs and read warnings without stopping the others.
 - REQ-REL-6546e9a4 — return the same selection for the same catalog and request.
 - REQ-TEST-647c2266 — two real Schneider Electric families typed from cited public pages.

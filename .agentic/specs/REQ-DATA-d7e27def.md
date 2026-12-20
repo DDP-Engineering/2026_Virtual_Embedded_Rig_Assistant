@@ -52,9 +52,8 @@ case, spacing, dash variants, `-`, `_` and `.` are ignored ("AC-3" = "AC3", "3P"
   ID. `version`: text, the catalog revision that results cite as `catalog: {id, version}`.
 - Source: the model's source (`id`, `kind`, `title`, optional `publisher`, `revision`, `date`, `uri`)
   plus `license` (text: the terms under which the values are held, e.g. "public product page;
-  values quoted with citation"). A `uri` must be `https:` or `http:`, without user information and
-  without a query or fragment parameter whose name contains `key`, `token`, `secret`, `passw`, `auth`, `sig`,
-  `credential`, `session`, `sid`, `jwt`, `bearer` or `cookie`, ignoring case (REQ-SEC-07040413).
+  values quoted with citation"). A `uri` must be `https:` or `http:`; it is kept as written, with any user
+  information, query or fragment (REQ-SEC-07040413).
 - Family: `id`, `manufacturer` (text), `name` (text), `category` (text, e.g. `contactor`,
   `motor-circuit-breaker`, `auxiliary-contact-block`), optional `note`.
 - Item: `id`, `family` (a family ID), `orderCode` (1..64 characters, no control characters, unique per
@@ -88,7 +87,7 @@ the number of others counted):
 - an unknown key: ignored;
 - a missing source `license`: "terms not stated"; an unknown source `kind`: `other`; a missing `status`:
   `extracted`; a value written as a numeric text: that number; a unit written another way: the table's unit;
-- a link with credentials or another scheme (source or distributor): the link is not kept, the rest is;
+- a link that is not `https:` or `http:` (source or distributor): the link is not kept, the rest is;
 - a parameter with a unit outside the table or of another dimension, a condition unit that cannot be read, or a
   source that does not exist: that parameter is set aside;
 - an entity with a repeated ID, an item with a repeated (manufacturer, orderCode), an item of a missing family,

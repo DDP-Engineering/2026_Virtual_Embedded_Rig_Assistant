@@ -5,7 +5,7 @@ This plugin helps the agent choose electronic components on evidence. The agent 
 ## What it needs
 
 - **parts-compare**, a Python script in the plugin, which VERA installs itself with **Install dependencies**. It compares offline.
-- **Supplier credentials** (`supplier-keys`): the API credential of each supplier you want to search, with the region the searches use. Set them in the plugin page's **Configuration** section: Mouser (API key), DigiKey (client ID and client secret), TME (API token and application secret), Farnell (API key and store) and Rutronik (API key from your Rutronik contact). Credentials stay on your computer and are never shown to the agent.
+- **Supplier credentials** (`supplier-keys`): the API credential of each supplier you want to search, with the region the searches use. Set them in the plugin page's **Configuration** section: Mouser (API key), DigiKey (client ID and client secret), TME (API token and application secret), Farnell (API key and store) and Rutronik (API key from your Rutronik contact). Credentials stay in VERA's credential store on your computer and are sent only to their supplier; supplier answers reach the agent as sent.
 - **Web access** turned on in **Settings**, and the plugin enabled for the workbench. The search is offered only when both are on and at least one supplier is enabled.
 - No hardware and no other plugins.
 

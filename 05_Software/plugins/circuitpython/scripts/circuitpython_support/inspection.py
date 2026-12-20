@@ -1,6 +1,6 @@
 """identify, inspect-code and inspect-libraries: reads of a CIRCUITPY volume (spec REQ-DATA-8f309a53).
 
-REQ-FUNC-96d699ae (identify), REQ-FUNC-33fb01a8 (inspect-code; settings.toml and secrets.py never read),
+REQ-FUNC-96d699ae (identify), REQ-FUNC-33fb01a8 (inspect-code),
 REQ-FUNC-e51d0294 (inspect-libraries: .mpy ABI verdicts). Nothing here writes to the volume.
 """
 
@@ -18,7 +18,6 @@ LIST_LIMIT = 2000
 DEPTH = 8
 HASH_LIMIT = 1024 * 1024
 STARTUP = ("code.txt", "code.py", "main.txt", "main.py")
-SECRETS = frozenset({"settings.toml", "secrets.py"})
 SKIPPED = frozenset({".fseventsd", ".trashes", "system volume information", ".metadata_never_index"})
 
 
@@ -32,10 +31,6 @@ def sha256_file(path: Path, limit: int | None = None) -> str | None:
                 return None
             digest.update(chunk)
     return digest.hexdigest()
-
-
-def secret(name: str) -> bool:
-    return name.casefold() in SECRETS
 
 
 def startup_file(root: Path) -> str | None:
@@ -81,9 +76,7 @@ def _walk(root: Path) -> tuple[list[dict[str, Any]], int]:
             except OSError:
                 continue
             item: dict[str, Any] = {"path": path, "type": "file", "size": size}
-            if secret(child.name):
-                item["secret"] = True
-            elif size <= HASH_LIMIT:
+            if size <= HASH_LIMIT:
                 try:
                     item["sha256"] = sha256_file(Path(child.path), HASH_LIMIT)
                 except OSError:

@@ -211,7 +211,7 @@ Result (JSON, returned to the model):
 E03-A (fixtures per supplier: good answer, missing fields, two currencies and several price breaks, 401, 403,
 429, cancel; review 2026-11-29: quantity pricing, in-stock and manufacturer narrowing, DigiKey product limit,
 filter and substitutes, TME phrase cut and price failure, Farnell store currency, lifecycle states, manufacturer
-aliases, breaks kept around the quantity, "$1,234"), E03-B (no credential in settings, snapshot, request body, result, error or log; URL with a key never
-logged), E03-G (plugin or Web access off hides and refuses the tool, concurrent calls share one token request,
+aliases, breaks kept around the quantity, "$1,234"), E03-B (no credential in settings or snapshot; keys only in each supplier's documented place; a
+supplier answer that echoes a key is returned unchanged), E03-G (plugin or Web access off hides and refuses the tool, concurrent calls share one token request,
 revocation aborts calls and drops tokens, a 401 refreshes the token once), E03-F (live probe per supplier the user
 grants, redacted; others recorded as unverified).

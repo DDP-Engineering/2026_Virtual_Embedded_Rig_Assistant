@@ -5,7 +5,7 @@ Dieses Plugin hilft dem Agenten, elektronische Bauteile anhand von Belegen auszu
 ## Voraussetzungen
 
 - **parts-compare**, ein Python-Skript im Plugin, das VERA mit **Abhängigkeiten installieren** selbst installiert. Es vergleicht offline.
-- **Lieferanten-Zugangsdaten** (`supplier-keys`): die API-Zugangsdaten jedes Lieferanten, den Sie durchsuchen möchten, mit der Region, die die Suchen verwenden. Legen Sie sie im Abschnitt **Konfiguration** der Plugin-Seite fest: Mouser (API-Schlüssel), DigiKey (Client-ID und Client-Secret), TME (API-Token und Anwendungsgeheimnis), Farnell (API-Schlüssel und Shop) und Rutronik (API-Schlüssel von Ihrem Rutronik-Ansprechpartner). Die Zugangsdaten bleiben auf Ihrem Computer und werden dem Agenten nie angezeigt.
+- **Lieferanten-Zugangsdaten** (`supplier-keys`): die API-Zugangsdaten jedes Lieferanten, den Sie durchsuchen möchten, mit der Region, die die Suchen verwenden. Legen Sie sie im Abschnitt **Konfiguration** der Plugin-Seite fest: Mouser (API-Schlüssel), DigiKey (Client-ID und Client-Secret), TME (API-Token und Anwendungsgeheimnis), Farnell (API-Schlüssel und Shop) und Rutronik (API-Schlüssel von Ihrem Rutronik-Ansprechpartner). Die Zugangsdaten bleiben im Zugangsdatenspeicher von VERA auf Ihrem Computer und werden nur an ihren Lieferanten gesendet; die Antworten der Lieferanten erreichen den Agenten so, wie sie gesendet wurden.
 - **Webzugriff** in den **Einstellungen** eingeschaltet und das Plugin für die Workbench aktiviert. Die Suche wird nur angeboten, wenn beides eingeschaltet und mindestens ein Lieferant aktiviert ist.
 - Keine Hardware und keine anderen Plugins.
 

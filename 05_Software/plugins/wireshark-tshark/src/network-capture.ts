@@ -34,13 +34,12 @@ function readDropOptions(
   }
 }
 
-/** Keep embedded decryption secrets out of TShark before profiling saved packets. */
-export async function requireSecretsFreeCapture(
+/** The largest interface and operating-system drop counters a PCAPNG reports for one observation point. */
+export async function readInterfaceDropCounters(
   snapshot: string,
   capture: CaptureReference,
   signal: AbortSignal,
-  statisticsPoint?: { section: number | null; interfaceId: number | null },
-  profile: "network" | "media" = "network",
+  statisticsPoint: { section: number | null; interfaceId: number | null },
 ) {
   if (capture.fileFormat !== "pcapng") return { interface: null, operatingSystem: null };
   const bytes = await readFile(snapshot, { signal });
@@ -66,12 +65,7 @@ export async function requireSecretsFreeCapture(
     if (size < (sectionHeader ? 28 : 12) || size % 4 || size > bytes.length - offset) throw invalid();
     const end = offset + size - 4;
     if (u32(end) !== size) throw invalid();
-    if (type === 0x0a)
-      throw new CaptureError(
-        `${profile}_embedded_secrets`,
-        `${profile === "media" ? "Media" : "Networking"} profiles require a saved capture without embedded decryption secrets.`,
-      );
-    if (type === 5 && statisticsPoint?.section === section) {
+    if (type === 5 && statisticsPoint.section === section) {
       if (size < 24) throw invalid();
       if (u32(offset + 8) === statisticsPoint.interfaceId)
         readDropOptions(offset + 20, end, u16, u64, counters);

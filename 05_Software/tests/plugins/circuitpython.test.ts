@@ -217,7 +217,7 @@ describe("package", () => {
     expect(validatePluginManifest(m).issues).toEqual([]);
     expect(m).toMatchObject({
       id: "circuitpython",
-      version: "0.2.4",
+      version: "0.3.0",
       platforms: ["windows-x64", "linux-x64"],
     });
     expect(Object.keys(m.programs)).toEqual(["circuitpython-tool"]);
@@ -318,7 +318,7 @@ describe("package", () => {
     expect(
       cpy(vol("deploy", "--source", "a.py", "--target", "/a.py", "--port", "COM7")).json.errors[0].code,
     ).toBe("arguments");
-    expect(cpy(["--version"]).stdout.trim()).toBe("circuitpython-tool 0.2.4");
+    expect(cpy(["--version"]).stdout.trim()).toBe("circuitpython-tool 0.3.0");
     expect(cpy(vol("identify", "--run-id", "same")).json.status).toBe("pass");
     const again = cpy(vol("identify", "--run-id", "same"));
     expect(again.code).toBe(2);
@@ -517,25 +517,35 @@ describe("identify and inspection", () => {
     expect(readdirSync(paths().vol)).toEqual(["boot_out.txt"]);
   });
 
-  it("inspects the code files, names the startup file and never reads settings.toml", async () => {
+  it("inspects the code files, names the startup file and hashes settings.toml and secrets.py like any file (REQ-FUNC-33fb01a8)", async () => {
     await volFile("/code.py", "print('code')\n");
     await volFile("/main.py", "print('main')\n");
     await volFile("/boot.py", "import storage\n");
     await volFile("/settings.toml", 'CIRCUITPY_WIFI_PASSWORD = "hunter2"\n');
+    await volFile("/secrets.py", 'secrets = {"password": "hunter2"}\n');
     await volFile("/lib/neopixel.mpy", "C\x06x");
     const run = cpy(vol("inspect-code"));
     expect(run.json).toMatchObject({ status: "pass", startup: "/code.py" });
     const entries = Object.fromEntries(run.json.entries.map((entry: Json) => [entry.path, entry]));
     expect(entries["/code.py"]).toMatchObject({ type: "file", size: 14, sha256: sha256("print('code')\n") });
     expect(entries["/lib"]).toMatchObject({ type: "dir" });
-    expect(entries["/settings.toml"]).toMatchObject({ secret: true, size: 36 });
-    expect(entries["/settings.toml"].sha256).toBeUndefined();
+    expect(entries["/settings.toml"]).toEqual({
+      path: "/settings.toml",
+      type: "file",
+      size: 36,
+      sha256: sha256('CIRCUITPY_WIFI_PASSWORD = "hunter2"\n'),
+    });
+    expect(entries["/secrets.py"]).toEqual({
+      path: "/secrets.py",
+      type: "file",
+      size: 34,
+      sha256: sha256('secrets = {"password": "hunter2"}\n'),
+    });
     const folder = join(root, run.json.resultPath, "..");
     expect(readFileSync(join(folder, "files", "code.py"), "utf8")).toBe("print('code')\n");
     expect(readFileSync(join(folder, "files", "boot.py"), "utf8")).toBe("import storage\n");
-    expect(readFileSync(join(folder, "result.json"), "utf8")).not.toContain("hunter2");
-    expect(readFileSync(join(folder, "report.md"), "utf8")).not.toContain("hunter2");
-    expect(existsSync(join(folder, "files", "settings.toml"))).toBe(false);
+    // Only the startup file and boot.py are copied.
+    expect(readdirSync(join(folder, "files")).sort()).toEqual(["boot.py", "code.py"]);
     await rm(join(paths().vol, "code.py"));
     expect(cpy(vol("inspect-code")).json.startup).toBe("/main.py");
   });
@@ -751,7 +761,7 @@ describe("deploy", () => {
     expect(requests()).toEqual([]);
   });
 
-  it("warns about a startup file that shadows the deployed one and keeps a secret target's hash out of the result", async () => {
+  it("warns about a startup file that shadows the deployed one and records settings.toml's hash like any target", async () => {
     await volFile("/code.py", "print('old code')\n");
     await writeFile(join(root, "main.py"), "print('main')\n");
     const shadowed = cpy(vol("deploy", "--source", "main.py", "--target", "/main.py"));
@@ -772,12 +782,8 @@ describe("deploy", () => {
         inspected.json.resultPath,
       ),
     );
-    expect(deployed.json).toMatchObject({
-      status: "pass",
-      files: [{ before: { exists: true, size: 36, secret: true } }],
-    });
-    expect(deployed.json.files[0].before.sha256).toBeUndefined();
-    expect(readFileSync(join(root, deployed.json.resultPath), "utf8")).not.toContain(sha256(secret));
+    expect(deployed.json).toMatchObject({ status: "pass" });
+    expect(deployed.json.files[0].before).toEqual({ exists: true, size: 36, sha256: sha256(secret) });
   });
 
   it("fails on a corrupted read-back and leaves that target unchanged", async () => {
@@ -946,7 +952,7 @@ describe("deploy", () => {
     expect(left.files.some((file: Json) => file.state === "unconfirmed")).toBe(true);
   });
 
-  it("refuses files changed since an inspection and fails when an editor changes a target during the deploy", async () => {
+  it("refuses files changed since an inspection and fails when an editor changes a target during the deploy (REQ-REL-b71b5cab)", async () => {
     await volFile("/code.py", "print('v1')\n");
     const inspected = cpy(vol("inspect-code", "--run-id", "look"));
     await volFile("/code.py", "print('editor')\n");
@@ -964,6 +970,27 @@ describe("deploy", () => {
     );
     expect(stale.json).toMatchObject({ status: "blocked", errors: [{ code: "conflict" }] });
     expect(volText("/code.py")).toBe("print('editor')\n");
+    // A rewrite of settings.toml that keeps its size is a change too: its hash is compared.
+    await volFile("/settings.toml", 'WIFI = "aaaa"\n');
+    const before = cpy(vol("inspect-code", "--run-id", "settings"));
+    await volFile("/settings.toml", 'WIFI = "bbbb"\n');
+    await writeFile(join(root, "settings.toml"), 'WIFI = "vera"\n');
+    const rewritten = cpy(
+      vol(
+        "deploy",
+        "--source",
+        "settings.toml",
+        "--target",
+        "/settings.toml",
+        "--expect-from",
+        before.json.resultPath,
+      ),
+    );
+    expect(rewritten.json).toMatchObject({
+      status: "blocked",
+      errors: [{ code: "conflict", targets: ["/settings.toml"] }],
+    });
+    expect(volText("/settings.toml")).toBe('WIFI = "bbbb"\n');
     const fresh = cpy(vol("inspect-code", "--run-id", "look2"));
     await setBench({ faults: { changeDuring: { target: "/code.py", content: "print('typing')\n" } } });
     const during = cpy(

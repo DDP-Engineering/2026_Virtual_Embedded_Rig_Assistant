@@ -207,7 +207,7 @@ it("publishes the official kicad-layout package, its pack and skill (REQ-PLAT-39
   expect(validatePluginManifest(m).issues).toEqual([]);
   expect(m).toMatchObject({
     id: "kicad-layout",
-    version: "0.3.4",
+    version: "0.4.0",
     ecosystem: "electronics",
     platforms: ["windows-x64", "linux-x64"],
   });
@@ -314,7 +314,7 @@ describe("kicad-layout-tool without KiCad", { timeout: 300_000 }, () => {
 
   it("prints its version and help (REQ-DATA-891d5b5d)", () => {
     const version = spawnSync(python, [tool, "--version"], { encoding: "utf8", env: baseEnv() });
-    expect(version.stdout.trim()).toMatch(/^kicad-layout-tool 0.3.4$/);
+    expect(version.stdout.trim()).toMatch(/^kicad-layout-tool 0.4.0$/);
     const help = spawnSync(python, [tool, "--help"], { encoding: "utf8", env: baseEnv() });
     for (const word of ["open", "edit", "close", "--board", "--run", "--json"])
       expect(help.stdout).toContain(word);
@@ -338,6 +338,27 @@ describe("kicad-layout-tool without KiCad", { timeout: 300_000 }, () => {
     });
     expect(run.status, run.stderr).toBe(0);
     expect(run.stdout.trim()).toBe("'kicad-cli drc failed (exit 3): ge\\xe4\\ufffdndert'");
+  });
+
+  it("quotes a failing kicad-cli's message as it wrote it, absolute paths included (REQ-DATA-891d5b5d)", () => {
+    const board = join(dir, "boards", "layout.kicad_pcb");
+    const code = [
+      "import sys",
+      "sys.path.insert(0, sys.argv[1])",
+      "from kicad_layout_support import drc",
+      "from kicad_layout_support.request import Failed",
+      "child = \"import sys; sys.stderr.write('Failed to load board ' + sys.argv[1]); sys.exit(3)\"",
+      "try:",
+      "    drc._run([sys.executable, '-c', child, sys.argv[2]], 30, 'drc')",
+      "except Failed as error:",
+      "    print(str(error))",
+    ].join("\n");
+    const run = spawnSync(python, ["-c", code, join(source, "scripts"), board], {
+      encoding: "utf8",
+      env: baseEnv({ PYTHONIOENCODING: "utf-8" }),
+    });
+    expect(run.status, run.stderr).toBe(0);
+    expect(run.stdout.trim()).toBe(`kicad-cli drc failed (exit 3): Failed to load board ${board}`);
   });
 
   it("leaves a library table that names another host out of the candidate and says which entry", async () => {

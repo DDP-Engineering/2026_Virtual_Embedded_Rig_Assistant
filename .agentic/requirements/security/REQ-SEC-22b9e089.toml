@@ -4,10 +4,10 @@ id = "REQ-SEC-22b9e089"
 
 title = "Redact sensitive networking evidence fields"
 
-status = "active"
+status = "retired"
 
 requirement = """
-When VERA analyzes a saved capture with a networking query, VERA shall restrict evidence to selected metadata and redact sensitive values in compact evidence.
+When VERA analyzes a saved capture with a networking query, VERA shall restrict evidence to selected metadata and redact sensitive values in compact evidence. Retired 2026-12-20: networking evidence no longer removes addresses, names, the capture path or the display filter, and a capture holding a decryption secrets block is analyzed (WP4 of the Security and Privacy Reduction Plan, decision D5); VERA hides nothing from the model. Compact evidence is a size mode, and payload stays on request.
 """
 
 verification = "Replay DNS and TLS with planted sensitive names and opaque bytes; check field-level compact redaction and rejection of a PCAPNG containing embedded secrets."

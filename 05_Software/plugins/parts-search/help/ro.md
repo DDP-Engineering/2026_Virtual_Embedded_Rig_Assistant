@@ -5,7 +5,7 @@ Acest plugin îl ajută pe agent să aleagă componente electronice pe baza dove
 ## Ce necesită
 
 - **parts-compare**, un script Python din plugin, pe care VERA îl instalează singură cu **Instalează dependențele**. Compară offline.
-- **Credențialele furnizorilor** (`supplier-keys`): credențiala API a fiecărui furnizor în care vrei să cauți, cu regiunea folosită de căutări. Setează-le în secțiunea **Configurare** de pe pagina pluginului: Mouser (cheie API), DigiKey (client ID și client secret), TME (token API și secretul aplicației), Farnell (cheie API și magazin) și Rutronik (cheie API de la persoana ta de contact Rutronik). Credențialele rămân pe computerul tău și nu sunt niciodată arătate agentului.
+- **Credențialele furnizorilor** (`supplier-keys`): credențiala API a fiecărui furnizor în care vrei să cauți, cu regiunea folosită de căutări. Setează-le în secțiunea **Configurare** de pe pagina pluginului: Mouser (cheie API), DigiKey (client ID și client secret), TME (token API și secretul aplicației), Farnell (cheie API și magazin) și Rutronik (cheie API de la persoana ta de contact Rutronik). Credențialele rămân în depozitul de credențiale al VERA de pe computerul tău și sunt trimise doar furnizorului lor; răspunsurile furnizorilor ajung la agent așa cum au fost trimise.
 - **Acces web** activat în **Setări** și pluginul activat pentru workbench. Căutarea este oferită doar când ambele sunt active și cel puțin un furnizor este activat.
 - Fără hardware și fără alte pluginuri.
 

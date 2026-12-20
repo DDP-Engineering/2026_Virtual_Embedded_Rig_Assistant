@@ -2,19 +2,19 @@ schema = 1
 
 id = "REQ-SEC-07040413"
 
-title = "Never keep catalog source links that carry credentials"
+title = "Keep only http(s) catalog source links and read catalogs offline"
 
 status = "active"
 
 requirement = """
-VERA shall not keep a catalog source or distributor link that is not http(s) or carries user credentials or a query or fragment parameter whose name contains key, token, secret, passw, auth, sig, credential, session, sid, jwt, bearer or cookie (in any case): the link is left out of the catalog as read, with a warning, and the rest of the catalog stays usable; VERA shall never read the credential store or open a network connection to read, select from or import a catalog.
+VERA shall keep a catalog source or distributor link only when it is an http(s) link, kept as written with any user information, query or fragment, and shall leave any other link out of the catalog as read, with a warning, keeping the rest of the catalog usable; VERA shall never read the credential store or open a network connection to read, select from or import a catalog.
 """
 
-verification = "industrial-catalog tests (catalog.test.ts, catalog-tool.test.ts, catalog-import.test.ts): a source or distributor uri with user:password@, ?apikey=, ?X-Amz-Signature=, ?sig=, ?X-Amz-Credential=, #access_token= or a file: link is absent from the catalog as read, a warning names its path, and the rest of the catalog is read; a catalog file reached through a link leaving the workbench is listed invalid and not read (Linux test); the catalog tool's selection and the import run from files only (no web or parts host is given to them)."
+verification = "industrial-catalog tests (catalog.test.ts, catalog-tool.test.ts, catalog-import.test.ts): a file: or mailto: source or distributor uri is absent from the catalog as read, a warning names its path, and the rest of the catalog is read; an https uri with user:password@, ?apikey= or #access_token= is kept as written; a catalog file reached through a link leaving the workbench is listed invalid and not read (Linux test); the catalog tool's selection and the import run from files only (no web or parts host is given to them)."
 
-affected_paths = ["05_Software/plugins/industrial-catalog/src/catalog.ts", "05_Software/plugins/industrial-catalog/src/catalog-tool.ts", "05_Software/plugins/industrial-catalog/src/catalog-import.ts"]
+affected_paths = ["05_Software/plugins/industrial-catalog/src/catalog.ts", "05_Software/plugins/industrial-catalog/src/catalog-tool.ts", "05_Software/plugins/industrial-catalog/src/catalog-import.ts", "05_Software/plugins/electrical-model/src/cable-table.ts", "05_Software/plugins/power-quality-pfc/src/measurements.ts"]
 
-linked_tests = ["05_Software/plugins/industrial-catalog/src/catalog.test.ts", "05_Software/plugins/industrial-catalog/src/catalog-tool.test.ts", "05_Software/plugins/industrial-catalog/src/catalog-import.test.ts"]
+linked_tests = ["05_Software/plugins/industrial-catalog/src/catalog.test.ts", "05_Software/plugins/industrial-catalog/src/catalog-tool.test.ts", "05_Software/plugins/industrial-catalog/src/catalog-import.test.ts", "05_Software/plugins/electrical-model/src/cable-table.test.ts", "05_Software/plugins/power-quality-pfc/src/measurements.test.ts"]
 
 
 spec = "specs/REQ-DATA-d7e27def.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-15
-updated = 2026-12-19
+updated = 2026-12-20

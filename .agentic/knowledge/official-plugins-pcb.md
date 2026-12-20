@@ -58,7 +58,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   demos (Jetson's 88 MB board included); the Linux clone runs only the cases without KiCad; native Ubuntu and
   Flatpak not run.
 
-- `kicad-layout` 0.3.4, ecosystem `electronics` (Electronics design pack, group "PCB placement and local routing
+- `kicad-layout` 0.4.0, ecosystem `electronics` (Electronics design pack, group "PCB placement and local routing
   (KiCad)", default off; activity `design`), Windows x64 and Linux x64. Program `kicad-cli`: found as the kicad
   plugin finds it, range `>=10.0,<11`, every `kicad-cli {sch,pcb,fp,sym,jobset}` command blocked. Program
   `kicad-layout-tool` = `scripts/kicad_layout_tool.py` (PEP 723: kicad-python 0.8.0, protobuf 5.29.6, pynng 0.9.0),
@@ -78,7 +78,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   otherwise), binds again and saves. Right after the save state.json records the new hashes, the edit and
   objectives `none` (with requests/NNN.json and created.json); then `kicad-cli pcb drc --severity-all
   --refill-zones` (parity with a schematic) sets objectives pass/fail (new error-severity violations or more
-  unconnected items than after open); a kicad-cli failure there exits 3 saying the edit was saved. result.json
+  unconnected items than after open); a kicad-cli failure there exits 3 saying the edit was saved and quoting kicad-cli's message as written. result.json
   carries inputs, warnings and artifacts with SHA-256. `close` stops only the
   recorded PCB editor process when the candidate has no unsaved edits and removes KiCad's lock files. Evidence:
   KiCad 10.0.8 on Windows 11; native Ubuntu has not been run. Requests hold at most 1024

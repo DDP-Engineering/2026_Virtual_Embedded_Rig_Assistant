@@ -27,9 +27,6 @@ def _run(arguments: list[str], seconds: int, what: str) -> None:
         raise fail("kicad", "kicad-cli", f"kicad-cli could not start: {error.strerror or error}.") from error
     if done.returncode not in (0, 5):  # 5: violations found with --exit-code-violations (not used, accepted)
         tail = ((done.stderr or done.stdout or "").strip().splitlines()[-1:] or [""])[0]
-        # The documents never carry absolute paths: the files kicad-cli was given are named by their file names.
-        for argument in sorted((a for a in arguments if Path(a).is_absolute()), key=len, reverse=True):
-            tail = tail.replace(argument, Path(argument).name)
         raise fail("kicad", "kicad-cli", f"kicad-cli {what} failed (exit {done.returncode}): {tail[:200]}")
 
 

@@ -74,8 +74,8 @@ Numbers carry fixed units; bounds are refinements.
 - `id` = file name, lowercase words joined by `-`. `title`, `board`, `interval`, `nominalVoltage`, `columns` and
   `source.title` are required; everything else is optional.
 - `origin` `measured` (default) or `fictional` (labelled so in the result). `source` {title, publisher?, revision?,
-  uri?, license?, readAt? YYYY-MM-DD, note?}; links follow the catalog link rule (no user info or credential-like
-  parameters).
+  uri?, license?, readAt? YYYY-MM-DD, note?}; links follow the catalog link rule (http(s) only, kept as
+  written).
 - `board`: the model board or busbar the meter measures; must equal the request's board.
 - `interval` {value > 0, unit s|min|h}: the averaging interval; gaps above 1.5 intervals are counted, and a typical
   row spacing that differs from it is a note.

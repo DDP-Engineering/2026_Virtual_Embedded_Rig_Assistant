@@ -159,7 +159,7 @@ describe("package", () => {
 
   it("prints its version and help without an engine", () => {
     const version = spawnSync(python, ["-I", script, "--version"], { encoding: "utf8", env: env() });
-    expect(version.stdout.trim()).toBe("ltspice-tool 1.1.0");
+    expect(version.stdout.trim()).toBe("ltspice-tool 1.2.0");
     const help = spawnSync(python, ["-I", script, "--help"], { encoding: "utf8", env: env() });
     expect(help.status).toBe(0);
     for (const op of ["validate", "convert", "run", "sweep", "measure", "compare", "report"])
@@ -277,11 +277,9 @@ describe("raw files (REQ-DATA-d4d85a22)", () => {
 const tranRc = { kind: "tran", step: "1 us", stop: "5 ms" };
 const acRc = { kind: "ac", sweep: "dec", points: 100, start: "10 Hz", stop: "100 kHz" };
 const corner = { id: "corner", kind: "value-at", vector: "vdb(out)", at: "159.155 Hz" };
-/** A drive path (C:\ or C:/, also JSON-escaped C:\\) or a UNC path (\\server, JSON-escaped \\\\server). */
-const absolutePath = /(?<![A-Za-z])[A-Za-z]:(?:\\|\/)|(?:^|[\s"'(])(?:\\\\){1,2}[A-Za-z0-9]/m;
 
 describe("refusals before LTspice runs (offline)", { timeout: 120_000 }, () => {
-  it("lists the chain, headers, subcircuits, models, dropped cards and options without the engine (REQ-FUNC-40bcbc04)", async () => {
+  it("lists the chain, headers, subcircuits, models, dropped cards and options without the engine, as written (REQ-FUNC-40bcbc04, REQ-REL-223a0738)", async () => {
     const dir = await bench();
     try {
       const done = run(dir, ["validate", "--netlist", "stage.cir"]);
@@ -303,7 +301,26 @@ describe("refusals before LTspice runs (offline)", { timeout: 120_000 }, () => {
       expect(done.doc.options).toEqual([".options reltol=1e-4"]);
       const options = run(dir, ["validate", "--netlist", "options-path.cir"]);
       expect(options.code, options.stdout).toBe(0);
-      expect(JSON.stringify(options.doc.options)).not.toMatch(absolutePath);
+      expect(options.doc.options).toEqual([".options plotwinsize=0 C:\\Users\\someone\\x"]);
+      // The title and header lines are reported as the netlist writes them, absolute paths included.
+      await writeFile(
+        join(dir, "header-path.cir"),
+        [
+          "RC from C:\\Users\\someone\\header-path.asc",
+          "* Model from D:\\vendor\\models\\rc.lib",
+          "V1 a 0 1",
+          "R1 a 0 1k",
+          ".op",
+          ".end",
+          "",
+        ].join("\n"),
+      );
+      const headed = run(dir, ["validate", "--netlist", "header-path.cir"]);
+      expect(headed.code, headed.stdout).toBe(0);
+      expect(headed.doc.title).toBe("RC from C:\\Users\\someone\\header-path.asc");
+      expect((headed.doc.inputs as { header?: string[] }[])[0]?.header).toEqual([
+        "Model from D:\\vendor\\models\\rc.lib",
+      ]);
       const milli = run(dir, ["validate", "--netlist", "milli.cir"]);
       expect(milli.code).toBe(0);
       expect(JSON.stringify(milli.doc.warnings)).toContain("milli");
@@ -379,6 +396,12 @@ describe("refusals before LTspice runs (offline)", { timeout: 120_000 }, () => {
         // A folder name not in NFC (copied from a Mac): the copy's include line would name it and LTspice composes it.
         ["nfd-a\u0308/top.cir", "path", "hostile/nfd-a\u0308/top.cir"],
       ];
+      const quoted: Record<string, string> = {
+        "absolute.cir": "C:\\Windows\\win.ini",
+        "unc.cir": "\\\\server\\share\\models.lib",
+        "unc-slash.cir": "//fileserver/share/secret/x.lib",
+        "root.cir": "\\Users\\someone\\secret\\y.lib",
+      };
       for (const [file, code, path] of cases) {
         const done = run(dir, ["validate", "--netlist", `hostile/${file}`]);
         expect(done.code, file).toBe(2);
@@ -386,11 +409,10 @@ describe("refusals before LTspice runs (offline)", { timeout: 120_000 }, () => {
           done.doc.errors?.map((e) => [e.code, e.path]),
           file,
         ).toContainEqual([code, path]);
-        // A refused include written as an absolute path is shown by its file name (REQ-SEC-91ca52fe).
-        for (const error of done.doc.errors ?? []) {
-          expect(`${error.path} ${error.message}`, file).not.toMatch(absolutePath);
-          expect(error.message, file).not.toContain("secret");
-        }
+        // A refused include written as an absolute path is quoted as written.
+        const written = quoted[file];
+        if (written !== undefined)
+          expect(done.doc.errors?.map((e) => e.message).join(" "), file).toContain(`'${written}'`);
         const ran = run(dir, [
           "run",
           "--json",
@@ -821,7 +843,6 @@ describe.skipIf(!ltspice)("real LTspice runs", { timeout: 300_000 }, () => {
       expect(diodeResult.inputs).toContainEqual(
         expect.objectContaining({ path: "<LTspice library>/cmp/standard.dio", role: "library" }),
       );
-      expect(JSON.stringify(diodeResult)).not.toMatch(absolutePath);
       const libraryFile = join(process.env.LOCALAPPDATA as string, "LTspice", "lib", "cmp", "standard.dio");
       const libraryHash = sha256(await readFile(libraryFile));
       const lib = run(dir, [
@@ -848,7 +869,8 @@ describe.skipIf(!ltspice)("real LTspice runs", { timeout: 300_000 }, () => {
       expect(libResult.inputs).toContainEqual(
         expect.objectContaining({ path: "<LTspice library>/cmp/standard.dio", role: "library" }),
       );
-      expect(libResult.engine.loaded).toContain("<LTspice library>/cmp/standard.dio");
+      // LTspice's "Files loaded" lines are reported as LTspice wrote them.
+      expect(libResult.engine.loaded.join("\n").toLowerCase()).toContain(libraryFile.toLowerCase());
       const runFiles = await readdir(join(dir, lib.doc.folder as string), { recursive: true });
       expect(runFiles.some((f) => String(f).toLowerCase().endsWith("standard.dio"))).toBe(false);
       const asc = run(dir, [
@@ -920,7 +942,7 @@ describe.skipIf(!ltspice)("real LTspice runs", { timeout: 300_000 }, () => {
     }
   });
 
-  it("reports model, subcircuit, singular, convergence and vector failures without any pass (REQ-REL-97287e21, REQ-SEC-91ca52fe)", async () => {
+  it("reports model, subcircuit, singular, convergence and vector failures without any pass, quoting the log lines as written (REQ-REL-97287e21)", async () => {
     const dir = await bench();
     try {
       const cases: [string, object, string][] = [
@@ -949,7 +971,11 @@ describe.skipIf(!ltspice)("real LTspice runs", { timeout: 300_000 }, () => {
         ).toContain(kind);
         expect(result.measurements.map((m) => m.status)).toEqual(["not-evaluated"]);
         expect(result.criteria.map((c) => c.status)).toEqual(["not-evaluated"]);
-        expect(JSON.stringify(result), netlist).not.toMatch(absolutePath);
+        const log = (await readFile(join(dir, done.doc.folder as string, "effective.log"), "utf8"))
+          .split(/\r?\n/)
+          .map((line) => line.trim());
+        for (const problem of result.engine.problems.filter((p) => p.kind === kind))
+          expect(log, netlist).toContain(problem.line);
         if (kind === "convergence")
           expect(result.engine.problems.map((p) => p.line).join(" ")).toContain("Time step too small");
         if (kind === "model")
@@ -1203,30 +1229,29 @@ describe.skipIf(!ltspice)("real LTspice runs", { timeout: 300_000 }, () => {
     }
   });
 
-  it("works in a folder with spaces and non-ASCII characters and writes no absolute path into results (REQ-SEC-91ca52fe)", async () => {
+  it("works in a folder with spaces and non-ASCII characters (REQ-DATA-0f9e36a3, REQ-REL-97287e21)", async () => {
     const dir = await bench("vera ltspice \u0163 \u00fc-");
     try {
       const op = (netlist: string, vector: string) =>
         run(dir, ["run", "--json", JSON.stringify({ netlist, analysis: { kind: "op" }, vectors: [vector] })]);
       const done = op("library.cir", "v(a)");
       expect(done.code, done.stdout).toBe(0);
-      expect(done.stdout).not.toMatch(absolutePath);
-      expect(await readFile(join(dir, done.doc.folder as string, "result.json"), "utf8")).not.toMatch(
-        absolutePath,
-      );
-      expect(await readFile(join(dir, done.doc.folder as string, "report.md"), "utf8")).not.toMatch(
-        absolutePath,
+      expect(done.doc.folder).toMatch(/^electronics-results\//);
+      expect((await resultOf(dir, done.doc)).status).toBe("ok");
+      expect(await readFile(join(dir, done.doc.folder as string, "report.md"), "utf8")).toContain(
+        "library.cir",
       );
       const bad = op("missing-model.cir", "v(a)");
       expect(bad.code).toBe(3);
-      expect(await readFile(join(dir, bad.doc.folder as string, "result.json"), "utf8")).not.toMatch(
-        absolutePath,
-      );
+      const log = (await readFile(join(dir, bad.doc.folder as string, "effective.log"), "utf8"))
+        .split(/\r?\n/)
+        .map((line) => line.trim());
+      const problems = (await resultOf(dir, bad.doc)).engine.problems.filter((p) => p.kind === "model");
+      expect(problems.length).toBeGreaterThan(0);
+      for (const problem of problems) expect(log).toContain(problem.line);
       const converted = run(dir, ["convert", "--schematic", "filter.asc"]);
       expect(converted.code).toBe(0);
-      expect(await readFile(join(dir, converted.doc.folder as string, "result.json"), "utf8")).not.toMatch(
-        absolutePath,
-      );
+      expect((await resultOf(dir, converted.doc)).status).toBe("ok");
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

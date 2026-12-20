@@ -69,8 +69,11 @@ describe("cable table format (REQ-DATA-42ce122f)", () => {
     unknownMethod.groupingFactors[0]?.methods.push("ground");
     expect(problems(unknownMethod).join()).toMatch(/method ground does not exist/);
     expect(
-      problems({ ...test(), source: { ...test().source, uri: "https://user:pw@example.com/x" } }).join(),
-    ).toMatch(/user information/);
+      problems({ ...test(), source: { ...test().source, uri: "https://user:pw@example.com/x" } }),
+    ).toEqual([]);
+    expect(problems({ ...test(), source: { ...test().source, uri: "file:///C:/x" } }).join()).toMatch(
+      /https or http link/,
+    );
   });
   it("looks factors up at the next tabulated point and never beyond the table", () => {
     const table = test();

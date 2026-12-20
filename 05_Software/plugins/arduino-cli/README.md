@@ -69,8 +69,8 @@ arrived (`serial.text`, and `serial.log` in the run folder); `--baud` names the 
 `default_port_config`, else 115200. It has not been run against a real board yet, and neither has an upload.
 
 `--network --port ADDRESS` uploads with arduino-cli's network protocol to a board that already runs a sketch with
-network upload; `--password-file FILE` names a workbench file whose first line is the board's OTA password (it is
-not recorded). `boards list` shows the boards found on the network under `network`. Not run against a real board.
+network upload; `--password-file FILE` names a workbench file whose first line is the board's OTA password (arduino-tool
+does not add it to the result; `upload.log` keeps arduino-cli's output as it is). `boards list` shows the boards found on the network under `network`. Not run against a real board.
 
 `cli [--online] -- COMMAND ...` runs the arduino-cli command as it is, with VERA's configuration (offline unless
 `--online`) and the workbench as its folder, and returns its exit code and the end of its output. The daemon and

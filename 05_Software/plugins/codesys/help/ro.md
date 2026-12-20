@@ -31,4 +31,4 @@ Pluginul CODESYS lucrează cu propriul tău CODESYS Development System 3.5 (SP19
 - Numai PLC-uri software de laborator (CODESYS Control Win sau Control for Linux SL).
 - Obiectele importate se adaugă la aplicație; un obiect cu un nume existent este refuzat dacă nu ceri înlocuirea. Adoptarea copiei importate ca proiect este pasul tău.
 - Un build nu este un test și nici o validare de siguranță.
-- Înainte de primul apel către runtime, conectează-te o dată la runtime în CODESYS (adaugă gateway-ul, acceptă certificatul, creează utilizatorul de dispozitiv), apoi stochează acel utilizator în Configurația acestui plugin. VERA nu creează niciodată gateway-uri sau utilizatori.
+- Înainte de primul apel către runtime, conectează-te o dată la runtime în CODESYS (adaugă gateway-ul, acceptă certificatul, creează utilizatorul de dispozitiv), apoi stochează acel utilizator în Configurația acestui plugin. Un apel către runtime îl primește pe intrarea sa, iar agentul îl poate citi cu `credential_get` când o sarcină are nevoie de el. VERA nu creează niciodată gateway-uri sau utilizatori.

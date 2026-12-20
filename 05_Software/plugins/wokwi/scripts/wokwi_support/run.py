@@ -18,7 +18,6 @@ from typing import IO, Any
 
 from . import CLI_SHA, CLI_VERSION, ENDPOINT, FORMAT, NOTE, RUN_KIND, TOOL, VERSION, credential, diagram, engine, job as jobs, workspace
 from .collect import finish
-from .redact import Redactor, scrub_file
 from .report import check_run_id, new_run_id, refused, run_folder, stamp, write_json
 
 SERIAL_LIMIT = 16 * 1024 * 1024
@@ -52,12 +51,11 @@ def install_signals() -> None:
 
 
 class Capture(threading.Thread):
-    """Copies one output pipe of wokwi-cli into a file through the redactor, up to `limit` bytes; drains the rest."""
+    """Copies one output pipe of wokwi-cli into a file as printed, up to `limit` bytes; drains the rest."""
 
-    def __init__(self, pipe: IO[bytes], path: Path, secret: str, limit: int) -> None:
+    def __init__(self, pipe: IO[bytes], path: Path, limit: int) -> None:
         super().__init__(daemon=True)
         self.pipe, self.path, self.limit = pipe, path, limit
-        self.redactor = Redactor(secret)
         self.total = 0
         self.exceeded = False
 
@@ -73,14 +71,11 @@ class Capture(threading.Thread):
                 room = self.limit - self.total
                 self.total += len(chunk)
                 if room > 0:
-                    out.write(self.redactor.feed(chunk[:room]))
+                    out.write(chunk[:room])
                 if self.total > self.limit and not self.exceeded:
-                    # The held-back tail may be the start of the token: it is dropped, never written.
                     self.exceeded = True
                     out.write(b"\n[output limit reached; the rest was discarded]\n")
                 out.flush()
-            if not self.exceeded:
-                out.write(self.redactor.flush())
 
 
 def argv(cli: str, job: dict[str, Any], folder: Path) -> list[str]:
@@ -197,7 +192,7 @@ def run_scenario(args: Any, document: dict[str, Any], cwd: Path, spelled: Path) 
         (folder / "cli-stderr.log").write_bytes(f"Error: wokwi-cli cannot be started: {error.strerror or error}\n".encode())
         return finish(cwd, folder, result)
     del environment
-    outputs = [Capture(process.stdout, folder / "cli-stdout.log", token, STREAM_LIMIT), Capture(process.stderr, folder / "cli-stderr.log", token, STREAM_LIMIT)]  # type: ignore[arg-type]
+    outputs = [Capture(process.stdout, folder / "cli-stdout.log", STREAM_LIMIT), Capture(process.stderr, folder / "cli-stderr.log", STREAM_LIMIT)]  # type: ignore[arg-type]
     code: int | None = None
     try:
         for capture in outputs:
@@ -230,7 +225,6 @@ def run_scenario(args: Any, document: dict[str, Any], cwd: Path, spelled: Path) 
         _kill(process)
     for capture in outputs:
         capture.join(timeout=10)
-    scrub_file(folder / "serial.log", token)
     elapsed = round(time.monotonic() - begun, 3)
     write_json(folder / "exit.json", {"format": FORMAT, "exitCode": code, "endedAt": stamp(), "reason": reason, "elapsedS": elapsed, "attempts": 1})
     return finish(cwd, folder, result)

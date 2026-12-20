@@ -10,7 +10,7 @@ Cere agentului să importe un dump hexazecimal firmware sau UART salvat ca PCAPN
 
 Cere agentului să inspecteze metadatele unei capturi, să selecteze cadre sau să împartă, combine, reordoneze, deduplice, convertească ori curețe capturi salvate. Fișierele originale sunt păstrate. Capturile curățate pot conține în continuare date și identificatori ai pachetelor. Agentul poate exporta local câmpurile, PDU-urile și corpurile HTTP acceptate. Disponibilitatea depinde de utilitarele Wireshark instalate.
 
-Pentru analiza rețelei, întreabă despre Ethernet și VLAN, IPv4 și IPv6, ARP și descoperirea vecinilor, DNS și DHCP, TCP și UDP, multicast sau metadatele TLS vizibile. Cere dovezi compacte pentru a ascunde adresele și numele, păstrând legăturile la cadre și limitele capturii.
+Pentru analiza rețelei, întreabă despre Ethernet și VLAN, IPv4 și IPv6, ARP și descoperirea vecinilor, DNS și DHCP, TCP și UDP, multicast sau metadatele TLS vizibile. Cere dovezi compacte pentru un răspuns mai scurt, cu aceleași adrese, nume, legături la cadre și limite ale capturii.
 
 Pentru trafic Automotive Ethernet salvat, cere agentului o analiză DoIP, SOME/IP sau Service Discovery. Poate afișa direcția, VLAN-ul, câmpurile PDU și cadrele contributoare. Indică portul serviciului SOME/IP când este necesar.
 
@@ -42,12 +42,11 @@ Agentul folosește skill-urile `wireshark-analyze` și `wireshark-capture`. Cite
 ## Risc și aprobări
 
 - **Sigur** (rulează fără să întrebe): citirea unei capturi salvate cu orice filtru, câmp, statistică sau opțiune de ieșire, ajutorul, versiunea, listarea interfețelor și `capinfos`.
-- **Citire dispozitiv** (întreabă în modul **Întreabă**, rulează singur în **Editare automată**): o captură live și orice comandă care scrie un fișier sau un dosar (`-w`, `--export-objects`, `--export-tls-session-keys`, `--log-file`), de exemplu o copie filtrată a unei capturi; `editcap`, `mergecap` și `text2pcap`, care scriu un fișier de captură nou. O comandă fără `-r` capturează și ea live, pe prima interfață.
+- **Citire dispozitiv** (întreabă în modul **Întreabă**, rulează singur în **Editare automată**): o captură live, inclusiv una la distanță cu credențiale RPCAP (`-A`), și orice comandă care scrie un fișier sau un dosar (`-w`, `--export-objects`, `--export-tls-session-keys`, `--log-file`), de exemplu o copie filtrată a unei capturi; `editcap`, `mergecap` și `text2pcap`, care scriu un fișier de captură nou. O comandă fără `-r` capturează și ea live, pe prima interfață.
 - **Scriere dispozitiv** (întreabă în **Întreabă** și **Editare automată**): o opțiune pe care acest plugin nu o recunoaște și un script Lua (`-X lua_script`), de exemplu disectorul propriului tău protocol, care rulează cod pe computerul tău.
-- **Blocat**: parolele RPCAP în linia de comandă, care ar fi stocate în logurile rulărilor.
 
 ## Limitări
 
 - Windows x64 și Linux x64. Regulile au fost măsurate cu TShark 4.6.8.
 - Analiza offline folosește un profil Wireshark izolat. Rulările TShark generice încarcă profilul tău Wireshark și extensiile lui.
-- Interfețele la distanță și extcap (sshdump, `rpcap://`) capturează pe alte gazde. Configurează captura la distanță și credențialele ei în afara VERA.
+- Interfețele la distanță și extcap (sshdump, `rpcap://`) capturează pe alte gazde. Agentul poate citi o autentificare salvată în VERA când o captură la distanță are nevoie de ea.

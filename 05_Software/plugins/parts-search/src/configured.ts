@@ -175,7 +175,6 @@ export class ConfiguredPartsProvider {
         ),
       ),
     );
-    const secrets = outcomes.flatMap((outcome) => outcome.secrets);
     const notes = [...partsResultNotes];
     const devices = narrow(
       groupDevices(
@@ -199,19 +198,16 @@ export class ConfiguredPartsProvider {
     }
     if (devices.some((device) => device.offers.some((offer) => /digi-?reel/i.test(offer.packaging ?? ""))))
       notes.push("DigiKey Digi-Reel offers add a reeling fee that is not in their price breaks.");
-    return redact(
-      fitResult({
-        kind: "parts-search-result",
-        search,
-        retrievedAt,
-        suppliers: outcomes.map((outcome) => outcome.report),
-        devices,
-        ...(args.alternates && args.mpn !== undefined ? { alternates } : {}),
-        truncated: false,
-        notes,
-      }),
-      secrets,
-    );
+    return fitResult({
+      kind: "parts-search-result",
+      search,
+      retrievedAt,
+      suppliers: outcomes.map((outcome) => outcome.report),
+      devices,
+      ...(args.alternates && args.mpn !== undefined ? { alternates } : {}),
+      truncated: false,
+      notes,
+    });
   }
   /** One supplier's search; its failure becomes its status, cancellation and revocation end the call. */
   private async supplier(
@@ -231,7 +227,6 @@ export class ConfiguredPartsProvider {
   ): Promise<{
     report: SupplierReport;
     items: PartsItem[];
-    secrets: string[];
     alternates?: PartsAlternate[];
   }> {
     const adapter = this.host.adapters?.[supplier] ?? partsAdapters[supplier];
@@ -245,9 +240,7 @@ export class ConfiguredPartsProvider {
       return {
         report: { supplier, status: "key-required", items: 0, message: statusMessages["key-required"] },
         items: [],
-        secrets: [],
       };
-    const secrets = [credential.secret, ...(credential.id ? [credential.id] : [])];
     const settings = this.host.config().parts;
     const request: SupplierRequest = {
       ...search,
@@ -265,7 +258,6 @@ export class ConfiguredPartsProvider {
       if (start > started) await (http.sleep ?? sleep)(start - started, signal);
       const tokens = adapter.token ? { ...adapter, token: adapter.token } : undefined;
       let token = tokens ? await this.token(supplier, tokens, credential, signal, false) : undefined;
-      if (token) secrets.push(token);
       let answer: SupplierAnswer;
       try {
         assertCurrent();
@@ -273,7 +265,6 @@ export class ConfiguredPartsProvider {
       } catch (error) {
         if (!(tokens && error instanceof PartsHttpError && error.kind === "auth")) throw error;
         token = await this.token(supplier, tokens, credential, signal, true);
-        secrets.push(token);
         assertCurrent();
         answer = await adapter.search(request, { credential, token }, signal, http);
       }
@@ -298,7 +289,6 @@ export class ConfiguredPartsProvider {
           ...notice,
         },
         items: answer.items,
-        secrets,
         ...(answer.alternates ? { alternates: answer.alternates } : {}),
       };
     } catch (error) {
@@ -309,7 +299,6 @@ export class ConfiguredPartsProvider {
       return {
         report: { supplier, status, items: 0, message: statusMessages[status], ...notice },
         items: [],
-        secrets,
       };
     }
   }
@@ -396,19 +385,4 @@ function narrow(devices: PartsDevice[], args: PartsSearchArgs, notes: string[]):
     for (const device of kept)
       for (const offer of device.offers) offer.pricing = offerPricing(offer, args.quantity);
   return kept;
-}
-
-/** Replaces any credential or token text that reached a result (a supplier echoing a key) with a marker. */
-function redact<T>(value: T, secrets: string[]): T {
-  const known = secrets.filter((secret) => secret.length >= 4);
-  if (!known.length) return value;
-  const clean = (item: unknown): unknown => {
-    if (typeof item === "string")
-      return known.reduce((text, secret) => text.split(secret).join("[redacted]"), item);
-    if (Array.isArray(item)) return item.map(clean);
-    if (item && typeof item === "object")
-      return Object.fromEntries(Object.entries(item).map(([key, entry]) => [key, clean(entry)]));
-    return item;
-  };
-  return clean(value) as T;
 }

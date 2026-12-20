@@ -17,7 +17,7 @@ CircuitPython place du code et des bibliothèques compatibles sur une carte qui 
 - « Préparez adafruit_bme280 et neopixel pour CircuitPython 9 à partir du bundle 20261110. »
 - « Déployez app/code.py avec cet ensemble de bibliothèques sur la carte E: et capturez 10 secondes de sortie console depuis COM7. »
 
-Avant d’écrire, l’agent peut examiner le lecteur afin qu’un déploiement refuse les fichiers que vous avez modifiés sur la carte depuis. `settings.toml` et `secrets.py` sont listés mais jamais lus.
+Avant d’écrire, l’agent peut examiner le lecteur afin qu’un déploiement refuse les fichiers que vous avez modifiés sur la carte depuis. Chaque fichier est listé avec sa taille et son SHA-256, `settings.toml` et `secrets.py` compris.
 
 ## Risques et approbations
 

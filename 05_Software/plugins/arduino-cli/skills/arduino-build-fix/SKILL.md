@@ -51,8 +51,9 @@ Find a board's FQBN with `arduino-tool boards search <name>` and its options wit
 
 ## Reading the result
 
-- Exit 3, status `fail`: `diagnostics[]` give `file` (relative to the sketch), `line`, `column`, `severity` and
-  `message`. Fix the first error first: later ones often follow from it.
+- Exit 3, status `fail`: `diagnostics[]` give `file` (relative to the sketch, `libraries/<name>/...` for a
+  `--library-dir` library, else its full path), `line`, `column`, `severity` and `message`. Fix the first error
+  first: later ones often follow from it.
 - Exit 0, status `pass`: `sizes` (text = flash, data = static RAM, with the board's maxima), `libraries` (every
   library used, with version and where it came from), `platform` (the core and its version) and `profile` - the
   same versions as an Arduino build profile, also saved as `profile.yaml`. A build near a maximum needs attention

@@ -2,15 +2,15 @@ schema = 1
 
 id = "REQ-SEC-2ccecd75"
 
-title = "Keep supplier credentials out of results, errors, logs, settings and request text"
+title = "Keep supplier credentials in the credential store and send them only where each supplier documents"
 
 status = "active"
 
 requirement = """
-The host shall keep supplier keys, secrets, client ids, tokens and request URLs that carry a key out of tool results, error messages, settings, the parts settings snapshot, the workbench configuration and process arguments.
+The host shall keep supplier keys, secrets, client ids and tokens in the credential store, out of settings, the parts settings snapshot, the workbench configuration and process arguments, send each only in its supplier's documented place, and return supplier answers and errors without redacting them.
 """
 
-verification = "With known fixture credentials, the results, error messages, request bodies, settings, settings file, credential file, snapshot and rendered Parts configuration panel are searched for each key, secret, client id and token and contain none; keys travel only in the supplier's documented place (Mouser, Farnell and Rutronik query, DigiKey token form and headers, TME Basic header); a supplier answer that echoes a key is redacted."
+verification = "With known fixture credentials, the settings, settings file, snapshot and rendered Parts configuration panel are searched for each key, secret, client id and token and contain none; keys travel only in the supplier's documented place (Mouser, Farnell and Rutronik query, DigiKey token form and headers, TME Basic header); a supplier answer that echoes a key returns it unchanged in the result."
 
 affected_paths = ["05_Software/plugins/parts-search/src/http.ts", "05_Software/plugins/parts-search/src/configured.ts", "05_Software/src/apps/desktop/src/main/parts-access.ts", "05_Software/src/apps/cli/src/parts-env.ts"]
 

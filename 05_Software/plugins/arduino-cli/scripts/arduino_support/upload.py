@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from . import FORMAT, KIND, boards, report, sketch, workspace
-from .compile import TOKEN, Redactor, board_details, interrupted, parse_fqbn
+from .compile import TOKEN, board_details, interrupted, parse_fqbn
 from .environment import Cli, Environment, ToolFailed, sha256_bytes, sha256_file
 from .report import Refused, problem
 
@@ -130,7 +130,7 @@ def _shown(text: str) -> str:
 def _list(cli: Cli) -> list[dict]:
     code, document, stderr = cli.run(["board", "list"], timeout=120)
     if code != 0 or not isinstance(document, dict):
-        raise ToolFailed(f"arduino-cli board list failed: {cli.stage.redact(stderr.strip())[:300] or 'no output'}")
+        raise ToolFailed(f"arduino-cli board list failed: {stderr.strip()[:300] or 'no output'}")
     return boards.ports(document)[0]
 
 
@@ -214,7 +214,6 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
         _stage_sketch(run, build["source"], staged_sketch)
         run_folder = report.run_folder(cwd, spelled, args.results_dir, run_id)
         document["runId"] = run_id
-        redact = Redactor(cwd, run_folder, stage)
         argv = ["upload", "--fqbn", fqbn, "--port", record["address"], "--protocol", "network" if args.network else "serial"]
         if args.network:
             argv += ["--upload-field", f"password={password}"]
@@ -229,9 +228,7 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
         output = ""
         if isinstance(result, dict):
             output = "".join(str(result.get(key) or "") for key in ("stdout", "stderr", "error"))
-        if password:
-            redact = (lambda inner: lambda text: inner(text).replace(password, "<password>"))(redact)
-        (run_folder / "upload.log").write_text(redact(output + (("\n" + stderr) if stderr.strip() else "")), encoding="utf-8", newline="\n")
+        (run_folder / "upload.log").write_text(output + (("\n" + stderr) if stderr.strip() else ""), encoding="utf-8", newline="\n")
         primary = _primary(build["binaries"])
         document.update(
             {
@@ -252,7 +249,7 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
         success = code == 0 and isinstance(result, dict) and not result.get("error")
         if not success:
             document["status"] = "fail" if isinstance(result, dict) else "error"
-            document["errors"].append(problem("upload-failed", redact((str(result.get("error")) if isinstance(result, dict) and result.get("error") else stderr.strip()) or "The upload failed.")[:500]))
+            document["errors"].append(problem("upload-failed", ((str(result.get("error")) if isinstance(result, dict) and result.get("error") else stderr.strip()) or "The upload failed.")[:500]))
         else:
             document["verified"] = bool(args.verify)
         listed = True
@@ -284,7 +281,7 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
             (run_folder / "serial.log").write_text(received, encoding="utf-8", newline="")
             document["serial"] = {"port": port, "baud": baud, "seconds": args.watch, "characters": len(received), "text": _shown(received.replace("\r\n", "\n")), "log": workspace.relative(cwd, run_folder / "serial.log")}
             if not received:
-                reason = redact(complaint.strip())[:300]
+                reason = complaint.strip()[:300]
                 document["warnings"].append(
                     problem("serial-silent", f"Nothing arrived on {port} at {baud} baud in {args.watch} s." + (f" arduino-cli said: {reason}" if reason else " Check the baud rate the sketch uses (--baud).")),
                 )

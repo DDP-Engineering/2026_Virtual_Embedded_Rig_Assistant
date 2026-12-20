@@ -34,8 +34,8 @@ conductor resistance and reactance in Ω/km, `k` in A·s^0.5/mm².
 ```
 
 - `id` like a model ID; `title`, `version`, texts 1..200 characters without control characters;
-  `source` needs `title`, `publisher`, `revision`, `readAt` (date `YYYY-MM-DD`), `uri` (http(s) without user
-  information or credential-like parameters), `pages` (page or table) and `license` (the terms under which the
+  `source` needs `title`, `publisher`, `revision`, `readAt` (date `YYYY-MM-DD`), `uri` (http(s), kept as
+  written), `pages` (page or table) and `license` (the terms under which the
   values are used). `material` is `copper` or `aluminium`; `k` may be `null` (no withstand check).
 - `conductors`: 1..40, unique ascending `crossSection` > 0, `resistance20` > 0, `reactance` > 0 or
   `null` (unknown). `methods`: 1..20 unique ids; ratings 1..200, each `crossSection` listed in

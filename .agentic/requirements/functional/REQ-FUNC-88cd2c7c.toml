@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-88cd2c7c"
+
+title = "Render compact networking evidence smaller without removing addresses and names"
+
+status = "active"
+
+requirement = """
+When a networking query asks for evidenceMode compact, the wireshark_capture tool shall return the same rows as observations mode, with every address, name field, capture path and display filter as TShark and the call give them, and shall render each row for the model without its members that are false, null or an empty list or object, so the model-facing result is no larger than the observations result of the same query.
+"""
+
+verification = "Plugin test on the networking fixture: a DNS exchanges query and a TLS observations query in compact mode return endpoint addresses, dns.qry.name and the TLS server name, the capture path and the filter; each compact row carries no member that is false, null or empty; the compact text is shorter than the observations text of the same query, and both name the same frames and refs."
+
+affected_paths = ["05_Software/plugins/wireshark-tshark/src/model-output.ts", "05_Software/plugins/wireshark-tshark/src/network-projection.ts", "05_Software/plugins/wireshark-tshark/src/network-profiles.ts", "05_Software/plugins/wireshark-tshark/src/network-evidence.ts", "05_Software/plugins/wireshark-tshark/src/tool.ts", "05_Software/src/libraries/shared/src/wireshark-networking.ts"]
+
+linked_tests = ["05_Software/tests/plugins/wireshark-tshark.test.ts::projects native offline networking profiles, source references, and compact evidence"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

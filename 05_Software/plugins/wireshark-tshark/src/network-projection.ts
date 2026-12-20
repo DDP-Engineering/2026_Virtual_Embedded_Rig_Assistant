@@ -15,7 +15,6 @@ import {
   networkPoint,
   networkProfiles,
   networkSymptoms,
-  sensitiveNetworkField,
 } from "./network-profiles.js";
 import type { NetworkReassembly } from "./network-reassembly.js";
 import { directionalGroups, type TrafficProjection } from "./statistics.js";
@@ -25,9 +24,9 @@ export type NetworkFact = { fact: TrafficFact; protocol: NetworkObservation["pro
 type NetworkView = CaptureNetworkingResult["networking"];
 const transportProtocols = new Set(["tcp", "udp", "dns", "dhcp", "dhcpv6", "tls", "tls_candidate"]);
 
-function endpoint(value: TrafficAddress | undefined, compact: boolean) {
+function endpoint(value: TrafficAddress | undefined) {
   if (!value) return null;
-  return { address: compact ? null : value.address, port: value.port, redacted: compact };
+  return { address: value.address, port: value.port };
 }
 
 export function dnsRelationship(fact: TrafficFact, scanned: TrafficFact[], scoped: Set<number>) {
@@ -74,7 +73,6 @@ export function dnsRelationship(fact: TrafficFact, scanned: TrafficFact[], scope
 export function networkObservation(
   { fact, protocol }: NetworkFact,
   profile: NetworkProfile,
-  compact: boolean,
   relationship: NetworkObservation["dnsRelationship"],
   text: Record<string, string[]>,
   textLimited: boolean,
@@ -83,7 +81,6 @@ export function networkObservation(
 ): NetworkObservation {
   const point = networkPoint(fact);
   const fields: NetworkObservation["fields"] = {};
-  const redactedFields: string[] = [];
   const withheldFields: string[] = [];
   const vlansLimited = point.vlans.length > networkLimits.fieldValues;
   let valuesLimited = vlansLimited || textLimited;
@@ -97,10 +94,6 @@ export function networkObservation(
     if (!values.length) continue;
     if (withhold) {
       withheldFields.push(field);
-      continue;
-    }
-    if (compact && sensitiveNetworkField(field)) {
-      redactedFields.push(field);
       continue;
     }
     if (
@@ -127,10 +120,9 @@ export function networkObservation(
     vlansLimited,
     frames,
     observationFrame,
-    source: endpoint(source, compact),
-    destination: endpoint(destination, compact),
+    source: endpoint(source),
+    destination: endpoint(destination),
     fields,
-    redactedFields,
     valuesLimited,
     truncated: bytesTruncated,
     symptoms: uncertainTransport ? [] : networkSymptoms(fact),
@@ -240,10 +232,9 @@ function conversation(
   row: TrafficProjection["rows"][number],
   transport: TrafficTransport,
   point: ReturnType<typeof networkPoint>,
-  compact: boolean,
 ): NetworkConversation {
-  const a = endpoint(row.a as TrafficAddress | undefined, compact);
-  const b = endpoint(row.b as TrafficAddress | undefined, compact);
+  const a = endpoint(row.a as TrafficAddress | undefined);
+  const b = endpoint(row.b as TrafficAddress | undefined);
   return networkConversationSchema.parse({
     kind: "conversation",
     protocol: transport,
@@ -262,7 +253,6 @@ function conversation(
 export function networkConversations(
   facts: NetworkFact[],
   transport: TrafficTransport,
-  compact: boolean,
   reassembly: ReadonlyMap<number, NetworkReassembly>,
 ) {
   const rows: NetworkConversation[] = [];
@@ -273,7 +263,7 @@ export function networkConversations(
     omitted += Number(summary.ambiguousFrames);
     if (rows.length + groups.length > trafficLimits.aggregateGroups)
       throw new CaptureError("traffic_group_limit", "Too many conversations. Narrow the display filter.");
-    for (const row of groups) rows.push(conversation(row, transport, point, compact));
+    for (const row of groups) rows.push(conversation(row, transport, point));
   }
   return { rows, omitted };
 }

@@ -39,14 +39,6 @@ function requireTimes(packets: IndexedPacket[]) {
     );
 }
 
-export function refuseEmbeddedSecrets(input: CaptureFileInput) {
-  if (input.index.metadata.secrets)
-    throw new CaptureError(
-      "capture_embedded_secrets",
-      "Clean the embedded decryption secrets before requesting dissection.",
-    );
-}
-
 function frameRanges(numbers: number[]) {
   const ranges: string[] = [];
   let first = numbers[0];
@@ -86,7 +78,6 @@ async function selected(
       return packets.filter(({ number }) => included.has(number));
     }
     case "filter": {
-      refuseEmbeddedSecrets(input);
       const { native, analysis } = tshark();
       await native.validate(analysis);
       const numbers = await native.numbers(input.path, analysis, captureLimits.scanFrames, selection.filter);

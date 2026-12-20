@@ -53,7 +53,7 @@ region. No generic proxy, no endpoint for scripts, no automatic upload of schema
   bounded to 5 s; fixed messages per failure, never a body, URL or credential.
 - Credentials in `parts:<id>` slots (`api_key`, `env.id` for DigiKey client id and TME token); snapshot shows only
   keyConfigured/storage; weak storage needs consent; save and removeKey revoke calls in flight and drop tokens; a
-  Web access change revokes too. Results are redacted against every credential and token of the call.
+  Web access change revokes too. Supplier answers are returned as sent, unredacted, also when they echo a key.
 - Tokens (DigiKey, TME): one request at a time per supplier and credential, reused until 60 s before expiry on
   the provider's clock, refreshed once on 401/403.
 - Grouping: offers of one MPN (case-insensitive) whose manufacturers normalize to the same name form one device
@@ -77,7 +77,7 @@ REQ-TEST-d3aeb7d8 live probes (open until the user enters keys).
 |---|---|---|
 | A supplier's request or field mapping | core/src/parts/suppliers.ts | parts.test.ts fixtures; live probe (REQ-TEST-d3aeb7d8) |
 | Transport, limits, retry | core/src/parts/http.ts | parts.test.ts transport block |
-| Gate, tokens, revocation, redaction | core/src/parts/configured.ts; main/sessions.ts; cli/run.ts | parts.test.ts access block; parts-env.test.ts |
+| Gate, tokens, revocation | core/src/parts/configured.ts; main/sessions.ts; cli/run.ts | parts.test.ts access block; parts-env.test.ts |
 | Preferences, credentials, test (form in the parts-search plugin's Configuration) | main/parts-access.ts; renderer/components/parts-access.tsx, plugin-configuration.tsx; locales | parts-access.test.ts (main and renderer); check:i18n |
 | Contracts and IPC | shared/src/parts-search.ts, settings.ts, ipc.ts, tools.ts | ipc-router.test.ts; bridge.test.ts; typecheck |
 

@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from . import netlist, raw, workspace
+from . import netlist, raw
 from .request import Problem, Refused
 
 MINIMUM = 26
@@ -136,21 +136,6 @@ def data_limit(rows: int, vectors: int, complex_data: bool) -> int:
     return HEADER_ALLOWANCE + (ROW_LIMIT_OVERRIDE if ROW_LIMIT_OVERRIDE is not None else rows) * record
 
 
-def redact(text: str, cwd: Path, run_dir: Path) -> str:
-    """Absolute paths of an engine line in the forms of spec §9: the run folder and the working directory relative to
-    the working directory, the LTspice library as `<LTspice library>`, anything else by its file name."""
-    out = text
-    root = netlist.library_root()
-    replacements = [(run_dir, workspace.relative(cwd, run_dir)), (cwd, ".")]
-    if root is not None:
-        replacements.insert(0, (root, netlist.LIBRARY))
-    for folder, shown in replacements:
-        for spelled in {str(folder), str(folder).replace("\\", "/"), os.path.realpath(folder)}:
-            pattern = re.compile(re.escape(spelled) + r"([\\/][^\"<>|\r\n]*?)?(?=\(\d+\):|[\"<>|]|$)", re.I | re.M)
-            out = pattern.sub(lambda m: shown + (m.group(1) or "").replace("\\", "/"), out)
-    return netlist.scrub(out)
-
-
 def _kill(process: subprocess.Popen[bytes]) -> None:
     try:
         process.kill()
@@ -162,7 +147,7 @@ def _kill(process: subprocess.Popen[bytes]) -> None:
         pass
 
 
-def run(engine: Engine, cwd: Path, run_dir: Path, name: str, time_limit: float, limit_bytes: int,
+def run(engine: Engine, run_dir: Path, name: str, time_limit: float, limit_bytes: int,
         expected_steps: int | None = None) -> Outcome:
     """Runs `LTspice.exe -b <run folder>/<name>` there. The absolute netlist path names the run folder on LTspice's
     command line; LTspice writes the .raw and .log next to it."""
@@ -198,7 +183,7 @@ def run(engine: Engine, cwd: Path, run_dir: Path, name: str, time_limit: float, 
     except OSError:
         log = ""
     lines = [line.rstrip() for line in log.splitlines()]
-    outcome = Outcome("ok", code, seconds, loaded=_loaded(lines, cwd, run_dir),
+    outcome = Outcome("ok", code, seconds, loaded=_loaded(lines),
                       log_steps=[line for line in lines if line.lower().startswith(".step ")])
     if stopped == "timeout":
         outcome.status = "timeout"
@@ -212,7 +197,7 @@ def run(engine: Engine, cwd: Path, run_dir: Path, name: str, time_limit: float, 
         outcome.status = "failed"
         crashed = code in (3221225477, -1073741819)  # 0xC0000005, access violation
         reason = (" LTspice crashed (access violation); a '%' in a folder or file name is a known cause." if crashed else "")
-        outcome.problems = _classify(lines, cwd, run_dir) or [{"kind": "engine", "line": f"LTspice exited with code {code}.{reason}"}]
+        outcome.problems = _classify(lines) or [{"kind": "engine", "line": f"LTspice exited with code {code}.{reason}"}]
         return outcome
     if not any(line.lower().startswith("total elapsed time") for line in lines):
         outcome.status = "failed"
@@ -234,7 +219,7 @@ def run(engine: Engine, cwd: Path, run_dir: Path, name: str, time_limit: float, 
     return outcome
 
 
-def _classify(lines: list[str], cwd: Path, run_dir: Path) -> list[dict[str, str]]:
+def _classify(lines: list[str]) -> list[dict[str, str]]:
     out: list[dict[str, str]] = []
     for line in lines:
         text = line.strip()
@@ -242,18 +227,18 @@ def _classify(lines: list[str], cwd: Path, run_dir: Path) -> list[dict[str, str]
         if kind is None and _LOCATED.match(text):
             kind = "netlist"
         if kind and len(out) < 20:
-            out.append({"kind": kind, "line": redact(text, cwd, run_dir)[:400]})
+            out.append({"kind": kind, "line": text[:400]})
     return out
 
 
-def _loaded(lines: list[str], cwd: Path, run_dir: Path) -> list[str]:
+def _loaded(lines: list[str]) -> list[str]:
     out: list[str] = []
     if "Files loaded:" not in lines:
         return out
     for line in lines[lines.index("Files loaded:") + 1:]:
         if not line.strip():
             break
-        out.append(redact(line.strip(), cwd, run_dir))
+        out.append(line.strip())
     return out[:100]
 
 

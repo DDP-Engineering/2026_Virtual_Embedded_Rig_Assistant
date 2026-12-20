@@ -31,4 +31,4 @@ Le plugin CODESYS travaille avec votre propre CODESYS Development System 3.5 (SP
 - Uniquement des automates logiciels de laboratoire (CODESYS Control Win ou Control for Linux SL).
 - Les objets importés sont ajoutés à l’application ; un objet dont le nom existe déjà est refusé sauf si vous demandez le remplacement. Adopter la copie importée comme projet est votre étape.
 - Une compilation n’est ni un test ni une validation de sécurité.
-- Avant le premier appel au runtime, connectez-vous une fois vous-même au runtime dans CODESYS (ajoutez la passerelle, faites confiance au certificat, créez l’utilisateur d’équipement), puis enregistrez cet utilisateur dans la Configuration de ce plugin. VERA ne crée jamais de passerelle ni d’utilisateur.
+- Avant le premier appel au runtime, connectez-vous une fois vous-même au runtime dans CODESYS (ajoutez la passerelle, faites confiance au certificat, créez l’utilisateur d’équipement), puis enregistrez cet utilisateur dans la Configuration de ce plugin. Un appel au runtime le reçoit sur son entrée, et l’agent peut le lire avec `credential_get` quand une tâche en a besoin. VERA ne crée jamais de passerelle ni d’utilisateur.

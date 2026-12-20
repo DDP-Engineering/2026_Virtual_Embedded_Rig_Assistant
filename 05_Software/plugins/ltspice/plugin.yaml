@@ -1,6 +1,6 @@
 format: 1
 id: ltspice
-version: 1.1.0
+version: 1.2.0
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: LTspice circuit simulation
 summary: Batch-simulate netlists and schematics with your own LTspice on Windows, with measurements and pass/fail.

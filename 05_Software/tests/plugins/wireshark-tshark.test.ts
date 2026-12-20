@@ -80,7 +80,7 @@ it("profiles independent offline media captures with bounded private frame evide
       media("wifi", { filter: "frame.number == 99" }),
       { text: "Inspected the synthetic media captures." },
     ],
-    secrets: [media("voip", { source: { path: paths.secrets } }), { text: "Capture refused." }],
+    secrets: [media("voip", { source: { path: paths.secrets } }), { text: "Capture analyzed." }],
   });
   try {
     if (!rig.tshark) {
@@ -210,17 +210,25 @@ it("profiles independent offline media captures with bounded private frame evide
     });
     expect.soft(voip.media.rtp.streams[0]).toMatchObject({ jitterClock: "assumed_rtp_avp_8khz" });
     expect(empty).toMatchObject({ coverage: { matchedInScope: 0 }, media: { rows: [], evidence: [] } });
-    expect(JSON.stringify(run.outputs)).not.toMatch(
-      /captures\/private|192\.168\.7\.|VERA_MEDIA|12345678|frame.number/,
-    );
-    expect(rig.modelResults.join("\n")).not.toMatch(/captures\/private|VERA_MEDIA|192\.168\.7\./);
+    // The bounded media fields carry no payload or addresses; the path and filter reach the model as given.
+    expect(JSON.stringify(run.outputs)).not.toMatch(/192\.168\.7\.|VERA_MEDIA|12345678/);
+    expect(rig.modelResults.join("\n")).not.toMatch(/VERA_MEDIA|192\.168\.7\./);
+    expect(rig.modelResults.join("\n")).toContain(paths.wifi);
+    expect(JSON.parse(run.outputs[2]!.summary)).toMatchObject({
+      capture: { source: { path: paths.wifi } },
+      analysis: { filter: "frame.number == 2" },
+    });
 
-    const rejected = rig.session(service, "secrets", "read-only");
+    // REQ-FUNC-c09647ae: a capture holding a decryption secrets block is analyzed like any other.
+    const withSecrets = rig.session(service, "secrets", "read-only");
     const start = rig.starts.length;
-    service.send(rejected.id, "Check if the saved capture is suitable.");
-    await service.waitIdle(rejected.id);
-    expect(JSON.parse(rejected.outputs[0]!.summary)).toMatchObject({ reason: "media_embedded_secrets" });
-    expect(rig.starts.slice(start).some((args) => args.includes("-r"))).toBe(false);
+    service.send(withSecrets.id, "Check if the saved capture is suitable.");
+    await service.waitIdle(withSecrets.id);
+    expect(withSecrets.outputs.map(({ ok }) => ok)).toEqual([true]);
+    const secretsMedia = JSON.parse(withSecrets.outputs[0]!.summary);
+    expect(secretsMedia).not.toHaveProperty("reason");
+    expect(secretsMedia.media.rows.length).toBeGreaterThan(0);
+    expect(rig.starts.slice(start).some((args) => args.includes("-r"))).toBe(true);
 
     const navigation = [];
     for (const [result, path, frame, call] of [
@@ -1186,6 +1194,7 @@ it("verifies native capture cleanup, reordering, deduplication and local exports
         source: sampleSource,
         selection: { kind: "filter", filter: "frame.number == 99" },
       }),
+      deriveFile("select", { source, selection: { kind: "filter", filter: "frame.number == 1" } }),
       { text: "Done." },
     ],
     exports: [
@@ -1241,6 +1250,8 @@ it("verifies native capture cleanup, reordering, deduplication and local exports
     });
     expect(out[8]).toMatchObject({ export: { records: 1, partial: true } });
     expect(out[9].outputs[0]).toMatchObject({ packets: 0, lineage: { ranges: [], ambiguous: 0 } });
+    // REQ-FUNC-c09647ae: a filter selection reads the capture that holds a decryption secrets block.
+    expect(out[10].outputs[0]).toMatchObject({ packets: 1 });
     const reports = service.listArtifacts(turn.id);
     expect(reports).toHaveLength(1);
     const artifact = JSON.parse(
@@ -1536,7 +1547,7 @@ it("keeps TShark analysis ready when the capture-file utilities are unavailable"
   }
 }, 90_000);
 
-it("projects native offline networking profiles, source references, and redacted evidence", async (ctx) => {
+it("projects native offline networking profiles, source references, and compact evidence", async (ctx) => {
   const source = { path: "captures/networking.pcapng" };
   const compactSource = { path: "captures/private-capture.pcapng" };
   const nameFilter = 'dns.qry.name == "private.test"';
@@ -1585,6 +1596,7 @@ it("projects native offline networking profiles, source references, and redacted
         networkQuery: { kind: "conversations", transport: "udp" },
         filter: "frame.number == 30",
       }),
+      network("dns_dhcp", { ...exchanges, source: compactSource, filter: nameFilter }),
       { text: "Done." },
     ],
   });
@@ -1618,7 +1630,7 @@ it("projects native offline networking profiles, source references, and redacted
         .filter(({ ok }) => !ok)
         .map(({ summary }) => summary)
         .join("\n"),
-    ).toEqual([...Array<boolean>(13).fill(true), false, ...Array<boolean>(8).fill(true)]);
+    ).toEqual(Array<boolean>(23).fill(true));
     const [
       capabilities,
       eth,
@@ -1642,6 +1654,7 @@ it("projects native offline networking profiles, source references, and redacted
       mixedDns,
       mixedDhcp,
       mixedUdp,
+      observed,
     ] = output;
     expect(capabilities.networking.profiles).toEqual([
       "ethernet_vlan",
@@ -1780,20 +1793,38 @@ it("projects native offline networking profiles, source references, and redacted
     expect(multicast.networking.rows.some(({ frames }: { frames: number[] }) => frames.includes(7))).toBe(
       false,
     );
+    // REQ-FUNC-88cd2c7c: compact evidence keeps addresses and names; it only leaves out empty members.
     expect(tls.networking.rows).toMatchObject([
       {
         frames: [14],
-        redactedFields: ["tls.handshake.extensions_server_name"],
-        source: { address: null, redacted: true },
+        fields: { "tls.handshake.extensions_server_name": ["tls-private.test"] },
+        source: { address: expect.stringMatching(/^192\.168\.7\./) },
       },
       { frames: [15], fields: { "tls.record.content_type": ["23"] }, opaqueTls: true },
       { frames: [19], protocol: "tls_candidate" },
     ]);
     expect(tls.networking.scopeCoverage.reassemblyLimits).toMatchObject({ tlsCandidateFrames: 1 });
-    expect(JSON.stringify(tls)).not.toMatch(/tls-private\.test|LOCAL_TLS_OPAQUE|192\.168\.7\./);
-    expect(JSON.stringify(compact.networking)).not.toMatch(/private\.test|192\.168\.7\./);
-    expect(compact.networking.rows[0].redactedFields).toContain("dns.qry.name");
-    expect(secret.reason).toBe("network_embedded_secrets");
+    expect(JSON.stringify(tls)).not.toMatch(/LOCAL_TLS_OPAQUE/);
+    expect(compact.networking.rows[0].fields["dns.qry.name"]).toEqual(["private.test"]);
+    expect(JSON.stringify(compact.networking)).toMatch(/192\.168\.7\./);
+    expect(compact.capture.source.path).toBe(compactSource.path);
+    expect(compact.analysis.filter).toBe(nameFilter);
+    const empty = (value: unknown) =>
+      value === false ||
+      value === null ||
+      (Array.isArray(value) && !value.length) ||
+      (typeof value === "object" && value !== null && !Object.keys(value).length);
+    for (const row of [...tls.networking.rows, ...compact.networking.rows])
+      expect(Object.entries(row).filter(([, value]) => empty(value))).toEqual([]);
+    expect(compact.networking.rows.map(({ frames }: { frames: number[] }) => frames)).toEqual(
+      observed.networking.rows.map(({ frames }: { frames: number[] }) => frames),
+    );
+    expect(compact.networking.evidence).toEqual(observed.networking.evidence);
+    expect(JSON.stringify(compact).length).toBeLessThan(JSON.stringify(observed).length);
+    expect(observed.networking.rows[0]).toMatchObject({ symptoms: [], truncated: false });
+    // REQ-FUNC-c09647ae: the capture with an embedded decryption secrets block is analyzed.
+    expect(secret).not.toHaveProperty("reason");
+    expect(secret.networking.rows.length).toBeGreaterThan(0);
     for (const item of [tunneled, fragmented]) {
       expect(item.coverage).toMatchObject({ matchedInScope: 1, returned: 0, partial: true });
       expect(item.networking.scopeCoverage).toMatchObject({ unresolvedEndpointFrames: 1 });
@@ -1837,9 +1868,9 @@ it("projects native offline networking profiles, source references, and redacted
     expect(mixedDhcp.networking.rows[0].fields).not.toHaveProperty(["dhcp.ip.your"]);
     expect(mixedUdp.coverage).toMatchObject({ matchedInScope: 1, returned: 0, partial: true });
     expect(mixedUdp.networking.scopeCoverage.unresolvedEndpointFrames).toBe(1);
-    // Full evidence reaches the model as the capture holds it; only the compact mode's own redactions apply.
+    // Evidence reaches the model as the capture holds it, in compact mode too.
     expect(rig.modelResults).toEqual(expect.arrayContaining([expect.stringContaining("0x4321")]));
-    expect(rig.modelResults.every((result) => !result.includes("private-capture.pcapng"))).toBe(true);
+    expect(rig.modelResults.some((result) => result.includes("private-capture.pcapng"))).toBe(true);
     const compactModel = rig.modelResults
       .map((result) => JSON.parse(result))
       .find(
@@ -1847,10 +1878,10 @@ it("projects native offline networking profiles, source references, and redacted
           result.analysis?.networkProfile === "dns_dhcp" && result.networking?.evidenceMode === "compact",
       );
     expect(compactModel).toMatchObject({
-      capture: { source: { path: "[redacted]" } },
-      analysis: { filter: "[redacted]" },
-      networking: { redactedContext: expect.arrayContaining(["capture.source.path", "analysis.filter"]) },
+      capture: { source: { path: compactSource.path } },
+      analysis: { filter: nameFilter },
     });
+    expect(JSON.stringify(compactModel)).not.toMatch(/redacted/);
 
     await rig.writeReplay("network-next", [
       network("ethernet_vlan", { limit: 1, networkCursor: eth.networking.page.next }),
@@ -1902,7 +1933,7 @@ it("projects native offline networking profiles, source references, and redacted
         .prepare("SELECT content_json FROM messages WHERE session_id=? AND role='toolResult'")
         .pluck()
         .all(citation.id),
-    ).toEqual([expect.not.stringMatching(/networkCaptureContext|private-capture\.pcapng|private\.test/)]);
+    ).toEqual([expect.not.stringMatching(/networkCaptureContext/)]);
     if (evidence) {
       await writeFile(
         join(evidence, `${process.platform}-networking.json`),
@@ -2323,7 +2354,7 @@ it("classifies parsed tshark option roles at the highest risk", async () => {
     ["device-write", ["-r", "cap.pcapng", "--no-such-option"]],
     ["device-write", ["-r", "cap.pcapng", "-k"]],
     ["device-write", ["-r", "cap.pcapng", "-Z", "user"]],
-    // Lua scripts and command-line RPCAP credentials.
+    // Lua scripts; command-line RPCAP credentials are a live capture.
     ["device-write", ["-r", "cap.pcapng", "-X", "lua_script:dissector.lua"]],
     ["device-write", ["-r", "cap.pcapng", "-Xlua_script:dissector.lua"]],
     ["device-write", ["-r", "cap.pcapng", "-X", "lua_script1:argument"]],
@@ -2335,12 +2366,14 @@ it("classifies parsed tshark option roles at the highest risk", async () => {
     ["device-write", ["-G", "-X", "lua_script:dissector.lua"]],
     ["device-write", ["-r", "cap.pcapng", "coap", "-X", "lua_script:dissector.lua"]],
     ["device-write", ["-r", "cap.pcapng", "--", "-X", "lua_script:dissector.lua"]],
-    ["blocked", ["-i", "rpcap://host/eth0", "-A", "user:secret"]],
-    ["blocked", ["-Auser:secret", "-i", "rpcap://host/eth0"]],
-    ["blocked", ["-r", "cap.pcapng", "coap", "-A", "user:secret"]],
+    ["device-read", ["-i", "rpcap://host/eth0", "-A", "user:secret"]],
+    ["device-read", ["-Auser:secret", "-i", "rpcap://host/eth0"]],
+    ["device-read", ["-r", "cap.pcapng", "-A", "user:secret"]],
+    ["device-read", ["-r", "cap.pcapng", "coap", "-A", "user:secret"]],
   ] as const;
   for (const [risk, args] of cases) expect(classify([...args]).risk, args.join(" ")).toBe(risk);
   expect(classify(["-i", "eth0"]).notes.join(" ")).toContain("Npcap");
+  expect(classify(["-i", "rpcap://host/eth0", "-A", "user:secret"]).notes.join(" ")).toContain("rpcap");
   const writes = m.rules.find((rule) => rule.match.includes("<write>"))?.note;
   expect(writes).toContain("--export-objects");
   expect(classify(["-r", "cap.pcapng", "-w", "udp.pcapng"]).notes).toContain(writes);
@@ -3665,7 +3698,7 @@ it("answers questions about the sample capture without approvals and gates live 
       step(["-i", "1", "-c", "5"]),
       { text: "The board answered two CoAP reads and one Modbus read." },
     ],
-    lua: [step(["-r", file, "-A", "user:secret"]), { text: "Refused." }],
+    rpcap: [step(["-i", "rpcap://127.0.0.1/eth0", "-A", "user:secret", "-c", "1"]), { text: "Denied." }],
   });
   try {
     // The installed skills carry the analysis and bounded-capture guidance without a tshark.
@@ -3736,12 +3769,21 @@ it("answers questions about the sample capture without approvals and gates live 
     // The denied live capture never started a process.
     expect(bench.starts.slice(start)).toHaveLength(questions.length);
 
-    const blocked = bench.session(service, "lua", "bypass");
+    // REQ-SEC-4e0621b6: RPCAP credentials on the command line ask like any other live capture.
+    const remote = bench.session(service, "rpcap", "ask");
     const before = bench.starts.length;
-    service.send(blocked.id, "Capture from the remote host with its password");
-    expect(await service.waitIdle(blocked.id)).toEqual({ stopReason: "end" });
-    expect(blocked.outputs.map((output) => output.ok)).toEqual([false]);
-    expect(service.get(blocked.id).snapshot.approvals).toEqual([]);
+    service.send(remote.id, "Capture from the remote host with its password");
+    await expect.poll(remote.pending, { timeout: 120_000 }).toBeDefined();
+    const ask = remote.pending();
+    if (!ask) throw Error("Expected the remote capture approval");
+    expect(ask.program).toMatchObject({ program: "tshark", risk: "device-read" });
+    service.decideApproval({
+      sessionId: remote.id,
+      approvalId: ask.approvalId,
+      requestSha256: ask.requestSha256,
+      decision: "denied",
+    });
+    expect(await service.waitIdle(remote.id)).toEqual({ stopReason: "end" });
     expect(bench.starts).toHaveLength(before);
   } finally {
     await bench.close();

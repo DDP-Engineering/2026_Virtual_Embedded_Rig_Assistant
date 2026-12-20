@@ -67,9 +67,9 @@ constant payload type 0 or 8, the result can include final jitter under a
 labeled 8 kHz RTP/AVP default assumption. Signaling can remap those payload
 types. Open the representative frame in Wireshark Desktop for RTP Stream
 Analysis or playback.
-Media results hide the capture path and display filter, omit payload and
-address fields, and reject PCAPNG captures containing embedded decryption
-secrets. The exact local navigation context stays with the workbench tool record.
+Media results name the capture path and display filter and report a fixed set
+of numeric fields per profile, without payload or address fields. A PCAPNG with
+embedded decryption secrets is analyzed like any other capture.
 
 ## Compare saved captures
 
@@ -126,8 +126,7 @@ and object exports are retained as JSON session artifacts. Object export
 includes complete, unencoded HTTP bodies with matching Content-Length and
 keeps their bytes as inert base64 with frame numbers and SHA-256. PDU exports
 use fixed native taps and retain a managed PCAPNG. Native origin tags can
-identify the emitting frame and have no contributor list. Structured reports
-are refused when the active export mask would alter their data.
+identify the emitting frame and have no contributor list.
 
 The operation limits include 64 MiB and 50,000 packets across the inputs,
 64 MiB total derived output, 16 split parts, 24 chronological runs, and 200
@@ -228,20 +227,20 @@ the scope. Continue with `networkCursor` and the original query.
 - The TLS profile shows visible record and handshake metadata, opaque records
   and port 443 candidates without decoded TLS metadata. Reassembled observations
   link to verified same-context contributors, including those outside the filter.
-  Incomplete and mixed-context assembly can withhold decoded fields. Embedded
-  decryption secrets are rejected before dissection. Payload and key material stay local.
+  Incomplete and mixed-context assembly can withhold decoded fields. A capture
+  with embedded decryption secrets is dissected with them. Payload is returned only
+  where a call asks for it.
 
 The Ethernet and VLAN profile reports decoded VLAN tags on Linux cooked captures
 with Ethernet endpoints unavailable. An ordered VLAN stack that exceeds the
 result limit is marked as truncated.
 
-Use `evidenceMode: compact` to hide network addresses, MAC addresses and name
-values while retaining frame links, ports, transaction attributes and coverage.
-Compact results also hide the local path and display filter. The exact navigation
-context stays in the private workbench tool record. Use an exact returned
-frame reference to open a verified local packet. Check the per-field redaction
-list, missing values, drop metadata, truncated frames and reassembly markers
-before interpreting the evidence. Unknown drop counts are reported as unavailable.
+Use `evidenceMode: compact` for a smaller result: the same rows, addresses,
+names, path and filter, with each row leaving out its members that are false,
+null or empty. The workbench tool record keeps every row whole. Use an exact
+returned frame reference to open a verified local packet. Check missing values,
+drop metadata, truncated frames and reassembly markers before interpreting the
+evidence. Unknown drop counts are reported as unavailable.
 
 ## Automotive Ethernet
 
@@ -288,11 +287,10 @@ locations. Typed readiness is independent of TShark analysis.
 |---|---|
 | `-r <file>` with any filter, field, statistics or output option; `-v`, `-h`, `-G` reports; `-D`/`--list-sources` interface listing | safe |
 | an option that writes a file or folder: `-w <file>`, `--export-objects`, `--export-tls-session-keys`, `--log-file` | device-read |
-| `-i`/`--source`, `-I`, `-L`, `--list-time-stamp-types`, or no `-r` at all (tshark then captures the first interface) | device-read |
+| `-i`/`--source`, `-I`, `-L`, `--list-time-stamp-types`, `-A user:password` (RPCAP credentials of a remote capture), or no `-r` at all (tshark then captures the first interface) | device-read |
 | `editcap`, `mergecap`, `text2pcap` (each writes a new capture file) | device-read |
 | `capinfos` | safe |
 | an option this plugin does not recognise; `-X lua_script…`, which runs the Lua code of the named script | device-write |
-| `-A user:password` (RPCAP credentials) | blocked |
 
 The plugin parses tshark's options the way tshark does: case-sensitive
 letters (`-x` dumps bytes, `-X` sets extension options), grouped flags
@@ -317,6 +315,6 @@ not reach them. Generic program runs use the user's Wireshark profile and its
 extensions, take `-o tls.keylog_file:<file>` to decrypt TLS, and load a
 project's own Lua dissector with `-X lua_script:<file>`.
 Extcap interfaces such as sshdump or `rpcap://` capture on other hosts and
-are classified like any live capture. Only `-A` is refused as a credential:
-extcap options passed with `-o extcap.<tool>.<option>:<value>` can also carry
-passwords, so configure remote capture outside VERA.
+are classified like any live capture, also with `-A` and its RPCAP user and
+password. The agent can read a stored login with `credential_get` when a remote
+capture needs one.

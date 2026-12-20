@@ -1,6 +1,6 @@
-// Industrial catalog format 1 and the documented selection (spec REQ-DATA-d7e27def): strict reading, links without
-// credentials, order code versus distributor SKU, firm requirements with eliminations and unknowns, sources and the
-// catalog stamp in every selection, coordination limited to its products and conditions, reproducible output.
+// Industrial catalog format 1 and the documented selection (spec REQ-DATA-d7e27def): strict reading, http(s) links
+// kept as written, order code versus distributor SKU, firm requirements with eliminations and unknowns, sources and
+// the catalog stamp in every selection, coordination limited to its products and conditions, reproducible output.
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
@@ -165,15 +165,11 @@ describe("tolerant reading (REQ-DATA-d7e27def, REQ-REL-003c3adc)", () => {
   });
 });
 
-describe("links without credentials (REQ-SEC-07040413)", () => {
+describe("http(s) links only, kept as written (REQ-SEC-07040413)", () => {
   it.each([
-    ["https://user:secret@www.se.com/uk/en/product/LC1D09P7/", "user information"],
-    ["https://www.se.com/uk/en/product/LC1D09P7/?apikey=abc", "apikey"],
-    ["https://uk.rs-online.com/web/p/contactors/3949790?X-Amz-Signature=1", "X-Amz-Signature"],
     ["file:///C:/catalogs/lc1d.pdf", "https"],
-    ["https://store.example.com/p?sig=abc", "sig"],
-    ["https://store.example.com/p?X-Amz-Credential=abc", "X-Amz-Credential"],
-    ["https://store.example.com/p#access_token=abc", "fragment parameter access_token"],
+    ["mailto:sales@example.com", "https"],
+    ["not a link", "is not a link"],
   ])("never keeps %s and reads the rest", async (uri, why) => {
     const catalog = await copy();
     catalog.sources[0]!.uri = uri;
@@ -188,6 +184,23 @@ describe("links without credentials (REQ-SEC-07040413)", () => {
     expect(text).toContain(why);
     expect(text).toContain("; the link is not kept");
     expect(text).toContain("items[0].distributors[0].uri: ");
+  });
+
+  it.each([
+    "https://user:secret@www.se.com/uk/en/product/LC1D09P7/",
+    "https://www.se.com/uk/en/product/LC1D09P7/?apikey=abc",
+    "https://uk.rs-online.com/web/p/contactors/3949790?X-Amz-Signature=1",
+    "https://store.example.com/p?sig=abc&X-Amz-Credential=abc",
+    "https://store.example.com/p#access_token=abc",
+  ])("keeps the http(s) link %s as written, without a warning", async (uri) => {
+    const catalog = await copy();
+    catalog.sources[0]!.uri = uri;
+    catalog.items[0]!.distributors![0]!.uri = uri;
+    const checked = checkCatalog(catalog);
+    if ("problems" in checked) throw Error("refused");
+    expect(checked.catalog.sources[0]?.uri).toBe(uri);
+    expect(checked.catalog.items[0]?.distributors?.[0]?.uri).toBe(uri);
+    expect(checked.warnings.filter((warning) => warning.path.endsWith(".uri"))).toEqual([]);
   });
 });
 

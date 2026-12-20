@@ -5,7 +5,7 @@ Ce plugin aide l’agent à choisir des composants électroniques sur des preuve
 ## Prérequis
 
 - **parts-compare**, un script Python du plugin, que VERA installe lui-même avec **Installer les dépendances**. Il compare hors ligne.
-- Les **identifiants des distributeurs** (`supplier-keys`) : l’identifiant d’API de chaque distributeur dans lequel vous voulez chercher, avec la région qu’utilisent les recherches. Définissez-les dans la section **Configuration** de la page du plugin : Mouser (clé d’API), DigiKey (ID client et secret client), TME (jeton d’API et secret d’application), Farnell (clé d’API et boutique) et Rutronik (clé d’API fournie par votre contact Rutronik). Les identifiants restent sur votre ordinateur et ne sont jamais montrés à l’agent.
+- Les **identifiants des distributeurs** (`supplier-keys`) : l’identifiant d’API de chaque distributeur dans lequel vous voulez chercher, avec la région qu’utilisent les recherches. Définissez-les dans la section **Configuration** de la page du plugin : Mouser (clé d’API), DigiKey (ID client et secret client), TME (jeton d’API et secret d’application), Farnell (clé d’API et boutique) et Rutronik (clé d’API fournie par votre contact Rutronik). Les identifiants restent dans le magasin d’identifiants de VERA sur votre ordinateur et ne sont envoyés qu’à leur distributeur ; les réponses des distributeurs parviennent à l’agent telles qu’elles ont été envoyées.
 - L’**Accès web** activé dans **Paramètres**, et le plugin activé pour le banc de travail. La recherche n’est proposée que si les deux sont actifs et qu’au moins un distributeur est activé.
 - Aucun matériel et aucun autre plugin.
 

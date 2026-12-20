@@ -190,13 +190,6 @@ class Environment:
             lines += ["network:", f"  proxy: {_yaml(DEAD_PROXY)}"]
         return "\n".join(lines) + "\n"
 
-    def redact(self, text: str) -> str:
-        """Writes the environment root as `<arduino-home>`, in either slash form and, on Windows, any letter case."""
-        for form in {str(self.root), self.root.as_posix()}:
-            pattern = re.escape(form)
-            text = re.sub(pattern, "<arduino-home>", text, flags=re.IGNORECASE if os.name == "nt" else 0)
-        return text
-
     def platform_folder(self, vendor: str, arch: str, version: str) -> Path:
         return self.data / "packages" / vendor / "hardware" / arch / version
 
@@ -263,11 +256,6 @@ class Stage:
                 return
             time.sleep(0.1)
 
-    def redact(self, text: str) -> str:
-        for form in {str(self.folder), self.folder.as_posix()}:
-            text = re.sub(re.escape(form), "<staging>", text, flags=re.IGNORECASE if os.name == "nt" else 0)
-        return self.environment.redact(text)
-
 
 class Cli:
     """arduino-cli with one generated configuration; argv only, closed stdin, JSON output."""
@@ -285,7 +273,7 @@ class Cli:
 
     @property
     def config_sha256(self) -> str:
-        return sha256_bytes(self.stage.environment.redact(self.text).encode("utf-8"))
+        return sha256_bytes(self.text.encode("utf-8"))
 
     def run(self, args: list[str], timeout: float | None = None) -> tuple[int, Any, str]:
         """Exit code, parsed JSON document (None when stdout is not JSON) and stderr."""

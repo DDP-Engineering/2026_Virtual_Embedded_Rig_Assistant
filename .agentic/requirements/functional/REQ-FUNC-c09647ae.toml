@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-c09647ae"
+
+title = "Analyze saved captures that hold a decryption secrets block"
+
+status = "active"
+
+requirement = """
+When a saved PCAPNG holds a Decryption Secrets Block, the wireshark_capture network, media and compare operations and the wireshark_derive filter selection and exports shall analyze it like any other saved capture, letting TShark use the embedded secrets.
+"""
+
+verification = "Plugin test: the fixture with a synthetic decryption secrets block gives a network and a media answer with rows and no embedded_secrets reason, and a wireshark_derive filter selection of a capture holding the block returns its frame; wireshark_derive clean with secrets still removes the block."
+
+affected_paths = ["05_Software/plugins/wireshark-tshark/src/network-capture.ts", "05_Software/plugins/wireshark-tshark/src/capture-file-transform.ts", "05_Software/plugins/wireshark-tshark/src/capture-file-export.ts", "05_Software/plugins/wireshark-tshark/src/media.ts", "05_Software/plugins/wireshark-tshark/src/network-evidence.ts", "05_Software/plugins/wireshark-tshark/src/comparison-observations.ts", "05_Software/plugins/wireshark-tshark/src/service.ts"]
+
+linked_tests = ["05_Software/tests/plugins/wireshark-tshark.test.ts::projects native offline networking profiles, source references, and compact evidence", "05_Software/tests/plugins/wireshark-tshark.test.ts::profiles independent offline media captures with bounded private frame evidence", "05_Software/tests/plugins/wireshark-tshark.test.ts::verifies native capture cleanup, reordering, deduplication and local exports"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

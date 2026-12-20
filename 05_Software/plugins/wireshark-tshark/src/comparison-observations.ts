@@ -17,7 +17,7 @@ import {
 } from "./comparison-timing.js";
 import { timingFields } from "./diagnostics.js";
 import { CaptureError, type OfflineTshark } from "./native.js";
-import { requireSecretsFreeCapture } from "./network-capture.js";
+import { readInterfaceDropCounters } from "./network-capture.js";
 import { dropCoverage } from "./network-evidence.js";
 import {
   matchesNetworkTransport,
@@ -183,7 +183,7 @@ export async function observeComparisonSide(
   scanLimit: number,
   signal: AbortSignal,
 ) {
-  const interfaceDropCounters = await requireSecretsFreeCapture(snapshot, capture, signal, input.point);
+  const interfaceDropCounters = await readInterfaceDropCounters(snapshot, capture, signal, input.point);
   const facts = await readTrafficFacts(
     native,
     snapshot,

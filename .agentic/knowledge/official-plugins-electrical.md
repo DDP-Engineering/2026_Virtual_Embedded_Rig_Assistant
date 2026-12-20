@@ -50,7 +50,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `industrial-catalog` 0.2.2, ecosystem `electrical` (pack Electrical power and distribution, group Industrial
+- `industrial-catalog` 0.3.0, ecosystem `electrical` (pack Electrical power and distribution, group Industrial
   catalog and selection, default on; activity `design`), Windows x64/Linux x64, no program. Skill
   `industrial-selection`: firm requirements with conditions, selection through VERA's `industrial_catalog` tool,
   eliminations and unknowns explained, coordination only for the exact products and voltage, and a proposal
@@ -80,7 +80,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   completed through `electrical_model_change`, cited contactors, relays, softstarters or drives picked, VERA's
   `motor_drives` tool run and the comparison, proposal, assembly and scheme explained; no device configured, no
   safety function claimed. Engine and tool: [electrical model](electrical-model.md), spec REQ-DATA-79118f9a.
-- `power-quality-pfc` 0.2.1, ecosystem `electrical` (pack Electrical power and distribution, group Power quality and
+- `power-quality-pfc` 0.3.0, ecosystem `electrical` (pack Electrical power and distribution, group Power quality and
   reactive compensation, default on; activity `design`), Windows x64/Linux x64, no program. Requires
   industrial-catalog. Skill `power-factor-correction`: measurements imported as exported, the target asked (and the
   step limit and non-linear load when known), the fault level from shortCircuitPower, a network result or the

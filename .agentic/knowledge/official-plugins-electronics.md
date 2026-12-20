@@ -79,7 +79,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `uv run --offline --script` and the opt-in `VERA_ELEC_UV` run (provisioner with a real uv and a managed
   CPython); native Ubuntu has not been run.
 
-- `parts-search` 0.4.4, ecosystem `electronics` (Electronics design pack, group Component selection, default on;
+- `parts-search` 0.5.0, ecosystem `electronics` (Electronics design pack, group Component selection, default on;
   activity `design`), Windows x64/Linux x64. Program `parts-compare` = `scripts/parts_compare.py` (PEP 723, standard
   library only, no network module imported), timeout 120 s; `parts-compare {--version,--help,-h}` and
   `parts-compare {compare,scaffold,bom-import,bom-merge} *` are safe. `scaffold` turns saved parts_search results
@@ -127,7 +127,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   Windows 11, including the opt-in `VERA_NGSPICE_UV` provisioner install of the 7z; native Ubuntu
   has not been run.
 
-- `ltspice` 1.0.0, ecosystem `electronics` (Electronics design pack, group "Simulation (LTspice, Windows)", default
+- `ltspice` 1.2.0, ecosystem `electronics` (Electronics design pack, group "Simulation (LTspice, Windows)", default
   off; activity `design`), Windows x64 only, no Wine, no download. Program `ltspice`: find
   `%LOCALAPPDATA%/Programs/ADI/LTspice/LTspice.exe` (per-user) and `%ProgramFiles%/ADI/LTspice/LTspice.exe` (all users);
   hint with the analog.com install and the all-users msiexec command for error 2503; probe `-version` `^(\d+)\.`
@@ -155,8 +155,9 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `double`, complex float64 pairs, stepped with the axis restarting; partial/corrupt reported), names series as
   ngspice-tool (`v-sweep`, `onoise_spectrum`...), classifies the log (model, subckt, include, singular, convergence,
   netlist, engine, partial, corrupt, vector, limit -> failed, exit 3), runs sweeps and Monte Carlo as one `.step`
-  run (`vera_point` with `table()` parameters; temperature ascending) and writes no absolute path into results
-  (`<LTspice library>`, workbench-relative paths, file names). Evidence: LTspice 26.1.1 on Windows 11,
+  run (`vera_point` with `table()` parameters; temperature ascending) and names inputs by workbench-relative path or
+  `<LTspice library>` name while it reports titles, headers, option cards, refusals and log lines as written.
+  Evidence: LTspice 26.1.1 on Windows 11,
   including the same requests against ngspice-47.
 
 ## Invariants

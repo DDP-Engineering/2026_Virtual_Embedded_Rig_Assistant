@@ -31,4 +31,4 @@ Das CODESYS-Plugin arbeitet mit Ihrem eigenen CODESYS Development System 3.5 (SP
 - Nur Labor-Soft-SPSen (CODESYS Control Win oder Control for Linux SL).
 - Importierte Objekte werden der Applikation hinzugefügt; ein Objekt mit vorhandenem Namen wird abgelehnt, sofern Sie nicht Ersetzen verlangen. Die importierte Kopie als Projekt zu übernehmen ist Ihr Schritt.
 - Ein Build ist kein Test und keine Sicherheitsvalidierung.
-- Verbinden Sie sich vor dem ersten Laufzeitaufruf einmal selbst in CODESYS mit der Laufzeit (Gateway hinzufügen, Zertifikat vertrauen, Gerätebenutzer anlegen) und speichern Sie diesen Gerätebenutzer in der Konfiguration dieses Plugins. VERA legt nie Gateways oder Benutzer an.
+- Verbinden Sie sich vor dem ersten Laufzeitaufruf einmal selbst in CODESYS mit der Laufzeit (Gateway hinzufügen, Zertifikat vertrauen, Gerätebenutzer anlegen) und speichern Sie diesen Gerätebenutzer in der Konfiguration dieses Plugins. Ein Laufzeitaufruf erhält ihn über seine Eingabe, und der Agent kann ihn mit `credential_get` lesen, wenn eine Aufgabe ihn braucht. VERA legt nie Gateways oder Benutzer an.

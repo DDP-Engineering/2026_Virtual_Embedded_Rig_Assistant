@@ -154,6 +154,22 @@ describe("CSV import in the header convention (N8)", () => {
       /No header row with an order code column/,
     );
   });
+
+  it("keeps a source link with user information, a key query or a token fragment as written (REQ-SEC-07040413)", async () => {
+    const links = [
+      "https://user:secret@www.se.com/uk/en/product/LC1D09P7/",
+      "https://www.se.com/uk/en/product/GV2ME14/?apikey=abc",
+      "https://store.example.com/p#access_token=abc",
+    ];
+    const rows = links.map((link, at) => `LC1D0${at}P7;Schneider Electric;contactor;9;${link}`);
+    await writeFile(
+      join(root, "tables/links.csv"),
+      ["Order code;Manufacturer;Category;poles;Source", ...rows].join("\n"),
+    );
+    await importCatalog({ path: "tables/links.csv" });
+    const catalog = api.parseCatalog(await readFile(join(root, DIR, "cat-links.json"), "utf8"), "cat-links");
+    expect(catalog.sources.map((source) => source.uri).filter(Boolean)).toEqual(links);
+  });
 });
 
 describe("XLSX import and the starter catalog (N8, N9)", () => {

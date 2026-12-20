@@ -148,8 +148,8 @@ def _run_folder(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str)
 
 
 def _errors(problems: list[Problem]) -> list[dict[str, str]]:
-    """Problems as printed: absolute paths (a refused include as written, for instance) shown by file name (spec §9)."""
-    return [{**p.json(), "path": netlist.scrub(p.json()["path"]), "message": netlist.scrub(p.json()["message"])} for p in problems[:40]]
+    """Problems as printed, as their checks wrote them."""
+    return [p.json() for p in problems[:40]]
 
 
 def _base_vectors(columns: list[str], axis: bool) -> list[str]:
@@ -247,7 +247,7 @@ def main(argv: list[str]) -> int:
             chain = netlist.load(cwd, spelled, args.netlist)
             _emit({**report.header("validate", run_id, _stamp(started), "ok", None), "title": chain.title, "inputs": chain.inputs(),
                    "subckts": dict(list(chain.subckts.items())[:200]), "models": sorted(chain.models)[:500],
-                   "droppedCards": chain.dropped, "options": [netlist.scrub(option) for option in chain.options],
+                   "droppedCards": chain.dropped, "options": chain.options,
                    "warnings": chain.warnings})
             return 0
         document: dict[str, Any] = {}
@@ -354,7 +354,7 @@ def _after_folder(operation: str, args: argparse.Namespace, cwd: Path, spelled: 
             netlist.check_parameters(chain, _Plan(request, None).names)
     assert chain is not None
     result.update({"title": chain.title, "inputs": inputs + chain.inputs(), "droppedCards": chain.dropped,
-                   "options": [netlist.scrub(option) for option in chain.options]})
+                   "options": chain.options})
     if operation == "convert":
         shutil.copyfile(chain.files[0].path, run_dir / Path(sch.netlist_rel).name)  # type: ignore[union-attr]
         result.update({"subckts": dict(list(chain.subckts.items())[:200]), "models": sorted(chain.models)[:500], "warnings": chain.warnings[:20]})
@@ -373,7 +373,7 @@ def _after_folder(operation: str, args: argparse.Namespace, cwd: Path, spelled: 
     points_limit = 2 * PROFILES[request.profile]["tran" if kind == "tran" else "sweep"]
     limit = engine.data_limit(points_limit, columns_saved, kind == "ac")
     expected = len(plan.points) if request.sweep else None
-    outcome = engine.run(lt, cwd, run_dir, "effective.net", request.time_limit, limit, expected)
+    outcome = engine.run(lt, run_dir, "effective.net", request.time_limit, limit, expected)
     result["engine"] = {"status": outcome.status, "exit": outcome.exit, "seconds": round(outcome.seconds, 3),
                         "problems": outcome.problems, "loaded": outcome.loaded}
     files: dict[str, tuple[str, bytes]] = {}

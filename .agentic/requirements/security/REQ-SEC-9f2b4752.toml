@@ -4,10 +4,10 @@ id = "REQ-SEC-9f2b4752"
 
 title = "Reject embedded decryption secrets before media analysis"
 
-status = "active"
+status = "retired"
 
 requirement = """
-If a saved capture contains a PCAPNG decryption secrets block, the offline media operation shall reject it before native media dissection.
+If a saved capture contains a PCAPNG decryption secrets block, the offline media operation shall reject it before native media dissection. Retired 2026-12-20: a capture holding a decryption secrets block is analyzed like any other saved capture (WP4 of the Security and Privacy Reduction Plan).
 """
 
 verification = "Run the typed media tool on a fixture with a synthetic decryption secrets block and confirm the typed rejection and absence of a native packet read."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-25
-updated = 2026-12-19
+updated = 2026-12-20

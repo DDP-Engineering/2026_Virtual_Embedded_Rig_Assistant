@@ -275,11 +275,11 @@ def _examples(cwd: Path, spelled: Path, environment: Environment, args, document
     return 0
 
 
-def _update_indexes(cli: Cli, stage, document: dict) -> bool:
+def _update_indexes(cli: Cli, document: dict) -> bool:
     outcomes = []
     for command in (["core", "update-index"], ["lib", "update-index"]):
         code, result, stderr = cli.run(command)
-        outcomes.append({"command": " ".join(command), "ok": code == 0, "message": None if code == 0 else stage.redact(str((result or {}).get("error") if isinstance(result, dict) else stderr).strip())[:300]})
+        outcomes.append({"command": " ".join(command), "ok": code == 0, "message": None if code == 0 else str((result or {}).get("error") if isinstance(result, dict) else stderr).strip()[:300]})
     document["indexes"] = outcomes
     if all(item["ok"] for item in outcomes):
         return True
@@ -306,7 +306,7 @@ def _attach(cwd: Path, spelled: Path, environment: Environment, args, document: 
             argv += ["--port", args.port, "--protocol", "serial"]
         code, result, stderr = cli.run([*argv, str(the_sketch.folder)], timeout=QUERY_TIMEOUT)
         if code != 0:
-            raise ToolFailed(f"arduino-cli board attach failed: {stage.redact(str((result or {}).get('error') if isinstance(result, dict) else stderr).strip())[:300]}")
+            raise ToolFailed(f"arduino-cli board attach failed: {str((result or {}).get('error') if isinstance(result, dict) else stderr).strip()[:300]}")
 
     _with_cli(environment, report.new_run_id("attach"), act)
     after = sketch.load(cwd, spelled, args.sketch)
@@ -324,7 +324,7 @@ def _install(environment: Environment, args, document: dict) -> int:
 
         def update(cli: Cli, stage) -> None:
             document["indexUrls"] = urls
-            if _update_indexes(cli, stage, document):
+            if _update_indexes(cli, document):
                 environment.save_index_urls(urls)
 
         _with_cli(environment, report.new_run_id("install"), update, online=True, urls=urls)
@@ -341,7 +341,7 @@ def _install(environment: Environment, args, document: dict) -> int:
 
     def act(cli: Cli, stage) -> None:
         # The first install fetches the indexes by itself.
-        if not index.is_file() and not _update_indexes(cli, stage, document):
+        if not index.is_file() and not _update_indexes(cli, document):
             return
         listed = compile.installed_platforms if args.kind == "core" else compile.installed_libraries
         before = listed(cli)
@@ -352,7 +352,7 @@ def _install(environment: Environment, args, document: dict) -> int:
         if code != 0:
             document["status"] = "fail"
             message = (result or {}).get("error") if isinstance(result, dict) else stderr
-            document["errors"].append(problem("install-failed", stage.redact(str(message or "The install failed.")).strip()[:500]))
+            document["errors"].append(problem("install-failed", str(message or "The install failed.").strip()[:500]))
             return
         if args.kind == "library" and args.no_deps:
             for item in items:

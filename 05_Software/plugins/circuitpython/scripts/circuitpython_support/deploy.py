@@ -21,7 +21,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from . import FORMAT, KIND, SET_KIND, console, inspection, ports, report, volumes, workspace
+from . import FORMAT, KIND, SET_KIND, console, ports, report, volumes, workspace
 from .report import Ended, Refused, problem
 
 PART = ".vera-part"
@@ -72,7 +72,7 @@ def _round(size: int, block: int) -> int:
 
 
 def _state(root: Path, path: str) -> dict[str, Any]:
-    """The target's current size and SHA-256, compared in memory; `shown` drops the hash of a secret file."""
+    """The target's current size and SHA-256, compared in memory."""
     local = root / path[1:]
     if not local.exists():
         return {"exists": False}
@@ -80,12 +80,6 @@ def _state(root: Path, path: str) -> dict[str, Any]:
         raise Refused([problem("target-path", f"{path} is a folder on the volume.")])
     data = local.read_bytes()
     return {"exists": True, "size": len(data), "sha256": hashlib.sha256(data).hexdigest()}
-
-
-def _shown(path: str, state: dict[str, Any]) -> dict[str, Any]:
-    if state["exists"] and inspection.secret(path.rsplit("/", 1)[1]):
-        return {"exists": True, "size": state["size"], "secret": True}
-    return dict(state)
 
 
 def _sync() -> None:
@@ -260,9 +254,6 @@ def run(cwd: Path, spelled: Path, folder: Path, entry: dict[str, Any], firmware:
                 changed.append(path)
             elif recorded is not None and not state["exists"]:
                 changed.append(path)
-            elif recorded is not None and recorded.get("secret"):
-                if recorded.get("size") != state.get("size"):
-                    changed.append(path)
             elif recorded is not None and (recorded.get("sha256") is None or recorded.get("sha256") != state.get("sha256")):
                 changed.append(path)
         if changed:
@@ -289,7 +280,7 @@ def run(cwd: Path, spelled: Path, folder: Path, entry: dict[str, Any], firmware:
         reader = console.Reader(args.port)
     # 2. The transfer: one file at a time, an incomplete result on disk after each.
     document["files"] = [
-        {"target": path, "source": source, "size": len(data), "sha256": hashlib.sha256(data).hexdigest(), "before": _shown(path, before[path]), "state": "unconfirmed"}
+        {"target": path, "source": source, "size": len(data), "sha256": hashlib.sha256(data).hexdigest(), "before": dict(before[path]), "state": "unconfirmed"}
         for path, data, source in plan
     ]
     document["phase"] = "transfer"

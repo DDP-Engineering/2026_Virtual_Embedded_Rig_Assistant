@@ -188,13 +188,13 @@ The request is ngspice-tool's (spec REQ-DATA-29b9a988 §5): `netlist`, `analysis
   | `other`}, operation, runId, times, status, request {origin, sha256, path?}, inputs [{path or library name, role
   (netlist | schematic | schematic-sheet | symbol | include | library | converted), bytes, sha256}], analysis, temperature, parameters,
   title, droppedCards, options (as written), engine {exit, seconds, problems, loaded}, series {file, rows, columns,
-  steps}, measurements, criteria, warnings, limits, artifacts. `engine.loaded` lists the log's "Files loaded" in the
-  form of §9. `report.md` presents the same, the loaded files included. The run folder also holds `input/`, `effective.net`, `effective.log`,
+  steps}, measurements, criteria, warnings, limits, artifacts. `engine.loaded` lists the log's "Files loaded" as
+  LTspice wrote them. `report.md` presents the same, the loaded files included. The run folder also holds `input/`, `effective.net`, `effective.log`,
   `effective.raw` and `effective.op.raw` (the raw file opens in LTspice's waveform viewer).
 
 ## 7 Engine failures
 
-Problems quote the log lines in the form of §9:
+Problems quote the log lines as LTspice wrote them (at most 400 characters each):
 - `model` - `Undefined model`; `subckt` - `sub-circuit name is not defined`, `unknown subcircuit`; `include` -
   `File not found`;
 - `singular` - `paralleled making an over-defined circuit matrix` or `Singular matrix`;
@@ -225,14 +225,12 @@ point.
 
 ## 9 Paths in results and reports
 
-`result.json`, `report.md`, `report.json` and the printed output (refusals included: an include written as an
-absolute path is shown by its file name) name a file by its path relative to the working directory (absolute
-forms: `C:\...`, `C:/...`, `\\server\...`, `//server/...` and root-relative `\...`); a library file as `<LTspice library>/<sub|cmp>/<name>`; any other absolute path that appears in an engine
-line (the run folder, the netlist's folder, a library) is replaced by the same forms, and a path outside them by its
-file name (a path runs to the end of the line, to a `(line):` mark or to a character no Windows path holds, so a
-path with spaces goes whole). The title and the leading comment lines of a file are shown the same way (an
-LTspice-written `.net` starts with `* <absolute path>`). The LTspice executable's path is never written (only
-`version` and `install`). The engine's own `effective.log` is kept as LTspice wrote it.
+`result.json`, `report.md`, `report.json` and the printed output name an input by its path relative to the working
+directory and a library file as `<LTspice library>/<sub|cmp>/<name>`. Text taken from the netlist, its includes or
+LTspice is reported as written, absolute paths included: the title, the leading comment lines of a file, the option
+cards, the include a refusal names, the engine's problem lines and the log's "Files loaded". `result.json` records
+LTspice's `version` and `install`, not the executable's path. The engine's own `effective.log` is kept as LTspice
+wrote it.
 
 ## 10 Limits
 
@@ -263,4 +261,4 @@ complex AC, noise and stepped raw files parsed with axis, units and step identit
 reported), E05-C (divider, RC transient and AC, noise against analytic references and against ngspice-tool on the same
 request within tolerances declared in the fixture README), E05-D (not installed, missing model, non-convergence,
 timeout and Stop have distinct statuses; no process left), E05-E (catalog entry Windows x64 only, no Wine, no
-download), E05-F (inputs unchanged, a folder with spaces and non-ASCII characters, reports free of absolute paths).
+download), E05-F (inputs unchanged, a folder with spaces and non-ASCII characters).

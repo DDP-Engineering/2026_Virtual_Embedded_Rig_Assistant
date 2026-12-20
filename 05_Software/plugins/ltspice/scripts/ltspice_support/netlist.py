@@ -47,9 +47,6 @@ ENCRYPTED = "* ltspice encrypted file"
 # LTspice 26.1.1 also ends a line at NEL and LINE SEPARATOR (PARAGRAPH SEPARATOR refused alike): a file holding one
 # would show LTspice a line the helper never checked.
 LINE_BREAKS = ("\u0085", "\u2028", "\u2029")
-# An absolute path runs to the end of the line, to a `(line):` mark or to a character no Windows path holds.
-_ABSOLUTE = re.compile(r"(?:(?<![A-Za-z])[A-Za-z]:[\\/]|\\\\|(?<![:\w./\\])//(?=[^/\s])|(?<![\w.\\/])\\(?=[^\\\s]))"
-                       r"[^\"'<>|\r\n]*?(?=\(\d+\):|[\"'<>|]|$)", re.M)  # not a URL's "s://" nor a relative ..\\
 TITLE = "* ltspice-tool effective netlist"
 LIBRARY = "<LTspice library>"
 
@@ -106,18 +103,13 @@ class Chain:
     def title(self) -> str:
         if self.shown_title is not None:
             return self.shown_title
-        return scrub(self.files[0].lines[0].strip())[:200] if self.files and self.files[0].lines else ""
+        return self.files[0].lines[0].strip()[:200] if self.files and self.files[0].lines else ""
 
     def inputs(self) -> list[dict[str, object]]:
         out: list[dict[str, object]] = [{"path": f.rel, "role": f.role, "bytes": len(f.data), "sha256": f.sha256,
                                          **({"header": f.header} if f.header else {})} for f in self.files]
         out += [{"path": lib.name, "role": "library", "bytes": lib.bytes, "sha256": lib.sha256} for lib in self.libraries]
         return out
-
-
-def scrub(text: str) -> str:
-    """Absolute paths in a text replaced by their file names (spec §9)."""
-    return _ABSOLUTE.sub(lambda m: re.split(r"[\\/]", m.group(0).rstrip("\\/ "))[-1], text)
 
 
 def library_root() -> Path | None:
@@ -313,7 +305,7 @@ def load(cwd: Path, spelled: Path, raw: str, *, as_if: Path | None = None, actua
                 break
             text = line.lstrip().lstrip("*").strip()
             if text:
-                source.header.append(scrub(text)[:200])
+                source.header.append(text[:200])
         chain.files.append(source)
         seen[resolved] = index
         source.logical = _logical(lines, index, title)

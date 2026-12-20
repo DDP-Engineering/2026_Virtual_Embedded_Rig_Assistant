@@ -5,12 +5,12 @@
 // The toolchain Python needs PyYAML 6.0.3 (environment.md).
 // REQ-DATA-d985bb3d REQ-PLAT-59efa984 REQ-FUNC-718d9e1b REQ-FUNC-447f33d6 REQ-SEC-1b90a69a REQ-FUNC-380b0542
 // REQ-FUNC-c9e7ad20 REQ-FUNC-0d39321d REQ-DATA-14b295ed REQ-SEC-11ca382d REQ-SEC-450de6ab REQ-SEC-fa87b102
-// REQ-SEC-3ab66bb9 REQ-SEC-046ce69f REQ-SEC-c0479ece REQ-FUNC-4ba54556 REQ-REL-85779c4c REQ-REL-fb090330
+// REQ-SEC-3ab66bb9 REQ-SEC-c0479ece REQ-FUNC-4ba54556 REQ-REL-85779c4c REQ-REL-fb090330
 // REQ-REL-88c06ac8 REQ-REL-6d7d4558 REQ-DATA-6e0fbd5a REQ-REL-01c5b557 REQ-FUNC-3c5b6470 REQ-FUNC-5576edcd
 // REQ-FUNC-1b2f02bd REQ-TEST-dce7445c
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -213,12 +213,6 @@ async function tree(folder: string): Promise<Record<string, string>> {
   }
   return out;
 }
-const files = async (folder: string) =>
-  Promise.all(
-    (await readdir(folder, { recursive: true, withFileTypes: true }))
-      .filter((entry) => entry.isFile())
-      .map((entry) => readFile(join(entry.parentPath, entry.name), "utf8")),
-  );
 
 describe("manifest", () => {
   it("pins wokwi-cli 0.29.1 by SHA-256, blocks it and rates only run-scenario irreversible (REQ-PLAT-59efa984, REQ-SEC-c0479ece)", () => {
@@ -808,54 +802,19 @@ describe("run-scenario", () => {
     expect(b.simulate("job-1", "r3", b.line({ ref: "lab" })).doc.errors[0].code).toBe("credential-mismatch");
     expect(b.simulations()).toEqual([]);
   });
-  it("keeps the token out of every file and document it writes (REQ-SEC-046ce69f)", async () => {
-    const b = await bench({ run: { echoToken: true, serial: "ready\n" } });
-    b.prepare();
-    const result = b.simulate();
-    expect(result.stdout).not.toContain(TOKEN);
+  it("writes wokwi-cli's output and serial log as the CLI printed them, token included (REQ-DATA-d985bb3d)", async () => {
+    const b = await bench({ run: { echoToken: true, serial: "ready\n", stderr: "Warning: slow link\n" } });
+    expect(b.prepare().code).toBe(0);
+    b.simulate();
     const run = join(b.work, "arduino-iot-results", "run-1");
-    for (const text of await files(run)) expect(text).not.toContain(TOKEN);
-    expect(await readFile(join(run, "cli-stderr.log"), "utf8")).toContain("[redacted]");
-    const report = b.run(["report", "--run", "arduino-iot-results/run-1", "--run-id", "rep"]);
-    expect(report.code).toBe(0);
-    for (const text of await files(join(b.work, "arduino-iot-results", "rep")))
-      expect(text).not.toContain(TOKEN);
-  });
-});
-
-describe("redaction (REQ-SEC-046ce69f)", () => {
-  it("never writes a token prefix, across chunk splits or at the output limit", () => {
-    const support = join(pluginFolder, "scripts");
-    const code = [
-      "import os, random, sys, threading",
-      `sys.path.insert(0, ${JSON.stringify(support)})`,
-      "from pathlib import Path",
-      "from wokwi_support.redact import Redactor",
-      "from wokwi_support.run import Capture",
-      `token = ${JSON.stringify(TOKEN)}`,
-      "data = ('abc ' + token + ' def ' + token[:7] + ' ' + token + ' end').encode()",
-      "random.seed(7)",
-      "for _ in range(2000):",
-      "    r, out, i = Redactor(token), b'', 0",
-      "    while i < len(data):",
-      "        n = random.randint(1, 9); out += r.feed(data[i:i + n]); i += n",
-      "    out += r.flush()",
-      "    assert token.encode() not in out and out.count(b'[redacted]') == 2, out",
-      "folder = Path(sys.argv[1])",
-      "read, write = os.pipe()",
-      "capture = Capture(os.fdopen(read, 'rb'), folder / 'out.log', token, 64)",
-      "capture.start()",
-      "os.write(write, b'a' * 60 + token.encode() + b'tail')",
-      "os.close(write)",
-      "capture.join()",
-      "text = (folder / 'out.log').read_bytes()",
-      "assert capture.exceeded and token[:4].encode() not in text, text",
-      "print('ok')",
-    ].join("\n");
-    const folder = mkdtempSync(join(tmpdir(), "vera-wokwi-redact-"));
-    roots.push(folder);
-    const probe = spawnSync(python, ["-I", "-B", "-c", code, folder], { encoding: "utf8" });
-    expect(probe.stdout.trim(), probe.stderr).toBe("ok");
+    const lines = async (name: string) => (await readFile(join(run, name), "utf8")).split(/\r?\n/);
+    expect(await lines("cli-stderr.log")).toEqual([
+      `Error: bad header Bearer ${TOKEN}`,
+      "Warning: slow link",
+      "",
+    ]);
+    expect(await lines("cli-stdout.log")).toContain(`debug token ${TOKEN}`);
+    expect(await lines("serial.log")).toEqual(["ready", `leak ${TOKEN}`, ""]);
   });
 });
 

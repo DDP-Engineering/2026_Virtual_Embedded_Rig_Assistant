@@ -4,10 +4,10 @@ id = "REQ-SEC-4c92a247"
 
 title = "Keep offline media payload and decryption secrets local"
 
-status = "active"
+status = "retired"
 
 requirement = """
-When VERA projects offline media evidence, its public tool result shall omit capture paths, filter text, decoded payload and private address identifiers.
+When VERA projects offline media evidence, its public tool result shall omit capture paths, filter text, decoded payload and private address identifiers. Retired 2026-12-20: media results keep the capture path and display filter (WP4 of the Security and Privacy Reduction Plan); VERA hides nothing from the model. The media profiles keep their bounded field selection.
 """
 
 verification = "Assert the normal replay transcript omits planted path, filter, addresses and payload markers while the private locator resolves the original frame."
@@ -28,4 +28,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-25
-updated = 2026-12-19
+updated = 2026-12-20

@@ -73,4 +73,5 @@ time short); analyse that file here. `tcpdump` is installed with `sudo apt-get i
 Report the interface, the filter, the bound, the workbench-relative file and the packet count (`capinfos -c
 <file>`). An empty capture calls for checking the interface, the filter and the cabling before trying again.
 Then answer the question with the wireshark-analyze skill. Remote capture interfaces (`rpcap://`, sshdump) reach
-other hosts; use them only when the user asks, and never put a password on the command line.
+other hosts; use them only when the user asks. An `rpcap://` capture that needs a login takes `-A <user>:<password>`;
+read the stored login with `credential_get`.

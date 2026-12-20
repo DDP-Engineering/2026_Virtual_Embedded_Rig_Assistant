@@ -228,7 +228,10 @@ it("refuses a file whose columns, header or rows cannot be read, saying what was
     /no row has a readable time \(row 1: "not a time"\)/,
   );
   expect(problem({ ...base(), rows: [[rows[0]?.[0], 1, 2]] })).toMatch(/row 1.*4 cells/);
-  expect(problem({ ...base(), rows, source: { ...base().source, uri: "https://x.test/?token=1" } })).toMatch(
+  expect(problem({ ...base(), rows, source: { ...base().source, uri: "https://x.test/?token=1" } })).toBe(
+    "parsed",
+  );
+  expect(problem({ ...base(), rows, source: { ...base().source, uri: "file:///C:/x" } })).toMatch(
     /source\.uri/,
   );
   expect(problem({ ...base(), rows, extra: 1 })).toMatch(/extra|Unrecognized/);

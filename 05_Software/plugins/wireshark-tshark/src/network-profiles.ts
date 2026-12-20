@@ -145,35 +145,6 @@ export const networkingCapabilities = {
   limits: networkLimits,
 } as const;
 
-const identifiers = new Set([
-  ...addressFields,
-  "arp.src.hw_mac",
-  "arp.dst.hw_mac",
-  "arp.src.proto_ipv4",
-  "arp.dst.proto_ipv4",
-  "icmpv6.nd.ns.target_address",
-  "icmpv6.nd.na.target_address",
-  "icmpv6.nd.rd.target_address",
-  "icmpv6.opt.src_linkaddr",
-  "icmpv6.opt.target_linkaddr",
-  "dns.a",
-  "dns.aaaa",
-  "dns.qry.name",
-  "dhcp.hw.mac_addr",
-  "dhcp.ip.client",
-  "dhcp.ip.your",
-  "dhcp.ip.server",
-  "dhcp.ip.relay",
-  "dhcp.option.dhcp_server_id",
-  "dhcpv6.iaaddr.ip",
-  "igmp.maddr",
-  "igmp.saddr",
-  "icmpv6.mld.multicast_address",
-  "icmpv6.mldr.mar.multicast_address",
-  ...networkProfiles.tls.text,
-]);
-export const sensitiveNetworkField = (field: string) => identifiers.has(field);
-
 export function networkPoint(fact: TrafficFact) {
   const vlans = fact.get("vlan.id").map(nativeUint);
   if (vlans.some((vlan) => vlan > 4095)) throw invalidOutput();

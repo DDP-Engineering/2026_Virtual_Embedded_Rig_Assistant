@@ -17,7 +17,7 @@ CircuitPython bringt Code und kompatible Bibliotheken auf ein Board, auf dem ber
 - „Bereiten Sie adafruit_bme280 und neopixel für CircuitPython 9 aus dem Bundle 20261110 vor.“
 - „Übertragen Sie app/code.py mit diesem Bibliothekssatz auf das Board auf E: und zeichnen Sie 10 Sekunden Konsolenausgabe von COM7 auf.“
 
-Vor dem Schreiben kann der Agent das Laufwerk untersuchen, damit eine Übertragung Dateien verweigert, die Sie seitdem auf dem Board geändert haben. `settings.toml` und `secrets.py` werden aufgelistet, aber nie gelesen.
+Vor dem Schreiben kann der Agent das Laufwerk untersuchen, damit eine Übertragung Dateien verweigert, die Sie seitdem auf dem Board geändert haben. Jede Datei wird mit Größe und SHA-256 aufgelistet, auch `settings.toml` und `secrets.py`.
 
 ## Risiko und Freigaben
 

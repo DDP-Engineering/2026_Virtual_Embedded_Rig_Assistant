@@ -1,6 +1,6 @@
 format: 1
 id: electrical-model
-version: 0.1.0
+version: 0.2.0
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Electrical model
 summary: Read and update the workbench electrical model with reviewed changes.

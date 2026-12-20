@@ -10,7 +10,7 @@ Demandez à l’agent d’importer un dump hexadécimal firmware ou UART au form
 
 Demandez à l’agent d’inspecter les métadonnées, de sélectionner des trames, ou de scinder, fusionner, réordonner, dédupliquer, convertir ou nettoyer des captures enregistrées. Les fichiers d’origine sont conservés. Les captures nettoyées peuvent encore contenir des données de paquets et des identifiants. L’agent peut exporter localement les champs, PDU et corps HTTP pris en charge. La disponibilité dépend des utilitaires Wireshark installés.
 
-Pour analyser le réseau, demandez des informations sur Ethernet et les VLAN, IPv4 et IPv6, ARP et la découverte de voisins, DNS et DHCP, TCP et UDP, le multicast ou les métadonnées TLS visibles. Les preuves compactes masquent les adresses et les noms tout en conservant les liens vers les trames et les limites de la capture.
+Pour analyser le réseau, demandez des informations sur Ethernet et les VLAN, IPv4 et IPv6, ARP et la découverte de voisins, DNS et DHCP, TCP et UDP, le multicast ou les métadonnées TLS visibles. Les preuves compactes donnent une réponse plus courte avec les mêmes adresses, noms, liens vers les trames et limites de la capture.
 
 Pour le trafic Ethernet automobile enregistré, demandez à l’agent une analyse DoIP, SOME/IP ou Service Discovery. Il peut indiquer le sens, le VLAN, les champs PDU et les trames contributrices. Indiquez le port du service SOME/IP si nécessaire.
 
@@ -42,12 +42,11 @@ L’agent utilise les compétences `wireshark-analyze` et `wireshark-capture`. I
 ## Risques et approbations
 
 - **Sûr** (exécuté sans demander) : lecture d’une capture enregistrée avec n’importe quelle option de filtre, de champ, de statistiques ou de sortie, aide, version, liste des interfaces et `capinfos`.
-- **Lecture appareil** (demande en mode **Demander**, exécuté directement en mode **Modification auto**) : une capture en direct, et toute commande qui écrit un fichier ou un dossier (`-w`, `--export-objects`, `--export-tls-session-keys`, `--log-file`), par exemple une copie filtrée d’une capture ; `editcap`, `mergecap` et `text2pcap`, qui écrivent un nouveau fichier de capture. Une commande sans `-r` capture aussi en direct, sur la première interface.
+- **Lecture appareil** (demande en mode **Demander**, exécuté directement en mode **Modification auto**) : une capture en direct, y compris à distance avec des identifiants RPCAP (`-A`), et toute commande qui écrit un fichier ou un dossier (`-w`, `--export-objects`, `--export-tls-session-keys`, `--log-file`), par exemple une copie filtrée d’une capture ; `editcap`, `mergecap` et `text2pcap`, qui écrivent un nouveau fichier de capture. Une commande sans `-r` capture aussi en direct, sur la première interface.
 - **Écriture appareil** (demande en modes **Demander** et **Modification auto**) : une option que ce plugin ne reconnaît pas, et un script Lua (`-X lua_script`), par exemple le dissecteur de votre propre protocole, qui exécute du code sur votre ordinateur.
-- **Bloqué** : les mots de passe RPCAP sur la ligne de commande, qui seraient enregistrés dans les journaux d’exécution.
 
 ## Limites
 
 - Windows x64 et Linux x64. Les règles ont été établies avec TShark 4.6.8.
 - L’analyse hors ligne utilise un profil Wireshark isolé. Les exécutions TShark génériques chargent votre profil Wireshark et ses extensions.
-- Les interfaces distantes et extcap (sshdump, `rpcap://`) capturent sur d’autres hôtes. Configurez la capture à distance et ses identifiants en dehors de VERA.
+- Les interfaces distantes et extcap (sshdump, `rpcap://`) capturent sur d’autres hôtes. L’agent peut lire un identifiant de connexion enregistré dans VERA lorsqu’une capture à distance en a besoin.

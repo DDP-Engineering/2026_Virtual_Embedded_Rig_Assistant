@@ -17,7 +17,7 @@ CircuitPython pune cod și biblioteci compatibile pe o placă ce rulează deja C
 - „Pregătește adafruit_bme280 și neopixel pentru CircuitPython 9 din bundle-ul 20261110.”
 - „Implementează app/code.py cu acel set de biblioteci pe placa de pe E: și capturează 10 secunde de ieșire din consolă de pe COM7.”
 
-Înainte de a scrie, agentul poate inspecta unitatea, astfel încât o implementare să refuze fișierele pe care le-ai modificat pe placă între timp. `settings.toml` și `secrets.py` sunt listate, dar niciodată citite.
+Înainte de a scrie, agentul poate inspecta unitatea, astfel încât o implementare să refuze fișierele pe care le-ai modificat pe placă între timp. Fiecare fișier este listat cu dimensiunea și SHA-256, inclusiv `settings.toml` și `secrets.py`.
 
 ## Risc și aprobări
 

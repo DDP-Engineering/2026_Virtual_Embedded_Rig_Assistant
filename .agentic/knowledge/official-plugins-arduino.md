@@ -40,7 +40,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `arduino-cli` 0.3.3, ecosystem `arduino` (Arduino pack, group "Sketches (Arduino CLI)", default on; activities
+- `arduino-cli` 0.4.0, ecosystem `arduino` (Arduino pack, group "Sketches (Arduino CLI)", default on; activities
   `build`, `flash`), Windows x64 and Linux x64, requires serial-monitor. Program `arduino-cli`: the official 1.6.0 zip
   (Windows) or tar.gz (Linux) by SHA-256, `preferDownload`, else PATH (`/usr/local/bin`, `/usr/bin` on Linux) in
   range `>=1.6,<2`; every `arduino-cli *` command blocked. Program `arduino-tool` = `scripts/arduino_tool.py` (PEP 723,
@@ -93,7 +93,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `compiler.c.extra_flags`/`compiler.cpp.extra_flags`, single-quoted when the value has spaces or quotes) and
   `--build-property KEY=VALUE`, each set with its own kept build folder; `--symbols N` (and any build that "exceeds
   available space") adds `symbols {flash, ram}` from the toolchain's nm next to `compiler.size.cmd`; a compile also
-  records `toolchain.addr2line` (found the same way, written with `<arduino-home>`) for `decode --build RESULT
+  records `toolchain.addr2line` (found the same way, by its real path) for `decode --build RESULT
   [--log FILE] [--address HEX]...`, which checks the ELF's recorded hash, takes an ESP32 panic's `PC` and
   `Backtrace:` addresses (64 at most), runs `addr2line -a -p -f -i -C` and returns `frames` (function, file, line,
   `sketch`, a line `ref` for sketch files mapped from the build's `sketch/<name>/` copy, `inlinedBy`), `reason`,
@@ -107,7 +107,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   the results folder except the newest (5). stdout and stderr are UTF-8 whatever the console's code page.
   Identity: `usb:vid:pid:serial` (stable), `usb:vid:pid` or `serial:<address>` (unstable); FTDI, WCH, Silicon Labs
   and Prolific bridge VID:PIDs are never identified (matches become candidates); network ports are ignored. Results:
-  `arduino-iot-results/<run-id>/` (`result.json` kind `arduino-tool-result`, `report.md`, logs), no absolute path;
+  `arduino-iot-results/<run-id>/` (`result.json` kind `arduino-tool-result`, `report.md`, logs), paths and arduino-cli output as they are;
   exit 0 pass, 2 blocked, 3 fail or error. Evidence: arduino-cli 1.6.0, arduino:avr 1.8.8 and arduino:samd 1.8.14
   on Windows 11 (real installs with dependencies, incremental compiles 3.4 s then 1.1 s for Blink, `header-missing`
   for a BME280 sketch, `attach`, a copied EEPROM example, defines, symbols for a sketch that does not fit, the
@@ -167,7 +167,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `firmwareKind`, `physical: unknown`. Real: a Pico (RP2040) from a Pico SDK program (1200-baud touch, by hand) and
   from BOOTSEL to MicroPython 1.29.0 in 6.8 s in a VERA session (2026-12-01).
 
-- `circuitpython` 0.2.4 (`deviceOptions` `--volume`, `--target`: the CIRCUITPY drive and its paths are never refused as outside paths), ecosystem `circuitpython` (Arduino pack, group "CircuitPython", default on; activities `flash`,
+- `circuitpython` 0.3.0 (`deviceOptions` `--volume`, `--target`: the CIRCUITPY drive and its paths are never refused as outside paths), ecosystem `circuitpython` (Arduino pack, group "CircuitPython", default on; activities `flash`,
   `testing`), Windows x64 and Linux x64. Program `circuitpython-tool` = `scripts/circuitpython_tool.py` (PEP 723,
   `circup==3.1.0`, `pyserial==3.5`), timeout 300 s, subcommand help for `capture-output`, `prepare-libraries`,
   `deploy`. Risks: `devices`, `report` safe; `identify`, `inspect-code`,
@@ -180,7 +180,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   equals exactly one port's serial number, else `circuitpy-uid:<uid>`, else `volume-serial:<serial>` (unstable); refusals
   `volume-missing`, `identity-mismatch`, `identity-insufficient`, deploy `ambiguous`; firmware other than 9-11 or no
   boot_out.txt `incompatible-firmware`. inspect-code lists (2000 entries, depth 8) with hashes, names the startup file
-  (code.txt, code.py, main.txt, main.py) and copies it and boot.py; settings.toml/secrets.py never read. inspect-libraries
+  (code.txt, code.py, main.txt, main.py) and copies it and boot.py; settings.toml/secrets.py are hashed like any file. inspect-libraries
   marks .mpy without header `C\x06` incompatible (`mpy-incompatible` warning). prepare-libraries: tag = 8 digits (the
   libraries skill pins it without asking: the workbench's library-set.json tag, otherwise the latest release; real
   tag 20261126 on 2026-12-01: py zip 19.7 MB, 10.x-mpy zip 18.8 MB), assets
@@ -192,8 +192,8 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `library-set-invalid`/`incompatible-libraries`/`library-set-changed`, `read-only`, `--expect-from` `conflict`,
   `no-space`, `port-mismatch`); order libraries, other files, boot.py, startup files; per file `.vera-part` + fsync,
   read-back (`hash-mismatch`), target re-check (`conflict`), `os.replace`, `os.sync` where present, read-back
-  (`verify-failed`), `confirmed`; a shadowing startup file warns `startup-shadowed`; settings.toml/secrets.py targets keep
-  no hash in the result;
+  (`verify-failed`), `confirmed`; a shadowing startup file warns `startup-shadowed`; every target's `before` holds its
+  SHA-256;
   incomplete result.json after each file; ENOSPC `no-space`, EROFS/EACCES/write-protect `read-only`, volume gone, EIO/ENODEV/ENXIO
   or Windows device-gone errors `incomplete disconnected`; `application` updated/partially-updated/unchanged/unknown; `--capture N --port` reads the
   console from before the first write and judges the run after the last (`exception`, `no-run-observed`). capture-output
@@ -220,7 +220,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 - micropython-tool sets `sys.dont_write_bytecode` before importing `micropython_support`, writes only run folders under the
   workbench, never stores run-file code on the board and never writes boot.py/main.py without `--startup`.
 - circuitpython-tool sets `sys.dont_write_bytecode`, reaches the network only in prepare-libraries, writes a volume only in
-  deploy (never boot.py without `--boot`, never boot_out.txt) and never reads settings.toml or secrets.py.
+  deploy (never boot.py without `--boot`, never boot_out.txt).
 
 ## Change map
 

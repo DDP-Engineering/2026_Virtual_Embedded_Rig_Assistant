@@ -85,7 +85,7 @@ document holds `example` `{library, version, name}` and `sketch` `{path, main, f
 
 `cli [--online] -- COMMAND ...` runs `arduino-cli --config-file <generated> COMMAND ...` with the working directory
 as its folder, closed stdin and no `--json` of its own. Its document holds `command`, `exitCode` and `output` (stdout
-and stderr together, the environment root written as `<arduino-home>`, the last 8000 characters); a non-zero exit is
+and stderr together as arduino-cli printed them, the last 8000 characters); a non-zero exit is
 status `fail` with `command-failed`, exit 3. An empty command, `daemon` and a command naming `--config-file` or
 `--config-dir` are refused (`arguments`). `clean --runs` removes the folders of the results folder whose
 `result.json` is a format 1 `arduino-tool-result`, except the newest `--keep` by `startedAt`; other folders and files
@@ -100,7 +100,7 @@ must still have the recorded hash (`conflict`; `elf-missing` when none was kept)
 (`no-addresses` for none) go to `addr2line -a -p -f -i -C -e <elf>` (60 s; `decode-failed`, a non-zero exit is status
 `error`, exit 3). The document holds `build`, `elf` `{path, sha256}`, `reason?`, `excvaddr?`, `addresses[]`, `frames[]`
 `{address, function, file, line, sketch, ref?, inlinedBy?}` (a file of the build's `sketch/<name>/` copy is written as
-the original sketch's workbench path, with a line `ref`; other paths redacted) and, when the log names an ELF hash,
+the original sketch's workbench path, with a line `ref`; other paths as addr2line wrote them) and, when the log names an ELF hash,
 `elfMatches` with warning `elf-mismatch` when it differs. Nothing is written.
 
 `compile` options: `--sketch DIR` (a folder inside the working directory holding `<folder name>.ino`), `--fqbn
@@ -141,14 +141,14 @@ The staging folder is removed when the operation ends.
 
 Compile result (`operation: "compile"`): `fqbn`, `fqbnFrom`, `incremental`, `board` (name), `options`, `platform`
 `{id, version, recipesSha256, hooks[]}` (hooks are the `recipe.hooks.*` build properties, recorded, never run
-separately), `arduinoCli` `{version}`, `configSha256` (the offline configuration with the environment root written as
-`<arduino-home>`), `source` `{path, name, sha256, files[{path, sha256, bytes}], excluded, ignored}` (the original sketch, relative to the
+separately), `arduinoCli` `{version}`, `configSha256` (the offline configuration file as arduino-cli received it),
+`source` `{path, name, sha256, files[{path, sha256, bytes}], excluded, ignored}` (the original sketch, relative to the
 working directory), `libraries[]` `{name, version, location, platform? | sha256?}` (`location` `platform` for
 libraries of the core, `index` for `user/libraries`, `local` for `--library-dir`; every library the build used, none
 needs declaring), `profile` (the build profile arduino-cli prints for this build - platform and library versions -
 also written as `profile.yaml`), `sizes[]` `{section, bytes, maxBytes}` from the toolchain (text = flash, data =
 RAM), `binaries[]` `{path, sha256, bytes}`, `diagnostics[]` `{severity, file, line, column, message}` with files
-relative to the sketch, `log` (`compile.log`), `defines[]` and `buildProperties[]` when given, `compileCommands`
+relative to the sketch (`libraries/<name>/...` for a `--library-dir` library, other files by their full path), `log` (`compile.log`), `defines[]` and `buildProperties[]` when given, `compileCommands`
 (the path of `compile_commands.json` copied from the build path into the run folder, with `--compile-commands`;
 warning `compile-commands-missing` when arduino-cli wrote none) and `symbols` `{flash[], ram[]}`, each `{name, bytes,
 kind}` largest first, with `--symbols N` or, with 15 entries, when arduino-cli's error says the program "exceeds
@@ -156,7 +156,7 @@ available space". The symbols come from `<tool> --size-sort --print-size --rever
 path's `<name>.ino.elf`, where the tool is the `nm` next to the build property `compiler.size.cmd` in
 `compiler.path`; `kind` is `text` or `rodata` (flash), `data` (flash and RAM) or `bss` (RAM); warning
 `symbols-unavailable` when `--symbols` was given and the tool or the program is missing. `toolchain` `{addr2line}`
-records the `addr2line` found the same way (written with `<arduino-home>`), for a later `decode`. A build that does not fit
+records the path of the `addr2line` found the same way, for a later `decode`. A build that does not fit
 reports its `sizes` from the text arduino-cli prints. "Multiple libraries were found" becomes a warning `library-ambiguous`.
 Compiler errors make the status `fail`, exit 3, and no binary of a failed compile is listed; each `fatal error:
 <header>: No such file or directory` adds an error `header-missing` with `header` and `libraries[]` `{name, latest}`,
@@ -182,7 +182,8 @@ With `--network`, `--port` is the board's network address (a host name or IP add
 runs: no serial port is listed before or after, the identity is `network:<address>`, `port.after` is the address and
 `port.protocol` is `network`; `--identity`, `--programmer` and `--watch` are refused with it (`arguments`).
 arduino-cli uploads with `--protocol network --upload-field password=<P>`, where P is the first line of
-`--password-file` (a file of the working directory) or empty; the password is written to no document or log.
+`--password-file` (a file of the working directory) or empty; arduino-tool adds the password to no document, and
+`upload.log` keeps what arduino-cli printed unchanged.
 
 A port that identifies as another board than the build's is the warning `board-mismatch`, and one that identifies no
 board (no match, or a common USB bridge) the warning `board-unverified`; the upload runs. The recorded sketch files
@@ -224,14 +225,14 @@ keeps the upload's status and gives `port.after: null` with warning `ports-unlis
 Run folders are `<results-dir>/<run-id>/`, created exclusively inside the working directory and never inside `.vera`;
 the run id is `<UTC yyyymmddThhmmssZ>-<operation>-<4 hex>` unless `--run-id` names a new one. Every written document
 is `result.json` (`format: 1`, `kind: "arduino-tool-result"`, `operation`, `runId`, `startedAt`, `finishedAt`,
-`status` (`pass`, `fail`, `incomplete`, `blocked` or `error`), `errors[]`, `warnings[]`, plus the operation's fields) and `report.md`; no absolute path appears in them
-(the environment root is `<arduino-home>`, the staging folder `<staging>`). stdout carries the same document without
+`status` (`pass`, `fail`, `incomplete`, `blocked` or `error`), `errors[]`, `warnings[]`, plus the operation's fields) and `report.md`; paths in the
+VERA Arduino environment and its staging folders appear as they are, and logs keep arduino-cli's output unchanged. stdout carries the same document without
 long lists past 11000 UTF-16 units, counting what it omits.
 
 ## Data / interface
 
 ```text
-arduino-tool --version            -> "arduino-tool 0.3.3"
+arduino-tool --version            -> "arduino-tool 0.4.0"
 arduino-tool inspect --sketch Blink
 arduino-tool install core arduino:avr
 arduino-tool install library "Adafruit BME280 Library"

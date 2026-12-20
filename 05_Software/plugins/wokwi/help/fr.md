@@ -5,7 +5,7 @@ Ce plugin permet à l’agent d’exécuter des simulations de firmware et des s
 ## Prérequis
 
 - **wokwi-cli 0.29.1**, que **Installer les dépendances** télécharge depuis sa version GitHub (https://github.com/wokwi/wokwi-cli/releases/tag/v0.29.1) et vérifie par SHA-256, et **wokwi-tool**, un script Python du plugin que VERA installe lui-même.
-- **Un jeton Wokwi CI** (`wokwi-token`) obtenu sur votre tableau de bord Wokwi, enregistré sous une référence comme `ci`. Définissez-le dans la section **Configuration** de la page du plugin. Le jeton reste dans le magasin d’identifiants de VERA et n’est transmis qu’à une exécution approuvée de ce plugin ; l’agent ne le voit jamais.
+- **Un jeton Wokwi CI** (`wokwi-token`) obtenu sur votre tableau de bord Wokwi, enregistré sous une référence comme `ci`. Définissez-le dans la section **Configuration** de la page du plugin. Le jeton reste dans le magasin d’identifiants de VERA. Une exécution approuvée de ce plugin le reçoit sur son entrée, et l’agent peut le lire avec `credential_get` quand une tâche en a besoin.
 - Un projet Wokwi avec un firmware compilé (`.hex`, `.bin`, `.uf2`, `.elf` ou `flasher_args.json` d’ESP-IDF) et un diagramme comportant exactement une carte. Le plugin ne compile jamais.
 - Aucun matériel et aucun autre plugin ne sont requis.
 

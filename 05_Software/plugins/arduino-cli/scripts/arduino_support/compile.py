@@ -14,10 +14,10 @@ import os
 import re
 import shutil
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from . import boards, extras, indexes, report, sketch, workspace
-from .environment import Cli, Environment, Stage, ToolFailed, sha256_bytes, sha256_file
+from .environment import Cli, Environment, ToolFailed, sha256_bytes, sha256_file
 from .report import Refused, problem
 
 TOKEN = r"[A-Za-z0-9][A-Za-z0-9_.-]*"
@@ -72,7 +72,7 @@ def query(cli: Cli, args: list[str]) -> Any:
     exit_code, document, stderr = cli.run(args, timeout=300)
     if exit_code != 0 or not isinstance(document, dict):
         message = document.get("error") if isinstance(document, dict) else None
-        text = cli.stage.redact(str(message or stderr or "no output").strip())[:300]
+        text = str(message or stderr or "no output").strip()[:300]
         raise ToolFailed(f"arduino-cli {' '.join(args[:2])} failed: {text}")
     return document
 
@@ -140,18 +140,6 @@ def _library_folder(cwd: Path, spelled: Path, raw: str) -> Path:
     return folder
 
 
-class Redactor:
-    def __init__(self, cwd: Path, run: Path, stage: Stage) -> None:
-        self.pairs = [(str(run), workspace.relative(cwd, run)), (run.as_posix(), workspace.relative(cwd, run)), (str(cwd), "."), (cwd.as_posix(), ".")]
-        self.stage = stage
-
-    def __call__(self, text: str) -> str:
-        text = self.stage.redact(text)
-        for source, target in self.pairs:
-            text = re.sub(re.escape(source), lambda _match, target=target: target, text, flags=re.IGNORECASE if os.name == "nt" else 0)
-        return text
-
-
 def _relative_to(path: Path, root: Path) -> str | None:
     try:
         rel = os.path.relpath(path, root)
@@ -160,7 +148,7 @@ def _relative_to(path: Path, root: Path) -> str | None:
     return None if rel.startswith("..") or os.path.isabs(rel) else Path(rel).as_posix()
 
 
-def diagnostics(text: str, copy: Path, libraries: dict[str, Path], redact: Callable[[str], str]) -> list[dict]:
+def diagnostics(text: str, copy: Path, libraries: dict[str, Path]) -> list[dict]:
     found: list[dict] = []
     for line in text.replace("\r\n", "\n").split("\n"):
         match = DIAGNOSTIC.match(line)
@@ -178,10 +166,10 @@ def diagnostics(text: str, copy: Path, libraries: dict[str, Path], redact: Calla
         found.append(
             {
                 "severity": match.group("severity"),
-                "file": shown if shown is not None else redact(raw),
+                "file": shown if shown is not None else raw,
                 "line": int(match.group("line")),
                 "column": int(match.group("column")) if match.group("column") else None,
-                "message": redact(match.group("message")).strip()[:500],
+                "message": match.group("message").strip()[:500],
             }
         )
         if len(found) >= 200:
@@ -327,7 +315,6 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
             sketch.sync(files, source, target)
             library_copies[source.name] = target
             library_hashes[source.name] = sketch.combined(files)
-        redact = Redactor(cwd, run_folder, stage)
         argv = ["compile", "--fqbn", fqbn, "--build-path", str(work / "build"), "--output-dir", str(run_folder / "binary"), "--warnings", args.warnings, "--dump-profile"]
         for item in given:
             argv += ["--build-property", item]
@@ -340,7 +327,7 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
         compiler_out = str((result or {}).get("compiler_out") or "") if isinstance(result, dict) else ""
         compiler_err = str((result or {}).get("compiler_err") or "") if isinstance(result, dict) else ""
         (run_folder / "compile.log").write_text(
-            redact(compiler_out + ("\n" if compiler_out and compiler_err else "") + compiler_err + (("\n" + stderr) if stderr.strip() else "")),
+            compiler_out + ("\n" if compiler_out and compiler_err else "") + compiler_err + (("\n" + stderr) if stderr.strip() else ""),
             encoding="utf-8",
             newline="\n",
         )
@@ -349,7 +336,7 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
         properties = [str(item) for item in builder.get("build_properties") or []]
         raw_platform = builder.get("board_platform")
         platform: dict[str, Any] = raw_platform if isinstance(raw_platform, dict) else {}
-        recipes = sorted(stage.redact(item) for item in properties if item.startswith("recipe."))
+        recipes = sorted(item for item in properties if item.startswith("recipe."))
         document.update(
             {
                 "fqbn": fqbn,
@@ -363,7 +350,7 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
                     "id": platform.get("id") or platform_id,
                     "version": platform.get("version") or installed,
                     "recipesSha256": sha256_bytes("\n".join(recipes).encode("utf-8")) if recipes else None,
-                    "hooks": [redact(item) for item in properties if item.startswith("recipe.hooks.")],
+                    "hooks": [item for item in properties if item.startswith("recipe.hooks.")],
                 },
                 "arduinoCli": {"version": tool_version(cli)},
                 "configSha256": cli.config_sha256,
@@ -371,7 +358,7 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
                 "libraries": [],
                 "sizes": [],
                 "binaries": [],
-                "diagnostics": diagnostics(compiler_err + "\n" + compiler_out, copy, library_copies, redact),
+                "diagnostics": diagnostics(compiler_err + "\n" + compiler_out, copy, library_copies),
                 "log": workspace.relative(cwd, run_folder / "compile.log"),
             }
         )
@@ -399,10 +386,10 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
                 match = pattern.search(compiler_out)
                 if match:
                     document["sizes"].append({"section": section, "bytes": int(match.group(1)), "maxBytes": int(match.group(2))})
-        # The toolchain's addr2line, for `decode` of a crash of this build later; written with <arduino-home>.
+        # The toolchain's addr2line, for `decode` of a crash of this build later.
         addr2line = extras.toolchain_tool(properties, "addr2line")
         if addr2line is not None:
-            document["toolchain"] = {"addr2line": stage.redact(str(addr2line))}
+            document["toolchain"] = {"addr2line": str(addr2line)}
         too_big = isinstance(result, dict) and TOO_BIG in str(result.get("error") or "")
         if args.symbols or too_big:
             largest = extras.symbols(properties, work / "build" / f"{the_sketch.name}.ino.elf", args.symbols or 15)
@@ -427,10 +414,10 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
             shutil.rmtree(binary_folder, ignore_errors=True)
         if not isinstance(result, dict):
             document["status"] = "error"
-            document["errors"].append(problem("tool-failed", f"arduino-cli compile gave no result (exit {code}): {redact(stderr.strip())[:300]}"))
+            document["errors"].append(problem("tool-failed", f"arduino-cli compile gave no result (exit {code}): {stderr.strip()[:300]}"))
         elif not success:
             document["status"] = "fail"
-            document["errors"].append(problem("compile-failed", redact(str(result.get("error") or "The compile failed."))[:500]))
+            document["errors"].append(problem("compile-failed", str(result.get("error") or "The compile failed.")[:500]))
             document["errors"] += missing_headers(compiler_err + "\n" + compiler_out, environment.data)
         elif isinstance(result.get("profile_out"), str) and result["profile_out"].strip():
             # The versions this build used, as the profile arduino-cli itself would pin them with.

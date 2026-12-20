@@ -70,15 +70,16 @@ device commands follow their own program risk and approval rules.
   Opt-in VERA_CAN_UV acceptance captures, transmits after typed words and decodes on udp_multicast; real
   adapters and Linux vcan0 remain unverified. Optional can-utils is not shipped.
 
-- `wireshark-tshark` 0.12.1, ecosystem `wireshark` (own Wireshark pack, Capture analysis group, default
+- `wireshark-tshark` 0.13.0, ecosystem `wireshark` (own Wireshark pack, Capture analysis group, default
   on), Windows x64/Linux x64: find-only `tshark` (Windows `%PATH%` then `%ProgramFiles%/Wireshark/tshark.exe`;
   Linux `$PATH` then `/usr/bin/tshark`), never downloaded; missing shows the Wireshark/distribution hint with
   its download link. `--version` probe without a range (rules measured on 4.6.8), timeout 300 s.
   `optionSyntax: tshark` projects role tokens: `<info>` (-h/-v/-D/--list-sources, -G reports) and `<file>` (-r)
-  safe; `<capture>` (-i/--source/-I/-L/--list-time-stamp-types, or neither -r nor info) device-read; `<unknown>`
+  safe; `<capture>` (-i/--source/-I/-L/--list-time-stamp-types, -A RPCAP credentials, or neither -r nor info)
+  device-read; `<unknown>`
   (unrecognised or ambiguous) device-write; `<write>` (-w to a file, --export-objects,
   --export-tls-session-keys, --log-file) device-read;
-  `<execute>` (-X lua_script*) device-write; `<credentials>` (-A) blocked. The capture-file utilities
+  `<execute>` (-X lua_script*) device-write. The capture-file utilities
   run as programs too: `capinfos` safe, `editcap`, `mergecap` and `text2pcap` device-read (each writes a
   capture file). Skills wireshark-analyze (the typed tool for cited rows, tshark itself for everything
   else, windows past frame 50,000, cuts of large files with editcap, TLS key logs and Lua dissectors) and
@@ -151,8 +152,10 @@ device commands follow their own program risk and approval rules.
   capture observations. Shared evidence reports scope, packet drops, truncation, reassembly
   and opaque TLS. Cooked VLAN tags, tunneled transport ambiguity and fragments remain visible.
   Reassembled rows can cite related same-context frames outside the filter and withhold
-  higher-layer fields when contributor context is unverified. Compact evidence masks network
-  identifiers. The native reader rejects captures containing embedded decryption secrets.
+  higher-layer fields when contributor context is unverified. Compact evidence is a size mode:
+  `model-output.ts` renders its rows without members that are false, null or empty, keeping every
+  address, name, path and filter; the retained record keeps the rows whole. A capture with embedded
+  decryption secrets is dissected with them.
 
 - The typed `media` operation applies Wi-Fi, BLE, USB and VoIP profiles to saved
   captures and reports a bounded field projection with exact frame evidence.
@@ -160,9 +163,9 @@ device commands follow their own program risk and approval rules.
   unambiguous directional RTP observations and reports applicable sequence gaps,
   capture-arrival deltas and jitter under a labeled default 8 kHz RTP/AVP
   clock assumption for eligible unsignaled Decode As streams. Filtered,
-  truncated and incomplete scopes retain observed packet counts. The public result hides the source path and
-  filter and omits payload and endpoints. PCAPNG decryption secrets blocks are
-  rejected before dissection. The existing private tool record preserves the
+  truncated and incomplete scopes retain observed packet counts. The result names the source path and
+  filter; its fixed numeric fields carry no payload or endpoints. A PCAPNG with decryption secrets
+  blocks is analyzed like any other capture. The tool record preserves the
   locator for Desktop. The [coverage matrix](../../06_SoftwareDocu/Wireshark-coverage.md)
   describes the Windows terminal basis and pending platform and Desktop checks.
 
@@ -318,11 +321,11 @@ device commands follow their own program risk and approval rules.
   cover traffic statistics, diagnostics, timing, follow, local payload and bounds.
 - `REQ-FUNC-1610ba78`, `REQ-FUNC-56598fdc`, `REQ-REL-dd6f4b62`, `REQ-REL-1835b16c` —
   offline Automotive Ethernet profiles, PDU evidence, coverage and native diagnostics.
-- `REQ-FUNC-3cdfc800`, `REQ-DATA-fe4b7a36`, `REQ-REL-fe778b38`, `REQ-REL-baf79e3d` and
-  `REQ-SEC-22b9e089` govern the general networking profiles, framed evidence and native limits.
-- `REQ-FUNC-78062da1`, `REQ-FUNC-3bd95cb0`, `REQ-FUNC-143f7173`, `REQ-SEC-4c92a247`,
-  `REQ-SEC-9f2b4752` and `REQ-REL-57b13fde` govern media observations, RTP metrics,
-  exact frame references, private projection, secrets rejection and native diagnostics.
+- `REQ-FUNC-3cdfc800`, `REQ-DATA-fe4b7a36`, `REQ-REL-fe778b38`, `REQ-REL-baf79e3d`,
+  `REQ-FUNC-88cd2c7c` and `REQ-FUNC-c09647ae` govern the general networking profiles, framed evidence,
+  compact rendering, captures with decryption secrets and native limits.
+- `REQ-FUNC-78062da1`, `REQ-FUNC-3bd95cb0`, `REQ-FUNC-143f7173` and `REQ-REL-57b13fde` govern media
+  observations, RTP metrics, exact frame references and native diagnostics.
 - `REQ-FUNC-51a33001`–`REQ-FUNC-51a33009`, `REQ-DATA-51a33010`, `REQ-FUNC-51a33011`,
   `REQ-REL-51a33012` and `REQ-SEC-51a33013` govern capture-file operations and publication.
 - `REQ-FUNC-7836f1cc`, `REQ-FUNC-b6277db6`, `REQ-DATA-80c2e7e1`, `REQ-REL-25df8c0c`,

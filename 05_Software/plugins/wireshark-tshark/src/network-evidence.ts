@@ -9,7 +9,6 @@ import type {
 import { networkLimits } from "@vera/shared";
 import { captureCitation } from "../../../src/libraries/core/src/wireshark/citations.js";
 import { CaptureError, invalidOutput, type OfflineTshark } from "./native.js";
-import { requireSecretsFreeCapture } from "./network-capture.js";
 import {
   matchesNetworkTransport,
   networkingFields,
@@ -66,12 +65,10 @@ export async function analyzeNetworking(
   snapshot: string,
   scanLimit: number,
   maxChars: number,
-  signal: AbortSignal,
 ): Promise<CaptureNetworkingResult> {
   const profile = args.networkProfile;
   const query = args.networkQuery ?? { kind: "observations" };
   const evidenceMode = args.evidenceMode ?? "observations";
-  const compact = evidenceMode === "compact";
   const limit = args.limit ?? 12;
   const querySha256 = createHash("sha256")
     .update(JSON.stringify({ capture, analysis, query, evidenceMode, scanLimit, limit }))
@@ -81,7 +78,6 @@ export async function analyzeNetworking(
       "cursor_mismatch",
       "This cursor belongs to a different capture or networking query.",
     );
-  await requireSecretsFreeCapture(snapshot, capture, signal);
   const numericFields = networkingFields(profile);
   const textFields = [...networkProfiles[profile].text];
   const selectedFields = [...numericFields, ...textFields];
@@ -134,7 +130,7 @@ export async function analyzeNetworking(
   const dnsStatuses = [...relationships.values()];
   const conversation =
     query.kind === "conversations"
-      ? networkConversations(candidates, query.transport, compact, reassemblyByFrame)
+      ? networkConversations(candidates, query.transport, reassemblyByFrame)
       : null;
   const observations =
     query.kind === "tcp_symptoms"
@@ -164,7 +160,6 @@ export async function analyzeNetworking(
       return networkObservation(
         item,
         profile,
-        compact,
         relationships.get(item.fact.frame.number) ?? null,
         packet?.fields ?? {},
         packet?.truncated ?? false,
@@ -234,8 +229,7 @@ export async function analyzeNetworking(
       evidenceMode,
       selectedFields,
       projectedFields: conversation ? [] : [...networkProfiles[profile].fields, ...textFields],
-      redactedContext: [],
-      fieldAvailability: "projected_values_may_be_absent_redacted_or_withheld",
+      fieldAvailability: "projected_values_may_be_absent_or_withheld",
       sensitiveData: "selected_metadata_only",
       scopeCoverage: {
         observationPoints,

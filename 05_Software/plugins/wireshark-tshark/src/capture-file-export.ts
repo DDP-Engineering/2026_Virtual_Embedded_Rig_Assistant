@@ -10,7 +10,7 @@ import {
 import { z } from "zod";
 import type { PluginArtifactAccess } from "../../../src/libraries/core/src/artifacts/plugin-access.js";
 import type { CaptureEmittingFrame } from "./capture-file-lineage.js";
-import { type CaptureFileInput, refuseEmbeddedSecrets, verifiedFile } from "./capture-file-transform.js";
+import { type CaptureFileInput, verifiedFile } from "./capture-file-transform.js";
 import { type CaptureFileNative, httpObjectArguments, pduTaps } from "./capture-files-native.js";
 import { CaptureError, type OfflineTshark, selectedFields } from "./native.js";
 
@@ -24,7 +24,6 @@ export async function exportPdus(
   tshark: OfflineTshark,
   analysis: CaptureAnalysis,
 ) {
-  refuseEmbeddedSecrets(input);
   if (args.filter) await tshark.validate(analysis);
   const scoped = args.filter
     ? new Set(await tshark.numbers(input.path, analysis, captureLimits.scanFrames, args.filter))
@@ -154,7 +153,6 @@ export async function exportCaptureReport(
   authorize: () => Promise<unknown>,
   assertWritable: () => void,
 ) {
-  refuseEmbeddedSecrets(input);
   let rows: unknown[];
   let scope: string;
   let observed: number;
@@ -194,22 +192,12 @@ export async function exportCaptureReport(
   const coverage = { scope, records: rows.length, observed, skipped, partial };
   const content = JSON.stringify({ format: 1, ...provenance, coverage, rows });
   if (Buffer.byteLength(content) > ARTIFACT_MAX_BYTES) throw utility.outputLimit();
-  let artifact: Awaited<ReturnType<PluginArtifactAccess["save"]>>;
-  try {
-    artifact = await host.save(
-      { name: `wireshark-${randomUUID()}.json`, content },
-      utility.signal,
-      authorize,
-      assertWritable,
-    );
-  } catch (error) {
-    if (error instanceof Error && error.name === "ArtifactMaskingConflict")
-      throw new CaptureError(
-        "capture_export_masked",
-        "The export mask would change the structured data. Select fields or a capture that can be exported under the current mask.",
-      );
-    throw error;
-  }
+  const artifact = await host.save(
+    { name: `wireshark-${randomUUID()}.json`, content },
+    utility.signal,
+    authorize,
+    assertWritable,
+  );
   return {
     operation: args.operation,
     sources: [input.reference],

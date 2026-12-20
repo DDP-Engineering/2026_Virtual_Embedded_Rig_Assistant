@@ -10,7 +10,7 @@ Bitte den Agenten, einen gespeicherten Firmware- oder UART-Hexdump als PCAPNG zu
 
 Bitte den Agenten, Mitschnittmetadaten zu prüfen, Frames auszuwählen oder gespeicherte Mitschnitte zu teilen, zusammenzuführen, umzusortieren, zu deduplizieren, zu konvertieren oder zu bereinigen. Die Originaldateien bleiben erhalten. Bereinigte Mitschnitte können weiterhin Paketdaten und Kennungen enthalten. Der Agent kann unterstützte Felder, PDUs und HTTP-Nachrichtenkörper lokal exportieren. Die Verfügbarkeit hängt von den installierten Wireshark-Werkzeugen ab.
 
-Frage zur Netzwerkanalyse nach Ethernet und VLANs, IPv4 und IPv6, ARP und Nachbarerkennung, DNS und DHCP, TCP und UDP, Multicast oder sichtbaren TLS-Metadaten. Kompakte Belege blenden Netzwerkadressen und Namen aus und behalten Paketverweise sowie Erfassungsgrenzen bei.
+Frage zur Netzwerkanalyse nach Ethernet und VLANs, IPv4 und IPv6, ARP und Nachbarerkennung, DNS und DHCP, TCP und UDP, Multicast oder sichtbaren TLS-Metadaten. Kompakte Belege geben eine kürzere Antwort mit denselben Adressen, Namen, Paketverweisen und Erfassungsgrenzen.
 
 Für gespeicherten Automotive-Ethernet-Verkehr kann der Agent DoIP, SOME/IP oder Service Discovery auswerten. Er zeigt Richtung, VLAN, PDU-Felder und beteiligte Pakete. Gib bei Bedarf den SOME/IP-Dienstport an.
 
@@ -42,12 +42,11 @@ Der Agent verwendet die Skills `wireshark-analyze` und `wireshark-capture`. Er l
 ## Risiko und Freigaben
 
 - **Sicher** (läuft ohne Rückfrage): Lesen einer gespeicherten Aufzeichnung mit beliebigen Filter-, Feld-, Statistik- oder Ausgabeoptionen, Hilfe, Version, Auflisten der Schnittstellen und `capinfos`.
-- **Gerät lesen** (fragt im Modus **Nachfragen** nach, läuft in **Auto-Edit** selbstständig): eine Live-Aufzeichnung und jeder Befehl, der eine Datei oder einen Ordner schreibt (`-w`, `--export-objects`, `--export-tls-session-keys`, `--log-file`), etwa eine gefilterte Kopie einer Aufzeichnung; `editcap`, `mergecap` und `text2pcap`, die eine neue Aufzeichnungsdatei schreiben. Ein Befehl ohne `-r` zeichnet ebenfalls live auf, an der ersten Schnittstelle.
+- **Gerät lesen** (fragt im Modus **Nachfragen** nach, läuft in **Auto-Edit** selbstständig): eine Live-Aufzeichnung, auch eine entfernte mit RPCAP-Zugangsdaten (`-A`), und jeder Befehl, der eine Datei oder einen Ordner schreibt (`-w`, `--export-objects`, `--export-tls-session-keys`, `--log-file`), etwa eine gefilterte Kopie einer Aufzeichnung; `editcap`, `mergecap` und `text2pcap`, die eine neue Aufzeichnungsdatei schreiben. Ein Befehl ohne `-r` zeichnet ebenfalls live auf, an der ersten Schnittstelle.
 - **Gerät schreiben** (fragt in **Nachfragen** und **Auto-Edit** nach): eine Option, die dieses Plugin nicht erkennt, und ein Lua-Skript (`-X lua_script`), etwa der Dissektor Ihres eigenen Protokolls, das Code auf Ihrem Computer ausführt.
-- **Gesperrt**: RPCAP-Passwörter auf der Befehlszeile, die in Laufprotokollen gespeichert würden.
 
 ## Grenzen
 
 - Windows x64 und Linux x64. Die Regeln wurden an TShark 4.6.8 ermittelt.
 - Die Offline-Analyse verwendet ein isoliertes Wireshark-Profil. Allgemeine TShark-Aufrufe verwenden Ihr Wireshark-Profil und dessen Erweiterungen.
-- Remote- und extcap-Schnittstellen (sshdump, `rpcap://`) zeichnen auf anderen Hosts auf. Richten Sie Remote-Aufzeichnung und ihre Zugangsdaten außerhalb von VERA ein.
+- Remote- und extcap-Schnittstellen (sshdump, `rpcap://`) zeichnen auf anderen Hosts auf. Der Agent kann eine in VERA gespeicherte Anmeldung lesen, wenn eine Remote-Aufzeichnung sie braucht.

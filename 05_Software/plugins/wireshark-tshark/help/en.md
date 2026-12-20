@@ -10,7 +10,7 @@ Ask the agent to import a saved firmware or UART hexdump as PCAPNG. Specify comp
 
 Ask the agent to inspect capture metadata, select frames, split, merge, reorder, deduplicate, convert or clean saved captures. The original files are preserved. Cleaned captures can still contain packet data and identifiers. The agent can export supported fields, PDUs and HTTP bodies locally. Availability depends on the installed Wireshark utilities.
 
-For general networking, ask about Ethernet and VLANs, IPv4 and IPv6, ARP and neighbor discovery, DNS and DHCP, TCP and UDP, multicast or visible TLS metadata. Request compact evidence to hide network addresses and names while keeping frame links and capture limits.
+For general networking, ask about Ethernet and VLANs, IPv4 and IPv6, ARP and neighbor discovery, DNS and DHCP, TCP and UDP, multicast or visible TLS metadata. Request compact evidence for a smaller answer with the same addresses, names, frame links and capture limits.
 
 For saved Automotive Ethernet traffic, ask the agent for DoIP, SOME/IP or Service Discovery. It can show the direction, VLAN, PDU fields and contributing frames. Supply the service port for SOME/IP when needed.
 
@@ -42,12 +42,11 @@ The agent uses the `wireshark-analyze` and `wireshark-capture` skills. It always
 ## Risk and approvals
 
 - **Safe** (runs without asking): reading a saved capture with any filter, field, statistics or output option, help, version, listing the interfaces and `capinfos`.
-- **Device read** (asks in **Ask** mode, runs on its own in **Auto-edit**): a live capture, and any command that writes a file or folder (`-w`, `--export-objects`, `--export-tls-session-keys`, `--log-file`), such as a filtered copy of a capture; `editcap`, `mergecap` and `text2pcap`, which write a new capture file. A command without `-r` also captures live, on the first interface.
+- **Device read** (asks in **Ask** mode, runs on its own in **Auto-edit**): a live capture, also a remote one with RPCAP credentials (`-A`), and any command that writes a file or folder (`-w`, `--export-objects`, `--export-tls-session-keys`, `--log-file`), such as a filtered copy of a capture; `editcap`, `mergecap` and `text2pcap`, which write a new capture file. A command without `-r` also captures live, on the first interface.
 - **Device write** (asks in **Ask** and **Auto-edit**): an option this plugin does not recognise, and a Lua script (`-X lua_script`), for example the dissector of your own protocol, which runs code on your computer.
-- **Blocked**: RPCAP passwords on the command line, which would be stored in run logs.
 
 ## Limits
 
 - Windows x64 and Linux x64. The rules were measured against TShark 4.6.8.
 - Typed offline analysis uses an isolated Wireshark profile. Generic TShark runs load your Wireshark profile and its extensions.
-- Remote and extcap interfaces (sshdump, `rpcap://`) capture on other hosts. Configure remote capture and its credentials outside VERA.
+- Remote and extcap interfaces (sshdump, `rpcap://`) capture on other hosts. The agent can read a login you stored in VERA when a remote capture needs one.
