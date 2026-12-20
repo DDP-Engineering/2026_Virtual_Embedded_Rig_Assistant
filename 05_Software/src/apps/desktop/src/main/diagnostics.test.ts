@@ -9,6 +9,7 @@ import Database from "better-sqlite3";
 import { strFromU8, unzipSync } from "fflate";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { type DiagnosticOwner, DiagnosticsHub, type DiagnosticsHubOptions } from "./diagnostics.js";
+import { createLogger, logFailureDetails } from "./logger.js";
 
 // Synthetic identifiers and a fictive secret only.
 const SECRET = "fictive-stored-key-7f3a9c2e11";
@@ -341,6 +342,50 @@ it("exports a stopped capture as a masked bundle that traces the call to its run
       });
       if (withExcerpt) expect(read(`excerpts/${runId}.txt`)).toBe(preview.text);
     }
+  } finally {
+    db.close();
+  }
+});
+
+// REQ-SEC-e7d03547 REQ-FUNC-85cdd296: the daily log keeps a failure as written; the bundle replaces its secrets.
+it("sanitizes in the bundle a daily log failure that the logger wrote with its credentials", async () => {
+  const diagnostics = hub();
+  const db = new Database(":memory:");
+  db.exec(schemaSql);
+  try {
+    const started = await diagnostics.start(first, 15);
+    clock += 1000;
+    const logs = join(root, "userData", "logs");
+    const logger = createLogger(logs, { now: () => new Date(clock), sleep: async () => {} });
+    const written = ["builder:synthetic-pass", "synthetic-bearer-value", "hunter2-synthetic", SECRET];
+    logger.log(
+      "error",
+      "app.uncaughtException",
+      logFailureDetails(
+        new Error(
+          `GET https://builder:synthetic-pass@feed.test/x failed: Authorization: Bearer synthetic-bearer-value password=hunter2-synthetic key ${SECRET}`,
+        ),
+      ),
+    );
+    await logger.flush();
+    const raw = (await readdir(logs)).map((name) => join(logs, name));
+    const text = (await Promise.all(raw.map((file) => readFile(file, "utf8")))).join("\n");
+    for (const value of written) expect(text).toContain(value);
+    clock += 1000;
+    await diagnostics.stop(first);
+    const bundle = await diagnostics.exportBundle({ ...first, db }, started.id, []);
+    const files = unzipSync(bundle.bytes);
+    const all = Object.values(files)
+      .map((bytes) => strFromU8(bytes))
+      .join("\n");
+    for (const value of written) expect(all).not.toContain(value);
+    const entry = strFromU8(files[`vera-diagnostics-${started.id}/timeline.jsonl`] as Uint8Array)
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line))
+      .find((line) => line.type === "log.entry" && line.data?.message === "app.uncaughtException");
+    expect(entry?.data.detail).toContain("https://[REDACTED]@feed.test/x");
+    expect(entry?.data.detail).toContain("Bearer [REDACTED]");
   } finally {
     db.close();
   }

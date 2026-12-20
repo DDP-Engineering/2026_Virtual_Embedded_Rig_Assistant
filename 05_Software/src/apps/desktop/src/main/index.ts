@@ -1746,7 +1746,7 @@ ipcMain.handle(
             (absolute) => shell.showItemInFolder(absolute),
           ),
         ),
-      // Projected like any other failure, so a stack, URL or credential never reaches the log.
+      // Projected like any other failure: name and the message's first line, never a stack.
       "app.renderError": ({ name, message, components, panel }) => {
         logger.log("error", "renderer.error", { ...logFailureDetails({ name, message }), components, panel });
         return {};

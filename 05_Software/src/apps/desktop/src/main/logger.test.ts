@@ -7,21 +7,35 @@ import { beforeAll, expect, it } from "vitest";
 let createLogger: typeof import("./logger.js").createLogger;
 let logFailureDetails: typeof import("./logger.js").logFailureDetails;
 beforeAll(async () => {
-  expect(existsSync(new URL("./logger.ts", import.meta.url)), "redacting daily logger exists").toBe(true);
+  expect(existsSync(new URL("./logger.ts", import.meta.url)), "daily logger exists").toBe(true);
   ({ createLogger, logFailureDetails } = await import("./logger.js"));
 });
 
-it("keeps a local failure and its cause without URLs, credentials or stack lines", () => {
+// REQ-FUNC-85cdd296
+it("keeps the first line of a failure and its cause as written, URLs and credentials included, without stack lines", () => {
   const cause = Object.assign(new Error("Authorization: Bearer synthetic-value"), { code: "EACCES" });
-  const error = new Error("Unable to open https://example.test/?token=synthetic-value\nExtra details", {
-    cause,
-  });
+  const error = new Error(
+    "Unable to open https://builder:synthetic-pass@example.test/?token=synthetic-value\nExtra details",
+    { cause },
+  );
 
-  expect(logFailureDetails(error)).toEqual({
+  const details = logFailureDetails(error);
+  expect(details).toEqual({
     name: "Error",
-    message: "Unable to open [URL]",
-    cause: { name: "Error", code: "EACCES", message: "Authorization=[REDACTED]" },
+    message: "Unable to open https://builder:synthetic-pass@example.test/?token=synthetic-value",
+    cause: { name: "Error", code: "EACCES", message: "Authorization: Bearer synthetic-value" },
   });
+  expect(JSON.stringify(details)).not.toContain("Extra details");
+  expect(JSON.stringify(details)).not.toContain("logger.test");
+});
+it("leaves out the message of an HTTP status failure and cuts a long message to 512 characters", () => {
+  expect(
+    logFailureDetails(Object.assign(new Error("<html>401 Unauthorized</html>"), { status: 401 })),
+  ).toEqual({
+    name: "Error",
+    status: 401,
+  });
+  expect(logFailureDetails(new Error("x".repeat(600)))).toEqual({ name: "Error", message: "x".repeat(512) });
 });
 it("writes levels and timestamps as JSON lines and retains seven newest daily files", async () => {
   const dir = await mkdtemp(join(tmpdir(), "vera-logs-"));

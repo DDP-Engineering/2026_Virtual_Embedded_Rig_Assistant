@@ -10,14 +10,12 @@ function failureFields(value: unknown): Record<string, string | number> {
     value !== null && typeof value === "object" ? (value as Record<string, unknown>) : { message: value };
   const status = error.statusCode ?? error.status;
   const httpStatus = typeof status === "number" && Number.isInteger(status) && status >= 100 && status <= 599;
+  // The first line as written, URLs and credentials included: the log stays on this computer, and the
+  // diagnostics bundle sanitizes what it copies (REQ-FUNC-85cdd296). An HTTP status failure's message is its
+  // response body, so it is left out.
   const message =
     !httpStatus && typeof error.message === "string"
-      ? error.message
-          .split(/[\r\n]/, 1)[0]
-          ?.replace(/\b[a-z][a-z0-9+.-]*:\/\/[^\s<>"']+/gi, "[URL]")
-          .replace(/\b(?:Bearer|Basic)\s+[^\s,;"']+/gi, "[REDACTED]")
-          .replace(/\b(authorization|password|token|api[-_ ]?key)\s*[:=]\s*.+/gi, "$1=[REDACTED]")
-          .slice(0, 512)
+      ? error.message.split(/[\r\n]/, 1)[0]?.slice(0, 512)
       : undefined;
   return {
     ...(typeof error.name === "string" && /^[\w.-]{1,80}$/.test(error.name) && { name: error.name }),
@@ -27,7 +25,10 @@ function failureFields(value: unknown): Record<string, string | number> {
   };
 }
 
-/** Project diagnostic fields without retaining a stack, raw URL, headers or HTTP response body. */
+/**
+ * Project diagnostic fields: name, code, HTTP status and the message's first line as written, never a stack
+ * or an HTTP response body.
+ */
 export function logFailureDetails(error: unknown) {
   const details = failureFields(error);
   const cause = error instanceof Error ? failureFields(error.cause) : {};

@@ -26,7 +26,7 @@ outcome)` returning `{ metrics, pass }` per repeat, `aggregate(cases)` returning
 `runAsScript((argv) => familyMain(spec, argv))`. See [smoke/run.mjs](../smoke/run.mjs).
 
 Score from the events, deterministically: tool order, approvals, the answer text and the `valid`
-flag of each citation. The report shows only what the CLI printed, already masked by it.
+flag of each citation. The report shows only what the CLI printed.
 
 ## Compatibility
 

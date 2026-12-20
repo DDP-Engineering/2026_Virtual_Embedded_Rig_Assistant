@@ -130,10 +130,10 @@ entries:
   - category: improved
     topic: { en: Data & privacy, ro: Date și confidențialitate, de: Daten & Datenschutz, fr: Données et confidentialité }
     text:
-      en: Data & privacy sets memory; secrets and plugin results show as is; web tools reach your network.
-      ro: Date și confidențialitate setează memoria; secrete vizibile; uneltele web ajung în rețeaua locală.
-      de: Daten & Datenschutz regelt das Gedächtnis; Geheimnisse sichtbar; Webwerkzeuge erreichen Ihr Netz.
-      fr: Données et confidentialité règle la mémoire ; secrets visibles ; outils web sur votre réseau local.
+      en: Data & privacy sets memory; secrets and plugin results show as is, logs too; web reaches your LAN.
+      ro: Date și confidențialitate setează memoria; secrete vizibile, și în jurnale; web în rețeaua locală.
+      de: Daten & Datenschutz regelt das Gedächtnis; Geheimnisse sichtbar, auch im Log; Web im lokalen Netz.
+      fr: Données et confidentialité règle la mémoire ; secrets visibles, journaux aussi ; web sur votre LAN.
   - category: improved
     topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
     text:

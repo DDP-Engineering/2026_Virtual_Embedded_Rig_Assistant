@@ -80,8 +80,11 @@ workbench. Core owns the pure projection, the bounded `CaptureRecorder`, the exp
   call and turn ids and are observed like other runs; a run stopped before it spawned still reports a start.
   Each source counts the texts it masked and cut. Daily log lines are kept by `workbenchKey`. Stored credential values
   (`credentialSecretValues` over the desktop credential file: values of 16 characters or more, longest first, also in their JSON-escaped form),
-  credential-shaped values (bearer and key formats, private key blocks, URL user:password, cookie values) and
-  the workbench, application data and home folders are replaced in every text;
+  credential-shaped values (bearer and key formats, private key blocks, URL user:password, cookie values),
+  the values assigned to secret names (`password`, `token`, `api_key`, `secret`, `auth` and similar) and the
+  workbench, application data and home folders are replaced in every text, the daily log lines included, which
+  the logger writes unredacted; the stored values are read from the credential store each time a preview or
+  bundle is built;
   sessions without activity in the interval, other workbenches' log lines and plugin-internal logs never
   enter the bundle. Nothing is sent anywhere.
 - Process failures are observed with `uncaughtExceptionMonitor` and webContents/app events, so the runtime's
@@ -94,7 +97,7 @@ workbench. Core owns the pure projection, the bounded `CaptureRecorder`, the exp
 | What an event records | core `diagnostics/events.ts` (`DiagnosticProjector`, `modelView`) | `events.test.ts` |
 | Model request timing | core `diagnostics/gateway.ts` | `gateway.test.ts` |
 | Queue, limits, write failure | core `diagnostics/recorder.ts` | `recorder.test.ts` |
-| Masking of exports | core `diagnostics/sanitize.ts` | `sanitize.test.ts` |
+| Sanitizing of exports | core `diagnostics/sanitize.ts` | `sanitize.test.ts`; `main/diagnostics.test.ts` (logger line to bundle) |
 | Bundle contents and correlation | core `diagnostics/bundle.ts` | `bundle.test.ts` |
 | Routing, log lines, capture lifecycle, export | desktop `main/diagnostics.ts`, wiring in `main/index.ts` and `main/sessions.ts` | `main/diagnostics.test.ts`, `tests/e2e/diagnostic-capture.spec.ts` |
 | Panel and marker | renderer `diagnostic-capture.tsx`, `hooks/use-diagnostic-captures.ts` | `diagnostic-capture.test.ts` |

@@ -51,7 +51,9 @@ newest matching vera-YYYY-MM-DD.log files up to the resolved Log retention (defa
 REQ-FUNC-4a030008); nothing is pruned while the retention cannot be read yet. Other files remain. flush exposes I/O failures
 and the queue recovers for later entries; host error logging cannot crash IPC.
 Log content is written as given; JSON syntax stays intact. (Log secret redaction and its registration were
-removed 2026-12-20, TASK-8f46140f, decision D3.)
+removed 2026-12-20, TASK-8f46140f, decision D3.) `logFailureDetails` records a failure's name, code, HTTP
+status and the first line of its message as written (URLs and credentials included), cut to 512 characters,
+and its cause alike; no stack, and no message when the failure carries an HTTP status (REQ-FUNC-85cdd296).
 
 ## Acceptance
 Unit tests cover defaults/UUIDs, invalid and other-version files, interrupted rename/retry exhaustion,

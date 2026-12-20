@@ -6,7 +6,7 @@ title = "Search owned workbench memory with bounded reference results"
 
 status = "active"
 
-requirement = "When memory is enabled in the ordinary session’s owning workbench, VERA shall answer a memory search, framed as reference data, with the note of an exact ID or with up to the requested number of keyword matches (1 to 10, default 5) carrying masked titles and excerpts, shortening excerpts and then dropping matches to keep the result within 8192 bytes of UTF-8, and shall check the current owner and settings again before the result is published."
+requirement = "When memory is enabled in the ordinary session’s owning workbench, VERA shall answer a memory search, framed as reference data, with the note of an exact ID or with up to the requested number of keyword matches (1 to 10, default 5) carrying their titles and excerpts, shortening excerpts and then dropping matches to keep the result within 8192 bytes of UTF-8, and shall check the current owner and settings again before the result is published."
 
 verification = "sessions/memory.test.ts searches ten notes of long Unicode text with limit 10 and asserts a found result within 8192 bytes, an empty result for an unknown ID and for the ID of a note in another workbench repository, and a found note in a new chat after an approved save."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-17
-updated = 2026-12-19
+updated = 2026-12-20

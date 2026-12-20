@@ -137,8 +137,10 @@ Renderer preferences consume this snapshot through Query and i18next; [renderer 
 - Updates serialize, merge against the latest state, and emit after successful changed saves.
   Failed saves preserve memory/events and allow later updates. No-op patches emit nothing.
 - Close denies new updates and drains accepted work; logs drain after window close.
-- Log lines are written as given; failure details keep the logger's Bearer/Basic and password/token/API-key
-  pattern replacement.
+- Log lines are written as given, stored secrets included (the log stays on this computer; the diagnostics
+  bundle is the sanitized output for sharing). `logFailureDetails` projects a failure to its name, code, HTTP
+  status and the first line of its message as written, cut to 512 characters, with its cause alike; it keeps no
+  stack and no message for a failure with an HTTP status (REQ-FUNC-85cdd296).
   Rotation retains the newest daily logs up to the resolved Log retention (1-90, default 7) and unrelated files;
   it prunes with the first entry, on a day change and with the next entry after the value changes. The desktop
   builds the logger before its settings service; while the retention getter throws nothing is pruned, and the first
@@ -151,7 +153,7 @@ Renderer preferences consume this snapshot through Query and i18next; [renderer 
 | Settings schema/validation/update | shared settings.ts; core settings/service.ts | service.test.ts |
 | Atomic filesystem/retry | main file-access.ts | file-access.test.ts |
 | Portable locations | main data-locations.ts and index.ts | data-locations.test.ts |
-| Levels/rotation | main logger.ts | logger.test.ts |
+| Levels/rotation, failure projection | main logger.ts | logger.test.ts |
 | Native persistence | main index.ts; IPC contracts | tests/e2e/shell.spec.ts |
 
 ## Key behaviors
@@ -167,6 +169,7 @@ Renderer preferences consume this snapshot through Query and i18next; [renderer 
 - REQ-FUNC-4a030006 — validated settings bridge/API/mock.
 - REQ-PLAT-4a030007 — portable data selected before readiness.
 - REQ-FUNC-4a030008 — structured levels and UTC daily logs kept up to the resolved Log retention.
+- REQ-FUNC-85cdd296 — a logged failure keeps its first message line as written, without stack.
 
 ## Files
 

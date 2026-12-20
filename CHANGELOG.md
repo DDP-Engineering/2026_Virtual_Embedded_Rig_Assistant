@@ -163,6 +163,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Remove the credential refusal of URLs: the plugin package index and proxy settings accept a user name and password, arduino-cli 0.4.1 accepts them in `--index-url`, and parts-search 0.5.1 keeps datasheet and product links that carry them.
 - Remove the storage choice: without the system's secure encryption, keys, passwords and ChatGPT tokens are saved unencrypted in the profile folder, Settings shows a notice and terminal secret prompts say Unencrypted; replacing a web key in the terminal no longer asks for a confirmation.
 - Remove the plugin environment allowlist: plugin programs of every tier get the user's whole environment, like shell commands, without VERA's own state (`VERA`, `VERA_*`, `ELECTRON_*`, `NODE_OPTIONS`); a program whose own variables configure uv gets none of the user's `UV_*`, `PYTHONHOME`, `PYTHONPATH` or `VIRTUAL_ENV`.
+- Remove the pattern redaction of logged failures: the daily log keeps an error's first line as written, URLs, tokens and passwords included; the diagnostics bundle still replaces stored credential values, credential-shaped values, values assigned to names such as `password` or `token`, and private folders, also in the log lines it copies.
 
 ## [0.14.0] - 2026-12-16
 

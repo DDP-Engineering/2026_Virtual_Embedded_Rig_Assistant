@@ -54,7 +54,7 @@ If `settings.json` is invalid, VERA shows its path and the affected settings in 
 
 VERA writes one log file per day, `vera-YYYY-MM-DD.log`, in the `logs` folder of its data folder, and keeps the newest seven, or the number set as **Log retention** in [Advanced settings](advanced-settings.md). Program output of plugins is not in these logs but in `.vera/runs/` of the workbench.
 
-The daily log always has one line when an agent turn or a program or command run starts and ends, with its identifiers, result, duration and exit code, and **Extended logging** in [Advanced settings](advanced-settings.md) adds detailed `diag.` lines. Neither holds messages or program output.
+The daily log always has one line when an agent turn or a program or command run starts and ends, with its identifiers, result, duration and exit code, and **Extended logging** in [Advanced settings](advanced-settings.md) adds detailed `diag.` lines. Neither holds messages or program output. An error line quotes the first line of the error as it was raised, with any address, token or password in it; to show someone else what happened, export a diagnostic capture (below), which replaces secrets and credentials.
 
 ## Diagnostic capture
 
@@ -67,7 +67,7 @@ A diagnostic capture collects, for a short time, the evidence needed to understa
 
 A capture changes no setting, no permission mode and no **Detail level**. It records only the chosen workbench; failures of the whole application, such as the window no longer responding, are added and marked as global. It stops by itself at the end of its duration, when its 32 MiB limit is reached, or when VERA closes; a capture cut by a crash is shown as interrupted. The editor marks a capture as incomplete when something was lost.
 
-The ZIP holds `manifest.json` (interval, VERA version, the sources and what was left out, cut, masked or lost), `summary.md` and `timeline.jsonl`. `summary.md` lists tool errors, non-zero process exits, timeouts, global errors and approval outcomes separately. For each tool call it shows separately what the program did, what VERA recorded and what the model received; what VERA could not observe is written as `unknown`. It holds identifiers, times and results, never prompts, messages, documents, keys or program output, except the output ends you checked. Known secrets are replaced, and the workbench and home folders become `<workbench>` and `~`. The export stays on your computer; VERA sends nothing. Log files that plugins write themselves are not collected.
+The ZIP holds `manifest.json` (interval, VERA version, the sources and what was left out, cut, masked or lost), `summary.md` and `timeline.jsonl`. `summary.md` lists tool errors, non-zero process exits, timeouts, global errors and approval outcomes separately. For each tool call it shows separately what the program did, what VERA recorded and what the model received; what VERA could not observe is written as `unknown`. It holds identifiers, times and results, never prompts, messages, documents, keys or program output, except the output ends you checked. Stored secrets, tokens, keys and passwords are replaced, and the workbench, VERA data and home folders become `<workbench>`, `<userData>` and `~`. The export stays on your computer; VERA sends nothing. Log files that plugins write themselves are not collected.
 
 ## Where VERA keeps its data
 

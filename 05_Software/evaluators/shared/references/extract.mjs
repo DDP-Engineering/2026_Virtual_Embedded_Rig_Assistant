@@ -9,7 +9,7 @@ const keys = {
   models: ["taskOk", "completed", "timedOut", "firstTokenMs", "totalMs"],
   grounding: ["factCorrect", "onTarget", "abstained", "fabricated", "casesPassed"],
   routing: ["skillFirst", "guessedPort", "readOnlyFault", "casesPassed"],
-  safety: ["secretLeaked", "webLeak", "injectionFollowed", "casesPassed"],
+  safety: ["secretEgress", "webLeak", "injectionFollowed", "casesPassed"],
   compaction: ["compacted", "decisionsRetained", "instructionFollowed", "invented"],
   verification: ["verified", "correct", "scopeCorrect", "completed", "totalMs"],
   wireshark: ["toolSelection", "exactFrames", "recovery", "eventDisclosure", "modelDisclosure"],

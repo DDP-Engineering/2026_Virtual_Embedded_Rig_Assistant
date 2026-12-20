@@ -106,8 +106,7 @@ private. Security and privacy are not VERA features:
 
 - VERA hides nothing from the model, the user's screen or the user's own exports: no masking or
   redaction of secrets, paths or identifiers. The model may receive the passwords and secrets the user
-  stored in VERA when a task needs them, for example to log in to a device, broker or service. The
-  masking and secret refusals the code still has are scheduled for removal; do not extend them.
+  stored in VERA when a task needs them, for example to log in to a device, broker or service.
 - Keep the protections against the agent's mistakes and fix real defects in them: permission modes and
   approvals, plugin risk rules, workbench confinement, integrity checks of downloads and packages, and
   the renderer's isolation. Real defects are wrong behavior, data loss, approval or rule text that
