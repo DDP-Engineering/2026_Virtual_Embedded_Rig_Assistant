@@ -332,7 +332,7 @@ export const programSchema = z
       .optional(),
     /**
      * Calls naming `option` with a credential reference receive the stored credential `<scope>:<ref>` as one JSON
-     * line on stdin, only for an official plugin enabled at run start (spec REQ-DATA-96d18686 section 1).
+     * line on stdin, for a plugin of any tier enabled at run start (spec REQ-DATA-96d18686 section 1).
      */
     credentials: z
       .strictObject({

@@ -74,6 +74,7 @@ import {
   helpPageSummarySchema,
   helpReadRequestSchema,
 } from "./help.js";
+import { loginCredentialListSchema, loginCredentialSaveSchema } from "./login-credentials.js";
 import {
   memoryDisplayListSchema,
   memoryDisplayNoteSchema,
@@ -430,6 +431,21 @@ export const channels = {
   "pluginCredentials.remove": defineChannel(
     "pluginCredentials.remove",
     pluginCredentialRemoveSchema.extend({ scope: pluginCredentialScopeSchema }),
+    z.strictObject({}),
+  ),
+  "loginCredentials.list": defineChannel(
+    "loginCredentials.list",
+    z.strictObject({}),
+    loginCredentialListSchema,
+  ),
+  "loginCredentials.save": defineChannel(
+    "loginCredentials.save",
+    loginCredentialSaveSchema,
+    pluginCredentialSaveResultSchema,
+  ),
+  "loginCredentials.remove": defineChannel(
+    "loginCredentials.remove",
+    pluginCredentialRemoveSchema,
     z.strictObject({}),
   ),
   "window.menu": defineChannel(

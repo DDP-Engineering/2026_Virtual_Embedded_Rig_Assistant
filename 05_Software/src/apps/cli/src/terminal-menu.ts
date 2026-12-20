@@ -43,6 +43,10 @@ export class NestedMenu implements TerminalPanel {
   back() {
     if (this.pages.length > 1) this.pages.pop();
   }
+  /** True once the menu was closed; a top-level panel then leaves the terminal. */
+  get closed() {
+    return this.finished;
+  }
   close() {
     this.finished = true;
     this.pages.length = 0;
@@ -76,9 +80,10 @@ export class NestedMenu implements TerminalPanel {
     secret: boolean,
     submit: (value: string) => boolean,
     invalid: string = this.copy.invalid,
+    initial = "",
   ) {
     this.push(title, () => []);
-    this.current.field = { value: "", secret, submit, invalid };
+    this.current.field = { value: initial, secret, submit, invalid };
   }
   async progress(message: string, work: () => Promise<void>, cancel?: Action) {
     this.message = message;

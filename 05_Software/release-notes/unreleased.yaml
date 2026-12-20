@@ -22,6 +22,13 @@ entries:
       ro: Fișiere arată când căutarea semantică lipsește; documentele rămân căutabile după cuvinte cheie.
       de: Dateien meldet fehlende semantische Suche; Dokumente bleiben per Stichwort durchsuchbar.
       fr: Fichiers signale l’absence de recherche sémantique ; la recherche par mot-clé reste possible.
+  - category: new
+    topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
+    text:
+      en: Store logins in Settings or with /logins; the agent reads them to sign in to your devices.
+      ro: Salvezi autentificări în Setări sau cu /logins; agentul le citește ca să se conecteze.
+      de: Anmeldungen in Einstellungen oder mit /logins speichern; der Agent meldet sich damit an.
+      fr: Enregistrez des identifiants dans Paramètres ou avec /logins ; l’agent s’en sert pour se connecter.
   - category: improved
     topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
     text:

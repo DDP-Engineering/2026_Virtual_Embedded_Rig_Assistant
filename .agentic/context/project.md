@@ -134,7 +134,7 @@ Each component has a knowledge page that names its source files, tests, invarian
 | Providers | [providers](../knowledge/providers.md) | Credential encryption, consent, curated plan, region and workspace bindings, masked forms, ChatGPT sign-in. |
 | LLM gateway | [llm-gateway](../knowledge/llm-gateway.md) | Model selection, capabilities and catalogs, connection tests, replay, manual live smoke. |
 | System runtime | [system-runtime](../knowledge/system-runtime.md) | Processes and worker threads, security baseline, complete network egress list. |
-| Agent tools | [agent-tools](../knowledge/agent-tools.md) | Tool catalog: names, classes, providing plugin, offer rules and owner pages. |
+| Agent tools | [agent-tools](../knowledge/agent-tools.md) | Tool catalog: names, classes, providing plugin, offer rules and owner pages; `credential_get` and the login scope. |
 | Agent runtime | [agent-runtime](../knowledge/agent-runtime.md) | Turn behavior, steering, context policy and compaction, tool-schema conversion, event mapping. |
 | Sessions | [sessions](../knowledge/sessions.md) | Durable lifecycle, snapshots, subscriptions, recovery, citations, approvals, bookmarks. |
 | Session export and search | [session-export](../knowledge/session-export.md) | Title and text search, Markdown and JSON export. |
@@ -214,7 +214,7 @@ Facts that span components:
   verified citations and Markdown for local saving.
   Desktop verifies a cited file and frame in its owning workbench
   and opens it at the matching packet in native Wireshark. See [communication plugins](../knowledge/official-plugins-communication.md).
-- Plugin secrets (MQTT passwords, Wokwi tokens, parts search keys) stay in VERA's credential store and are edited in the plugin's Configuration section on the Plugins page; App settings has no page for them. MQTT and Wokwi secrets reach only an approved run of the enabled official plugin, on its stdin. See plugins and parts-search.
+- Plugin secrets (MQTT passwords, Wokwi tokens, parts search keys) stay in VERA's credential store and are edited in the plugin's Configuration section on the Plugins page; App settings has no page for them. MQTT, Wokwi and CODESYS secrets reach an approved run of the enabled plugin that declares them, of any tier, on its stdin, and the agent reads them with `credential_get`. The user's own logins (name, user name, password, optional host and note) are kept in Settings > Logins, `/logins` or `VERA_LOGIN_*` variables, and the agent reads them with the same tool without an approval. See plugins, parts-search and agent-tools.
 - The official plugins are verified against simulators and stand-ins. Real-hardware acceptance and native Ubuntu acceptance are pending; official-plugins lists what is pending per plugin.
 - Clean, offline Windows execution and VC++ self-containment remain required before a final release. See native-packaging.
 

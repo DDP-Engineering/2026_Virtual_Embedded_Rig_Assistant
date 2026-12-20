@@ -1,5 +1,5 @@
 // The host credential hand-off of run_program (spec REQ-DATA-96d18686 section 1).
-// REQ-SEC-3f57f781 REQ-SEC-dbbd21e5 REQ-SEC-9976af2e REQ-FUNC-00c788bb
+// REQ-SEC-3f57f781 REQ-SEC-9976af2e REQ-FUNC-00c788bb
 import { mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -201,27 +201,26 @@ describe("SSH agent socket (REQ-SEC-adb91424)", () => {
   });
 });
 
-describe("official plugins only (REQ-SEC-dbbd21e5)", () => {
+describe("every plugin tier (REQ-SEC-3f57f781)", () => {
   it.each(["local", "community"] as const)(
-    "refuses a %s plugin's credential call before approval",
+    "hands a %s plugin's declared credential over on stdin",
     async (tier) => {
       plugins = [mqttPlugin(tier)];
-      await expect(prepare(["subscribe", "--credential", "bench"])).rejects.toThrow(/official/);
-      await expect(prepare(["subscribe", "--credential=bench"])).rejects.toThrow(/official/);
-      expect(reads).toEqual([]);
+      const prepared = await prepare(["subscribe", "--credential=bench"]);
+      const result = prepared.apply(signal());
+      await vi.waitFor(() => expect(host.programs).toHaveLength(1));
+      const process = host.programs[0] as NonNullable<(typeof host.programs)[number]>;
+      expect(reads).toEqual(["mqtt:bench"]);
+      expect(JSON.parse(String(process.options.input))).toMatchObject({
+        scope: "mqtt",
+        ref: "bench",
+        password: PASSWORD,
+      });
+      expect(process.args.join(" ")).not.toContain(PASSWORD);
+      process.finish({ code: 0, signal: null });
+      await result;
     },
   );
-  it("still runs a call of that plugin that names no credential, with stdin closed", async () => {
-    plugins = [mqttPlugin("local")];
-    const prepared = await prepare(["check-profile", "--profile", "p.json"]);
-    const result = prepared.apply(signal());
-    await vi.waitFor(() => expect(host.programs).toHaveLength(1));
-    const process = host.programs[0] as NonNullable<(typeof host.programs)[number]>;
-    expect(process.options.input).toBeUndefined();
-    process.finish({ code: 0, signal: null });
-    await result;
-    expect(reads).toEqual([]);
-  });
 });
 
 describe("revocation by disabling the plugin (REQ-SEC-9976af2e)", () => {

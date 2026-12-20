@@ -17,6 +17,7 @@ import { PathGuard } from "../workbench/path-guard.js";
 import type { AskUser } from "./ask-user.js";
 import type { AgentBrowserPort } from "./browser.js";
 import type { ChangeHost, PluginChangeHost, PreparedChange } from "./changes.js";
+import type { StoredCredentials } from "./credential-get.js";
 import type { DelegatedSessionToolHost } from "./delegated-sessions.js";
 import type { HelpHost } from "./help.js";
 import type { AgentMemory } from "./memory.js";
@@ -61,6 +62,8 @@ export interface ToolContext {
   skills?: SkillCatalog;
   /** VERA's own help; absent hosts never offer the help tool. */
   help?: HelpHost;
+  /** Stored logins and plugin credentials; absent hosts never offer credential_get. */
+  storedCredentials?: StoredCredentials;
   /** Plugin programs of the session; absent when the host composes no program host. */
   programs?: ProgramContext;
   pluginPrograms?: ReadonlyMap<string, PluginProgramHook>;

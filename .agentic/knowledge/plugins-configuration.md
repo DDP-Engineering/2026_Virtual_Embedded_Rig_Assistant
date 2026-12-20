@@ -15,9 +15,10 @@ owns the status block that shows Needs configuration. [Plugins](plugins.md) is t
 The profile terminal command `/plugins configure <id>` resolves settings from the verified plugin in the bound workbench. It lists parameter states and collects secret entries in a hidden panel outside the composer. The host checks the package hash and declaration before saving via PluginCredentialService or PartsAccessService. Storage uses the credential vault when protected storage is available and memory otherwise.
 
 Plugin credentials (spec REQ-DATA-96d18686 §1): a program that declares `credentials {option, scope}` (scope `mqtt`,
-`wokwi` or `codesys`) receives the stored credential `<scope>:<ref>` a call names with `option`, as one JSON line on stdin, and
-nothing else does.
-Prepare refuses a plugin that is not official, a host without `ProgramHost.credentials`, a repeated option, an invalid
+`wokwi` or `codesys`) receives the stored credential `<scope>:<ref>` a call names with `option`, as one JSON line on stdin,
+whatever the plugin's tier. The agent can read the same credentials with `credential_get` (spec REQ-FUNC-aa99a848 §5,
+[agent tools](agent-tools.md)); the stdin hand-off stays the way plugin programs receive them.
+Prepare refuses a host without `ProgramHost.credentials`, a repeated option, an invalid
 reference or a credential that is not stored; apply loads the enabled plugins again (a disabled plugin is undeclared and
 nothing is read), reads the credential and passes it as `RunRequest.input`; a not-stored message names the plugin's
 Configuration on the Plugins page and the CLI variable. Desktop main stores the credentials through one
@@ -59,8 +60,8 @@ program receives it, and no key or password passes through VERA.
 
 ## Key behaviors
 
-- `REQ-DATA-e6b1fa1a` / `REQ-SEC-3f57f781` / `REQ-SEC-dbbd21e5` / `REQ-SEC-9976af2e` / `REQ-FUNC-00c788bb` /
-  `REQ-FUNC-ba0396c0` — the credentials declaration, the stdin hand-off, official plugins only, revocation by disabling,
-  unresolvable references, the runner's input.
+- `REQ-DATA-e6b1fa1a` / `REQ-SEC-3f57f781` / `REQ-SEC-9976af2e` / `REQ-FUNC-00c788bb` /
+  `REQ-FUNC-ba0396c0` — the credentials declaration, the stdin hand-off for every plugin tier, revocation by disabling,
+  unresolvable references, the runner's input. `REQ-SEC-dbbd21e5` (official plugins only) is retired.
 - `REQ-SEC-1ffb429b` / `REQ-UX-4b90fed2` / `REQ-FUNC-f250eee7` — desktop credential storage and Settings section, CLI
   environment credentials.

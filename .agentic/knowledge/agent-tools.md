@@ -37,6 +37,7 @@ source order, and `write` and `program` calls pass the approval gate.
 | `search_docs`, `read_doc` | read | core | [document search](document-search.md) |
 | `load_skill` | read | core | [skills](skills.md) |
 | `help` | read | core; hosts with help | [help](help.md) |
+| `credential_get` | read | core; hosts with stored credentials | this page (Stored credentials) |
 | `web_search`, `web_read` | read | core; Web access | [web search](web-search.md) |
 | `web_download` | write | core; Web access and a download host | [PDF downloads](pdf-downloads.md) |
 | `parts_search` | read | `parts-search` plugin | [parts search](parts-search.md) |
@@ -73,7 +74,7 @@ tools). The workbench editor lists the same `builtinToolNames` catalog with enab
   - `parts_search` additionally needs Web access, the loaded `parts-search` plugin and at least one
     enabled supplier;
   - the session is not Read-only for `write`-class tools and `run_command`;
-  - the host composes the capability the tool needs (downloads, parts, help, terminals,
+  - the host composes the capability the tool needs (downloads, parts, help, stored credentials, terminals,
     `applyCandidate`, plugin builder, program host, shell, interactive questions, artifacts);
   - an electrical tool's plugin is loaded (`electricalToolOffered`); a Wireshark tool needs the
     official capture plugin and a program host, and `wireshark_dumpcap*` is never offered to a
@@ -94,6 +95,26 @@ tools). The workbench editor lists the same `builtinToolNames` catalog with enab
 - `REQ-FUNC-72e17b0f` — zod tool definitions convert to provider schemas and validate arguments.
 - `REQ-FUNC-19936eec` — image tools are offered only to image-capable models.
 - The catalog, class and provider of every tool are as listed above (no req).
+- `REQ-FUNC-aa99a848` / `REQ-FUNC-a1e31edc` / `REQ-FUNC-0ef7d67c` / `REQ-SEC-b1761fc4` / `REQ-SEC-47ea29c4` —
+  `credential_get` lists and reads stored logins and plugin credentials, needs no approval, and reads nothing else.
+- `REQ-DATA-097b3af5` / `REQ-FUNC-51d211a6` / `REQ-FUNC-4e161162` / `REQ-SEC-0bd8f7f3` / `REQ-UX-4d0fa72e` /
+  `REQ-FUNC-200209aa` / `REQ-FUNC-43ceaadc` / `REQ-FUNC-25534a7b` — the login scope in Desktop, the terminal and the CLI.
+
+## Stored credentials
+
+Spec REQ-FUNC-aa99a848. `credential_get` (`core/src/tools/credential-get.ts`, class `read`) is offered when the host
+binds `SessionHost.storedCredentials` (Desktop: the credential file; CLI: the in-memory store). It needs no approval in
+any permission mode and is not offered to delegated children. Without `ref` it lists the stored entries of the scopes
+`login`, `mqtt`, `wokwi` and `codesys` (scope, ref, user name, and host and note for logins; no secret). With `ref` and an
+optional `scope` (default `login`) it returns that entry's user name and password or token as plain text. Model-provider
+keys, ChatGPT sign-in tokens, web and parts keys are never read. A login is stored as `login:<ref>` =
+`{type:"api_key", key: password, env:{username, host?, note?}}` (shared `login-credentials.ts`). Desktop main
+`LoginCredentialService` (`main/login-credentials.ts`) backs the `loginCredentials.*` IPC channels, the Settings > Logins
+section (`renderer/components/login-credentials.tsx`) and the terminal `logins` call (`/logins`, CLI
+`terminal-logins.ts`); an edit without a password keeps the stored one. The CLI reads `VERA_LOGIN_PASSWORD_<REF>` with
+the required `VERA_LOGIN_USERNAME_<REF>` and optional `VERA_LOGIN_HOST_<REF>` and `VERA_LOGIN_NOTE_<REF>`
+(`apps/cli/src/login-credentials-env.ts`). Focused tests: `credential-get.test.ts`, desktop `login-credentials.test.ts`
+(main and renderer), CLI `terminal-logins.test.ts` and `login-credentials-env.test.ts`.
 
 ## Files
 
@@ -103,6 +124,9 @@ tools). The workbench editor lists the same `builtinToolNames` catalog with enab
 - `05_Software/src/libraries/core/src/tools/browser.ts` and `tools/delegated-sessions.ts` — browser
   and delegated-session tool definitions.
 - `05_Software/src/libraries/core/src/sessions/service.ts` — per-session offering filter.
+- `05_Software/src/libraries/core/src/tools/credential-get.ts`, `shared/src/login-credentials.ts`,
+  `apps/desktop/src/main/login-credentials.ts`, `renderer/components/login-credentials.tsx`,
+  `apps/cli/src/terminal-logins.ts` and `login-credentials-env.ts` — `credential_get` and the login scope.
 - `05_Software/src/apps/desktop/src/main/sessions.ts` — Desktop `disabledTools` (workbench, web and
   parts gating).
 - `05_Software/src/libraries/shared/src/tools.test.ts`, `core/src/tools/registry.test.ts` — catalog

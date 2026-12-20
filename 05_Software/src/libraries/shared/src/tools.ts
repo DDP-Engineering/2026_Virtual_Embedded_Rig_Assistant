@@ -27,6 +27,7 @@ export const builtinToolNames = [
   "plugin_validate",
   "plugin_install",
   "help",
+  "credential_get",
 ] as const;
 
 export type BuiltinToolName = (typeof builtinToolNames)[number];

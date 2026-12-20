@@ -190,6 +190,7 @@
     "stopProgram": "Stop program",
     "readTerminal": "Read shared terminal",
     "help": "Read VERA help",
+    "readCredential": "Read stored credential",
     "validatePlugin": "Validate plugin",
     "installPlugin": "Install plugin",
     "analyseLog": "Analyse log",
@@ -334,6 +335,7 @@
     "title": "App settings",
     "providers": "Providers",
     "webAccess": "Web access",
+    "logins": "Logins",
     "appearance": "Appearance and language",
     "updates": "Updates",
     "data": "Data & privacy",
@@ -1381,6 +1383,24 @@
       "cancelled": "The connection test was cancelled or access changed."
     }
   },
+  "logins": {
+    "loading": "Loading logins…",
+    "none": "No login is stored.",
+    "stored": "Stored ({{storage}})",
+    "edit": "Edit",
+    "remove": "Remove",
+    "add": "Add a login",
+    "editTitle": "Edit {{ref}}",
+    "name": "Name",
+    "username": "User name",
+    "password": "Password",
+    "keepPassword": "Leave empty to keep the stored password",
+    "host": "Host or URL (optional)",
+    "note": "Note (optional)",
+    "save": "Save login",
+    "saved": "Saved.",
+    "cancel": "Cancel"
+  },
   "partsSearch": {
     "description": "Supplier catalogs for the official parts-search plugin. VERA sends only the search text or part number to the suppliers you enable; credentials stay on this computer and are never shown to the agent. Searches also need Web access and the plugin enabled for the workbench. Results are snapshots without taxes or shipping, and nothing is ever ordered.",
     "loading": "Loading parts search settings…",
@@ -1424,7 +1444,7 @@
     }
   },
   "mqttCredentials": {
-    "description": "Broker logins for the official mqtt-tools plugin. A broker profile in the workbench names a credential by its reference; VERA hands the username and password only to an approved mqtt-tool run of the plugin enabled for that workbench, on the program's input, never in its arguments, environment, logs or results. The agent never sees them.",
+    "description": "Broker logins for the official mqtt-tools plugin. A broker profile in the workbench names a credential by its reference; VERA hands the username and password only to an approved mqtt-tool run of the plugin enabled for that workbench, on the program's input, never in its arguments, environment, logs or results. The agent can also read them with credential_get.",
     "loading": "Loading MQTT credentials…",
     "none": "No MQTT credential is stored.",
     "stored": "Stored ({{storage}})",
@@ -1439,7 +1459,7 @@
     "replace": "Replace"
   },
   "wokwiTokens": {
-    "description": "Wokwi CI tokens for the official wokwi plugin, which runs firmware simulations in Wokwi's cloud. A simulation job names a token by its reference; VERA hands the token only to an approved wokwi-tool run of the plugin enabled for that workbench, on the program's input, never in its arguments, logs or results. The agent never sees it. Each cloud run sends the job's firmware and diagram to Wokwi and counts against your Wokwi plan.",
+    "description": "Wokwi CI tokens for the official wokwi plugin, which runs firmware simulations in Wokwi's cloud. A simulation job names a token by its reference; VERA hands the token only to an approved wokwi-tool run of the plugin enabled for that workbench, on the program's input, never in its arguments, logs or results. The agent can also read it with credential_get. Each cloud run sends the job's firmware and diagram to Wokwi and counts against your Wokwi plan.",
     "loading": "Loading Wokwi tokens…",
     "none": "No Wokwi token is stored.",
     "stored": "Stored ({{storage}})",
@@ -1513,6 +1533,7 @@
     "decode_register": "Decode a captured register value using a local JSON definition, with exact field values and cited sources. Reads no device. Outside input paths require Bypass; VERA application data is refused.",
     "parts_search": "Search the enabled supplier catalogs (Mouser, DigiKey, TME, Farnell, Rutronik) by keyword or part number. Needs Web access, the official parts-search plugin and a supplier set up in the plugin's Configuration on the Plugins page.",
     "help": "Read VERA's own help pages and the help of the workbench's enabled plugins, to answer questions about VERA. Read-only.",
+    "credential_get": "Read the logins and plugin credentials stored in VERA: without a reference a list with user names and hosts, with a reference the user name and password. Read-only, no approval.",
     "run_command": "Run shell commands with approval in Ask and Auto-edit, or without asking in Bypass.",
     "terminal_read": "Read recent user terminal output only with consent for that terminal."
   },
@@ -2260,7 +2281,7 @@
     }
   },
   "codesysCredentials": {
-    "description": "Device users of CODESYS Control soft PLCs for the official codesys plugin. A login, download, start or stop call names a device user by its reference; VERA hands the username and password only to that approved codesys-tool run of the plugin enabled for the workbench, on the program's input, and codesys-tool passes them to CODESYS for that run only, never in arguments, logs or results. The agent never sees them. Create the device user in CODESYS first; VERA never creates one.",
+    "description": "Device users of CODESYS Control soft PLCs for the official codesys plugin. A login, download, start or stop call names a device user by its reference; VERA hands the username and password only to that approved codesys-tool run of the plugin enabled for the workbench, on the program's input, and codesys-tool passes them to CODESYS for that run only, never in arguments, logs or results. The agent can also read them with credential_get. Create the device user in CODESYS first; VERA never creates one.",
     "loading": "Loading CODESYS device users…",
     "none": "No CODESYS device user is stored.",
     "stored": "Stored ({{storage}})",

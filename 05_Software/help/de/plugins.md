@@ -58,7 +58,7 @@ Der Block **Status** eines installierten Plugins zeigt die zutreffenden Prüfung
 
 ## Parameter
 
-Manche Plugins benötigen Einstellungen, die mit **Einrichtung erforderlich** gekennzeichnet sind und in ihrem Abschnitt **Konfiguration** eingetragen werden: zum Beispiel Zugangsdaten für MQTT-Broker, Wokwi-Tokens, Lieferantenschlüssel für die Bauteilsuche oder eine Workbench-Datei wie eine Liste der Ressourcen des Laborplatzes. Geheimnisse gehen nur an einen freigegebenen Lauf dieses Plugins; der Agent sieht sie nie.
+Manche Plugins benötigen Einstellungen, die mit **Einrichtung erforderlich** gekennzeichnet sind und in ihrem Abschnitt **Konfiguration** eingetragen werden: zum Beispiel Zugangsdaten für MQTT-Broker, Wokwi-Tokens, Lieferantenschlüssel für die Bauteilsuche oder eine Workbench-Datei wie eine Liste der Ressourcen des Laborplatzes. Ein Programm des Plugins erhält diese Geheimnisse über seine Eingabe, wenn ein freigegebener Lauf sie nennt. Der Agent kann die gespeicherten Zugangsdaten für MQTT, Wokwi und CODESYS auch mit `credential_get` lesen; siehe [Einstellungen](settings.md).
 
 ## Programmläufe
 

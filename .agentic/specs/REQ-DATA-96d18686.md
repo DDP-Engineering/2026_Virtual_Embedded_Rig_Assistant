@@ -12,9 +12,9 @@ used by the codesys plugin, spec REQ-DATA-8443e166). A credential reference is 1
 
 When a `run_program` call of such a program names the option once with a reference:
 
-1. Prepare (before approval) refuses the call when the plugin's tier is not `official`, when the host has no
-   credential port, when the option is repeated, has no value or an invalid reference, or when the credential
-   `<scope>:<ref>` is not stored. Nothing is read at this point except whether the entry exists.
+1. Prepare (before approval) refuses the call when the host has no credential port, when the option is repeated,
+   has no value or an invalid reference, or when the credential `<scope>:<ref>` is not stored. Every plugin tier
+   receives its declared credential. Nothing is read at this point except whether the entry exists.
 2. Apply (after approval) loads the workbench's enabled plugins again; a plugin no longer enabled leaves the program
    undeclared and the run is refused before any credential is read. The same checks run again; then the host reads
    `<scope>:<ref>` from the credential port.

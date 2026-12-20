@@ -141,6 +141,9 @@ const workbenchHandlers = {
   "pluginCredentials.list": unused,
   "pluginCredentials.save": unused,
   "pluginCredentials.remove": unused,
+  "loginCredentials.list": unused,
+  "loginCredentials.save": unused,
+  "loginCredentials.remove": unused,
   "providers.chatgpt.cancel": unused,
   "providers.chatgpt.logout": unused,
 

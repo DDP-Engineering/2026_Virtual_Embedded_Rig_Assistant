@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-4d0fa72e"
+
+title = "Edit logins in the Logins section of Settings"
+
+status = "active"
+
+requirement = """
+The desktop Settings shall have a Logins section that lists the stored logins with user name, host, note and storage and offers Add, Edit and Remove, with fields for name, user name, password (hidden input, left empty to keep the stored one when editing), host or URL and note, with every text in English, Romanian, German and French.
+"""
+
+verification = "Renderer test: the Logins section lists a mocked login with its user name, host and note; Edit fills name, user name, host and note and leaves the password empty, and Save sends loginCredentials.save without a password; a new login with a password sends it; the password input has type password; Remove sends loginCredentials.remove; check:i18n passes for the four locales."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/login-credentials.tsx", "05_Software/src/apps/desktop/src/renderer/components/settings.tsx", "05_Software/src/apps/desktop/src/renderer/components/settings-sections.ts", "05_Software/src/apps/desktop/src/renderer/locales/en.json", "05_Software/src/apps/desktop/src/renderer/locales/ro.json", "05_Software/src/apps/desktop/src/renderer/locales/de.json", "05_Software/src/apps/desktop/src/renderer/locales/fr.json", "05_Software/src/apps/desktop/src/renderer/mocks/mockApi.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/login-credentials.test.ts"]
+
+
+spec = "specs/REQ-FUNC-aa99a848.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

@@ -65,6 +65,7 @@ export function WorkbenchTools({
     program_output: t("workbenchTools.program_output"),
     program_stop: t("workbenchTools.program_stop"),
     help: t("workbenchTools.help"),
+    credential_get: t("workbenchTools.credential_get"),
     plugin_validate: t("workbenchTools.plugin_validate"),
     plugin_install: t("workbenchTools.plugin_install"),
     apply_candidate: t("workbenchTools.apply_candidate"),

@@ -27,6 +27,7 @@ import {
   SessionService,
   type SettingsService,
   type SkillCatalog,
+  type StoredCredentials,
   type TerminalReader,
   type ToolDefinition,
   type ToolModuleTrust,
@@ -201,6 +202,8 @@ export class SessionsHost {
       managedRoots?: readonly string[];
       /** VERA's help for the agent's help tool: the app help and the interface language. */
       help?: { app: HelpLibrary; language: () => HelpLanguage };
+      /** The credential store the agent's credential_get tool reads logins and plugin credentials from. */
+      storedCredentials?: StoredCredentials;
       /** Owned work may have settled: a turn or compaction ended, or the queued operations ran out (see idle()). */
       settled?: () => void;
       /** A session's turn, approval, title or status changed (SessionHost.onActivity). */
@@ -498,6 +501,7 @@ export class SessionsHost {
                 },
               }
             : {}),
+          ...(options.storedCredentials ? { storedCredentials: options.storedCredentials } : {}),
           get wiresharkPackage() {
             return self.wiresharkPackage;
           },

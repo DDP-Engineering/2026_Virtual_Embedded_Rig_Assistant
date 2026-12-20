@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-097b3af5"
+
+title = "Store and remove a login credential"
+
+status = "active"
+
+requirement = """
+The desktop app shall store a login credential (its name as reference, a user name, a password and an optional host or URL and note) as the credential login:<ref> holding {type api_key, key: password, env: {username, host, note}}, keep at most 64 logins, ask for consent before weak storage as for plugin credentials, and remove a login on request.
+"""
+
+verification = "Main test: save stores {type api_key, key, env {username, host, note}} under login:<ref> and an empty host or note is not stored; without secure storage and no choice it returns consent-required and stores nothing; a 65th login is INVALID while replacing a stored one still succeeds, also when two hosts save at 63 logins at once; remove deletes login:<ref> and leaves other entries; the change observer is notified."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/login-credentials.ts", "05_Software/src/libraries/shared/src/login-credentials.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/renderer/mocks/mockApi.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/login-credentials.test.ts", "05_Software/src/apps/desktop/src/main/ipc-router.test.ts"]
+
+
+spec = "specs/REQ-FUNC-aa99a848.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

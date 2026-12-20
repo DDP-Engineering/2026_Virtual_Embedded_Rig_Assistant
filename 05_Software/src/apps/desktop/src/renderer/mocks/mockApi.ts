@@ -22,6 +22,7 @@ import {
   eventEnvelopeSchema,
   isChannel,
   isMiniMaxPlan,
+  type LoginCredentialList,
   mergeSettings,
   mergeWorkbench,
   modelReferenceSchema,
@@ -446,6 +447,7 @@ export function createMockApi(
   const mqttCredentialRefs = new Set<string>();
   const wokwiCredentialRefs = new Set<string>();
   const codesysCredentialRefs = new Set<string>();
+  const logins = new Map<string, LoginCredentialList["credentials"][number]>();
   const partsKeyConfigured: Record<PartsSupplierId, boolean> = {
     mouser: false,
     digikey: false,
@@ -1839,6 +1841,31 @@ What this plugin does.
         const { scope, ref } = channels["pluginCredentials.remove"].request.parse(input.data);
         const refs = { mqtt: mqttCredentialRefs, wokwi: wokwiCredentialRefs, codesys: codesysCredentialRefs };
         refs[scope].delete(ref);
+        value = {};
+        break;
+      }
+      case "loginCredentials.list":
+        value = {
+          credentials: [...logins.values()].sort((a, b) => a.ref.localeCompare(b.ref)),
+          secureStorage: true,
+        };
+        break;
+      case "loginCredentials.save": {
+        if (scenario === "read-only") throw veraError("DENIED");
+        const { ref, username, host, note } = channels["loginCredentials.save"].request.parse(input.data);
+        logins.set(ref, {
+          ref,
+          username,
+          ...(host && { host }),
+          ...(note && { note }),
+          storage: "encrypted",
+        });
+        value = { status: "saved" };
+        break;
+      }
+      case "loginCredentials.remove": {
+        if (scenario === "read-only") throw veraError("DENIED");
+        logins.delete(channels["loginCredentials.remove"].request.parse(input.data).ref);
         value = {};
         break;
       }

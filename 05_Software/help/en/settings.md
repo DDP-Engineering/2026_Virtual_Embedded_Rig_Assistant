@@ -6,6 +6,7 @@
 |---|---|
 | **Providers** | AI model access; see [Providers and models](providers.md) |
 | **Web access** | Web search and reading for the agent |
+| **Logins** | User names and passwords the agent uses to sign in to your devices |
 | **Appearance and language** | Language, theme and text sizes |
 | **Commands** | The shell for agent commands and new terminals |
 | **Keyboard shortcuts** | Your own key combinations |
@@ -107,6 +108,14 @@ In Chat, enter the exact public origin, such as `https://example.com`, under **P
 Ask the agent to open and read a page or follow a link. Chat displays activity and the current authorized page. **Show browser** brings the tab forward. **Stop browsing** stops the active turn and cancels its outstanding browser operation. **Revoke access** and **Close browser** both release the temporary browser session and its grants. Closing the window, switching either setting off or removing the runtime also revokes access. Use the managed download tool for supported files.
 
 If a failed navigation closes the browser, grant access again before retrying.
+
+## Logins
+
+**Settings → Logins** keeps the user names and passwords the agent uses to sign in to your devices, brokers, SSH hosts and web interfaces. Give each login a **Name** (lowercase letters, digits and dashes), a **User name** and a **Password**, and optionally a **Host or URL** and a **Note**, then select **Save login**. **Edit** changes a login; leave the password empty to keep the stored one. **Remove** deletes it. If this computer has no protected storage, VERA asks whether to keep the login unprotected or in memory only.
+
+The agent reads logins with the `credential_get` tool, without an approval, in every permission mode: it lists names, user names, hosts and notes, and reads a password when a task needs it. It can also read the credentials stored for the MQTT, Wokwi and CODESYS plugins, but never your provider keys or sign-ins. A password the agent reads goes to your model provider like the rest of the conversation; use an on-premises model when it must stay on your network.
+
+In the terminal, `/logins` manages the same list. The CLI reads `VERA_LOGIN_PASSWORD_<NAME>` and `VERA_LOGIN_USERNAME_<NAME>`, and optionally `VERA_LOGIN_HOST_<NAME>` and `VERA_LOGIN_NOTE_<NAME>`, with the name upper-cased and `-` written as `_`.
 
 ## About
 

@@ -82,6 +82,8 @@ In `/plugins` öffnet F3 den Katalog und F4 die Eingabe für Ordner oder ZIP-Dat
 
 `/settings` öffnet die gemeinsamen Profileinstellungen. Wähle Sprache, drücke Enter, wähle eine Sprache und bestätige mit Enter. Starte das Terminal neu. Die Option `--lang` hat Vorrang.
 
+`/logins` öffnet die Anmeldungen, die der Agent lesen kann, wie **Einstellungen → Anmeldungen**. Wähle eine Anmeldung zum Bearbeiten oder **Anmeldung hinzufügen**. Das Passwortfeld ist verborgen; lass es leer, um das gespeicherte Passwort zu behalten. **Anmeldung entfernen** fragt vor dem Löschen nach. `/settings` führt sie als **Anmeldungen**.
+
 Öffne Webzugriff und wähle Anbieter und Anmeldung. Gib den Schlüssel im maskierten Feld ein. Der Verbindungstest berücksichtigt den gespeicherten Webzugriff. Esc stoppt den Test oder geht zurück. Stelle den interaktiven Browser für Profil und Workbench getrennt ein. Installiere den Browser in Desktop. Speichern übernimmt die Änderungen, Abbrechen verwirft sie. Bestätigtes Löschen eines Schlüssels wirkt sofort. Falls sicherer Speicher fehlt, behalte den Schlüssel nur im Arbeitsspeicher oder erlaube ausdrücklich die unverschlüsselte Speicherung.
 
 `/advanced` öffnet Limits und erweiterte Einstellungen der Workbench. Beide Befehle akzeptieren `profile`, `workbench` oder `session`. Nutze ←/→ oder starte mit `/settings profile`, `/settings workbench` oder `/settings session`. Tippe zum Filtern, wähle mit ↑/↓ und drücke Enter zum Bearbeiten und erneut zum Speichern. Entf entfernt einen eigenen Wert, F5 aktualisiert und Esc geht zurück. Standardmodell und Standardberechtigungen gelten für neue Sitzungen. Nutze `/permissions` für diese Sitzung. Lies die Warnung vor dem Aktivieren von Bypass.

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-0ef7d67c"
+
+title = "Refuse a credential reference that is not stored"
+
+status = "active"
+
+requirement = """
+If credential_get names a reference that is not stored in the given scope, then the tool shall fail with an error that names the scope and the reference and lists the stored references of that scope, and shall return no secret.
+"""
+
+verification = "Core test: credential_get {ref:'missing'} with login:bench-pi stored fails as a tool error naming login, missing and bench-pi; with no login stored the error says none is stored and names Settings > Logins; an invalid reference ('Bad Ref!') is refused as invalid arguments; no error text contains a stored password."
+
+affected_paths = ["05_Software/src/libraries/core/src/tools/credential-get.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/tools/credential-get.test.ts"]
+
+
+spec = "specs/REQ-FUNC-aa99a848.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

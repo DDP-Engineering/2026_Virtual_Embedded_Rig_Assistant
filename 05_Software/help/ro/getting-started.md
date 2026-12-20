@@ -82,6 +82,8 @@ Gestionează pluginurile, instrumentele și skill-urile workbench-ului curent cu
 
 `/settings` deschide preferințele profilului comun. Alege Limbă, apasă Enter, selectează limba și confirmă cu Enter. Repornește terminalul pentru aplicare. Opțiunea explicită `--lang` are prioritate.
 
+`/logins` deschide autentificările pe care agentul le poate citi, la fel ca **Setări → Autentificări**. Selectează o autentificare pentru a o modifica sau **Adaugă autentificare**. Câmpul parolei este ascuns; lasă-l gol pentru a păstra parola stocată. **Șterge autentificarea** cere confirmare înainte de ștergere. `/settings` o afișează ca **Autentificări**.
+
 Deschide Acces web și alege furnizorul și autentificarea. Introdu cheia în câmpul mascat. Testul conexiunii respectă starea salvată a accesului web. Esc oprește testul sau revine la meniul anterior. Configurează browserul interactiv separat pentru profil și workbench. Instalează browserul din Desktop. Salvează aplică modificările, iar Anulează le abandonează. Ștergerea cheii se aplică imediat după confirmare. Dacă stocarea securizată nu este disponibilă, alege păstrarea în memorie sau acceptă explicit stocarea necriptată.
 
 `/advanced` deschide limitele workbench-ului și opțiunile avansate. Ambele comenzi acceptă `profile`, `workbench` sau `session`. Folosește ←/→ sau pornește cu `/settings profile`, `/settings workbench` ori `/settings session`. Tastează pentru a filtra, selectează cu ↑/↓ și apasă Enter pentru editare, apoi din nou pentru salvare. Del elimină valoarea locală, F5 reîncarcă, iar Esc revine. Modelul și permisiunile implicite se aplică sesiunilor noi. Folosește `/permissions` pentru sesiunea curentă. Citește avertismentul înainte să activezi Bypass.

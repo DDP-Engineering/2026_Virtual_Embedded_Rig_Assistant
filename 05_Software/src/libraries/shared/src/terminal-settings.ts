@@ -15,6 +15,7 @@ export const terminalProfileKeys = [
   "providers",
   "webAccess",
   "webProvider",
+  "logins",
   "shell",
   "theme",
   "textScale",

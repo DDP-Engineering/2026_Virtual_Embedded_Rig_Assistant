@@ -67,6 +67,7 @@ shared real shell path; `src/apps/cli/src/approval-prompt.test.ts` covers immedi
 - Resume subscribes after the stored sequence and uses explicit invocation model; core preserves the historical transcript. New sessions include creation metadata from sequence 0.
 - PathProvider points to preserved supplied data or an owned temporary folder. Node Clock and atomic FileAccess supply settings/workbench operations. MemoryCredentials serializes mutations, clones values and honors abort. ConsoleLogger writes log lines as given.
 - MQTT credentials from the environment stay in memory. The broker username and password reach the approved helper through its credential port. `plugin-credentials-env.test.ts` and the built replay in `tests/integration/cli.test.ts` cover the distinction (REQ-FUNC-f250eee7).
+- Logins come from `VERA_LOGIN_PASSWORD_<REF>` with the required `VERA_LOGIN_USERNAME_<REF>` and optional `VERA_LOGIN_HOST_<REF>` and `VERA_LOGIN_NOTE_<REF>` (`login-credentials-env.ts`), also in memory; the agent reads them with `credential_get` (REQ-FUNC-43ceaadc, REQ-FUNC-25534a7b). A login variable without user name or with a control character fails the run as INVALID.
 
 ## Plugin drafts
 
@@ -105,6 +106,8 @@ Replay, OpenAI and custom model output reach the session as received. Raw execut
 ## Key behaviors
 
 The profile terminal plugin picker offers F3 for catalog installation and F4 for an absolute folder or ZIP. The `review`, `install`, `trust`, `provision` and `configure` forms of `/plugins` share the setup panel. Installation leaves enablement unchanged. The main process binds each confirmation to a single review on that terminal connection and verifies package identity through the store. Terminal setup files live in shared, desktop main and CLI as `terminal-plugin-setup.ts`. Tests exercise the panel in `terminal-controls.test.ts` and the authenticated boundary in `profile-terminal.test.ts`.
+
+`/logins` (and the Logins row of `/settings`) opens the stored logins: add, edit (an empty password keeps the stored one) and remove, through the terminal `logins` call that Desktop answers with `LoginCredentialService` (`terminal-logins.ts`, REQ-FUNC-200209aa).
 
 Profile commands `/plugins`, `/tools` and `/skills` open keyboard catalogs with origin and selection in the leased workbench. Filtering stays local. Enter opens actions, F5 refreshes and Esc returns. The `list`, `info`, `enable` and `disable` forms address the same host. An explicit `/skills show <name>` reads the resolved skill locally. Plugin details include program and configuration gaps. Tool allowances stay distinct from runtime restrictions. The host compares a revision from the current catalog and checks selections inside the configuration queue.
 

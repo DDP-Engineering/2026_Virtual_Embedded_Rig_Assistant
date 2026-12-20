@@ -362,12 +362,11 @@ async function withPreview(
 }
 
 /**
- * The credential a call names with its program's declared option, or undefined when it names none. Refuses a plugin
- * that is not official, a host without credentials, a repeated option and an invalid reference.
+ * The credential a call names with its program's declared option, or undefined when it names none. Refuses a host
+ * without credentials, a repeated option and an invalid reference; every plugin tier receives its declared credential.
  */
 function credentialReference(
   host: ProgramHost,
-  plugin: LoadedPlugin,
   declared: PluginProgram,
   args: readonly string[],
 ): { scope: PluginCredentialScope; ref: string } | undefined {
@@ -380,10 +379,6 @@ function credentialReference(
     else if (arg.startsWith(`${option}=`)) values.push(arg.slice(option.length + 1));
   });
   if (values.length === 0) return undefined;
-  if (plugin.record.tier !== "official")
-    throw Error(
-      `Program ${Object.keys(plugin.manifest.programs).join(", ")} of plugin ${plugin.manifest.id} asks for stored credentials, which only official plugins receive.`,
-    );
   if (!host.credentials) throw Error("Stored credentials are unavailable in this VERA host.");
   if (values.length > 1) throw Error(`Name ${option} once.`);
   const ref = values[0];
@@ -408,7 +403,7 @@ async function credentialInput(
   args: readonly string[],
   signal: AbortSignal,
 ): Promise<string | undefined> {
-  const reference = credentialReference(host, current.plugin, current.declared, args);
+  const reference = credentialReference(host, current.declared, args);
   if (!reference || !host.credentials) return undefined;
   const value = await host.credentials.read(reference.scope, reference.ref, signal);
   if (!value) throw notStored(reference.scope, reference.ref);
@@ -641,7 +636,7 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
     throw Error(
       `Plugin ${first.plugin.manifest.id} asks for the system SSH agent, which only official plugins receive.`,
     );
-  const reference = credentialReference(programs.host, first.plugin, first.declared, args.args ?? []);
+  const reference = credentialReference(programs.host, first.declared, args.args ?? []);
   if (reference && !(await programs.host.credentials?.has(reference.scope, reference.ref, signal)))
     throw notStored(reference.scope, reference.ref);
   let used = false;

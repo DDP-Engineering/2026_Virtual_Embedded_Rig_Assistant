@@ -50,6 +50,8 @@ instruments.
   LM Studio or Ollama. Choose which models appear in chat and set a default.
 - **Privacy controls.** Stored credentials are masked in what the agent sees, in program output, on
   screen and in exports, each area with its own switch.
+- **Stored logins.** Keep device, broker, SSH and web interface logins in VERA; the agent reads them
+  when a task needs to sign in.
 - **Desktop and headless.** An Electron desktop application and a `vera` command-line interface that
   runs the same sessions.
 - **Four languages.** The interface and the help pages are in English, German, Romanian and French.

@@ -6,6 +6,7 @@
 |---|---|
 | **Anbieter** | Zugang zu KI-Modellen; siehe [Anbieter und Modelle](providers.md) |
 | **Webzugriff** | Websuche und Lesen von Webseiten für den Agenten |
+| **Anmeldungen** | Benutzernamen und Passwörter, mit denen sich der Agent an Ihren Geräten anmeldet |
 | **Darstellung und Sprache** | Sprache, Design und Textgrößen |
 | **Befehle** | Die Shell für Agentenbefehle und neue Terminals |
 | **Tastenkombinationen** | Ihre eigenen Tastenkombinationen |
@@ -106,6 +107,14 @@ Geben Sie im Chat unter **Öffentlicher Ursprung** den genauen Ursprung ein, etw
 Bitten Sie den Agenten, eine Seite zu lesen oder einem Link zu folgen. Der Chat zeigt die Aktivität und die freigegebene Seite. **Browser anzeigen** bringt den Tab nach vorn. **Surfen stoppen** beendet den laufenden Agentenvorgang und bricht den Browser-Vorgang ab. **Zugriff widerrufen** und **Browser schließen** beenden die temporäre Sitzung und löschen die Freigaben. Das Schließen des Fensters, das Ausschalten eines Schalters oder das Entfernen der Laufzeit widerruft den Zugriff. Verwenden Sie den verwalteten Download für unterstützte Dateien.
 
 Wenn der Browser nach einem Ladefehler geschlossen wird, geben Sie den Zugriff vor dem nächsten Versuch erneut frei.
+
+## Anmeldungen
+
+**Einstellungen → Anmeldungen** speichert die Benutzernamen und Passwörter, mit denen sich der Agent an Ihren Geräten, Brokern, SSH-Hosts und Weboberflächen anmeldet. Geben Sie jeder Anmeldung einen **Name** (Kleinbuchstaben, Ziffern und Bindestriche), einen **Benutzername** und ein **Passwort**, optional einen **Host oder URL** und eine **Notiz**, und wählen Sie dann **Anmeldung speichern**. **Bearbeiten** ändert eine Anmeldung; lassen Sie das Passwort leer, um das gespeicherte zu behalten. **Entfernen** löscht sie. Hat dieser Computer keinen geschützten Speicher, fragt VERA, ob die Anmeldung ungeschützt oder nur im Arbeitsspeicher bleibt.
+
+Der Agent liest Anmeldungen mit dem Werkzeug `credential_get`, ohne Genehmigung und in jedem Berechtigungsmodus: Er listet Namen, Benutzernamen, Hosts und Notizen auf und liest ein Passwort, wenn eine Aufgabe es braucht. Er kann auch die für die Plugins MQTT, Wokwi und CODESYS gespeicherten Zugangsdaten lesen, aber nie Ihre Anbieterschlüssel oder Anmeldungen bei Anbietern. Ein Passwort, das der Agent liest, geht wie der Rest der Unterhaltung an Ihren Modellanbieter; verwenden Sie ein lokales Modell, wenn es in Ihrem Netzwerk bleiben muss.
+
+Im Terminal verwaltet `/logins` dieselbe Liste. Die CLI liest `VERA_LOGIN_PASSWORD_<NAME>` und `VERA_LOGIN_USERNAME_<NAME>` sowie optional `VERA_LOGIN_HOST_<NAME>` und `VERA_LOGIN_NOTE_<NAME>`, wobei der Name in Großbuchstaben und `-` als `_` geschrieben wird.
 
 ## Über
 

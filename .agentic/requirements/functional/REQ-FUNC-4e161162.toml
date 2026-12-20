@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-4e161162"
+
+title = "Refuse an invalid login"
+
+status = "active"
+
+requirement = """
+If a login save has an invalid reference, an empty user name, a control character in any field, a field longer than its limit, or no password for a reference that is not stored, then the desktop app shall refuse it with INVALID and store nothing.
+"""
+
+verification = "Main test: refs 'Bad Ref' and '-x', an empty user name, a tab in the password, a host of 2049 characters, a note of 1025 characters and a new reference without password each return INVALID and the credential store records no write."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/login-credentials.ts", "05_Software/src/libraries/shared/src/login-credentials.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/login-credentials.test.ts"]
+
+
+spec = "specs/REQ-FUNC-aa99a848.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

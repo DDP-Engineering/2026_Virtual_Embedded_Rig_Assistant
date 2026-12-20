@@ -58,7 +58,7 @@ The **Status** block of an installed plugin shows the checks that apply. It show
 
 ## Parameters
 
-Some plugins need settings, marked **Needs configuration** and entered in their **Configuration** section: for example MQTT broker logins, Wokwi tokens, supplier keys for parts search, or a workbench file such as a bench resource list. Secrets go only to an approved run of that plugin; the agent never sees them.
+Some plugins need settings, marked **Needs configuration** and entered in their **Configuration** section: for example MQTT broker logins, Wokwi tokens, supplier keys for parts search, or a workbench file such as a bench resource list. A plugin program receives these secrets on its input when an approved run names them. The agent can also read the stored MQTT, Wokwi and CODESYS credentials with `credential_get`; see [Settings](settings.md).
 
 ## Program runs
 

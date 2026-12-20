@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// REQ-UX-0f1a32c4 REQ-FUNC-37261edc
+// REQ-UX-0f1a32c4 REQ-FUNC-37261edc REQ-SEC-b1761fc4
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
@@ -82,6 +82,9 @@ it.each([false, true])("tool checkboxes retain configured state and honor readOn
     expect(description).toBeTruthy();
     expect(description).not.toContain("workbenchTools.");
     expect(description).toBe(i18n.t("workbenchTools.decode_register"));
+    expect(container.querySelector('[data-tool-description="credential_get"]')?.textContent).toBe(
+      i18n.t("workbenchTools.credential_get"),
+    );
   }
   expect(container.querySelector('[data-action="skills-settings"]')).toBeNull();
   const grep = container.querySelector<HTMLInputElement>('[data-tool-toggle="grep"]') as HTMLInputElement;

@@ -1,6 +1,6 @@
 # Permisiuni
 
-Modul de permisiuni decide ce poate face agentul fără să te întrebe: să modifice fișiere, să descarce fișiere și să ruleze programele pluginurilor pe bancul tău de lucru. Citirea workbench-ului, căutarea în documente și salvarea artefactelor nu necesită niciodată aprobare.
+Modul de permisiuni decide ce poate face agentul fără să te întrebe: să modifice fișiere, să descarce fișiere și să ruleze programele pluginurilor pe bancul tău de lucru. Citirea workbench-ului, căutarea în documente, citirea autentificărilor stocate și salvarea artefactelor nu necesită niciodată aprobare.
 
 ## Alege un mod
 

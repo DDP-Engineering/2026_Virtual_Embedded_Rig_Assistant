@@ -16,6 +16,7 @@ export function profileRows(s: Settings): TerminalRow[] {
     providers: "/providers",
     webAccess: s.webAccess.enabled,
     webProvider: s.webAccess.provider,
+    logins: "/logins",
     shell: s.shell ?? "",
     theme: s.theme,
     textScale: s.textScale,
@@ -42,6 +43,7 @@ export function profilePatch(key: TerminalProfileKey, value: TerminalRow["value"
     case "about":
     case "webProvider":
     case "webAccess":
+    case "logins":
       throw veraError("INVALID");
     case "updateMode":
     case "updateChannel":

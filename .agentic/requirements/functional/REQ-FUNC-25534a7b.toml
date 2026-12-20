@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-25534a7b"
+
+title = "Refuse a CLI login variable without its user name"
+
+status = "active"
+
+requirement = """
+If VERA_LOGIN_PASSWORD_<REF> is set without a non-empty VERA_LOGIN_USERNAME_<REF>, or a login variable holds a control character or names an invalid reference, or more than 64 logins are set, then the CLI shall refuse to start the session with INVALID.
+"""
+
+verification = "CLI test: VERA_LOGIN_PASSWORD_PI alone rejects with INVALID and stores nothing; a tab in the user name, a password with a newline, a control character in the note, a reference with a leading dash or 65 logins reject with INVALID; lowercase or over-long variable names are ignored."
+
+affected_paths = ["05_Software/src/apps/cli/src/login-credentials-env.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/login-credentials-env.test.ts"]
+
+
+spec = "specs/REQ-FUNC-aa99a848.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

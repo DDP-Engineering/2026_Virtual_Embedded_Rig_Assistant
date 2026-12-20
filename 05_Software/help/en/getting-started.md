@@ -82,6 +82,8 @@ In `/plugins`, press F3 for the catalog or F4 for a folder or ZIP. Use `/plugins
 
 `/settings` opens shared profile preferences. Choose Language, press Enter, select a language and confirm with Enter. Restart the terminal to apply. An explicit `--lang` takes priority.
 
+`/logins` opens the logins the agent can read, the same as **Settings → Logins**. Select a login to edit it, or **Add login**. The password field is hidden; leave it empty to keep the stored password. **Remove login** asks before it deletes. `/settings` lists it as **Logins**.
+
 Open Web access to choose a provider and authentication. Enter a key in the masked field. Test connection uses the saved web access switch. Esc stops a test or goes back. Set Interactive browser for the profile and workbench separately. Install the browser in Desktop. Save applies edits. Cancel discards them. Confirmed key removal takes effect immediately. If secure storage is unavailable, choose memory only or explicitly allow unencrypted storage.
 
 `/advanced` opens workbench limits and advanced settings. Both commands accept `profile`, `workbench` or `session`. Use ←/→ or start with `/settings profile`, `/settings workbench` or `/settings session`. Type to filter, move with ↑/↓ and press Enter to edit and again to save. Del removes an override, F5 refreshes and Esc goes back. Model and permission defaults apply to new sessions. Use `/permissions` for this session. Review the warning before enabling Bypass.

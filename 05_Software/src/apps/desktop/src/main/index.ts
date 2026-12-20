@@ -118,6 +118,7 @@ import { IndexerHost } from "./indexer-host.js";
 import { createInvokeRouter } from "./ipc-router.js";
 import { setKeepAwake } from "./keep-awake.js";
 import { createLogger, logFailureDetails } from "./logger.js";
+import { LoginCredentialService } from "./login-credentials.js";
 import { NotificationSounds } from "./notification-sounds.js";
 import { openExternal } from "./open-external.js";
 import {
@@ -775,6 +776,7 @@ const pluginCredentials = {
   wokwi: new PluginCredentialService("wokwi", credentialsHost),
   codesys: new PluginCredentialService("codesys", credentialsHost),
 };
+const loginCredentials = new LoginCredentialService(credentialsHost);
 const webAccess = new WebAccessService({
   settings,
   credentials,
@@ -874,6 +876,8 @@ const sessionOptions: Omit<
   },
   terminals: (workbenchId) => terminals.reader(workbenchId),
   help: { app: help, language: interfaceLanguage },
+  // The agent's credential_get reads logins and plugin credentials here (spec REQ-FUNC-aa99a848 section 5).
+  storedCredentials: credentials,
   pluginBuilder: plugins,
   managedRoots: [dataLocations.paths.userData],
   modelCalibrations: new ModelCalibrationStore(
@@ -923,7 +927,8 @@ const sessionOptions: Omit<
   programs: {
     runner: programs,
     shell: createCommandShellHost(processHost, () => settings.get().settings.shell),
-    // Approved runs of official plugins (mqtt-tools, wokwi, codesys) read their stored credentials here (spec REQ-DATA-96d18686 Â§1).
+    // Approved runs of the plugins that declare credentials (mqtt-tools, wokwi, codesys), of any tier, read their
+    // stored credentials here (spec REQ-DATA-96d18686 section 1).
     credentials: programCredentials(credentials),
     resolver:
       __VERA_TEST__ && process.env.VERA_TEST_PROGRAMS
@@ -1302,6 +1307,9 @@ ipcMain.handle(
       "pluginCredentials.list": ({ scope }) => pluginCredentials[scope].list(),
       "pluginCredentials.save": ({ scope, ...request }) => pluginCredentials[scope].save(request),
       "pluginCredentials.remove": ({ scope, ref }) => pluginCredentials[scope].remove({ ref }),
+      "loginCredentials.list": () => loginCredentials.list(),
+      "loginCredentials.save": (request) => loginCredentials.save(request),
+      "loginCredentials.remove": (request) => loginCredentials.remove(request),
       "update.get": () => {
         if (!updates) throw { code: "BUSY", messageKey: "errors.BUSY" };
         return updates.get();
@@ -2437,6 +2445,7 @@ if (!firstInstance) {
             plugins,
             catalog,
             pluginCredentials,
+            logins: loginCredentials,
             partsAccess,
             provisionPlugin: (store, workbenchId, id, signal) =>
               provisionJobs.run({ workbenchId, id }, async (cancel, report) => {

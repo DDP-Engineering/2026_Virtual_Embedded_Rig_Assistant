@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-aa99a848"
+
+title = "List stored credentials to the model without secrets"
+
+status = "active"
+
+requirement = """
+When credential_get is called without a reference, the session shall return each readable stored credential of the scopes login, mqtt, wokwi and codesys (or of the one scope the call names) as its scope, reference, user name and, for a login, its host and note, sorted by scope and reference, without any password or token.
+"""
+
+verification = "Core test: a memory credential store holding login:bench-pi (user, password, host, note), mqtt:bench (user, password) and wokwi:ci (token) answers credential_get {} with the three entries in scope order login, mqtt, wokwi, each with scope, ref and user name and the login with host and note, and the result JSON contains none of the passwords or the token; {scope:'mqtt'} lists only mqtt:bench; an empty store returns an empty list with a hint naming Settings > Logins."
+
+affected_paths = ["05_Software/src/libraries/core/src/tools/credential-get.ts", "05_Software/src/libraries/shared/src/login-credentials.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/tools/credential-get.test.ts"]
+
+
+spec = "specs/REQ-FUNC-aa99a848.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

@@ -94,6 +94,7 @@ import { TodosRepository } from "../storage/repos/todos.js";
 import type { AgentBrowserPort } from "../tools/browser.js";
 import { type ChangeRequest, lineCounts, type PreparedChange, recoverChanges } from "../tools/changes.js";
 import { createToolContext, type ToolContext, type ToolDefinition } from "../tools/context.js";
+import type { StoredCredentials } from "../tools/credential-get.js";
 import { bindDelegatedSessionHost } from "../tools/delegated-sessions.js";
 import type { HelpHost } from "../tools/help.js";
 import { isMemoryTool, memorySaveTool, memorySearchTool } from "../tools/memory.js";
@@ -187,6 +188,8 @@ export interface SessionHost {
   parts?: PartsSearcher;
   /** VERA's own help; absent hosts never offer the help tool. */
   help?: HelpHost;
+  /** Stored logins and plugin credentials; absent hosts never offer credential_get. */
+  storedCredentials?: StoredCredentials;
   /** The authenticated tools of this turn’s enabled plugins. */
   pluginTools?: readonly ToolDefinition[];
   pluginLifecycle?: readonly PluginLifecycle[];
@@ -2020,6 +2023,8 @@ export class SessionService {
       else delete ctx.parts;
       if (this.host.help) ctx.help = this.host.help;
       else delete ctx.help;
+      if (this.host.storedCredentials) ctx.storedCredentials = this.host.storedCredentials;
+      else delete ctx.storedCredentials;
       if (this.host.downloads) ctx.downloads = this.host.downloads;
       else delete ctx.downloads;
       if (this.host.skills) ctx.skills = this.host.skills;

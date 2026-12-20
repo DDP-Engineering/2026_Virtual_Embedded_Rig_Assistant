@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-43ceaadc"
+
+title = "Take logins for CLI runs from the environment"
+
+status = "active"
+
+requirement = """
+When the CLI starts a session with VERA_LOGIN_PASSWORD_<REF> and VERA_LOGIN_USERNAME_<REF>, it shall provide a memory-only login:<ref> credential holding that password and user name and the optional VERA_LOGIN_HOST_<REF> and VERA_LOGIN_NOTE_<REF> as host and note, where <REF> is the reference upper-cased with - as _.
+"""
+
+verification = "CLI test: VERA_LOGIN_PASSWORD_BENCH_PI, VERA_LOGIN_USERNAME_BENCH_PI and VERA_LOGIN_HOST_BENCH_PI store login:bench-pi {type api_key, key, env {username, host}} in a memory store and credential_get over that store returns them; without the host variable env holds only the user name; an empty password variable is ignored."
+
+affected_paths = ["05_Software/src/apps/cli/src/login-credentials-env.ts", "05_Software/src/apps/cli/src/session-host.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/login-credentials-env.test.ts"]
+
+
+spec = "specs/REQ-FUNC-aa99a848.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

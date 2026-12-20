@@ -58,7 +58,7 @@ Blocul **Stare** al unui plugin instalat afișează verificările care se aplic�
 
 ## Parametri
 
-Unele pluginuri au nevoie de setări, marcate **Necesită configurare** și introduse în secțiunea lor **Configurare**: de exemplu datele de autentificare pentru brokerul MQTT, tokenuri Wokwi, chei ale distribuitorilor pentru căutarea de componente sau un fișier din workbench, cum ar fi o listă cu resursele bancului de lucru. Secretele ajung doar la o rulare aprobată a acelui plugin; agentul nu le vede niciodată.
+Unele pluginuri au nevoie de setări, marcate **Necesită configurare** și introduse în secțiunea lor **Configurare**: de exemplu datele de autentificare pentru brokerul MQTT, tokenuri Wokwi, chei ale distribuitorilor pentru căutarea de componente sau un fișier din workbench, cum ar fi o listă cu resursele bancului de lucru. Un program al pluginului primește aceste secrete pe intrarea sa când o rulare aprobată le numește. Agentul poate citi și credențialele MQTT, Wokwi și CODESYS stocate, cu `credential_get`; vezi [Setări](settings.md).
 
 ## Rulări de programe
 

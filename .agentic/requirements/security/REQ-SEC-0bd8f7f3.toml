@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-0bd8f7f3"
+
+title = "List stored logins without their passwords"
+
+status = "active"
+
+requirement = """
+The desktop app's login list shall return each stored login's reference, user name, host, note and storage, a marker on a saved login that cannot be decrypted on this computer, and whether secure storage is available, and never a password.
+"""
+
+verification = "Main test: list returns refs sorted with username, host, note and storage and secureStorage; its JSON contains no stored password; a saved entry that cannot be decrypted is listed by reference with keyUnreadable and no user name; plugin and provider entries are not listed."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/login-credentials.ts", "05_Software/src/libraries/shared/src/login-credentials.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/login-credentials.test.ts"]
+
+
+spec = "specs/REQ-FUNC-aa99a848.md"
+
+priority = "high"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

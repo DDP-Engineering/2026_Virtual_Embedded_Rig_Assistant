@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-a1e31edc"
+
+title = "Return a stored credential to the model by reference"
+
+status = "active"
+
+requirement = """
+When credential_get is called with a reference and an optional scope (login when omitted), the session shall return that stored credential's scope, reference, user name, password (the token for wokwi) and, for a login, its host and note, as plain text.
+"""
+
+verification = "Core test: credential_get {ref:'bench-pi'} returns scope login, ref, username, the stored password, host and note; {scope:'mqtt', ref:'bench'} returns the broker user and password; {scope:'wokwi', ref:'ci'} returns the token as password and no user name; a reference written as 'mqtt:bench' or in upper case is read as scope mqtt, ref bench."
+
+affected_paths = ["05_Software/src/libraries/core/src/tools/credential-get.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/tools/credential-get.test.ts"]
+
+
+spec = "specs/REQ-FUNC-aa99a848.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

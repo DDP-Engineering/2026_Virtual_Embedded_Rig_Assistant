@@ -14,6 +14,7 @@ import {
 } from "@vera/shared";
 import type { ControlCopy } from "./terminal-control-copy.js";
 import { changelog, releases, shortcuts } from "./terminal-experience.js";
+import { openLogins } from "./terminal-logins.js";
 import { editLine } from "./terminal-navigation.js";
 import { preferenceCopy } from "./terminal-preferences-copy.js";
 import { openProviders } from "./terminal-providers.js";
@@ -156,6 +157,7 @@ export async function openSettings(
     if (isTerminalProfileKey(key)) {
       if (key === "language") return prefs.restart;
       if (key === "webAccess" || key === "webProvider") return prefs.webEdit;
+      if (key === "logins") return prefs.loginsEdit;
       if (key === "shell") return prefs.path;
       return prefs.shared;
     }
@@ -280,6 +282,12 @@ export async function openSettings(
                   await load();
                   message = text.saved;
                 });
+            });
+          });
+        case "logins":
+          return task(async () => {
+            layout = await openLogins(call, control, text.title + " › " + prefs.logins, async () => {
+              layout = undefined;
             });
           });
         case "shell":

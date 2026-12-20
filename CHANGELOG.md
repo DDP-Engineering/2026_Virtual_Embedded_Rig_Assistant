@@ -19,6 +19,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Open local file links and HTML reports directly from chat.
 - Open staged and unstaged patches directly and compare committed Git branches offline.
 - Compare two existing commits from local HEAD history offline, excluding uncommitted changes.
+- Store logins (name, user name, password, optional host and note) in Settings → Logins, with `/logins` in the terminal or `VERA_LOGIN_*` variables in the CLI; the agent lists and reads them, and the stored MQTT, Wokwi and CODESYS credentials, with the new `credential_get` tool without an approval. Plugin programs of every tier, not only official ones, receive the credential they declare.
 
 ### Changed
 

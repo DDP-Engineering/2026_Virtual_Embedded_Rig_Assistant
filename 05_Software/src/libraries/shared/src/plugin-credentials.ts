@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Plugin credentials stored by the host and handed only to approved runs of an official plugin (spec
+ * Plugin credentials stored by the host and handed to approved runs of the plugin that declares them, of any tier (spec
  * REQ-DATA-96d18686 section 1): MQTT broker logins (scope mqtt), Wokwi CI tokens (scope wokwi) and CODESYS device users
  * (scope codesys, spec REQ-DATA-8443e166 section 6). The renderer sees
  * references and storage, never a username, password or token.

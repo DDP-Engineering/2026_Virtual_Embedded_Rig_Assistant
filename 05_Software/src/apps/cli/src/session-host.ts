@@ -55,6 +55,7 @@ import {
   MemoryCredentials,
   nodeClock,
 } from "./host-ports.js";
+import { loginCredentialsFromEnvironment } from "./login-credentials-env.js";
 import { cliPartsProvider, partsFromEnvironment } from "./parts-env.js";
 import { cliProgramCredentials, pluginCredentialsFromEnvironment } from "./plugin-credentials-env.js";
 import { createCliProcessHost } from "./process-host.js";
@@ -160,9 +161,11 @@ export async function withSessionHost<T>(
       moduleTrust,
       cliPartsProvider(store, partsSettings, () => config.webAccess.enabled),
     );
-    // MQTT broker credentials and Wokwi tokens, also environment-only and in memory: approved runs of the official
-    // mqtt-tools and wokwi plugins read them.
+    // MQTT broker credentials, Wokwi tokens and CODESYS device users, also environment-only and in memory: approved
+    // runs of the plugins that declare them read them, and so does the agent's credential_get.
     await pluginCredentialsFromEnvironment(process.env, store);
+    // Logins for the agent's credential_get, from VERA_LOGIN_* and in memory like the plugin credentials.
+    await loginCredentialsFromEnvironment(process.env, store);
     resources.push(() => parts.close());
     let gateway: LlmGateway, model: string;
     if (options.provider === "replay") {
@@ -319,6 +322,7 @@ export async function withSessionHost<T>(
             (await workbench.loadPlugins(snapshot.config.id)).some(officialPartsPlugin),
           ),
       },
+      storedCredentials: store,
       downloads: new WebDownloads(snapshot.folder, {
         access: web,
         pdf: createDownloadPdfExtractor(new URL("./pdf-worker.js", import.meta.url)),

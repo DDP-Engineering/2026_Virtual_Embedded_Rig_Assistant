@@ -1,6 +1,6 @@
 # Permissions
 
-The permission mode decides what the agent may do without asking you: change files, download files and run plugin programs on your bench. Reading the workbench, searching documents and saving artifacts never need an approval.
+The permission mode decides what the agent may do without asking you: change files, download files and run plugin programs on your bench. Reading the workbench, searching documents, reading your stored logins and saving artifacts never need an approval.
 
 ## Choose a mode
 
