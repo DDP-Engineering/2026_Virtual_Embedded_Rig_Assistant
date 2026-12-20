@@ -27,20 +27,11 @@ main. Renderer owns the xterm view and controls through strict user IPC. Shells 
   Bash and PowerShell add a prompt hook to their interactive startup. Other shells use their regular interactive flags (core plugins/shell.ts).
 - Host capture retains at most the Terminal buffer the terminal had when it opened (64-1024 Ki characters,
   default 256 Ki, REQ-FUNC-240f4e02). It drops a cut leading line when a line break remains, and
-  retains the tail of a line that fills the window. User snapshots follow the live Program runs choice, default off. With masking on,
-  current known credentials are masked and split secret prefixes of at least 4 characters are held
-  (`SECRET_PREFIX_HOLD`); a shorter partial match, such as a typed letter, is shown at once with its
-  colours. The renderer appends
-  snapshot deltas. Polls send the last output and masking revisions so unchanged captures skip projection
-  and transfer, while the response still carries live terminal status. Masking revisions rebuild the visible
-  scrollback so it reflects the current policy and newly known credentials.
-  Plain projection keeps incomplete VT sequences pending so partial CSI/OSC/DCS cannot bypass
-  known-secret prefix holding between callbacks.
-- Agent recent output follows the live Agent and model choice independently of user runs masking.
-  Publication rechecks the leases, refreshes bounded recent output and masks the complete captured
-  window before taking the tail when on, preserving split-secret and partial VT prefix holding.
-  Off uses the bounded clean OutputDecoder projection; raw authority stays in main. Finished user snapshots also
-  resolve the live choice on every poll.
+  retains the tail of a line that fills the window. User snapshots are verbatim. The renderer appends
+  snapshot deltas. Polls send the last output revision (`TerminalRevision` is `{output}`) so unchanged
+  captures skip projection and transfer, while the response still carries live terminal status.
+- Agent recent output is verbatim. Publication rechecks the leases and refreshes bounded recent output
+  from the bounded clean OutputDecoder projection; raw authority stays in main.
 - `terminal_read {terminalId?}` lists only shared terminals when omitted, with a `message` naming the consent switch when none is shared; an ID returns at most the resolved
   Terminal output for the agent (2000-64000, default 12000) recent plain characters, starting at a whole line
   when the window cuts one (shared `lineTail`), capped by the session's
@@ -48,8 +39,7 @@ main. Renderer owns the xterm view and controls through strict user IPC. Shells 
   the line editor's wrap marks, so a typed command longer than the panel width reads as one logical line:
   `WrapMarks` follows the cursor column at the PTY width (create and resize) and records each space that
   a line editor (PSReadLine through ConPTY, readline) prints while a wrap is pending and follows with a
-  CR. Other space-CR pairs (progress redraws) stay; the user view keeps the raw stream. Masking runs on
-  the joined text, so a credential typed across a row end is masked. The view's xterm scrollback is
+  CR. Other space-CR pairs (progress redraws) stay; the user view keeps the raw stream. The view's xterm scrollback is
   the resolved Terminal scrollback when it opens (1000-50000 lines, default 3000, REQ-UX-996ae06e). Consent starts false and applies to one terminal in its workbench.
 - Grant epochs and current ownership are checked again by the runtime's synchronous publication hook.
   Revocation/close/switch refuses unpublished captures; already shared results remain in transcript history.
@@ -80,8 +70,8 @@ main. Renderer owns the xterm view and controls through strict user IPC. Shells 
   descendant-tree cleanup for running shells and never signals stale finished-shell PIDs.
 - The PTY factory starts Linux cleanup at shell exit and memoizes one promise for that lifetime.
   Later finished-tab close only awaits that promise; it never rescans a retired numeric session ID.
-- Existing commandEnvironment filters inherited credentials; CredentialFile supplies masking and known
-  secret prefixes. Formatting-split secrets use a safe plain projection. No sandbox is claimed.
+- commandEnvironment passes the user's environment, credential variables included, without VERA's
+  internal variables. No sandbox is claimed.
 - Core imports no Electron or node-pty. Packaged main requires the explicit physical
   `app.asar.unpacked/node_modules/node-pty` root so worker scripts load from the artifact.
 - node-pty 1.1.0 uses Windows x64 N-API prebuilds and a host-built Linux x64 N-API binding. Packages
@@ -92,7 +82,7 @@ main. Renderer owns the xterm view and controls through strict user IPC. Shells 
 
 | Change requested | Start with | Focused verification |
 |---|---|---|
-| PTY lifetime, ownership, masking, grants | main/terminals.ts, terminal-pty.ts, terminal-processes.ts, index.ts | terminals.test.ts; terminal-pty.test.ts; terminal-processes.test.ts; native terminal.spec.ts |
+| PTY lifetime, ownership, grants | main/terminals.ts, terminal-pty.ts, terminal-processes.ts, index.ts | terminals.test.ts; terminal-pty.test.ts; terminal-processes.test.ts; native terminal.spec.ts |
 | Agent capability/publication | core/tools/terminal-read.ts, registry.ts, sessions/service.ts, agent/runtime.ts | terminal-read.test.ts; runtime.test.ts |
 | IPC and keyboard contracts | shared/terminals.ts, ipc.ts, keyboard-shortcuts.ts | terminal-ipc.test.ts; bridge/router tests |
 | View, consent and lifecycle | renderer/components/terminal-tab.tsx, lib/terminal-document.ts, Shell/App | sibling tests; terminal.spec.ts |
@@ -103,7 +93,6 @@ main. Renderer owns the xterm view and controls through strict user IPC. Shells 
 - `REQ-FUNC-62710c49` — interactive workbench shells and user lifecycle.
 - `REQ-SEC-c1ba6fbf` — explicit per-terminal agent-read consent.
 - `REQ-SEC-17dac70f` — current ownership and publication revocation.
-- `REQ-SEC-65cfbdc5` — filtered inherited environment and masked disclosure.
 - `REQ-PLAT-72f8f627` — packaged x64 native runtime and helpers.
 - `REQ-UX-269fabc4` — multiple user terminal tabs and configurable keyboard access.
 - `REQ-PLAT-36fa33bf` — chat code blocks run once in a Constrained Language PowerShell terminal.

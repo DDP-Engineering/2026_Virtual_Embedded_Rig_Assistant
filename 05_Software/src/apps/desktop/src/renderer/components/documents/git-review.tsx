@@ -133,7 +133,7 @@ function ComparisonFiles({ review, indexLease }: { review: Review; indexLease: n
   );
 }
 
-function ReviewPanel({ workbenchId, indexLease }: Scope) {
+export function GitReview({ workbenchId, indexLease }: Scope) {
   const { t } = useTranslation();
   const { current, busy, revision, refresh } = useGitStatus(workbenchId, indexLease, true);
   const tabs = useDocumentTabs();
@@ -339,23 +339,4 @@ function ReviewPanel({ workbenchId, indexLease }: Scope) {
         ))}
     </section>
   );
-}
-
-/** Clear Display-projected selections and pending results after changes to Display policy. */
-export function GitReview({ workbenchId, indexLease }: Scope) {
-  const [displayRevision, setDisplayRevision] = useState(0);
-  useEffect(() => {
-    const invalidate = () => setDisplayRevision((value) => value + 1);
-    const offApp = api.subscribe("app", (event) => {
-      if (event.type === "settings.changed" && event.masking !== false) invalidate();
-    });
-    const offWorkbench = api.subscribe("workbench", workbenchId, (event) => {
-      if (event.type === "config.changed" && event.displayMaskingChanged !== false) invalidate();
-    });
-    return () => {
-      offApp();
-      offWorkbench();
-    };
-  }, [workbenchId]);
-  return <ReviewPanel key={displayRevision} workbenchId={workbenchId} indexLease={indexLease} />;
 }

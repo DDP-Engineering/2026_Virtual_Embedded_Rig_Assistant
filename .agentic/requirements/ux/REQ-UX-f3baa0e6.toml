@@ -2,7 +2,7 @@ schema = 1
 id = "REQ-UX-f3baa0e6"
 title = "Open a pinned commit patch beside Chat"
 status = "active"
-requirement = "When a commit comparison file is selected, Desktop shall open its patch in a transient central tab that identifies the exact base and target IDs subject to Display masking without changing the saved document-tab record."
+requirement = "When a commit comparison file is selected, Desktop shall open its patch in a transient central tab that identifies the exact base and target IDs without changing the saved document-tab record."
 verification = "Inspect the central patch and endpoint roles/IDs, confirm handle-only IPC, and with an owned stored tab record assert byte-identical storage and no writes during patch usage, preserving a pending normal selection when it is flushed."
 affected_paths = [
   "05_Software/src/apps/desktop/src/renderer/components/documents/git-review.tsx",
@@ -21,4 +21,4 @@ linked_tests = [
   "05_Software/src/apps/desktop/src/main/git/safe-diff.test.ts",
 ]
 created = 2026-12-16
-updated = 2026-12-17
+updated = 2026-12-20

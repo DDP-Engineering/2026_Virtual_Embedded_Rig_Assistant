@@ -4,11 +4,9 @@ id = "REQ-FUNC-dd574280"
 
 title = "Resolve workbench masking from live app defaults"
 
-status = "active"
+status = "retired"
 
-requirement = """
-When effective masking is requested for display, runs, agent or exports, the core maskingFor resolver shall use the workbench on/off choice or otherwise the live app area default, with omitted app defaults false, false, true and true respectively.
-"""
+requirement = """When effective masking is requested for display, runs, agent or exports, the core maskingFor resolver shall use the workbench on/off choice or otherwise the live app area default, with omitted app defaults false, false, true and true respectively. Retired 2026-12-20: privacy masking was removed (WP1 of the Security and Privacy Reduction Plan); VERA hides nothing from the model, the screen or exports."""
 
 verification = "Run each app boolean x default/on/off for each area, omitted blocks/areas and live settings changes, checking explicit overrides and independent workbenches."
 
@@ -23,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-16
-updated = 2026-11-17
+updated = 2026-12-20

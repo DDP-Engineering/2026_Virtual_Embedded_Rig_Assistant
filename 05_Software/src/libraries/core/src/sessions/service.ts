@@ -16,10 +16,7 @@ import {
   externalChatImportKeySchema,
   foldSessionEvents,
   isLiveSessionEvent,
-  type MaskingArea,
   type MemoryDecision,
-  maskQuestionOutcome,
-  maskQuestionRequest,
   type PermissionMode,
   type PlanComment,
   type PlanCommentChange,
@@ -134,14 +131,6 @@ import {
 import { delegatedTurnStatus } from "./delegation-monitor.js";
 import { SessionHub, type SessionListener } from "./hub.js";
 import { type LiveSessionActivity, successfulOrdinaryTurn } from "./live-activity.js";
-import {
-  documentSearchToolMetadata,
-  MaskingContextPolicy,
-  maskMessages,
-  maskModelStream,
-  maskToolOutput,
-  maskValue,
-} from "./masking.js";
 import { type MemoryAuthority, MemoryProposals, type SessionMemoryHost, searchMemory } from "./memory.js";
 import {
   planReviewInstruction,
@@ -150,6 +139,13 @@ import {
   validatePlanReview,
   validatePlanTarget,
 } from "./plan-review.js";
+import {
+  documentSearchToolMetadata,
+  MemoryProtectingContextPolicy,
+  protectMemoryArguments,
+  scrubModelErrors,
+  scrubValue,
+} from "./protected-content.js";
 import { Questions } from "./questions.js";
 import { projectMessageImages, SessionImages } from "./session-images.js";
 import { timedGateway } from "./timed-gateway.js";
@@ -236,7 +232,6 @@ export interface SessionHost {
   scrub?: (text: string) => string;
   /** Receives swallowed turn failures, already scrubbed. */
   log?: (message: string) => void;
-  masking?: (area: MaskingArea) => boolean;
   knownSecrets?: () => readonly string[];
   disabledTools?: readonly string[];
   writeQueue?: WriteQueue;
@@ -464,17 +459,6 @@ export class SessionService {
       observe(id, { type: "question.settled", questionId: event.questionId, turnId: event.turnId });
     }
   }
-  /** Content policy only; authorization continues to use the unconditional host scrubber. */
-  maskContent(area: MaskingArea, text: string): string {
-    return this.host.masking?.(area) === false ? text : (this.host.scrub?.(text) ?? text);
-  }
-  /**
-   * The live choice read once, for one synchronous pass over many strings (REQ-NFR-ff6ac468). The
-   * result is not kept across an await: a later pass reads the choice again.
-   */
-  private masker(area: MaskingArea): (text: string) => string {
-    return this.host.masking?.(area) === false ? (text) => text : (text) => this.host.scrub?.(text) ?? text;
-  }
   private now(): string {
     return this.host.clock.now().toISOString();
   }
@@ -552,14 +536,10 @@ export class SessionService {
     const parsed = sessionSearchQuerySchema.safeParse(query);
     if (!parsed.success) throw veraError("INVALID");
     const needle = parsed.data.toLowerCase();
-    const matches = (text: string) => this.maskContent("agent", text).toLowerCase().includes(needle);
+    const matches = (text: string) => text.toLowerCase().includes(needle);
     const events = new EventsRepository(this.host.db);
-    // SQLite narrows the rows on the stored text only when that cannot lose a hit: an ASCII needle
-    // (other case folding is JavaScript's), and one that cannot match inside or across the
-    // "[REDACTED]" that masking puts in place of a stored secret.
-    const masked = !!this.host.scrub && this.host.masking?.("agent") !== false;
-    const narrow =
-      /^[\x20-\x7e]+$/.test(needle) && !(masked && (/[[\]]/.test(needle) || "redacted".includes(needle)));
+    // SQLite narrows the rows on the stored text only for an ASCII needle: other case folding is JavaScript's.
+    const narrow = /^[\x20-\x7e]+$/.test(needle);
     return this.list().filter(
       (session) =>
         matches(session.title) || events.messageTexts(session.id, narrow ? needle : undefined).some(matches),
@@ -1007,10 +987,7 @@ export class SessionService {
   get(id: string) {
     this.row(id);
     const result = this.hub.get(id);
-    return {
-      ...result,
-      snapshot: projectPlanFeedback(result.snapshot, (text) => this.maskContent("agent", text)),
-    };
+    return { ...result, snapshot: projectPlanFeedback(result.snapshot) };
   }
   private feedbackAuthority(id: string): void {
     const row = this.row(id);
@@ -1034,8 +1011,7 @@ export class SessionService {
         change.action === "create" ? undefined : state.planComments.find((c) => c.id === change.commentId);
       if (change.action !== "create" && !old) throw veraError("NOT_FOUND");
       if (state.planFeedbackRevision !== change.expectedFeedbackRevision) throw veraError("CONFLICT");
-      if (change.action !== "edit")
-        validatePlanTarget(state, change.target, (text) => this.maskContent("agent", text));
+      if (change.action !== "edit") validatePlanTarget(state, change.target);
       let comment: PlanComment;
       if (change.action === "create")
         comment = { id: `pc_${ulid()}`, text: change.text, target: change.target };
@@ -1509,8 +1485,6 @@ export class SessionService {
       record,
       write,
       scrub: (value) => this.host.scrub?.(value) ?? value,
-      display: (value) => this.maskContent("display", value),
-      agent: (value) => this.maskContent("agent", value),
     };
     return {
       available: (writing: boolean) => {
@@ -1524,7 +1498,7 @@ export class SessionService {
       },
       search: (input: Parameters<typeof searchMemory>[1]) => searchMemory(authority, input),
       safeInput: (input: unknown) =>
-        JSON.stringify(maskValue(input, (text) => authority.scrub(text))) === JSON.stringify(input),
+        JSON.stringify(scrubValue(input, (text) => authority.scrub(text))) === JSON.stringify(input),
       save: (input: Parameters<MemoryProposals["request"]>[4], callId: string, signal: AbortSignal) => {
         const { turnId, messageId } = currentTurn();
         return this.memoryProposals.request(id, turnId, messageId, callId, input, authority, signal);
@@ -1630,13 +1604,8 @@ export class SessionService {
   }
   private sync(id: string, transcript: Message[]): void {
     for (let i = this.messages.count(id); i < transcript.length; i++) {
-      const message = maskMessages(
-        transcript.slice(i, i + 1),
-        (text) => this.maskContent("agent", text),
-        undefined,
-        undefined,
-        this.host.scrub,
-      )[0];
+      const slice = transcript.slice(i, i + 1);
+      const message = (this.host.scrub ? protectMemoryArguments(slice, this.host.scrub) : slice)[0];
       if (!message) continue;
       this.messages.create({
         session_id: id,
@@ -1699,7 +1668,7 @@ export class SessionService {
       submittedAt: this.now(),
       stopReason: null,
     };
-    const text = planReviewMessage(review, (value) => this.maskContent("agent", value));
+    const text = planReviewMessage(review);
     this.admitMessage(id, text, undefined, { review });
     return { reviewId: review.id, turnId: review.turnId, messageId: review.messageId };
   }
@@ -1758,7 +1727,7 @@ export class SessionService {
       this.host.db.prepare("SELECT 1 FROM approvals WHERE session_id=? AND decision IS NULL LIMIT 1").get(id)
     )
       throw veraError("BUSY");
-    validatePlanReview(this.hub.get(id).snapshot, expected, (value) => this.maskContent("agent", value));
+    validatePlanReview(this.hub.get(id).snapshot, expected);
   }
   send(
     id: string,
@@ -2026,7 +1995,6 @@ export class SessionService {
         return scope.signal;
       };
       ctx.knowledge = this.knowledge;
-      if (this.host.scrub) ctx.maskText = (text) => this.maskContent("agent", text);
     }
     if (delegated) {
       ctx.managedRoots = [
@@ -2036,7 +2004,6 @@ export class SessionService {
     } else if (!review) {
       const timeout = this.host.questionTimeoutMinutes;
       if (timeout) {
-        const mask = (text: string) => this.maskContent("agent", text);
         ctx.askUser = (asked, callId, signal) => {
           let input = asked;
           if (input.aboutPlan) {
@@ -2054,18 +2021,14 @@ export class SessionService {
             input,
             timeout(),
             signal,
-            (question) =>
-              this.hub.emit(id, {
-                type: "question.requested",
-                question: maskQuestionRequest(question, mask),
-              }),
+            (question) => this.hub.emit(id, { type: "question.requested", question }),
             ({ questionId, turnId }, outcome) => {
               this.writable();
               this.hub.emit(id, {
                 type: "question.settled",
                 questionId,
                 turnId,
-                outcome: maskQuestionOutcome(outcome, mask),
+                outcome,
               });
             },
           );
@@ -2131,7 +2094,6 @@ export class SessionService {
           const value = this.hub.record(id, event);
           return () => this.hub.publish(id, value);
         },
-        scrubContent: (text) => this.maskContent("exports", text),
         ...(this.host.scrub ? { scrub: this.host.scrub } : {}),
       };
     if (!review) {
@@ -2177,7 +2139,6 @@ export class SessionService {
       : extraTools.length
         ? new ToolRegistry([...baseRegistry.available(), ...extraTools])
         : baseRegistry;
-    const toolMasks = new Map(registry.available().map((tool) => [tool.name, tool.mask]));
     const permissions = this.host.permissions;
     const prepared = new Map<string, PreparedChange>();
     const programPaths = new Map<string, ProgramApproval>();
@@ -2202,20 +2163,13 @@ export class SessionService {
         ...tool,
         available: () => toolAvailableNow(tool),
         publish: (args: unknown, output: string) => {
-          const authorized = tool.publish?.(args, output) ?? output;
-          const masked = maskToolOutput(
-            tool.name,
-            authorized,
-            (text) => this.maskContent("agent", text),
-            this.resolveAdvanced(id, "toolResultChars"),
-            toolMasks.get(tool.name),
-          );
+          const published = tool.publish?.(args, output) ?? output;
           if (
             (tool.name === "parse_log" || tool.name === "decode_register") &&
-            masked.startsWith('{"isError":true,')
+            published.startsWith('{"isError":true,')
           )
-            throw Error(masked);
-          return masked;
+            throw Error(published);
+          return published;
         },
         execute: async (args: unknown, signal: AbortSignal, callId?: string) => {
           await durable();
@@ -2290,13 +2244,9 @@ export class SessionService {
       }));
     const writeToolNames = new Set(tools.filter((tool) => tool.class === "write").map((tool) => tool.name));
     const reviewToolNames = new Set(tools.map((tool) => tool.name));
-    const contextPolicy = new MaskingContextPolicy(
-      this.host.contextPolicy ?? new ContextPolicy(),
-      () => this.masker("agent"),
-      () => this.resolveAdvanced(id, "toolResultChars"),
-      (name) => toolMasks.get(name),
-      this.host.scrub,
-    );
+    const contextPolicy = this.host.scrub
+      ? new MemoryProtectingContextPolicy(this.host.contextPolicy ?? new ContextPolicy(), this.host.scrub)
+      : (this.host.contextPolicy ?? new ContextPolicy());
     const contextCompactor = this.compactor(id);
     contextCompactor.settings = this.compactionSettings(id);
     const history = this.transcript(id);
@@ -2407,17 +2357,8 @@ export class SessionService {
           const reasoning =
             preferred !== null && capabilities.reasoningOptions?.includes(preferred) ? preferred : null;
           initialReasoning = undefined;
-          yield* maskModelStream(
-            gateway.stream({
-              ...request,
-              sessionId: id,
-              maskOutput: () => self.host.masking?.("agent") !== false,
-              messages: view.messages,
-              reasoning,
-              tools,
-            }),
-            () => self.host.masking?.("agent") !== false,
-            self.host.knownSecrets ?? (() => []),
+          yield* scrubModelErrors(
+            gateway.stream({ ...request, sessionId: id, messages: view.messages, reasoning, tools }),
             (text) => self.host.scrub?.(text) ?? text,
           );
         },
@@ -2793,15 +2734,7 @@ export class SessionService {
     }
     if (event.type === "context.compacted") {
       try {
-        // Masked like the stored transcript it was derived from.
-        const mask = (text: string) => this.maskContent("agent", text);
-        const record: SessionEvent = {
-          ...event,
-          note: mask(event.note),
-          refs: event.refs.map(mask),
-          images: event.images.map(mask),
-        };
-        this.hub.publishBatch(id, this.host.db.transaction(() => [this.hub.record(id, record)])());
+        this.hub.publishBatch(id, this.host.db.transaction(() => [this.hub.record(id, event)])());
       } catch (error) {
         this.host.log?.(
           `Compaction record not saved: ${error instanceof Error ? error.message : String(error)}`,
@@ -2812,10 +2745,8 @@ export class SessionService {
     let publicEvent: SessionEvent;
     if (event.type === "message.done") {
       const verified: DocumentCitationCache = new Map();
-      const text = repairIssuedHeadingCitations(event.text, transcript, (marker) =>
-        this.maskContent("agent", marker),
-      );
-      const nextSteps = event.nextSteps && projectNextSteps(event.nextSteps, this.masker("agent"));
+      const text = repairIssuedHeadingCitations(event.text, transcript);
+      const nextSteps = event.nextSteps && projectNextSteps(event.nextSteps, (step) => step);
       let citations: Awaited<ReturnType<typeof validateCitations>>;
       try {
         citations = await validateCitations(
@@ -2884,9 +2815,7 @@ export class SessionService {
       if (event.type === "message.user") {
         this.sync(id, transcript);
         if (!this.row(id).title) {
-          // Masked before the cut, so a secret pasted into the chat never reaches the title, not even
-          // in part.
-          const title = sessionTitle(this.maskContent("agent", event.text));
+          const title = sessionTitle(event.text);
           this.host.db.prepare("UPDATE sessions SET title=? WHERE id=?").run(title, id);
         }
       }
@@ -2965,8 +2894,8 @@ export class SessionService {
     })();
   }
   private publicToolArgs(name: string, args: unknown): unknown {
-    const mask = (text: string) => this.maskContent("agent", text);
-    return maskValue(args, isMemoryTool(name) ? (text) => mask(this.host.scrub?.(text) ?? text) : mask);
+    const scrub = this.host.scrub;
+    return isMemoryTool(name) && scrub ? scrubValue(args, scrub) : args;
   }
   stop(id: string): boolean {
     this.row(id);
@@ -3031,22 +2960,19 @@ export class SessionService {
       log: (message) => this.host.log?.(this.host.scrub?.(message) ?? message),
       gateway: {
         ...gateway,
-        // The summary request leaves like a turn's: images as notes, the session's reasoning, output masked.
+        // The summary request leaves like a turn's: images as notes and the session's reasoning.
         stream: async function* (request) {
           request.signal.throwIfAborted();
           const messages = request.messages.some((message) => imagePaths(message).length)
             ? await projectMessageImages(request.messages, request.signal)
             : request.messages;
-          yield* maskModelStream(
+          yield* scrubModelErrors(
             gateway.stream({
               ...request,
               sessionId: id,
-              maskOutput: () => self.host.masking?.("agent") !== false,
               messages,
               reasoning: self.requestReasoning(id, request.model) ?? null,
             }),
-            () => self.host.masking?.("agent") !== false,
-            self.host.knownSecrets ?? (() => []),
             (text) => self.host.scrub?.(text) ?? text,
           );
         },
@@ -3065,9 +2991,7 @@ export class SessionService {
       model,
       tools: [],
       messages: this.transcript(id),
-      contextPolicy: new MaskingContextPolicy(this.host.contextPolicy ?? new ContextPolicy(), () =>
-        this.masker("agent"),
-      ),
+      contextPolicy: this.host.contextPolicy ?? new ContextPolicy(),
       contextCompactor,
     });
     // Usage and the summary record are kept like a background compaction's; no turn is recorded.

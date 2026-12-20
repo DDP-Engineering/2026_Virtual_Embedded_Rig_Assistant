@@ -13,7 +13,6 @@ test("imports and previews a local sound and keeps the draft through a failed sa
   const tab = page.getByRole("tab", { name: "Data & privacy", exact: true });
   await expect(tab).toBeFocused();
   const panel = page.getByRole("tabpanel", { name: "Data & privacy" });
-  const displayMask = panel.locator('[data-mask-area="display"] input');
   const completion = panel.getByRole("combobox", { name: "Turn completion" });
   const approvals = panel.getByRole("switch", { name: "Approval requests in background" });
   const questions = panel.getByRole("switch", { name: "Question notifications" });
@@ -42,7 +41,6 @@ test("imports and previews a local sound and keeps the draft through a failed sa
   await expect(classic.locator('option[value="bell"]')).toHaveText("Bell");
   await expect(classic.locator('option[value="beep"]')).toHaveText("Beep");
   await expect(preview).toBeDisabled();
-  await expect(displayMask).not.toBeChecked();
   await expect(save).toBeDisabled();
   await expect(cancel).toBeDisabled();
 
@@ -56,7 +54,6 @@ test("imports and previews a local sound and keeps the draft through a failed sa
   await expect(questions).toBeFocused();
   await questions.press("Space");
   await expect(questions).not.toBeChecked();
-  await displayMask.check();
   await page.evaluate(async (localSound) => {
     const modulePath = "/api/index.ts";
     const { api } = await import(modulePath);
@@ -100,7 +97,6 @@ test("imports and previews a local sound and keeps the draft through a failed sa
   await expect(completion).toHaveValue("background");
   await expect(approvals).toBeChecked();
   await expect(questions).toBeChecked();
-  await expect(displayMask).not.toBeChecked();
 
   await page.evaluate(async () => {
     const modulePath = "/api/index.ts";
@@ -115,29 +111,23 @@ test("imports and previews a local sound and keeps the draft through a failed sa
   await approvals.uncheck();
   await questions.uncheck();
   await sound.selectOption(localSound.id);
-  await displayMask.check();
   await save.click();
   await expect(panel.getByRole("alert")).toBeVisible();
   await expect(completion).toHaveValue("never");
   await expect(approvals).not.toBeChecked();
   await expect(questions).not.toBeChecked();
   await expect(sound).toHaveValue(localSound.id);
-  await expect(displayMask).toBeChecked();
   expect(
     await page.evaluate(async () => {
       const modulePath = "/api/index.ts";
       const { api } = await import(modulePath);
-      const { notifications, privacy } = (await api.getSettings()).settings;
-      return { notifications, display: privacy?.mask?.display };
+      return (await api.getSettings()).settings.notifications;
     }),
   ).toEqual({
-    notifications: {
-      turnCompletion: "background",
-      approvalRequests: true,
-      questionRequests: true,
-      sound: "off",
-    },
-    display: false,
+    turnCompletion: "background",
+    approvalRequests: true,
+    questionRequests: true,
+    sound: "off",
   });
   await expect(save).toBeEnabled();
   await saveSettings(page);
@@ -148,7 +138,6 @@ test("imports and previews a local sound and keeps the draft through a failed sa
   await expect(approvals).not.toBeChecked();
   await expect(questions).not.toBeChecked();
   await expect(sound).toHaveValue(localSound.id);
-  await expect(displayMask).toBeChecked();
 
   await completion.selectOption("always");
   const updates = page.locator('[data-section="updates"]');
@@ -256,9 +245,7 @@ test("localizes and fits the notification controls in all four interface languag
     await expect(panel.getByRole("button", { name: importLabels[language] })).toBeEnabled();
     await expect(panel.getByRole("button", { name: preview })).toBeDisabled();
     const settings = page.getByRole("tabpanel");
-    const privacy = settings.locator("[data-mask-area]");
-    await expect(privacy).toHaveCount(4);
-    const pairs = settings.locator("[data-mask-area], .notification-controls > label");
+    const pairs = settings.locator(".notification-controls > label");
     await expect
       .poll(() =>
         pairs.evaluateAll((labels) => {

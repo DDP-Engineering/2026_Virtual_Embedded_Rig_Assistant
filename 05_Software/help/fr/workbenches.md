@@ -100,4 +100,4 @@ Les outils ordinaires read, list, glob, grep, write et edit ainsi que les dossie
 
 ## Données et confidentialité
 
-Choisissez Par défaut, Activé ou Désactivé pour chaque domaine de masquage, puis Enregistrer ou Annuler en haut à droite. Par défaut affiche et suit la valeur de l’application ; les choix restent indépendants entre les bancs. Consultez les [Paramètres](settings.md) pour l’avertissement sur le fournisseur du modèle et les limites de l’historique enregistré.
+Sous **Mémoire**, choisissez si l’agent utilise la mémoire dans ce banc, puis Enregistrer ou Annuler en haut à droite. Consultez [Discussion et sessions](chat-and-sessions.md) pour la mémoire de l’agent.

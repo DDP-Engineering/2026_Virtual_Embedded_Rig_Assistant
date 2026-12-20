@@ -159,17 +159,6 @@ test("native indexed and issued large-text citations cross IPC compactly and kee
     await expect(panel.locator("[data-document-goto]")).toBeFocused();
     await panel.locator("[data-document-goto]").press("Escape");
     await expect(large.locator(".document-body")).toBeFocused();
-    await invoke(page, "pluginCredentials.save", {
-      scope: "mqtt",
-      ref: "view03-citation",
-      password: secret,
-      storageConsent: true,
-    });
-    await invoke(page, "app.settings.update", { privacy: { mask: { display: true } } });
-    await expect(large.locator('[data-line="250"][aria-current="true"]')).toContainText(
-      "*".repeat(secret.length),
-    );
-    await expect(large).not.toContainText(secret);
     await page.screenshot({ path: join(evidence, "native-citation.png") });
     await writeFile(
       join(evidence, "native-citation-receipt.json"),
@@ -181,7 +170,6 @@ test("native indexed and issued large-text citations cross IPC compactly and kee
           geometry,
           indexedAndIssued: true,
           countsWrapFocus: true,
-          liveDisplay: true,
         },
         null,
         2,

@@ -1,10 +1,10 @@
 schema = 1
 id = "REQ-SEC-d911282c"
 title = "Mask commit review replies"
-status = "active"
-requirement = "When Desktop returns a commit review reply, it shall project its commit IDs, file labels and patch using the current Display policy."
+status = "retired"
+requirement = "When Desktop returns a commit review reply, it shall project its commit IDs, file labels and patch using the current Display policy. Retired 2026-12-20: privacy masking was removed (WP1 of the Security and Privacy Reduction Plan); VERA hides nothing from the model, the screen or exports."
 verification = "Project a commit ID and file label containing masked text, then assert the issued handles still resolve to the original operands and the current masking callback projects the patch."
 affected_paths = ["05_Software/src/apps/desktop/src/main/git/branch-review-service.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/renderer/components/documents/git-branch-patch-view.tsx"]
 linked_tests = ["05_Software/src/apps/desktop/src/main/git/branch-review-service.test.ts"]
 created = 2026-12-16
-updated = 2026-12-16
+updated = 2026-12-20

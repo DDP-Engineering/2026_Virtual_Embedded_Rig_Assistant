@@ -112,22 +112,16 @@ provisions the plugins installed before it.
 
 - The management toolbar's Check all dependencies runs `plugins.check` for each listed plugin without
   issues, one at a time, and reports completed checks and failures (plugins.tsx `checkAll`).
-- Desktop main `RunPresentation` projects args, command text/canonical cwd, run errors and tail/full
-  logs through live Program runs masking, default false. Explicit workbench choices override app
-  defaults; global unscoped program status requests use app defaults. Raw records/logs stay intact.
-  Owner ID/folder is captured before asynchronous reads and rechecked before publication; stale,
-  closed or foreign workbenches return CONFLICT. Status detail/hint/link/version/range/path are
-  projected and bounded without changing schema identities or credential admission.
+- Desktop main `RunPresentation` returns run lists, tail/full logs and plugin program statuses
+  verbatim. Owner ID/folder is captured before asynchronous reads and rechecked before publication;
+  stale, closed or foreign workbenches return CONFLICT.
   App owns `useRunPresentation`, resetting Runs/log/program-status query caches and cancelling old
   replies on settings/config events. Previously observed disabled status queries re-read only passive
   plugins.programs; unchecked entries stay unchecked and action query functions are never replayed.
   Check/install/archive actions retain their own completion, then publish a fresh passive observation;
   their direct replies never overwrite the presentation cache. Completion retires any passive read
-  started during the action before a fresh read or failure publication; original action errors propagate. Dialogs resolve the selected run ID from fresh rows. Finished
-  full-log viewer tabs invalidate attempts across inactive session caches. Display does not decide
-  run masking. No provisioning status event contains output; consumers refresh existing query IPC.
-  Tests: main/run-presentation.test.ts, program-statuses.test.ts, renderer hook/Runs/document-tabs
-  tests and native tests/e2e/run-masking.spec.ts (REQ-FUNC-2bd4a3a4/7ddb3926, REQ-SEC-ff8ae422).
+  started during the action before a fresh read or failure publication; original action errors propagate. Dialogs resolve the selected run ID from fresh rows. No provisioning status event contains output; consumers refresh existing query IPC.
+  Tests: main/run-presentation.test.ts and renderer hook/Runs/document-tabs tests (REQ-SEC-ff8ae422).
 - The global manager starts with compact accessible rows and unknown dependency state, grouped top catalog/folder/zip/refresh/check-all actions, explicit Check/Install controls, expandable descriptions/program diagnostics, and secondary export/uninstall actions. Find-only tools retain vendor guidance, including when ready, and never enable automatic installation. Ready managed fallbacks keep a correctly labeled Install action. Managed version/range failures permit repair (uv reinstall); discovered hybrid tools explicitly mark external:true and retain the no-replacement policy unless preferDownload permits it. Same-hash reinstallation clears old dependency UI observations. Redaction is followed by schema-length caps. Workbench selection stays draft-only and compact, with no implicit enablement.
 - Renderer: `Plugins({workbench?})` (`renderer/components/plugins.tsx`), `RunsTab({workbenchId})`
   (`renderer/components/runs-tab.tsx`), a `runs` slot in `Shell`. A row's live output follows its end

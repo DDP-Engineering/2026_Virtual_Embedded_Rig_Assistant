@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { createMaskingResolver, scrub } from "@vera/core";
+import { scrub } from "@vera/core";
 import { emptySessionState, eventEnvelopeSchema, sessionStateSchema, workbenchSchema } from "@vera/shared";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import * as sessionOutput from "./events.js";
@@ -11,7 +11,7 @@ beforeAll(async () => {
   ({ createEventEmitter, createDeltaCoalescer } = await import("./events.js"));
 });
 afterEach(() => vi.useRealTimers());
-it("scrubs nested Plan feedback in snapshots and every feedback event without changing identities", () => {
+it("keeps nested Plan feedback verbatim in snapshots and every feedback event", () => {
   const state = emptySessionState();
   const comment = {
     id: "on",
@@ -38,18 +38,8 @@ it("scrubs nested Plan feedback in snapshots and every feedback event without ch
   state.planReviews = [review];
   const redact = (text: string) => scrub(text, ["sensitive", "on", "error", "pending"]);
   const output = sessionOutput.sanitizeSessionSnapshot(state, redact);
-  expect(output.planComments[0]).toMatchObject({
-    id: "on",
-    text: "[REDACTED]",
-    stale: true,
-    target: { ...comment.target, stepText: "[REDACTED]", range: { start: 0, end: 9, quote: "[REDACTED]" } },
-  });
-  expect(output.planReviews[0]).toMatchObject({
-    id: "error",
-    turnId: "on",
-    messageId: "error",
-    plan: [{ id: "[REDACTED]", text: "[REDACTED]", status: "pending" }],
-  });
+  expect(output.planComments).toEqual(state.planComments);
+  expect(output.planReviews).toEqual(state.planReviews);
   expect(sessionStateSchema.parse(output)).toEqual(output);
   for (const event of [
     { type: "plan.comments.saved", comments: [comment] },
@@ -63,7 +53,7 @@ it("scrubs nested Plan feedback in snapshots and every feedback event without ch
       event,
     });
     const sanitized = sessionOutput.sanitizeEvent(envelope, redact);
-    expect(JSON.stringify(sanitized)).not.toContain("sensitive");
+    expect(sanitized).toEqual(envelope);
     expect(eventEnvelopeSchema.parse(sanitized)).toEqual(sanitized);
   }
   expect(state.planComments[0]?.text).toBe("sensitive");
@@ -147,63 +137,7 @@ it("emits a terminal output notification without treating it as a workbench conf
   expect(send).toHaveBeenCalledExactlyOnceWith("vera:event", event);
 });
 
-// REQ-FUNC-2e8a54c7 REQ-DATA-d968385c
-it("keeps Plan snapshot and replay schemas valid when late redaction expands 200-character text", () => {
-  const state = emptySessionState();
-  state.todos = [{ text: "x".repeat(200), status: "done" }];
-  const redact = (text: string) => scrub(text, ["x"]);
-  const output = sessionOutput.sanitizeSessionSnapshot(state, redact);
-  expect(output.todos[0]?.text.length).toBeLessThanOrEqual(200);
-  expect(sessionStateSchema.safeParse(output).success).toBe(true);
-  const send = vi.fn();
-  const emit = createEventEmitter(() => ({ isDestroyed: () => false, send }), redact);
-  expect(() =>
-    emit({
-      topic: "session",
-      id: "ses_00000000000000000000000001",
-      seq: 5,
-      event: { type: "todo.updated", items: state.todos },
-    }),
-  ).not.toThrow();
-  expect(send.mock.calls[0]?.[1].event.items).toEqual(output.todos);
-});
-// REQ-FUNC-2e8a54c7 REQ-DATA-d968385c
-it("redacts todo IDs and bounds snapshot/replay text when a secret becomes known after persistence", () => {
-  const state = emptySessionState();
-  state.todos = [{ id: "later-private-key", text: "x".repeat(200), status: "pending" }];
-  const original = structuredClone(state.todos);
-  const secrets: string[] = [];
-  const redact = (text: string) => scrub(text, secrets);
-  expect(sessionOutput.sanitizeSessionSnapshot(state, redact).todos).toEqual(original);
-  // Stored fields can precede credential registration; both output boundaries must use current secrets.
-  secrets.push("later-private-key", "x", "pending");
-  const output = sessionOutput.sanitizeSessionSnapshot(state, redact);
-  expect(JSON.stringify(output.todos)).not.toContain("later-private-key");
-  expect(output.todos[0]?.text).not.toContain("x");
-  expect(output.todos[0]?.text.length).toBeLessThanOrEqual(200);
-  expect(sessionStateSchema.safeParse(output).success).toBe(true);
-  const send = vi.fn();
-  const emit = createEventEmitter(() => ({ isDestroyed: () => false, send }), redact);
-  expect(
-    emit({
-      topic: "session",
-      id: "ses_00000000000000000000000001",
-      seq: 4,
-      event: { type: "todo.updated", items: original },
-    }),
-  ).toBe(true);
-  const envelope = send.mock.calls[0]?.[1];
-  expect(eventEnvelopeSchema.safeParse(envelope).success).toBe(true);
-  expect(envelope.event.items).toEqual(output.todos);
-  expect(envelope).toMatchObject({
-    topic: "session",
-    id: "ses_00000000000000000000000001",
-    seq: 4,
-    event: { type: "todo.updated", items: [{ id: "[REDACTED]", status: "pending" }] },
-  });
-  expect(state.todos).toEqual(original);
-});
-it("scrubs get/list session user fields without altering schema identities", () => {
+it("keeps get/list session user fields verbatim", () => {
   const privateKey = "fake-session-output-private";
   const redact = (text: string) => scrub(text, [privateKey, "assistant", "ask", "type"]);
   const state = emptySessionState();
@@ -225,27 +159,19 @@ it("scrubs get/list session user fields without altering schema identities", () 
     status: "ok",
     summary: privateKey,
   });
-  expect(typeof sessionOutput.sanitizeSessionSnapshot).toBe("function");
   const output = sessionOutput.sanitizeSessionSnapshot(state, redact);
-  expect(JSON.stringify(output)).not.toContain(privateKey);
-  expect(output).toMatchObject({
-    mode: "ask",
-    items: [
-      { kind: "assistant", id: "m" },
-      { kind: "tool", id: "c" },
-    ],
-  });
-  expect(state.title).toBe(privateKey);
+  expect(output).toEqual(state);
+  expect(sessionStateSchema.parse(output)).toEqual(output);
 });
-// REQ-FUNC-2b462360 (PERF-05: one scrub pass, no full snapshot clone)
-it("scrubs every user string of a snapshot in one pass without deep-cloning it", () => {
+// REQ-FUNC-2b462360 (PERF-05: one pass, no full snapshot clone)
+it("builds the renderer snapshot in one pass without deep-cloning it, mapping only message images", () => {
   const privateKey = "fake-snapshot-private";
   const redact = (text: string) => scrub(text, [privateKey]);
   const state = emptySessionState();
   state.title = privateKey;
   state.modelRef = `openai/${privateKey}`;
   state.items.push(
-    { kind: "user", id: "u", text: privateKey },
+    { kind: "user", id: "u", text: privateKey, images: ["image-a.png"] },
     {
       kind: "assistant",
       id: "m",
@@ -270,33 +196,53 @@ it("scrubs every user string of a snapshot in one pass without deep-cloning it",
   state.todos = [{ id: privateKey, text: privateKey, status: "pending" }];
   const before = structuredClone(state);
   const clone = vi.spyOn(globalThis, "structuredClone");
-  const output = sessionOutput.sanitizeSessionSnapshot(state, redact);
+  const output = sessionOutput.sanitizeSessionSnapshot(state, redact, (path) => `identity:${path}`);
   expect(clone).not.toHaveBeenCalled();
   clone.mockRestore();
-  expect(JSON.stringify(output)).not.toContain(privateKey);
-  expect(output.items.map((item) => item.kind)).toEqual(["user", "assistant", "tool"]);
+  expect(output).toEqual({
+    ...before,
+    items: [{ ...before.items[0], images: ["identity:image-a.png"] }, ...before.items.slice(1)],
+  });
+  // Unchanged parts are shared with the input, which is never written to.
+  expect(output.items[1]).toBe(state.items[1]);
+  expect(output.items[2]).toBe(state.items[2]);
+  expect(output.todos).toBe(state.todos);
   expect(state).toEqual(before);
 });
-it("keeps session protocol fields and bounded titles when redaction expands short secrets", () => {
+it("passes session events through unchanged when a stored secret matches their text", () => {
   const send = vi.fn();
   const emit = createEventEmitter(
     () => ({ isDestroyed: () => false, send }),
     (text) => scrub(text, ["x", "type", "ask"]),
   );
+  const envelope = {
+    topic: "session" as const,
+    id: "ses_00000000000000000000000001",
+    seq: 1,
+    event: {
+      type: "session.updated" as const,
+      title: "x".repeat(60),
+      mode: "ask" as const,
+      status: "idle" as const,
+    },
+  };
+  expect(emit(envelope)).toBe(true);
+  expect(send).toHaveBeenCalledExactlyOnceWith("vera:event", envelope);
+  const user = {
+    topic: "session" as const,
+    id: "ses_00000000000000000000000001",
+    event: { type: "message.user" as const, messageId: "m", text: "x ask", images: ["image-a.png"] },
+  };
   expect(
-    emit({
-      topic: "session",
-      id: "ses_00000000000000000000000001",
-      seq: 1,
-      event: { type: "session.updated", title: "x".repeat(60), mode: "ask", status: "idle" },
-    }),
-  ).toBe(true);
-  expect(send.mock.calls[0]?.[1].event).toMatchObject({
-    type: "session.updated",
-    mode: "ask",
-    status: "idle",
+    sessionOutput.sanitizeEvent(
+      user,
+      (text) => scrub(text, ["x"]),
+      (path) => `identity:${path}`,
+    ),
+  ).toEqual({
+    ...user,
+    event: { ...user.event, images: ["identity:image-a.png"] },
   });
-  expect(send.mock.calls[0]?.[1].event.title.length).toBeLessThanOrEqual(60);
 });
 it("emits validated envelopes only to a live target", () => {
   const send = vi.fn();
@@ -450,7 +396,7 @@ it("retains latest tool update, flushes before terminal and cancels on dispose",
   expect(output).toEqual(["done", "terminal"]);
 });
 // REQ-SEC-cf3aa5a4 REQ-UX-9744e270
-it("redacts known credentials from program approval payloads in events and snapshots", () => {
+it("keeps program approval payloads verbatim in events and snapshots", () => {
   const redact = (text: string) => scrub(text, ["s3cr"]);
   const program = {
     pluginId: "esp32-efuse",
@@ -489,8 +435,7 @@ it("redacts known credentials from program approval payloads in events and snaps
     },
     redact,
   ).event;
-  expect(JSON.stringify(completed)).not.toContain("s3cr");
-  expect(completed).toMatchObject({ program: { directories: [{ arg: 1, path: "/outside/[REDACTED]" }] } });
+  expect(completed).toMatchObject({ program });
   const state = sessionOutput.sanitizeSessionSnapshot(
     {
       ...emptySessionState(),
@@ -498,18 +443,11 @@ it("redacts known credentials from program approval payloads in events and snaps
     },
     redact,
   );
-  for (const output of [event.program, state.approvals[0]?.program]) {
-    expect(JSON.stringify(output)).not.toContain("s3cr");
-    expect(output).toMatchObject({
-      confirm: "burn-key",
-      risk: "irreversible",
-      args: ["--token=[REDACTED]", "burn-key", "k"],
-    });
-  }
+  for (const output of [event.program, state.approvals[0]?.program]) expect(output).toEqual(program);
   expect(sessionStateSchema.safeParse(state).success).toBe(true);
 });
 // REQ-FUNC-a8ca0721
-it("bounds the renderer snapshot after scrubbing, so no part of a secret survives the cut", () => {
+it("bounds the renderer snapshot and keeps small items as they are", () => {
   const privateKey = "fake-bounded-private-key";
   const redact = (text: string) => scrub(text, [privateKey]);
   const state = emptySessionState();
@@ -520,9 +458,7 @@ it("bounds the renderer snapshot after scrubbing, so no part of a secret survive
   );
   const output = sessionStateSchema.parse(sessionOutput.rendererSessionSnapshot(state, redact));
   const [big, small] = output.items;
-  const scrubbed = redact(preview);
-  expect(big).toMatchObject({ preview: scrubbed.slice(0, 8192), truncated: { preview: scrubbed.length } });
-  expect(JSON.stringify(output)).not.toContain(privateKey.slice(0, 7));
+  expect(big).toMatchObject({ preview: preview.slice(0, 8192), truncated: { preview: preview.length } });
   expect(small).toEqual(state.items[1]);
   expect(state.items[0]).toMatchObject({ preview });
 });
@@ -547,7 +483,7 @@ it("sends large session events to the renderer bounded", () => {
   });
 });
 
-it("keeps original document search metadata in live events and restored items after redaction", () => {
+it("keeps document search metadata and summaries verbatim in live events and restored items", () => {
   const state = emptySessionState();
   const documentSearch = { coverage: "partial", usage: { mode: "keyword" } } as const;
   const summary = JSON.stringify({ ...documentSearch, results: [{ snippet: "fake-search-secret" }] });
@@ -559,8 +495,7 @@ it("keeps original document search metadata in live events and restored items af
     id: "ses_00000000000000000000000001",
     event: { type: "tool.done", callId: "call", ok: true, summary, durationMs: 1, documentSearch },
   });
-  expect(send.mock.calls[0]?.[1].event.documentSearch).toEqual(documentSearch);
-  expect(send.mock.calls[0]?.[1].event.summary).not.toContain("fake-search-secret");
+  expect(send.mock.calls[0]?.[1].event).toMatchObject({ documentSearch, summary });
   state.items.push({
     kind: "tool",
     id: "call",
@@ -572,28 +507,10 @@ it("keeps original document search metadata in live events and restored items af
     documentSearch,
   });
   const snapshot = sessionStateSchema.parse(sessionOutput.rendererSessionSnapshot(state, redact));
-  expect(snapshot.items[0]).toMatchObject({ documentSearch, summary: redact(summary) });
+  expect(snapshot.items[0]).toMatchObject({ documentSearch, summary });
 });
 
-it("keeps validated privacy protocol choices when a stored secret equals an enum spelling", () => {
-  const send = vi.fn();
-  const emit = createEventEmitter(
-    () => ({ isDestroyed: () => false, send }),
-    (text) => scrub(text, ["on", "off", "default"]),
-  );
-  const config = workbenchSchema.parse({
-    format: 1,
-    id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C",
-    name: "Privacy",
-    privacy: { mask: { display: "on", runs: "off", agent: "default" } },
-  });
-  expect(() =>
-    emit({ topic: "workbench", id: config.id, event: { type: "config.changed", config, warnings: [] } }),
-  ).not.toThrow();
-  expect(send.mock.calls[0]?.[1].event.config.privacy).toEqual(config.privacy);
-});
-
-it("keeps safe retry hints in live and restored rate errors", () => {
+it("keeps safe retry hints and message keys in live and restored rate errors", () => {
   const error = {
     type: "error",
     code: "PROVIDER",
@@ -605,15 +522,16 @@ it("keeps safe retry hints in live and restored rate errors", () => {
   const identity = (text: string) => text;
   const redact = (text: string) => scrub(text, ["12"]);
   const live = sessionOutput.sanitizeEvent(envelope, identity);
-  expect(live).toMatchObject({ event: { retryAfter: "12" } });
-  expect(sessionOutput.sanitizeEvent(envelope, identity, redact)).not.toHaveProperty("event.retryAfter");
+  expect(live).toMatchObject({ event: { retryAfter: "12", messageKey: "provider.rateLimit" } });
+  expect(sessionOutput.sanitizeEvent(envelope, redact)).not.toHaveProperty("event.retryAfter");
+  expect(sessionOutput.sanitizeEvent(envelope, (text) => scrub(text, ["rateLimit"]))).toMatchObject({
+    event: { retryAfter: "12", messageKey: "errors.PROVIDER" },
+  });
   const state = emptySessionState();
   const { type: _, ...fields } = error;
   state.items.push({ kind: "error", id: "error-0", ...fields });
   expect(sessionOutput.sanitizeSessionSnapshot(state, identity).items[0]).toHaveProperty("retryAfter", "12");
-  expect(
-    sessionOutput.rendererSessionSnapshot(state, identity, identity, redact).items[0],
-  ).not.toHaveProperty("retryAfter");
+  expect(sessionOutput.rendererSessionSnapshot(state, redact).items[0]).not.toHaveProperty("retryAfter");
 });
 
 it("scrubs credential material from the scoped OpenAI limit app event before sending", () => {
@@ -630,37 +548,4 @@ it("scrubs credential material from the scoped OpenAI limit app event before sen
     ...envelope,
     event: { ...event, modelRef: "openai/[REDACTED]" },
   });
-});
-
-it("masks a whole session with one masking decision and the same output as one decision per string (V2)", () => {
-  const secret = "fake-v2-masking-secret";
-  const redact = (text: string) => scrub(text, [secret]);
-  const state = emptySessionState();
-  state.title = `title ${secret}`;
-  for (let index = 0; index < 2500; index++)
-    state.items.push(
-      index % 2
-        ? { kind: "user", id: `u${index}`, text: `ask ${index} ${secret}` }
-        : {
-            kind: "tool",
-            id: `t${index}`,
-            turnId: null,
-            name: "read",
-            args: { path: secret },
-            status: "ok",
-            preview: `${secret} ${index}`,
-          },
-    );
-  for (const agent of [true, false]) {
-    const settings = vi.fn(() => ({ privacy: { mask: { agent } } }) as never);
-    const maskingFor = createMaskingResolver(settings);
-    const perString = (text: string) => (maskingFor({}, "agent") ? redact(text) : text);
-    const expected = sessionOutput.rendererSessionSnapshot(state, perString);
-    settings.mockClear();
-    const content = sessionOutput.sessionMasker(() => maskingFor({}, "agent"), redact);
-    const output = sessionOutput.rendererSessionSnapshot(state, content);
-    expect(settings).toHaveBeenCalledTimes(1);
-    expect(output).toEqual(expected);
-    expect(JSON.stringify(output).includes(secret)).toBe(!agent);
-  }
 });

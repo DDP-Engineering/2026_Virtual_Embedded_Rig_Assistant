@@ -92,7 +92,7 @@ Ouvrez `/statusline` ou choisissez `statusline` dans `/settings`. Utilisez ←/�
 
 Utilisez `/context` pour consulter la part utilisée de la fenêtre de contexte et du budget d’entrée. `~` indique une estimation. Confirmez `/compact` pour résumer l’historique sans modifier la conversation. Si le résumé est indisponible, VERA en indique la raison lorsqu’elle est connue.
 
-Avec `/export`, choisissez Markdown ou JSON et saisissez le chemin absolu d’un nouveau fichier `.md` ou `.json` hors de `.vera` et du profil VERA. Vérifiez la destination et le masquage à l’export. Entrée confirme l’export ou le résumé et Échap annule l’opération avant son démarrage.
+Avec `/export`, choisissez Markdown ou JSON et saisissez le chemin absolu d’un nouveau fichier `.md` ou `.json` hors de `.vera` et du profil VERA. Vérifiez la destination ; l’export contient la session telle qu’elle est enregistrée. Entrée confirme l’export ou le résumé et Échap annule l’opération avant son démarrage.
 
 L’en-tête affiche la version installée et ses nouveautés. Consultez les notes fournies avec `/changelog` et les raccourcis avec `/hotkeys`. Si la vérification est activée, les mises à jour disponibles apparaissent aussi. Page haut et Page bas font défiler la conversation, y compris les derniers messages d’une session reprise. Ctrl+Fin revient aux nouveaux messages. `/reload` actualise les paramètres, extensions et compétences de l’atelier. `/login` et `/logout` ouvrent la confirmation ChatGPT dans le profil partagé. `/quit` permet aussi de quitter.
 

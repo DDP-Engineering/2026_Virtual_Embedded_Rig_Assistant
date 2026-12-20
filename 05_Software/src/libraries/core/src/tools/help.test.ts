@@ -139,7 +139,6 @@ it.each(["help", "load_skill"])(
     await writeFile(join(temporary, "help", "en", "guide.md"), text);
     ctx.skills = new SkillCatalog({ root: temporary, disabled: () => [] });
     ctx.advanced = (key) => resolveAdvanced(key, { app: { toolResultChars: 8000 } }).value;
-    ctx.maskText = (value) => value.replaceAll("secret", "[REDACTED]");
     const registry = new ToolRegistry();
     const signal = new AbortController().signal;
     const args = name === "help" ? { page: "guide" } : { name: "guide" };
@@ -160,7 +159,7 @@ it.each(["help", "load_skill"])(
       expect(++pages).toBeLessThan(20);
     }
     expect(pages).toBeGreaterThan(1);
-    expect(returned).toBe(ctx.maskText(text));
+    expect(returned).toBe(text);
   },
 );
 

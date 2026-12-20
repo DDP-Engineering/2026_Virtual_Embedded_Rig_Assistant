@@ -140,6 +140,11 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Import a rewound Claude chat from its surviving branch, and say why a chat cannot be imported.
 - Say in Settings that notifications and sounds are not available in the Windows portable build.
 
+### Removed
+
+- Remove privacy masking: the model, documents, Git, run logs, terminals and exports show stored secrets as they are.
+- Remove the masking settings: delete the `privacy` block from `settings.json` and from each `.vera/workbench.yaml`.
+
 ## [0.14.0] - 2026-12-16
 
 ### Added

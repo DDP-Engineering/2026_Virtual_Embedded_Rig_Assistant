@@ -10,7 +10,7 @@ launcher quoting and the `runs.*` channel schemas. Start at `05_Software/src/lib
 [Plugin bench resources, leases and HIL plans](plugins-bench-resources.md) owns the runner's `lease`
 option, `hold` and `parent`; [Plugin program tools and approvals](plugins-program-tools.md) owns the agent
 tools and approvals that start a run; [Plugins page and Runs tab](plugins-ui.md) owns the Runs tab and
-the masked run presentation. [Plugins](plugins.md) is the index of the plugin pages.
+the run presentation. [Plugins](plugins.md) is the index of the plugin pages.
 
 ## Purpose and boundaries
 
@@ -124,7 +124,7 @@ before spawning. Ordinary program calls use PathGuard.
 - `launcherArgs` in `string` mode wraps each token in double quotes, escapes all backslashes for Bash,
   keeps them literal for PowerShell with a generated call operator before the quoted executable, and
   refuses (INVALID `{index}`) a token with `" ' & | ; < > ^ % $`, a backtick, NUL or a line break.
-- `runs.list` arguments, explicit command text/canonical cwd and errors and `runs.log` text reach the renderer with known credentials redacted; a
+- `runs.list` arguments, explicit command text/canonical cwd and errors and `runs.log` text reach the renderer verbatim; a
   truncated log tail starts after its first line break when that break is within its first 4096 bytes,
   else it keeps the long line from its first whole UTF-8 character. The Runs row shows the last 12 000
   characters of the preview, starting at a whole line (`lineTail`).

@@ -28,10 +28,6 @@ export const terminalProfileKeys = [
   "turnCompletion",
   "approvalRequests",
   "questionRequests",
-  "maskDisplay",
-  "maskRuns",
-  "maskAgent",
-  "maskExports",
   "about",
 ] as const;
 export type TerminalProfileKey = (typeof terminalProfileKeys)[number];
@@ -61,7 +57,6 @@ export const terminalSettingSchema = z.strictObject({
   expected: terminalRowSchema,
   value: terminalRowSchema.shape.value,
   confirmation: terminalBypassSchema.shape.token.optional(),
-  confirmMaskOff: z.literal(true).optional(),
 });
 
 export function advancedScope(scope: TerminalScope): AdvancedScope {

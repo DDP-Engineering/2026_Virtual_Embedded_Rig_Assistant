@@ -20,7 +20,7 @@ vi.stubGlobal("matchMedia", () => ({
 
 it("publishes a confirmed settings save and rejects an older inflight fetch for immediate consumers", async () => {
   const old = { settings: defaultSettings("1b9dc50c-d87d-484b-88e6-04cb5f7c5a19") };
-  const saved = { settings: { ...old.settings, privacy: { mask: { display: true, agent: false } } } };
+  const saved = { settings: { ...old.settings, keepComputerAwake: true } };
   let finish!: (result: SettingsSnapshot) => void;
   vi.mocked(api.getSettings).mockReturnValue(
     new Promise((resolve) => {
@@ -36,9 +36,9 @@ it("publishes a confirmed settings save and rejects an older inflight fetch for 
       "button",
       {
         type: "button",
-        onClick: () => mutation.mutate({ privacy: { mask: { display: true, agent: false } } }),
+        onClick: () => mutation.mutate({ keepComputerAwake: true }),
       },
-      String(snapshot.data?.settings.privacy?.mask?.display),
+      String(snapshot.data?.settings.keepComputerAwake),
     );
   }
   const container = document.createElement("div");

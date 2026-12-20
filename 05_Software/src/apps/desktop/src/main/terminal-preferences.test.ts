@@ -10,8 +10,6 @@ it("applies single profile choices and leaves unrelated settings intact", () => 
   expect(profilePatch("dictationLanguage", "en")).toEqual({ dictation: { language: "en" } });
   expect(profilePatch("updateMode", "off")).toEqual({ updates: { mode: "off" } });
   expect(profilePatch("questionRequests", false)).toEqual({ notifications: { questionRequests: false } });
-  expect(profilePatch("maskAgent", false, true)).toEqual({ privacy: { mask: { agent: false } } });
-  expect(profilePatch("maskExports", true)).toEqual({ privacy: { mask: { exports: true } } });
   for (const key of ["webAccess", "webProvider", "providers", "shortcuts", "about"] as const)
     expect(() => profilePatch(key, true)).toThrow();
   expect(() => profilePatch("theme", "unavailable")).toThrow();

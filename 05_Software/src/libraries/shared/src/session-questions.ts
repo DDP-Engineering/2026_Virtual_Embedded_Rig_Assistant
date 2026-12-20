@@ -59,31 +59,3 @@ export const sessionQuestionSchema = questionRequestSchema.safeExtend({
   outcome: questionOutcomeSchema.nullable(),
 });
 export type SessionQuestion = z.infer<typeof sessionQuestionSchema>;
-
-/** Apply content masking without changing identifiers, choice positions, or source. */
-export function maskQuestionRequest(
-  request: QuestionRequest,
-  scrub: (text: string) => string,
-): QuestionRequest {
-  return {
-    ...request,
-    question: masked(request.question, scrub, 1000),
-    choices: request.choices.map((choice) => masked(choice, scrub, 300)),
-  };
-}
-
-export function maskQuestionOutcome(
-  outcome: QuestionOutcome,
-  scrub: (text: string) => string,
-): QuestionOutcome {
-  return "answer" in outcome
-    ? {
-        ...outcome,
-        answer: masked(outcome.answer, scrub, outcome.kind === "choice" ? 300 : questionAnswerMax),
-      }
-    : outcome;
-}
-
-function masked(value: string, scrub: (text: string) => string, max: number): string {
-  return scrub(value).slice(0, max).trim() || "[REDACTED]";
-}

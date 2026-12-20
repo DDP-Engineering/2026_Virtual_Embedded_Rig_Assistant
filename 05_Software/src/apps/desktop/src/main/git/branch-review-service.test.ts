@@ -61,9 +61,9 @@ function setup() {
       patch: "+fixture",
     })),
   };
-  let masked = true;
+  let labelled = true;
   const label = (_id: string, value: string) =>
-    masked ? value.replaceAll("confidential", "[REDACTED]").replaceAll(base, "[REDACTED]") : value;
+    labelled ? value.replaceAll("confidential", "[REDACTED]").replaceAll(base, "[REDACTED]") : value;
   const service = new BranchReviewService({
     scope: () => ({ ...scope }),
     reader,
@@ -79,8 +79,8 @@ function setup() {
     reader,
     file,
     service,
-    setMasked: (value: boolean) => {
-      masked = value;
+    setLabelled: (value: boolean) => {
+      labelled = value;
     },
   };
 }
@@ -145,7 +145,7 @@ it("distinguishes empty, unavailable and truncated catalogue and comparison resu
   expect(await service.changes(select)).toEqual({ state: "truncated" });
 });
 
-it("projects masked commit reviews while rejecting arbitrary, forged and stale selections", async () => {
+it("projects commit review labels while rejecting arbitrary, forged and stale selections", async () => {
   const { request, scope, reader, service, file } = setup();
   const schema = channels["git.commitChanges"].request;
   expect(schema.safeParse({ ...request, baseId: head, targetId: forged }).success).toBe(false);
@@ -237,8 +237,8 @@ it.each([GIT_REVIEW_LIMIT + 1, 20_001])("reports %i raw records as truncated", a
   });
 });
 
-it("runs a patch during catalogue refresh, projects current Display, and suppresses superseded handles", async () => {
-  const { request, reader, service, setMasked } = setup();
+it("runs a patch during catalogue refresh, projects current labels, and suppresses superseded handles", async () => {
+  const { request, reader, service, setLabelled } = setup();
   const tips = await service.tips(request);
   if (tips.state !== "ready" || !tips.branches[0]) throw Error("Missing fixture branch");
   const review = await service.changes({ ...request, branchId: tips.branches[0].branchId });
@@ -252,7 +252,7 @@ it("runs a patch during catalogue refresh, projects current Display, and suppres
   const stale = service.tips(request);
   const rejected = expect(stale).rejects.toMatchObject({ code: "CONFLICT" });
   await started.promise;
-  setMasked(false);
+  setLabelled(false);
   expect(await service.patch({ ...request, reviewId: review.reviewId, row: 0 })).toMatchObject({
     displayPath: "confidential.txt",
   });
@@ -264,7 +264,7 @@ it("runs a patch during catalogue refresh, projects current Display, and suppres
   });
   const projected = service.patch({ ...request, reviewId: review.reviewId, row: 0 });
   await patchStarted.promise;
-  setMasked(true);
+  setLabelled(true);
   const newest = await service.tips(request);
   if (newest.state !== "ready" || !newest.branches[0]) throw Error("Missing current branch");
   expect(newest.branches[0].refId).toBe(tips.branches[0].refId);

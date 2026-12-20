@@ -20,7 +20,7 @@ Catalog data is bounded and validated. A provider-controlled ID containing a kno
 fails validation. Inference diagnostics and default stream output are scrubbed using the
 saved key and the host's retained secret set.
 
-With agent masking enabled, a terminal tool call containing a credential known only to
+A terminal tool call containing a credential known only to
 the current request is rejected before raw tool arguments reach session processing.
 Matching uses provider-controlled strings and exact non-string JSON scalar values.
 Ordinary tool calls retain their existing execution semantics.

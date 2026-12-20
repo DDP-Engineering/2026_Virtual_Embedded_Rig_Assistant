@@ -27,7 +27,6 @@ it("keeps live local and comparison previews responsive, scoped, and pinnable", 
   const head = { label: "refs/heads/main", oid: "a".repeat(40) };
   const base = { label: "refs/remotes/origin/other", oid: "b".repeat(40) };
   let branchRefresh = false;
-  let branchMasked = false;
   const refreshedReviewId = "00000000-0000-4000-8000-000000000006";
   const refreshedBranchId = "00000000-0000-4000-8000-000000000007";
   const date = "2026-12-17T10:00:00.000Z";
@@ -144,7 +143,7 @@ it("keeps live local and comparison previews responsive, scoped, and pinnable", 
       return {
         ...request,
         head,
-        base: branchMasked ? { ...base, label: "[REDACTED]" } : base,
+        base,
         displayPath: "board.md",
         result: {
           base: "branch",
@@ -301,14 +300,8 @@ it("keeps live local and comparison previews responsive, scoped, and pinnable", 
     expect(tabState?.tabs).toHaveLength(2);
     const activeTab = () => container.querySelector('[role="tab"][aria-selected="true"]')?.textContent;
     await vi.waitFor(() => expect(activeTab()).toContain("origin/other"));
-    branchMasked = true;
-    await act(async () => {
-      await api.invoke("app.settings.update", { privacy: { mask: { display: true } } });
-    });
-    await vi.waitFor(() => expect(activeTab()).toContain("[REDACTED]"));
-    expect(container.querySelector("[data-document-tabs]")?.textContent).not.toContain("origin/other");
 
-    await act(async () => button("Compare…").click());
+    await act(async () => button("Edit comparison").click());
     await choose("Comparison type", "commits");
     await vi.waitFor(() => expect(side?.querySelector("form")?.textContent).toContain("Previous board"));
     await choose("Base commit", firstCommit.commitId);

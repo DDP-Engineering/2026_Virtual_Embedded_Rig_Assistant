@@ -12,7 +12,6 @@ import {
   referenceLabel,
   type ViewerContent,
   veraError,
-  workbenchIdSchema,
 } from "@vera/shared";
 import {
   createContext,
@@ -89,7 +88,7 @@ export interface DocumentTab {
   gitDiff?: GitDiffResponse | undefined;
   gitHistory?: GitHistoryResponse | undefined;
   gitBranchPatch?: Response<"git.branchPatch"> | undefined;
-  /** Display-masked small-file bytes, transient and invalidated with the content attempt. */
+  /** Small-file bytes, transient and invalidated with the content attempt. */
   textBytes?: Uint8Array | undefined;
   largeText?: LargeTextFile | undefined;
   hexFile?: HexFile | undefined;
@@ -321,10 +320,6 @@ export function DocumentViewerProvider({
   const scope = contextScope ?? workbenchId;
   const activeScope = useRef(scope);
   activeScope.current = scope;
-  const scopeOwners = useRef(new Map<string, string>());
-  useEffect(() => {
-    scopeOwners.current.set(scope, workbenchId);
-  }, [scope, workbenchId]);
   const [sets, setSets] = useState<ReadonlyMap<string, TabSet>>(new Map());
   useEffect(() => {
     setSets((map) => {
@@ -1103,61 +1098,6 @@ export function DocumentViewerProvider({
         .finally(() => loading.current.delete(request));
     }
   }, [current.tabs, current.active, scope, workbenchId, change, t, previewSlot]);
-  useEffect(() => {
-    const refresh = (owner?: string) =>
-      setSets(
-        (map) =>
-          new Map(
-            [...map].map(([ownedScope, set]) => {
-              if (owner !== undefined && scopeOwners.current.get(ownedScope) !== owner)
-                return [ownedScope, set];
-              return [
-                ownedScope,
-                {
-                  ...set,
-                  closed: set.closed.map((tab) =>
-                    "downloadId" in tab.target || "runId" in tab.target || "helpPage" in tab.target
-                      ? tab
-                      : { ...tab, label: "[REDACTED]", title: "[REDACTED]" },
-                  ),
-                  tabs: set.tabs.map((tab) =>
-                    "downloadId" in tab.target || "helpPage" in tab.target
-                      ? tab
-                      : {
-                          ...tab,
-                          label: "runId" in tab.target ? tab.label : "[REDACTED]",
-                          title: "runId" in tab.target ? tab.title : "[REDACTED]",
-                          content: undefined,
-                          gitDiff: undefined,
-                          gitHistory: undefined,
-                          gitBranchPatch: undefined,
-                          textBytes: undefined,
-                          largeText: undefined,
-                          hexFile: undefined,
-                          imageFile: undefined,
-                          error: undefined,
-                          attempt: ++attempts.current,
-                        },
-                  ),
-                },
-              ];
-            }),
-          ),
-      );
-    const offApp = api.subscribe("app", (event) => {
-      // Theme, language and layout changes leave masked content as it is; the tabs keep their documents.
-      if (event.type === "settings.changed" && event.masking !== false) refresh();
-    });
-    const offWorkbench = workbenchIdSchema.safeParse(workbenchId).success
-      ? api.subscribe("workbench", workbenchId, (event) => {
-          if (event.type === "config.changed" && event.displayMaskingChanged !== false) refresh(workbenchId);
-        })
-      : () => {};
-    return () => {
-      offApp();
-      offWorkbench();
-    };
-  }, [workbenchId]);
   const metadataAttempts = useRef(new Map<string, number>());
   useEffect(() => {
     for (const tab of current.tabs) {

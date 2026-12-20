@@ -5,8 +5,7 @@ function splitPair(text: string, at: number): boolean {
 }
 
 /** Page by one-based UTF-16 position, keeping Unicode pairs and accounting for JSON escapes. */
-export function textPage(ctx: ToolContext, metadata: Record<string, unknown>, content: string, offset = 1) {
-  const text = ctx.maskText?.(content) ?? content;
+export function textPage(ctx: ToolContext, metadata: Record<string, unknown>, text: string, offset = 1) {
   const start = offset - 1;
   if (start > text.length || splitPair(text, start))
     throw Error("Use the returned nextOffset to continue reading.");

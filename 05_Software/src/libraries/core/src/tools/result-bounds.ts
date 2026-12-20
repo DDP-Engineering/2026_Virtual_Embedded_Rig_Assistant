@@ -12,7 +12,7 @@ export const programToolNames: readonly string[] = [
 /** The default Tool result size; sessions resolve their own (REQ-FUNC-f6f79cd2). */
 export const TOOL_RESULT_CAP = 32000;
 
-// Leave visible credentials whole so a later masking policy can still recognize them.
+// Leave a known secret whole at the cut, so the result never holds part of it.
 function resultPrefix(text: string, limit: number, tokens: readonly string[]): string {
   let cut = limit;
   let previous: number;

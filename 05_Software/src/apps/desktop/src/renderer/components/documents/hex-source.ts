@@ -70,7 +70,7 @@ export async function readHexFile(workbenchId: string, path: string) {
   return { workbenchId, content, hexFile };
 }
 
-/** Physical Display-masked bytes only; no text decoding/index or citation metadata. */
+/** Physical file bytes only; no text decoding/index or citation metadata. */
 export class HexSource {
   private cache = new Map<string, Uint8Array>();
   private disposed = false;

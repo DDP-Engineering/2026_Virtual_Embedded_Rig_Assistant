@@ -14,7 +14,7 @@ verification = "On each listed page: change a value, assert nothing is written a
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/settings-page-header.tsx", "05_Software/src/apps/desktop/src/renderer/components/appearance-settings.tsx", "05_Software/src/apps/desktop/src/renderer/components/command-settings.tsx", "05_Software/src/apps/desktop/src/renderer/components/notification-controls.tsx", "05_Software/src/apps/desktop/src/renderer/components/keyboard-shortcuts.tsx", "05_Software/src/apps/desktop/src/renderer/components/updates.tsx", "05_Software/src/apps/desktop/src/renderer/components/privacy-settings.tsx", "05_Software/src/apps/desktop/src/renderer/components/advanced-settings-panel.tsx", "05_Software/src/apps/desktop/src/renderer/components/advanced-field.tsx", "05_Software/src/apps/desktop/src/renderer/components/settings.tsx"]
 
-linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/settings-save.test.ts", "05_Software/src/apps/desktop/src/renderer/components/privacy-settings.test.ts", "05_Software/src/apps/desktop/src/renderer/components/updates.test.ts", "05_Software/src/apps/desktop/src/renderer/components/advanced-settings.test.ts", "05_Software/tests/e2e/command-shells.spec.ts", "05_Software/tests/e2e/notification-settings.spec.ts", "05_Software/tests/e2e/keyboard-shortcuts.spec.ts", "05_Software/tests/e2e/privacy-settings.spec.ts", "05_Software/tests/e2e/updates.spec.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/settings-save.test.ts", "05_Software/src/apps/desktop/src/renderer/components/privacy-settings.test.ts", "05_Software/src/apps/desktop/src/renderer/components/updates.test.ts", "05_Software/src/apps/desktop/src/renderer/components/advanced-settings.test.ts", "05_Software/tests/e2e/command-shells.spec.ts", "05_Software/tests/e2e/notification-settings.spec.ts", "05_Software/tests/e2e/keyboard-shortcuts.spec.ts", "05_Software/tests/e2e/updates.spec.ts"]
 
 
 spec = ""
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-20
-updated = 2026-12-19
+updated = 2026-12-20

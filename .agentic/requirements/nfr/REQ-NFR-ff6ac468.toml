@@ -4,9 +4,9 @@ id = "REQ-NFR-ff6ac468"
 
 title = "Read the agent masking choice once per context preparation"
 
-status = "active"
+status = "retired"
 
-requirement = "When a session prepares a masked view of transcript messages for a model request or for a compaction measurement, VERA shall read the live Agent and model masking choice once for that view, whatever the number of messages and strings it holds."
+requirement = "When a session prepares a masked view of transcript messages for a model request or for a compaction measurement, VERA shall read the live Agent and model masking choice once for that view, whatever the number of messages and strings it holds. Retired 2026-12-20: privacy masking was removed (WP1 of the Security and Privacy Reduction Plan); VERA hides nothing from the model, the screen or exports."
 
 verification = "Core test: one context preparation over a transcript with one assistant tool call and one over fifty each read the masking choice exactly once and return the messages under that choice; boundary: a choice changed between two preparations of the same policy applies to the second preparation. Session test: with a host that counts choice reads, a later turn over a longer retained tool history reads the choice as often as an earlier turn, more than zero times, and its request is masked."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = "Each read copies host state in the Electron main process, which also delivers keyboard input to the window."
 
 created = 2026-12-10
-updated = 2026-12-19
+updated = 2026-12-20

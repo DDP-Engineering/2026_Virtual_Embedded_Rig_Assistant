@@ -1,10 +1,10 @@
 schema = 1
 id = "REQ-DATA-ff418cb1"
-title = "Limit delegated results to masked exact-turn content"
+title = "Limit delegated results to exact-turn content"
 status = "active"
-requirement = "When VERA returns a delegated turn result, it shall disclose only fixed status metadata and the addressed turn's bounded final reply under the Agent masking choice effective at publication."
-verification = "Retrieve distinct turns with different replies, change masking at publication and check bounds plus absence of unrelated activity."
+requirement = "When VERA returns a delegated turn result, it shall disclose only fixed status metadata and the addressed turn's bounded final reply."
+verification = "Retrieve distinct turns with different replies and check bounds plus absence of unrelated activity."
 affected_paths = ["05_Software/src/libraries/core/src/sessions/delegation-monitor.ts", "05_Software/src/libraries/core/src/tools/delegated-sessions.ts", "05_Software/src/libraries/core/src/tools/registry.ts"]
 linked_tests = ["05_Software/src/libraries/core/src/sessions/delegation-tools.test.ts", "05_Software/src/libraries/core/src/sessions/delegation-monitor.test.ts"]
 created = 2026-11-19
-updated = 2026-11-21
+updated = 2026-12-20

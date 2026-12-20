@@ -47,11 +47,7 @@ export const terminalSummarySchema = z.strictObject({
   dispatchEligible: z.boolean(),
   exitCode: z.number().int().optional(),
 });
-export const terminalRevisionSchema = z.strictObject({
-  output: z.number().int().nonnegative(),
-  /** Zero is raw output. Positive values identify the current masked projection. */
-  masking: z.number().int().nonnegative(),
-});
+export const terminalRevisionSchema = z.strictObject({ output: z.number().int().nonnegative() });
 /** `start` counts the characters the host dropped before `output`. */
 const terminalSnapshotState = terminalSummarySchema.extend({
   start: z.number().int().nonnegative(),

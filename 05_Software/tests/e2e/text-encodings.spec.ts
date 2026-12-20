@@ -130,7 +130,7 @@ test("browser text encodings, explicit replacement and measured wrapped navigati
   expect(errors).toEqual([]);
 });
 
-test("native text encodings and measured wrapped navigation through confined masked bytes", async () => {
+test("native text encodings and measured wrapped navigation through confined bytes", async () => {
   test.setTimeout(120000);
   await mkdir(evidence, { recursive: true });
   const scratch = await mkdtemp(join(evidence, "native-owned-"));
@@ -180,28 +180,10 @@ test("native text encodings and measured wrapped navigation through confined mas
     await page.locator('[data-toggle="right"]').click();
     await page.locator("#tab-docs").click();
     await acceptance(page, "native");
-    expect(
-      (
-        await invoke(page, "pluginCredentials.save", {
-          scope: "mqtt",
-          ref: "view02",
-          password: secret,
-          storageConsent: true,
-        })
-      ).status,
-    ).toBe("saved");
     const files = await invoke(page, "docs.tree", { workbenchId: bench.config.id, path: "text-samples" });
-    const maskedFile = files.entries.find((entry) => entry.name === `${secret}.log`);
-    if (!maskedFile) throw Error("Missing masked byte fixture");
-    await page.locator(`[data-tree-path="${maskedFile.path}"]`).click();
-    await expect(page.locator("[data-source-current]")).toContainText(`LIVE ${secret}`);
-    await invoke(page, "app.settings.update", { privacy: { mask: { display: true } } });
-    await expect(page.locator("[data-source-current]")).toContainText(`LIVE ${"*".repeat(secret.length)}`);
-    await expect(page.locator("[data-source-current]")).not.toContainText(secret);
-    await expect(page.locator(`[data-tree-path="${maskedFile.path}"] .tree-name`)).toHaveText(
-      "[REDACTED].log",
-    );
-    await invoke(page, "app.settings.update", { privacy: { mask: { display: false } } });
+    const liveFile = files.entries.find((entry) => entry.name === `${secret}.log`);
+    if (!liveFile) throw Error("Missing live byte fixture");
+    await page.locator(`[data-tree-path="${liveFile.path}"]`).click();
     await expect(page.locator("[data-source-current]")).toContainText(`LIVE ${secret}`);
     expect(await outboundAttempts(app)).toEqual([]);
   } finally {

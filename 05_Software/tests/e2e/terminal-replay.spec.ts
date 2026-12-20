@@ -72,10 +72,6 @@ setTimeout(() => process.exit(2), 15000);
     current: () => ({ id: owner, folder: root }),
     shell: createCommandShellHost(host, () => ""),
     pty: createPtyFactory(host),
-    scrub: (text) => text,
-    maskUserOutput: () => false,
-    secrets: () => [],
-    secretRevision: () => 0,
   });
   try {
     const outbound: string[] = [];

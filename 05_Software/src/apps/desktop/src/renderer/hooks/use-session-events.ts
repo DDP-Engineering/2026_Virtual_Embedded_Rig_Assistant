@@ -53,7 +53,7 @@ function applyBatch(old: View, batch: readonly SessionEvent[]): View {
  * and applied once per animation frame (PERF-04): at most one transcript update per frame, whatever
  * the token rate. A durable event (turn.done, error, session.updated, tool and todo changes) applies
  * the queue and itself at once, so status changes are never a frame late and order is kept.
- * Privacy/model changes invalidate the projection without waiting for a durable cursor change.
+ * A model change invalidates the projection without waiting for a durable cursor change.
  * `projection` also invalidates captured selections; an old in-flight answer cannot restore them.
  */
 export function useSessionEvents(id: string | undefined, changed: () => void, workbenchId?: string) {
@@ -196,18 +196,6 @@ export function useSessionEvents(id: string | undefined, changed: () => void, wo
         if (run === runs) checking = false;
       }
     }
-    const appOff = id
-      ? api.subscribe("app", (event) => {
-          if (event.type === "settings.changed" && event.masking !== false) invalidate();
-        })
-      : undefined;
-    const benchOff =
-      id && workbenchId
-        ? api.subscribe("workbench", workbenchId, (event) => {
-            // Saving a command grant or a skill toggle mid-turn must not reload the conversation.
-            if (event.type === "config.changed" && event.displayMaskingChanged !== false) invalidate();
-          })
-        : undefined;
     const check = () => void reconcile();
     check();
     const timer = id ? window.setInterval(check, 2000) : undefined;
@@ -218,8 +206,6 @@ export function useSessionEvents(id: string | undefined, changed: () => void, wo
       window.clearTimeout(release);
       window.removeEventListener("focus", check);
       off?.();
-      appOff?.();
-      benchOff?.();
       drop();
     };
   }, [id, workbenchId, changed, attempt]);

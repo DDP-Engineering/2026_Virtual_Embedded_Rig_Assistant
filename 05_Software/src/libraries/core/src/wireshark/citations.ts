@@ -60,7 +60,7 @@ function rowFrames(columns: string[], rows: unknown[][], captureSha256: string) 
   });
 }
 
-/** Retain the exact local locator before publication applies the agent mask. */
+/** The exact local locator of a capture result, kept for citation navigation. */
 export function networkingCitationContext(text: string): CaptureNavigationContext | undefined {
   try {
     const decoded: unknown = JSON.parse(text);

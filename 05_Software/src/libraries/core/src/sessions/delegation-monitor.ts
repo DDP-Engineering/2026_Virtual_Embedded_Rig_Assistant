@@ -31,10 +31,10 @@ interface DelegatedTurnResult {
 }
 
 /** Project the addressed turn and disclose only the final assistant text of a completed turn. */
-export function projectDelegatedTurn(
-  { launch: { sessionId, turnId }, snapshot }: DelegatedTurnView,
-  mask: (text: string) => string,
-): DelegatedTurnResult {
+export function projectDelegatedTurn({
+  launch: { sessionId, turnId },
+  snapshot,
+}: DelegatedTurnView): DelegatedTurnResult {
   const turn = snapshot.turns.find((entry) => entry.turnId === turnId);
   if (!turn) throw veraError("INTERNAL");
   const progress = { sessionId, turnId, toolSteps: turn.steps };
@@ -46,7 +46,7 @@ export function projectDelegatedTurn(
     return {
       ...progress,
       status: "completed",
-      ...(final?.kind === "assistant" && final.text ? { reply: mask(final.text) } : {}),
+      ...(final?.kind === "assistant" && final.text ? { reply: final.text } : {}),
     };
   }
   if (turn.stopReason) {
@@ -85,7 +85,6 @@ function pendingApproval(snapshot: SessionState, turnId: string): string | undef
 export async function waitForDelegatedTurn(
   inspect: () => DelegatedTurnView,
   subscribe: (sinceSeq: number, listener: SessionListener) => () => void,
-  mask: (text: string) => string,
   waitMs: number,
   signal: AbortSignal,
   reported?: Set<string>,
@@ -94,7 +93,7 @@ export async function waitForDelegatedTurn(
   /** The view's result, and whether the wait goes on: the turn runs, or waits on a reported approval. */
   const read = () => {
     const view = inspect();
-    const result = projectDelegatedTurn(view, mask);
+    const result = projectDelegatedTurn(view);
     const approval =
       result.status === "awaiting_approval" ? pendingApproval(view.snapshot, result.turnId) : undefined;
     const known = approval !== undefined && reported?.has(approval) === true;

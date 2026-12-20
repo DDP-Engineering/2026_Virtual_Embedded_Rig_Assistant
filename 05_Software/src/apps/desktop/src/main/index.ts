@@ -12,7 +12,6 @@ import {
   configuredPartsProvider,
   createCommandShellHost,
   createDownloadPdfExtractor,
-  createMaskingResolver,
   delegatedFullAccessEnabled,
   detectCommandShells,
   embeddingModelId,
@@ -55,7 +54,6 @@ import {
   releasesFor,
   resolveAdvanced,
   type Settings,
-  settingsChangedEvent,
   supportsMinimizeToTray,
   type TerminalInvitation,
   terminalInvitationSchema,
@@ -105,14 +103,7 @@ import { DisplayIdentities, loadDisplayIdentityKey } from "./display-identities.
 import { publicViewer, publicWebDownload } from "./document-viewer.js";
 import { createDesktopDownloadTransfer } from "./download-transfer.js";
 import { createEmbeddingWarmup } from "./embedding-warmup.js";
-import {
-  createEventEmitter,
-  publicGuard,
-  rendererSessionSnapshot,
-  sanitizeEvent,
-  sanitizeSessionSummary,
-  sessionMasker,
-} from "./events.js";
+import { createEventEmitter, publicGuard, rendererSessionSnapshot, sanitizeEvent } from "./events.js";
 import { createFileAccess } from "./file-access.js";
 import { BranchReviewService } from "./git/branch-review-service.js";
 import { GitDiffService } from "./git/diff-service.js";
@@ -334,9 +325,8 @@ let closeFileProbe: (() => Promise<void>) | undefined;
 let rendererUrl = "vera://app/index.html";
 let updates: Updates | undefined;
 /**
- * Makes an event safe for the renderer. Session events are masked with the agent masking of `owner`, the
- * workbench holding the session, and carry image identities for it; index events use the shown workbench's
- * Display identities.
+ * Makes an event safe for the renderer. Session events carry image identities for `owner`, the workbench
+ * holding the session; index events use the shown workbench's Display identities.
  */
 function projectEvent(envelope: EventEnvelope, owner: () => WorkbenchSnapshot): EventEnvelope {
   if (envelope.topic === "workbench" && envelope.event.type === "index.document") {
@@ -358,7 +348,7 @@ function projectEvent(envelope: EventEnvelope, owner: () => WorkbenchSnapshot): 
         type: "index.status",
         status: {
           ...status,
-          guard: publicGuard(status.guard, (text) => display.scrub(envelope.id, text)),
+          guard: publicGuard(status.guard, (text) => display.shown(envelope.id, text)),
         },
       },
     };
@@ -368,24 +358,18 @@ function projectEvent(envelope: EventEnvelope, owner: () => WorkbenchSnapshot): 
       ...envelope,
       event: {
         ...envelope.event,
-        guard: publicGuard(envelope.event.guard, (text) => display.scrub(envelope.id, text)),
+        guard: publicGuard(envelope.event.guard, (text) => display.shown(envelope.id, text)),
       },
     };
   if (envelope.topic !== "session") return sanitizeEvent(envelope, (text) => credentials.scrub(text));
-  const snapshot = owner();
-  return sanitizeEvent(
-    envelope,
-    sessionContent(snapshot),
-    (text) => credentials.scrub(text),
-    sessionImageIdentity(snapshot),
-  );
+  return sanitizeEvent(envelope, (text) => credentials.scrub(text), sessionImageIdentity(owner()));
 }
 const eventTarget = () => window?.webContents;
 const eventScrub = (text: string) => credentials.scrub(text);
 export const emitAppEvent = createEventEmitter(eventTarget, eventScrub, (envelope) =>
   projectEvent(envelope, () => workbench().getSnapshot()),
 );
-/** The events of one runtime's sessions, masked for that runtime's workbench whatever the foreground. */
+/** The events of one runtime's sessions, projected for that runtime's workbench whatever the foreground. */
 function runtimeEvents(owner: WorkbenchService) {
   return createEventEmitter(eventTarget, eventScrub, (envelope) =>
     projectEvent(envelope, () => owner.getSnapshot()),
@@ -419,7 +403,7 @@ const settings = new SettingsService({
   paths: dataLocations.paths,
   uuid: randomUUID,
   changed: () => {
-    // Compared with the settings last announced, so a theme or layout change keeps open documents.
+    // Compared with the settings last announced, so only a changed language or browser choice acts.
     const next = settings.get().settings;
     if (!quitting) {
       setKeepAwake(next.keepComputerAwake === true);
@@ -433,7 +417,7 @@ const settings = new SettingsService({
       browserNoticeSince = performance.now();
     browserAccess.reconcile();
     for (const runtime of runtimes.all()) runtime.sessions.reconcileMemory();
-    emitAppEvent({ topic: "app", id: "app", event: settingsChangedEvent(announcedSettings, next) });
+    emitAppEvent({ topic: "app", id: "app", event: { type: "settings.changed" } });
     announcedSettings = next;
     turnLimit.refresh();
     if (window) updates?.settingsChanged();
@@ -500,31 +484,18 @@ function workbench(): WorkbenchService {
 function sessions(): SessionsHost {
   return runtimes.foreground.sessions;
 }
-const maskingFor = createMaskingResolver(() => settings.get().settings);
 /** Message image identities of a session held by `owner`; they resolve while that workbench is shown. */
 function sessionImageIdentity(owner: WorkbenchSnapshot): (path: string) => string {
   return (path) => display.sessionImagePath(owner, path);
 }
-/**
- * Session text as the renderer receives it: masked per the agent masking of the workbench holding it. The
- * masking is decided once per call, not per string: reading it copies the whole settings object (V2).
- */
-function sessionContent(owner: WorkbenchSnapshot): (text: string) => string {
-  return sessionMasker(
-    () => maskingFor(owner.config, "agent"),
-    (text) => credentials.scrub(text),
-  );
-}
 const display = new DisplayDocuments(
   workbench,
-  maskingFor,
   (text) => credentials.scrub(text),
   new DisplayIdentities(
     loadDisplayIdentityKey(join(dataLocations.paths.userData, "display-identities.json"), (event) =>
       logger.log("warn", event),
     ),
   ),
-  () => credentials.knownSecrets(),
 );
 const gitReader = new GitReader(dataLocations.paths.userData);
 const gitScope = () => {
@@ -614,13 +585,8 @@ const terminals = new TerminalService({
     processHost,
     app.isPackaged ? join(process.resourcesPath, "app.asar.unpacked/node_modules/node-pty") : "node-pty",
   ),
-  scrub: (text) => credentials.scrub(text),
-  secrets: () => credentials.knownSecrets(),
-  secretRevision: () => credentials.redactionRevision,
   changed: (workbenchId, id) =>
     emitAppEvent({ topic: "workbench", id: workbenchId, event: { type: "terminal.output.changed", id } }),
-  maskUserOutput: () => maskingFor(workbench().getSnapshot().config, "runs"),
-  maskAgentOutput: () => maskingFor(workbench().getSnapshot().config, "agent"),
   // Read as a terminal opens (count, buffer) and as the agent reads one (output size).
   limits: () => ({
     terminals: appAdvanced("terminals"),
@@ -1146,9 +1112,6 @@ function activePluginStore(workbenchId?: string): PluginStore {
 }
 const runPresentation = new RunPresentation({
   current: () => workbench().getSnapshot(),
-  maskingFor,
-  scrub: (text) => credentials.scrub(text),
-  secrets: () => credentials.knownSecrets(),
   runner: programs,
 });
 /** A native save dialog. Exports open it outside the session queue: held inside, an open dialog stalls every session call and the quit drain. */
@@ -1690,7 +1653,7 @@ ipcMain.handle(
       },
       "docs.status": async ({ workbenchId, indexLease }) => {
         const status = workbench().documentIndexStatus(workbenchId, indexLease);
-        return { ...status, guard: publicGuard(status.guard, (text) => display.scrub(workbenchId, text)) };
+        return { ...status, guard: publicGuard(status.guard, (text) => display.shown(workbenchId, text)) };
       },
       "docs.volume": async ({ workbenchId }) => ({
         workbenchId,
@@ -1759,20 +1722,12 @@ ipcMain.handle(
       "providers.chatgpt.status": () => chatgpt.status(),
       "providers.chatgpt.logout": () => chatgpt.logout(),
       "artifacts.list": ({ sessionId }) =>
-        router.inSession(sessionId, (s, owner) =>
-          s
-            .listArtifacts(sessionId)
-            .map((a) =>
-              publicArtifact(a, (text) =>
-                maskingFor(owner.config, "exports") ? credentials.scrub(text) : text,
-              ),
-            ),
+        router.inSession(sessionId, (s) =>
+          s.listArtifacts(sessionId).map((a) => publicArtifact(a, (text) => credentials.scrub(text))),
         ),
       "artifacts.open": ({ artifactId }) =>
         sessions().run(async (s) =>
-          publicArtifact(await s.openArtifact(artifactId), (text) =>
-            maskingFor(workbench().getSnapshot().config, "exports") ? credentials.scrub(text) : text,
-          ),
+          publicArtifact(await s.openArtifact(artifactId), (text) => credentials.scrub(text)),
         ),
       "artifacts.reveal": ({ artifactId }) =>
         sessions().run((s) => revealArtifact(s, artifactId, (path) => shell.showItemInFolder(path))),
@@ -1786,7 +1741,6 @@ ipcMain.handle(
         return sessions().run((s) => {
           if (workbench().getSnapshot().config.id !== owner) throw veraError("CONFLICT");
           return exportArtifact(s, artifactId, {
-            masking: () => maskingFor(workbench().getSnapshot().config, "exports"),
             root: workbench().getSnapshot().folder,
             choose: async () => path,
             write: (target, content) => createFileAccess(systemClock).writeAtomic(target, content),
@@ -1859,11 +1813,7 @@ ipcMain.handle(
           router.verify(route);
         });
         const owner = router.verify(route);
-        const content = sessionContent(owner);
-        return sessionOrder.list(
-          owner.config.id,
-          rows.map((item) => sanitizeSessionSummary(item, content)),
-        );
+        return sessionOrder.list(owner.config.id, rows);
       },
       "session.move": ({ workbenchId, sessionId, offset }) =>
         router.inWorkbench(workbenchId, async (s) => {
@@ -1871,11 +1821,7 @@ ipcMain.handle(
           return {};
         }),
       "session.sizes": ({ workbenchId }) => router.inWorkbench(workbenchId, (s) => s.sizes()),
-      "session.search": ({ query, workbenchId }) =>
-        router.inWorkbench(workbenchId, (s, owner) => {
-          const content = sessionContent(owner);
-          return s.search(query).map((item) => sanitizeSessionSummary(item, content));
-        }),
+      "session.search": ({ query, workbenchId }) => router.inWorkbench(workbenchId, (s) => s.search(query)),
       "session.capacity": () => turnLimit.state(),
       "session.view.set": ({ session }) => {
         if (session) {
@@ -1919,28 +1865,19 @@ ipcMain.handle(
         return {};
       },
       "session.activity": async () =>
-        (await router.activity()).map(({ snapshot, foreground, sessions }) => {
-          const content = sessionContent(snapshot);
-          return {
-            workbenchId: snapshot.config.id,
-            name: snapshot.config.name,
-            folder: snapshot.folder,
-            foreground,
-            sessions: sessions.map((item) => {
-              const { id, title, status, pendingQuestionId, pendingPlanDecision } = sanitizeSessionSummary(
-                item,
-                content,
-              );
-              return {
-                id,
-                title,
-                status: status as "running" | "awaiting_approval",
-                ...(pendingQuestionId && { pendingQuestionId }),
-                ...(pendingPlanDecision && { pendingPlanDecision }),
-              };
-            }),
-          };
-        }),
+        (await router.activity()).map(({ snapshot, foreground, sessions }) => ({
+          workbenchId: snapshot.config.id,
+          name: snapshot.config.name,
+          folder: snapshot.folder,
+          foreground,
+          sessions: sessions.map(({ id, title, status, pendingQuestionId, pendingPlanDecision }) => ({
+            id,
+            title,
+            status: status as "running" | "awaiting_approval",
+            ...(pendingQuestionId && { pendingQuestionId }),
+            ...(pendingPlanDecision && { pendingPlanDecision }),
+          })),
+        })),
       "session.export": async ({ sessionId, format }) => {
         // An unknown session is refused before the dialog opens.
         const route = router.session(sessionId);
@@ -1954,7 +1891,6 @@ ipcMain.handle(
         if (path === null) return { exported: false };
         return router.run(route, (s, owner) =>
           exportSession(s, sessionId, format, {
-            masking: () => maskingFor(route.runtime.workbench.getSnapshot().config, "exports"),
             root: owner.folder,
             choose: async () => path,
             write: (target, content) => createFileAccess(systemClock).writeAtomic(target, content),
@@ -1963,10 +1899,10 @@ ipcMain.handle(
         );
       },
       "session.create": ({ modelRef, mode, workbenchId, reuseEmpty, acknowledged }) =>
-        router.inWorkbench(workbenchId, (s, owner) => {
+        router.inWorkbench(workbenchId, (s) => {
           if (credentials.containsSecret(modelRef)) throw { code: "INVALID", messageKey: "errors.INVALID" };
           if (mode === "bypass" && acknowledged !== true) throw veraError("DENIED");
-          return sanitizeSessionSummary(s.create(modelRef, mode, reuseEmpty), sessionContent(owner));
+          return s.create(modelRef, mode, reuseEmpty);
         }),
       "session.revision": ({ sessionId }) =>
         router.inSession(sessionId, (service) => service.revision(sessionId)),
@@ -1977,16 +1913,13 @@ ipcMain.handle(
             ...value,
             snapshot: rendererSessionSnapshot(
               value.snapshot,
-              sessionContent(owner),
-              sessionImageIdentity(owner),
               (text) => credentials.scrub(text),
+              sessionImageIdentity(owner),
             ),
           };
         }),
       "session.item.detail": ({ sessionId, itemId, field }) =>
-        router.inSession(sessionId, (s, owner) => ({
-          text: sessionContent(owner)(s.itemDetail(sessionId, itemId, field)),
-        })),
+        router.inSession(sessionId, (s) => ({ text: s.itemDetail(sessionId, itemId, field) })),
       "wireshark.openFrame": async ({ sessionId, messageId, ref, filter }) => {
         const route = router.session(sessionId);
         const plugin = await plugins.load("wireshark-tshark").catch(() => undefined);
@@ -2057,9 +1990,7 @@ ipcMain.handle(
         return { status: await completion };
       },
       "session.rename": ({ sessionId, title }) =>
-        router.inSession(sessionId, (s, owner) => {
-          return sanitizeSessionSummary(s.rename(sessionId, title), sessionContent(owner));
-        }),
+        router.inSession(sessionId, (s) => s.rename(sessionId, title)),
       "session.archive.set": ({ sessionId, archived }) =>
         router.inSession(sessionId, async (s, snapshot) => {
           const summary = s.setArchived(sessionId, archived);
@@ -2069,7 +2000,7 @@ ipcMain.handle(
             if (browser instanceof AgentBrowser) browser.clearPresentation();
             await browserHost.closeSession(owner);
           }
-          return sanitizeSessionSummary(summary, sessionContent(snapshot));
+          return summary;
         }),
       "session.delete": ({ sessionId }) =>
         router.inSession(sessionId, async (s, owner) => {
@@ -2181,14 +2112,12 @@ ipcMain.handle(
           };
         }),
       "session.model.set": ({ sessionId, modelRef }) =>
-        router.inSession(sessionId, (s, owner) => {
+        router.inSession(sessionId, (s) => {
           if (credentials.containsSecret(modelRef)) throw { code: "INVALID", messageKey: "errors.INVALID" };
-          return sanitizeSessionSummary(s.setModel(sessionId, modelRef), sessionContent(owner));
+          return s.setModel(sessionId, modelRef);
         }),
       "session.mode.set": ({ sessionId, mode, acknowledged }) =>
-        router.inSession(sessionId, (s, owner) =>
-          sanitizeSessionSummary(s.setMode(sessionId, mode, acknowledged), sessionContent(owner)),
-        ),
+        router.inSession(sessionId, (s) => s.setMode(sessionId, mode, acknowledged)),
       "providers.discover": (request) => modelGateway.discover(request),
       "providers.presets.discover": (request) => modelGateway.discoverPreset(request),
       "providers.image.capability": ({ modelRef }) => modelGateway.imageCapability(modelRef),
@@ -2211,7 +2140,7 @@ ipcMain.handle(
       "providers.minimaxQuota": ({ id, observationId }) => providers.miniMaxQuota(id, observationId),
       "providers.save": async (request) => {
         const result = await providers.save(request);
-        // A replaced key leaves the settings as they were; shown documents still have to mask it.
+        // A replaced key leaves the settings as they were; provider views still read the new key state.
         if (request.apiKey && result.status === "saved")
           emitAppEvent({ topic: "app", id: "app", event: { type: "settings.changed" } });
         if (
@@ -2366,7 +2295,6 @@ ipcMain.handle(
       },
       ...workbenchMemory(
         workbench,
-        (id, text) => display.scrub(id, text),
         (value) => credentials.containsSecret(value),
         (expectedCount) => sessions().resetMemory(expectedCount),
       ),
@@ -2583,7 +2511,6 @@ if (!firstInstance) {
             releases: (language) => releasesFor(__VERA_RELEASE_NOTES__, language),
             update: async () => updates?.terminalVersion() ?? null,
             userData: dataLocations.paths.userData,
-            maskExports: (owner) => maskingFor(owner.config, "exports"),
             providerChanged(id) {
               emitAppEvent({ topic: "app", id: "app", event: { type: "settings.changed" } });
               if (id?.startsWith("custom:"))
@@ -2820,7 +2747,6 @@ if (!firstInstance) {
               settings: () => settings.get().settings,
               credentials,
               scrub: (text) => credentials.scrub(text),
-              knownSecrets: () => credentials.knownSecrets(),
               now: () => systemClock.now().getTime(),
             }),
           );

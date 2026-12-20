@@ -12,7 +12,7 @@ const invoke = <C extends Channel>(page: Page, channel: C, request: Request<C>):
     { channel, request },
   ) as Promise<Response<C>>;
 
-test("native Hex border Find, partial row, keyboard copy and live Display use original confined bytes", async () => {
+test("native Hex border Find, partial row and keyboard copy use original confined bytes", async () => {
   test.setTimeout(120000);
   await mkdir(evidence, { recursive: true });
   const scratch = await mkdtemp(join(evidence, "native-owned-")),
@@ -52,16 +52,6 @@ test("native Hex border Find, partial row, keyboard copy and live Display use or
       name: "VIEW04",
       config: { docs: { include: [], exclude: [] } },
     });
-    expect(
-      (
-        await invoke(page, "pluginCredentials.save", {
-          scope: "mqtt",
-          ref: "view04",
-          password: secret,
-          storageConsent: true,
-        })
-      ).status,
-    ).toBe("saved");
     const session = await invoke(page, "session.create", { workbenchId: bench.config.id });
     await page.reload();
     await page.locator(`[data-session="${session.id}"]`).click();
@@ -70,7 +60,6 @@ test("native Hex border Find, partial row, keyboard copy and live Display use or
     const tree = await invoke(page, "docs.tree", { workbenchId: bench.config.id, path: "" }),
       entry = tree.entries.find((entry) => entry.name === name);
     if (!entry) throw Error("Missing binary fixture");
-    expect(entry.path).not.toBe(name);
     await page.locator(`[data-tree-path="${entry.path}"]`).click({ button: "right" });
     await page.locator('[data-tree-menu] [data-menu-action="open-hex"]').click();
     const viewer = page.locator("[data-hex-viewer]"),
@@ -119,26 +108,6 @@ test("native Hex border Find, partial row, keyboard copy and live Display use or
     await expect(viewer.locator('[data-hex-byte="65534"]')).toHaveAttribute("aria-pressed", "true");
     await page.locator('.viewer-toolbar-controls [data-hex-copy="text"]').click();
     await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toBe(secret);
-    await viewer.locator("[data-document-search]").fill("pending scan");
-    await page.keyboard.press("Enter");
-    await invoke(page, "app.settings.update", { privacy: { mask: { display: true } } });
-    await expect(viewer.locator('[data-hex-byte="65534"]')).toHaveText("2A");
-    await expect(page.locator('[data-document-tabs] [role="tab"][aria-selected="true"]')).toHaveText(
-      "hex-[REDACTED].bin",
-    );
-    await rows.focus();
-    await page.keyboard.press("Control+f");
-    await viewer.locator("select").selectOption("text");
-    await viewer.locator("[data-document-search]").fill(secret);
-    await page.keyboard.press("Enter");
-    await expect(viewer.locator(".hex-status")).toHaveText("No matching bytes.", { timeout: 30000 });
-    await viewer.locator("[data-document-search]").fill("*".repeat(secret.length));
-    await page.keyboard.press("Enter");
-    await expect(viewer.locator('[data-hex-byte="65534"]')).toHaveText("2A");
-    await page.locator('.viewer-toolbar-controls [data-hex-copy="text"]').click();
-    await expect
-      .poll(() => app.evaluate(({ clipboard }) => clipboard.readText()))
-      .toBe("*".repeat(secret.length));
     await viewer.locator("[data-document-search]").fill("missing query");
     await page.keyboard.press("Enter");
     await page.locator(".viewer-toolbar-controls [data-hex-cancel]").click();

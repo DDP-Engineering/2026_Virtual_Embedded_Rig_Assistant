@@ -4,7 +4,7 @@
 Schema version 1 holds installationId UUID, language system/en/ro/de/fr, theme system/light/dark,
 textScale 0.75/0.875/1/1.125/1.25/1.5, chatFontSize/codeFontSize 10/12/14/16/20/24 (default 14), defaultModel nullable validated providerId/modelId reference, providers {openai:{model?},chatgpt?,custom:[at most 100 non-secret endpoint configurations]}, updates {mode off/notify/download, channel latest/beta; default notify/latest},
 recentWorkbenches {folder,id,name,lastOpened,pinned?} entries kept until explicitly removed (no count limit). Further optional fields: shell, interactiveBrowser, partsSearch, keyboardShortcuts, dictationRecordingMode and plugins {index?,proxy?,catalog?,channel?,kit?}; their owning component pages describe them. Optional `advanced` (an unvalidated map of Advanced values; saves are validated per key against the shared registry, null clears) and `showAdvanced` are absent by default. Provider writes use strict providers.save/remove channels and the main credential store; see [provider contract](REQ-SEC-fe4d5c4c.md). The general settings patch excludes providers. defaultModel accepts null or a validated model reference, split at the first slash. Recent folder existence is derived at read time; workbench lifecycle owns order and removal: opening a listed workbench updates it in place, a new one goes first, and a move swaps it with its nearest neighbour of the same pinned state (TASK-c99ca08c). Optional sessionOrder maps a workbench id to the session ids in the order the user arranged; only the internal service patch writes it (the public settings patch rejects it), and main applies it to session.list.
-Optional strict privacy.mask holds display/runs/agent/exports booleans; first-run defaults are false/false/true/true. Omitted fields use these defaults through the core live resolver. Area patches merge independently. Workbench overrides use default/on/off. Settings → Data & privacy edits the app choices; Display, Runs, Agent and exports consume the resolved choice.
+Settings hold no `privacy` block (removed 2026-12-20); loading drops a stored one and a patch carrying one is invalid.
 Optional strict dictation preferences hold a nullable model id and a supported spoken-language code or `auto`. Dedicated dictation IPC verifies model selection and applies internal partial settings updates. With the preference absent, automatic spoken language and no model selection apply.
 Required strict `notifications` holds `turnCompletion` (`never`, `background`, or `always`), booleans
 `approvalRequests` and `questionRequests`, plus optional `sound` (`off`, a bundled Classic ID, or an
@@ -12,8 +12,7 @@ imported `local:` ID followed by the clip’s 64 lowercase hexadecimal SHA-256 d
 ID is stored in settings. Imported PCM WAV files are copied into the active profile’s
 `notification-sounds/` directory.
 Defaults are `background`, `true`, `true` and `off`. The general
-settings patch accepts each field independently and merges it with the saved preferences. Changes to these fields alone emit a
-settings change with `masking: false`.
+settings patch accepts each field independently and merges it with the saved preferences. Changes emit a field-less settings change.
 The defaults are system language/theme, scale 1. Mutable patches omit installationId/schemaVersion.
 Strict patches reject unknown/immutable fields, including secret-bearing provider keys. The stored settings schema is strict too: an unknown key makes the file invalid. Nested patches merge, other values replace.
 app.settings.get({}) and app.settings.update(patch) return {settings}. Settings are never read-only.

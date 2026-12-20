@@ -11,7 +11,7 @@ documents and their viewer belong to [Document viewer](document-viewer.md); inte
 
 ## Help view
 
-- Settings and Workbenches pages explain Data & privacy in en/ro/de/fr: app defaults, per-workbench inheritance, explicit Save/Cancel, agent/model provider disclosure, read-only limits and irreversible saved redaction (including retained raw history).
+- Settings and Workbenches pages explain Data & privacy in en/ro/de/fr: delegated Full Access, memory, notifications and background operation in Settings, and the per-workbench Memory choice with explicit Save/Cancel.
 
 - The header Help (?) button (`data-action="show-help"`) opens or selects one Help tab in the current Chat tab strip.
   The tab keeps its selected page until closed. Without the Chat strip, the button opens the standalone Help view at

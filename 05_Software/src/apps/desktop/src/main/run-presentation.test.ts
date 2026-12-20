@@ -1,9 +1,7 @@
-import { createMaskingResolver } from "@vera/core";
 import {
   channels,
   type PluginProgramStatus,
   type ProgramRunInfo,
-  type Settings,
   type WorkbenchSnapshot,
   workbenchSchema,
 } from "@vera/shared";
@@ -36,9 +34,8 @@ const statuses: PluginProgramStatus[] = [
   },
 ];
 function fixture() {
-  let app: Pick<Settings, "privacy"> = {};
-  let config = workbenchSchema.parse({ format: 1, id, name: "Runs" });
-  let folder = "/owned";
+  const config = workbenchSchema.parse({ format: 1, id, name: "Runs" });
+  let current = { config, folder: "/owned" };
   let open = true;
   const runner = {
     list: vi.fn(async () => [run]),
@@ -47,11 +44,8 @@ function fixture() {
   const presentation = new RunPresentation({
     current: () => {
       if (!open) throw Error("No open workbench");
-      return { config, folder } as WorkbenchSnapshot;
+      return current as WorkbenchSnapshot;
     },
-    maskingFor: createMaskingResolver(() => app),
-    scrub: (text) => text.replaceAll(secret, "[REDACTED]"),
-    secrets: () => [secret],
     runner,
   });
   return {
@@ -61,53 +55,26 @@ function fixture() {
       open = false;
     },
     relocate: () => {
-      folder = "/replaced";
-    },
-    app: (runs: boolean) => {
-      app = { privacy: { mask: { runs, display: !runs, agent: true } } };
-    },
-    choice: (runs: "on" | "off" | "default") => {
-      config = { ...config, privacy: { mask: { runs } } };
+      current = { ...current, folder: "/replaced" };
     },
     switch: () => {
-      config = { ...config, id: other };
-      folder = "/other";
+      current = { config: { ...config, id: other }, folder: "/other" };
     },
   };
 }
 
-it("projects args, command/canonical cwd, error, tail/full logs and statuses using live runs alone", async () => {
+it("publishes args, command, cwd, error, tail and full logs and statuses as the runner reported them", async () => {
   const f = fixture();
-  const check = async (masked: boolean) => {
-    const expected = masked ? "[REDACTED]" : secret;
-    const list = channels["runs.list"].response.parse(await f.presentation.list(id));
-    expect(list.runs[0]?.args).toEqual([expected]);
-    expect(list.runs[0]?.command).toEqual({ text: `echo ${expected}`, cwd: `/owned/${expected}` });
-    expect(list.runs[0]?.error).toBe(`failed ${expected}`);
-    for (const size of [undefined, "full", "preview"] as const)
-      expect(channels["runs.log"].response.parse(await f.presentation.log(id, run.id, size)).text).toBe(
-        expected,
-      );
-    expect((await f.presentation.statuses(async () => statuses, id))[0]?.detail).toBe(expected);
-  };
-  await check(false);
-  f.app(true);
-  await check(true);
-  f.choice("off");
-  await check(false);
-  f.app(false);
-  f.choice("on");
-  await check(true);
-  f.choice("default");
-  await check(false);
+  const list = channels["runs.list"].response.parse(await f.presentation.list(id));
+  expect(list.runs[0]?.args).toEqual([secret]);
+  expect(list.runs[0]?.command).toEqual({ text: `echo ${secret}`, cwd: `/owned/${secret}` });
+  expect(list.runs[0]?.error).toBe(`failed ${secret}`);
+  for (const size of [undefined, "full", "preview"] as const)
+    expect(channels["runs.log"].response.parse(await f.presentation.log(id, run.id, size)).text).toBe(secret);
+  expect(await f.presentation.statuses(async () => statuses, id)).toEqual(statuses);
+  expect(await f.presentation.statuses(async () => statuses)).toEqual(statuses);
   // A full log is bounded: the runner returns its last 8 MiB and marks it truncated.
   expect(f.runner.log).toHaveBeenCalledWith("/owned", run.id, 8 * 1024 * 1024);
-  expect(run.args).toEqual([secret]);
-  expect(statuses[0]?.detail).toBe(secret);
-  f.choice("on");
-  expect((await f.presentation.statuses(async () => statuses))[0]?.detail).toBe(secret);
-  f.app(true);
-  expect((await f.presentation.statuses(async () => statuses))[0]?.detail).toBe("[REDACTED]");
 });
 
 it.each(["list", "log", "status"])(
@@ -131,37 +98,9 @@ it.each(["list", "log", "status"])(
   },
 );
 
-it("uses the policy at publication after a read started", async () => {
-  const f = fixture();
-  const pending = f.presentation.log(id, run.id);
-  f.app(true);
-  expect((await pending).text).toBe("[REDACTED]");
-});
-
 it.each(["close", "relocate"] as const)("refuses a pending log when its owner is %s", async (change) => {
   const f = fixture();
   const pending = f.presentation.log(id, run.id);
   f[change]();
   await expect(pending).rejects.toMatchObject({ code: "CONFLICT" });
-});
-
-it("masks the end of a secret a cut log tail starts with, only when runs are masked", async () => {
-  const f = fixture();
-  f.runner.log.mockResolvedValue({
-    id: run.id,
-    text: "ssword-one then more",
-    truncated: true,
-    running: false,
-  });
-  expect((await f.presentation.log(id, run.id, "preview")).text).toBe("ssword-one then more");
-  f.app(true);
-  expect((await f.presentation.log(id, run.id, "preview")).text).toBe("[REDACTED] then more");
-  // A whole log starts where the run started, never inside a secret.
-  f.runner.log.mockResolvedValue({
-    id: run.id,
-    text: "ssword-one then more",
-    truncated: false,
-    running: false,
-  });
-  expect((await f.presentation.log(id, run.id, "preview")).text).toBe("ssword-one then more");
 });

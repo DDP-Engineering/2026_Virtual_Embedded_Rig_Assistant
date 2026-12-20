@@ -28,11 +28,15 @@ const workbenchId = "wb_00000000000000000000000001",
   sessionId = "ses_00000000000000000000000001";
 let state: SessionState, seq: number, number: number, root: Root, container: HTMLDivElement;
 let notify: (event: SessionEvent) => void;
-let privacy: (event: { type: "settings.changed" }) => void;
+let models = 0;
 function emit(event: SessionEvent) {
   state = applySessionEvent(state, event);
   seq++;
   notify(event);
+}
+/** A model change makes the session view load a fresh projection. */
+async function reproject() {
+  await act(async () => emit({ type: "session.updated", modelRef: `replay/${++models}` }));
 }
 function button(text: string) {
   const found = [...container.querySelectorAll<HTMLButtonElement>("button")].find(
@@ -75,7 +79,6 @@ beforeEach(() => {
   root = createRoot(container);
   vi.mocked(api.subscribe).mockImplementation((...args: unknown[]) => {
     if (args[0] === "session") notify = args[3] as typeof notify;
-    if (args[0] === "app") privacy = args[1] as typeof privacy;
     return () => {};
   });
   vi.mocked(api.invoke).mockImplementation(async (channel, raw) => {
@@ -298,14 +301,14 @@ it("reconciles a lost review acknowledgement using the original pair with no dup
   ).toEqual(Array(2).fill({ workbenchId, sessionId, expectedPlanRevision: 1, expectedFeedbackRevision: 1 }));
 });
 
-it("keeps editor feedback through privacy refresh but hides its old capture until explicit recapture", async () => {
+it("keeps editor feedback through a reload but hides its old capture until explicit recapture", async () => {
   await render();
   await open();
   await feedback("Keep unsent feedback");
   field("Step text").setSelectionRange(1, 3);
   await act(async () => button("Use selected text").click());
-  state = { ...state, todos: [{ text: "Masked step", status: "pending" }] };
-  await act(async () => privacy({ type: "settings.changed" }));
+  state = { ...state, todos: [{ text: "Changed step", status: "pending" }] };
+  await reproject();
   expect(field("Feedback").value).toBe("Keep unsent feedback");
   expect(container.textContent).not.toContain("😀");
   expect(button("Save draft").disabled).toBe(true);
@@ -326,7 +329,7 @@ async function savedEditor(action: "Edit feedback" | "Re-anchor") {
       {
         id: "saved",
         stale: false,
-        text: "fake-secret\n Vérifier 😀 ",
+        text: "old-text\n Vérifier 😀 ",
         target: { revision: 1, stepIndex: 1, stepText: state.todos[1]!.text, range: null },
       },
     ],
@@ -337,7 +340,7 @@ async function savedEditor(action: "Edit feedback" | "Re-anchor") {
 }
 
 it.each(["Edit feedback", "Re-anchor"] as const)(
-  "refreshes untouched saved text in %s, hiding it during a held privacy refresh",
+  "refreshes untouched saved text in %s, hiding it during a held reload",
   async (action) => {
     await savedEditor(action);
     const dialog = container.querySelector("dialog");
@@ -350,30 +353,30 @@ it.each(["Edit feedback", "Re-anchor"] as const)(
       if (channel === "session.get") await held;
       return base(channel, raw);
     });
-    await act(async () => privacy({ type: "settings.changed" }));
+    await reproject();
     expect(container.querySelector("dialog")).toBe(dialog);
-    expect(dialog?.textContent).not.toContain("fake-secret");
+    expect(dialog?.textContent).not.toContain("old-text");
     if (action === "Edit feedback") expect(field("Feedback").value).toBe("");
     expect(button(action === "Re-anchor" ? "Save re-anchor" : "Save draft").disabled).toBe(true);
     state = {
       ...state,
-      planComments: state.planComments.map((comment) => ({ ...comment, text: "[REDACTED]\n Vérifier 😀 " })),
+      planComments: state.planComments.map((comment) => ({ ...comment, text: "new-text\n Vérifier 😀 " })),
     };
     await act(async () => {
       release();
       await held;
     });
-    expect(dialog?.textContent).not.toContain("fake-secret");
+    expect(dialog?.textContent).not.toContain("old-text");
     if (action === "Edit feedback") {
-      expect(field("Feedback").value).toBe("[REDACTED]\n Vérifier 😀 ");
+      expect(field("Feedback").value).toBe("new-text\n Vérifier 😀 ");
       await act(async () => button("Save draft").click());
       expect(saves()[0]?.[1]).toMatchObject({
         action: "edit",
         commentId: "saved",
-        text: "[REDACTED]\n Vérifier 😀 ",
+        text: "new-text\n Vérifier 😀 ",
       });
     } else {
-      expect(dialog?.querySelector(".plan-feedback-text")?.textContent).toBe("[REDACTED]\n Vérifier 😀 ");
+      expect(dialog?.querySelector(".plan-feedback-text")?.textContent).toBe("new-text\n Vérifier 😀 ");
       await act(async () => button("Entire step").click());
       await act(async () => button("Save re-anchor").click());
       expect(saves()[0]?.[1]).toEqual({
@@ -389,16 +392,16 @@ it.each(["Edit feedback", "Re-anchor"] as const)(
 );
 
 it.each(["", "Unsaved\n 😀 μC "])(
-  "retains the actual edit %j through privacy refresh and failed save",
+  "retains the actual edit %j through a reload and failed save",
   async (input) => {
     await savedEditor("Edit feedback");
     await act(async () => userEvent.setup().clear(field("Feedback")));
     if (input) await feedback(input);
     state = {
       ...state,
-      planComments: state.planComments.map((comment) => ({ ...comment, text: "[REDACTED]" })),
+      planComments: state.planComments.map((comment) => ({ ...comment, text: "new-text" })),
     };
-    await act(async () => privacy({ type: "settings.changed" }));
+    await reproject();
     expect(field("Feedback").value).toBe(input);
     if (!input) {
       // Blank feedback is never saved (Delete removes a draft); the empty input still stays as typed.
@@ -424,7 +427,7 @@ it.each(["Edit feedback", "Re-anchor"] as const)(
     await act(async () => emit({ type: "plan.comment.removed", commentId: "saved" }));
     if (action === "Edit feedback") expect(field("Feedback").value).toBe("");
     else await act(async () => button("Entire step").click());
-    expect(container.querySelector("dialog")?.textContent).not.toContain("fake-secret");
+    expect(container.querySelector("dialog")?.textContent).not.toContain("old-text");
     const saveButton = button(action === "Edit feedback" ? "Save draft" : "Save re-anchor");
     expect(saveButton.disabled).toBe(true);
     await act(async () =>
@@ -483,7 +486,7 @@ it("captures pointer text before focus changes, rejecting ranges spanning distin
   selection?.removeAllRanges();
 });
 
-it.each(["identical replacement", "privacy projection"])(
+it.each(["identical replacement", "reload"])(
   "requires explicit recapture after pointer-down then %s then click",
   async (invalidation) => {
     await render();
@@ -497,7 +500,7 @@ it.each(["identical replacement", "privacy projection"])(
     selection?.removeAllRanges();
     if (invalidation === "identical replacement")
       await act(async () => emit({ type: "todo.updated", items: [...state.todos] }));
-    else await act(async () => privacy({ type: "settings.changed" }));
+    else await reproject();
     await open();
     await feedback("Keep exact\n 😀 μC ");
     expect(container.querySelector("dialog blockquote")).toBeNull();
@@ -542,7 +545,7 @@ it("invalidates a newly chosen re-anchor during confirmation without rewriting s
   await act(async () => button("Save re-anchor").click());
   expect(saves()[0]?.[1]).toMatchObject({ action: "reanchor", target: { revision: 2, stepIndex: 1 } });
   expect(saves()[0]?.[1]).not.toHaveProperty("text");
-  expect(state.planComments[0]?.text).toBe("fake-secret\n Vérifier 😀 ");
+  expect(state.planComments[0]?.text).toBe("old-text\n Vérifier 😀 ");
 });
 
 it("retains text on conflict, reconciles and requires explicit target recapture before retry", async () => {
@@ -665,7 +668,7 @@ it("owns Escape locally and restores the opener or stable toolbar focus after re
     expect(document.activeElement).toBe(opener);
     await open();
     await feedback("Survives refresh");
-    await act(async () => privacy({ type: "settings.changed" }));
+    await reproject();
     await act(async () => button("Cancel").click());
     expect(document.activeElement).toBe(container.querySelector('.plan-actions[tabindex="-1"]'));
   } finally {

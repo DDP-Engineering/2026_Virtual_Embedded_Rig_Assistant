@@ -49,7 +49,7 @@ it("validates physical offsets and bounded text/hex patterns", () => {
   expect([...hexPattern("é", "text")]).toEqual([0xc3, 0xa9]);
   for (const value of ["", "F", "0G", "AA".repeat(4097)]) expect(() => hexPattern(value, "hex")).toThrow();
 });
-it("finds VIEW-04-A a cross-window sequence, wraps, bounds retention and copies masked bytes", async () => {
+it("finds VIEW-04-A a cross-window sequence, wraps, bounds retention and copies bytes", async () => {
   const bytes = new Uint8Array(file.size).fill(46);
   bytes.set([65, 66, 0, 255, 67], 65534);
   bytes.set([42, 42, 42], 131080);

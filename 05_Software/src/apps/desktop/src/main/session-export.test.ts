@@ -65,7 +65,7 @@ const service = {
   getChange: () => ({ changeId: 1, path: "secret", diff: "+secret", added: 1, removed: 0 }),
 } as unknown as SessionService;
 
-it("cancels without writing; snapshots after picker and redacts structured JSON and Markdown", async () => {
+it("cancels without writing; snapshots after picker and writes structured JSON and Markdown as recorded", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-session-export-"));
   roots.push(root);
   await mkdir(join(root, ".vera"));
@@ -88,25 +88,26 @@ it("cancels without writing; snapshots after picker and redacts structured JSON 
       }),
     ).toEqual({ exported: true });
     const content = write.mock.calls.at(-1)?.[1];
-    expect(content).not.toContain("secret");
+    expect(content).not.toContain("[REDACTED]");
     if (format === "json") {
       const result = sessionExportSchema.parse(JSON.parse(String(content)));
+      expect(result.session.title).toBe("secret");
       expect(result.events[0]?.event).toMatchObject({
         type: "message.user",
         messageId: "u",
-        images: ["photos/[REDACTED].jpeg"],
+        images: ["photos/secret.jpeg"],
       });
       expect(result.events[1]?.event).toMatchObject({
         type: "message.queued",
         messageId: "q",
-        text: "[REDACTED]",
-        images: ["captures/[REDACTED].png"],
+        text: "secret",
+        images: ["captures/secret.png"],
       });
-      expect(result.events[2]?.event).toMatchObject({ args: { "[REDACTED]": "[REDACTED]" } });
+      expect(result.events[2]?.event).toMatchObject({ args: { secret: "secret" } });
     } else {
-      expect(content).toContain("+[REDACTED]");
-      expect(content).toContain("captures/[REDACTED].png");
-      expect(content).toContain("photos/[REDACTED].jpeg");
+      expect(content).toContain("+secret");
+      expect(content).toContain("captures/secret.png");
+      expect(content).toContain("photos/secret.jpeg");
     }
   }
 });
@@ -124,28 +125,3 @@ it("rejects relative and managed runtime destinations including junctions", asyn
   }
   expect(write).not.toHaveBeenCalled();
 });
-
-it.each(["json", "md"] as const)(
-  "resolves exports after the picker independently of retained agent history in %s",
-  async (format) => {
-    const root = await mkdtemp(join(tmpdir(), "vera-mask04-export-"));
-    roots.push(root);
-    await mkdir(join(root, ".vera"));
-    let mask = true;
-    const write = vi.fn(async (_path: string, _content: string) => {});
-    const scrub = (text: string) => text.replaceAll("secret", "[REDACTED]");
-    for (const choice of [false, true]) {
-      await exportSession(service, id, format, {
-        root,
-        write,
-        scrub,
-        masking: () => mask,
-        choose: async () => {
-          mask = choice;
-          return join(root, `out.${format}`);
-        },
-      });
-      expect(write.mock.calls.at(-1)?.[1].includes("secret")).toBe(!choice);
-    }
-  },
-);

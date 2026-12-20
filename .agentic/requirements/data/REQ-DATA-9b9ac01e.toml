@@ -4,11 +4,9 @@ id = "REQ-DATA-9b9ac01e"
 
 title = "Invalid masking preferences are rejected"
 
-status = "active"
+status = "retired"
 
-requirement = """
-If masking configuration contains an unknown privacy key, area or invalid area value, VERA shall reject it as invalid configuration.
-"""
+requirement = """If masking configuration contains an unknown privacy key, area or invalid area value, VERA shall reject it as invalid configuration. Retired 2026-12-20: privacy masking was removed (WP1 of the Security and Privacy Reduction Plan); VERA hides nothing from the model, the screen or exports."""
 
 verification = "Check stored and patch schemas for unknown keys and invalid values; open actual invalid workbench YAML and assert errors.CONFIG_INVALID path and unchanged bytes."
 
@@ -23,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-16
-updated = 2026-11-17
+updated = 2026-12-20

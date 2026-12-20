@@ -4,7 +4,6 @@ import { commandPrefixListSchema, storedCommandPrefixesSchema } from "./command-
 import { defaultEmbeddingModelId, embeddingModelIds } from "./embedding-models.js";
 import { memoryPreferenceSchema } from "./memory-notes.js";
 import { nextStepsPreferenceSchema } from "./next-steps.js";
-import { workbenchPrivacySchema } from "./privacy.js";
 import { permissionModeSchema } from "./session.js";
 import { questionTimeoutMinutesSchema } from "./session-questions.js";
 
@@ -139,7 +138,6 @@ const agent = z.looseObject({
 export const workbenchSchema = z.looseObject({
   memory: memoryPreferenceSchema.optional(),
   interactive_browser: z.boolean().optional(),
-  privacy: workbenchPrivacySchema.optional(),
   format: z.literal(1),
   additional_folders: additionalFoldersSchema.default([]),
   id: workbenchIdSchema,
@@ -176,7 +174,6 @@ export function workbenchTemplate(name: string): string {
 export const workbenchPatchSchema = z.strictObject({
   memory: workbenchSchema.shape.memory,
   interactive_browser: workbenchSchema.shape.interactive_browser,
-  privacy: workbenchPrivacySchema.optional(),
   additional_folders: additionalFoldersSchema.optional(),
   chat: z
     .strictObject({
@@ -330,17 +327,6 @@ export function mergeWorkbench(current: WorkbenchConfig, patch: WorkbenchPatch):
     agent: { ...current.agent, ...clean.agent },
     ...(current.advanced || clean.advanced
       ? { advanced: mergeAdvanced(current.advanced, clean.advanced ?? {}) }
-      : {}),
-    ...(current.privacy || clean.privacy
-      ? {
-          privacy: {
-            ...current.privacy,
-            ...clean.privacy,
-            ...(current.privacy?.mask || clean.privacy?.mask
-              ? { mask: { ...current.privacy?.mask, ...clean.privacy?.mask } }
-              : {}),
-          },
-        }
       : {}),
   });
 }

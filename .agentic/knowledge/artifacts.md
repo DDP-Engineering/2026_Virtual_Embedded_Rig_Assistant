@@ -32,7 +32,7 @@ Core ArtifactStore owns bounded UTF8 files in the application-managed .vera/arti
 - Shared formatArtifactRef/parseArtifactRef/validArtifactName and strict ArtifactSummary/Content schemas have no host imports. Portable1..100 ASCII name characters exclude dot/dotdot, trailing dot and device stems;5MiB means5*1024*1024 UTF8 bytes.
 - SessionService listArtifacts/openArtifact/verifiedArtifact protect current row/service lifetime; deletion shares write admission and SQLite cascades metadata. Citation validity requires a successful issued tool ref and verified file in the citing session.
 - Main exportDestination(root,path) resolves existing ancestors and rejects runtime .vera destinations for both artifact and [session exports](session-export.md).
-- IPC artifacts.list {sessionId}->ArtifactSummary[]; open/reveal/export {artifactId}; open adds UTF8 content; reveal returns{}; export returns{exported:boolean}. SessionsHost holds its lifecycle throughout the dialog; native export refreshes source after selection and refuses managed runtime destinations, including canonical aliases. Cancellation writes nothing. Save and native export refuse credential-bearing names unconditionally. Content and descriptions follow the live exports choice at the write-queue boundary; bytes and SHA256 describe the projected file. Open/list/export use exports independently of agent. Native export resolves policy again after the picker. Saved redaction is irreversible.
+- IPC artifacts.list {sessionId}->ArtifactSummary[]; open/reveal/export {artifactId}; open adds UTF8 content; reveal returns{}; export returns{exported:boolean}. SessionsHost holds its lifecycle throughout the dialog; native export refreshes source after selection and refuses managed runtime destinations, including canonical aliases. Cancellation writes nothing. Save, list, open and native export refuse (INVALID) an artifact whose name holds a stored secret. Content and descriptions are written as the session holds them; bytes and SHA256 describe the saved file.
 - ArtifactsTab lists sizes/times, selects safe Markdown or wrapped plain text and exports/reveals with localized errors. Query keys include workbench/session/event revision/artifact; overwrite revision refreshes content, navigation discards obsolete results and action errors. Browser mock implements corresponding channels and artifact-save scenario.
 
 ## Invariants
@@ -40,7 +40,7 @@ Core ArtifactStore owns bounded UTF8 files in the application-managed .vera/arti
 - Ordinary canonical managed ancestors/files, single-link files, current owned lock, lifetime and AbortSignal are checked before saves; general file tools retain .vera confinement.
 - Runtime sequences non-read classes; cross-session saves/deletion share one workbench queue. Session-mode read-only does not change application-managed artifact authority; workbench read-only does.
 - Artifacts use the current schema (schema_version 1). Filesystem and SQLite have separate crash boundaries: interrupted mismatches are refused by open/citations; explicit overwrite repairs the stored artifact. Untracked/name-alias files require another name or user reconciliation.
-- Core imports no Electron; renderer imports no host/core/Node. Sandboxing, exact vera://app origin, import rules and credential admission stay authoritative; content redaction follows exports.
+- Core imports no Electron; renderer imports no host/core/Node. Sandboxing, exact vera://app origin, import rules and credential admission stay authoritative.
 
 ## Change map
 
@@ -48,7 +48,7 @@ Core ArtifactStore owns bounded UTF8 files in the application-managed .vera/arti
 |---|---|---|
 | Save/overwrite/limits/rollback/ownership/deletion | ArtifactStore,artifactSaveTool,SessionService | core sessions/artifacts.test.ts |
 | Refs/IPC/repository | shared refs/artifacts/ipc,ArtifactsRepository | shared artifacts-ipc.test.ts;core artifacts tests |
-| Dialog/reveal/redaction/export | main artifacts.ts/index.ts | main artifacts.test.ts;tests/e2e/artifacts.spec.ts |
+| Dialog/reveal/name refusal/export | main artifacts.ts/index.ts | main artifacts.test.ts;tests/e2e/artifacts.spec.ts |
 | View/live/late results/errors | ArtifactsTab,mock sessions | artifacts-tab.test.ts;tests/e2e/artifacts.spec.ts |
 | Headless composition | CLI shared SessionService | tooling/cli.test.ts artifact case |
 

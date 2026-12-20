@@ -377,9 +377,7 @@ it("compares independent saved capture pairs offline with exact report evidence"
     await Promise.all(paths.map((path, index) => writeFile(join(rig.bench, path), fixtures[index]!)));
     const hashes = fixtures.map((bytes) => createHash("sha256").update(bytes).digest("hex"));
     expect(new Set(hashes).size).toBe(paths.length);
-    rig.resultBudget(32_000, (text) =>
-      text.replaceAll("192.168.7.10", "[masked]").replaceAll("captures/comparison-", "hidden-"),
-    );
+    rig.resultBudget(32_000);
 
     const service = await rig.start();
     const turn = rig.session(service, "comparison", "ask");
@@ -523,9 +521,9 @@ it("compares independent saved capture pairs offline with exact report evidence"
     expect(after.map((item: { frame: { number: number } }) => item.frame.number)).toEqual([8, 9, 10, 11]);
     const refs = [before[3].ref, after[3].ref] as string[];
     for (const ref of refs) expect(different.report).toContain(`[[${ref}]]`);
-    expect(different.report).not.toContain("192.168.7.10");
-    expect(different.report).toContain("[masked]");
-    expect(rig.modelResults.filter((result) => result.includes('"comparison"')).join("\n")).not.toContain(
+    // Reports and model results carry the addresses and paths as the captures hold them.
+    expect(different.report).toContain("192.168.7.10");
+    expect(rig.modelResults.filter((result) => result.includes('"comparison"')).join("\n")).toContain(
       "captures/comparison-",
     );
     await rig.writeReplay("comparison-cite", [
@@ -1190,7 +1188,7 @@ it("verifies native capture cleanup, reordering, deduplication and local exports
       }),
       { text: "Done." },
     ],
-    masked: [
+    exports: [
       deriveFile("export_objects", { source: http, protocol: "http" }),
       deriveFile("export_fields", { source: sampleSource, fields: ["udp.dstport"] }),
       { text: "Done." },
@@ -1271,23 +1269,26 @@ it("verifies native capture cleanup, reordering, deduplication and local exports
     const pduBytes = await readFile(join(rig.bench, ".vera", "captures", `${pdu.sha256}.pcapng`));
     expect(pduBytes.length).toBe(pdu.bytes);
     expect(createHash("sha256").update(pduBytes).digest("hex")).toBe(pdu.sha256);
-    rig.resultBudget(32_000, (text) =>
-      text
-        .replaceAll(Buffer.from("VERA!!").toString("base64"), "[masked]")
-        .replaceAll("5683", "[masked port]"),
+    // Structured exports keep the values as the capture holds them.
+    const exported = rig.session(service, "exports", "ask");
+    service.send(exported.id, "Save the structured reports.");
+    await service.waitIdle(exported.id);
+    expect(
+      exported.outputs.map(({ ok }) => ok),
+      JSON.stringify(exported.outputs),
+    ).toEqual([true, true]);
+    const exportedReports = await Promise.all(
+      service
+        .listArtifacts(exported.id)
+        .map(({ name }) => readFile(join(rig.bench, ".vera", "artifacts", exported.id, name), "utf8")),
     );
-    const masked = rig.session(service, "masked", "ask");
-    service.send(masked.id, "Apply the active export mask to the structured reports.");
-    await service.waitIdle(masked.id);
-    expect(masked.outputs.map(({ summary }) => JSON.parse(summary).reason)).toEqual([
-      "capture_export_masked",
-      "capture_export_masked",
-    ]);
-    expect(service.listArtifacts(masked.id)).toEqual([]);
+    expect(exportedReports).toHaveLength(2);
+    expect(exportedReports.join("\n")).toContain(Buffer.from("VERA!!").toString("base64"));
+    expect(exportedReports.join("\n")).toContain("5683");
     if (evidence)
       await writeFile(
         join(evidence, `${process.platform}-capture-cleanup-exports.json`),
-        JSON.stringify({ out, artifact, reopened, masked: masked.outputs }, null, 2),
+        JSON.stringify({ out, artifact, reopened, exported: exported.outputs }, null, 2),
       );
   } finally {
     await rig.close();
@@ -1605,12 +1606,7 @@ it("projects native offline networking profiles, source references, and redacted
       join(rig.bench, "captures/secrets.pcapng"),
       Buffer.concat([fixture, Buffer.from("0a000000140000004b534c540000000014000000", "hex")]),
     );
-    rig.resultBudget(32_000, (text) =>
-      text
-        .replaceAll("private.test", "[masked]")
-        .replaceAll("0x4321", "[masked ID]")
-        .replaceAll("private-capture.pcapng", "[masked capture]"),
-    );
+    rig.resultBudget(32_000);
     const service = await rig.start();
     const session = rig.session(service, "networking", "ask");
     service.send(session.id, "Analyze the controlled saved networking capture.");
@@ -1697,8 +1693,8 @@ it("projects native offline networking profiles, source references, and redacted
         expect.objectContaining({
           frames: [5, 6],
           protocol: "dns",
-          fields: expect.objectContaining({ "dns.id": ["[masked ID]"] }),
-          exchange: expect.objectContaining({ transactionId: null }),
+          fields: expect.objectContaining({ "dns.id": ["0x4321"] }),
+          exchange: expect.objectContaining({ transactionId: "0x4321" }),
         }),
         expect.objectContaining({
           frames: [8],
@@ -1841,9 +1837,8 @@ it("projects native offline networking profiles, source references, and redacted
     expect(mixedDhcp.networking.rows[0].fields).not.toHaveProperty(["dhcp.ip.your"]);
     expect(mixedUdp.coverage).toMatchObject({ matchedInScope: 1, returned: 0, partial: true });
     expect(mixedUdp.networking.scopeCoverage.unresolvedEndpointFrames).toBe(1);
-    expect(rig.modelResults).toEqual(expect.arrayContaining([expect.stringContaining("[masked]")]));
-    expect(rig.modelResults.every((result) => !result.includes("private.test"))).toBe(true);
-    expect(rig.modelResults.every((result) => !result.includes("0x4321"))).toBe(true);
+    // Full evidence reaches the model as the capture holds it; only the compact mode's own redactions apply.
+    expect(rig.modelResults).toEqual(expect.arrayContaining([expect.stringContaining("0x4321")]));
     expect(rig.modelResults.every((result) => !result.includes("private-capture.pcapng"))).toBe(true);
     const compactModel = rig.modelResults
       .map((result) => JSON.parse(result))
@@ -1973,7 +1968,7 @@ it("projects offline Automotive Ethernet PDUs, transport context, and coverage",
     await writeFile(join(rig.bench, source.path), await readFile(automotiveSample));
     await writeFile(join(rig.bench, coverageSource.path), await readFile(automotiveCoverageSample));
     await writeFile(join(rig.bench, mixedSource.path), await readFile(automotiveMixedVlanSample));
-    rig.resultBudget(32_000, (text) => text.replaceAll("192.168.7.10", "[masked]"));
+    rig.resultBudget(32_000);
     const service = await rig.start();
     const session = rig.session(service, "automotive", "bypass");
     service.send(session.id, "Analyze saved Automotive Ethernet evidence.");
@@ -2104,8 +2099,8 @@ it("projects offline Automotive Ethernet PDUs, transport context, and coverage",
     const modelPage = rig.modelResults
       .map((result) => JSON.parse(result))
       .find(({ automotive }) => automotive?.selection.vlan === 7);
-    expect(modelPage.automotive.selection.addresses).toEqual(["[masked]"]);
-    expect(modelPage.automotive.conversations[0].b.address).toBe("[masked]");
+    expect(modelPage.automotive.selection.addresses).toEqual(["192.168.7.10"]);
+    expect(modelPage.automotive.conversations[0].b.address).toBe("192.168.7.10");
     expect(JSON.stringify(session.outputs)).not.toContain("VERA_DOIP_LOCAL");
     expect(
       rig.starts.filter((options) => options.includes("-r")).every((options) => options.includes("-n")),
@@ -2566,7 +2561,6 @@ async function workbench(
   const tshark = await provisioner.resolve(plugin, "tshark");
   let model = "";
   let resultChars = 32_000;
-  let redact = (text: string) => text;
   const modelResults: string[] = [];
   const start = async () => {
     const gateway = new (class extends ReplayGateway {
@@ -2591,7 +2585,6 @@ async function workbench(
       model: () => model,
       maxToolCallsPerTurn: 50,
       advanced: { app: () => ({ toolResultChars: resultChars }), workbench: () => undefined },
-      scrub: (text) => redact(text),
       ...(permissions && { permissions }),
       prompt: () => "Use the Wireshark plugin",
       skills,
@@ -2646,9 +2639,8 @@ async function workbench(
       if (!opened.database) throw Error("The workbench database is not open.");
       return opened.database.db;
     },
-    resultBudget(limit: number, scrub: (text: string) => string) {
+    resultBudget(limit: number) {
       resultChars = limit;
-      redact = scrub;
     },
     async personalProfileControl() {
       if (!tshark) throw Error("TShark is required.");
@@ -2913,28 +2905,30 @@ it("replays typed Windows or Linux offline analysis with independent PCAP and PC
     expect(more[5].error).toContain("not-resolved.example");
     expect(await readdir(stored)).toHaveLength(captureLimits.managedFiles);
 
+    // 28 frames with an 80-byte UDP payload: no value is cut, but the rows overflow the smaller result size.
     const repeated = "captures/repeated.pcap";
-    const frameBytes = classicPcap.subarray(24);
     await writeFile(
       join(rig.bench, repeated),
-      Buffer.concat([classicPcap.subarray(0, 24), ...Array<Buffer>(28).fill(frameBytes)]),
+      syntheticCapture(28, 114, () => 40_000),
     );
     await rig.writeReplay("budget", [
-      typed("query", { source: { path: repeated }, fields: ["ip.src"], limit: 28 }),
+      typed("query", {
+        source: { path: repeated },
+        fields: ["ip.src", "udp.payload", "data.data"],
+        limit: 28,
+      }),
       { text: "Done." },
     ]);
-    const mask = (text: string) => text.replaceAll("192.0.2.1", "[masked]".repeat(22));
     for (const limit of [8000, 32_000]) {
-      rig.resultBudget(limit, mask);
+      rig.resultBudget(limit);
       rig.modelResults.length = 0;
       const budget = rig.session(service, "budget", "ask");
       service.send(budget.id, "Summarize this controlled capture.");
       expect(await service.waitIdle(budget.id)).toEqual({ stopReason: "end" });
       const text = rig.modelResults.at(-1) ?? "";
       expect(text.length).toBeLessThanOrEqual(limit);
-      expect(text).not.toContain("192.0.2.1");
       const page = JSON.parse(text);
-      expect(page.rows[0][page.columns.indexOf("ip.src")]).toBe("[masked]".repeat(22));
+      expect(page.rows[0][page.columns.indexOf("ip.src")]).toBe("192.168.7.10");
       if (limit === 8000) {
         expect(page.rows.length).toBeLessThan(28);
         expect(page.coverage).toMatchObject({
@@ -3569,7 +3563,7 @@ it("reconciles typed offline traffic statistics and directional streams with nat
       stat({ kind: "protocol_hierarchy" }, { source: untimedSource }),
       { text: "Done." },
     ]);
-    rig.resultBudget(8000, (text) => text.replaceAll("192.168.7.1", "[masked]"));
+    rig.resultBudget(8000);
     rig.modelResults.length = 0;
     const cont = rig.session(service, "trafficContinuation", "ask");
     service.send(cont.id, "Continue the stream and list endpoints.");
@@ -3626,8 +3620,7 @@ it("reconciles typed offline traffic statistics and directional streams with nat
     const model = rig.modelResults
       .map((text) => JSON.parse(text))
       .find((result) => result.traffic?.selection?.kind === "endpoints");
-    expect(model.traffic.rows[0].endpoint.address).toBe("[masked]");
-    expect(JSON.stringify(rig.modelResults)).not.toContain("192.168.7.1");
+    expect(model.traffic.rows[0].endpoint.address).toBe("192.168.7.1");
   } finally {
     await rig.close();
   }

@@ -48,7 +48,6 @@ import {
   usesRegionalCatalog,
 } from "./preset-connection.js";
 import { scrub } from "./scrub.js";
-import { createStreamScrubber } from "./stream-scrub.js";
 import { createThinkSplitter, splitInlineThinking } from "./think-split.js";
 
 export type { AuthInteraction, Models } from "@earendil-works/pi-ai";
@@ -64,7 +63,6 @@ export interface GatewayHost {
   beginOpenAiRateLimitObservation?: (
     modelRef: string,
   ) => ((headers: Headers, observedAt: number) => void) | undefined;
-  knownSecrets?: () => readonly string[];
   subscriptionCredentials?: CredentialStore;
   presets?: readonly CuratedProviderPreset[];
   /** Milliseconds to wait for hosted response headers, read at each request; 30 s when absent (REQ-FUNC-73ca575e). */
@@ -705,7 +703,7 @@ export function createPiAiGateway(
       let endpoint = "";
       const failure: ProviderFailure = {};
       let redact = host.scrub;
-      // The text the stream scrubbers still hold as a possible secret prefix, masked; set once they exist.
+      // The text the inline <think> splitter still holds; set once it exists.
       let held: () => Generator<LlmEvent> = function* () {};
       try {
         if (request.model.startsWith("chatgpt/")) await chatgptModels(request.signal);
@@ -745,7 +743,7 @@ export function createPiAiGateway(
           : await host.credentials.read(resolved.slot, { signal: request.signal });
         const curatedKey = resolved.curated && key?.type === "api_key" ? key.key : undefined;
         if (curatedKey) redact = (text) => host.scrub(scrub(text, [curatedKey]));
-        const locallyMaskedKey = curatedKey && host.scrub(curatedKey) === curatedKey ? curatedKey : undefined;
+        const unregisteredKey = curatedKey && host.scrub(curatedKey) === curatedKey ? curatedKey : undefined;
         request.signal.throwIfAborted();
         if (
           (resolved.curated && !curatedKey) ||
@@ -936,61 +934,39 @@ export function createPiAiGateway(
             ...(request.sessionId ? { sessionId: request.sessionId } : {}),
           },
         );
-        const secrets = () => [
-          ...(host.knownSecrets?.() ?? []),
-          ...(key?.type === "api_key" && key.key ? [key.key] : []),
-          ...(key?.type === "oauth" ? [key.access, key.refresh] : []),
-        ];
-        const outputScrub = (text: string) => (request.maskOutput?.() === false ? text : redact(text));
-        const textScrubber = createStreamScrubber(secrets, redact, request.maskOutput);
-        const reasoningScrubber = createStreamScrubber(secrets, redact, request.maskOutput);
+        // Model output reaches the session as the provider sent it; only provider errors are scrubbed.
+        const verbatim = (text: string) => text;
         // A Chat Completions server (LM Studio, llama.cpp, Ollama) may leave the model's <think> block in the reply text.
         const inlineThink = resolved.model.api === "openai-completions" ? createThinkSplitter() : undefined;
         let sourceDeltas = 0;
-        const toolScrubbers = new Map<number, ReturnType<typeof createStreamScrubber>>();
         // The provider's own argument text: the parsed arguments are always an object, even from cut text.
         const rawArguments = new Map<number, string>();
         held = function* () {
           const split = inlineThink?.flush();
-          const thought = reasoningScrubber.push(split?.thinking ?? "") + reasoningScrubber.flush();
-          if (thought) yield { type: "reasoning", delta: thought };
-          const tail = textScrubber.push(split?.text ?? "") + textScrubber.flush();
-          if (tail) yield { type: "text", delta: tail, sourceDeltas };
-          for (const [index, redactor] of toolScrubbers) {
-            const delta = redactor.flush();
-            if (delta) yield { type: "tool", index, delta };
-          }
+          if (split?.thinking) yield { type: "reasoning", delta: split.thinking };
+          if (split?.text) yield { type: "text", delta: split.text, sourceDeltas };
         };
         for await (const event of stream) {
           request.onActivity?.();
           if (event.type === "text_delta") {
             if (event.delta) sourceDeltas++;
             const split = inlineThink?.push(event.delta) ?? { text: event.delta, thinking: "" };
-            const thought = split.thinking && reasoningScrubber.push(split.thinking);
-            if (thought) yield { type: "reasoning", delta: thought };
-            const delta = textScrubber.push(split.text);
-            if (delta) yield { type: "text", delta, sourceDeltas };
+            if (split.thinking) yield { type: "reasoning", delta: split.thinking };
+            if (split.text) yield { type: "text", delta: split.text, sourceDeltas };
           } else if (event.type === "thinking_delta") {
-            const delta = reasoningScrubber.push(event.delta);
-            if (delta) yield { type: "reasoning", delta };
+            if (event.delta) yield { type: "reasoning", delta: event.delta };
           } else if (event.type === "toolcall_delta") {
             rawArguments.set(event.contentIndex, (rawArguments.get(event.contentIndex) ?? "") + event.delta);
-            let redactor = toolScrubbers.get(event.contentIndex);
-            if (!redactor) {
-              redactor = createStreamScrubber(secrets, redact, request.maskOutput);
-              toolScrubbers.set(event.contentIndex, redactor);
-            }
-            const delta = redactor.push(event.delta);
-            if (delta) yield { type: "tool", index: event.contentIndex, delta };
+            if (event.delta) yield { type: "tool", index: event.contentIndex, delta: event.delta };
           } else if (event.type === "done" || event.type === "error") {
             yield* held();
-            // Raw tool calls reach the runtime. A key known only to this request cannot be masked there.
-            if (locallyMaskedKey && request.maskOutput?.() !== false) {
+            // A tool call that holds a key the credential store does not know is refused.
+            if (unregisteredKey) {
               const terminal = event.type === "done" ? event.message : event.error;
               const keyInCall = terminal.content.some(
                 (content) =>
                   content.type === "toolCall" &&
-                  containsCredential([content.id, content.name, content.arguments], locallyMaskedKey),
+                  containsCredential([content.id, content.name, content.arguments], unregisteredKey),
               );
               if (keyInCall) {
                 yield { type: "error", error: veraError("INVALID"), aborted: request.signal.aborted };
@@ -1013,7 +989,7 @@ export function createPiAiGateway(
               yield {
                 type: "done",
                 message: {
-                  ...scrubAssistantMessage(split.message, outputScrub, host.now(), true, redact),
+                  ...scrubAssistantMessage(split.message, verbatim, host.now(), true, redact),
                   ...reasoningOrigin,
                 },
                 ...(invalidArguments.length ? { invalidArguments: invalidArguments.map(split.index) } : {}),
@@ -1024,7 +1000,7 @@ export function createPiAiGateway(
                 error: mapProviderError(event.error.errorMessage ?? "", redact, endpoint, failure),
                 aborted: event.reason === "aborted",
                 partial: {
-                  ...scrubAssistantMessage(event.error, outputScrub, host.now(), true, redact),
+                  ...scrubAssistantMessage(event.error, verbatim, host.now(), true, redact),
                   ...reasoningOrigin,
                   errorMessage: redact(event.error.errorMessage ?? ""),
                 },
@@ -1032,7 +1008,7 @@ export function createPiAiGateway(
           }
         }
       } catch (error) {
-        // A stream that throws still releases the held tail (masked), or the reply kept for "continue" loses it.
+        // A stream that throws still releases the held tail, or the reply kept for "continue" loses it.
         yield* held();
         yield {
           type: "error",

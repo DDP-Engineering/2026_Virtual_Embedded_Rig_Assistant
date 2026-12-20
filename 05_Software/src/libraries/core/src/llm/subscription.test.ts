@@ -60,7 +60,7 @@ describe("ChatGPT subscription collection", () => {
     }
   });
 
-  it("streams with subscription auth only and redacts access/refresh across deltas and failures", async () => {
+  it("streams with subscription auth only and redacts access/refresh in failures", async () => {
     const h = store();
     const access = "fictional-WP21-access-private",
       refresh = "fictional-WP21-refresh-private";
@@ -117,7 +117,6 @@ describe("ChatGPT subscription collection", () => {
       settings: () => settings,
       credentials: h.credentials,
       scrub: (t) => scrub(t, [access, refresh]),
-      knownSecrets: () => [access, refresh],
       now: () => 0,
       fetch: fetcher,
     });
@@ -150,9 +149,8 @@ describe("ChatGPT subscription collection", () => {
     expect(payload?.include ?? []).not.toContain("reasoning.encrypted_content");
     expect(payload?.tools[0]?.parameters.required).toEqual(["path"]);
     expect(output.at(-1)?.type).toBe("done");
-    expect(JSON.stringify(output)).not.toContain(access);
-    expect(JSON.stringify(output)).not.toContain(refresh);
-    expect(JSON.stringify(output)).toContain("OK");
+    // Model text streams as the provider sent it; only provider failures are scrubbed.
+    expect(JSON.stringify(output)).toContain(`${access}${refresh} OK`);
     const failed = createPiAiGateway({
       settings: () => settings,
       credentials: h.credentials,

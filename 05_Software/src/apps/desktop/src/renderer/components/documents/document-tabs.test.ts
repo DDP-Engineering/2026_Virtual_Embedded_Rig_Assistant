@@ -293,9 +293,9 @@ it("shows the tail of a run log longer than the host sends, under a line that sa
   expect(body).toContain("LAST");
 });
 
-it("keeps open documents on a theme change and loads them again on a masking change", async () => {
+it("keeps open documents on a theme change", async () => {
   const { open } = await mount();
-  await api.invoke("app.settings.update", { theme: "light", privacy: { mask: { runs: false } } });
+  await api.invoke("app.settings.update", { theme: "light" });
   const loads = serveRunLog(false);
   await open("run");
   expect(loads()).toBe(1);
@@ -305,11 +305,6 @@ it("keeps open documents on a theme change and loads them again on a masking cha
   await settle();
   expect(loads()).toBe(1);
   expect(container?.querySelector(".document-body")?.textContent).toContain("LAST");
-  await act(async () => {
-    await api.invoke("app.settings.update", { privacy: { mask: { runs: true } } });
-  });
-  await settle();
-  expect(loads()).toBe(2);
 });
 
 it("retires a comparison opener when the workbench lease changes", async () => {
@@ -1626,117 +1621,6 @@ it("keeps a document opened during the restore, works without storage and forget
   }
 });
 
-function serveDisplayContent(masked: () => boolean) {
-  const original = api.invoke.bind(api);
-  vi.spyOn(api, "invoke").mockImplementation((async (channel: string, request: unknown) => {
-    const data = request as { path: string; offset: number; length: number };
-    const text = masked() ? "[REDACTED]" : "cached-secret";
-    if (channel === "docs.stat")
-      return {
-        workbenchId: id,
-        properties: {
-          path: data.path,
-          extension: /\.[^/.]+$/.exec(data.path)?.[0] ?? "",
-          displayPath: `${text}-${data.path.split("/").at(-1)}`,
-          type: "file",
-          size: text.length,
-          modified: "2026-11-17T00:00:00.000Z",
-        },
-      };
-    if (channel === "docs.readBytes")
-      return {
-        workbenchId: id,
-        path: data.path,
-        offset: data.offset,
-        size: text.length,
-        data: btoa(text.slice(data.offset, data.offset + data.length)),
-      };
-    if (channel === "docs.open") {
-      const data = request as { path: string; requestId: string };
-      return {
-        workbenchId: id,
-        requestId: data.requestId,
-        content: {
-          kind: "text",
-          path: data.path,
-          displayPath: `${masked() ? "[REDACTED]" : "cached-secret"}-${data.path.split("/").at(-1)}`,
-          ref: null,
-          snippet: "",
-          lines: [masked() ? "[REDACTED]" : "cached-secret"],
-          start: 1,
-          end: 1,
-        },
-      };
-    }
-    return original(channel as never, request as never);
-  }) as typeof api.invoke);
-}
-it("clears inactive tab labels and contents when Display changes", async () => {
-  const f = await mount();
-  await api.invoke("app.settings.update", { privacy: { mask: { display: false } } });
-  let masked = false;
-  serveDisplayContent(() => masked);
-  await f.open("md");
-  await f.open("board");
-  expect(f.view.textContent).toContain("cached-secret-a.md");
-  masked = true;
-  await act(async () => {
-    await api.invoke("app.settings.update", { privacy: { mask: { display: true } } });
-  });
-  await settle();
-  expect(f.view.textContent).not.toContain("cached-secret");
-  expect(f.view.querySelector("[data-source-current]")?.textContent).toContain("[REDACTED]");
-});
-
-it("reopens a previously closed tab with the current Display masking", async () => {
-  const h = await mount();
-  await api.invoke("app.settings.update", { privacy: { mask: { display: false } } });
-  let masked = false;
-  serveDisplayContent(() => masked);
-  await h.open("md");
-  expect(h.selected()).toBe("cached-secret-a.md");
-  await act(async () => h.close("cached-secret-a.md")?.click());
-  masked = true;
-  await act(async () => {
-    await api.invoke("app.settings.update", { privacy: { mask: { display: true } } });
-  });
-  await act(async () => h.view.querySelector<HTMLButtonElement>('[data-action="reopen-tab"]')?.click());
-  expect(h.view.textContent).not.toContain("cached-secret");
-  await settle();
-  expect(h.selected()).toBe("[REDACTED]-a.md");
-  expect(h.view.textContent).not.toContain("cached-secret");
-});
-it.each(["app", "workbench"])(
-  "reloads a cached inactive session scope after %s Display changes",
-  async (area) => {
-    const f = await mount(`${id}/session-b`);
-    await api.invoke("app.settings.update", { privacy: { mask: { display: false } } });
-    await api.invoke("workbench.config.update", {
-      workbenchId: id,
-      patch: { privacy: { mask: { display: "default" } } },
-    });
-    let masked = false;
-    serveDisplayContent(() => masked);
-    await f.open("md");
-    await f.render(`${id}/session-a`);
-    await f.open("board");
-    masked = true;
-    await act(async () => {
-      if (area === "app") await api.invoke("app.settings.update", { privacy: { mask: { display: true } } });
-      else
-        await api.invoke("workbench.config.update", {
-          workbenchId: id,
-          patch: { privacy: { mask: { display: "on" } } },
-        });
-    });
-    await settle();
-    await f.render(`${id}/session-b`);
-    await settle();
-    expect(f.view.textContent).not.toContain("cached-secret");
-    expect(f.view.querySelector("[data-source-current]")?.textContent).toContain("[REDACTED]");
-  },
-);
-
 it("restores raw current-format targets through host presentation after their names become secrets", async () => {
   const first = "later-secret-first.txt",
     second = "later-secret-second.txt";
@@ -1794,48 +1678,6 @@ it("keeps opaque document references in the same file tab as their path target",
   const path = "docs/__vera_display_cipher.";
   expect(documentKey({ ref: `${path}/__vera_reference_cipher.#L1-L1` })).toBe(documentKey({ path }));
 });
-
-it.each(["app", "workbench"])(
-  "refreshes cached inactive full run logs after %s privacy changes",
-  async (area) => {
-    const f = await mount(`${id}/run-session-b`);
-    await api.invoke("app.settings.update", { privacy: { mask: { runs: false } } });
-    await api.invoke("workbench.config.update", {
-      workbenchId: id,
-      patch: { privacy: { mask: { runs: "default" } } },
-    });
-    let masked = false;
-    const original = api.invoke.bind(api);
-    vi.spyOn(api, "invoke").mockImplementation((async (channel: string, request: unknown) =>
-      channel === "runs.log"
-        ? {
-            id: "01JC00000000000000000000R2",
-            text: masked ? "[REDACTED]" : "cached-run-secret",
-            truncated: false,
-            running: false,
-          }
-        : original(channel as never, request as never)) as typeof api.invoke);
-    await f.open("run");
-    expect(f.view.textContent).toContain("cached-run-secret");
-    await f.render(`${id}/run-session-a`);
-    await f.open("run");
-    masked = true;
-    await act(async () => {
-      if (area === "app") await api.invoke("app.settings.update", { privacy: { mask: { runs: true } } });
-      else
-        await api.invoke("workbench.config.update", {
-          workbenchId: id,
-          patch: { privacy: { mask: { runs: "on" } } },
-        });
-    });
-    await settle();
-    expect(f.view.textContent).not.toContain("cached-run-secret");
-    await f.render(`${id}/run-session-b`);
-    await settle();
-    expect(f.view.textContent).not.toContain("cached-run-secret");
-    expect(f.view.textContent).toContain("[REDACTED]");
-  },
-);
 
 it("loads a file tab again when its file changed while another tab was shown, and not otherwise", async () => {
   const original = api.invoke.bind(api);

@@ -53,8 +53,6 @@ export interface ToolContext {
   memory?: AgentMemory;
   askUser?: AskUser;
   knowledge?: DocumentKnowledge;
-  /** Project extracted text for the agent before dividing it into parts. */
-  maskText?: (text: string) => string;
   web?: WebProvider;
   browser?: AgentBrowserPort;
   downloads?: WebDownloads;
@@ -77,7 +75,6 @@ export interface ToolContext {
 export interface ToolDefinition {
   /** Selects a provider when several plugin tools share an input schema and name. */
   matches?(ctx: ToolContext, args: unknown, signal: AbortSignal): Promise<boolean>;
-  mask?(text: string, scrub: (text: string) => string, limit: number): string;
   /** Live host policy shared by tool binding, dispatch and execution. */
   available?(ctx: ToolContext): boolean;
   /** Recheck a revocable result before disclosure. Structured replacements are capped by the registry. */

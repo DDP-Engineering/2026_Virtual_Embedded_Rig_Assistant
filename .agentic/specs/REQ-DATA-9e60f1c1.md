@@ -36,5 +36,5 @@ sum of clock uncertainties as a tolerance for duration statistics.
 INFERRED from the capture and citation contracts. Machine output includes exact SHA-256 capture
 identities, effective options, outcome, metric values, diagnostic counts and bounded
 representatives with verified #334 refs. Limits on shown rows leave explicit totals. The report
-and structured view describe the same projection. Apply agent masking before regenerating the
-model-facing report, and keep original citation paths in the private tool invocation record.
+and structured view describe the same projection. Regenerate the
+model-facing report from that projection, and keep original citation paths in the private tool invocation record.

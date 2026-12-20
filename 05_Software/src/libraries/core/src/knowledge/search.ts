@@ -247,7 +247,6 @@ export class DocumentKnowledge {
     excludedRoots: readonly string[] = [],
     output: {
       limit?: number;
-      maskText?: ((text: string) => string) | undefined;
       copyableCitation?: boolean;
     } = {},
   ): Promise<Record<string, unknown>> {
@@ -316,7 +315,6 @@ export class DocumentKnowledge {
       );
     }
     const path = target.relative;
-    const project = output.maskText ?? ((text: string) => text);
     const reference = (ref: string) => ({
       ref,
       ...(output.copyableCitation && copyableDocumentCitation(ref)),
@@ -333,10 +331,7 @@ export class DocumentKnowledge {
         ...extra,
       });
       const limit = output.limit ?? advancedSettings.toolResultChars.default;
-      const jsonChars = Math.min(
-        READ_JSON,
-        limit - Math.max(envelope.length, project(envelope).length) + JSON.stringify({ text: "" }).length,
-      );
+      const jsonChars = Math.min(READ_JSON, limit - envelope.length + JSON.stringify({ text: "" }).length);
       if (jsonChars < JSON.stringify({ text: "\u0000\u0000" }).length)
         throw Error("The tool result limit leaves no room for text with this document reference.");
       return jsonChars;
@@ -345,7 +340,7 @@ export class DocumentKnowledge {
       let text = "",
         count = 0;
       for (const source of units) {
-        const unit = count ? project(source) : first;
+        const unit = count ? source : first;
         const candidate = text + (count ? separator : "") + unit;
         if (!fits(candidate, jsonChars)) break;
         text = candidate;
@@ -386,7 +381,7 @@ export class DocumentKnowledge {
       const pages = { pages: units.length };
       const budgetRef = `${path}#p=${units.length}-${units.length}`;
       const jsonChars = textBudget(budgetRef, { ...pages, ...scanned(end) });
-      const first = project(units[start - 1] ?? "");
+      const first = units[start - 1] ?? "";
       if (args.part !== undefined || !fits(first, jsonChars)) {
         // Parts cover the first page of the range only; the ref names that page. Every part of a page
         // has the same room, whatever range first asked for it.
@@ -433,7 +428,7 @@ export class DocumentKnowledge {
         `${path}#L${extraction.lines.length}-L${extraction.lines.length}`,
         totalLines,
       );
-      const first = project(extraction.lines[start - 1] ?? "");
+      const first = extraction.lines[start - 1] ?? "";
       if (args.part !== undefined || !fits(first, jsonChars)) {
         const result = inParts(first, "line", jsonChars);
         return {
@@ -469,10 +464,8 @@ export class DocumentKnowledge {
         : formatRef({ kind: "heading", path, slug: section.slug });
     // A document read by heading is walked with these: the section after this one, and, on a read without
     // a heading, every slug. Without them a Word file or a workbook could only be reached through search.
-    // A slug that masking would change is left out, like the text it names.
-    const shown = (slug: string) => project(slug) === slug;
     const following = extraction.sections[extraction.sections.indexOf(section) + 1];
-    const slugs = extraction.sections.map((item) => item.slug).filter(shown);
+    const slugs = extraction.sections.map((item) => item.slug);
     // The list takes at most a quarter of the result, so the section text keeps its room at any limit.
     const listed: string[] = [];
     let room = Math.floor((output.limit ?? advancedSettings.toolResultChars.default) / 4);
@@ -482,14 +475,14 @@ export class DocumentKnowledge {
       listed.push(slug);
     }
     const walk = {
-      ...(following && shown(following.slug) ? { nextHeading: following.slug } : {}),
+      ...(following ? { nextHeading: following.slug } : {}),
       ...(args.heading === undefined
         ? { headings: listed, ...(listed.length < slugs.length ? { headingsTruncated: true } : {}) }
         : {}),
     };
     return {
       path,
-      ...inParts(project(section.text), "section", textBudget(ref, walk)),
+      ...inParts(section.text, "section", textBudget(ref, walk)),
       ...walk,
       ...reference(ref),
     };

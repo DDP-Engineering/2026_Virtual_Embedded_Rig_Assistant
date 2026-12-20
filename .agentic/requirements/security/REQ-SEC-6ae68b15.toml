@@ -1,8 +1,8 @@
 schema = 1
 id = "REQ-SEC-6ae68b15"
 title = "Bind terminal exports to the reviewed masking choice"
-status = "active"
-requirement = "When exporting the bound terminal session, VERA shall use the live Desktop export masking policy and refuse a change of policy after review."
+status = "retired"
+requirement = "When exporting the bound terminal session, VERA shall use the live Desktop export masking policy and refuse a change of policy after review. Retired 2026-12-20: privacy masking was removed (WP1 of the Security and Privacy Reduction Plan); VERA hides nothing from the model, the screen or exports."
 verification = "Export known synthetic secrets with masking enabled and disabled and verify that changing the policy after review prevents the write."
 affected_paths = ["05_Software/src/apps/desktop/src/main/profile-terminal.ts","05_Software/src/apps/desktop/src/main/terminal-export.ts","05_Software/src/apps/desktop/src/main/index.ts","05_Software/src/libraries/shared/src/terminal-session.ts"]
 linked_tests = ["05_Software/src/apps/desktop/src/main/session-export.test.ts","05_Software/src/apps/desktop/src/main/profile-terminal.test.ts"]
@@ -10,4 +10,4 @@ spec = ""
 priority = "normal"
 rationale = ""
 created = 2026-12-12
-updated = 2026-12-12
+updated = 2026-12-20

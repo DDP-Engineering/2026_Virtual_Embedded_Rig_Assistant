@@ -92,7 +92,7 @@ Open `/statusline` or select `statusline` in `/settings`. Use ←/→ to select 
 
 Use `/context` to inspect context and input budget use. `~` marks estimates. Confirm `/compact` to summarize earlier history without changing the transcript. VERA shows the reason when known if compaction is unavailable.
 
-Use `/export` to choose Markdown or JSON. Enter the absolute path of a new `.md` or `.json` file outside `.vera` and the VERA profile. Check the destination and current export masking. Enter confirms either action and Esc cancels before it starts.
+Use `/export` to choose Markdown or JSON. Enter the absolute path of a new `.md` or `.json` file outside `.vera` and the VERA profile. Check the destination; the export contains the session as stored. Enter confirms either action and Esc cancels before it starts.
 
 The header shows your installed version and release highlights. Open `/changelog` for the bundled notes and `/hotkeys` for shortcuts. An available update appears when checks are enabled. Page Up and Page Down scroll the conversation, including recent messages after resuming. Ctrl+End follows new output again. Use `/reload` to refresh workbench settings, plugins and skills in place. `/login` and `/logout` open the ChatGPT confirmation in the shared profile. `/quit` also exits.
 

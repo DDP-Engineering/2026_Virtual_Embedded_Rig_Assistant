@@ -93,15 +93,10 @@ export function WorkbenchEditor({
   // Activation edits are applied to the latest disabled list at save time.
   const comparable = ({ skills: _saved, additional_folders: _folders, ...value }: typeof config) => {
     const { allowed_commands: _grants, ...agent } = value.agent;
-    const { privacy: _privacy, ...rest } = value;
-    const mask = Object.fromEntries(
-      Object.entries(value.privacy?.mask ?? {}).filter(([, choice]) => choice !== "default"),
-    );
     return {
-      ...rest,
+      ...value,
       agent,
       memory: value.memory ?? "inherit",
-      privacy: mask,
       plugins: { ...value.plugins, enabled: [...value.plugins.enabled].sort() },
     };
   };
@@ -185,7 +180,6 @@ export function WorkbenchEditor({
           git_status: config.interface.git_status,
           file_open_mode: config.interface.file_open_mode,
         },
-        ...(config.privacy ? { privacy: config.privacy } : {}),
         advanced: advancedEditPatch(workbench.config.advanced, config.advanced, "workbench"),
       });
       const updated = await api.invoke("workbench.config.update", {

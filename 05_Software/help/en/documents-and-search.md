@@ -4,8 +4,6 @@ VERA indexes the documentation of a workbench on your computer, so the agent can
 
 To change the model, open **Edit workbench** → **Indexing**, choose the model, and save. VERA asks for confirmation with the indexed document count. When you confirm, it keeps the extracted text and rebuilds the workbench’s vectors in the background. You can still search by keyword during the rebuild. If more documents finish indexing while the confirmation is open, you can still confirm the switch.
 
-Display masking is off by default. When enabled for a workbench, stored secrets in file names and viewer text appear as [REDACTED]. Files and search results remain listed and open the same file, even when two masked names look alike. Display masking does not change indexing or what the agent may send to a model. PDF page images keep their original bytes; only extracted text is masked.
-
 ## What is indexed
 
 The folders checked under **Edit workbench** → **Documents & RAG** are indexed, together with the include and exclude patterns under **Advanced: include and exclude patterns**. These file types are indexed:
@@ -58,7 +56,7 @@ The status uses Git's ignore rules even when document indexing uses different ru
 
 Open a changed file’s context menu (right-click or **Shift+F10**) and choose **Git → View unstaged diff** or **View staged diff**. Unstaged compares the working tree with the index. Staged compares the index with HEAD, or with an empty base on a branch without commits. Each comparison opens in its own tab beside Chat. Use **Ctrl+Page Up/Down** to switch tabs and **Ctrl+W** to close the current comparison. The chat draft and transcript position stay in place.
 
-From a tracked file’s context menu, choose **Git → View file history**. This also works for unchanged files and tracked deletions shown in Files. The central tab lists up to 50 commits reachable from the local HEAD, newest first, with the short hash, author, date and subject. Git follows detected renames within the workbench. Moves across its boundary are omitted. The view uses local data and follows the Display masking setting.
+From a tracked file’s context menu, choose **Git → View file history**. This also works for unchanged files and tracked deletions shown in Files. The central tab lists up to 50 commits reachable from the local HEAD, newest first, with the short hash, author, date and subject. Git follows detected renames within the workbench. Moves across its boundary are omitted. The view uses local data.
 
 These read-only comparisons are available for deleted paths and for renames within the workbench. You’ll see a notice for a conflict, a binary file, a comparison that exceeds the preview limit, or unavailable content. Open untracked files with the usual file viewer.
 
@@ -74,7 +72,7 @@ In an answer, each citation chip names the source and the place: page, page rang
 
 Documents open as tabs next to the **Chat** tab, so the conversation stays where it was. You can switch between them freely.
 
-Text files offer **Encoding** and **Word wrap**. UTF-8 and UTF-16 BOMs are detected; without a BOM, UTF-8 is used. Choose Windows-1252, ISO-8859-1, ISO-8859-2 or UTF-16 LE/BE when needed. Chromium decodes ISO-8859-1 using its Windows-1252 alias. **Show as text** displays invalid bytes as replacement characters. Find and Go to line use the original numbered source lines even when wrapped. These controls do not change the file, indexing or citation verification. With Display masking on, ordinary file text replaces secret bytes with asterisks (UTF-16 pairs appear as ⨪); names and rendered citation text use [REDACTED].
+Text files offer **Encoding** and **Word wrap**. UTF-8 and UTF-16 BOMs are detected; without a BOM, UTF-8 is used. Choose Windows-1252, ISO-8859-1, ISO-8859-2 or UTF-16 LE/BE when needed. Chromium decodes ISO-8859-1 using its Windows-1252 alias. **Show as text** displays invalid bytes as replacement characters. Find and Go to line use the original numbered source lines even when wrapped. These controls do not change the file, indexing or citation verification.
 
 Large files are read in windows. The rightmost scrollbar selects a byte position; the inner scrollbar moves within the current text window. Ctrl+Home/End reaches the file start/end. Line numbers marked ≈ are estimates until progressive indexing settles them. Go to line first jumps approximately, then settles exactly. Find scans windows; Enter finds the next match, Shift+Enter the previous one, and **Cancel** stops the scan. Very long lines appear in bounded fragments marked …; scrolling continues into the next fragment. Find counts matching source lines and wraps at the ends. Large citations keep their verified source range.
 
@@ -93,7 +91,7 @@ In a file's **Files** menu, choose **Show as Hex**. Each read-only row shows its
 
 **Go to offset** (Ctrl+G) accepts decimal bytes or a hexadecimal value prefixed with `0x`, from zero through the final byte. **Find** (Ctrl+F) searches **Hex bytes** such as `41 42 00 FF`, with optional spaces, or case-sensitive **UTF-8 text**. Enter finds the next occurrence and wraps at the end. Queries contain at most 4,096 bytes. **Cancel**, Escape or a new query stops an active scan; Escape closes the fields and returns focus to the bytes.
 
-Click a byte to select it; drag or Shift-click to extend, including across windows. Arrow keys move the selection, Shift+arrows extend it, Page Up/Down move a screen, and Ctrl+Home/End reaches the start/end. **Copy as hex** (Ctrl+C) copies uppercase bytes separated by spaces. **Copy as text** (Ctrl+Shift+C) decodes UTF-8 with replacement characters. Copy is limited to 64 KiB per selection; choose a smaller range when the limit is exceeded. Display masking replaces secret bytes with `2A` (asterisks), and Find and copy use those same masked bytes. Read errors offer **Retry**.
+Click a byte to select it; drag or Shift-click to extend, including across windows. Arrow keys move the selection, Shift+arrows extend it, Page Up/Down move a screen, and Ctrl+Home/End reaches the start/end. **Copy as hex** (Ctrl+C) copies uppercase bytes separated by spaces. **Copy as text** (Ctrl+Shift+C) decodes UTF-8 with replacement characters. Copy is limited to 64 KiB per selection; choose a smaller range when the limit is exceeded. Read errors offer **Retry**.
 
 ## View modes
 
@@ -103,7 +101,7 @@ Choose **Rendered**, **Text** or **Hex** in the file toolbar. Rendered is availa
 
 PNG, JPEG, GIF, WebP, BMP and SVG files open as **Rendered** without indexing. **Image zoom** starts at **Fit**, shrinking the image to the available space without enlarging small images; Fit follows panel size changes. Choose 25% through 400% to scale the original decoded image, then choose Fit again. SVG stays an image: scripts, links and external resources are inactive. **Text** and **Hex** stay available and your deliberate mode is remembered per extension.
 
-Image bytes follow the current Display masking choice. Masking can make an encoded image undecodable; an unsupported or corrupt image also shows a safe error with **Retry**. Use Hex to inspect the returned bytes. Preview assembles bounded byte windows into a complete browser image resource, so encoded and decoded images still need memory proportional to their size and remain subject to browser decoder resources. No file-size cutoff is imposed.
+An unsupported or corrupt image shows an error with **Retry**. Use Hex to inspect the returned bytes. Preview assembles bounded byte windows into a complete browser image resource, so encoded and decoded images still need memory proportional to their size and remain subject to browser decoder resources. No file-size cutoff is imposed.
 
 ## Indexing status
 

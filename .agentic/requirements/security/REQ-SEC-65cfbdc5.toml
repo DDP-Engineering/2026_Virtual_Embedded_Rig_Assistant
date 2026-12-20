@@ -4,11 +4,9 @@ id = "REQ-SEC-65cfbdc5"
 
 title = "Terminal environment and output masking"
 
-status = "active"
+status = "retired"
 
-requirement = """
-When terminal output is requested, VERA shall project user snapshots using the live Program runs choice and consented agent reads using the live Agent and model choice with split-secret and partial VT prefix holding when agent masking is on, independently of the user choice.
-"""
+requirement = """When terminal output is requested, VERA shall project user snapshots using the live Program runs choice and consented agent reads using the live Agent and model choice with split-secret and partial VT prefix holding when agent masking is on, independently of the user choice. Retired 2026-12-20: privacy masking was removed (WP1 of the Security and Privacy Reduction Plan); VERA hides nothing from the model, the screen or exports."""
 
 verification = "Toggle the live runs choice on running and finished user snapshots; assert off exposes and on redacts while consented recent reads follow agent independently, redact split/VT secrets when on and retain bounded tails and publication revocation. Reuse unchanged filtered shell-environment proof."
 
@@ -23,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-16
-updated = 2026-11-17
+updated = 2026-12-20

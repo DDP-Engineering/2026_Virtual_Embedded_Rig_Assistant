@@ -71,12 +71,7 @@ export const helpTool: ToolDefinition = {
         throw Error(`Help page ${args.page} does not exist. Pages: ${pages.join(", ")}.`);
       });
       const ref = formatRef({ kind: "help", page: page.page, language: page.language });
-      return textPage(
-        ctx,
-        { ref, title: ctx.maskText?.(page.title) ?? page.title, language: page.language },
-        page.content,
-        args.offset,
-      );
+      return textPage(ctx, { ref, title: page.title, language: page.language }, page.content, args.offset);
     }
     const enabled = await waitForAbort(host.plugins(signal), signal);
     if (args.plugin) {
@@ -86,12 +81,7 @@ export const helpTool: ToolDefinition = {
       const page = await readPluginHelp(plugin.folder, language, signal);
       if (!page) throw Error(`Plugin ${args.plugin} has no help.`);
       const ref = formatRef({ kind: "help", plugin: plugin.id, language: page.language });
-      return textPage(
-        ctx,
-        { ref, title: ctx.maskText?.(page.title) ?? page.title, language: page.language },
-        page.content,
-        args.offset,
-      );
+      return textPage(ctx, { ref, title: page.title, language: page.language }, page.content, args.offset);
     }
     const pages = (await host.app.list(language, signal)).map((page) => ({
       ...page,

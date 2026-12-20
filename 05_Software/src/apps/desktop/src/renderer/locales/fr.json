@@ -1,6 +1,6 @@
 {
   "secretMasking": {
-    "short": "Les valeurs de moins de {{count}} caractères ne sont pas masquées : celle-ci peut apparaître dans le chat, la sortie des programmes et les exports."
+    "short": "Les valeurs de moins de {{count}} caractères ne sont pas expurgées des journaux ni des messages d’erreur."
   },
   "memory": {
     "title": "Mémoire",
@@ -28,7 +28,6 @@
     "resetWarning": "Toutes les notes enregistrées dans cet atelier seront définitivement supprimées ({{count}}). Les propositions de mémoire en attente expireront.",
     "openSource": "Ouvrir la conversation source",
     "sourceUnavailable": "Conversation source indisponible.",
-    "redacted": "Le masquage cache une partie de la note. La modification est indisponible.",
     "conflict": "Cette note a changé. Rechargez-la pour consulter la dernière version.",
     "reload": "Recharger la note",
     "invalid": "Saisissez un titre, une note de 4 Kio maximum et au plus huit étiquettes de 32 caractères.",
@@ -1030,7 +1029,7 @@
     "imageZoom": "Zoom de l’image",
     "imageFit": "Ajuster",
     "imagePreview": "Aperçu de l’image",
-    "imageError": "Impossible d’afficher cette image. Elle peut être incompatible, corrompue ou modifiée par le masquage Affichage. Utilisez Hex pour voir ses octets.",
+    "imageError": "Impossible d’afficher cette image. Elle peut être incompatible ou corrompue. Utilisez Hex pour voir ses octets.",
     "attach": "Joindre comme contexte",
     "viewer": "Visionneuse de documents",
     "search": "Rechercher des fichiers et documents",
@@ -2085,19 +2084,7 @@
   "privacy": {
     "backgroundGroup": "Fonctionnement en arrière-plan",
     "keepComputerAwake": "Garder cet ordinateur actif",
-    "minimizeToTrayOnClose": "Réduire dans la zone de notification à la fermeture",
-    "maskTitle": "Masquer les secrets enregistrés dans",
-    "display": "Affichage",
-    "runs": "Exécutions de programmes",
-    "agent": "Agent et modèle",
-    "exports": "Artefacts et exports",
-    "default": "Par défaut ({{value}})",
-    "on": "Activé",
-    "off": "Désactivé",
-    "confirmTitle": "Désactiver le masquage pour l’agent et le modèle ?",
-    "warning": "Les secrets enregistrés trouvés dans les fichiers ou les résultats des outils peuvent être envoyés au fournisseur du modèle lorsque le masquage pour l’agent et le modèle est désactivé.",
-    "confirm": "Désactiver le masquage",
-    "loading": "Chargement des paramètres de confidentialité…"
+    "minimizeToTrayOnClose": "Réduire dans la zone de notification à la fermeture"
   },
   "bookmarks": {
     "filter": "Filtrer les signets",

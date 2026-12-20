@@ -41,12 +41,10 @@ export const terminalCallSchema = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("update") }),
   z.strictObject({ op: z.literal("reviewImport"), path: z.string().min(1).max(32768) }),
   z.strictObject({ op: z.literal("import"), token: z.uuid() }),
-  z.strictObject({ op: z.literal("exportOptions") }),
   z.strictObject({
     op: z.literal("export"),
     format: sessionExportFormatSchema,
     path: z.string().min(1).max(32768),
-    masking: z.boolean(),
   }),
   z.strictObject({
     op: z.literal("navigate"),
@@ -135,4 +133,3 @@ export const terminalCompactionSchema = z.strictObject({
   status: z.enum(["none", "completed", "unavailable", "failed"]),
   reason: compactionReasonSchema.or(z.literal("model")).optional(),
 });
-export const terminalExportOptionsSchema = z.strictObject({ masking: z.boolean() });

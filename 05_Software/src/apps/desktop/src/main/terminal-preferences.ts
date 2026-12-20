@@ -1,6 +1,5 @@
 import {
   defaultDictationRecordingMode,
-  maskingDefaults,
   type Settings,
   settingsPatchSchema,
   type TerminalProfileKey,
@@ -13,7 +12,6 @@ import type { CredentialFile } from "./credentials.js";
 
 /** Only scalar preferences cross the profile connection. Dedicated managers own sensitive operations. */
 export function profileRows(s: Settings, credentials: CredentialFile): TerminalRow[] {
-  const mask = s.privacy?.mask;
   const values: Record<TerminalProfileKey, TerminalRow["value"]> = {
     language: s.language,
     providers: "/providers",
@@ -32,16 +30,12 @@ export function profileRows(s: Settings, credentials: CredentialFile): TerminalR
     turnCompletion: s.notifications.turnCompletion,
     approvalRequests: s.notifications.approvalRequests,
     questionRequests: s.notifications.questionRequests,
-    maskDisplay: mask?.display ?? maskingDefaults.display,
-    maskRuns: mask?.runs ?? maskingDefaults.runs,
-    maskAgent: mask?.agent ?? maskingDefaults.agent,
-    maskExports: mask?.exports ?? maskingDefaults.exports,
     about: "/changelog",
   };
   return terminalProfileKeys.map((key) => ({ key, value: values[key], origin: "profile" }));
 }
 
-export function profilePatch(key: TerminalProfileKey, value: TerminalRow["value"], confirmMaskOff?: boolean) {
+export function profilePatch(key: TerminalProfileKey, value: TerminalRow["value"]) {
   let input: unknown;
   switch (key) {
     case "providers":
@@ -58,13 +52,6 @@ export function profilePatch(key: TerminalProfileKey, value: TerminalRow["value"
     case "questionRequests":
     case "turnCompletion":
       input = { notifications: { [key]: value } };
-      break;
-    case "maskDisplay":
-    case "maskRuns":
-    case "maskAgent":
-    case "maskExports":
-      if (key === "maskAgent" && value === false && !confirmMaskOff) throw veraError("DENIED");
-      input = { privacy: { mask: { [key.slice(4).toLowerCase()]: value } } };
       break;
     case "dictationLanguage":
       input = { dictation: { language: value } };

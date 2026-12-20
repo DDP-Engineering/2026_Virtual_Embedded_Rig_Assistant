@@ -35,18 +35,9 @@ release_tmp/          Ignored packaging workspace
 node_modules/         Ignored installed dependencies
 ```
 
-Shared `src/libraries/shared/src/privacy.ts` validates optional masking preferences. Core
-`src/libraries/core/src/settings/masking.ts` binds `maskingFor(workbench, area)` to a live settings
-getter; all four areas now consume their live choices. Agent/model and exports default on, while
-Display and Program runs default off. Settings and Edit workbench → Data & privacy expose four switches/choices with live inherited labels and an agent-off confirmation. Core sessions/masking.ts
-projects model streams and request history; llm/message-scrub.ts retains protocol discriminants and
-raw execution authority. CLI session-output.ts replaces the replay-only scrubber. Focused tests are
-sessions/masking.test.ts, llm/stream-scrub.test.ts and CLI session-output.test.ts; native
-tests/e2e/agent-masking.spec.ts proves independent export/disclosure choices. Saved redaction is irreversible.
-
 The document host API supplies bounded physical byte windows through `docs.readBytes` and file size
 through the existing `docs.stat`. Core `workbench/read-bytes.ts` owns confined positional reads;
-main `display-bytes.ts` owns length-preserving secret masking with bounded context. These power bounded text and Hex views and the image preview. The exact contract is in
+main `display-documents.ts` checks ownership and returns the original bytes. These power bounded text and Hex views and the image preview. The exact contract is in
 [the byte protocol](../.agentic/specs/REQ-FUNC-69645e84.md); focused tests sit beside both modules.
 
 Unit and component tests remain beside the implementation in `src/`. Environment, build and
@@ -87,7 +78,7 @@ toggle switches between full project/session navigation and a compact icon rail;
 project navigation and Settings remain reachable. Collapse and panel sizes persist.
 Settings opens its sidebar automatically and displays one selected category at a time;
 Up/Down and Home/End select categories. Providers, Appearance, Language, Updates and About
-contain current controls; Data & privacy uses explicit Save/Cancel for per-area app defaults.
+contain current controls; Data & privacy holds delegated Full Access, memory, notifications and background settings.
 Notifications remains a placeholder.
 Appearance offers the same six named sizes for interface, conversation and code/output:
 Extra small, Small, Normal, Large, Extra large and Largest. Sizes remain independent,
@@ -190,7 +181,7 @@ Welcome and Settings use memory navigation; Ctrl+, opens Settings without changi
 Appearance selects Light/Dark/System and six text scales from a 14px base; controls and code use rem.
 Main follows the saved preference with nativeTheme.themeSource. Panels resize by pointer or arrow/Home/End keys and collapse; right-panel content overlays below1280px.
 Renderer geometry lives in the separate localStorage key vera.ui.layout at version 1, with a required source width; invalid or other-version data uses the defaults.
-The strict application settings schema stays authoritative. Providers edits credentials and custom endpoints. Data & privacy edits app defaults with Save/Cancel; Updates and About have their own panels.
+The strict application settings schema stays authoritative. Providers edits credentials and custom endpoints. Data & privacy edits delegated Full Access, memory and notifications; Updates and About have their own panels.
 
 Skills management uses shared `components/skills.tsx` in Edit workbench → Skills and the session
 Instructions and skills dialog; `components/skill-editor.tsx` opens instructions. Skills live at
@@ -525,7 +516,7 @@ built sibling analysis. Owned generated proof is under ignored `test-outputs/hil
 ## Shell command implementation
 
 User terminals are separate from agent commands: desktop `main/terminals.ts` owns ephemeral PTYs,
-workbench ownership, bounded masked output and consent; `main/terminal-pty.ts` loads node-pty at
+workbench ownership, bounded output and consent; `main/terminal-pty.ts` loads node-pty at
 the host edge; `main/terminal-processes.ts` includes Linux job-control process groups in cleanup.
 Shared `terminals.ts` defines strict user IPC. Core `tools/terminal-read.ts` exposes
 only reading and runtime publication revalidation; sessions without that port omit the tool.
@@ -554,17 +545,15 @@ revocation, protected aliases and masked grants. Storage and indexing stay in th
 Display documents use desktop `main/display-documents.ts` for live per-workbench presentation and
 `main/display-identities.ts` for authenticated opaque sensitive paths/references. A format-1
 `display-identities.json` host-local key keeps sensitive document tabs usable across restart without
-persisting plaintext original paths in renderer storage. Focused tests sit beside both modules;
-`tests/e2e/display-masking.spec.ts` covers stored MQTT credentials, Files/Find selection and restart.
+persisting plaintext original paths in renderer storage. Focused tests sit beside both modules.
 
-Run presentation uses desktop main/run-presentation.ts with the live Program runs resolver, separate from raw local logs and agent scrubbing. renderer/hooks/use-run-presentation.ts resets run/status caches; full-log viewer attempts refresh across inactive sessions. Sibling tests cover inheritance, ownership and live policy changes.
-
-Privacy controls: renderer/components/privacy-settings.tsx owns the app draft; workbench-privacy.tsx consumes the confirmed settings query and the existing workbench draft; privacy-controls.tsx presents switches/choices and the agent disclosure dialog. Focused tests sit beside these components; tests/e2e/privacy-settings.spec.ts proves native four-language Save/Cancel, inheritance and independent persistence.
+Run presentation uses desktop main/run-presentation.ts, which returns runs, logs and plugin statuses as recorded and
+rejects a reply whose workbench changed meanwhile. Sibling tests cover ownership.
 
 Text file controls live in renderer/components/documents/text-viewer.tsx, with text-encoding.ts,
-read-text-file.ts and use-text-rows.ts for bounded masked bytes and measured wrapped navigation.
+read-text-file.ts and use-text-rows.ts for bounded bytes and measured wrapped navigation.
 Sibling tests and tests/e2e/text-encodings.spec.ts cover BOM/selected decoding, replacement,
-window consistency, source-line geometry and live Display refresh. Browser examples are in mocks/text-files.ts.
+window consistency and source-line geometry. Browser examples are in mocks/text-files.ts.
 
 Large ordinary text uses documents/large-text-{source,index,find,window,rows,viewer} for a four-window
 64 KiB LRU, transient256 KiB scans, bounded sparse line checkpoints and measured window rows. The byte
@@ -574,13 +563,13 @@ uses support/large-text-fixture.ts and original evidence under test-outputs/larg
 
 Verified large text uses core/knowledge/viewer.ts with tools/read-window.ts and workbench/file-revision.ts
 for compact snapshot metadata. main/display-documents.ts seals revisions, verifies current byte reads
-and supplies original newline ends before Display masking. Shared documents.ts guards the compact
+and supplies original newline ends. Shared documents.ts guards the compact
 contract; core knowledge/viewer.test.ts and native large-text-citations.spec.ts cover provenance,
 range, restored-mtime replacement, focus, wrapping counts and window Retry.
 
-The renderer document viewer includes `hex-source.ts` (bounded masked bytes, streaming Find and copy),
+The renderer document viewer includes `hex-source.ts` (bounded bytes, streaming Find and copy),
 `hex-rows.tsx` (virtual rows) and `hex-viewer.tsx`/CSS (navigation, selection and controls), with sibling
-source/component tests. `tests/e2e/hex-viewer.spec.ts` verifies native byte-boundary and live Display behavior.
+source/component tests. `tests/e2e/hex-viewer.spec.ts` verifies native byte-boundary behavior.
 
 File mode selection lives in `renderer/components/documents/file-mode.ts`, with focused sibling tests.
 It uses host `docs.stat` real extension keys (sealed for unknown suffixes) before loading content, a version1 localStorage
@@ -590,7 +579,7 @@ preference map, and the existing bounded readers. `viewer-context.tsx` owns atte
 Core workbench `statEntry` reports Rendered availability through a direct current document/extraction lookup.
 Unindexed or ignored Markdown/HTML keeps byte-backed Text; unsupported saved Rendered choices are retained.
 
-Image previews use `renderer/components/documents/image-source.ts` (bounded masked byte assembly),
+Image previews use `renderer/components/documents/image-source.ts` (bounded byte assembly),
 `image-viewer.tsx`/CSS (effect-owned resource, inert image decode, fit and original-image zoom),
 and sibling source/component tests. Shared extension classification makes all six formats available
 without indexing. `tests/support/image-preview-fixtures.ts` generates acceptance fixtures.

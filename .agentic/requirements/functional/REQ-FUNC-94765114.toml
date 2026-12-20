@@ -7,7 +7,7 @@ title = "Bounded hexadecimal file rows"
 status = "active"
 
 requirement = """
-When an ordinary workbench file is opened as Hex, the viewer shall present virtual rows with physical offsets, sixteen hexadecimal bytes and printable ASCII (0x20 through 0x7E, otherwise a dot), including the partial final row, using bounded Display-masked byte windows at any supported physical file size.
+When an ordinary workbench file is opened as Hex, the viewer shall present virtual rows with physical offsets, sixteen hexadecimal bytes and printable ASCII (0x20 through 0x7E, otherwise a dot), including the partial final row, using bounded byte windows at any supported physical file size.
 """
 
 verification = "Open empty, partial and multi-window files; assert exact row offset/hex/ASCII and bounded reads and mounted rows."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-17
-updated = 2026-11-17
+updated = 2026-12-20

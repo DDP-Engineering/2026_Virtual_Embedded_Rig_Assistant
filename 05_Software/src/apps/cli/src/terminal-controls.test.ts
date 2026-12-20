@@ -210,25 +210,6 @@ it("limits suggestions to available commands at the end of one command name", as
   expect(offered?.items.map((item) => item.value)).toEqual(["/help", "/status", "/exit"]);
 });
 
-it("requires a second deliberate choice before disabling agent masking", async () => {
-  const { session } = fixture();
-  const expected = { key: "maskAgent", value: true, origin: "profile" };
-  const control = vi.fn(async (call: TerminalCall) => (call.op === "settings" ? [expected] : null));
-  session.control = control;
-  const panel = await terminalControl("/settings", session, model, copy);
-  if (typeof panel === "string" || !("input" in panel)) throw Error("Expected settings browser");
-  for (const key of ["\r", "\x1b[B", "\r", "\x1b"]) await panel.input(key);
-  expect(control).toHaveBeenCalledTimes(1);
-  for (const key of ["\r", "\x1b[B", "\r"]) await panel.input(key);
-  expect(control).toHaveBeenCalledWith({
-    op: "setSetting",
-    scope: "profile",
-    expected,
-    value: false,
-    confirmMaskOff: true,
-  });
-});
-
 it("separates regular preferences from advanced controls and saves the shared language", async () => {
   const { session } = fixture();
   const expected = { key: "language", value: "en", origin: "profile" };
@@ -853,9 +834,9 @@ it("confirms local compaction, explains unavailable history and never submits a 
   expect(session.send).not.toHaveBeenCalled();
 });
 
-it("selects format and destination before confirming the reviewed masking choice", async () => {
+it("selects format and destination before confirming the export", async () => {
   const { session } = fixture();
-  const send = vi.fn(async (req: TerminalCall) => (req.op === "exportOptions" ? { masking: true } : null));
+  const send = vi.fn(async (_req: TerminalCall) => null);
   session.control = send;
   const path = resolve("new transcript.json");
   const open = async (text: string) => {
@@ -869,12 +850,11 @@ it("selects format and destination before confirming the reviewed masking choice
   await cancelled.input("\r");
   expect(cancelled.render()).toContain(resolve("draft.md"));
   expect(cancelled.input("\x1b")).toBe("close");
-  expect(send.mock.calls.every(([c]) => c.op === "exportOptions")).toBe(true);
+  expect(send).not.toHaveBeenCalled();
   const panel = await open(`/export json ${path}`);
   expect(panel.render()).toContain(path);
-  expect(panel.render()).toMatch(/masking.*on/i);
   await panel.input("\r");
-  expect(send).toHaveBeenLastCalledWith({ op: "export", path, format: "json", masking: true });
+  expect(send).toHaveBeenLastCalledWith({ op: "export", path, format: "json" });
   expect(panel.result).toContain(path);
   expect(session.send).not.toHaveBeenCalled();
 });

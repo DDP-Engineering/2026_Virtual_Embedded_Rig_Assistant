@@ -4,8 +4,6 @@ VERA indexe la documentation d’un banc de travail sur votre ordinateur, afin q
 
 Ouvrez **Modifier le banc** → **Indexation**, choisissez le modèle et enregistrez. VERA affiche le nombre de documents indexés et demande une confirmation. Après confirmation, VERA conserve le texte extrait et recrée les vecteurs du banc en arrière-plan. La recherche par mots-clés reste disponible pendant cette opération. Si d’autres documents finissent d’être indexés pendant la confirmation, vous pouvez toujours confirmer le changement.
 
-Le masquage de l’affichage est désactivé par défaut. Lorsqu’il est activé pour un banc, les secrets enregistrés dans les noms de fichiers et le texte du lecteur apparaissent sous la forme [REDACTED]. Les fichiers et résultats restent listés et ouvrent le même fichier, même si deux noms masqués sont identiques. Cela ne change ni l’indexation ni ce que l’agent peut envoyer à un modèle. Les images des pages PDF conservent leurs octets d’origine ; seul le texte extrait est masqué.
-
 ## Ce qui est indexé
 
 Sont indexés les dossiers cochés dans **Modifier le banc** → **Documents et RAG**, en tenant compte des motifs d’inclusion et d’exclusion définis sous **Avancé : motifs d’inclusion et d’exclusion**. Ces types de fichiers sont indexés :
@@ -58,7 +56,7 @@ L’état applique les règles d’exclusion de Git, même si l’indexation des
 
 Ouvrez le menu contextuel d’un fichier modifié (clic droit ou **Maj+F10**), puis choisissez **Git → Voir les modifications hors index** ou **Voir les modifications indexées**. La première option compare l’arbre de travail à l’index. La seconde compare l’index à HEAD, ou à une base vide si la branche n’a aucun commit. Chaque comparaison s’ouvre dans son propre onglet à côté du Chat. Changez d’onglet avec **Ctrl+Page précédente/suivante** et fermez la comparaison active avec **Ctrl+W**. Le brouillon et la position dans la conversation sont conservés.
 
-Dans le menu contextuel d’un fichier suivi, choisissez **Git → Voir l’historique du fichier**. L’option est aussi disponible pour les fichiers inchangés et les suppressions suivies visibles dans Fichiers. L’onglet central affiche jusqu’à 50 commits accessibles depuis le HEAD local, du plus récent au plus ancien, avec l’identifiant court, l’auteur, la date et l’objet. Git suit les renommages détectés dans le banc de travail. Les déplacements qui en franchissent la limite sont omis. La vue utilise les données locales et respecte le réglage de masquage de l’affichage.
+Dans le menu contextuel d’un fichier suivi, choisissez **Git → Voir l’historique du fichier**. L’option est aussi disponible pour les fichiers inchangés et les suppressions suivies visibles dans Fichiers. L’onglet central affiche jusqu’à 50 commits accessibles depuis le HEAD local, du plus récent au plus ancien, avec l’identifiant court, l’auteur, la date et l’objet. Git suit les renommages détectés dans le banc de travail. Les déplacements qui en franchissent la limite sont omis. La vue utilise les données locales.
 
 Ces comparaisons en lecture seule sont disponibles pour les chemins supprimés et les renommages à l’intérieur du banc de travail. Un message signale un conflit, un fichier binaire, une comparaison trop volumineuse ou un contenu indisponible. Ouvrez les fichiers non suivis dans la visionneuse habituelle.
 
@@ -74,7 +72,7 @@ Dans une réponse, chaque puce de citation indique la source et l’emplacement�
 
 Les documents s’ouvrent dans des onglets à côté de l’onglet **Discussion**, si bien que la conversation reste où elle était. Vous pouvez passer librement de l’un à l’autre.
 
-Les fichiers texte proposent **Encodage** et **Retour à la ligne**. Les BOM UTF-8 et UTF-16 sont détectés ; sans BOM, UTF-8 est utilisé. Choisissez Windows-1252, ISO-8859-1, ISO-8859-2 ou UTF-16 LE/BE au besoin. Chromium décode ISO-8859-1 via son alias Windows-1252. **Afficher en texte** affiche les octets invalides comme caractères de remplacement. Recherche et saut à la ligne utilisent les lignes source numérotées même avec le retour à la ligne. Ces commandes ne modifient ni le fichier, ni l’indexation, ni la vérification des citations. Si le masquage est actif, le texte ordinaire remplace les octets secrets par des astérisques (les paires UTF-16 apparaissent comme ⨪) ; noms et citations rendues utilisent [REDACTED].
+Les fichiers texte proposent **Encodage** et **Retour à la ligne**. Les BOM UTF-8 et UTF-16 sont détectés ; sans BOM, UTF-8 est utilisé. Choisissez Windows-1252, ISO-8859-1, ISO-8859-2 ou UTF-16 LE/BE au besoin. Chromium décode ISO-8859-1 via son alias Windows-1252. **Afficher en texte** affiche les octets invalides comme caractères de remplacement. Recherche et saut à la ligne utilisent les lignes source numérotées même avec le retour à la ligne. Ces commandes ne modifient ni le fichier, ni l’indexation, ni la vérification des citations.
 
 Les grands fichiers sont lus par fenêtres. La barre tout à droite choisit une position en octets ; la barre intérieure parcourt la fenêtre courante. Ctrl+Home/End rejoint le début/la fin du fichier. Les numéros avec ≈ sont estimés jusqu’à leur précision par l’indexation progressive. Le saut à une ligne est d’abord approximatif, puis exact. La recherche parcourt les fenêtres ; Enter trouve le résultat suivant, Shift+Enter le précédent, et **Annuler** arrête l’analyse. Les très longues lignes apparaissent en fragments bornés marqués … ; le défilement passe au fragment suivant. La recherche compte les lignes correspondantes et reprend à l’autre extrémité. Les grandes citations gardent leur plage vérifiée.
 
@@ -93,7 +91,7 @@ Dans le menu d’un fichier sous **Fichiers**, choisissez **Afficher en hexadéc
 
 **Aller au décalage** (Ctrl+G) accepte une position décimale ou hexadécimale préfixée par `0x`, de zéro au dernier octet. **Rechercher** (Ctrl+F) cherche des **Octets hexadécimaux** comme `41 42 00 FF`, avec des espaces facultatifs, ou du **Texte UTF-8** sensible à la casse. Entrée trouve l’occurrence suivante et reprend au début après la fin. La recherche accepte au plus 4 096 octets. **Annuler**, Échap ou une nouvelle requête interrompt le parcours ; Échap ferme les champs et rend le focus aux octets.
 
-Un clic sélectionne un octet ; glisser ou Maj+clic étend la sélection, même entre fenêtres. Les flèches déplacent la sélection, Maj+flèches l’étend, Page précédente/suivante déplace d’un écran et Ctrl+Début/Fin atteint les extrémités. **Copier en hexadécimal** (Ctrl+C) copie les octets en majuscules séparés par des espaces. **Copier en texte** (Ctrl+Maj+C) décode UTF-8 avec des caractères de remplacement. La limite est de 64 Kio par sélection ; choisissez une plage plus petite en cas de dépassement. Le masquage remplace les octets secrets par `2A` (astérisque) ; recherche et copie utilisent ces mêmes octets masqués. Les erreurs proposent **Réessayer**.
+Un clic sélectionne un octet ; glisser ou Maj+clic étend la sélection, même entre fenêtres. Les flèches déplacent la sélection, Maj+flèches l’étend, Page précédente/suivante déplace d’un écran et Ctrl+Début/Fin atteint les extrémités. **Copier en hexadécimal** (Ctrl+C) copie les octets en majuscules séparés par des espaces. **Copier en texte** (Ctrl+Maj+C) décode UTF-8 avec des caractères de remplacement. La limite est de 64 Kio par sélection ; choisissez une plage plus petite en cas de dépassement. Les erreurs proposent **Réessayer**.
 
 ## Modes d’affichage
 
@@ -103,7 +101,7 @@ Choisissez **Rendu**, **Texte** ou **Hex** dans la barre du fichier. Le rendu es
 
 Les fichiers PNG, JPEG, GIF, WebP, BMP et SVG ouvrent en **Rendu** sans indexation. **Zoom de l’image** commence par **Ajuster** : les grandes images sont réduites à l’espace disponible, les petites ne sont pas agrandies. Ajuster suit la taille du panneau. Choisissez de 25% à 400% pour redimensionner l’image décodée d’origine, puis revenez à Ajuster. Le SVG reste une image : scripts, liens et ressources externes sont inactifs. **Texte** et **Hex** restent accessibles ; le choix explicite est mémorisé par extension.
 
-Les octets suivent le masquage Affichage actuel. Celui-ci peut empêcher le décodage ; une image incompatible ou corrompue affiche aussi une erreur sûre avec **Réessayer**. Utilisez Hex pour examiner les octets reçus. L’aperçu assemble des fenêtres bornées en une ressource image complète du navigateur. La mémoire requise dépend donc de la taille encodée et décodée et des ressources du décodeur. Aucune limite fixe de taille du fichier n’est imposée.
+Une image incompatible ou corrompue affiche une erreur avec **Réessayer**. Utilisez Hex pour examiner les octets reçus. L’aperçu assemble des fenêtres bornées en une ressource image complète du navigateur. La mémoire requise dépend donc de la taille encodée et décodée et des ressources du décodeur. Aucune limite fixe de taille du fichier n’est imposée.
 
 ## État de l’indexation
 

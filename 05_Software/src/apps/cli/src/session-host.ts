@@ -8,7 +8,6 @@ import {
   configuredPartsProvider,
   createCommandShellHost,
   createDownloadPdfExtractor,
-  createMaskingResolver,
   createPiAiGateway,
   delegatedFullAccessEnabled,
   gitHead,
@@ -177,10 +176,10 @@ export async function withSessionHost<T>(
       process.env,
       store,
       (secret) => logger.registerSecret(secret),
-      // H6: say which credential masking leaves visible; the value itself is never printed.
+      // H6: say which credential log redaction leaves visible; the value itself is never printed.
       (id) =>
         process.stderr.write(
-          `vera: ${id} is shorter than ${secretMinLength} characters and is not masked in output.\n`,
+          `vera: ${id} is shorter than ${secretMinLength} characters and is not redacted from logs.\n`,
         ),
     );
     resources.push(() => parts.close());
@@ -224,7 +223,6 @@ export async function withSessionHost<T>(
         settings: () => config,
         credentials: store,
         scrub: (text) => logger.scrub(text),
-        knownSecrets: () => logger.knownSecrets(),
         now: () => nodeClock.now().getTime(),
         headerWaitMs: () => resolveAdvanced("headerWait", { app: config.advanced }).value * 1000,
       });
@@ -381,8 +379,6 @@ export async function withSessionHost<T>(
       scrub: (text) => logger.scrub(text),
       log: (message) => logger.log("error", message),
       knownSecrets: () => logger.knownSecrets(),
-      masking: (area) =>
-        createMaskingResolver(() => settings.get().settings)(workbench.getSnapshot().config, area),
       prompt: (mode) =>
         buildSystemPrompt({
           workbench: snapshot.config,
@@ -437,11 +433,7 @@ export async function withSessionHost<T>(
           const off = service.subscribe(id, since, (seq, event) => {
             listener(
               seq,
-              sessionOutput(
-                event,
-                (text) => service.maskContent("agent", text),
-                (text) => logger.scrub(text),
-              ),
+              sessionOutput(event, (text) => logger.scrub(text)),
             );
             if (event.type === "approval.requested") approval?.(event);
           });

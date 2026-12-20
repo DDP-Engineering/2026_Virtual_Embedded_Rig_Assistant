@@ -43,7 +43,7 @@ shortcut. Existing persisted event format remains 1.
 
 - `docs.status` validates a workbench id and process-local activation lease. Snapshot and
   `index.status` events carry the same scope, ordered revision and measured counts.
-  Display masking applies to count-guard folder paths on both delivery routes.
+  Count-guard folder paths are verbatim on both delivery routes.
 
 - `providers.presets.discover` accepts registry IDs and optional draft or matching saved connection
   identity. Its strict result carries IDs, a manual-entry reason or a structured provider error.
@@ -116,15 +116,15 @@ AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capa
   length with safe end arithmetic. Its strict reply supplies original offset/physical size and bounded
   base64 bytes with Display-safe path metadata. Shared schemas reject extra fields and malformed or
   oversized data; preload derives the allowlist from channels. [Document viewer](document-viewer.md)
-  owns masking/confinement. Ordinary text and large-file navigation consume it. Verified large-text sources add an optional sealed
+  owns opaque identities/confinement. Ordinary text and large-file navigation consume it. Verified large-text sources add an optional sealed
   revision; strict replies echo it with bounded, increasing original lineEnds. The host compares exact
-  verified revision before publication and applies current Display masking. docs.open compacts verified
+  verified revision before publication. docs.open compacts verified
   text above5MiB to empty lines plus byteSource metadata while preserving ref/snippet/range; its schema
   validates bounds against original source line count. Exact contract: specs/REQ-FUNC-ed0b45c5.md.
 
 - docs.reindex accepts an optional workbenchId and an empty response with workbench ownership checks. docs.list/search/open require exact workbenchId and return scoped typed records/results/content. Open accepts an indexed path, document ref, or session/message citation; host provenance and current guarded source checks precede disclosure. [Document viewer](document-viewer.md) owns these reads.
   Workbench index.progress/index.document transport batch counters and typed
-  records/removals; main redacts paths while retaining enums/hashes/counts.
+  records/removals; main projects paths through Display identities while retaining enums/hashes/counts.
   docs.tree/find/read/stat (exact workbenchId; folder entries, name matches, a text view and
   entry properties of the Files tree; tree entries carry `ignored`) are confined by core
   workbench/tree.ts; docs.openers {} -> {apps}, docs.openWith {workbenchId,path,app},
@@ -152,16 +152,16 @@ AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capa
 - vera:invoke returns a validated success/error envelope; window.vera.invoke resolves the value
   or rejects a plain VeraError. Plain error objects retain fields across contextBridge.
 - `session.capacity {}` returns `{active, limit}`: turns running across every open workbench and the Concurrent turns limit (`active` may exceed a lowered limit). AppEvent `session.capacity {active, limit}` follows every admission, release and changed limit. A send refused at the limit fails with VeraError `TURN_LIMIT` (`params.limit`); the browser mock mirrors the count, the refusal and the event, ignoring its seeded streaming fixture.
-- subscribe('app', on) receives AppEvent settings.changed and returns idempotent unsubscribe. AppEvent `session.activity` (no payload) tells the renderer to read `session.activity {}`, which returns every open workbench runtime `{workbenchId,name,folder,foreground,sessions:[{id,title,status running|awaiting_approval}]}`, the shown one first, titles masked per that workbench ([Sessions](sessions.md) owns routing and activity). The browser mock lists only the shown workbench and emits the event when a turn starts or ends, an approval is requested or decided, or a title or status changes.
+- subscribe('app', on) receives AppEvent settings.changed and returns idempotent unsubscribe. AppEvent `session.activity` (no payload) tells the renderer to read `session.activity {}`, which returns every open workbench runtime `{workbenchId,name,folder,foreground,sessions:[{id,title,status running|awaiting_approval}]}`, the shown one first, titles verbatim ([Sessions](sessions.md) owns routing and activity). The browser mock lists only the shown workbench and emits the event when a turn starts or ends, an approval is requested or decided, or a title or status changes.
 - subscribe('workbench', wbId, on) filters validated opened/closed/config.changed events by id.
 - app.chooseFolder and workbench.create/open/close/recent/config.get/config.update/pinned.get/
   pinned.update/files have strict requests/responses; configuration objects retain extensions.
   config.get includes optional folder/readOnly metadata for renderer reload. [Workbench](workbench.md) owns lifecycle semantics.
 - emitAppEvent sends validated app/workbench/session envelopes on vera:event to the current live window. Schema-aware sanitization preserves protocol fields, identities and enums while scrubbing known-secret user text and arbitrary extension keys/values. Provider rate-limit errors in live events and loaded transcripts can carry a bounded HTTP Retry-After value. A value containing a registered secret is omitted.
-- artifacts.list/open/reveal/export use strict shared metadata/content schemas and current SessionsHost lifetime; [Artifacts](artifacts.md) owns verified files, native save cancellation, reveal/export and scrubbing.
+- artifacts.list/open/reveal/export use strict shared metadata/content schemas and current SessionsHost lifetime; [Artifacts](artifacts.md) owns verified files, native save cancellation, reveal/export and the refusal of secret-bearing names.
 - changes.list/get use strict summary/detail schemas and current SessionsHost recovery/lifetime. Main scrubs path/diff while preserving IDs/dates/counts. app.revealPath accepts a workbench-relative path, validates canonical confinement/ordinary existence and calls native shell; [Changes](changes.md) owns behavior and proof.
 - app.openPath({path}) opens a workbench document with the OS default application: main refuses any extension outside shared `externalDocumentExtensions` (DENIED) before the filesystem is touched, then applies the same PathGuard/ordinary-file/identity checks as reveal (DENIED, NOT_FOUND) and checks the allowlist again on the resolved file, since a link or short name may resolve to a script; an OS failure is INTERNAL (REQ-FUNC-d37a2092, REQ-SEC-33b98d33, REQ-REL-85ae1f66).
-- todo.updated and session snapshot todos use shared bounded list validation; current known secrets redact optional todo IDs and text, with presentation text bounded at200 after redaction; Plan consumes the existing snapshot/subscription channels. [Plan](plan.md) owns whole replacement and icons.
+- todo.updated and session snapshot todos use shared bounded list validation; core scrubs known secrets from optional todo IDs and text before persistence; Plan consumes the existing snapshot/subscription channels. [Plan](plan.md) owns whole replacement and icons.
 - Desktop `session.list` includes optional child parent ID, latest turn ID and status. The workbench-scoped `session.delegations.changed` refreshes after commit and the heartbeat recovers missed notifications. Trusted `session.mode.set` requires acknowledgement on a switch to Bypass. `app.settings.delegatedFullAccess.set` requires acknowledgement to enable delegated Full Access and writes the profile policy through SettingsService. Model tool schemas have no access to either setter.
 - Trusted `session.view.set` records a shown session only if its folder, workbench ID and owning session match the verified foreground workbench. Main uses that signal to determine away eligibility for tagged plan questions. Notification activation still carries the exact pending question identity.
 - `session.notification.clicked` sends an opaque UUID to the current trusted renderer.
@@ -176,7 +176,7 @@ AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capa
 - session.list/create/get/rename/delete/send/stop/model.set/mode.set/approval.decide use strict shared contracts. subscribe('session',id,sinceSeq,on) registers its listener before vera:subscription control; control authorizes the same current main frame, validates requests and caps active subscriptions at 128 per workbench runtime (BUSY above). Replay/live envelopes bind subscriptionId; unsubscribe and navigation/window/lifecycle cleanup release core listener and transport timers. [Sessions](sessions.md) owns persistence/recovery.
 - `session.send` accepts an optional `images` path array of up to eight entries and requires text or at least one image. `message.user`, `message.queued` and user snapshot items carry the optional array. The session sanitizer projects paths and text while preserving IDs, pending state and timestamps. The service returns localized `IMAGE_FORMAT` and `IMAGE_TOO_LARGE` errors for invalid types and oversized sources.
 - session.approval.decide validates ses_/apv_ ULIDs, lowercase SHA256, approved/denied and approved-only switchToAutoEdit; main forwards to the live SessionService. session.mode.set stays available during active turns and read-only aborts waits. shared/approval-ipc.test.ts and tests/e2e/approvals.spec.ts cover strict values and real exact decisions.
-- Session list/get and mutation summaries redact user fields while preserving schema identities and enums. Titles remain bounded after redaction; known-secret text/title/model requests are refused. Mock sessions bind delayed responses to their originating workbench and drain aborted turns before switches/close.
+- Session list/get and mutation summaries carry titles and user fields verbatim; known-secret text/title/model requests are refused. Mock sessions bind delayed responses to their originating workbench and drain aborted turns before switches/close.
 - session.search validates trimmed1..1000 character query; session.export validates session ID and md/json enum, returns exported boolean. Both dispatch through existing exact-frame authorization and serial SessionsHost; renderer supplies no filesystem path. Main shares schema-preserving session sanitizers and the existing native export destination guard.
 - `chatImport.list` exposes masked metadata and opaque selection handles. `chatImport.chooseSource` takes a provider and uses the native folder picker. `chatImport.import` accepts a known workbench key and a bounded list of conversation handles. Main rechecks destination ownership and the source file identity before reading chosen transcripts; the renderer supplies no source file paths.
 - createDeltaCoalescer takes key/merge/emit functions, batches for 50ms, flushes explicitly before
@@ -188,7 +188,7 @@ AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capa
 `docs.imageThumbnail` returns a Display-safe label and public path for the current workbench, plus an optional bounded PNG and detected raster format. Main reads confined byte windows at one file revision, caps the source at 20 MiB, and applies the active Display byte policy before decoding. A persisted lexical alias keeps its spelling in the label and uses the normalized workbench path for reading and viewer activation. Desktop snapshots and live events project image paths as workbench-scoped Display identities. A desktop resend resolves those identities back to the underlying paths used by durable rows, exports and provider projections.
 
 - `session.memory.pending` and `session.memory.decide` take workbench and session identity and route to the exact live service without waiting for turn preparation. Pending returns the canonical displayed draft and a masked previous version. Decide matches a single-use proposal UUID, revalidates the draft and revision, and can return an already committed matching receipt. Durable `memory.proposed` and `memory.settled` events carry identity and outcome metadata.
-- `workbench.memory.*` management requests identify the foreground workbench and its index lease. Lists use bounded server-side pages and report the full note count alongside the match count. Detail projects note content under Display masking. Updates and deletes check the note revision. Reset requires the workbench lock and the confirmed count of all notes. Source navigation resolves the current note's session from the same database.
+- `workbench.memory.*` management requests identify the foreground workbench and its index lease. Lists use bounded server-side pages and report the full note count alongside the match count. Detail returns note content verbatim. Updates and deletes check the note revision. Reset requires the workbench lock and the confirmed count of all notes. Source navigation resolves the current note's session from the same database.
 
 ## Invariants
 
@@ -204,7 +204,7 @@ AppEvents use shared updates.ts; [updates](updates.md) owns their lifecycle/capa
 - Each subscription owns its listener; unsubscribe removes it once.
 - Coalescing preserves first-key insertion order; caller merge policies own text/update semantics.
 - App metadata portable reports the effective executable-adjacent regular vera.portable marker decision.
-- Changed settings saves emit settings.changed after persistence, with `masking: false` when only presentation settings differ (language, theme, text and font sizes, keyboard shortcuts, recent workbenches, session order); a provider save that stores an API key emits it unmarked. Settings are never read-only.
+- Changed settings saves emit settings.changed after persistence; the event carries no fields. Settings are never read-only.
 
 ## Change map
 

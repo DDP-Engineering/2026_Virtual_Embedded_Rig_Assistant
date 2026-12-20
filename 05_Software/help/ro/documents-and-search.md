@@ -4,8 +4,6 @@ VERA indexează documentația unui workbench pe calculatorul tău, astfel încâ
 
 Pentru a schimba modelul, deschide **Editează workbench-ul** → **Indexare**, alege modelul și salvează. VERA afișează numărul de documente indexate și îți cere confirmarea. După confirmare, păstrează textul extras și reconstruiește vectorii workbench-ului în fundal. În acest timp poți căuta în continuare după cuvinte-cheie. Dacă între timp se termină indexarea altor documente, poți confirma în continuare schimbarea.
 
-Mascarea afișării este dezactivată implicit. Când este activată pentru un workbench, secretele salvate din numele fișierelor și textul vizualizatorului apar ca [REDACTED]. Fișierele și rezultatele căutării rămân în listă și deschid același fișier, chiar dacă două nume mascate arată identic. Mascarea afișării nu schimbă indexarea sau ce poate trimite agentul unui model. Imaginile paginilor PDF păstrează octeții originali; se maschează doar textul extras.
-
 ## Ce se indexează
 
 Se indexează folderele bifate la **Editează workbench-ul** → **Documente și RAG**, ținând cont de pattern-urile de includere și excludere de la **Avansat: pattern-uri de includere și excludere**. Se indexează aceste tipuri de fișiere:
@@ -58,7 +56,7 @@ Starea folosește regulile de ignorare Git chiar dacă indexarea documentelor fo
 
 Deschide meniul contextual al fișierului modificat (clic dreapta sau **Shift+F10**) și alege **Git → Vezi diferențele din arborele de lucru** sau **Vezi diferențele din index**. Prima opțiune compară arborele de lucru cu indexul. A doua compară indexul cu HEAD sau cu o bază goală dacă ramura nu are commituri. Fiecare comparație se deschide într-o filă proprie lângă Chat. Folosește **Ctrl+Page Up/Down** ca să schimbi fila și **Ctrl+W** ca să închizi comparația curentă. Ciorna și poziția în conversație se păstrează.
 
-În meniul contextual al unui fișier urmărit, alege **Git → Vezi istoricul fișierului**. Opțiunea este disponibilă și pentru fișierele nemodificate și ștergerile urmărite afișate în Fișiere. Fila centrală afișează până la 50 de commituri accesibile din HEAD local, începând cu cel mai recent, cu identificatorul scurt, autorul, data și subiectul. Git urmărește redenumirile detectate în workbench. Mutările peste limita acestuia sunt omise. Vizualizarea folosește datele locale și respectă setarea de mascare pentru afișare.
+În meniul contextual al unui fișier urmărit, alege **Git → Vezi istoricul fișierului**. Opțiunea este disponibilă și pentru fișierele nemodificate și ștergerile urmărite afișate în Fișiere. Fila centrală afișează până la 50 de commituri accesibile din HEAD local, începând cu cel mai recent, cu identificatorul scurt, autorul, data și subiectul. Git urmărește redenumirile detectate în workbench. Mutările peste limita acestuia sunt omise. Vizualizarea folosește datele locale.
 
 Comparațiile sunt doar pentru citire și sunt disponibile pentru căi șterse și redenumiri din workbench. Apare un mesaj când există un conflict, un fișier binar, o comparație prea mare sau conținut indisponibil. Deschide fișierele neurmărite cu vizualizatorul obișnuit.
 
@@ -74,7 +72,7 @@ Când starea Git este activată, **Modificări și artefacte** afișează fișie
 
 Documentele se deschid ca file lângă fila **Chat**, așa că conversația rămâne unde era. Poți comuta liber între ele.
 
-Fișierele text oferă **Codificare** și **Încadrare pe rânduri**. Marcajele BOM UTF-8 și UTF-16 sunt detectate; fără BOM se folosește UTF-8. Alege Windows-1252, ISO-8859-1, ISO-8859-2 sau UTF-16 LE/BE când este nevoie. Chromium decodează ISO-8859-1 prin aliasul Windows-1252. **Afișează ca text** arată octeții invalizi ca semne de înlocuire. Căutarea și saltul la linie folosesc liniile sursă numerotate chiar și cu încadrarea activă. Aceste controale nu modifică fișierul, indexarea sau verificarea citărilor. Cu mascarea afișării activă, textul obișnuit înlocuiește octeții secreți cu asteriscuri (perechile UTF-16 apar ca ⨪); numele și textul citărilor folosesc [REDACTED].
+Fișierele text oferă **Codificare** și **Încadrare pe rânduri**. Marcajele BOM UTF-8 și UTF-16 sunt detectate; fără BOM se folosește UTF-8. Alege Windows-1252, ISO-8859-1, ISO-8859-2 sau UTF-16 LE/BE când este nevoie. Chromium decodează ISO-8859-1 prin aliasul Windows-1252. **Afișează ca text** arată octeții invalizi ca semne de înlocuire. Căutarea și saltul la linie folosesc liniile sursă numerotate chiar și cu încadrarea activă. Aceste controale nu modifică fișierul, indexarea sau verificarea citărilor.
 
 Fișierele mari sunt citite în ferestre. Bara din dreapta selectează poziția în octeți; bara interioară derulează fereastra curentă. Ctrl+Home/End ajunge la începutul/sfârșitul fișierului. Numerele cu ≈ sunt estimări până la finalizarea indexării progresive. Saltul la linie este întâi aproximativ, apoi exact. Căutarea parcurge ferestrele; Enter caută următoarea potrivire, Shift+Enter pe cea anterioară, iar **Anulează** oprește scanarea. Liniile foarte lungi apar în fragmente limitate, marcate cu …; derularea continuă în fragmentul următor. Căutarea numără liniile sursă potrivite și revine la început sau sfârșit. Citatele mari păstrează intervalul verificat.
 
@@ -93,7 +91,7 @@ Cu **Acces web** activat, agentul poate descărca un fișier public în `.vera/d
 
 **Salt la offset** (Ctrl+G) acceptă un număr zecimal de octeți sau o valoare hexazecimală cu prefixul `0x`, de la zero la ultimul octet. **Caută** (Ctrl+F) caută **Octeți hexazecimali**, precum `41 42 00 FF`, cu spații opționale, sau **Text UTF-8**, cu majuscule distincte. Enter găsește următoarea apariție și reia de la început după final. Căutarea acceptă cel mult 4.096 de octeți. **Anulează**, Escape sau o căutare nouă oprește scanarea; Escape închide câmpurile și readuce focalizarea la octeți.
 
-Clic selectează un octet; tragerea sau Shift+clic extinde selecția, inclusiv între ferestre. Săgețile mută selecția, Shift+săgeți o extinde, Page Up/Down mută un ecran, iar Ctrl+Home/End ajunge la început/final. **Copiază ca hex** (Ctrl+C) copiază octeți cu majuscule separați prin spații. **Copiază ca text** (Ctrl+Shift+C) decodează UTF-8 cu caractere de înlocuire. Limita este de 64 KiB pe selecție; alege un interval mai mic dacă este depășită. Mascarea afișării înlocuiește octeții secreți cu `2A` (asterisc); căutarea și copierea folosesc aceiași octeți mascați. Erorile oferă **Reîncearcă**.
+Clic selectează un octet; tragerea sau Shift+clic extinde selecția, inclusiv între ferestre. Săgețile mută selecția, Shift+săgeți o extinde, Page Up/Down mută un ecran, iar Ctrl+Home/End ajunge la început/final. **Copiază ca hex** (Ctrl+C) copiază octeți cu majuscule separați prin spații. **Copiază ca text** (Ctrl+Shift+C) decodează UTF-8 cu caractere de înlocuire. Limita este de 64 KiB pe selecție; alege un interval mai mic dacă este depășită. Erorile oferă **Reîncearcă**.
 
 ## Moduri de vizualizare
 
@@ -103,7 +101,7 @@ Alege **Randat**, **Text** sau **Hex** în bara fișierului. Randarea este dispo
 
 Fișierele PNG, JPEG, GIF, WebP, BMP și SVG se deschid ca **Randat** fără indexare. **Zoom imagine** pornește cu **Potrivire**, micșorând imaginea la spațiul disponibil fără a mări imaginile mici; Potrivire urmărește redimensionarea panoului. Alege 25% până la 400% pentru a scala imaginea originală decodată, apoi revino la Potrivire. SVG rămâne imagine: scripturile, legăturile și resursele externe sunt inactive. **Text** și **Hex** rămân disponibile, iar alegerea explicită se păstrează pe extensie.
 
-Octeții imaginii urmează mascarea Afișare curentă. Mascarea poate împiedica decodarea; și imaginile incompatibile sau corupte arată o eroare sigură cu **Reîncearcă**. Folosește Hex pentru a inspecta octeții returnați. Previzualizarea asamblează ferestre limitate într-o resursă de imagine completă în browser; memoria necesară crește cu dimensiunea imaginii codificate și decodate și depinde de resursele decodorului. Nu se impune o limită de dimensiune a fișierului.
+Imaginile incompatibile sau corupte arată o eroare cu **Reîncearcă**. Folosește Hex pentru a inspecta octeții returnați. Previzualizarea asamblează ferestre limitate într-o resursă de imagine completă în browser; memoria necesară crește cu dimensiunea imaginii codificate și decodate și depinde de resursele decodorului. Nu se impune o limită de dimensiune a fișierului.
 
 ## Starea indexării
 

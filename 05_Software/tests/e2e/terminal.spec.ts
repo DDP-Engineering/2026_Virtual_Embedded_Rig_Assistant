@@ -39,7 +39,7 @@ const fs = require('node:fs'); const readline = require('node:readline');
 fs.writeFileSync('terminal-probe.pid', String(process.pid));
 console.log('CWD:' + process.cwd());
 console.log('TTY:' + process.stdin.isTTY + ':' + process.stdout.isTTY);
-console.log('MASK_SECRET:${secret}');
+console.log('STORED_SECRET:${secret}');
 console.log('ENV:' + JSON.stringify({user: process.env.TERM05_USER, copied: process.env.TERM05_COPY !== undefined, vera: process.env.VERA_TERM05_CREDENTIAL !== undefined, api: process.env.TERM05_API_KEY !== undefined}));
 const input = readline.createInterface({input: process.stdin, output: process.stdout});
 input.question('INPUT_READY:', value => {
@@ -93,7 +93,7 @@ setInterval(() => {}, 1000);
       if (message.type() === "error") consoleErrors.push(message.text());
     });
     page.on("pageerror", (error) => consoleErrors.push(error.stack ?? error.message));
-    await invoke(page, "app.settings.update", { language: "en", privacy: { mask: { runs: true } } });
+    await invoke(page, "app.settings.update", { language: "en" });
     let saved = await invoke(page, "providers.save", { provider: "openai", apiKey: secret, model: "unused" });
     if (saved.status === "consent-required")
       saved = await invoke(page, "providers.save", {
@@ -158,12 +158,10 @@ setInterval(() => {}, 1000);
     await page.keyboard.press("Enter");
     await expect(page.locator(".xterm-rows")).toContainText("INPUT_OK:hello-terminal");
     await expect.poll(async () => (await output()).output).toContain("TTY:true:true");
-    await expect.poll(async () => (await output()).output).toContain("MASK_SECRET:[REDACTED]");
+    await expect.poll(async () => (await output()).output).toContain(`STORED_SECRET:${secret}`);
     await expect
       .poll(async () => (await output()).output)
       .toContain('ENV:{"user":"normal-ok","copied":true,"vera":false,"api":true}');
-    expect((await output()).output).not.toContain(secret);
-    await expect(page.locator(".xterm-rows")).not.toContainText(secret);
     await expect.poll(async () => (await output()).output).toContain(`CWD:${bench}`);
     const wrappedRows = () =>
       page

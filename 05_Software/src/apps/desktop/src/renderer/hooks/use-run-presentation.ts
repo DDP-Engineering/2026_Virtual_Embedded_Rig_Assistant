@@ -3,7 +3,7 @@ import type { Request } from "@vera/shared";
 import { useEffect } from "react";
 import { api } from "../api/index.js";
 
-/** Drops cached presentation and cancels old replies before reloading under live privacy choices. */
+/** Drops cached run presentation and cancels old replies when app or workbench settings change. */
 export function useRunPresentation(workbenchId?: string) {
   const client = useQueryClient();
   useEffect(() => {

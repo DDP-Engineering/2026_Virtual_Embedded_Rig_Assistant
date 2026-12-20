@@ -357,15 +357,11 @@ it("replays a terminal event committed before subscription and rejects a deleted
   await expect(wait.execute(args, signal)).rejects.toThrow(/NOT_FOUND/);
 });
 
-it("reports only the masked bounded reply of the original turn despite later child history", async () => {
-  const secret = 'synthetic"secret\\token';
-  let mask = false;
-  const h = await setup({
-    masking: () => mask,
-    scrub: (text) => text.replaceAll(secret, "[redacted]"),
-  });
+it("reports only the bounded reply of the original turn despite later child history", async () => {
+  const opening = 'synthetic"opening\\text';
+  const h = await setup();
   const conclusion = "Final conclusion: the fixture is connected.";
-  await h.scenario("child", [{ text: secret + 'circuit "pin" '.repeat(2600) + conclusion }]);
+  await h.scenario("child", [{ text: opening + 'circuit "pin" '.repeat(2600) + conclusion }]);
   const parent = h.service.create();
   h.service.send(parent.id, "Parent tool host.");
   await h.service.waitIdle(parent.id);
@@ -375,15 +371,13 @@ it("reports only the masked bounded reply of the original turn despite later chi
   const status = h.tool("replay/parent", "session_status");
   const args = { sessionId: child.sessionId };
   const signal = new AbortController().signal;
-  mask = true;
   const bounded = await status.execute(args, signal);
   expect(bounded.length).toBeLessThanOrEqual(32000);
   expect(JSON.parse(bounded)).toMatchObject({
     status: "completed",
-    reply: expect.stringMatching(/^\[redacted\]circuit/u),
+    reply: expect.stringMatching(/^synthetic"opening\\textcircuit/u),
     truncated: true,
   });
-  expect(JSON.parse(bounded).reply).not.toContain(secret);
   expect(JSON.parse(bounded).reply).toContain("\n[truncated]\n");
   expect(JSON.parse(bounded).reply.endsWith(conclusion)).toBe(true);
 
@@ -397,7 +391,6 @@ it("reports only the masked bounded reply of the original turn despite later chi
   await Promise.all([h.service.waitCompaction(child.sessionId), h.service.waitCompaction(parent.id)]);
   const fullReplay = vi.spyOn(SessionHub.prototype, "get");
   expect(await status.execute(args, signal)).toBe(bounded);
-  expect(status.publish?.(args, bounded)).toBe(bounded);
   expect(fullReplay).not.toHaveBeenCalled();
 });
 
@@ -451,40 +444,6 @@ it("removes a hub listener if stored replay throws during subscription", async (
   hub.emit(parent.id, { type: "session.updated", title: "Later event." });
   expect(listener).not.toHaveBeenCalled();
 });
-
-it.each(["session_status", "session_wait"])(
-  "reprojects the complete reply when Agent masking changes before publishing %s",
-  async (name) => {
-    let mask = false;
-    const secret = "CRED_SCOPED_TOKEN";
-    const fullReply = `Opening ${secret}\n${"a".repeat(40000)}\nConclusion ${secret}.`;
-    const h = await setup({
-      masking: () => mask,
-      knownSecrets: () => [secret],
-      scrub: (text) => text.replaceAll(secret, "[redacted]".repeat(30)),
-    });
-    await h.scenario("child", [{ text: fullReply }]);
-    const parent = h.service.create();
-    h.service.send(parent.id, "Prepare the parent tool host.");
-    await h.service.waitIdle(parent.id);
-    const child = await h.service.launchDelegated(parent.id, { ...childRequest, requestId: "mask-toggle" });
-    await h.service.waitIdle(child.sessionId);
-    const tool = h.tool("replay/parent", name);
-    const args = { sessionId: child.sessionId };
-    const initial = await tool.execute(args, new AbortController().signal);
-    mask = true;
-    const published = tool.publish?.(args, initial);
-    expect(published?.length).toBeLessThanOrEqual(32000);
-    expect(published && JSON.parse(published)).toMatchObject({
-      status: "completed",
-      reply: expect.stringContaining("[redacted]"),
-      truncated: true,
-    });
-    expect(published).not.toContain("CRED_S");
-    expect(JSON.parse(initial).reply).toContain(`Conclusion ${secret}.`);
-    expect(JSON.parse(published ?? "{}").reply).toContain("Conclusion [redacted]");
-  },
-);
 
 it("reports an approval request once, then stays with the child until the user decides", async () => {
   const h = await setup();

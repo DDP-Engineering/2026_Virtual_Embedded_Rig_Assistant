@@ -115,7 +115,7 @@ export function scriptedGateway(window: number, reportedInput: (request: LlmRequ
 export async function durableSetup(gateway: LlmGateway) {
   const root = await mkdtemp(join(tmpdir(), "vera-compaction-"));
   await mkdir(join(root, ".vera"));
-  // A large file with a secret, for the masking case.
+  // A large file for the turns that read one.
   await writeFile(
     join(root, "big.txt"),
     Array.from({ length: 300 }, (_, line) => `line ${line} SECRETVALUE ${"x".repeat(60)}`).join("\n"),
@@ -586,28 +586,4 @@ it("aborts a background compaction when the workbench closes", async () => {
   await env.service.close();
   await env.restart();
   expect(env.events(id).filter((e) => e.type === "context.compacted")).toHaveLength(records);
-});
-
-it("keeps background summaries usable when masking rewrites the stored transcript", async () => {
-  const gateway = smallWindow();
-  const env = await durableSetup(gateway);
-  env.host.scrub = (text) => text.replaceAll("SECRETVALUE", "[REDACTED]");
-  const id = env.service.create().id;
-  for (const label of ["one", "two", "three READFILE"]) {
-    env.service.send(id, `${long(label)} SECRETVALUE`);
-    expect((await env.service.waitIdle(id))?.stopReason).toBe("end");
-    await env.service.waitCompaction(id);
-  }
-  expect(gateway.summaries.length).toBeGreaterThan(0);
-  // The last turn read a file: its tool result is part of the history the background summary covered.
-  expect(JSON.stringify(gateway.summaries.at(-1)?.messages)).toContain("three READFILE");
-  const summaries = gateway.summaries.length;
-  env.service.send(id, "short follow-up");
-  await env.service.waitIdle(id);
-  await env.service.waitCompaction(id);
-  // The next turn starts from the masked stored transcript and still reuses the background summary.
-  expect(gateway.summaries.length).toBe(summaries);
-  expect(JSON.stringify(env.events(id).filter((e) => e.type === "context.compacted"))).not.toContain(
-    "SECRETVALUE",
-  );
 });

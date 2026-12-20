@@ -6,11 +6,11 @@ title = "Protect secrets at memory tool and approval boundaries"
 
 status = "active"
 
-requirement = "When memory tools receive or expose note data, VERA shall reject known secrets in proposals and apply the current Agent and Display masking at their respective boundaries."
+requirement = "When memory tools receive or expose note data, VERA shall reject known secrets in proposals and scrub known secrets from the note data it returns to the model."
 
-verification = "Attempt a secret-bearing proposal with Agent masking off and assert it is rejected and absent from exported events and previews."
+verification = "Attempt a secret-bearing proposal and assert it is rejected and absent from exported events and previews; search notes holding a known secret and assert the model receives it scrubbed."
 
-affected_paths = ["05_Software/src/libraries/core/src/sessions/masking.ts", "05_Software/src/libraries/core/src/sessions/memory.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/tools/memory.ts", "05_Software/src/libraries/shared/src/memory-tools.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/sessions/protected-content.ts", "05_Software/src/libraries/core/src/sessions/memory.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/tools/memory.ts", "05_Software/src/libraries/shared/src/memory-tools.ts"]
 
 linked_tests = ["05_Software/src/libraries/core/src/sessions/memory.test.ts", "05_Software/src/apps/desktop/src/main/ipc-router.test.ts", "05_Software/src/apps/desktop/src/preload/bridge.test.ts"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-17
-updated = 2026-12-17
+updated = 2026-12-20

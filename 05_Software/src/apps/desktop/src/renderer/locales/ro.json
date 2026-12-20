@@ -1,6 +1,6 @@
 {
   "secretMasking": {
-    "short": "Valorile mai scurte de {{count}} de caractere nu sunt mascate: aceasta poate apărea în chat, în ieșirea programelor și în exporturi."
+    "short": "Valorile mai scurte de {{count}} de caractere nu sunt ascunse în jurnale și în mesajele de eroare."
   },
   "memory": {
     "title": "Memorie",
@@ -28,7 +28,6 @@
     "resetWarning": "Vei șterge definitiv toate notele salvate în acest workbench ({{count}}). Propunerile de memorie în așteptare vor expira.",
     "openSource": "Deschide conversația sursă",
     "sourceUnavailable": "Conversația sursă nu este disponibilă.",
-    "redacted": "Mascarea ascunde o parte din notă. Editarea este indisponibilă.",
     "conflict": "Nota s-a modificat. Reîncarc-o pentru a vedea ultima versiune.",
     "reload": "Reîncarcă nota",
     "invalid": "Introdu un titlu, o notă de până la 4 KiB și cel mult opt etichete de 32 de caractere.",
@@ -1030,7 +1029,7 @@
     "imageZoom": "Zoom imagine",
     "imageFit": "Potrivire",
     "imagePreview": "Previzualizare imagine",
-    "imageError": "Imaginea nu poate fi afișată. Poate fi incompatibilă, coruptă sau modificată de mascarea Afișare. Folosește Hex pentru octeți.",
+    "imageError": "Imaginea nu poate fi afișată. Poate fi incompatibilă sau coruptă. Folosește Hex pentru octeți.",
     "attach": "Atașează ca context",
     "viewer": "Vizualizare document",
     "search": "Caută fișiere și documente",
@@ -2085,19 +2084,7 @@
   "privacy": {
     "backgroundGroup": "Rulare în fundal",
     "keepComputerAwake": "Menține computerul activ",
-    "minimizeToTrayOnClose": "Minimizează în zona de notificare la închidere",
-    "maskTitle": "Maschează secretele stocate în",
-    "display": "Afișare",
-    "runs": "Rulări de programe",
-    "agent": "Agent și model",
-    "exports": "Artefacte și exporturi",
-    "default": "Implicit ({{value}})",
-    "on": "Activat",
-    "off": "Dezactivat",
-    "confirmTitle": "Dezactivezi mascarea pentru agent și model?",
-    "warning": "Secretele stocate găsite în fișiere sau în rezultatele instrumentelor pot fi trimise furnizorului modelului când mascarea pentru agent și model este dezactivată.",
-    "confirm": "Dezactivează mascarea",
-    "loading": "Se încarcă setările de confidențialitate…"
+    "minimizeToTrayOnClose": "Minimizează în zona de notificare la închidere"
   },
   "bookmarks": {
     "filter": "Filtrează marcajele",

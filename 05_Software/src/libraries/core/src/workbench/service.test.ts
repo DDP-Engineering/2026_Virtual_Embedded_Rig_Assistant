@@ -430,12 +430,10 @@ it("reports Rendered only for current indexed extraction and excludes ignored or
   }
 });
 
-it("saves masking choices across reopen while retaining extensions and TERM grants", async () => {
+it("saves configuration across reopen while retaining extensions and TERM grants", async () => {
   const h = await harness();
   try {
-    const { config } = await h.service.create(h.folder, "Privacy", {
-      config: { privacy: { mask: { display: "on" } } },
-    });
+    const { config } = await h.service.create(h.folder, "Extensions");
     const sibling = join(h.root, "additional");
     await mkdir(sibling);
     const grant = await h.service.chooseAdditionalFolder(sibling, config.id);
@@ -445,7 +443,6 @@ it("saves masking choices across reopen while retaining extensions and TERM gran
     const yaml = join(h.folder, ".vera/workbench.yaml");
     await writeFile(yaml, `${await readFile(yaml, "utf8")}\nvendor:\n  retained: true\n`);
     await h.service.open(h.folder);
-    await h.service.updateConfig({ privacy: { mask: { agent: "off", runs: "default" } } }, config.id);
     await h.service.updateConfig({ name: "Renamed" }, config.id);
     await h.service.close();
     const reopened = (await h.service.open(h.folder)).config;
@@ -455,40 +452,16 @@ it("saves masking choices across reopen while retaining extensions and TERM gran
       vendor: { retained: true },
       additional_folders: [sibling],
       agent: { allowed_commands: ["npm test"] },
-      privacy: { mask: { display: "on", agent: "off", runs: "default" } },
     });
     const before = await readFile(yaml, "utf8");
     await expect(
-      h.service.updateConfig({ privacy: { mask: { display: "yes" } } } as never, config.id),
+      h.service.updateConfig({ privacy: { mask: { display: "on" } } } as never, config.id),
     ).rejects.toMatchObject({ code: "INVALID" });
     expect(await readFile(yaml, "utf8")).toBe(before);
   } finally {
     await h.service.close();
   }
 });
-
-it.each(["display: yes", "typo: on"])(
-  "rejects invalid masking YAML %s through WorkbenchService",
-  async (area) => {
-    const h = await harness();
-    await h.service.create(h.folder, "Invalid privacy");
-    await h.service.close();
-    const yaml = join(h.folder, ".vera/workbench.yaml");
-    const raw = `${await readFile(yaml, "utf8")}\nprivacy:\n  mask:\n    ${area}\n`;
-    await writeFile(yaml, raw);
-    try {
-      await expect(h.service.open(h.folder)).rejects.toMatchObject({
-        code: "INVALID",
-        messageKey: "errors.CONFIG_INVALID",
-        params: { path: expect.stringContaining("privacy.mask") },
-      });
-      expect(await readFile(yaml, "utf8")).toBe(raw);
-      expect(existsSync(join(h.folder, ".vera/lock"))).toBe(false);
-    } finally {
-      await h.service.close();
-    }
-  },
-);
 
 // REQ-DATA-f0170301, REQ-SEC-f0170306
 it("stages explicit folder identities and preserves hidden grants across unrelated save and restart", async () => {
@@ -1016,8 +989,7 @@ it("replays a hybrid search and citation while the live workbench publishes more
       status: "ok",
       documentSearch: { coverage: "partial", usage: { mode: "hybrid" } },
     });
-    expect(raw).not.toContain("fake-search-secret");
-    expect(raw).toContain("[REDACTED]");
+    expect(raw).toContain("fake-search-secret");
     expect(JSON.parse(tool && "summary" in tool ? (tool.summary ?? "") : "")).toMatchObject({
       coverage: "partial",
       usage: { mode: "hybrid" },

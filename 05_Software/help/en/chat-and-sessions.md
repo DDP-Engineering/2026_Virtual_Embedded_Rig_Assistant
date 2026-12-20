@@ -175,7 +175,7 @@ Draft and submitted counts open the comments for that exact step. **Edit feedbac
 
 **Previous reviews** retains submitted comments, quoted context and outcomes, even after the plan is cleared. If submission fails, drafts stay available. **Retry review** confirms an unknown acknowledgement using the original request, without creating a second review. After a failed, stopped or context-limited accepted review, **Restore feedback** stages missing retry drafts without overwriting edited drafts or changing history. Chat **Retry** does the same. Re-anchor stale drafts and choose **Review plan** again explicitly; restoration never sends a request automatically. Existing conversation context limits still apply.
 
-Privacy or model changes refresh displayed content. An open editor keeps unsaved feedback but hides its old captured quote; explicitly select a current target again before saving a new comment or re-anchor.
+Model changes refresh displayed content. An open editor keeps unsaved feedback but hides its old captured quote; explicitly select a current target again before saving a new comment or re-anchor.
 
 ## Bookmarks
 
@@ -187,13 +187,13 @@ The **Bookmarks** tab of the right panel lists this conversation's bookmarks in 
 
 ## Shell commands
 
-Use non-interactive flags: agent stdin is closed. Foreground commands return an exit code, at most 12,000 output characters (the beginning and the end of a longer output) and a full log in `.vera/runs`. Background commands return a handle; the agent polls `program_output`, using `until` for a readiness line, and ends them with `program_stop`. They survive a completed tool turn and stop with the session, app or the Bypass mode that started them. The local Runs view follows the Program runs secret-masking policy; local run logs keep the original output. The child inherits user environment variables without VERA provider keys or stored credential values. Commands are limited to 4,096 characters.
+Use non-interactive flags: agent stdin is closed. Foreground commands return an exit code, at most 12,000 output characters (the beginning and the end of a longer output) and a full log in `.vera/runs`. Background commands return a handle; the agent polls `program_output`, using `until` for a readiness line, and ends them with `program_stop`. They survive a completed tool turn and stop with the session, app or the Bypass mode that started them. The child inherits user environment variables without VERA provider keys or stored credential values. Commands are limited to 4,096 characters.
 
 Command approvals and saved command prefixes are described in [Permissions](permissions.md); folders outside the workbench in [Workbenches](workbenches.md).
 
 ## Commands in Runs
 
-Open **Runs** in the right panel to see the actual command, working folder, live output, exit code and duration. **Stop** ends the whole process tree; the agent sees it stopped on its next output read. For finished runs, **Open log** opens the retained log in the text viewer, including output beyond the live tail; a log over 8 MiB shows its last 8 MiB. The current session is selected by default; choose **All sessions** for other runs. Plugin runs keep their declared program labels. Program runs masking defaults off. When on, it masks stored secrets in arguments, commands, folders, errors, output and program statuses. The workbench choice overrides the app default. Changes refresh open logs, including full logs in the viewer; local logs retain original text.
+Open **Runs** in the right panel to see the actual command, working folder, live output, exit code and duration. **Stop** ends the whole process tree; the agent sees it stopped on its next output read. For finished runs, **Open log** opens the retained log in the text viewer, including output beyond the live tail; a log over 8 MiB shows its last 8 MiB. The current session is selected by default; choose **All sessions** for other runs. Plugin runs keep their declared program labels.
 
 ## User terminal
 
@@ -203,6 +203,6 @@ Chat replies and code blocks have separate Copy actions. Run is available for co
 
 Every terminal starts private. To let the agent read one, see [Permissions](permissions.md).
 
-## Secret masking for the agent and exports
+## Agent, artifacts and exports
 
-Agent and model masking applies to tool results sent to the provider, streamed answers, session search and session presentation. Masking checks the file path as text. Image pixels are outside its scope. Artifacts and exports independently controls saved artifact content and descriptions, artifact exports and JSON/Markdown session exports. Both default on; an explicit workbench choice overrides the live app default. Turning Agent and model off permits stored secrets found in files or tool output to reach the provider. Program runs and Display choices do not change these rules. Provider errors, connection tests and diagnostic logs always mask stored credentials. Terminal reads still require consent for that specific terminal. Masking cannot recover text already saved as [REDACTED]; use a new read or recreate the artifact from its original source.
+Tool results sent to the provider, streamed answers, session search, saved artifacts and JSON/Markdown session exports contain the text as read or stored. Provider errors, connection tests and diagnostic logs always mask stored credentials. Terminal reads still require consent for that specific terminal.

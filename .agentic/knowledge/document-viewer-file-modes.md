@@ -9,8 +9,8 @@ wrap, find and go-to-line, large-text windows and the Hex viewer.
 Start under05_Software at renderer/components/documents (file-mode.ts; hex-{source,rows,viewer} for
 byte viewing; byte-window.ts validates and decodes the common Hex and text response; text-encoding.ts, read-text-file.ts, use-text-rows.ts,
 large-text-{source,index,find,window,rows,viewer} for byte-backed text), core/workbench/read-bytes.ts
-and main/display-bytes.ts. Focused tests are file-mode.test.ts, hex-source.test.ts, hex-viewer.test.ts,
-large-text.test.ts, read-text-file.test.ts, read-bytes.test.ts, display-bytes.test.ts and
+and main/display-documents.ts. Focused tests are file-mode.test.ts, hex-source.test.ts, hex-viewer.test.ts,
+large-text.test.ts, read-text-file.test.ts, read-bytes.test.ts, display-documents.test.ts and
 tests/e2e/{viewer-modes,hex-viewer,large-text,text-encodings,image-preview}.spec.ts.
 [Document viewer](document-viewer.md) owns tabs, verified citations, PDF/office bodies and Display
 identities; the [Files panel](document-viewer-docs-panel.md) owns the Files tree whose rows open these
@@ -20,7 +20,7 @@ modes; [workbench](workbench.md) owns statEntry and the readBytes lifetime.
 
 The renderer shows an ordinary workbench file as Rendered, Text or Hex from bounded physical byte
 reads; no complete large file is fetched to choose a mode. Core read-bytes.ts owns confined positional
-I/O, main DisplayDocuments owns live Display masking of the returned bytes, and the renderer owns
+I/O, main DisplayDocuments owns the owner checks and opaque path identities of the returned bytes, and the renderer owns
 decoding, windows, search and selection.
 
 ## Public interface
@@ -36,10 +36,7 @@ decoding, windows, search and selection.
   size/mtime/ctime checks before/after reading; missing sources return NOT_FOUND, changed sources
   CONFLICT, invalid windows INVALID and disallowed paths DENIED. Bypass/additional folders never
   extend viewer scope. A fixed64 KiB host-only context per side bounds input to1MiB+128KiB.
-  DisplayDocuments rechecks owner/generation and current Display/secrets after asynchronous work.
-  On replaces all overlapping literal/JSON-escaped secret bytes in UTF8, UTF16LE/BE, Windows1252,
-  ISO88591/2 with0x2A, preserving length/offset/physical size; overlong representations mask the
-  entire returned window. UTF16 masked pairs decode as U+2A2A. Off returns exact original bytes.
+  DisplayDocuments rechecks owner/generation after asynchronous work and returns the exact original bytes.
   Exact contract: specs/REQ-FUNC-69645e84.md. Ordinary text consumes it through the reader and bounded large-text source.
 - Ordinary file text up to 5 MiB uses read-text-file.ts: docs.stat, sequential <=1MiB docs.readBytes,
   consistent owner/host identity/physical offsets/size/exact lengths and matching final stat mtime.
@@ -54,15 +51,15 @@ decoding, windows, search and selection.
   Cancel, a superseding request or unmount aborts publication. Search/index loops yield per chunk.
   Find keeps its physical match column visible inside long-line fragments, including after wrap changes.
   All byte replies validate owner/path/offset/physical size/base64/exact lengths and opening metadata
-  before publication; mismatches use CONFLICT. Display refresh remounts the attempt, aborts old work
+  before publication; mismatches use CONFLICT. A new attempt remounts, aborts old work
   and clears caches/indexes. No source bytes or line index are persisted; kept large-file scroll is
   its physical byte offset. Indexed ordinary text tree entries use textPath directly, avoiding a
   complete extraction reply. Verified text above5MiB returns empty lines plus compact byteSource after
   existing issued-reference/SHA checks; original ref/snippet/start/end remain, and the large viewer
   settles the cited initial line and aria-current range. Core captures size, actual stat date and
   dev/ino/size/mtimeMs/ctimeMs revision from the verified streaming snapshot; Display seals revision
-  to owner/path, and readBytes refuses a changed revision before returning masked bytes. Bounded
-  original CR/CRLF/LF lineEnds preserve source identities when Display masking hides newline bytes.
+  to owner/path, and readBytes refuses a changed revision before returning bytes. Bounded
+  original CR/CRLF/LF lineEnds accompany each revision-bound window.
   Verified UTF8/control-log admission stays host-owned. Retry repeats parent provenance/loading,
   Escape focuses the body.
   Exact compact contract: specs/REQ-FUNC-ed0b45c5.md.
@@ -81,8 +78,8 @@ decoding, windows, search and selection.
 - Hex opens automatically for unknown extensions or binary control bytes in a recognized text prefix, or from the toolbar and Files row menu. The explicit menu uses `textPath` with `hex:true`, retaining the original file tab key and identity; normal Open resolves the remembered extension preference. A later toolbar choice clears the menu override in the saved target. Its transient HexFile adopts the host-owned byte path from stat, including a newly opaque identity after credential registration. Format-1 tab storage admits the explicit Hex target and physical `{offset}` place. Citations retain their verified paths and ranges.
   HexSource owns four64KiB cached windows and serializes reads; each renderer window/scan/copy is at most64KiB. HexRows mounts at most100 rows, each16 bytes with physical uppercase hexadecimal offset, spaced uppercase bytes and ASCII0x20..0x7E (dot otherwise), including partial EOF rows. A byte slider spans arbitrary safe-integer file sizes without giant DOM/spacers; local scrolling/wheel and keyboard cross bounded windows.
   Go to offset accepts decimal or0x-prefixed hex in0..size-1 (zero for empty files). Find uses case-sensitive UTF8 or even hexadecimal pairs with optional whitespace, <=4096 bytes, streaming KMP across64KiB borders, next/wrap and scalar hit state. Query/mode replacement, Cancel, Escape, owner/attempt change and unmount abort publication. Input/paint yields once per scan window.
-  Selection stores anchor/focus physical bytes; pointer drag/Shift-click and Shift+arrows extend it. Ctrl+C copies spaced uppercase hex; Ctrl+Shift+C copies UTF8 replacement-decoded text. Copy checks metadata before/after a fresh masked read and rejects ranges above64KiB. Clipboard uses a temporary offscreen textarea with execCommand, keeping sandbox permissions unchanged. All Find/copy bytes follow live Display; cached sources disappear on settings/config refresh. Malformed input shows localized feedback; read failures show the structured error and Retry (the parent reloads metadata). Escape closes fields/cancels before returning focus to the byte region. Hex context actions name Find and Go to offset.
-- ImageFile is transient host-owned metadata with MIME, never persisted or placed in shared ViewerContent. Plain-image Rendered uses the same confined stat boundary as Hex and never calls docs.open. ImageViewer owns a fresh HexSource and AbortController per effect; readImageBlob assembles64KiB Display-policy byte parts, yields between parts and rechecks final size/mtime before creating a MIME Blob. Encoded data and the decoded browser image require memory proportional to image size; there is no arbitrary size cutoff. The effect creates/revokes its Blob URL; replacement, Display attempt refresh and unmount abort stale publication. Decode failure uses safe localized text and Retry; typed read failures retain ErrorMessage and Retry, and the parent Text/Hex toolbar remains available. Fit shrinks to the available width/height without enlarging small images; Intrinsic CSS max-width/max-height recomputes fit, and25–400 percent scales the original decoded resource. No canvas/screenshot resampling or image-mask bypass exists.
+  Selection stores anchor/focus physical bytes; pointer drag/Shift-click and Shift+arrows extend it. Ctrl+C copies spaced uppercase hex; Ctrl+Shift+C copies UTF8 replacement-decoded text. Copy checks metadata before/after a fresh read and rejects ranges above64KiB. Clipboard uses a temporary offscreen textarea with execCommand, keeping sandbox permissions unchanged. Malformed input shows localized feedback; read failures show the structured error and Retry (the parent reloads metadata). Escape closes fields/cancels before returning focus to the byte region. Hex context actions name Find and Go to offset.
+- ImageFile is transient host-owned metadata with MIME, never persisted or placed in shared ViewerContent. Plain-image Rendered uses the same confined stat boundary as Hex and never calls docs.open. ImageViewer owns a fresh HexSource and AbortController per effect; readImageBlob assembles64KiB byte parts, yields between parts and rechecks final size/mtime before creating a MIME Blob. Encoded data and the decoded browser image require memory proportional to image size; there is no arbitrary size cutoff. The effect creates/revokes its Blob URL; replacement, a new attempt and unmount abort stale publication. Decode failure uses safe localized text and Retry; typed read failures retain ErrorMessage and Retry, and the parent Text/Hex toolbar remains available. Fit shrinks to the available width/height without enlarging small images; Intrinsic CSS max-width/max-height recomputes fit, and25–400 percent scales the original decoded resource. No canvas/screenshot resampling exists.
 
 A transcript thumbnail selects the ordinary file tab in Rendered mode using the detected raster format for that open. The existing file mode switch and remembered preferences remain available.
 
@@ -101,7 +98,7 @@ A transcript thumbnail selects the ordinary file tab in Rendered mode using the 
 | Hex rows/search/copy | renderer/documents hex-{source,rows,viewer}, viewer-context, docs-tree, document-tabs-store | hex-source.test.ts; hex-viewer.test.ts; native e2e/hex-viewer.spec.ts |
 | Large text windows/index/search | renderer/documents large-text-{source,index,find,window,rows,viewer} | large-text.test.ts; read-text-file.test.ts; e2e/large-text.spec.ts browser/native |
 | Text decoding and measured wrap | renderer/documents text-encoding, read-text-file, text-viewer, use-text-rows | sibling tests; e2e/text-encodings.spec.ts browser/native |
-| Bounded physical byte reads | core/workbench/read-bytes.ts and service.ts; shared documents/ipc.ts; main display-documents.ts and display-bytes.ts | read-bytes.test.ts; display-bytes.test.ts; display-documents.test.ts; documents-ipc.test.ts; focused service/bridge tests |
+| Bounded physical byte reads | core/workbench/read-bytes.ts and service.ts; shared documents/ipc.ts; main display-documents.ts | read-bytes.test.ts; display-documents.test.ts; documents-ipc.test.ts; focused service/bridge tests |
 
 ## Key behaviors
 
@@ -114,12 +111,12 @@ A transcript thumbnail selects the ordinary file tab in Rendered mode using the 
 - REQ-FUNC-94765114, REQ-FUNC-69596c3b, REQ-FUNC-b66d2d80, REQ-FUNC-53b3527c, REQ-REL-63f0f1cc, REQ-REL-a4d21663: bounded Hex rows, offset navigation, cancellable byte Find, selection copy, invalid input and Retry.
 - REQ-FUNC-c5def0c3, REQ-UX-5a886e34, REQ-UX-77baabba, REQ-REL-3bb0b405: selected text decoding, explicit replacement, measured wrapped navigation and consistent bounded assembly.
 - REQ-FUNC-69645e84, REQ-FUNC-e4204219, REQ-SEC-f561466e, REQ-REL-0fa2a8e9,
-  REQ-SEC-d707ed8d, REQ-FUNC-c21cc184 — bounded physical bytes, confinement, typed races and live encoded masking.
+  REQ-FUNC-c21cc184 — bounded physical bytes, confinement, typed races and opaque Display identities.
 
 ## Files
 
 Under05_Software: shared/{documents,ipc}.ts; core workbench/{service,read-bytes}.ts/test;
-desktop/main/{display-documents,display-bytes,content-policy}.ts; renderer/components/documents:
+desktop/main/{display-documents,content-policy}.ts; renderer/components/documents:
 image-source.ts/test, image-viewer.tsx/CSS/test and e2e/image-preview.spec.ts with generated support/image-preview-fixtures.ts;
 file-mode.ts/test and e2e/viewer-modes.spec.ts; hex-source.ts, hex-rows.tsx, hex-viewer.tsx/CSS with sibling source/component tests;
 text-encoding.ts, read-text-file.ts, use-text-rows.ts with sibling tests; text-viewer.tsx;

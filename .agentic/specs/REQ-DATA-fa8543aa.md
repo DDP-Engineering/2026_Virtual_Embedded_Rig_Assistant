@@ -33,10 +33,10 @@ Status: active
 - INFERRED technical contract: renderer offsets never index a different canonical, redacted or
   truncated string. The host validates the supplied occurrence, projection and quote against the
   authoritative revision before recording a target. Client claims are not target authority.
-- OBSERVED (main/events.ts sanitizeTodos; sessionContent projection; existing masking requirements):
-  renderer-visible plan text can differ from retained text. All comment, quote and history
-  presentation follows the existing session disclosure choice and unconditional error scrubbing;
-  model disclosure follows the existing agent choice. Identity fields remain protocol data.
+- OBSERVED (shared projectPlan; core host scrub): renderer-visible plan text is the retained
+  text scrubbed of known secrets. Comment, quote and history presentation shows it as stored,
+  with unconditional error scrubbing. Identity fields remain protocol data. (Session masking was
+  removed 2026-12-20.)
 - INFERRED technical contract: projection changes that invalidate a saved range require renewed
   target validation, never application of old offsets to newly projected text or disclosure of
   hidden canonical text to repair the UI. A changed projection cannot silently target a fragment.
@@ -181,7 +181,7 @@ Status: active
   retry and isolation; deterministic agent flow tests cover structured publication and explanation/
   clarification. Relevant real-browser acceptance covers pointer/keyboard Unicode selection,
   all four languages, narrow panels, resize/text scale and visible draft/submitted/stale/error
-  states. Existing shared-view, masking and todo regression proofs remain applicable.
+  states. Existing shared-view and todo regression proofs remain applicable.
 
 ## Concrete design contract
 
@@ -203,15 +203,14 @@ current synchronous event store and existing host/runtime interfaces, not observ
   null for a whole step or `{ start, end, quote }` with the range semantics above. The owning
   workbench/session is carried by the event/request scope, never inferred from text.
 - Factor the current pure todo projection (scrub text then slice to 200, or 199 when 200 would split a surrogate pair; scrub optional ID,
-  preserve status) into shared `plan-review.ts`. Core uses that same helper with
-  maskContent('agent', text); desktop session presentation uses sessionContent. Core compares
+  preserve status) into shared `plan-review.ts`. Core compares
   the incoming stepText and quote to the current projected step before storing a target.
   No renderer-provided canonical text, string similarity or cryptographic token is needed.
 - Core snapshot projection derives each draft's `stale` flag before sanitization: revision differs
   OR saved stepText differs from the current host-projected text OR the saved range/quote no
   longer validates. Never recompute that flag by comparing two already-redacted strings.
   Live plan replacement immediately marks old drafts stale through the shared reducer.
-- A masking-relevant settings.changed, workbench config.changed or session modelRef change forces
+- A session modelRef change forces
   the existing shared session view to reconcile even when its durable seq is unchanged; there is
   still one session subscription/poll loop. Pass workbenchId through SessionViewProvider to the
   hook and key the provider by workbench. Invalidate an in-flight old projection before applying
@@ -323,7 +322,7 @@ current synchronous event store and existing host/runtime interfaces, not observ
   feedback string or fabricated call cannot reach any non-plan host in any permission mode.
 - Append instructions to consider feedback, publish the revised structured plan with todo, explain
   changes briefly in the same chat or ask needed clarification, and never execute the plan. Existing
-  transcript/context budget/masking/durable tool-result handling remains authoritative. A prose-only
+  transcript/context budget/durable tool-result handling remains authoritative. A prose-only
   response is chat only. No promise about a live model's compliance substitutes for the host boundary.
 - Record ActiveTurn.kind as ordinary/plan-review. Reject ordinary sends into a review with BUSY
   before expensive desktop ordinary preparation as well as in core send; SessionsHost takes an

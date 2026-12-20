@@ -29,15 +29,6 @@ export interface ArtifactHost {
   assertWritable(): void;
   record(event: SessionEvent): () => void;
   scrub?(text: string): string;
-  scrubContent?(text: string): string;
-}
-
-/** An exact structured artifact cannot survive the active export mask. */
-export class ArtifactMaskingConflict extends Error {
-  constructor() {
-    super("Artifact masking changed the content. Retry the save with the current export settings.");
-    this.name = "ArtifactMaskingConflict";
-  }
 }
 const key = (path: string) => (process.platform === "win32" ? resolve(path).toLowerCase() : resolve(path));
 const hash = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
@@ -246,7 +237,7 @@ export class ArtifactStore {
     host: ArtifactHost,
     args: { name: string; content: string; description?: string; overwrite?: boolean },
     signal: AbortSignal,
-    options: { authorize?: () => Promise<unknown>; exactContent?: boolean } = {},
+    options: { authorize?: () => Promise<unknown> } = {},
   ) {
     if (!validArtifactName(args.name))
       throw Error(
@@ -277,20 +268,14 @@ export class ArtifactStore {
       }
       if (previous && !old)
         throw Error("Artifact storage contains an untracked file of that name. Choose another name.");
-      const project = (text: string) => host.scrubContent?.(text) ?? host.scrub?.(text) ?? text;
-      const projectedDescription = () =>
-        args.description === undefined ? null : shortenDescription(project(args.description));
       const assertName = () => {
         if (host.scrub && host.scrub(args.name) !== args.name)
           throw Error("Artifact name contains protected credential data.");
       };
       assertName();
       signal.throwIfAborted();
-      const content = project(args.content);
-      const description = projectedDescription();
-      if (options.exactContent && content !== args.content) throw new ArtifactMaskingConflict();
-      const bytes = Buffer.from(content, "utf8");
-      if (bytes.length > ARTIFACT_MAX_BYTES) throw Error("Artifact content exceeds the 5 MiB UTF8 limit.");
+      const description = args.description === undefined ? null : shortenDescription(args.description);
+      const bytes = Buffer.from(args.content, "utf8");
       const sha256 = hash(bytes);
       const mime = /\.(md|markdown)$/i.test(name) ? "text/markdown" : "text/plain";
       const result = { ref: formatArtifactRef(name), bytes: bytes.length };
@@ -350,8 +335,6 @@ export class ArtifactStore {
           try {
             signal.throwIfAborted();
             assertName();
-            if (project(args.content) !== content || projectedDescription() !== description)
-              throw new ArtifactMaskingConflict();
             publish = this.db.transaction(() => {
               host.assertWritable();
               this.repository.save(row);

@@ -28,30 +28,17 @@ unexpected short read. Permission failures map to DENIED, other I/O failures to 
 The descriptor always closes. Metadata checks are best-effort filesystem identity checks,
 not a filesystem snapshot or protection against a privileged actor restoring all metadata.
 
-## Bounded byte masking
+## Bounded byte windows
 
-The host reader fetches the requested physical window with at most65536 bytes of context on
-either side, regardless of the current policy; allocation/read volume is at most1179648 bytes
-(1MiB+128KiB), independent of file size. EOF windows allocate/read no bytes. Context is host-only.
-After all asynchronous work, DisplayDocuments rechecks workbench generation/ownership and resolves
-the latest Display policy and registered secrets synchronously. Off returns exact original bytes.
-On searches the original context for literal and JSON-escaped spellings of every nonempty stored
-secret, encoded as UTF8, UTF16LE/BE and exactly representable Windows1252/ISO88591/ISO88592.
-Every byte of every overlapping match becomes ASCII `*` (0x2A), then only the requested window
-is published. All patterns search original bytes; one replacement cannot hide another match.
-No BOM or encoding guess controls masking: binary and unknown-encoding inputs get the same
-conservative matching. UTF16 masked pairs therefore decode as U+2A2A; consumers must not interpret
-these bytes as original text. Byte length, physical offset and size are invariant.
-If a literal/escaped spelling could exceed65536 encoded bytes, mask the entire returned window
-rather than allocate unbounded context or publish a partial secret. This conservative fallback
-may mask unrelated bytes. Context covers every supported shorter match even for a one-byte window.
-Patterns are generated one at a time; encoded buffers and result allocations are bounded by the
-context/window limits. Stored credential memory itself is outside this reader's allocation budget.
+The host reader fetches the requested physical window; allocation/read volume is bounded
+independently of file size. EOF windows allocate/read no bytes. After all asynchronous work,
+DisplayDocuments rechecks workbench generation/ownership and publishes the requested window's
+original bytes. Byte length, physical offset and size are invariant. (Byte masking was removed
+2026-12-20.)
 
 ## Verification
 
 Focused shared/preload/router tests prove strict transport; real filesystem tests prove bounded
 200MiB reads, ignored/binary/EOF behavior, links/outside aliases and descriptor race refusal.
-Host masking tests cover all supported encodings, every split, overlap/escaping, overlong fallback,
-live settings/credential races, opaque identities and close/switch invalidation. Native packaging
+Host tests cover opaque identities and close/switch invalidation. Native packaging
 needs no proof of its own: the reader adds no packaging or native dependency.

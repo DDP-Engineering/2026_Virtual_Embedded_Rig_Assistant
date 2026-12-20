@@ -370,35 +370,3 @@ it("publishes only committed metadata and rolls back a persistence failure witho
   expect(observer).toHaveBeenCalledOnce();
   expect(env.service.get(id)).toEqual(before);
 });
-
-it("validates the live bounded projection and marks changed projections stale before sanitization", async () => {
-  const env = await setup();
-  const id = env.service.create().id;
-  env.replace(id);
-  let masking = false;
-  env.host.scrub = (text) => text.replaceAll("😀", "[REDACTED]");
-  env.host.masking = () => masking;
-  env.service.savePlanComment(id, {
-    action: "create",
-    expectedFeedbackRevision: 0,
-    text: "Review emoji",
-    target: target(),
-  });
-  masking = true;
-  expect(env.service.get(id).snapshot.planComments[0]?.stale).toBe(true);
-  expect(() =>
-    env.service.savePlanComment(id, {
-      action: "create",
-      expectedFeedbackRevision: 1,
-      text: "old projection",
-      target: target(),
-    }),
-  ).toThrow(expect.objectContaining({ code: "CONFLICT" }));
-  env.service.savePlanComment(id, {
-    action: "create",
-    expectedFeedbackRevision: 1,
-    text: "current projection",
-    target: { ...target(), stepText: "A[REDACTED]B\nμC", range: { start: 1, end: 11, quote: "[REDACTED]" } },
-  });
-  expect(env.service.get(id).snapshot.planComments.map((c) => c.stale)).toEqual([true, false]);
-});

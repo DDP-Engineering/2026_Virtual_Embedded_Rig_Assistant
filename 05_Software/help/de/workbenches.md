@@ -100,4 +100,4 @@ Die normalen Werkzeuge read, list, glob, grep, write und edit sowie Shell-Arbeit
 
 ## Daten & Datenschutz
 
-Wählen Sie Standard, Ein oder Aus für jeden Maskierungsbereich und dann oben rechts Speichern oder Abbrechen. Standard zeigt und übernimmt den App-Wert; jeder Workbench behält eigene Werte. Unter [Einstellungen](settings.md) stehen die Warnung zum Modellanbieter und die Grenzen gespeicherter Verläufe.
+Wählen Sie unter **Gedächtnis**, ob der Agent in diesem Workbench das Gedächtnis nutzt, und dann oben rechts Speichern oder Abbrechen. Mehr zum Agentengedächtnis steht unter [Chat und Sitzungen](chat-and-sessions.md).

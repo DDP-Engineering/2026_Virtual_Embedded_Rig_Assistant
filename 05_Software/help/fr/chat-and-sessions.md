@@ -175,7 +175,7 @@ Le nombre de brouillons et de commentaires envoyés ouvre les commentaires de ce
 
 **Révisions précédentes** conserve les commentaires envoyés, les citations et les résultats, même après effacement du plan. En cas d’échec d’envoi, les brouillons restent disponibles. **Réessayer la révision** confirme un accusé de réception inconnu avec la demande originale, sans créer une seconde révision. Après une révision acceptée mais échouée, arrêtée ou limitée par le contexte, **Restaurer les commentaires** prépare les brouillons manquants sans écraser les brouillons modifiés ni l’historique. Réessayer depuis la discussion fait de même. Réassociez les brouillons obsolètes et choisissez explicitement **Réviser le plan** ; la restauration n’envoie jamais de demande automatiquement. Les limites de contexte existantes s’appliquent toujours.
 
-Un changement de confidentialité ou de modèle actualise l’affichage. L’éditeur ouvert conserve le commentaire non enregistré, mais masque l’ancienne citation ; sélectionnez explicitement une cible actuelle avant d’enregistrer un nouveau commentaire ou une nouvelle association.
+Un changement de modèle actualise l’affichage. L’éditeur ouvert conserve le commentaire non enregistré, mais masque l’ancienne citation ; sélectionnez explicitement une cible actuelle avant d’enregistrer un nouveau commentaire ou une nouvelle association.
 
 ## Signets
 
@@ -187,13 +187,13 @@ L’onglet **Signets** du panneau droit liste dans l’ordre les signets de cett
 
 ## Commandes shell
 
-Utilisez des options non interactives : l’entrée standard de l’agent est fermée. Les commandes au premier plan renvoient le code de sortie, au plus 12 000 caractères (le début et la fin d’une sortie plus longue) et le journal complet dans `.vera/runs`. Les commandes en arrière-plan renvoient un identifiant ; l’agent lit `program_output`, utilise `until` pour un message de disponibilité et les arrête avec `program_stop`. Elles continuent après l’appel et s’arrêtent avec la session, l’application ou le mode Contournement qui les a lancées. La vue locale des exécutions suit le masquage des secrets des exécutions ; les journaux locaux gardent la sortie originale. Le processus hérite de l’environnement utilisateur sans les clés des fournisseurs VERA ni les valeurs des identifiants stockés. Les commandes sont limitées à 4 096 caractères.
+Utilisez des options non interactives : l’entrée standard de l’agent est fermée. Les commandes au premier plan renvoient le code de sortie, au plus 12 000 caractères (le début et la fin d’une sortie plus longue) et le journal complet dans `.vera/runs`. Les commandes en arrière-plan renvoient un identifiant ; l’agent lit `program_output`, utilise `until` pour un message de disponibilité et les arrête avec `program_stop`. Elles continuent après l’appel et s’arrêtent avec la session, l’application ou le mode Contournement qui les a lancées. Le processus hérite de l’environnement utilisateur sans les clés des fournisseurs VERA ni les valeurs des identifiants stockés. Les commandes sont limitées à 4 096 caractères.
 
 Les accords de commande et les préfixes enregistrés sont décrits dans [Autorisations](permissions.md) ; les dossiers hors du banc dans [Bancs de travail](workbenches.md).
 
 ## Commandes dans Exécutions
 
-Ouvrez **Exécutions** dans le panneau droit pour voir la commande exacte, le dossier, la sortie en direct, le code de sortie et la durée. **Arrêter** termine tout l’arbre des processus ; l’agent voit cet arrêt à sa prochaine lecture de sortie. Pour les exécutions terminées, **Ouvrir le journal** affiche le journal conservé dans le lecteur de texte, y compris la sortie antérieure à la fin affichée ; pour un journal de plus de 8 MiB, les 8 derniers MiB sont affichés. La session courante est sélectionnée par défaut ; **Toutes les sessions** affiche les autres exécutions. Les programmes des plugins gardent leurs noms déclarés. Le masquage des exécutions est désactivé par défaut. Activé, il masque les secrets stockés dans les arguments, commandes, dossiers, erreurs, sorties et états des programmes. Le choix du banc prime sur celui de l’application. Les changements actualisent les journaux ouverts, y compris les journaux complets du lecteur ; les journaux locaux conservent le texte original.
+Ouvrez **Exécutions** dans le panneau droit pour voir la commande exacte, le dossier, la sortie en direct, le code de sortie et la durée. **Arrêter** termine tout l’arbre des processus ; l’agent voit cet arrêt à sa prochaine lecture de sortie. Pour les exécutions terminées, **Ouvrir le journal** affiche le journal conservé dans le lecteur de texte, y compris la sortie antérieure à la fin affichée ; pour un journal de plus de 8 MiB, les 8 derniers MiB sont affichés. La session courante est sélectionnée par défaut ; **Toutes les sessions** affiche les autres exécutions. Les programmes des plugins gardent leurs noms déclarés.
 
 ## Terminal utilisateur
 
@@ -203,6 +203,6 @@ Les réponses et blocs de code ont des actions de copie séparées. L’exécuti
 
 Chaque terminal démarre en privé. Pour autoriser l’agent à en lire un, voir [Autorisations](permissions.md).
 
-## Masquage des secrets pour l’agent et les exports
+## Agent, artefacts et exports
 
-Agent et modèle masque les résultats d’outils envoyés au fournisseur, les réponses en direct ainsi que la recherche et l’affichage des sessions. Le masquage vérifie le texte du chemin du fichier. Les pixels de l’image sont hors de son champ. Artefacts et exports contrôle indépendamment les contenus et descriptions enregistrés, les exports d’artefacts et les exports JSON/Markdown des sessions. Les deux sont activés par défaut ; un choix explicite du banc prime sur le réglage courant de l’application. Désactiver le masquage de l’agent permet aux secrets stockés trouvés dans des fichiers ou sorties d’outils d’atteindre le fournisseur. Exécutions et Affichage ne changent pas ces règles. Erreurs du fournisseur, tests de connexion et journaux de diagnostic masquent toujours les identifiants stockés. La lecture exige toujours l’accord propre à ce terminal. Un texte déjà enregistré comme [REDACTED] reste irrécupérable par désactivation ; relisez la source originale ou recréez l’artefact.
+Les résultats d’outils envoyés au fournisseur, les réponses en direct, la recherche dans les sessions, les artefacts enregistrés et les exports JSON/Markdown des sessions contiennent le texte tel qu’il a été lu ou enregistré. Erreurs du fournisseur, tests de connexion et journaux de diagnostic masquent toujours les identifiants stockés. La lecture d’un terminal exige toujours l’accord propre à ce terminal.

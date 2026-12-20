@@ -754,7 +754,7 @@ it("refreshes checked workbench status and ignores a late archive presentation",
   const wb = snapshot();
   stub(wb);
   const original = invokeImplementation();
-  let masked = false,
+  let changed = false,
     finish = (_value: unknown) => {};
   const listeners: ((event: { type: string }) => void)[] = [];
   vi.mocked(api.subscribe).mockImplementation(((topic: string, ...args: unknown[]) => {
@@ -764,7 +764,7 @@ it("refreshes checked workbench status and ignores a late archive presentation",
   vi.mocked(api.invoke).mockImplementation((async (channel: string, request: Record<string, unknown>) => {
     if (channel === "plugins.check" || channel === "plugins.programs")
       return [
-        { name: "echo", kind: "download", state: "missing", hint: masked ? "[REDACTED]" : "private-status" },
+        { name: "echo", kind: "download", state: "missing", hint: changed ? "new-status" : "old-status" },
       ];
     if (channel === "plugins.installArchive")
       return new Promise((done) => {
@@ -772,7 +772,7 @@ it("refreshes checked workbench status and ignores a late archive presentation",
       });
     return original(channel as never, request as never);
   }) as never);
-  function PrivacyWorkbench() {
+  function PresentedWorkbench() {
     useRunPresentation(wb.config.id);
     return createElement(WorkbenchPlugins, {
       workbenchId: wb.config.id,
@@ -782,23 +782,23 @@ it("refreshes checked workbench status and ignores a late archive presentation",
       toggleTool: vi.fn(),
     });
   }
-  await mount(createElement(PrivacyWorkbench));
+  await mount(createElement(PresentedWorkbench));
   await vi.waitFor(() => expect(container.querySelector(details())).not.toBeNull());
   await click(details());
   expect(calls("plugins.programs")).toHaveLength(0);
   await click('[data-action="plugin-check"]');
-  await vi.waitFor(() => expect(container.textContent).toContain("private-status"));
+  await vi.waitFor(() => expect(container.textContent).toContain("old-status"));
   await click('[data-action="plugin-install-archive"]');
-  masked = true;
+  changed = true;
   await act(async () => {
     for (const listener of listeners) listener({ type: "settings.changed" });
   });
-  await vi.waitFor(() => expect(container.textContent).toContain("[REDACTED]"));
+  await vi.waitFor(() => expect(container.textContent).toContain("new-status"));
   await act(async () => {
-    finish([{ name: "echo", kind: "download", state: "ready", detail: "private-status" }]);
+    finish([{ name: "echo", kind: "download", state: "ready", detail: "old-status" }]);
   });
-  await vi.waitFor(() => expect(container.textContent).not.toContain("private-status"));
-  expect(container.textContent).toContain("[REDACTED]");
+  await vi.waitFor(() => expect(container.textContent).not.toContain("old-status"));
+  expect(container.textContent).toContain("new-status");
   expect(calls("plugins.check")).toHaveLength(1);
   expect(calls("plugins.installArchive")).toHaveLength(1);
 });

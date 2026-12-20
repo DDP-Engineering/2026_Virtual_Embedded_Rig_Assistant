@@ -28,10 +28,6 @@ function fixture(kind: CommandBlockShell = "bash") {
     current: () => ({ id: owner, folder: "/workbench" }),
     shell: { resolve: async () => ({ executable: kind, kind }), environment: () => ({ PATH: "/bin" }) },
     pty: { spawn, stop: async () => {} },
-    scrub: (text) => text,
-    secrets: () => [],
-    secretRevision: () => 0,
-    maskUserOutput: () => false,
   });
   return {
     service,

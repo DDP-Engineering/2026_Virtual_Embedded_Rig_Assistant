@@ -265,7 +265,7 @@ it("mock settings use the same validated shape, immutable id and post-update eve
   expect(await get()).toMatchObject({
     settings: { theme: "dark", installationId: initial.settings.installationId },
   });
-  expect(on).toHaveBeenCalledExactlyOnceWith({ type: "settings.changed", masking: false });
+  expect(on).toHaveBeenCalledExactlyOnceWith({ type: "settings.changed" });
   await api.invoke("app.settings.update", {});
   expect(on).toHaveBeenCalledTimes(1);
   await expect(
@@ -300,9 +300,9 @@ it("mock settings keep the sibling notification preference across independent wr
     },
   });
   expect(on.mock.calls).toEqual([
-    [{ type: "settings.changed", masking: false }],
-    [{ type: "settings.changed", masking: false }],
-    [{ type: "settings.changed", masking: false }],
+    [{ type: "settings.changed" }],
+    [{ type: "settings.changed" }],
+    [{ type: "settings.changed" }],
   ]);
   stop();
 });

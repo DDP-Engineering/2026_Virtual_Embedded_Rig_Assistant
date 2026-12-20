@@ -36,7 +36,7 @@ import {
   turnCapacitySchema,
 } from "./session.js";
 import { questionIdSchema, questionOutcomeSchema, questionRequestSchema } from "./session-questions.js";
-import { notificationSampleSchema, type Settings } from "./settings.js";
+import { notificationSampleSchema } from "./settings.js";
 import { terminalIdSchema } from "./terminals.js";
 import { updateOfferSchema, updateSnapshotSchema } from "./updates.js";
 import {
@@ -58,11 +58,7 @@ export const appEventSchema = z.discriminatedUnion("type", [
     // Omitted only when a credential change invalidates every model.
     modelRef: openAiRateLimitModelSchema.optional(),
   }),
-  z.strictObject({
-    type: z.literal("settings.changed"),
-    /** False when the change cannot alter masked content; absent, shown documents are loaded again. */
-    masking: z.literal(false).optional(),
-  }),
+  z.strictObject({ type: z.literal("settings.changed") }),
   z.strictObject({
     type: z.literal("update.available"),
     ...updateOfferSchema.pick({ version: true, notes: true }).shape,
@@ -88,32 +84,6 @@ export const appEventSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("diagnostics.capture"), workbenchId: workbenchIdSchema }),
 ]);
 export type AppEvent = z.infer<typeof appEventSchema>;
-/** Settings with no masking policy and no credential behind them. */
-const presentationSettings = [
-  "language",
-  "theme",
-  "textScale",
-  "chatFontSize",
-  "codeFontSize",
-  "keyboardShortcuts",
-  "dictation",
-  "notifications",
-  "keepComputerAwake",
-  "minimizeToTrayOnClose",
-  "recentWorkbenches",
-  "sessionOrder",
-];
-/** The event for saved settings: `masking: false` when every change is independent of masking. */
-export function settingsChangedEvent(previous: Settings | undefined, next: Settings): AppEvent {
-  const changed = previous
-    ? [...new Set([...Object.keys(previous), ...Object.keys(next)])].filter(
-        (key) => JSON.stringify(Reflect.get(previous, key)) !== JSON.stringify(Reflect.get(next, key)),
-      )
-    : [];
-  return changed.length && changed.every((key) => presentationSettings.includes(key))
-    ? { type: "settings.changed", masking: false }
-    : { type: "settings.changed" };
-}
 export const workbenchEventSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("terminal.output.changed"), id: terminalIdSchema }),
   z.strictObject({ type: z.literal("index.status"), status: documentIndexStatusSchema }),
@@ -140,7 +110,6 @@ export const workbenchEventSchema = z.discriminatedUnion("type", [
     type: z.literal("config.changed"),
     config: workbenchSchema,
     warnings: z.array(workbenchWarningSchema),
-    displayMaskingChanged: z.boolean().optional(),
   }),
 ]);
 export type WorkbenchEvent = z.infer<typeof workbenchEventSchema>;

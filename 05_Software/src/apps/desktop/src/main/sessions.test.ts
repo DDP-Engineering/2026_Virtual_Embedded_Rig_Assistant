@@ -121,7 +121,7 @@ it("lists recovered current-workbench sessions without awaiting pending program 
   } as never);
   try {
     const initial = await host.list(config.id);
-    expect(initial[0]?.title).toBe("redacted");
+    expect(initial[0]?.title).toBe("secret");
     expect(initial[0]?.status).not.toBe("running");
     expect(configCalls).toBe(0);
     hold = true;

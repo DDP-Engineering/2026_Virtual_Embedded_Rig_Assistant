@@ -797,9 +797,7 @@ it("uses ordinary pending edit approval for delegated work and refuses steering 
   });
   const snapshot = () => h.service.get(child.sessionId).snapshot;
   await vi.waitFor(() => expect(snapshot().status).toBe("awaiting_approval"));
-  expect(
-    projectDelegatedTurn(h.service.monitorDelegated(parent.id, child.sessionId), (text) => text),
-  ).toEqual({
+  expect(projectDelegatedTurn(h.service.monitorDelegated(parent.id, child.sessionId))).toEqual({
     sessionId: child.sessionId,
     turnId: child.turnId,
     status: "awaiting_approval",

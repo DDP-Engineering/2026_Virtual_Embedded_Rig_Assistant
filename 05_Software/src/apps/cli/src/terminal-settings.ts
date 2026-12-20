@@ -42,7 +42,6 @@ const desktopOnly = new Set<TerminalRow["key"]>([
   "turnCompletion",
   "approvalRequests",
   "questionRequests",
-  "maskDisplay",
   "docVolumeFiles",
   "docVolumeMB",
   "docsResults",
@@ -199,10 +198,9 @@ export async function openSettings(
     if (row)
       lines.push(`${label(row)}  ·  ${format(row.value, row.key)}  (${text[row.origin]})`, details(row));
     if (editor?.kind === "confirm") {
-      const mask = row?.key === "maskAgent";
-      lines.push(mask ? prefs.warning : text.bypass.warning);
+      lines.push(text.bypass.warning);
       if (editor.rules.length) lines.push(text.bypass.irreversible, ...editor.rules);
-      lines.push(list([text.cancel, mask ? text.confirm : text.bypass.confirm], editor.index));
+      lines.push(list([text.cancel, text.bypass.confirm], editor.index));
     } else if (editor?.kind === "choice")
       lines.push(
         list(
@@ -249,7 +247,6 @@ export async function openSettings(
         expected,
         value,
         ...(confirmation ? { confirmation } : {}),
-        ...(expected.key === "maskAgent" && value === false ? { confirmMaskOff: true as const } : {}),
       });
       await load();
       message = text.saved;
@@ -296,11 +293,6 @@ export async function openSettings(
           return;
         case "updateChannel":
           editor = choices(row, schema.updates.shape.channel.options);
-          return;
-        case "maskRuns":
-        case "maskAgent":
-        case "maskExports":
-          editor = choices(row, [true, false]);
           return;
         default:
           return;
@@ -383,17 +375,12 @@ export async function openSettings(
     editor.index = (editor.index + step(data) + n) % n;
     if (!enter) return;
     if (editor.kind === "confirm") {
-      if (editor.index === 1)
-        return row.key === "maskAgent" ? save(row, false) : save(row, "bypass", editor.token);
+      if (editor.index === 1) return save(row, "bypass", editor.token);
       editor = editor.picker;
       return;
     }
     const picker = editor;
     const value = picker.options[picker.index];
-    if (row.key === "maskAgent" && value === false && row.value === true) {
-      editor = { kind: "confirm", picker, rules: [], token: "", index: 0 };
-      return;
-    }
     if (value === "bypass" && row.key === "permissions")
       return task(async () => {
         const review = terminalBypassSchema.parse(await call({ op: "bypassRules" }));

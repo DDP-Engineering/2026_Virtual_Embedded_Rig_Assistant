@@ -46,7 +46,6 @@ async function setup(draft = note, mode?: (value: string) => string) {
     model: (ref: string | null) => ref ?? "replay/memory_save",
     prompt: () => "Test",
     memory: { enabled: () => enabled, notes: () => notes, canConfirm: () => canConfirm },
-    masking: () => false,
     ...(mode && { scrub: mode }),
   };
   const service = new SessionService(host);
@@ -224,8 +223,6 @@ it("bounds Unicode search data and uses exact IDs only in the current repository
     write: () => notes,
     record: () => {},
     scrub: (s: string) => s,
-    display: (s: string) => s,
-    agent: (s: string) => s,
   };
   const hits = searchMemory(authority, { query: "CAN", limit: 10 });
   expect(hits.status).toBe("found");
@@ -280,7 +277,7 @@ it("preserves the approved result when Stop follows immediately and recovery ret
   expect(notes.list().total).toBe(1);
 });
 
-it("protects the known credential in memory tool arguments even with Agent masking off", async () => {
+it("protects the known credential in memory tool arguments", async () => {
   const secret = "local-known-secret";
   const { service, notes, db } = await setup({ ...note, body: secret }, (text) =>
     text.replaceAll(secret, "[REDACTED]"),

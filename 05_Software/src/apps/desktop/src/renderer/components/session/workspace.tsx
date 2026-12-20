@@ -176,7 +176,7 @@ export function SessionWorkspace({
   >(undefined);
   if (view && id) {
     const { mode, modelRef, status, activeTurnId, reasoning } = view.state;
-    // Retain control metadata, never disclosed history, while a privacy refresh hides the view.
+    // Retain control metadata while a reload (a model change, a retry) hides the view.
     composerView.current = {
       id,
       workbenchId,
@@ -597,7 +597,7 @@ export function SessionWorkspace({
             view ? <ContextIndicator state={view.state} open={() => setInspector(true)} /> : undefined
           }
           disabled={readOnly}
-          // While the view reloads (a model change, a privacy refresh) or an action settles (Stop, a
+          // While the view reloads (a model change) or an action settles (Stop, a
           // model or mode change), the draft stays editable, so keys typed meanwhile are kept; only
           // sending and the action's own controls wait.
           draftDisabled={activeReview}

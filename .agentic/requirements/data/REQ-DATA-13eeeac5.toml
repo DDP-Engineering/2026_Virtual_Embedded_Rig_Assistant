@@ -4,11 +4,9 @@ id = "REQ-DATA-13eeeac5"
 
 title = "Masking preferences persist partial area updates"
 
-status = "active"
+status = "retired"
 
-requirement = """
-When app or workbench masking preferences are saved, VERA shall persist partial privacy.mask updates at format version 1 while retaining other area choices and unrelated settings and workbench extensions.
-"""
+requirement = """When app or workbench masking preferences are saved, VERA shall persist partial privacy.mask updates at format version 1 while retaining other area choices and unrelated settings and workbench extensions. Retired 2026-12-20: privacy masking was removed (WP1 of the Security and Privacy Reduction Plan); VERA hides nothing from the model, the screen or exports."""
 
 verification = "Save disjoint area patches, then unrelated settings and TERM grants/folders/extensions; reopen and compare retained values. Omitted fields remain valid."
 
@@ -23,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-16
-updated = 2026-11-17
+updated = 2026-12-20

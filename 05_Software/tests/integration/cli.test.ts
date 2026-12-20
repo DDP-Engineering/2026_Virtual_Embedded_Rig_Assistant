@@ -18,7 +18,6 @@ import {
 } from "@vera/core";
 import { ReplayGateway } from "@vera/core/replay";
 import { builtinToolNames, type SessionEvent } from "@vera/shared";
-import Database from "better-sqlite3";
 import { afterAll, afterEach, beforeAll, expect, inject, it } from "vitest";
 import { parse, stringify } from "yaml";
 // @ts-expect-error The same untyped Node build helper packages the release.
@@ -938,82 +937,6 @@ it("runs ordered read/list/cited events and resumes a durable session in a new p
   ).toBe(true);
   await expect(readFile(join(workbench, ".vera/lock"))).rejects.toMatchObject({ code: "ENOENT" });
 });
-it.each(["literal", "unicode", "template", "keyfile-template"])(
-  "scrubs explicit replay before fragmented output and SQLite persistence (%s)",
-  async (encoding) => {
-    const { workbench, dir } = await fixture();
-    const key = encoding.includes("template")
-      ? `sk-${"fictional-proj-15".repeat(4)}`
-      : `${"fictional-long-key-15".repeat(4)}"\\tail`;
-    const script = join(dir, "split.jsonl");
-    let source = [
-      { toolCalls: [{ name: "list", args: { glob: `${key}*` } }] },
-      { text: `${"prefix ".repeat(5)}${key} safe` },
-    ]
-      .map((step) => JSON.stringify(step))
-      .join("\n");
-    if (encoding.includes("template")) {
-      await writeFile(join(workbench, key.slice(3)), "safe source\n");
-      source = [
-        { toolCalls: [{ name: "read", args: { path: key.slice(3) } }] },
-        {
-          text: `${"prefix ".repeat(5)}sk-{{ref}} safe`,
-          toolCalls: [{ name: "list", args: { glob: "sk-{{ref}}" } }],
-        },
-        { text: "Finished safely." },
-      ]
-        .map((step) => JSON.stringify(step))
-        .join("\n");
-      expect(source).not.toContain(key);
-    }
-    if (encoding === "unicode") {
-      const encoded = Array.from(key)
-        .map((char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`)
-        .join("");
-      source = source.replaceAll(JSON.stringify(key).slice(1, -1), encoded);
-      expect(JSON.parse(source.split("\n")[1] ?? "").text).toContain(key);
-    }
-    // Preserve ReplayGateway's documented blank/comment-line support while staging.
-    await writeFile(script, `// fixture\n\n${source}\n`);
-    const args = replay(workbench, script);
-    const environment: Record<string, string> = { OPENAI_API_KEY: key };
-    if (encoding === "keyfile-template") {
-      const keyFile = join(dir, "key.txt");
-      await writeFile(keyFile, `${key}\n`);
-      args.push("--key-file", keyFile);
-      delete environment.OPENAI_API_KEY;
-    }
-    const result = await launch(args, environment).result;
-    expect(result.code).toBe(0);
-    const deltas = events(result.stdout)
-      .filter((row) => row.event.type === "message.delta")
-      .map((row) => row.event.text)
-      .join("");
-    expect(deltas).not.toContain(key);
-    expect(deltas).toContain("[REDACTED]");
-    const db = new Database(join(workbench, ".vera/vera.db"), { readonly: true });
-    try {
-      const stored = JSON.stringify({
-        messages: db.prepare("SELECT content_json FROM messages").all(),
-        events: db.prepare("SELECT payload_json FROM events").all(),
-        tools: db.prepare("SELECT args_json, result_json FROM tool_calls").all(),
-      });
-      expect(stored).not.toContain(key);
-      expect(stored).not.toContain(JSON.stringify(key).slice(1, -1));
-      const messages = db.prepare("SELECT content_json FROM messages WHERE role='assistant'").all() as {
-        content_json: string;
-      }[];
-      expect(
-        messages
-          .flatMap((row) => JSON.parse(row.content_json).content)
-          .map((block) => block.text ?? "")
-          .join(""),
-      ).not.toContain(key);
-    } finally {
-      db.close();
-    }
-  },
-);
 it("drains an owned CLI process before its temporary bundle and workbench are removed", async () => {
   const preload = join(compiled, "hold-process.mjs");
   await writeFile(preload, 'setInterval(() => {}, 1000); process.stdout.write("owned-process-ready\\n");');
@@ -1075,20 +998,16 @@ it("cleans resources on a failed provider", async () => {
   expect(failed.stdout + failed.stderr).toContain("PROVIDER");
   await expect(readFile(join(workbench, ".vera/lock"))).rejects.toMatchObject({ code: "ENOENT" });
 });
-it("scrubs environment/key-file secrets even in invalid arguments and explicit replay text", async () => {
-  const { workbench, dir } = await fixture();
+it("scrubs environment/key-file secrets in invalid arguments", async () => {
+  const { dir } = await fixture();
   const ambient = "fictional-env-key-15",
     key = "fictional-file-key-15";
-  const file = join(dir, "key.txt"),
-    script = join(dir, "secret.jsonl");
-  await writeFile(file, `${key}\n`);
-  await writeFile(script, `${JSON.stringify({ text: `${ambient} and ${key}` })}\n`);
-  const result = await launch([...replay(workbench, script), "--key-file", file], { OPENAI_API_KEY: ambient })
-    .result;
-  expect(result.code).toBe(0);
-  expect(result.stdout + result.stderr).not.toContain(ambient);
-  expect(result.stdout + result.stderr).not.toContain(key);
-  expect(result.stdout).toContain("[REDACTED]");
+  const file = join(dir, "key.txt");
+  await writeFile(
+    file,
+    `${key}
+`,
+  );
   const bad = await launch(["run", `--${ambient}`], { OPENAI_API_KEY: ambient }).result;
   expect(bad.code).toBe(2);
   expect(bad.stdout + bad.stderr).not.toContain(ambient);
@@ -1199,7 +1118,7 @@ it.each([false, true])(
     await expect(readFile(join(workbench, ".vera/lock"))).rejects.toMatchObject({ code: "ENOENT" });
   },
 );
-it("scrubs a streaming key split across provider chunks", async () => {
+it("streams a provider key split across chunks as the provider sent it", async () => {
   const { workbench } = await fixture(),
     key = "fictional-cross-chunk-15";
   const url = await endpoint((_req, res) => {
@@ -1218,7 +1137,7 @@ it("scrubs a streaming key split across provider chunks", async () => {
     .filter((row) => row.event.type === "message.delta")
     .map((row) => row.event.text)
     .join("");
-  expect(text).toBe("[REDACTED] safe");
+  expect(text).toBe(`${key} safe`);
 });
 it("budgets a long first turn before each real gateway request and refuses an irreducible request locally", async () => {
   const { workbench, dir } = await fixture();
@@ -1597,46 +1516,34 @@ it("CLI Bypass analyzes sibling inputs with canonical paths and no outside index
   expect((await readdir(sibling)).sort()).toEqual(["capture.log", "register.json"]);
 });
 
-it.each([true, false])(
-  "CLI masking honors agent=%s for a credential file read and exports independently",
-  async (agent) => {
-    const { workbench, dir } = await fixture();
-    const key = "fictional-mask04-cli-credential";
-    const config = join(workbench, ".vera/workbench.yaml");
-    await writeFile(
-      config,
-      `${await readFile(config, "utf8")}privacy:\n  mask:\n    agent: ${agent ? "on" : "off"}\n    exports: ${agent ? "off" : "on"}\n`,
-    );
-    await writeFile(join(workbench, "private.txt"), key);
-    const script = join(dir, "mask04.jsonl");
-    await writeFile(
-      script,
-      [
-        { toolCalls: [{ name: "read", args: { path: "private.txt" } }] },
-        { toolCalls: [{ name: "artifact_save", args: { name: "report.txt", content: key } }] },
-        { text: `Result ${key}` },
-      ]
-        .map((step) => JSON.stringify(step))
-        .join("\n"),
-    );
-    const result = await launch(replay(workbench, script), { OPENAI_API_KEY: key }).result;
-    expect(result.code).toBe(0);
-    const records = events(result.stdout);
-    const read = records.find((row) => row.event.type === "tool.done");
-    expect(read.event.ok).toBe(true);
-    expect(read.event.summary).toContain(agent ? "[REDACTED]" : key);
-    expect(records.filter((row) => row.event.type === "message.done").at(-1).event.text).toContain(
-      agent ? "[REDACTED]" : key,
-    );
-    expect(result.stderr).not.toContain(key);
-    const saved = records.find((row) => row.event.type === "artifact.saved");
-    expect(await readFile(join(workbench, ".vera/artifacts", saved.sessionId, "report.txt"), "utf8")).toBe(
-      agent ? key : "[REDACTED]",
-    );
-  },
-);
+it("CLI shows a credential file read, the reply and the saved artifact as they are", async () => {
+  const { workbench, dir } = await fixture();
+  const key = "fictional-mask04-cli-credential";
+  await writeFile(join(workbench, "private.txt"), key);
+  const script = join(dir, "mask04.jsonl");
+  await writeFile(
+    script,
+    [
+      { toolCalls: [{ name: "read", args: { path: "private.txt" } }] },
+      { toolCalls: [{ name: "artifact_save", args: { name: "report.txt", content: key } }] },
+      { text: `Result ${key}` },
+    ]
+      .map((step) => JSON.stringify(step))
+      .join("\n"),
+  );
+  const result = await launch(replay(workbench, script), { OPENAI_API_KEY: key }).result;
+  expect(result.code).toBe(0);
+  const records = events(result.stdout);
+  const read = records.find((row) => row.event.type === "tool.done");
+  expect(read.event.ok).toBe(true);
+  expect(read.event.summary).toContain(key);
+  expect(records.filter((row) => row.event.type === "message.done").at(-1).event.text).toContain(key);
+  expect(result.stderr).not.toContain(key);
+  const saved = records.find((row) => row.event.type === "artifact.saved");
+  expect(await readFile(join(workbench, ".vera/artifacts", saved.sessionId, "report.txt"), "utf8")).toBe(key);
+});
 
-it("CLI preserves pin with an MQTT username of pi and masks the password in replay output", async () => {
+it("CLI preserves pin with an MQTT username of pi and keeps the password out of diagnostics", async () => {
   const { workbench, dir } = await fixture();
   const password = 'mqtt-password-385"\\canary';
   const escaped = JSON.stringify(password).slice(1, -1);
@@ -1648,35 +1555,26 @@ it("CLI preserves pin with an MQTT username of pi and masks the password in repl
   }).result;
   expect(result.code).toBe(0);
   const message = events(result.stdout).findLast((row) => row.event.type === "message.done");
-  expect(message?.event.text).toBe("Check pin. Raw [REDACTED]. Escaped [REDACTED].");
-  expect(result.stdout + result.stderr).not.toContain("mqtt-password-385");
+  expect(message?.event.text).toBe(`Check pin. Raw ${password}. Escaped ${escaped}.`);
+  expect(result.stderr).not.toContain("mqtt-password-385");
 }, 15_000);
 
-it.each([true, false])(
-  // REQ-SEC-cf3aa5a4: a credential shorter than 16 characters is not masked, whatever the agent
-  // masking choice, and the CLI says which one; the masked case is the 25-character test above.
-  "CLI leaves a short MQTT credential visible with agent=%s and names it on stderr",
-  async (agent) => {
-    const { workbench, dir } = await fixture();
-    const config = join(workbench, ".vera/workbench.yaml");
-    await writeFile(
-      config,
-      `${await readFile(config, "utf8")}privacy:\n  mask:\n    agent: ${agent ? "on" : "off"}\n`,
-    );
-    const script = join(dir, "model-reference.jsonl");
-    await writeFile(script, JSON.stringify({ text: "Ready" }));
-    const result = await launch(replay(workbench, script), { VERA_MQTT_PASSWORD_FIXTURE: "script" }).result;
-    expect(result.code).toBe(0);
-    const refs = events(result.stdout)
-      .filter((row) => row.event.type === "session.updated" && row.event.modelRef !== undefined)
-      .map((row) => row.event.modelRef);
-    expect(refs).toContain("replay/script");
-    expect(result.stderr).toContain(
-      "vera: mqtt:fixture is shorter than 16 characters and is not masked in output.",
-    );
-    expect(result.stderr).not.toContain("replay/script");
-  },
-);
+it(// REQ-SEC-cf3aa5a4: a credential shorter than 16 characters is not redacted, and the CLI says which one.
+"CLI leaves a short MQTT credential visible and names it on stderr", async () => {
+  const { workbench, dir } = await fixture();
+  const script = join(dir, "model-reference.jsonl");
+  await writeFile(script, JSON.stringify({ text: "Ready" }));
+  const result = await launch(replay(workbench, script), { VERA_MQTT_PASSWORD_FIXTURE: "script" }).result;
+  expect(result.code).toBe(0);
+  const refs = events(result.stdout)
+    .filter((row) => row.event.type === "session.updated" && row.event.modelRef !== undefined)
+    .map((row) => row.event.modelRef);
+  expect(refs).toContain("replay/script");
+  expect(result.stderr).toContain(
+    "vera: mqtt:fixture is shorter than 16 characters and is not redacted from logs.",
+  );
+  expect(result.stderr).not.toContain("replay/script");
+});
 it("declines the offline terminal preview before rendering on redirected streams", async () => {
   const result = await launch(["chat", "--lang", "en"]).result;
   expect(result.code).toBe(2);

@@ -180,11 +180,11 @@ it("groups top actions and starts with compact accessible rows and explicit depe
   expect(calls("plugins.check")).toHaveLength(1);
   expect(calls("plugins.toggle")).toEqual([]);
 });
-function PrivacyPlugins(props: Parameters<typeof Plugins>[0]) {
+function PresentedPlugins(props: Parameters<typeof Plugins>[0]) {
   useRunPresentation(props.workbench?.id);
   return createElement(Plugins, props);
 }
-async function render(props: Parameters<typeof Plugins>[0] = { workbench }, privacy = false) {
+async function render(props: Parameters<typeof Plugins>[0] = { workbench }, presented = false) {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -194,7 +194,7 @@ async function render(props: Parameters<typeof Plugins>[0] = { workbench }, priv
       createElement(
         QueryClientProvider,
         { client },
-        createElement(privacy ? PrivacyPlugins : Plugins, props),
+        createElement(presented ? PresentedPlugins : Plugins, props),
       ),
     );
   });
@@ -1074,7 +1074,7 @@ it("opens a plugin's localized help in its Details", async () => {
   expect(calls("help.read")).toEqual([["help.read", { plugin: "echo-tools", language: "en" }]]);
 });
 
-function privacyEvents() {
+function settingsEvents() {
   const app: ((event: { type: string }) => void)[] = [];
   vi.mocked(api.subscribe).mockImplementation(((topic: string, ...args: unknown[]) => {
     if (topic === "app") app.push(args.at(-1) as (event: { type: string }) => void);
@@ -1088,27 +1088,27 @@ it("refreshes checked disabled program statuses without repeating explicit actio
   await i18n.changeLanguage("en");
   const state = stub({
     installed: [echo],
-    programs: [{ name: "echo", kind: "find", state: "ready", version: "private-status" }],
+    programs: [{ name: "echo", kind: "find", state: "ready", version: "old-status" }],
   });
-  const changed = privacyEvents();
+  const changed = settingsEvents();
   await render({ workbench }, true);
   await click('[data-action="plugin-expand"]');
   await click('[data-action="plugin-check"]');
-  await vi.waitFor(() => expect(container.textContent).toContain("private-status"));
-  state.programs = [{ name: "echo", kind: "find", state: "ready", version: "[REDACTED]" }];
+  await vi.waitFor(() => expect(container.textContent).toContain("old-status"));
+  state.programs = [{ name: "echo", kind: "find", state: "ready", version: "new-status" }];
   await act(async () => changed());
-  await vi.waitFor(() => expect(container.textContent).toContain("[REDACTED]"));
-  expect(container.textContent).not.toContain("private-status");
+  await vi.waitFor(() => expect(container.textContent).toContain("new-status"));
+  expect(container.textContent).not.toContain("old-status");
   expect(calls("plugins.check")).toHaveLength(1);
   expect(calls("plugins.provision")).toHaveLength(0);
 });
-it("keeps a late archive result out of the status cache after privacy changes", async () => {
+it("keeps a late archive result out of the status cache after settings changes", async () => {
   await i18n.changeLanguage("en");
   const state = stub({
     installed: [echo],
-    programs: [{ name: "echo", kind: "download", state: "missing", hint: "private-status" }],
+    programs: [{ name: "echo", kind: "download", state: "missing", hint: "old-status" }],
   });
-  const changed = privacyEvents();
+  const changed = settingsEvents();
   const original = vi.mocked(api.invoke).getMockImplementation();
   if (!original) throw Error("Missing API fixture");
   let finish = (_statuses: unknown) => {};
@@ -1122,14 +1122,14 @@ it("keeps a late archive result out of the status cache after privacy changes", 
   await click('[data-action="plugin-expand"]');
   await click('[data-action="plugin-check"]');
   await click('[data-action="plugin-install-archive"]');
-  state.programs = [{ name: "echo", kind: "download", state: "ready", detail: "[REDACTED]" }];
+  state.programs = [{ name: "echo", kind: "download", state: "ready", detail: "new-status" }];
   await act(async () => {
     changed();
   });
   await act(async () => {
-    finish([{ name: "echo", kind: "download", state: "ready", detail: "private-status" }]);
+    finish([{ name: "echo", kind: "download", state: "ready", detail: "old-status" }]);
   });
-  await vi.waitFor(() => expect(container.textContent).toContain("[REDACTED]"));
-  expect(container.textContent).not.toContain("private-status");
+  await vi.waitFor(() => expect(container.textContent).toContain("new-status"));
+  expect(container.textContent).not.toContain("old-status");
   expect(calls("plugins.installArchive")).toHaveLength(1);
 });

@@ -149,29 +149,14 @@ test("native command prefix approval persists across restart and removal restore
     await expect(card().locator("[data-command-always-allow]")).toHaveCount(0);
     await card().getByRole("button", { name: "Deny", exact: true }).click();
     await expect(page.getByRole("textbox", { name: "Message", exact: true })).toBeEnabled();
-    let credential = await invoke(page, "providers.save", {
-      provider: "openai",
-      apiKey: "test",
-      model: "unused",
-    });
-    if (credential.status === "consent-required")
-      credential = await invoke(page, "providers.save", {
-        provider: "openai",
-        apiKey: "test",
-        model: "unused",
-        storageConsent: false,
-      });
-    expect(credential.status).toBe("saved");
     await invoke(page, "workbench.config.update", {
       workbenchId: config.config.id,
-      patch: { description: "Masked grant regression" },
+      patch: { description: "Unrelated save" },
     });
-    const maskedGrants = await invoke(page, "workbench.commandPrefixes.list", {
+    const kept = await invoke(page, "workbench.commandPrefixes.list", {
       workbenchId: config.config.id,
     });
-    expect(maskedGrants).toHaveLength(2);
-    // A stored value under six characters is not treated as a secret, so the labels stay readable.
-    expect(maskedGrants.map(({ label }) => label)).toEqual(["npm test", "git"]);
+    expect(kept.map(({ label }) => label)).toEqual(["npm test", "git"]);
     await agent(page);
     await expect(page.locator("[data-command-prefixes] li code")).toHaveText(["npm test", "git"]);
     await page.locator("[data-chat-detail]").selectOption("minimal");

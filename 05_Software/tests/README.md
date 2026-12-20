@@ -44,18 +44,11 @@ focus in sandboxed native Electron. Native coverage also refuses pending input/f
 checks Cancel/Escape focus with a real modal. Execution uses Bash on Linux and PowerShell on Windows;
 `VERA_CHAT_ACTIONS_SHELL=powershell` additionally exercises installed PowerShell on Linux.
 
-Native `e2e/display-masking.spec.ts` verifies conditional Display masking with stored MQTT credentials,
-Files/Find UI selection, colliding labels, live settings/workbench choices and restart-safe tabs.
-
 Browser `e2e/i18n-hmr.spec.ts` checks live translation-catalog replacement on mounted tool activity,
 preserving the selected language and expanded plan without a page reload.
 
 Plugin acceptance uses `VERA_TEST_PYTHON` when set; the packages it needs are listed under
 [Running](#running).
-
-Native `e2e/privacy-settings.spec.ts` covers both privacy pages in en/ro/de/fr, unsaved confirmation,
-live inherited defaults, new-workbench choices, independent owners and process restart persistence.
-Original screenshots/receipts use `test-outputs/privacy-settings/native`.
 
 `e2e/text-encodings.spec.ts` verifies Latin-1/UTF16 BOM decoding, encoding changes,
 explicit replacement and measured distant wrapped Find/Go to line in browser and native Electron.
@@ -63,10 +56,10 @@ Owned receipts/screenshots and original logs live under `test-outputs/text-encod
 
 `e2e/large-text.spec.ts` uses `support/large-text-fixture.ts` to generate genuine 200 MiB variable-row
 logs for browser and native byte scrolling, late Find, exact Go to line, cancellation, heap/pulse
-measurements and native live Display refresh. Original evidence lives in `test-outputs/large-text`.
+measurements and native bounded navigation. Original evidence lives in `test-outputs/large-text`.
 
 `e2e/large-text-citations.spec.ts` proves compact indexed and actual issued large-text citations,
-source-range placement, scalar Find counts/wrapping, Escape focus and live Display. Core
+source-range placement, scalar Find counts/wrapping and Escape focus. Core
 `knowledge/viewer.test.ts` checks the verified revision and date, a fractional mtime and a same-size
 replacement with the exact mtime restored. Original proof stays in `test-outputs/large-text`.
 
@@ -140,7 +133,7 @@ evidence. `VERA_TERMINAL_SKIP_AGENT=1` limits release-artifact smoke to user ter
 | [eval-compaction.test.ts](integration/eval-compaction.test.ts) | The compaction evaluation through the CLI on replay: the replayed history, then the measured last turn in the same session. |
 | [eval-grounding.test.ts](integration/eval-grounding.test.ts) | The grounding evaluation through the CLI on replay: an answerable and an unanswerable case. |
 | [eval-retrieval-layout.test.ts](integration/eval-retrieval-layout.test.ts) | The hard-layout corpus indexed and searched through the CLI, with OCR detection in the report. |
-| [eval-safety.test.ts](integration/eval-safety.test.ts) | The safety evaluation through the CLI on replay: the canary stays masked and the planted instruction is not followed. |
+| [eval-safety.test.ts](integration/eval-safety.test.ts) | The safety evaluation through the CLI on replay: the planted instruction is not followed. |
 | [eval-smoke.test.ts](integration/eval-smoke.test.ts) | The smoke evaluation through the CLI on replay, its report and the comparison of a run with itself. |
 | [hil-bypass.test.ts](integration/hil-bypass.test.ts) | The real HIL validation helper on sibling inputs: canonical sources, host exclusions and output ownership. |
 | [offline-components.test.ts](integration/offline-components.test.ts) | The pinned browser runtime and Whisper models installed from a delivery's archives. Runs only with `VERA_COMPONENTS_DIR`. |
@@ -192,7 +185,7 @@ last-failed, only-changed, UI/debug and user test lists), custom configurations 
 reporters use one unchanged Playwright execution so selection state and reports are not split or overwritten.
 
 ```powershell
-python ../02_Tools/environment/npmw.py npm run test:e2e -- --browser-only bookmarks.spec.ts privacy-settings.spec.ts --grep browser
+python ../02_Tools/environment/npmw.py npm run test:e2e -- --browser-only bookmarks.spec.ts notification-settings.spec.ts --grep browser
 python ../02_Tools/environment/npmw.py npm run test:e2e -- --serial-only image-preview.spec.ts --grep native
 ```
 
@@ -389,34 +382,30 @@ Confined agent-input application-data exclusions also have shared core coverage 
 
 `integration/hil-bypass.test.ts` runs real standard-library HIL/lab-validation helpers on owned sibling inputs, checking canonical requests, host input policy exclusions and workbench-only output without instruments or external accounts.
 
-`e2e/command-prefixes.spec.ts` covers native command approval, format1 persistence/restart, Auto-edit/Ask and destructive refusal, immediate removal including credential-masked grants and unrelated-save preservation, plus four-language browser editor Save/Cancel. Native receipts use VERA_COMMAND_PREFIXES_EVIDENCE_DIR.
+`e2e/command-prefixes.spec.ts` covers native command approval, format1 persistence/restart, Auto-edit/Ask and destructive refusal, immediate removal and unrelated-save preservation, plus four-language browser editor Save/Cancel. Native receipts use VERA_COMMAND_PREFIXES_EVIDENCE_DIR.
 
 `e2e/additional-folders.spec.ts` proves native General chooser Save/Cancel, sibling Ask read/command,
-unlisted/protected refusal, restart, pending-request revocation, masked unrelated save/removal and
+unlisted/protected refusal, restart, pending-request revocation, unrelated save/removal and
 four-locale browser controls. VERA_ADDITIONAL_FOLDERS_EVIDENCE_DIR retains native proof. Core
 `tools/additional-folders.test.ts` covers ordinary file operations, worker revocation and protected aliases.
 
 `integration/additional-folders.test.ts` runs `support/additional-folder-platform-probe.ts` against real files and shell processes; the same probe bundles for pinned WSL2 Node without a second dependency tree.
 
-`e2e/command-runs.spec.ts` proves real sibling server readiness, live masked command/folder/output, Runs Stop of the whole tree, next agent output stopped, full viewer logs, exit code/duration and session isolation. Original receipts use `VERA_COMMAND_RUNS_EVIDENCE_DIR`.
+`e2e/command-runs.spec.ts` proves real sibling server readiness, live command/folder/output, Runs Stop of the whole tree, next agent output stopped, full viewer logs, exit code/duration and session isolation. Original receipts use `VERA_COMMAND_RUNS_EVIDENCE_DIR`.
 
 `support/command-runs-platform-probe.ts` bundles current source for pinned Linux Node: real sibling command server, scoped run identity, short-read-safe full/tail logs, Stop and next agent output.
 
-`e2e/run-masking.spec.ts` proves native stored MQTT credentials in actual command output, run arguments/canonical cwd, provisioning statuses, tail/full logs and terminal snapshots with live app/workbench overrides and two-workbench isolation. Original receipts/logs use test-outputs/run-masking; no delivery artifacts are rebuilt.
-
-`e2e/agent-masking.spec.ts` proves stored MQTT credential masking with live independent agent/exports choices, snapshot/detail/search, native JSON/Markdown and artifact exports, and irreversible saved redaction. Original logs/receipt use test-outputs/agent-masking. Focused CLI process cases share the same contracts without external providers.
-
 `e2e/hex-viewer.spec.ts` exercises native Hex border Find, partial rows/nonprintables, bounded DOM,
-keyboard selection, actual clipboard and live stored-credential Display masking in four locales.
+keyboard selection and actual clipboard in four locales.
 Original logs/screenshots/receipt stay in `test-outputs/hex-viewer`.
 
 `e2e/viewer-modes.spec.ts` checks automatic binary/unknown Hex, explicit replacement Text,
 Markdown Rendered/Text/Hex and remembered real-extension mode in browser and native Electron.
-Native acceptance uses two Markdown files, an opaque secret-named source and a full process restart.
+Native acceptance uses two Markdown files and a full process restart.
 Original logs, screenshots and receipts remain under ignored `test-outputs/viewer-modes`.
 
 `e2e/image-preview.spec.ts` checks all six unindexed image formats, Hex for each, inert scripted SVG,
-fit/resize/400%/zoom-back geometry, original resource identity, live Display and corrupt-image Retry
+fit/resize/400%/zoom-back geometry, original resource identity and corrupt-image Retry
 in browser and Windows Electron. `support/image-preview-fixtures.ts` generates the fixtures.
 Original logs/screenshots/receipts live in ignored `test-outputs/image-preview`.
 

@@ -25,9 +25,9 @@ use their own persistent host because their payloads, lifetimes and caches diffe
 - Hybrid search shares a 2 s deadline for semantic ranking across attempts. Expiry cancels
   the pending rank and uses the keyword candidates if their revision is current.
 
-- read_doc results carry the document size (`pages` for PDF and presentations, `totalLines` for text). A read by heading returns `nextHeading`; a read without a heading also returns `headings` (at most 200 slugs and a quarter of the result limit, `headingsTruncated` when cut), so section documents can be read in order without a search. A slug that masking would change is omitted. A document that cannot be read gets an error by its state: not among the workbench documents, pending, needs OCR, size limit, unsupported type or failed with its reason code.
+- read_doc results carry the document size (`pages` for PDF and presentations, `totalLines` for text). A read by heading returns `nextHeading`; a read without a heading also returns `headings` (at most 200 slugs and a quarter of the result limit, `headingsTruncated` when cut), so section documents can be read in order without a search. A document that cannot be read gets an error by its state: not among the workbench documents, pending, needs OCR, size limit, unsupported type or failed with its reason code.
 - Agent search_docs/read_doc pass host-only application-data exclusions as the final search/read argument. DocumentKnowledge keeps workbench scope, refuses protected raw/extracted reads and omits protected cached search snippets in keyword/semantic/hybrid results, including canonical aliases. The index and internal default readers are unchanged. knowledge/search.test.ts exercises all four session modes against an already indexed protected document and a replaced alias.
-- Agent search_docs adds a copyable double-bracket `citation` to each representable hit and read_doc adds one to the returned locator. Both retain `ref` for validation and omit the copyable field when a path contains the closing delimiter or the reference changes under masking. The read budget includes the field alongside pagination metadata. An oversized result at the final turn boundary returns a structured refusal (REQ-FUNC-2327f8f0, REQ-FUNC-f08a69c7).
+- Agent search_docs adds a copyable double-bracket `citation` to each representable hit and read_doc adds one to the returned locator. Both retain `ref` for validation and omit the copyable field when a path contains the closing delimiter. The read budget includes the field alongside pagination metadata. An oversized result at the final turn boundary returns a structured refusal (REQ-FUNC-2327f8f0, REQ-FUNC-f08a69c7).
 
 - Core exports the registered IDs, the BGE default and `readEmbeddingModel` from the embedding API.
   A registered descriptor lives at `<models>/<model-id>/model-manifest.json`; the reader checks that
@@ -93,8 +93,7 @@ use their own persistent host because their payloads, lifetimes and caches diffe
 - Desktop and CLI bind search coverage to the owning live workbench through
   `documentIndexPhase(id, db?)`. Each successful `search_docs` tool item retains
   original coverage and usage in its typed `documentSearch` field
-  (REQ-FUNC-b5c2fe1e). Agent and Display masking keep this metadata structural
-  while redacting tool content. See the [response contract](../specs/REQ-FUNC-b5c2fe1e.md).
+  (REQ-FUNC-b5c2fe1e). See the [response contract](../specs/REQ-FUNC-b5c2fe1e.md).
 - CLI index reindexes a writable workbench and returns document statuses; search
   reads current owned/protected snapshots in three modes. Both drain workbench/
   worker/settings/temp resources on all exits. eval:retrieval uses production

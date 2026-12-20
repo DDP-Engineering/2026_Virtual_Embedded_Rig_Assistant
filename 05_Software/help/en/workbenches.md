@@ -100,4 +100,4 @@ The ordinary read, list, glob, grep, write and edit tools and shell working dire
 
 ## Data & privacy
 
-Set Default, On or Off for each masking area, then Save or Cancel at the top right. Default shows and follows the app value; choices stay independent between workbenches. See [Data & privacy](settings.md) for the model-provider warning and saved-history limits.
+Under **Memory**, choose whether the agent uses memory in this workbench, then Save or Cancel at the top right. See [Chat and sessions](chat-and-sessions.md) for agent memory.

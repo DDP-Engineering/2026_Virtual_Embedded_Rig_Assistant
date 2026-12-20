@@ -14,7 +14,7 @@ Each reply describes the committed index used for that search. Scanning, indexin
 
 A ranked search can return an empty `results` array at any coverage. Pending sources can hold matches when coverage is partial. Invalid arguments, cancellations and unexpected ranking errors keep their error behavior.
 
-`docs.search` uses the same metadata with a matching `workbenchId`. It validates hits against the current source hash, status, kind and locator before accepting the attempt revision. Successful `search_docs` records the structural `documentSearch` field in the corresponding `tool.done` event and folded tool item. Consumers read that field for past turns. The tool's model-facing JSON keeps `coverage` and `usage` through Agent masking. Display masking still scrubs summary text.
+`docs.search` uses the same metadata with a matching `workbenchId`. It validates hits against the current source hash, status, kind and locator before accepting the attempt revision. Successful `search_docs` records the structural `documentSearch` field in the corresponding `tool.done` event and folded tool item. Consumers read that field for past turns. The tool's model-facing JSON keeps `coverage` and `usage`.
 
 ## Live scope
 

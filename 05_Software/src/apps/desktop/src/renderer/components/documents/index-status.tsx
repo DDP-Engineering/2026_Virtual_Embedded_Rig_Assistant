@@ -35,14 +35,10 @@ export function useDocumentIndexStatus(workbenchId: string, indexLease: number) 
       if (event.type === "index.status") accept(event.status);
       if (event.type === "config.changed") load();
     });
-    const offApp = api.subscribe("app", (event) => {
-      if (event.type === "settings.changed" && event.masking !== false) load();
-    });
     load();
     return () => {
       active = false;
       off();
-      offApp();
     };
   }, [client, workbenchId, indexLease]);
 

@@ -44,7 +44,6 @@ import {
   rasterSignature,
   resolveAdvanced,
   type SessionSummary,
-  settingsChangedEvent,
   settingsPatchSchema,
   skillTemplate,
   type TerminalSnapshot,
@@ -773,7 +772,7 @@ export function createMockApi(
           running: true,
           output: "$ ",
           start: 0,
-          revision: { output: ++terminalOutputRevision, masking: 0 },
+          revision: { output: ++terminalOutputRevision },
         };
         terminals.set(snapshot.id, { owner: workbenchId, snapshot });
         const { output: _output, start: _start, revision: _revision, ...summary } = snapshot;
@@ -784,7 +783,7 @@ export function createMockApi(
         const { workbenchId, id, revision } = channels["terminal.output"].request.parse(input.data);
         const terminal = userTerminal(workbenchId, id);
         value =
-          revision?.output === terminal.revision.output && revision.masking === terminal.revision.masking
+          revision?.output === terminal.revision.output
             ? { ...terminal, unchanged: true, output: "" }
             : terminal;
         break;
@@ -2155,12 +2154,11 @@ What this plugin does.
         );
         const defaultModel =
           request.defaultModel === undefined ? (disabledDefault ? null : undefined) : request.defaultModel;
-        const previous = settings;
         settings = mergeSettings(settings, {
           providers,
           ...(defaultModel === undefined ? {} : { defaultModel }),
         });
-        emitAppEvent(settingsChangedEvent(previous, settings));
+        emitAppEvent({ type: "settings.changed" });
         value = {};
         break;
       }
@@ -2272,7 +2270,7 @@ What this plugin does.
             }
           }
         }
-        if (before !== settings) emitAppEvent(settingsChangedEvent(before, settings));
+        if (before !== settings) emitAppEvent({ type: "settings.changed" });
         value = dictationSnapshot();
         break;
       }
@@ -2318,9 +2316,8 @@ What this plugin does.
         if (patch.interactiveBrowser === false) browserGrants.clear();
         const next = mergeSettings(settings, patch);
         if (JSON.stringify(next) !== JSON.stringify(settings)) {
-          const event = settingsChangedEvent(settings, next);
           settings = next;
-          emitAppEvent(event);
+          emitAppEvent({ type: "settings.changed" });
         }
         value = { settings };
         break;

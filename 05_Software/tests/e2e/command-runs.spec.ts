@@ -13,7 +13,7 @@ const invoke = <C extends Channel>(page: Page, channel: C, request: Request<C>):
 const quote = (value: string) =>
   process.platform === "win32" ? `'${value.replaceAll("'", "''")}'` : `'${value.replaceAll("'", "'\"'\"'")}'`;
 
-test("agent sibling server is live in Runs, UI Stop kills its tree and full masked log opens in viewer", async () => {
+test("agent sibling server is live in Runs, UI Stop kills its tree and full log opens in viewer", async () => {
   test.setTimeout(120000);
   const evidence = resolve(process.env.VERA_COMMAND_RUNS_EVIDENCE_DIR ?? "test-outputs/command-runs/native");
   await mkdir(evidence, { recursive: true });
@@ -104,28 +104,10 @@ setInterval(() => console.log('heartbeat ${secret}'), 200);
       join(evidence, "start-snapshot.json"),
       JSON.stringify(await invoke(page, "session.get", { sessionId }), null, 2),
     );
-    // Admit the command before this value becomes protected; admission rejects known credentials.
-    let credential = await invoke(page, "providers.save", {
-      provider: "openai",
-      apiKey: secret,
-      model: "unused",
-    });
-    if (credential.status === "consent-required")
-      credential = await invoke(page, "providers.save", {
-        provider: "openai",
-        apiKey: secret,
-        model: "unused",
-        storageConsent: false,
-      });
-    expect(credential.status).toBe("saved");
-    await invoke(page, "app.settings.update", { privacy: { mask: { runs: true } } });
     const runs = async () => (await invoke(page, "runs.list", { workbenchId: config.id })).runs;
     await expect.poll(async () => (await runs()).length).toBe(1);
     const run = (await runs())[0] as ProgramRunInfo;
-    expect(run.command).toEqual({
-      text: command.replaceAll(secret, "[REDACTED]"),
-      cwd: sibling.replaceAll(secret, "[REDACTED]"),
-    });
+    expect(run.command).toEqual({ text: command, cwd: sibling });
     const log = () => invoke(page, "runs.log", { workbenchId: config.id, id: run.id });
     await expect.poll(async () => (await log()).text).toContain("CHILD_READY:");
     const live = await log();
@@ -142,8 +124,8 @@ setInterval(() => console.log('heartbeat ${secret}'), 200);
       await page.locator('[data-toggle="right"]').click();
     await page.locator("#tab-runs").click();
     const row = page.locator(`[data-run="${run.id}"]`);
-    await expect(row.locator("[data-run-output]")).toContainText("heartbeat [REDACTED]");
-    await expect(row.locator("[data-run-cwd]")).toContainText("sibling-[REDACTED]");
+    await expect(row.locator("[data-run-output]")).toContainText(`heartbeat ${secret}`);
+    await expect(row.locator("[data-run-cwd]")).toContainText(`sibling-${secret}`);
     const duration = await row.locator("[data-run-duration]").textContent();
     await expect.poll(() => row.locator("[data-run-duration]").textContent()).not.toBe(duration);
     await page.screenshot({ path: join(evidence, "live.png") });
@@ -174,14 +156,13 @@ setInterval(() => console.log('heartbeat ${secret}'), 200);
       stopped: true,
     });
     const full = await invoke(page, "runs.log", { workbenchId: config.id, id: run.id, full: true });
-    expect(full.text).toContain("FIRST [REDACTED]");
+    expect(full.text).toContain(`FIRST ${secret}`);
     expect(full.truncated).toBe(false);
     expect(live.truncated).toBe(true);
-    expect(JSON.stringify({ run, full, live })).not.toContain(secret);
     const raw = await readFile(join(bench, ".vera/runs", `${run.id}.log`), "utf8");
     expect(raw).toContain(`FIRST ${secret}`);
     await row.locator('[data-action="run-log"]').click();
-    await expect(page.locator("[data-source-current] .document-body")).toContainText("FIRST [REDACTED]");
+    await expect(page.locator("[data-source-current] .document-body")).toContainText(`FIRST ${secret}`);
     await expect(page.locator(`[data-tab-key="run:${run.id}"]`)).toBeVisible();
     await page.screenshot({ path: join(evidence, "viewer.png") });
     await page.getByRole("tab", { name: "Chat", exact: true }).click();

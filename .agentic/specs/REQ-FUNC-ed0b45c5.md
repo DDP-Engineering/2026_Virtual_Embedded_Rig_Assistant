@@ -18,9 +18,9 @@ accepts optional revision for this mode. A non-sealed token returns DENIED; wron
 current source revision returns CONFLICT before any reply. Ordinary byte requests remain their own current mode.
 The response echoes sealed revision plus `lineEnds`: strictly increasing relative byte ends in the requested
 window, bounded by returned bytes and the1MiB host limit. The host derives universal CR/CRLF/LF ends
-from original bytes before current Display masking, in UTF16 code units for a UTF16 source and bytes
+from original bytes, in UTF16 code units for a UTF16 source and bytes
 otherwise. Only LF terminates CRLF; bare CR terminates alone.
-Thus secret-masked newline bytes cannot shift cited line identities. These arrays describe one chunk only.
+These arrays describe one chunk only.
 
 Renderer compares opening stat size/date to metadata, checks every byte reply/revision/line end,
 and rejects mismatches. It decodes verified fragments in the source encoding at original breaks, preserving the original

@@ -100,4 +100,4 @@ Instrumentele obișnuite read, list, glob, grep, write și edit și directoarele
 
 ## Date și confidențialitate
 
-Alege Implicit, Activat sau Dezactivat pentru fiecare zonă de mascare, apoi Salvează sau Anulează în dreapta sus. Implicit arată și urmează valoarea aplicației; alegerile rămân independente între workbench-uri. Vezi [Setări](settings.md) pentru avertizarea despre furnizorul modelului și limitele istoricului salvat.
+La **Memorie**, alege dacă agentul folosește memoria în acest workbench, apoi Salvează sau Anulează în dreapta sus. Vezi [Chat și sesiuni](chat-and-sessions.md) pentru memoria agentului.

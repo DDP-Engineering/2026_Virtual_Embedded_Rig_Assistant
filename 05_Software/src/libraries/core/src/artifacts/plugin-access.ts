@@ -16,6 +16,6 @@ export function pluginArtifactAccess(host: ArtifactHost): PluginArtifactAccess {
     queue: host.queue,
     assertWritable: () => host.assertWritable(),
     save: (args, signal, authorize, assertWritable) =>
-      host.store.save({ ...host, assertWritable }, args, signal, { authorize, exactContent: true }),
+      host.store.save({ ...host, assertWritable }, args, signal, { authorize }),
   };
 }

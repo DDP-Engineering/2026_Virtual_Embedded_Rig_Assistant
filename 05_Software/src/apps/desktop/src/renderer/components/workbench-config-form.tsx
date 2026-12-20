@@ -28,7 +28,6 @@ import { WorkbenchDocuments } from "./workbench-documents.js";
 import { WorkbenchFolders } from "./workbench-folders.js";
 import { WorkbenchInterface } from "./workbench-interface.js";
 import { WorkbenchPlugins } from "./workbench-plugins.js";
-import { WorkbenchPrivacy } from "./workbench-privacy.js";
 import { WorkbenchCoreTools } from "./workbench-tools.js";
 
 export const configSections = [
@@ -164,7 +163,9 @@ export function WorkbenchConfigForm({
     <div className="workbench-editor-layout">
       <nav aria-label={label}>
         {configSections
-          .filter((key) => key !== "advanced" || advanced)
+          .filter(
+            (key) => (key !== "advanced" || advanced) && (key !== "privacy" || indexLease !== undefined),
+          )
           .map((key) => (
             <button
               key={key}
@@ -199,14 +200,6 @@ export function WorkbenchConfigForm({
               setConfig={setConfig}
               disabled={disabled || readOnly}
               saved={workbenchId ? { workbenchId, readOnly } : undefined}
-            />
-          )}
-          {section === "privacy" && (
-            <WorkbenchPrivacy
-              key={workbenchId ?? folder}
-              config={config}
-              setConfig={setConfig}
-              disabled={disabled || readOnly}
             />
           )}
           {section === "general" && (

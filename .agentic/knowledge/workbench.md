@@ -77,11 +77,8 @@ after trimming) are required; every block has its schema default.
   requests validate that identifier with the workbench id before reading the current Ingester.
 
 - statEntry retains confined physical metadata and supplies a compact rendered capability for recognized document formats from a direct indexed-record lookup: current size/mtime, extraction presence (or needs-OCR PDF pages), status and ignore rules. It reads no complete file and the viewer still verifies source content when opening. [File viewing modes](document-viewer-file-modes.md) owns the mode defaults.
-- Optional strict `privacy.mask` accepts display/runs/agent/exports choices default/on/off. Omitted
-  areas follow live app defaults through core settings/masking.ts. Unknown privacy keys, areas and
-  values reject INVALID with errors.CONFIG_INVALID and YAML path/line on open. Partial area saves
-  preserve other choices, extension fields, allowed command prefixes and additional folders at
-  format1. All four consumers follow the resolved policy.
+- Workbench configuration has no `privacy` setting. A `privacy` block left in workbench.yaml is kept as
+  an unknown extension with no effect; `updateConfig({privacy})` fails INVALID.
 
 - `additional_folders` is a bounded unique list of ordinary absolute paths in format1, default empty. General stages native chooser selections and removals until Save; Cancel discards them and read-only controls cannot mutate them. WorkbenchService retains selected canonical paths by opaque SHA256 identity and applies additions/removals atomically against the current host config, rejecting stale IDs and lists above64 with typed errors. Complete list identities carry scrubbed labels; masked paths are omitted from descriptive renderer config, while unrelated saves never echo or replace grants. The overview lists complete saved identities. Host live config grants only ordinary read/list/glob/grep/write/edit and run_command cwd; indexing, storage, artifacts and generated outputs keep the main root. Tests: service/schema tests, core additional-folder tool tests, native `tests/e2e/additional-folders.spec.ts`.
 
@@ -103,7 +100,7 @@ after trimming) are required; every block has its schema default.
 - `readBytes(workbenchId,path,offset,length)` serializes a bounded physical byte read with lifecycle,
   using only the active owning folder even in Bypass with additional-folder grants. Its raw Buffer
   includes a fixed64KiB context per side and remains host-only; [File viewing modes](document-viewer-file-modes.md)
-  owns the strict IPC, encoded masking and exact byte protocol. Missing owners fail CONFLICT,
+  owns the strict IPC, opaque path identities and exact byte protocol. Missing owners fail CONFLICT,
   closed workbenches NOT_FOUND; ignored/binary files are valid. Tests: read-bytes.test.ts and the
   focused service test.
 

@@ -64,7 +64,6 @@ export class ProviderGateway {
         credentials,
         subscriptionCredentials: subscriptionStore(credentials),
         scrub: (text) => credentials.scrub(text),
-        knownSecrets: () => credentials.knownSecrets(),
         now: () => clock.now().getTime(),
         presets: providers.presets,
         beginOpenAiRateLimitObservation: (modelRef) => providers.openAiRateLimits.begin(modelRef),

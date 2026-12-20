@@ -4,7 +4,6 @@ import {
   type SessionExportFormat,
   sessionExportFormatSchema,
   terminalCompactionSchema,
-  terminalExportOptionsSchema,
   terminalStatusSchema,
 } from "@vera/shared";
 import type { ControlCopy } from "./terminal-control-copy.js";
@@ -38,7 +37,6 @@ export async function openContext(
   let index = 0;
   let phase: "format" | "path" | "review" = compact ? "review" : "format";
   let path = "";
-  let masking = false;
   let busy = false;
   let result: string | undefined;
   let error = "";
@@ -60,7 +58,6 @@ export async function openContext(
       if (path && !valid()) return c.invalid;
       phase = path ? "review" : "path";
     }
-    masking = terminalExportOptionsSchema.parse(await call({ op: "exportOptions" })).masking;
   }
   function render() {
     if (busy) return compact ? c.running : "…";
@@ -69,12 +66,7 @@ export async function openContext(
     ];
     if (!compact) {
       if (phase === "format") lines.push(...labels.map((label, i) => (i === index ? "› " : "  ") + label));
-      else
-        lines.push(
-          `${c.path}  ·  ${labels[index]}`,
-          path + (phase === "path" ? "▏" : ""),
-          `${c.masking}  ·  ${masking ? s.on : s.off}`,
-        );
+      else lines.push(`${c.path}  ·  ${labels[index]}`, path + (phase === "path" ? "▏" : ""));
     }
     if (error) lines.push(error);
     lines.push(`${phase === "format" ? "↑/↓  ·  " : ""}Enter ${s.confirm}  ·  Esc ${s.cancel}`);
@@ -89,7 +81,7 @@ export async function openContext(
           c[outcome.status] +
           (outcome.status === "unavailable" ? `  ·  ${c[outcome.reason ?? "unknown"]}` : "");
       } else {
-        await call({ op: "export", format: format(), path, masking });
+        await call({ op: "export", format: format(), path });
         result = `${s.saved}  ·  ${path}`;
       }
     } catch (e) {

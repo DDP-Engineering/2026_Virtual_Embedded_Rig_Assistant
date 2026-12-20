@@ -96,7 +96,7 @@ device commands follow their own program risk and approval rules.
   and citation navigation. Verified results include source identity, effective parameters, tool
   versions and a bounded preview of frame lineage. The managed lineage companion holds all
   verified mappings and has a SHA-256 reference and paged read operation. Field and HTTP data
-  stay in session artifacts and require an export mask that preserves their structured bytes. Fixed
+  stay in session artifacts. Fixed
   native PDU taps produce a PCAPNG and an emitting-frame mapping when their tags support it.
   `import_hexdump` converts bounded ASCII offset records in a user-selected profile to PCAPNG.
   It verifies output encapsulation, packet bytes and times before publishing with a content-addressed
@@ -176,7 +176,7 @@ device commands follow their own program risk and approval rules.
   Timing comparisons require two complete pairs per side and a declared clock uncertainty.
   Structured format-1 evidence and localized Markdown share the same bounds and frame
   representatives. The report can be saved through the local artifact store. Both original
-  citation locators stay private when the agent projection masks their paths.
+  citation locators are kept for citation navigation.
 
 - `bus-tools` 0.2.0, ecosystem `lab` (Arduino pack, group "Bus transactions (I2C, SPI, UART)", default on; activities
   `testing`, `debug`, `communication`), Windows x64 and Linux x64. Program `bus-tool` = `scripts/bus_tool.py` (PEP 723,
@@ -249,7 +249,7 @@ device commands follow their own program risk and approval rules.
 - The typed host isolates personal configuration and plugin/extension directories, disables name
   resolution (`-n`), and restricts output to the selected fields and Decode As to TCP/UDP port
   selectors. A display filter is any single line up to 1,024 characters that TShark accepts.
-  Packet field values are untrusted. Agent masking preserves structured coverage and pagination.
+  Packet field values are untrusted. The compact model rendering preserves structured coverage and pagination.
 - Typed operations snapshot ordinary confined files. Query cursors bind the exact file, tool
   version, profile, filter, fields and query bounds. Coverage describes the scan and the remaining
   matching range after the cursor. Limits are 512 MiB for a capture that is only read (64 MiB for
@@ -344,7 +344,7 @@ device commands follow their own program risk and approval rules.
 - `05_Software/src/libraries/shared/src/wireshark.ts`, `wireshark-traffic.ts`, `wireshark-automotive.ts` —
   typed inputs, capture and frame evidence.
 - `05_Software/src/libraries/core/src/wireshark/` — native dissection, reference verification,
-  managed storage and model result masking.
+  managed storage and citation locators.
 - `05_Software/tests/plugins/wireshark-tshark.test.ts`, `tests/fixtures/wireshark-tshark/` — risk matrix,
   find/hint with a fake host, generated CoAP/Modbus, traffic/diagnostic and Automotive Ethernet
   captures and native TShark replay. The Automotive Ethernet fixture generator is under `tests/support/`.

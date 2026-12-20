@@ -1,5 +1,4 @@
 import { z } from "zod";
-import type { SessionEvent } from "./events.js";
 import { stopReasonSchema, type TodoItem, todoItemsSchema } from "./session.js";
 
 export const planRevisionSchema = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
@@ -141,16 +140,4 @@ export function mapPlanReviewContent(review: PlanReview, content: (text: string)
     plan: projectPlan(review.plan, content),
     comments: review.comments.map((comment) => mapPlanCommentContent(comment, content)),
   };
-}
-
-/** Shared desktop/CLI disclosure for feedback events; control fields always remain protocol data. */
-export function mapPlanFeedbackEventContent(
-  event: SessionEvent,
-  content: (text: string) => string,
-): SessionEvent {
-  if (event.type === "plan.comments.saved" || event.type === "plan.review.restored")
-    return { ...event, comments: event.comments.map((comment) => mapPlanCommentContent(comment, content)) };
-  if (event.type === "plan.review.submitted")
-    return { ...event, review: mapPlanReviewContent(event.review, content) };
-  return event;
 }

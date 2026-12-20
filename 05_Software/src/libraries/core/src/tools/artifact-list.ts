@@ -56,10 +56,7 @@ export const artifactListTool: ToolDefinition = {
       const entry = {
         name,
         ref: formatArtifactRef(name),
-        description:
-          description === null
-            ? null
-            : (ctx.maskText?.(description) ?? description).slice(0, 256).replace(/[\uD800-\uDBFF]$/, ""),
+        description: description === null ? null : description.slice(0, 256).replace(/[\uD800-\uDBFF]$/, ""),
         createdAt,
       };
       remaining -= JSON.stringify(entry).length + Number(artifacts.length > 0);

@@ -410,28 +410,28 @@ test("Plan saved dialogs follow projection refresh and stale pointer capture req
   await page.locator("#tab-plan").click();
   await page.locator('[data-resize="right"]').focus();
   await page.keyboard.press("Home");
-  // Supply a projected response and held refresh at the API seam. This proves browser
-  // disclosure/interaction, not native host credential masking (covered separately).
+  // Supply a changed projection and a held refresh at the API seam; a session model change
+  // makes the shared session view load a fresh projection.
   await page.evaluate(async () => {
     const module = "/api/index.ts",
       { api } = await import(/* @vite-ignore */ module);
-    await api.updateSettings({ privacy: { mask: { agent: false } } });
     const invoke = api.invoke.bind(api),
-      planAudit: Audit = [];
-    let masked = false,
+      planAudit: Audit = [],
+      sessionId = document.querySelector('[data-session][aria-current="page"]')?.getAttribute("data-session");
+    let changed = false,
       held = Promise.resolve(),
       release = () => {};
     Object.assign(window, {
       planAudit,
       planRelease: () => release(),
       planRefresh: async (next: boolean, hold: boolean) => {
-        masked = next;
+        changed = next;
         held = hold
           ? new Promise<void>((resolve) => {
               release = resolve;
             })
           : Promise.resolve();
-        await api.updateSettings({ privacy: { mask: { agent: next } } });
+        await invoke("session.model.set", { sessionId, modelRef: next ? "replay/changed" : "replay/first" });
       },
     });
     api.invoke = async (channel: string, request: unknown) => {
@@ -439,11 +439,11 @@ test("Plan saved dialogs follow projection refresh and stale pointer capture req
       if (channel === "session.get") {
         await held;
         const response = await invoke(channel, request);
-        if (masked)
+        if (changed)
           response.snapshot.planComments = response.snapshot.planComments.map(
             (comment: { text: string }) => ({
               ...comment,
-              text: comment.text.replaceAll("fake-secret", "[REDACTED]"),
+              text: comment.text.replaceAll("first-text", "second-text"),
             }),
           );
         Reflect.set(window, "planServed", (Reflect.get(window, "planServed") ?? 0) + 1);
@@ -456,20 +456,21 @@ test("Plan saved dialogs follow projection refresh and stale pointer capture req
     dialog = page.locator("dialog[open]"),
     input = dialog.getByRole("textbox", { name: "Feedback", exact: true });
   const served = () => page.evaluate(() => (Reflect.get(window, "planServed") as number | undefined) ?? 0);
-  let shownMasked = false;
-  // A changed mask refetches the session; the next step needs the new projection on screen.
-  const refresh = async (masked: boolean, hold = false) => {
+  let shownChanged = false;
+  // A model change refetches the session; the next step needs the new projection on screen.
+  const refresh = async (next: boolean, hold = false) => {
     const before = await served();
     await page.evaluate(
-      async ({ masked, hold }) => {
-        await (
-          window as unknown as { planRefresh(masked: boolean, hold: boolean): Promise<void> }
-        ).planRefresh(masked, hold);
+      async ({ next, hold }) => {
+        await (window as unknown as { planRefresh(next: boolean, hold: boolean): Promise<void> }).planRefresh(
+          next,
+          hold,
+        );
       },
-      { masked, hold },
+      { next, hold },
     );
-    const changed = masked !== shownMasked;
-    shownMasked = masked;
+    const changed = next !== shownChanged;
+    shownChanged = next;
     if (!changed || hold) return;
     await expect.poll(served).toBeGreaterThan(before);
     await page.evaluate(
@@ -478,7 +479,7 @@ test("Plan saved dialogs follow projection refresh and stale pointer capture req
   };
   const release = () => page.evaluate(() => (window as unknown as { planRelease(): void }).planRelease());
   await panel.getByRole("button", { name: "Add comment to step 2", exact: true }).click();
-  await input.fill("fake-secret\n Vérifier 😀 ");
+  await input.fill("first-text\n Vérifier 😀 ");
   await dialog.getByRole("button", { name: "Save draft", exact: true }).click();
   for (const action of ["Edit feedback", "Re-anchor"] as const) {
     if (action === "Re-anchor") {
@@ -493,17 +494,17 @@ test("Plan saved dialogs follow projection refresh and stale pointer capture req
       exact: true,
     });
     await expect(save).toBeDisabled();
-    await expect(dialog).not.toContainText("fake-secret");
+    await expect(dialog).not.toContainText("first-text");
     if (action === "Edit feedback") await expect(input).toHaveValue("");
     await release();
     if (action === "Edit feedback") {
-      await expect(input).toHaveValue("[REDACTED]\n Vérifier 😀 ");
+      await expect(input).toHaveValue("second-text\n Vérifier 😀 ");
       await input.fill("Actual edit\n 😀 μC ");
       await refresh(false);
       await expect(input).toHaveValue("Actual edit\n 😀 μC ");
       await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
     } else {
-      await expect(dialog.locator(".plan-feedback-text")).toHaveText("[REDACTED]\n Vérifier 😀 ");
+      await expect(dialog.locator(".plan-feedback-text")).toHaveText("second-text\n Vérifier 😀 ");
       await dialog.getByRole("button", { name: "Entire step", exact: true }).click();
       await save.click();
       const change = (await audit(page))

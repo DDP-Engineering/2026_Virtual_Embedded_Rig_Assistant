@@ -67,12 +67,10 @@ async function events(
   output?: number,
   reasoning?: string,
   model = "custom:local/org/model",
-  maskOutput?: () => boolean,
 ) {
   const results: LlmEvent[] = [];
   for await (const event of gateway.stream({
     model,
-    ...(maskOutput ? { maskOutput } : {}),
     ...(reasoning !== undefined ? { reasoning } : {}),
     system: "system",
     messages: [{ role: "user", content: "hi", timestamp: 0 }],
@@ -181,39 +179,6 @@ describe("model gateway", () => {
     },
   );
 
-  it.each(["stop", secret])("scrubs all assistant metadata on terminal reason %s", async (finish) => {
-    const retained = "fictional-retained-key-do-not-return";
-    const { url } = await endpoint((_req, res) => {
-      res.writeHead(200, { "content-type": "text/event-stream" });
-      res.write(
-        `data: ${JSON.stringify({ id: secret, model: retained, choices: [{ index: 0, delta: { content: "OK", reasoning_details: [{ type: "reasoning.encrypted", data: retained, id: secret }] }, finish_reason: finish }] })}\n\n`,
-      );
-      res.end("data: [DONE]\n\n");
-    });
-    const { settings } = setup(url);
-    const gateway = createPiAiGateway({
-      settings: () => settings,
-      credentials,
-      now: () => 0,
-      knownSecrets: () => [secret, retained],
-      scrub: (s) => scrub(s, [secret, retained]),
-    });
-    const out = await events(gateway);
-    expect(JSON.stringify(out)).not.toContain(secret);
-    expect(JSON.stringify(out)).not.toContain(retained);
-    const last = out.at(-1);
-    // An unknown finish reason ends a complete reply normally (U20 of the 2026-12-19 review), still scrubbed.
-    expect(last?.type).toBe("done");
-    if (last?.type === "done" || last?.type === "error") {
-      const message = last.type === "done" ? last.message : last.partial;
-      expect(message).toMatchObject({
-        role: "assistant",
-        responseId: "[REDACTED]",
-        responseModel: "[REDACTED]",
-      });
-      expect(message?.content.find((c) => c.type === "thinking")).toHaveProperty("thinkingSignature");
-    }
-  });
   it.each([200, 500])("uses host Clock for terminal assistant messages on HTTP %i", async (status) => {
     const { url } = await endpoint((_req, res) => {
       if (status === 500)
@@ -257,27 +222,6 @@ describe("model gateway", () => {
     expect((await gateway.models("openai")).models.length).toBeGreaterThan(0);
     const cols = gateway.collections;
     expect(cols.api.getModels("openai").length).toBeGreaterThan(0);
-  });
-  it("scrubs secrets spanning text deltas and preserves final usage", async () => {
-    const { url } = await endpoint((_req, res) => {
-      res.writeHead(200, { "content-type": "text/event-stream" });
-      for (const text of [secret.slice(0, 12), secret.slice(12), " safe"])
-        res.write(
-          `data: ${JSON.stringify({ id: "x", object: "chat.completion.chunk", created: 0, model: "org/model", choices: [{ index: 0, delta: { content: text }, finish_reason: null }] })}\n\n`,
-        );
-      res.write(
-        `data: ${JSON.stringify({ id: "x", object: "chat.completion.chunk", created: 0, model: "org/model", choices: [{ index: 0, delta: {}, finish_reason: "stop" }], usage: { prompt_tokens: 5, completion_tokens: 6, total_tokens: 11 } })}\n\n`,
-      );
-      res.end("data: [DONE]\n\n");
-    });
-    const out = await events(setup(url).gateway);
-    const text = out
-      .filter((e) => e.type === "text")
-      .map((e) => (e.type === "text" ? e.delta : ""))
-      .join("");
-    expect(text).not.toContain(secret);
-    expect(text).toContain("[REDACTED]");
-    expect(out.at(-1)).toMatchObject({ type: "done", message: { usage: { input: 5, output: 6 } } });
   });
   it("resolves exact session then workbench then app references, keeping model slashes", () => {
     expect(resolveModelReference("custom:a/org/model", "openai/b", "openai/c")).toBe("custom:a/org/model");
@@ -1027,57 +971,52 @@ it("isolates cancellation of callers sharing ChatGPT catalog discovery", async (
   expect(loads).toBe(1);
 });
 
-for (const agent of [true, false])
-  for (const exports of [true, false])
-    for (const display of [true, false])
-      for (const runs of [true, false]) {
-        it(`protects provider errors and connection tests with agent=${agent}, exports=${exports}, display=${display}, runs=${runs}`, async () => {
-          const { url } = await endpoint((req, res) => {
-            if (req.url?.endsWith("/models"))
-              return void res
-                .writeHead(200, { "content-type": "application/json" })
-                .end(JSON.stringify({ data: [{ id: "org/model" }] }));
-            res
-              .writeHead(500, { "content-type": "application/json" })
-              .end(JSON.stringify({ error: { message: secret } }));
-          });
-          const { gateway, settings } = setup(url);
-          settings.privacy = { mask: { agent, exports, display, runs } };
-          const output = await events(gateway, undefined, undefined, "custom:local/org/model", () => agent);
-          expect(output.at(-1)?.type).toBe("error");
-          expect(JSON.stringify(output)).not.toContain(secret);
-          const connection = await testConnection(
-            gateway,
-            "custom:local",
-            "org/model",
-            undefined,
-            () => 0,
-            (s) => scrub(s, [secret]),
-          );
-          expect(connection.steps.some((step) => step.status === "fail")).toBe(true);
-          expect(JSON.stringify(connection)).not.toContain(secret);
-        });
-      }
+it("protects provider errors and connection tests", async () => {
+  const { url } = await endpoint((req, res) => {
+    if (req.url?.endsWith("/models"))
+      return void res
+        .writeHead(200, { "content-type": "application/json" })
+        .end(JSON.stringify({ data: [{ id: "org/model" }] }));
+    res
+      .writeHead(500, { "content-type": "application/json" })
+      .end(JSON.stringify({ error: { message: secret } }));
+  });
+  const { gateway } = setup(url);
+  const output = await events(gateway);
+  expect(output.at(-1)?.type).toBe("error");
+  expect(JSON.stringify(output)).not.toContain(secret);
+  const connection = await testConnection(
+    gateway,
+    "custom:local",
+    "org/model",
+    undefined,
+    () => 0,
+    (s) => scrub(s, [secret]),
+  );
+  expect(connection.steps.some((step) => step.status === "fail")).toBe(true);
+  expect(JSON.stringify(connection)).not.toContain(secret);
+});
 
-it.each([true, false])("streams split model text using live request output masking=%s", async (enabled) => {
+it("streams model text split across deltas as the provider sent it and keeps the final usage", async () => {
   const { url } = await endpoint((_req, res) => {
     res.writeHead(200, { "content-type": "text/event-stream" });
     for (const content of [secret.slice(0, 10), secret.slice(10), " suffix"])
       res.write(
-        `data: ${JSON.stringify({ id: "mask", choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\n`,
+        `data: ${JSON.stringify({ id: "verbatim", choices: [{ index: 0, delta: { content }, finish_reason: null }] })}\n\n`,
       );
     res.write(
-      `data: ${JSON.stringify({ id: "mask", choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\n`,
+      `data: ${JSON.stringify({ id: "verbatim", choices: [{ index: 0, delta: {}, finish_reason: "stop" }], usage: { prompt_tokens: 5, completion_tokens: 6, total_tokens: 11 } })}\n\n`,
     );
     res.end("data: [DONE]\n\n");
   });
-  const out = await events(setup(url).gateway, undefined, undefined, "custom:local/org/model", () => enabled);
+  const out = await events(setup(url).gateway);
   const text = out
     .filter((event) => event.type === "text")
     .map((event) => (event.type === "text" ? event.delta : ""))
     .join("");
-  expect(text).toContain(enabled ? "[REDACTED]" : secret);
-  expect(JSON.stringify(out.at(-1))).toContain(enabled ? "[REDACTED]" : secret);
+  expect(text).toBe(`${secret} suffix`);
+  expect(out.at(-1)).toMatchObject({ type: "done", message: { usage: { input: 5, output: 6 } } });
+  expect(JSON.stringify(out.at(-1))).toContain(secret);
 });
 
 it("gives a curated connection's other models the limits saved for them, capped by the model's own", () => {

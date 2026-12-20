@@ -4,11 +4,9 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDelegatedAccessDraft } from "./delegated-access-setting.js";
 import { NotificationControls } from "./notification-controls.js";
-import { appMaskingValues, PrivacyControls } from "./privacy-controls.js";
 import { SettingsPageHeader, useSettingsDraft } from "./settings-page-header.js";
 
 export function PrivacySettings({
-  privacy,
   notifications,
   appPreferences,
   traySupported = false,
@@ -17,7 +15,6 @@ export function PrivacySettings({
   update,
   dirtyChanged,
 }: {
-  privacy: Settings["privacy"];
   notifications: Settings["notifications"];
   appPreferences: Pick<Settings, "keepComputerAwake" | "minimizeToTrayOnClose" | "memoryEnabled">;
   traySupported?: boolean;
@@ -28,7 +25,6 @@ export function PrivacySettings({
   dirtyChanged?: ((dirty: boolean) => void) | undefined;
 }) {
   const { t } = useTranslation();
-  const masking = useSettingsDraft(appMaskingValues(privacy));
   const alerts = useSettingsDraft(notifications);
   const preferences = useSettingsDraft({
     keepComputerAwake: appPreferences.keepComputerAwake ?? false,
@@ -38,16 +34,15 @@ export function PrivacySettings({
   const delegated = useDelegatedAccessDraft();
   const [savingPolicy, setSavingPolicy] = useState(false);
   const saving = savingPreferences || savingPolicy;
-  const dirty = masking.dirty || alerts.dirty || preferences.dirty || delegated.dirty;
+  const dirty = alerts.dirty || preferences.dirty || delegated.dirty;
   useEffect(() => dirtyChanged?.(dirty), [dirty, dirtyChanged]);
   useEffect(() => () => dirtyChanged?.(false), [dirtyChanged]);
   async function save() {
     if (saving || !dirty || !(await delegated.confirm())) return;
     setSavingPolicy(delegated.dirty);
     try {
-      if (masking.dirty || alerts.dirty || preferences.dirty) {
+      if (alerts.dirty || preferences.dirty) {
         const saved = await update({
-          ...(masking.dirty ? { privacy: { mask: masking.edits } } : {}),
           ...(alerts.dirty ? { notifications: alerts.edits } : {}),
           ...preferences.edits,
         });
@@ -66,19 +61,11 @@ export function PrivacySettings({
         dirty={dirty}
         saving={saving}
         onCancel={() => {
-          masking.reset();
           alerts.reset();
           preferences.reset();
           delegated.reset();
         }}
         onSave={() => void save()}
-      />
-      <PrivacyControls
-        values={masking.draft}
-        disabled={saving}
-        change={(area, value) => {
-          if (typeof value === "boolean") masking.set({ [area]: value });
-        }}
       />
       {delegated.field(saving)}
       <section className="data-settings-group" aria-labelledby="settings-memory-heading">

@@ -126,7 +126,7 @@ Le champ de message affiche un avertissement lorsque le modèle actuel reçoit u
 
 VERA lit la prise en charge des images dans les catalogues de modèles ChatGPT et de l’API OpenAI. Pour LM Studio, Ollama ou un autre point de terminaison compatible, sélectionnez ou saisissez le modèle. S’il prend en charge les images en entrée, activez **Accepte les images**, puis sélectionnez **Enregistrer**. L’option est désactivée par défaut pour chaque modèle.
 
-Une image envoyée à un modèle quitte votre ordinateur si le fournisseur est distant. Le masquage du texte s’applique aux chemins des images selon vos réglages. Le modèle reçoit directement les pixels de l’image.
+Une image envoyée à un modèle quitte votre ordinateur si le fournisseur est distant. Le modèle reçoit directement les pixels de l’image.
 
 ## Tester une connexion
 

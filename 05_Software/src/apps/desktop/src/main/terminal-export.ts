@@ -45,17 +45,15 @@ export async function exportTerminalSession(
   options: {
     root: string;
     userData: string;
-    masking: () => boolean;
     scrub: (value: string) => string;
     signal: AbortSignal;
   },
 ) {
-  const { path, format, masking } = call;
+  const { path, format } = call;
   if (!local(path) || !path.toLowerCase().endsWith(`.${format}`) || options.scrub(path) !== path)
     throw veraError("DENIED");
   function validate() {
     options.signal.throwIfAborted();
-    if (options.masking() !== masking) throw veraError("CONFLICT");
   }
   validate();
   const userData = await realpath(options.userData);
@@ -67,10 +65,6 @@ export async function exportTerminalSession(
   await exportSession(service, id, format, {
     root: options.root,
     choose: async () => target,
-    masking: () => {
-      validate();
-      return masking;
-    },
     scrub: options.scrub,
     write: async (dest, content) => {
       // The Desktop guard resolves existing aliases. Never follow a final link when creating a file.

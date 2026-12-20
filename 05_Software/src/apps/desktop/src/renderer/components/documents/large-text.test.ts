@@ -194,7 +194,7 @@ it("counts matching source lines and wraps with scalar navigation across long-li
   });
 });
 
-it("uses verified original newline positions for masked CRLF/CR text and permits verified control logs", async () => {
+it("uses verified original newline positions for CRLF/CR text and permits verified control logs", async () => {
   const bytes = encode("a**b*c\0");
   const { source, index, invoke } = fixture(bytes);
   source.file.verified = { revision: "sealed", lines: 3, utf8Log: true };

@@ -1,11 +1,10 @@
 import { extname, posix } from "node:path";
-import { rasterThumbnail, scrub, validateRelativePath, type WorkbenchService } from "@vera/core";
+import { rasterThumbnail, validateRelativePath, type WorkbenchService } from "@vera/core";
 import {
   DEFAULT_IMAGE_FILE_BYTES,
   DOCS_BYTE_WINDOW_LIMIT,
   type DocumentRecord,
   formatRef,
-  GIT_DIFF_PATCH_LIMIT,
   GIT_HISTORY_AUTHOR_LIMIT,
   GIT_HISTORY_SUBJECT_LIMIT,
   type GitDiffResult,
@@ -18,15 +17,16 @@ import {
   veraError,
   veraErrorSchema,
   viewerExtensionKind,
-  type WorkbenchConfig,
 } from "@vera/shared";
-import { maskByteWindow } from "./display-bytes.js";
 import type { DisplayIdentities } from "./display-identities.js";
 import { publicDocument, publicDocumentHit, publicViewer } from "./document-viewer.js";
 import { publicGuard } from "./events.js";
 
 const imageAliasPrefix = "__vera_image_alias_";
 const imageReadPath = (path: string) => posix.normalize(path).replace(/\/$/, "");
+
+/** A label longer than the IPC schema allows crosses as a placeholder. */
+const label = (text: string) => (text.length > 8192 ? "[REDACTED]" : text);
 
 function originalRef(ref: string): string {
   if (ref.length > 8192) throw veraError("INVALID");
@@ -40,10 +40,9 @@ export class DisplayDocuments {
   constructor(
     /** The workbench the window shows; Desktop keeps other workbenches open in the background. */
     private workbench: () => WorkbenchService,
-    private maskingFor: (config: WorkbenchConfig, area: "display") => boolean,
+    /** Redacts known secrets: a path part holding one is shown only as an opaque identity. */
     private redact: (text: string) => string,
     private identities: DisplayIdentities,
-    private secrets: () => readonly string[],
   ) {}
   close() {
     this.generation++;
@@ -63,8 +62,10 @@ export class DisplayDocuments {
     }
     return snapshot;
   }
-  scrub(id: string, text: string): string {
-    return this.maskingFor(this.current(id).config, "display") ? this.redact(text) : text;
+  /** Checks that `id` is still the shown workbench and returns `text` as it is. */
+  shown(id: string, text: string): string {
+    this.current(id);
+    return text;
   }
   path(id: string, path: string): string {
     this.current(id);
@@ -76,84 +77,50 @@ export class DisplayDocuments {
   /** Projects Git labels with the same identities that ordinary Files rows use. */
   gitStatus(id: string, status: GitStatus): GitStatus {
     if (status.state !== "ready") return status;
-    const masked = this.maskingFor(this.current(id).config, "display");
-    const identity = (path: string) =>
-      this.identities.encode(this.owner, path, (value) => this.redact(value) !== value);
-    const label = (value: string) => (masked ? this.redact(value) : value);
+    this.current(id);
+    const identity = (path: string) => this.encodePath(path);
     return {
       ...status,
-      branch: { ...status.branch, name: label(status.branch.name) },
       entries: status.entries.map(({ path, rename, ...entry }) => ({
         ...entry,
         path: identity(path),
-        displayPath: label(path),
+        displayPath: path,
         ...(rename ? { rename: { ...rename, path: identity(rename.path) } } : {}),
       })),
     };
   }
 
-  /** Applies the current Display policy to path labels and literal patch text. */
+  /** Bounds the path labels of a diff; the patch is shown as Git wrote it. */
   gitDiff(
     id: string,
     path: string,
     value: GitDiffResult,
   ): Pick<Response<"git.diff">, "displayPath" | "result"> {
-    const masked = this.maskingFor(this.current(id).config, "display");
-    const label = (original: string) => {
-      const text = masked ? this.redact(original) : original;
-      return text.length > 8192 ? "[REDACTED]" : text;
-    };
+    this.current(id);
     const rename = value.rename && { from: label(value.rename.from), to: label(value.rename.to) };
-    let result: GitDiffResult = { ...value, ...(rename ? { rename } : {}) };
-    if (masked && value.state === "patch") {
-      // A patch adds prefixes to each line, breaking any multiline credential into fragments.
-      const fragments = this.secrets()
-        .filter((secret) => secret.includes("\n"))
-        .flatMap((secret) => secret.split(/\r?\n/));
-      const patch = scrub(this.redact(value.patch), fragments);
-      result =
-        Buffer.byteLength(patch) > GIT_DIFF_PATCH_LIMIT
-          ? { state: "too-large", base: value.base, ...(rename ? { rename } : {}) }
-          : { ...value, patch, ...(rename ? { rename } : {}) };
-    }
-    return { displayPath: label(path), result };
+    return { displayPath: label(path), result: { ...value, ...(rename ? { rename } : {}) } };
   }
 
   /** Branch review identities are opaque; only these labels cross the renderer boundary. */
   gitReviewLabel(id: string, value: string): string {
-    const masked = this.maskingFor(this.current(id).config, "display");
-    const fragments = masked
-      ? this.secrets()
-          .filter((secret) => secret.includes("\n"))
-          .flatMap((secret) => secret.split(/\r?\n/))
-      : [];
-    const label = masked ? scrub(this.redact(value), fragments) : value;
-    return label.length > 8192 ? "[REDACTED]" : label;
+    this.current(id);
+    return label(value);
   }
 
-  /** Applies the live Display policy before shortening Git commit metadata. */
+  /** Shortens Git commit metadata for the history list. */
   gitHistory(
     id: string,
     path: string,
     result: GitHistoryResult,
   ): Pick<Response<"git.history">, "displayPath" | "result"> {
-    const masked = this.maskingFor(this.current(id).config, "display");
-    const fragments = masked
-      ? this.secrets()
-          .filter((secret) => secret.includes("\n"))
-          .flatMap((secret) => secret.split(/\r?\n/))
-      : [];
-    const redact = (value: string) => (masked ? scrub(this.redact(value), fragments) : value);
-    const label = redact(path);
+    this.current(id);
     const shorten = (value: string, limit: number) => {
-      const text = redact(value)
-        .replace(/\p{Cc}/gu, " ")
-        .trim();
+      const text = value.replace(/\p{Cc}/gu, " ").trim();
       if (text.length <= limit) return text;
       return `${text.slice(0, limit - 1).replace(/[\uD800-\uDBFF]$/, "")}…`;
     };
     return {
-      displayPath: label.length > 8192 ? "[REDACTED]" : label,
+      displayPath: label(path),
       result:
         result.state === "ready"
           ? {
@@ -208,7 +175,7 @@ export class DisplayDocuments {
     this.current(id);
     originalRef(ref);
     const parsed = parseRef(ref);
-    if (!parsed || !("path" in parsed)) return this.scrub(id, ref);
+    if (!parsed || !("path" in parsed)) return this.shown(id, ref);
     const path = this.path(id, parsed.path);
     const token = this.identities
       .encode(`${this.owner}\nreference:${parsed.path}`, Buffer.from(ref, "utf8").toString("base64url"))
@@ -240,16 +207,16 @@ export class DisplayDocuments {
   document(id: string, document: DocumentRecord) {
     return publicDocument(
       document,
-      (text) => this.scrub(id, text),
+      (text) => this.shown(id, text),
       (path) => this.path(id, path),
     );
   }
   viewer(id: string, content: ViewerContent): ViewerContent {
-    const shown = publicViewer(content, (text) => this.scrub(id, text));
+    const shown = publicViewer(content, (text) => this.shown(id, text));
     return {
       ...shown,
       path: this.path(id, content.path),
-      displayPath: this.scrub(id, content.path),
+      displayPath: this.shown(id, content.path),
       ref: content.ref === null ? null : this.ref(id, content.ref),
       ...(content.kind === "text" && content.byteSource
         ? {
@@ -279,16 +246,13 @@ export class DisplayDocuments {
   async tree(id: string, path: string) {
     const original = this.resolve(id, path);
     const listed = await this.run(id, () => this.workbench().listFolder(id, original));
-    const masked = this.maskingFor(this.current(id).config, "display");
-    const label = (value: string) => (masked ? this.redact(value) : value);
     return {
       workbenchId: id,
       path: this.encodePath(original),
       entries: listed.entries.map((entry) => ({
         ...entry,
-        name: label(entry.name),
         path: this.encodePath(entry.path),
-        displayPath: label(entry.path),
+        displayPath: entry.path,
       })),
       truncated: listed.truncated,
     };
@@ -302,7 +266,7 @@ export class DisplayDocuments {
       const original = path.split("/");
       const parts = identity.split("/");
       for (let n = 1; n <= parts.length; n++)
-        labels[parts.slice(0, n).join("/")] = this.scrub(id, original.slice(0, n).join("/"));
+        labels[parts.slice(0, n).join("/")] = this.shown(id, original.slice(0, n).join("/"));
     });
     return { workbenchId: id, paths, labels, truncated: found.truncated };
   }
@@ -330,7 +294,7 @@ export class DisplayDocuments {
             ? this.identities.encode("viewer-extension", extension)
             : extension,
         path: this.path(id, properties.path),
-        displayPath: this.scrub(id, properties.path),
+        displayPath: this.shown(id, properties.path),
       },
     };
   }
@@ -361,24 +325,21 @@ export class DisplayDocuments {
         if (code === 10 || (code === 13 && codeUnit(at + width) !== 10)) lineEnds.push(at - offset + width);
       }
     }
-    const masked = this.maskingFor(this.current(id).config, "display");
-    const bytes = masked
-      ? maskByteWindow(source, length, this.secrets())
-      : source.bytes.subarray(
-          offset - source.start,
-          offset - source.start + Math.min(length, Math.max(0, source.size - offset)),
-        );
+    const bytes = source.bytes.subarray(
+      offset - source.start,
+      offset - source.start + Math.min(length, Math.max(0, source.size - offset)),
+    );
     return {
       workbenchId: id,
       path: this.path(id, original),
-      displayPath: this.scrub(id, original),
+      displayPath: this.shown(id, original),
       offset,
       size: source.size,
       data: bytes.toString("base64"),
       ...(revision === undefined ? {} : { revision, lineEnds }),
     };
   }
-  /** Read a small preview through the same workbench ownership and Display policy as the file viewer. */
+  /** Read a small preview through the same workbench ownership as the file viewer. */
   async imageThumbnail(id: string, path: string): Promise<Response<"docs.imageThumbnail">> {
     const original = this.resolveSessionImagePath(id, path);
     let sourcePath: string;
@@ -412,24 +373,16 @@ export class DisplayDocuments {
             throw veraError("CONFLICT");
           part.bytes.copy(bytes, offset, start, start + length);
         }
-        const secretsForPreview = () =>
-          this.maskingFor(this.current(id).config, "display") ? this.secrets() : [];
-        const secrets = [...secretsForPreview()];
-        const image = secrets.length ? maskByteWindow({ ...first, bytes }, size, secrets) : bytes;
-        const format = rasterSignature(image);
-        if (format && !/\.svgz?$/i.test(original)) {
-          const thumbnail = await rasterThumbnail(image, format);
-          const latest = secretsForPreview();
-          if (latest.length === secrets.length && latest.every((secret, index) => secret === secrets[index]))
-            preview = { format, thumbnail };
-        }
+        const format = rasterSignature(bytes);
+        if (format && !/\.svgz?$/i.test(original))
+          preview = { format, thumbnail: await rasterThumbnail(bytes, format) };
       } catch (error) {
         if (!veraErrorSchema.safeParse(error).success) throw error;
       }
       return {
         workbenchId: id,
         path: this.path(id, sourcePath),
-        displayPath: this.scrub(id, original),
+        displayPath: this.shown(id, original),
         ...(preview && { preview }),
       };
     });
@@ -445,7 +398,7 @@ export class DisplayDocuments {
       results: results.map((hit) =>
         publicDocumentHit(
           hit,
-          (text) => this.scrub(id, text),
+          (text) => this.shown(id, text),
           (path) => this.path(id, path),
           (ref) => this.ref(id, ref),
         ),
@@ -473,6 +426,6 @@ export class DisplayDocuments {
     };
   }
   guard(id: string) {
-    return publicGuard(this.workbench().documentGuard(id), (text) => this.scrub(id, text));
+    return publicGuard(this.workbench().documentGuard(id), (text) => this.shown(id, text));
   }
 }

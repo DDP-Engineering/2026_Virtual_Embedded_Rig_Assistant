@@ -28,7 +28,7 @@ Profile sessions use `/settings [profile|workbench|session]` for terminal prefer
 
 `session-host.ts` composes `createCommandShellHost` with the live settings.shell and logger scrubber, reusing
 its ProgramRunner/session cleanup. The durable approval path handles run_command and reads saved workbench prefixes for Auto-edit; the TTY prompt
-shows the literal command, cwd and shell. Existing approval flags apply. Command output follows the live agent choice; diagnostics retain logger scrubbing and commands use closed stdin. `tests/integration/commands.test.ts` exercises the
+shows the literal command, cwd and shell. Existing approval flags apply. Command output reaches the model verbatim; diagnostics retain logger scrubbing and commands use closed stdin. `tests/integration/commands.test.ts` exercises the
 shared real shell path; `src/apps/cli/src/approval-prompt.test.ts` covers immediate prompt consumers.
 
 
@@ -66,7 +66,7 @@ shared real shell path; `src/apps/cli/src/approval-prompt.test.ts` covers immedi
 - JSONL(default) writes sessionId/optional seq/shared event in order; pretty writes escaped single-line details. stderr contains scrubbed structured operational errors, console JSON log lines and interactive approval prompts with terminal controls escaped. End/help returns 0; operational error/error/aborted/limit returns 1.
 - Resume subscribes after the stored sequence and uses explicit invocation model; core preserves the historical transcript. New sessions include creation metadata from sequence 0.
 - PathProvider points to preserved supplied data or an owned temporary folder. Node Clock and atomic FileAccess supply settings/workbench operations. MemoryCredentials serializes mutations, clones values and honors abort. ConsoleLogger retains all registered raw/escaped secrets through exit.
-- MQTT credentials from the environment stay in memory. The broker username is a private identifier passed through the approved helper's credential port and excluded from global text masking registration. MQTT passwords and Wokwi tokens register for masking of output and diagnostics. `plugin-credentials-env.test.ts` and the built replay in `tests/integration/cli.test.ts` cover the distinction (REQ-FUNC-f250eee7).
+- MQTT credentials from the environment stay in memory. The broker username is a private identifier passed through the approved helper's credential port and excluded from the known-secret registry. MQTT passwords and Wokwi tokens register as known secrets for log and diagnostics redaction. `plugin-credentials-env.test.ts` and the built replay in `tests/integration/cli.test.ts` cover the distinction (REQ-FUNC-f250eee7).
 
 ## Plugin drafts
 
@@ -87,7 +87,7 @@ same catalog. Promotion/export controls remain user actions on the desktop Plugi
 
 - Repository .npmrc suppresses npm run-script banners to preserve event-only stdout and avoid raw argument reflection. Explicit replay records decode JSON escapes before canonical serialization is staged, preserving comment/blank-line support and core validation. Process receipts bind the actual executed index/worker paths and bytes, including npm-built dist. Process evidence uses a unique suite directory, exclusive writes, original byte streams and copied bundle hashes for each child.
 
-Replay, OpenAI and custom model output use SessionService live agent projection with split-secret holding. Raw execution arguments remain transient authority; saved session arguments/messages follow agent. session-output.ts projects typed JSONL/pretty content, including session model references with valid-reference fallback, without corrupting protocol enums/identities. Errors and stderr diagnostics always scrub. Artifacts independently use exports; both choices default on and inherit live settings unless the workbench overrides them.
+Replay, OpenAI and custom model output reach the session unscrubbed. Raw execution arguments remain transient authority; saved session arguments/messages are kept verbatim apart from memory-tool argument protection. session-output.ts prints typed JSONL/pretty events as recorded, including session model references with valid-reference fallback; an error whose messageKey holds a stored secret shows `errors.<code>` instead. Stderr diagnostics always scrub. Artifacts are written as the session holds them.
 
 ## Change map
 

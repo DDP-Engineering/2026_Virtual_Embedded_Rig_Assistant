@@ -3,7 +3,6 @@ import {
   browserToolNames,
   buildSystemPrompt,
   type Clock,
-  createMaskingResolver,
   type EmbeddingPort,
   gitHead,
   type HelpLibrary,
@@ -550,11 +549,6 @@ export class SessionsHost {
           scrub: (text) => options.credentials.scrub(text),
           ...(options.log ? { log: (message: string) => options.log?.(message, owner) } : {}),
           knownSecrets: () => options.credentials.knownSecrets(),
-          masking: (area) => {
-            assertCurrent();
-            const current = options.workbench.getSnapshot();
-            return createMaskingResolver(() => options.settings.get().settings)(current.config, area);
-          },
         });
         this.db = db;
       }
@@ -620,7 +614,7 @@ export class SessionsHost {
         guard,
       );
     }
-    return rows.map((row) => ({ ...row, title: this.service?.maskContent("agent", row.title) ?? row.title }));
+    return rows;
   }
   /**
    * The running top-level sessions and the sessions owning pending requests. Before the service

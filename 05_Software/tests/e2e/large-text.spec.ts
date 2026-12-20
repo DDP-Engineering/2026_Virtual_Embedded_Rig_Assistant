@@ -302,7 +302,7 @@ test("browser genuine200MiB log navigation, late Find, Go to line and bounded me
   }
 });
 
-test("native genuine200MiB confined log with bounded navigation and live Display refresh", async () => {
+test("native genuine200MiB confined log with bounded navigation", async () => {
   test.setTimeout(240000);
   await mkdir(evidence, { recursive: true });
   const scratch = await mkdtemp(join(evidence, "native-owned-"));
@@ -339,27 +339,9 @@ test("native genuine200MiB confined log with bounded navigation and live Display
     await page.locator('[data-toggle="right"]').click();
     await page.locator("#tab-docs").click();
     await acceptance(page, await page.context().newCDPSession(page), "native", fixture.target);
-    expect(
-      (
-        await invoke(page, "pluginCredentials.save", {
-          scope: "mqtt",
-          ref: "view03",
-          password: LARGE_TEXT_SECRET,
-          storageConsent: true,
-        })
-      ).status,
-    ).toBe("saved");
     const panel = page.locator("[data-source-current]"),
       large = panel.locator("[data-large-text]");
     await large.locator(".document-body").press("Control+Home");
-    await expect(large.locator('[data-line="1"]')).toContainText(LARGE_TEXT_SECRET);
-    await page.locator("[data-source-current]").press("Control+f");
-    await page.locator("[data-document-search]").fill("VIEW03 absent during Display change");
-    await expect(panel.locator("[data-text-cancel]")).toBeVisible();
-    await invoke(page, "app.settings.update", { privacy: { mask: { display: true } } });
-    await expect(large).not.toContainText(LARGE_TEXT_SECRET);
-    await expect(large.locator('[data-line="1"]')).toContainText("*".repeat(LARGE_TEXT_SECRET.length));
-    await invoke(page, "app.settings.update", { privacy: { mask: { display: false } } });
     await expect(large.locator('[data-line="1"]')).toContainText(LARGE_TEXT_SECRET);
     expect(await outboundAttempts(app)).toEqual([]);
   } finally {

@@ -19,8 +19,7 @@ export const contextCopy = {
     model: "Select a model first.",
     export: "Export session",
     path: "New local file · absolute path",
-    masking: "Export masking",
-    conflict: "File already exists or masking changed. Review the export again.",
+    conflict: "File already exists. Review the export again.",
     invalid: "Choose a new local file with the selected extension.",
   },
   ro: {
@@ -43,8 +42,7 @@ export const contextCopy = {
     model: "Alege întâi un model.",
     export: "Exportă sesiunea",
     path: "Fișier local nou · cale absolută",
-    masking: "Mascare la export",
-    conflict: "Fișierul există deja sau mascarea s-a schimbat. Verifică din nou exportul.",
+    conflict: "Fișierul există deja. Verifică din nou exportul.",
     invalid: "Alege un fișier local nou cu extensia selectată.",
   },
   de: {
@@ -67,8 +65,7 @@ export const contextCopy = {
     model: "Wählen Sie zuerst ein Modell aus.",
     export: "Sitzung exportieren",
     path: "Neue lokale Datei · absoluter Pfad",
-    masking: "Maskierung beim Export",
-    conflict: "Die Datei existiert bereits oder die Maskierung wurde geändert. Prüfen Sie den Export erneut.",
+    conflict: "Die Datei existiert bereits. Prüfen Sie den Export erneut.",
     invalid: "Wählen Sie eine neue lokale Datei mit der ausgewählten Erweiterung.",
   },
   fr: {
@@ -92,8 +89,7 @@ export const contextCopy = {
     model: "Choisissez d’abord un modèle.",
     export: "Exporter la session",
     path: "Nouveau fichier local · chemin absolu",
-    masking: "Masquage à l’export",
-    conflict: "Le fichier existe déjà ou le masquage a changé. Vérifiez à nouveau l’export.",
+    conflict: "Le fichier existe déjà. Vérifiez à nouveau l’export.",
     invalid: "Choisissez un nouveau fichier local avec l’extension sélectionnée.",
   },
 } as const;

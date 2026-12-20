@@ -854,15 +854,6 @@ it("keeps delivered ranges and every part exact at the configured tool response 
       text += result.text;
     }
     expect(text).toBe(long);
-    const masked = "stub ".repeat(1200);
-    await h.add("docs/masked.pdf", "redaction fixture", [masked]);
-    ctx.maskText = (value) => value.replaceAll("stub", "[REDACTED]");
-    const projected = await read("docs/masked.pdf", { page: 1 });
-    expect(projected.parts).toBeGreaterThan(1);
-    let projectedText = projected.text;
-    for (let part = 2; part <= projected.parts; part++)
-      projectedText += (await read("docs/masked.pdf", { page: 1, part })).text;
-    expect(projectedText).toBe(masked.replaceAll("stub", "[REDACTED]"));
   } finally {
     await h.close();
   }

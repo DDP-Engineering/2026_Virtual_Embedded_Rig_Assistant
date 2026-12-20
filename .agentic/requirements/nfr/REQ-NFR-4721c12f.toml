@@ -12,7 +12,7 @@ When provider token counts are enabled, the context policy shall use the same mo
 
 verification = "Measure an accepted normal request, then start a fresh session using the same application data folder and model and verify the first dispatch uses ceil(estimate x ratio x 1.1), capped at the conservative estimate. Select a different model with a saved ratio in an existing session and verify the next dispatch uses that model's saved ratio, not the cold count. With a different model that has no saved ratio, or another connection or data folder, a cold request uses ceil(estimate x 0.5). A report below 0.12 and a corrupt or unavailable cache leave the cold count. Disabled provider counts use the conservative estimate, cold or measured. A first request of 30 000 bytes, refused by the conservative estimate, fits a 32K model cold. A second CLI invocation dispatches a warm request that a cold 32K session refuses."
 
-affected_paths = ["05_Software/src/libraries/core/src/agent/context.ts", "05_Software/src/libraries/core/src/agent/compaction.ts", "05_Software/src/libraries/core/src/agent/model-calibration.ts", "05_Software/src/libraries/core/src/agent/runtime.ts", "05_Software/src/libraries/core/src/agent/types.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/masking.ts", "05_Software/src/libraries/shared/src/events.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/sessions.ts", "05_Software/src/apps/cli/src/run.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/agent/context.ts", "05_Software/src/libraries/core/src/agent/compaction.ts", "05_Software/src/libraries/core/src/agent/model-calibration.ts", "05_Software/src/libraries/core/src/agent/runtime.ts", "05_Software/src/libraries/core/src/agent/types.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/protected-content.ts", "05_Software/src/libraries/shared/src/events.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/sessions.ts", "05_Software/src/apps/cli/src/run.ts"]
 
 linked_tests = ["05_Software/src/libraries/core/src/agent/context.test.ts", "05_Software/src/libraries/core/src/agent/model-calibration.test.ts", "05_Software/src/libraries/core/src/agent/runtime-calibration.test.ts", "05_Software/src/libraries/core/src/sessions/compaction-durable.test.ts", "05_Software/src/libraries/core/src/agent/prompt-usage.test.ts", "05_Software/tests/integration/cli.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = "At one token per byte a plain first request (system prompt and tool schemas, about 27 000 bytes) exceeded the 27 033-token input budget of a 32K model, so the model was never called and never measured."
 
 created = 2026-11-20
-updated = 2026-12-19
+updated = 2026-12-20

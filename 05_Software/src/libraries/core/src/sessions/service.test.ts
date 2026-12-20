@@ -214,7 +214,7 @@ it("keeps the creation-time next-step preference and saves suggestions outside t
   expect(state.suggestNextSteps).toBe(true);
   expect(state.items.find((item) => item.kind === "assistant")).toMatchObject({
     text: "Checked the board.",
-    nextSteps: ["Run the missing tests", "Verify [REDACTED]"],
+    nextSteps: ["Run the missing tests", "Verify private-value"],
   });
 });
 // REQ-FUNC-1b882a4b REQ-FUNC-70479d66; runtime execution deferred by user.
@@ -241,7 +241,7 @@ it("searches full persisted and pending messages literally and exports their ord
   hub.emit(s.id, { type: "message.delivered", messageIds: ["q"] });
   expect(service.exportSession(s.id).events.at(-1)?.event.type).toBe("message.delivered");
 });
-it("search reads only the rows SQLite keeps and loses no masked, case-folded or escaped hit", async () => {
+it("search reads only the rows SQLite keeps and loses no case-folded or escaped hit", async () => {
   const { service, handle } = await setup({ scrub: (text) => text.replaceAll("sk-key", "[REDACTED]") });
   const s = service.create();
   const other = service.create();
@@ -252,9 +252,9 @@ it("search reads only the rows SQLite keeps and loses no masked, case-folded or 
     text: 'Flash "boot\\loader" with sk-key at 4KHz',
   });
   hub.emit(other.id, { type: "message.user", messageId: "o", text: "Nothing 100% here" });
-  for (const query of ['"BOOT\\LOADER"', "khz", "4K", "redacted", "with [red", "WITH [REDACTED] AT"])
+  for (const query of ['"BOOT\\LOADER"', "khz", "4K", "sk-key", "WITH SK-KEY AT"])
     expect(service.search(query).map((r) => r.id)).toEqual([s.id]);
-  expect(service.search("sk-key")).toEqual([]);
+  expect(service.search("redacted")).toEqual([]);
   expect(service.search("100%").map((r) => r.id)).toEqual([other.id]);
   const events = new core.EventsRepository(handle.db);
   expect(events.messageTexts(s.id, "flash")).toHaveLength(1);
@@ -1219,13 +1219,12 @@ it("titles a session from its first message without cutting a surrogate pair", a
   await service.waitIdle(s.id);
   expect(service.list()[0]?.title).toBe(`${"x".repeat(59)}…`);
 });
-it("masks a secret in the title made from the first message", async () => {
-  const { service, handle } = await setup({ scrub: (text) => text.replaceAll("sk-key", "[REDACTED]") });
+it("keeps a stored secret in the title made from the first message", async () => {
+  const { service } = await setup({ scrub: (text) => text.replaceAll("sk-key", "[REDACTED]") });
   const s = service.create();
   service.send(s.id, `Use sk-key ${"x".repeat(80)}`);
   await service.waitIdle(s.id);
-  expect(service.list()[0]?.title).toBe(`Use [REDACTED] ${"x".repeat(44)}…`);
-  expect(JSON.stringify(handle.db.prepare("SELECT title FROM sessions").all())).not.toContain("sk-key");
+  expect(service.list()[0]?.title).toBe(`Use sk-key ${"x".repeat(48)}…`);
 });
 it("replay precedes reentrant live emission and callbacks cannot mutate persisted state", async () => {
   const { service } = await setup();
@@ -1404,16 +1403,10 @@ it("retains large first-turn tool results while every gateway request fits a tra
     inputBudget: 3976,
     supportsTools: true,
   });
-  const requests: Omit<core.LlmRequest, "signal" | "maskOutput" | "onActivity" | "toolAvailable">[] = [];
+  const requests: Omit<core.LlmRequest, "signal" | "onActivity" | "toolAvailable">[] = [];
   const original = gateway.stream.bind(gateway);
   gateway.stream = (request) => {
-    const {
-      signal: _,
-      maskOutput: _maskOutput,
-      onActivity: _onActivity,
-      toolAvailable: _toolAvailable,
-      ...data
-    } = request;
+    const { signal: _, onActivity: _onActivity, toolAvailable: _toolAvailable, ...data } = request;
     requests.push(structuredClone(data));
     return original(request);
   };

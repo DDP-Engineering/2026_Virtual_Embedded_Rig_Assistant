@@ -81,7 +81,6 @@ export function Settings({
       )}
       {section === "data" && (
         <PrivacySettings
-          privacy={snapshot.settings.privacy}
           notifications={snapshot.settings.notifications}
           appPreferences={snapshot.settings}
           traySupported={supportsMinimizeToTray(info?.platform)}

@@ -460,25 +460,19 @@ async function direct() {
     path: join(env.root, ".vera/artifacts", session.id, "summary.md"),
   };
 }
-it("keeps the file and metadata on an identical masked overwrite, and repairs changed bytes", async () => {
+it("keeps the file and metadata on an identical overwrite, and repairs changed bytes", async () => {
   const { store, artifactHost: host, path, session } = await direct();
   const signal = new AbortController().signal;
   let events = 0;
   host.record = () => () => {
     events++;
   };
-  host.scrubContent = (text) => text.replaceAll(/fixture-secret-[ab]/g, "[REDACTED]");
   host.now = () => new Date((events + 1) * 1000).toISOString();
-  const args = { name: "summary.md", content: "fixture-secret-a", description: "Note fixture-secret-a" };
+  const args = { name: "summary.md", content: "fixture-a", description: "Note fixture-a" };
   const first = await store.save(host, args, signal);
   const original = store.list(session.id);
   const before = await stat(path, { bigint: true });
-  const retry = {
-    ...args,
-    content: "fixture-secret-b",
-    description: "Note fixture-secret-b",
-    overwrite: true,
-  };
+  const retry = { ...args, overwrite: true };
   expect(await store.save(host, retry, signal)).toEqual(first);
   const after = await stat(path, { bigint: true });
   expect(after.ino).toBe(before.ino);
@@ -488,26 +482,25 @@ it("keeps the file and metadata on an identical masked overwrite, and repairs ch
 
   await writeFile(path, "content changed outside the store");
   await store.save(host, retry, signal);
-  expect(await readFile(path, "utf8")).toBe("[REDACTED]");
+  expect(await readFile(path, "utf8")).toBe("fixture-a");
   expect(events).toBe(2);
   await store.save(host, { ...retry, description: "New note" }, signal);
   expect(store.list(session.id)[0]?.description).toBe("New note");
   expect(events).toBe(3);
 });
 
-it("masks a description before shortening it and skips overwrites that only change its discarded tail", async () => {
+it("shortens a description and skips overwrites that only change its discarded tail", async () => {
   const { store, artifactHost: host, path, session } = await direct();
   const signal = new AbortController().signal;
   let events = 0;
   host.record = () => () => {
     events++;
   };
-  host.scrubContent = (text) => text.replaceAll("private-token", "[REDACTED]");
   const prefix = "x".repeat(1013);
   const args = { name: "summary.md", content: "x", description: `${prefix}private-token first tail` };
   const first = await store.save(host, args, signal);
   const original = store.list(session.id);
-  expect(original[0]?.description).toBe(`${prefix}[REDACTED]…`);
+  expect(original[0]?.description).toBe(`${prefix}private-to…`);
   const before = await stat(path, { bigint: true });
   const retry = { ...args, description: `${prefix}private-token second tail`, overwrite: true };
   expect(await store.save(host, retry, signal)).toEqual(first);
@@ -536,21 +529,6 @@ it("rolls back a cancelled rename before a concurrent read can observe the new v
   await expect(reading).resolves.toMatchObject({ artifact: { content: "old" } });
   expect(store.list(session.id)).toEqual([original]);
   expect(await readdir(join(path, ".."))).toEqual([name]);
-});
-
-it("rejects a newly masked projection during asynchronous publication", async () => {
-  const { store, artifactHost: host, root, session } = await direct();
-  let masked = false;
-  let checks = 0;
-  host.scrubContent = (text) => (masked ? text.replaceAll("fixture-secret", "[REDACTED]") : text);
-  host.assertWritable = () => {
-    if (++checks === 2) masked = true;
-  };
-  await expect(
-    store.save(host, { name: "summary.md", content: "fixture-secret" }, new AbortController().signal),
-  ).rejects.toBeInstanceOf(core.ArtifactMaskingConflict);
-  expect(store.list(session.id)).toEqual([]);
-  expect(await readdir(join(root, ".vera/artifacts", session.id))).toEqual([]);
 });
 
 it("accepts empty/exact5MiB UTF8 content, refuses overlimit and restores bytes after metadata failure", async () => {
@@ -687,28 +665,6 @@ it("artifact fixture preserves automatic pathological and normal grep selection"
       done?.type === "done" ? done.message.content.find((c) => c.type === "toolCall") : null,
     ).toMatchObject({ name: tool });
   }
-});
-
-it("resolves artifact content masking inside the write queue after a live change", async () => {
-  const { store, artifactHost: host, path } = await direct();
-  let mask = false,
-    release = () => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const pending = host.queue.run(() => held);
-  host.scrub = (text) => text.replaceAll("fixture-private-283", "[REDACTED]");
-  host.scrubContent = (text) => (mask ? (host.scrub?.(text) ?? text) : text);
-  const save = store.save(
-    host,
-    { name: "summary.md", content: "fixture-private-283" },
-    new AbortController().signal,
-  );
-  mask = true;
-  release();
-  await pending;
-  expect(await save).toMatchObject({ bytes: 10 });
-  expect(await readFile(path, "utf8")).toBe("[REDACTED]");
 });
 
 it("finds an artifact by any part of its name, in any letter case and as it was asked to be saved", async () => {

@@ -92,7 +92,7 @@ Deschide `/statusline` sau alege `statusline` în `/settings`. Cu ←/→ alegi 
 
 Folosește `/context` pentru a vedea utilizarea contextului și a bugetului de intrare. `~` indică o estimare. Confirmă `/compact` pentru a rezuma istoricul fără a modifica conversația. Dacă sesiunea nu poate fi compactată, VERA afișează motivul cunoscut.
 
-Folosește `/export` pentru a alege Markdown sau JSON. Introdu calea absolută a unui fișier nou `.md` sau `.json` în afara folderului `.vera` și a profilului VERA. Verifică destinația și mascarea la export. Enter confirmă exportul sau compactarea, iar Esc anulează operația înainte de pornire.
+Folosește `/export` pentru a alege Markdown sau JSON. Introdu calea absolută a unui fișier nou `.md` sau `.json` în afara folderului `.vera` și a profilului VERA. Verifică destinația; exportul conține sesiunea așa cum este salvată. Enter confirmă exportul sau compactarea, iar Esc anulează operația înainte de pornire.
 
 În antet vezi versiunea instalată și noutățile. Deschide `/changelog` pentru notele versiunilor și `/hotkeys` pentru scurtături. Dacă verificarea este activată, apare și versiunea disponibilă pentru actualizare. Page Up și Page Down derulează conversația, inclusiv mesajele recente dintr-o sesiune reluată. Ctrl+End revine la mesajele noi. `/reload` reîncarcă setările, pluginurile și abilitățile workbench-ului. `/login` și `/logout` deschid confirmarea pentru ChatGPT în profilul comun. Poți ieși și cu `/quit`.
 

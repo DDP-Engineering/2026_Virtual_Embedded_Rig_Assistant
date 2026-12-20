@@ -1,6 +1,6 @@
 {
   "secretMasking": {
-    "short": "Werte mit weniger als {{count}} Zeichen werden nicht maskiert: Dieser kann im Chat, in Programmausgaben und in Exporten erscheinen."
+    "short": "Werte mit weniger als {{count}} Zeichen werden in Protokollen und Fehlermeldungen nicht geschwärzt."
   },
   "memory": {
     "title": "Gedächtnis",
@@ -28,7 +28,6 @@
     "resetWarning": "Alle gespeicherten Notizen dieser Workbench werden endgültig gelöscht ({{count}}). Ausstehende Gedächtnisvorschläge verfallen.",
     "openSource": "Quellchat öffnen",
     "sourceUnavailable": "Quellchat nicht verfügbar.",
-    "redacted": "Die Anzeige blendet Teile der Notiz aus. Bearbeiten ist nicht verfügbar.",
     "conflict": "Die Notiz wurde geändert. Lade die aktuelle Fassung neu.",
     "reload": "Notiz neu laden",
     "invalid": "Gib einen Titel, eine Notiz bis 4 KiB und höchstens acht Schlagwörter mit je 32 Zeichen ein.",
@@ -1030,7 +1029,7 @@
     "imageZoom": "Bildzoom",
     "imageFit": "Einpassen",
     "imagePreview": "Bildvorschau",
-    "imageError": "Dieses Bild kann nicht angezeigt werden. Es ist eventuell ungültig, beschädigt oder durch Anzeigemaskierung verändert. Hex zeigt die Bytes.",
+    "imageError": "Dieses Bild kann nicht angezeigt werden. Es ist eventuell ungültig oder beschädigt. Hex zeigt die Bytes.",
     "attach": "Als Kontext anhängen",
     "viewer": "Dokumentanzeige",
     "search": "Dateien und Dokumente suchen",
@@ -2085,19 +2084,7 @@
   "privacy": {
     "backgroundGroup": "Hintergrundbetrieb",
     "keepComputerAwake": "Computer wach halten",
-    "minimizeToTrayOnClose": "Beim Schließen in den Infobereich minimieren",
-    "maskTitle": "Gespeicherte Geheimnisse maskieren in",
-    "display": "Anzeige",
-    "runs": "Programmläufe",
-    "agent": "Agent und Modell",
-    "exports": "Artefakte und Exporte",
-    "default": "Standard ({{value}})",
-    "on": "Ein",
-    "off": "Aus",
-    "confirmTitle": "Maskierung für Agent und Modell ausschalten?",
-    "warning": "Gespeicherte Geheimnisse aus Dateien oder Werkzeugausgaben können bei ausgeschalteter Maskierung für Agent und Modell an den Modellanbieter gesendet werden.",
-    "confirm": "Maskierung ausschalten",
-    "loading": "Datenschutzeinstellungen werden geladen…"
+    "minimizeToTrayOnClose": "Beim Schließen in den Infobereich minimieren"
   },
   "bookmarks": {
     "filter": "Lesezeichen filtern",

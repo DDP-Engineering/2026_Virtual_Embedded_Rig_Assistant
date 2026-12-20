@@ -50,7 +50,6 @@ interface Host extends TerminalPluginHost, TerminalProviderHost {
   releases(language: string): Release[];
   update(): Promise<string | null>;
   userData: string;
-  maskExports(owner: WorkbenchSnapshot): boolean;
   afterArchive?(s: SessionService, snapshot: WorkbenchSnapshot, id: string): Promise<void>;
   acquire(folder: string): Promise<Lease>;
   gateway: () => ProviderGateway;
@@ -430,15 +429,12 @@ class BoundSession {
         const status = await completion;
         return { status, reason };
       }
-      case "exportOptions":
-        return { masking: this.host.maskExports(workbench.getSnapshot()) };
       case "export":
         return sessions.run(
           (service) =>
             exportTerminalSession(service, id, call, {
               root: workbench.getSnapshot().folder,
               userData: this.host.userData,
-              masking: () => this.host.maskExports(workbench.getSnapshot()),
               scrub: (text) => this.host.credentials.scrub(text),
               signal: this.signal,
             }),

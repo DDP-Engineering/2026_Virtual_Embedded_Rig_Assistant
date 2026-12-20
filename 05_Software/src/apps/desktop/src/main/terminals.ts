@@ -79,11 +79,6 @@ const defaultLimits: TerminalLimits = {
 };
 /** How far past a buffer cut a line break may be for the kept output to start at a whole line. */
 const LINE_ALIGN_CHARS = 4096;
-/**
- * The shortest end of the output held back as the possible start of a secret. One typed letter that a
- * secret starts with is shown, with its colours, at once; a fragment this long can be a secret arriving.
- */
-const SECRET_PREFIX_HOLD = 4;
 /** Erase scrollback (ED 3), sent by `clear` and by `cls` through ConPTY. */
 const CLEAR_SCROLLBACK = "\u001b[3J";
 /**
@@ -98,16 +93,14 @@ const ALTERNATE_SCREEN = /\u001b\[\?(?:1049|1047|47)h[\s\S]*?\u001b\[\?(?:1049|1
  */
 const DISPATCHED =
   /Invoke-Expression \(-join \[char\[\]\]\((\d{1,5}(?:,\d{1,5})*)\)\)|\. \(\[scriptblock\]::Create\(\[Text\.Encoding\]::UTF8\.GetString\(\[Convert\]::FromBase64String\('([A-Za-z0-9+/]*={0,2})'\)\)\)\)/g;
-function dispatchedBlocks(text: string, scrub: (text: string) => string): string {
+function dispatchedBlocks(text: string): string {
   return text.replace(DISPATCHED, (_line, codes: string | undefined, base64: string | undefined) =>
-    scrub(
-      codes
-        ? codes
-            .split(",")
-            .map((code) => String.fromCharCode(Number(code)))
-            .join("")
-        : Buffer.from(base64 ?? "", "base64").toString("utf8"),
-    ),
+    codes
+      ? codes
+          .split(",")
+          .map((code) => String.fromCharCode(Number(code)))
+          .join("")
+      : Buffer.from(base64 ?? "", "base64").toString("utf8"),
   );
 }
 /** Names the switch as the Terminal tab labels it (terminal.consent in the locales). */
@@ -276,33 +269,6 @@ export class WrapMarks {
   }
 }
 
-function withoutClippedSecret(text: string, secrets: readonly string[]): string {
-  const first = text[0];
-  if (!first) return text;
-  let cut = 0;
-  for (const secret of secrets) {
-    // The discarded part may contain any prefix of a credential that ends inside this window.
-    for (let at = secret.indexOf(first, 1); at >= 0; at = secret.indexOf(first, at + 1)) {
-      const suffix = secret.slice(at);
-      if (text.startsWith(suffix) || suffix.startsWith(text)) {
-        cut = Math.max(cut, Math.min(text.length, suffix.length));
-        break;
-      }
-    }
-  }
-  if (!cut) return text;
-  // The new boundary must also avoid cutting a full credential that overlaps that fragment.
-  let previous: number;
-  do {
-    previous = cut;
-    for (const secret of secrets) {
-      const at = text.indexOf(secret, Math.max(0, cut - secret.length + 1));
-      if (at >= 0 && at < cut) cut = at + secret.length;
-    }
-  } while (cut > previous);
-  return text.slice(cut).replace(/^[\uDC00-\uDFFF]/, "");
-}
-
 /** Ephemeral workbench-owned user shells. Only reader() crosses the core agent boundary. */
 export class TerminalService {
   private entries = new Map<string, Entry>();
@@ -317,11 +283,6 @@ export class TerminalService {
       shell: CommandShellHost;
       shellForBlock?(kind: CommandBlockShell): Promise<CommandShell>;
       pty: PtyFactory;
-      scrub(text: string): string;
-      maskUserOutput(): boolean;
-      maskAgentOutput?(): boolean;
-      secrets(): readonly string[];
-      secretRevision(): number;
       changed?(owner: string, id: string): void;
       /** The resolved Advanced terminal limits; the registry defaults when absent. */
       limits?(): TerminalLimits;
@@ -472,67 +433,16 @@ export class TerminalService {
       this.creating--;
     }
   }
-  private publicOutput(entry: Entry, text = entry.output, head = entry.headDecoder): string {
-    const secrets = this.host.secrets();
-    // A secret split over PTY callbacks must not reveal its leading fragment on an interim poll.
-    const trim = (value: string) => {
-      let held = 0;
-      for (const secret of secrets) {
-        const shortest = Math.max(held + 1, SECRET_PREFIX_HOLD);
-        for (let size = Math.min(secret.length - 1, value.length); size >= shortest; size--) {
-          if (value.endsWith(secret.slice(0, size))) {
-            held = size;
-            break;
-          }
-        }
-      }
-      if (!held) return { text: value, held };
-      // Holding a possible prefix must not split a complete credential before scrubbing.
-      let cut = value.length - held;
-      let previous: number;
-      do {
-        previous = cut;
-        for (const secret of secrets) {
-          const at = value.indexOf(secret, Math.max(0, cut - secret.length + 1));
-          if (at >= 0 && at < cut) cut = at;
-        }
-      } while (cut < previous);
-      return { text: value.slice(0, cut), held: value.length - cut };
-    };
-    if (head) {
-      const plain = head.previewText(text);
-      return this.host.scrub(withoutClippedSecret(trim(plain).text, secrets));
-    }
-    const raw = trim(text),
-      plain = trim(this.strip(text));
-    const masked = this.host.scrub(raw.text);
-    // Keep VT behavior normally; secrets split by formatting require a safe plain-text projection.
-    const visible = this.strip(masked);
-    return plain.held > raw.held || this.host.scrub(visible) !== visible
-      ? this.host.scrub(plain.text)
-      : masked;
-  }
   output(owner: string, id: string, since?: TerminalRevision, append = false): TerminalOutput {
     const entry = this.entry(owner, id);
-    const masked = this.host.maskUserOutput();
-    const revision = { output: entry.outputRevision, masking: masked ? 1 + this.host.secretRevision() : 0 };
+    const revision = { output: entry.outputRevision };
     const snapshot = { ...this.summary(entry), start: entry.dropped, revision };
-    if (since?.output === revision.output && since.masking === revision.masking)
-      return { ...snapshot, unchanged: true, output: "" };
-    const output = masked
-      ? this.publicOutput(entry)
-          .slice(-entry.buffer)
-          .replace(/^[\uDC00-\uDFFF]/, "")
-      : entry.output;
+    if (since?.output === revision.output) return { ...snapshot, unchanged: true, output: "" };
+    const output = entry.output;
     if (append) {
       const previous = entry.published;
       entry.published = { start: snapshot.start, revision, output };
-      if (
-        previous &&
-        since?.output === previous.revision.output &&
-        since.masking === revision.masking &&
-        previous.revision.masking === revision.masking
-      ) {
+      if (previous && since?.output === previous.revision.output) {
         const kept = previous.output.slice(Math.max(0, snapshot.start - previous.start));
         if (output.startsWith(kept)) return { ...snapshot, output: output.slice(kept.length), append: true };
       }
@@ -646,7 +556,7 @@ export class TerminalService {
               number: entry.number,
               running: entry.running,
             })),
-            ...(selected ? this.recent(selected, this.host.maskAgentOutput?.() !== false) : {}),
+            ...(selected ? this.recent(selected) : {}),
             // An empty list alone reads as "there is no terminal"; the usual case is one the user has
             // not shared yet, and the agent can say how.
             ...(entries.length === 0 ? { message: NO_SHARED_TERMINAL } : {}),
@@ -660,8 +570,7 @@ export class TerminalService {
   }
   /**
    * The captured output without the line editor's wrap marks: the agent reads one logical line where the
-   * terminal panel showed a typed command over several rows. Masking then also sees a credential that
-   * was typed across a row end as one piece.
+   * terminal panel showed a typed command over several rows.
    */
   private unwrapped(entry: Entry): string {
     const { output, dropped } = entry;
@@ -677,7 +586,7 @@ export class TerminalService {
     }
     return from ? text + output.slice(from) : output;
   }
-  private recent(entry: Entry, mask: boolean): { text: string; truncated?: true } {
+  private recent(entry: Entry): { text: string; truncated?: true } {
     const whole = this.unwrapped(entry).replace(ALTERNATE_SCREEN, "");
     // `clear` and `cls` erase the scrollback: the panel is empty, so the agent's copy starts there too.
     const cleared = whole.lastIndexOf(CLEAR_SCROLLBACK);
@@ -685,12 +594,8 @@ export class TerminalService {
     // The head decoder's escape state belongs to the buffer start; after a complete clear sequence the
     // text starts with none.
     const head = cleared < 0 ? entry.headDecoder : undefined;
-    const output = mask ? this.publicOutput(entry, raw, head) : raw;
-    const stripped = head ? (mask ? output : head.previewText(output)) : this.strip(output);
-    const plain =
-      entry.shell === "powershell"
-        ? dispatchedBlocks(stripped, mask ? (text) => this.host.scrub(text) : (text) => text)
-        : stripped;
+    const stripped = head ? head.previewText(raw) : this.strip(raw);
+    const plain = entry.shell === "powershell" ? dispatchedBlocks(stripped) : stripped;
     // As for runs (K8): a line redrawn in place keeps its last state, so 400 progress redraws cost a line.
     const redraws = new RedrawCollapser();
     const text = redraws.push(plain) + redraws.end();
@@ -702,7 +607,7 @@ export class TerminalService {
   }
   private strip(text: string): string {
     const decoder = new OutputDecoder();
-    // A snapshot is still streaming: flushing a partial escape would defeat secret-prefix holding.
+    // A snapshot is still streaming: a partial escape at its end stays unflushed.
     return decoder.write(new TextEncoder().encode(text));
   }
 }

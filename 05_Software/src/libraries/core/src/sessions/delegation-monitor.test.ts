@@ -18,8 +18,6 @@ const approval: SessionEvent = {
   bytes: 20,
 };
 const done: SessionEvent = { type: "turn.done", turnId: launch.turnId, stopReason: "end" };
-const identity = (text: string) => text;
-
 function view(...afterStart: SessionEvent[]) {
   return { launch, snapshot: foldSessionEvents([initial, ...afterStart]), seq: afterStart.length + 1 };
 }
@@ -36,7 +34,6 @@ it("reports current user approval as status only and ignores approval from anoth
       notify = listener;
       return dispose;
     },
-    identity,
     30000,
     signal,
   );
@@ -58,7 +55,7 @@ it("reports current user approval as status only and ignores approval from anoth
     text: "unrelated reply",
     citations: [],
   });
-  expect(projectDelegatedTurn(later, identity)).toEqual({
+  expect(projectDelegatedTurn(later)).toEqual({
     sessionId: launch.sessionId,
     turnId: launch.turnId,
     status: "completed",
@@ -82,7 +79,6 @@ it("cleans abort and stream resources when a live recheck fails", async () => {
       notify = listener;
       return dispose;
     },
-    identity,
     30000,
     controller.signal,
   );
@@ -103,7 +99,6 @@ it("releases abort and deadline resources when subscription throws", async () =>
         () => {
           throw error;
         },
-        identity,
         30000,
         signal,
       ),
@@ -130,7 +125,6 @@ it("waits through an approval recorded and resolved synchronously by mode", asyn
       notify = listener;
       return () => {};
     },
-    identity,
     30000,
     new AbortController().signal,
   );

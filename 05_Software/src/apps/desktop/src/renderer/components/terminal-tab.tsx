@@ -353,11 +353,8 @@ function TerminalSurface({
         // A full host buffer drops its head on new output: compare only the part of the last
         // snapshot that the host still holds, so a trimmed head is an append and not a redraw.
         const kept = previous.slice(Math.max(0, snapshot.start - start));
-        // Older scrollback can also contain text that the new masking policy hides.
         const delta = "append" in snapshot;
-        const append =
-          delta ||
-          ((!revision || revision.masking === snapshot.revision.masking) && snapshot.output.startsWith(kept));
+        const append = delta || snapshot.output.startsWith(kept);
         const replay = !append || (initial && !freshTerminals.has(terminal.id));
         // Parsing historical VT queries must not inject old device/cursor replies into the live shell.
         term.options.disableStdin = replay || !snapshot.running;

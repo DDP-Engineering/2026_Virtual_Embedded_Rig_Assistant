@@ -12,7 +12,7 @@ verification = "Delay draft save, review preparation, acknowledgement and model 
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/plan-comment-editor.tsx", "05_Software/src/apps/desktop/src/main/sessions.ts", "05_Software/src/apps/desktop/src/main/plan-review.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/renderer/components/session/plan-feedback.tsx", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/apps/desktop/src/main/plan-review.test-support.ts", "05_Software/src/apps/desktop/src/main/plan-review-boundary.test.ts", "05_Software/src/apps/desktop/src/main/sessions.test.ts", "05_Software/src/apps/desktop/src/renderer/App.tsx", "05_Software/src/apps/desktop/src/renderer/hooks/session-view.tsx", "05_Software/src/apps/desktop/src/renderer/hooks/use-session-events.ts"]
 
-linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/plan-feedback.test.ts", "05_Software/src/apps/desktop/src/renderer/hooks/session-privacy.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session/plan-review-retry.test.ts", "05_Software/src/apps/desktop/src/main/plan-review.test.ts", "05_Software/src/apps/desktop/src/main/plan-review-boundary.test.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/plan-feedback.test.ts", "05_Software/src/apps/desktop/src/renderer/hooks/session-view.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session/plan-review-retry.test.ts", "05_Software/src/apps/desktop/src/main/plan-review.test.ts", "05_Software/src/apps/desktop/src/main/plan-review-boundary.test.ts"]
 
 
 spec = "specs/REQ-DATA-fa8543aa.md"
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-19
-updated = 2026-11-19
+updated = 2026-12-20

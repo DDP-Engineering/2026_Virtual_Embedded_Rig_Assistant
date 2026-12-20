@@ -10,7 +10,7 @@
 | **Befehle** | Die Shell für Agentenbefehle und neue Terminals |
 | **Tastenkombinationen** | Ihre eigenen Tastenkombinationen |
 | **Aktualisierungen** | Wie VERA sich selbst aktualisiert |
-| **Daten & Datenschutz** | Maskierung, Vollzugriff für delegierte Aufgaben und Desktop-Benachrichtigungen |
+| **Daten & Datenschutz** | Vollzugriff für delegierte Aufgaben, Gedächtnis, Desktop-Benachrichtigungen und Hintergrundbetrieb |
 | **Über** | Version, Laufzeit, Lizenz und Komponenten von Drittanbietern |
 | **Diktat** | Lokale Whisper-Modelle und gesprochene Sprache |
 
@@ -39,16 +39,6 @@ Die Option **Freigabeanfragen im Hintergrund** ist standardmäßig aktiviert. Pr
 Klicke auf das Banner eines Hinweises, während VERA läuft, um die zugehörige Sitzung zu öffnen. VERA fragt nach, bevor ungespeicherte Änderungen verworfen werden.
 
 Unter Windows setzen Desktop-Hinweise eine installierte Version von VERA voraus. Die portable ZIP-Version nutzt die Sitzungsanzeigen, Freigabekarten und Fragekarten in VERA; dort sind die Benachrichtigungseinstellungen und Töne nicht verfügbar, und die Seite weist darauf hin. Unter Linux benötigen Desktop-Hinweise einen Benachrichtigungsdienst. In unterstützten Umgebungen entscheidet das Betriebssystem, ob es Hinweise anzeigt, während VERA läuft. Wenn Hinweise ausbleiben, prüfe die Systembenachrichtigungen für VERA und den Modus „Nicht stören“. Die Sitzungsanzeigen, Freigabekarten und Fragekarten bleiben in VERA verfügbar.
-
-### Maskierung gespeicherter Geheimnisse
-
-Wählen Sie, ob gespeicherte Geheimnisse in **Anzeige**, **Programmläufe**, **Agent und Modell** und **Artefakte und Exporte** durch `[REDACTED]` ersetzt werden. Anzeige und Programmläufe sind standardmäßig aus; Agent und Modell sowie Artefakte und Exporte sind ein. Nur VERA bekannte gespeicherte Geheimnisse werden maskiert; andere vertrauliche Texte werden nicht automatisch erkannt. Anbieterfehler, Verbindungstests und Diagnoseprotokolle bleiben immer geschützt.
-
-**Speichern** und **Abbrechen** stehen oben rechts. Schalter ändern bis zum Speichern nur den Entwurf. Beim Ausschalten von **Agent und Modell** erscheint eine Bestätigung: gespeicherte Geheimnisse aus Dateien oder Werkzeugausgaben können den Modellanbieter erreichen. Abbrechen oder Escape behält die bisherige Auswahl. Die anderen Bereiche fragen nicht nach.
-
-Unter **Workbench bearbeiten → Daten & Datenschutz** hat jeder Bereich **Standard**, **Ein** oder **Aus**. Standard zeigt den aktuellen App-Wert und folgt späteren Änderungen; ausdrückliche Werte gehören zum Workbench und werden mit seiner Konfiguration kopiert. Auch Standard fragt nach, wenn dadurch Agent und Modell ausgeschaltet wird. Neue Workbenches übernehmen ohne eigene Auswahl die App-Werte. Schreibgeschützte Workbenches können Änderungen nicht speichern.
-
-Ausschalten stellt bereits als `[REDACTED]` gespeicherte Inhalte einschließlich Sitzungsverlauf und Artefakten nicht wieder her. Lesen oder erstellen Sie diese aus der Originalquelle neu. Einschalten löscht keinen zuvor unmaskiert gespeicherten Verlauf.
 
 ### Delegierte Aufgaben
 

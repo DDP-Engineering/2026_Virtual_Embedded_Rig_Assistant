@@ -13,7 +13,7 @@ Credentials: register ambient OPENAI_API_KEY and the variable `--key-env` names 
 
 The repository npm configuration suppresses run-script banners so the public npm command preserves JSONL and never reflects raw arguments. Explicit replay records decode JSON escapes, then their canonical JSON serialization is staged before session-owned projection after interpolation.
 
-Replay and real gateways share SessionService live agent masking after interpolation. Session output preserves protocol identities; raw tool-call arguments remain execution authority while stored messages/events are projected. Split-secret prefix holding applies when on; errors and connection tests always scrub. Artifacts follow the independent live exports choice. Previously saved redaction cannot be recovered by changing the choice.
+Replay and real gateways share the SessionService after interpolation. Session output preserves protocol identities and shows content as recorded; raw tool-call arguments remain execution authority. Errors and connection tests always scrub. Artifacts are written as the session holds them.
 
 ## Acceptance and evidence
 

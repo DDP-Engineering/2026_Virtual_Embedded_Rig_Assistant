@@ -191,7 +191,7 @@ it("does not restore in archived or read-only workbenches and drops an old-scope
   expect(container.textContent).not.toContain("Feedback is ready in Plan.");
 });
 
-it("retains the unsent composer through a hidden privacy projection without retaining disclosed history", async () => {
+it("retains the unsent composer while the view reloads without retaining disclosed history", async () => {
   await mount(false);
   const input = container.querySelector<HTMLTextAreaElement>("#chat-message") as HTMLTextAreaElement;
   const send = () => container.querySelector<HTMLButtonElement>('[data-action="send-message"]');

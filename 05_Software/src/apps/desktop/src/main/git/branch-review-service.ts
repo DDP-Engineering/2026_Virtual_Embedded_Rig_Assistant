@@ -1,4 +1,4 @@
-// REQ-SEC-c10a8e90 REQ-SEC-8c40250d
+// REQ-SEC-c10a8e90
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { type GitDiffResult, type Request, type Response, veraError } from "@vera/shared";
 import type { BranchChange } from "./branch-review.js";

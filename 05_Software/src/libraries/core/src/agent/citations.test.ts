@@ -44,13 +44,11 @@ it.each([
     content: [{ type: "text", text: JSON.stringify({ ref: issued }) }],
   });
   const doc = result(ref, "read_doc");
-  const repair = (messages: Message[], mask = (text: string) => text) =>
-    repairIssuedHeadingCitations(marker, messages, mask);
+  const repair = (messages: Message[]) => repairIssuedHeadingCitations(marker, messages);
   expect(repair([doc])).toBe(`[[${ref}]]`);
   expect(repair([result(ref, "read_doc", true)])).toBe(marker);
   expect(repair([result(ref, "read")])).toBe(marker);
   expect(repair([doc, result(repeated, "search_docs")])).toBe(marker);
-  expect(repair([doc], (text) => text.replace(ref, "[REDACTED]"))).toBe(marker);
 });
 
 it("accepts capture citations only from matching verified offline evidence", async () => {

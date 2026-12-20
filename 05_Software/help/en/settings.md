@@ -10,7 +10,7 @@
 | **Commands** | The shell for agent commands and new terminals |
 | **Keyboard shortcuts** | Your own key combinations |
 | **Updates** | How VERA updates itself |
-| **Data & privacy** | Secret masking, delegated Full Access and desktop notifications |
+| **Data & privacy** | Delegated Full Access, memory, desktop notifications and background operation |
 | **About** | Version, runtime, license and third-party components |
 | **Dictation** | Local Whisper models and spoken language |
 | **Import chats** | Local Claude Code and Codex conversations |
@@ -40,16 +40,6 @@ Select a sound from **Classic** or **Cinema** and use **Preview sound** to hear 
 Click a notification banner while VERA is running to open its session. VERA asks before discarding unsaved edits.
 
 On Windows, desktop alerts require an installed copy of VERA. The portable ZIP uses the session indicators, approval cards and question cards in VERA; there, the Notifications settings and sounds are unavailable and the page says so. On Linux, desktop alerts require a desktop notification service. Where desktop alerts are supported, the operating system controls whether they appear while VERA is running. If alerts are missing, check VERA’s system notification settings and Do Not Disturb. The in-app session indicators, approval cards and question cards remain available.
-
-### Masking stored secrets
-
-Choose whether stored secrets are replaced with `[REDACTED]` in **Display**, **Program runs**, **Agent and model**, and **Artifacts and exports**. Display and Program runs are off by default; Agent and model and Artifacts and exports are on. Only stored secrets known to VERA are masked; other sensitive text is not detected automatically. Provider errors, connection tests and diagnostic logs keep their unconditional protection.
-
-Use **Save** or **Cancel** at the top right. A switch changes only the draft until Save. Turning **Agent and model** off asks for confirmation: stored secrets found in files or tool output can reach the model provider. Cancelling or pressing Escape preserves the previous choice. The other areas do not ask.
-
-Under **Edit workbench → Data & privacy**, each area has **Default**, **On** or **Off**. Default shows the current app value and follows later app changes; explicit choices belong to that workbench and travel with its configuration. Choosing Default also asks for confirmation if it turns Agent and model off. New workbenches inherit the app values unless you choose otherwise. Read-only workbenches cannot save changes.
-
-Disabling masking cannot recover content already saved as `[REDACTED]`, including session history and artifacts. Read or recreate it from the original source. Previously saved raw history is not erased by enabling masking.
 
 ### Delegated tasks
 

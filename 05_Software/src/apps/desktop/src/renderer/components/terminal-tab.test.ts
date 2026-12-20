@@ -76,7 +76,7 @@ vi.stubGlobal(
   },
 );
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-const initialRevision = { output: 1, masking: 0 };
+const initialRevision = { output: 1 };
 afterEach(() => {
   vi.clearAllMocks();
   vi.useRealTimers();
@@ -506,7 +506,7 @@ it("renders restored and replaced history without resending terminal replies, wh
     });
     expect(inputs()).toHaveLength(1);
     expect(inputs()[0]?.[1]).toMatchObject({ data: "\x1b[?1;2c" });
-    output = "masked history\x1b[c";
+    output = "replaced history\x1b[c";
     await act(async () => {
       await vi.advanceTimersByTimeAsync(250);
     });
@@ -565,21 +565,18 @@ it("appends only the new tail when the host trims the head of a full buffer", as
     });
     expect(native.write).toHaveBeenCalledTimes(1);
     expect(native.reset).not.toHaveBeenCalled();
-    snapshot = { append: true, output: "line 3\n", start: 7, revision: { output: 2, masking: 0 } };
+    snapshot = { append: true, output: "line 3\n", start: 7, revision: { output: 2 } };
     await act(async () => {
       native.workbenchEvent({ type: "terminal.output.changed", id: row.id });
       await vi.advanceTimersByTimeAsync(1);
     });
     expect(native.write).toHaveBeenLastCalledWith("line 3\n");
-    await next({ output: "line 9\n", start: 60, revision: { output: 3, masking: 0 } });
+    const latest = { output: 3 };
+    await next({ output: "line 9\n", start: 60, revision: latest });
     expect(native.write).toHaveBeenLastCalledWith("line 9\n");
     expect(native.reset).not.toHaveBeenCalled();
-    const maskedRevision = { output: 3, masking: 1 };
-    await next({ output: "line 9\n", start: 60, revision: maskedRevision });
-    expect(native.reset).toHaveBeenCalledTimes(1);
-    expect(native.write).toHaveBeenLastCalledWith("line 9\n");
-    await next({ output: "", start: 60, revision: maskedRevision, unchanged: true, running: false });
-    expect(native.write).toHaveBeenCalledTimes(4);
+    await next({ output: "", start: 60, revision: latest, unchanged: true, running: false });
+    expect(native.write).toHaveBeenCalledTimes(3);
     expect(native.created.mock.calls[0]?.[0]).toMatchObject({ options: { disableStdin: true } });
   } finally {
     await act(async () => root.unmount());

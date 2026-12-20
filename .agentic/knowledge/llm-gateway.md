@@ -68,7 +68,7 @@ Core resolves models and wraps exact-pinned pi-ai 1.10.0. Desktop main supplies 
   and scoped key after catalog I/O before using them for inference. OpenCode key, model or plan, billing and rate-limit errors
   stay on the configured plan. Diagnostics distinguish catalog permission and budget exhaustion.
   OpenCode may use balance for Go Extra Usage according to the workspace’s billing settings.
-LlmRequest.maskOutput is a host-owned live callback; omitted means on, including connection tests. SessionService supplies the agent choice, projects before context counting/compaction and revalidates the actual request budget after durable publication. Stream scrubbers hold split-secret tails while on; off passes content literally. message-scrub.ts preserves execution tool-call arguments at provider completion, and the session projects stored/request views separately. Provider errors and errorMessage diagnostics always use the unconditional scrubber. gateway.test.ts checks every agent/exports pair and live output policy.
+Model text, reasoning and tool-call deltas reach the session as the provider sent them; there are no stream scrubbers. SessionService revalidates the actual request budget after durable publication. message-scrub.ts preserves execution tool-call arguments at provider completion and scrubs only the error message. Provider errors and errorMessage diagnostics always use the unconditional scrubber. gateway.test.ts checks verbatim streamed output and scrubbed failures.
 
 - Replay steps optionally declare validated nonnegative integer usage.input and usage.output for deterministic numeric statistics acceptance. Omitted usage stays zero/unreported; totals sum the supplied counts, costs stay zero. Replay fixture parsing validates on scenario use, and replay.test.ts covers invalid measurements. Native prompt-usage.spec.ts exercises real model/tool steps, per-prompt projection and restart without live egress.
 
@@ -96,9 +96,8 @@ LlmRequest.maskOutput is a host-owned live callback; omitted means on, including
 
 - Curated inference uses the pinned Chat Completions adapter and a request-local scoped key. It accepts
   the exact registered POST path. Curated catalog requests refuse redirects, bound response size,
-  scrub the public result and honor cancellation. Request-local secrets are masked in text and tool
-  deltas. With agent masking enabled, a terminal tool call containing a request-only key is refused
-  before it reaches session processing. A successful tool probe can establish support for the saved
+  scrub the public result and honor cancellation. A terminal tool call containing a request-only key
+  that the credential store does not know is refused INVALID before it reaches session processing. A successful tool probe can establish support for the saved
   model while its configuration and credential remain current. Curated limits merge the selected
   model's draft and known metadata at save. Other profiles use independent budgets.
 - Main owns stored secrets; API OpenAI ignores ambient environment/OAuth keys, and subscription ignores API-key fallback. Custom requests use conservative compatibility and an optional-key placeholder.
@@ -108,7 +107,7 @@ LlmRequest.maskOutput is a host-owned live callback; omitted means on, including
   keeps normalized values only; ChatGPT OAuth and compatible endpoints do not publish observations
   (REQ-FUNC-2dc07a8e).
 - Every pi-ai stream event, reasoning deltas included, calls LlmRequest.onActivity before projection, for every provider (REQ-REL-25ceaa1d).
-- Provider errors map to OFFLINE or PROVIDER with auth/rate_limit/context/provider/timeout/request_too_large reasons, safe messages and optional Retry-After. HTTP 413, or a 400/422 whose body names an oversized request, payload or image or too many images (`isProviderSizeRefusal`), maps to provider.requestTooLarge. A header wait that runs out while the caller's signal is live maps to timeoutError: PROVIDER, provider.timeout, params {reason: timeout, seconds}, never OFFLINE, for every provider including OpenAI and ChatGPT; a caller abort stays aborted (REQ-FUNC-25254fe8). With agent masking on, retained raw/escaped secrets are scrubbed across stream chunk boundaries and in final presentation messages; actual usage and protocol discriminants are preserved. Execution tool-call arguments remain raw authority while stored/request views project them; other assistant metadata/signatures follow agent masking, and successful/partial timestamps use host Clock at terminal emission.
+- Provider errors map to OFFLINE or PROVIDER with auth/rate_limit/context/provider/timeout/request_too_large reasons, safe messages and optional Retry-After. HTTP 413, or a 400/422 whose body names an oversized request, payload or image or too many images (`isProviderSizeRefusal`), maps to provider.requestTooLarge. A header wait that runs out while the caller's signal is live maps to timeoutError: PROVIDER, provider.timeout, params {reason: timeout, seconds}, never OFFLINE, for every provider including OpenAI and ChatGPT; a caller abort stays aborted (REQ-FUNC-25254fe8). Execution tool-call arguments remain raw authority, and successful/partial timestamps use host Clock at terminal emission.
 - Shared strict projections and the existing authorized sandbox bridge guard catalog/result IPC. Renderer keeps no credential-bearing query mutation cache.
 - Test registration and dynamic replay import reside entirely inside compiled __VERA_TEST__; release emission excludes their code. Automated Node and acceptance transports block non-loopback traffic before dispatch.
 - The default model reference lives in settings schemaVersion 1. OpenCode and QwenCloud authenticated

@@ -13,7 +13,7 @@ export function TranscriptImages({ workbenchId, paths }: { workbenchId: string; 
   const list = useRef<HTMLUListElement>(null);
   const showingChat = useChatVisible(useDocumentTabs()?.active);
   const [visible, setVisible] = useState(false);
-  const [refresh, setRefresh] = useState({ maskRevision: 0 });
+  const [refresh, setRefresh] = useState({});
   useEffect(() => {
     const node = list.current;
     if (!node) return;
@@ -28,21 +28,10 @@ export function TranscriptImages({ workbenchId, paths }: { workbenchId: string; 
     return () => observer.disconnect();
   }, []);
   useEffect(() => {
-    const refreshFile = () => setRefresh((value) => ({ ...value }));
-    const refreshMask = () => setRefresh(({ maskRevision }) => ({ maskRevision: maskRevision + 1 }));
-    const offApp = api.subscribe("app", (event) => {
-      if (event.type === "settings.changed" && event.masking !== false) refreshMask();
-    });
-    const offWorkbench = api.subscribe("workbench", workbenchId, (event) => {
-      if (event.type === "config.changed") refreshMask();
-    });
+    const refreshFile = () => setRefresh({});
     window.addEventListener("focus", refreshFile);
-    return () => {
-      offApp();
-      offWorkbench();
-      window.removeEventListener("focus", refreshFile);
-    };
-  }, [workbenchId]);
+    return () => window.removeEventListener("focus", refreshFile);
+  }, []);
 
   return (
     <ul className="transcript-images" ref={list}>
@@ -63,7 +52,6 @@ export function TranscriptImages({ workbenchId, paths }: { workbenchId: string; 
 
 type LoadedImage = { format: NonNullable<Preview["preview"]>["format"]; url: string };
 type Result = {
-  maskRevision: number;
   data?: Omit<Preview, "preview">;
   image?: LoadedImage;
 };
@@ -84,26 +72,22 @@ function TranscriptImage({
   path: string;
   visible: boolean;
   showingChat: boolean;
-  refresh: { maskRevision: number };
+  refresh: object;
 }) {
   const { t } = useTranslation();
   const openDocument = useDocumentViewer();
   const [result, setResult] = useState<Result>();
   const resource = useRef<string>(undefined);
-  const { maskRevision } = refresh;
-  useEffect(() => {
-    void maskRevision;
-    return () => releaseThumbnail(resource);
-  }, [maskRevision]);
+  useEffect(() => () => releaseThumbnail(resource), []);
 
   useEffect(() => {
+    void refresh; // Window focus deliberately reads the thumbnail again.
     if (!visible) {
       releaseThumbnail(resource);
       setResult((previous) => (previous?.image ? undefined : previous));
       return;
     }
     if (!showingChat) return;
-    const { maskRevision } = refresh;
     let active = true;
     void api
       .invoke("docs.imageThumbnail", { workbenchId, path })
@@ -112,27 +96,26 @@ function TranscriptImage({
         if (data.workbenchId !== workbenchId) throw Error("Image workbench mismatch");
         releaseThumbnail(resource);
         if (!preview) {
-          setResult({ maskRevision, data });
+          setResult({ data });
           return;
         }
         const bytes = Uint8Array.from(atob(preview.thumbnail), (character) => character.charCodeAt(0));
         const url = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
         resource.current = url;
-        setResult({ maskRevision, data, image: { format: preview.format, url } });
+        setResult({ data, image: { format: preview.format, url } });
       })
       .catch(() => {
         if (!active) return;
         releaseThumbnail(resource);
-        setResult({ maskRevision });
+        setResult({});
       });
     return () => {
       active = false;
     };
   }, [visible, showingChat, refresh, workbenchId, path]);
 
-  const current = result?.maskRevision === maskRevision ? result : undefined;
-  const data = current?.data;
-  const image = current?.image;
+  const data = result?.data;
+  const image = result?.image;
   return (
     <li>
       {data && image && visible ? (
@@ -150,11 +133,11 @@ function TranscriptImage({
             onError={() => {
               if (resource.current !== image.url) return;
               releaseThumbnail(resource);
-              setResult({ maskRevision, data });
+              setResult({ data });
             }}
           />
         </button>
-      ) : current && !image ? (
+      ) : result && !image ? (
         <span className="transcript-image-path">{data?.displayPath ?? t("chat.imageUnavailable")}</span>
       ) : (
         <span className="transcript-image-placeholder" aria-hidden="true" />

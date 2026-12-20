@@ -474,10 +474,6 @@ it("projects only allowed keys and applies override, reset and default changes t
       if (!item) throw Error(key);
       return item;
     };
-    const agent = await row("profile", "maskAgent");
-    await expect(
-      call({ op: "setSetting", scope: "profile", expected: agent, value: false }),
-    ).rejects.toMatchObject({ code: "DENIED" });
     await expect(
       call({
         op: "setSetting",
@@ -1061,8 +1057,8 @@ it("binds compaction to the leased session and reports the actual reason", async
   });
 });
 
-it("validates the live masking choice and writes only new local session exports", async () => {
-  expect(terminalCallSchema.safeParse({ op: "exportOptions" }).success).toBe(true);
+it("writes only new local session exports, with the session as recorded", async () => {
+  expect(terminalCallSchema.safeParse({ op: "exportOptions" }).success).toBe(false);
   const root = await mkdtemp(join(tmpdir(), "vera-terminal-export-"));
   try {
     const { host } = fixture(root);
@@ -1070,30 +1066,18 @@ it("validates the live masking choice and writes only new local session exports"
     await mkdir(profile);
     await mkdir(join(root, ".vera"));
     await symlink(join(root, ".vera"), join(root, "alias"), "junction");
-    let masking = true;
-    Object.assign(host, { userData: profile, maskExports: () => masking });
+    Object.assign(host, { userData: profile });
     await connection(host, async ({ authenticate, call }) => {
       authenticate();
       await call({ op: "open", folder: root, subscription: false });
-      expect(await call({ op: "exportOptions" })).toEqual({ masking: true });
       const path = join(root, "safe.json");
-      const save = (dest: string, mask = true) =>
-        call({ op: "export", format: "json", path: dest, masking: mask });
-      masking = false;
-      await expect(save(path)).rejects.toMatchObject({ code: "CONFLICT" });
-      await expect(readFile(path)).rejects.toMatchObject({ code: "ENOENT" });
-      await save(path, false);
+      const save = (dest: string) => call({ op: "export", format: "json", path: dest });
+      await save(path);
       expect(await readFile(path, "utf8")).toContain("protected-value");
-      masking = true;
       await expect(save(path)).rejects.toMatchObject({ code: "CONFLICT" });
-      expect(await readFile(path, "utf8")).toContain("protected-value");
       for (const folder of [profile, join(root, ".vera"), join(root, "alias"), "relative"]) {
         await expect(save(join(folder, "refuse.json"))).rejects.toMatchObject({ code: "DENIED" });
       }
-      await save(join(root, "masked.json"));
-      const content = await readFile(join(root, "masked.json"), "utf8");
-      expect(content).not.toContain("protected-value");
-      expect(JSON.parse(content).session.title).toBe("***");
     });
   } finally {
     await rm(root, { recursive: true, force: true });

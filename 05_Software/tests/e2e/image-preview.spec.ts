@@ -227,9 +227,7 @@ test("browser previews six formats with inert SVG, Hex and original-image400 per
   }
 });
 
-test("native previews six unindexed formats and refreshes masked SVG bytes without stale URLs", async ({
-  page: generator,
-}) => {
+test("native previews six unindexed formats and retries a failed image", async ({ page: generator }) => {
   test.setTimeout(120000);
   await mkdir(evidence, { recursive: true });
   const fixtures = await imagePreviewFixtures(generator);
@@ -289,28 +287,17 @@ test("native previews six unindexed formats and refreshes masked SVG bytes witho
     });
     const workbenchId = bench.config.id;
     const session = await invoke(page, "session.create", { workbenchId });
-    await invoke(page, "pluginCredentials.save", {
-      scope: "mqtt",
-      ref: "view06-name",
-      password: "view06-private-key",
-      storageConsent: true,
-    });
-    await invoke(page, "app.settings.update", { privacy: { mask: { display: true } } });
     await page.reload();
     await trackResources(page);
     await page.locator(`[data-session="${session.id}"]`).click();
     await page.locator('[data-toggle="right"]').click();
     await page.locator("#tab-docs").click();
-    const tree = await invoke(page, "docs.tree", { workbenchId, path: "" });
-    const identity = tree.entries.find((entry) => entry.name === "[REDACTED].svg")?.path ?? "";
-    expect(identity).toBeTruthy();
-    expect(identity).not.toContain("view06-private-key");
     const results = await inspect(
       page,
       Object.keys(fixtures),
       "native",
       async (name) => {
-        await page.locator(`[data-tree-path="${name.endsWith(".svg") ? identity : name}"]`).click();
+        await page.locator(`[data-tree-path="${name}"]`).click();
       },
       async () => {
         await app.evaluate(({ BrowserWindow }) => {
@@ -319,36 +306,6 @@ test("native previews six unindexed formats and refreshes masked SVG bytes witho
       },
     );
     expect((await invoke(page, "docs.list", { workbenchId })).documents).toHaveLength(0);
-    const originalUrl = await panel(page).locator("img").getAttribute("src");
-    await invoke(page, "pluginCredentials.save", {
-      scope: "mqtt",
-      ref: "view06-bytes",
-      password: "http://www.w3.org/2000/svg",
-      storageConsent: true,
-    });
-    await invoke(page, "app.settings.update", { privacy: { mask: { display: false } } });
-    await decoded(page);
-    await invoke(page, "app.settings.update", { privacy: { mask: { display: true } } });
-    await expect(panel(page).locator("[data-image-retry]")).toBeVisible();
-    await expect(panel(page)).toContainText("Cannot preview this image");
-    expect(
-      await page.evaluate(
-        (url) => (Reflect.get(window, "__imageRevoked") as string[]).includes(url ?? ""),
-        originalUrl,
-      ),
-    ).toBe(true);
-    await choose(page, "hex");
-    await expect(panel(page).locator('[data-hex-byte="0"]')).toHaveText("3C");
-    const masked = await invoke(page, "docs.readBytes", {
-      workbenchId,
-      path: identity,
-      offset: 0,
-      length: 1024,
-    });
-    expect(Buffer.from(masked.data, "base64").toString()).not.toContain("http://www.w3.org/2000/svg");
-    await invoke(page, "app.settings.update", { privacy: { mask: { display: false } } });
-    await choose(page, "rendered");
-    await decoded(page);
     // Both failed image bytes and current changed-file state recover through the parent Retry.
     if (!(await page.locator("#tab-docs").isVisible())) await page.locator('[data-toggle="right"]').click();
     await page.locator('[data-tree-path="corrupt.png"]').click();
@@ -378,9 +335,7 @@ test("native previews six unindexed formats and refreshes masked SVG bytes witho
       JSON.stringify(
         {
           results,
-          identityOpaque: true,
           indexedDocuments: 0,
-          displayRefresh: true,
           corruptRetry: true,
           locales: 4,
           requests,

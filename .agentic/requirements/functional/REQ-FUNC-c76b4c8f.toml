@@ -14,7 +14,7 @@ title = "Manage workbench sessions"
 status = "active"
 
 requirement = """
-The session service shall create, list, get snapshot plus seq, rename and delete workbench sessions with ses_ ULIDs, UTC timestamps, titles taken from the first user message as the Agent masking choice shows it and shortened to at most 60 characters (a longer message ending at a word with an ellipsis), nonblank renamed titles of at most 60 characters, model/mode metadata and removal of child rows and the confined artifacts folder.
+The session service shall create, list, get snapshot plus seq, rename and delete workbench sessions with ses_ ULIDs, UTC timestamps, titles taken from the first user message and shortened to at most 60 characters (a longer message ending at a word with an ellipsis), nonblank renamed titles of at most 60 characters, model/mode metadata and removal of child rows and the confined artifacts folder.
 """
 
 verification = "Create/rename/send/reopen/delete real SQLite sessions; verify metadata, cascades, artifact bytes and missing/BUSY/read-only refusals."
@@ -30,4 +30,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-11
-updated = 2026-12-19
+updated = 2026-12-20

@@ -7,10 +7,10 @@ title = "Export image references as paths"
 status = "active"
 
 requirement = """
-When exporting a session, VERA shall include each delivered or pending image attachment as a path subject to the export masking policy.
+When exporting a session, VERA shall include each delivered or pending image attachment as a path.
 """
 
-verification = "Export a session with queued and initial images to Markdown and JSON under masking and check references without image data."
+verification = "Export a session with queued and initial images to Markdown and JSON and check references without image data."
 
 affected_paths = ["05_Software/src/libraries/core/src/sessions/export.ts", "05_Software/src/libraries/shared/src/events.ts", "05_Software/src/apps/desktop/src/main/events.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-19
-updated = 2026-11-19
+updated = 2026-12-20

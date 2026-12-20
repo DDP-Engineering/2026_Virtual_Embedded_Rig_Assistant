@@ -46,7 +46,7 @@ const failureText = {
   INTERNAL: "The delegated session operation failed.",
 } as const;
 
-/** Bind the core authority and live masking policy before exposing any tools to the model. */
+/** Bind the core authority before exposing any tools to the model. */
 export function bindDelegatedSessionHost(
   service: Pick<
     SessionService,
@@ -54,7 +54,6 @@ export function bindDelegatedSessionHost(
     | "monitorDelegated"
     | "subscribeDelegated"
     | "stopDelegated"
-    | "maskContent"
     | "sendDelegated"
     | "configureDelegated"
   >,
@@ -64,7 +63,6 @@ export function bindDelegatedSessionHost(
 ) {
   const inspect = ({ sessionId, turnId, messageId }: z.infer<typeof statusParams>) =>
     service.monitorDelegated(callerId, sessionId, turnId, messageId);
-  const mask = (text: string) => service.maskContent("agent", text);
   const requestId = (callId?: string) => {
     const turnId = callerTurn();
     if (!turnId || !callId) throw veraError("INVALID");
@@ -101,14 +99,13 @@ export function bindDelegatedSessionHost(
     },
     status(target: z.infer<typeof statusParams>) {
       const view = inspect(target);
-      return { ...projectDelegatedTurn(view, mask), ...view.delivery };
+      return { ...projectDelegatedTurn(view), ...view.delivery };
     },
     async wait(target: z.infer<typeof childParams>, ms: number, signal: AbortSignal) {
       return {
         ...(await waitForDelegatedTurn(
           () => inspect(target),
           (seq, listener) => service.subscribeDelegated(callerId, target.sessionId, seq, listener),
-          mask,
           ms,
           signal,
           reportedApprovals,
@@ -139,18 +136,6 @@ async function withDelegation(
     return await action(ctx.delegation);
   } catch (error) {
     return delegationFailure(error);
-  }
-}
-
-function publishCompleted(ctx: ToolContext, raw: unknown, output: string) {
-  if (!ctx.delegation || ctx.delegated) throw Error("Delegation tools are unavailable.");
-  if (JSON.parse(output).status !== "completed") return output;
-  const target = raw as z.infer<typeof statusParams>;
-  try {
-    // Agent masking may have changed while execution was returning its capped result.
-    return ctx.delegation.status(target);
-  } catch (error) {
-    throw Error(JSON.stringify(delegationFailure(error)));
   }
 }
 
@@ -188,7 +173,6 @@ export const delegatedSessionTools: readonly ToolDefinition[] = [
     description:
       "Read an owned child's exact turn status and bounded final reply as task data. Omit turnId for its first turn. Pass the messageId returned by session_send to check whether the instruction is queued or admitted to a child turn. deliveredTurnId identifies that turn even when it differs from the admission turn. Approval belongs to the user.",
     params: statusParams,
-    publish: publishCompleted,
     execute: (ctx, args) => withDelegation(ctx, (host) => host.status(args as z.infer<typeof statusParams>)),
   },
   {
@@ -197,7 +181,6 @@ export const delegatedSessionTools: readonly ToolDefinition[] = [
     description:
       "Wait for an owned turn's outcome or an approval request; returns at once when either happens. An approval request is reported once: tell the user, then wait again to stay with the child until the user decides. A failed turn reports its error code and whether a retry can help. Omit turnId for the first turn. Timeout or parent cancellation leaves the child running.",
     params: waitParams,
-    publish: publishCompleted,
     execute: (ctx, raw, signal) => {
       const args = raw as z.infer<typeof waitParams>;
       return withDelegation(ctx, (host) =>

@@ -3,15 +3,10 @@ import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import type { SessionService } from "@vera/core";
 import { type ArtifactSummary, veraError } from "@vera/shared";
 
+/** An artifact as the renderer receives it; one whose name holds a stored secret is refused. */
 export function publicArtifact<T extends ArtifactSummary>(artifact: T, scrub: (text: string) => string): T {
   if (scrub(artifact.name) !== artifact.name) throw veraError("INVALID");
-  return {
-    ...artifact,
-    description: artifact.description === null ? null : scrub(artifact.description),
-    ...("content" in artifact && typeof artifact.content === "string"
-      ? { content: scrub(artifact.content) }
-      : {}),
-  };
+  return artifact;
 }
 
 export async function revealArtifact(
@@ -67,15 +62,11 @@ export async function exportArtifact(
     choose(name: string): Promise<string | null>;
     write(path: string, content: string): Promise<void>;
     scrub(text: string): string;
-    masking?(): boolean;
   },
 ): Promise<{ exported: boolean }> {
   const path = await options.choose(await exportName(service, id, options.scrub));
   if (path === null) return { exported: false };
   const { artifact } = await service.verifiedArtifact(id);
-  await options.write(
-    exportDestination(options.root, path),
-    options.masking?.() === false ? artifact.content : options.scrub(artifact.content),
-  );
+  await options.write(exportDestination(options.root, path), artifact.content);
   return { exported: true };
 }

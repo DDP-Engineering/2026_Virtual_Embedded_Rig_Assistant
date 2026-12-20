@@ -368,21 +368,11 @@ test("native binary automatic Hex and real extension preference survive full app
       .toBe(2);
     const session = await invoke(page, "session.create", { workbenchId });
     sessionId = session.id;
-    await invoke(page, "pluginCredentials.save", {
-      scope: "mqtt",
-      ref: "view05",
-      password: secret,
-      storageConsent: true,
-    });
-    await invoke(page, "app.settings.update", { privacy: { mask: { display: true } } });
     await page.reload();
     await page.locator(`[data-session="${sessionId}"]`).click();
     await page.locator('[data-toggle="right"]').click();
     await page.locator("#tab-docs").click();
-    const tree = await invoke(page, "docs.tree", { workbenchId, path: "" });
-    identity = tree.entries.find((entry) => entry.name === "[REDACTED].md")?.path ?? "";
-    expect(identity).not.toContain(secret);
-    expect(identity).toBeTruthy();
+    identity = `${secret}.md`;
     await page.locator('[data-tree-path="binary.bin"]').click();
     await expect(panel(page).locator('[data-hex-byte="1"]')).toHaveText("FF");
     await page.locator('[data-tree-path="invalid.unknown"]').click();
@@ -423,7 +413,6 @@ test("native binary automatic Hex and real extension preference survive full app
     await expect(panel(page).locator('[data-viewer-mode="hex"]')).toHaveAttribute("aria-pressed", "true");
     await page.locator('[data-tree-path="ordinary.txt"]').click();
     await expect(panel(page).locator("[data-text-encoding]")).toBeVisible();
-    await expect(page.locator("[data-document-tabs]")).not.toContainText(secret);
     expect(await outboundAttempts(app)).toEqual([]);
     await app.close();
     app = await launch();

@@ -27,7 +27,7 @@ it("reveals only the freshly verified ordinary artifact path", async () => {
   await expect(revealArtifact(service, "id", show)).rejects.toMatchObject({ code: "DENIED" });
   expect(show).toHaveBeenCalledTimes(1);
 });
-it("cancels without writing and verifies source again after dialog before exporting scrubbed UTF8", async () => {
+it("cancels without writing and verifies source again after dialog before exporting UTF8 as stored", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-export-"));
   cleanup.push(root);
   await mkdir(join(root, ".vera"));
@@ -53,7 +53,7 @@ it("cancels without writing and verifies source again after dialog before export
       scrub: (s) => s.replace("secret", "[redacted]"),
     }),
   ).toEqual({ exported: true });
-  expect(write).toHaveBeenCalledWith(target, "ă [redacted]");
+  expect(write).toHaveBeenCalledWith(target, "ă secret");
   expect(verify).toHaveBeenCalledTimes(3);
   await expect(
     exportArtifact(service, "id", {
@@ -107,7 +107,7 @@ it("refuses managed runtime destinations including redirected parents", async ()
   expect(write).toHaveBeenCalledWith(outside, "test");
 });
 
-it("scrubs public descriptions and content while preserving protocol metadata and refusing secret names", () => {
+it("publishes descriptions and content as stored and refuses a name that holds a secret", () => {
   const artifact = {
     artifactId: "art_01K7A0V0000000000000000000",
     sessionId: "ses_01K7A0V0000000000000000000",
@@ -120,14 +120,8 @@ it("scrubs public descriptions and content while preserving protocol metadata an
     content: "secret text",
   };
   const scrub = (s: string) => s.replaceAll("secret", "[redacted]");
-  expect(publicArtifact(artifact, scrub)).toEqual({
-    ...artifact,
-    description: "[redacted] note",
-    content: "[redacted] text",
-  });
-  expect(artifact.content).toBe("secret text");
+  expect(publicArtifact(artifact, scrub)).toEqual(artifact);
   expect(() => publicArtifact({ ...artifact, name: "secret.md" }, scrub)).toThrow(
     expect.objectContaining({ code: "INVALID" }),
   );
-  expect(publicArtifact({ ...artifact, description: null }, scrub).description).toBeNull();
 });

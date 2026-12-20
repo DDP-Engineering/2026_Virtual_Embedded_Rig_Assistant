@@ -9,12 +9,10 @@ import { WorkbenchFolders } from "./workbench-folders.js";
 vi.mock("../api/index.js", () => ({ api: { invoke: vi.fn(), subscribe: vi.fn(() => () => {}) } }));
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 it.each(["en", "ro", "de", "fr"])(
-  "shows masked identities and disables read-only folder mutations in %s",
+  "shows folder labels and disables read-only folder mutations in %s",
   async (language) => {
     await i18n.changeLanguage(language);
-    vi.mocked(api.invoke).mockResolvedValue([
-      { id: "a".repeat(64), label: "/masked/[REDACTED]/repo" },
-    ] as never);
+    vi.mocked(api.invoke).mockResolvedValue([{ id: "a".repeat(64), label: "/boards/repo" }] as never);
     const container = document.createElement("div");
     document.body.append(container);
     const root = createRoot(container);
@@ -24,7 +22,7 @@ it.each(["en", "ro", "de", "fr"])(
         root.render(createElement(WorkbenchFolders, { workbenchId: "wb_test", disabled: true, change })),
       );
       expect(container.querySelector("h4")?.textContent).toBe(i18n.t("folders.title"));
-      expect(container.querySelector("li")?.textContent).toContain("[REDACTED]");
+      expect(container.querySelector("li")?.textContent).toContain("/boards/repo");
       for (const button of container.querySelectorAll<HTMLButtonElement>(
         "[data-add-folder],[data-remove-folder]",
       )) {
@@ -40,7 +38,7 @@ it.each(["en", "ro", "de", "fr"])(
   },
 );
 
-it("refreshes opaque grants on config events even when masked descriptive config is unchanged", async () => {
+it("refreshes opaque grants on config events even when descriptive config is unchanged", async () => {
   let changed: () => void = () => {};
   vi.mocked(api.subscribe).mockImplementation((...args: unknown[]) => {
     const listener = args[2];
@@ -48,9 +46,7 @@ it("refreshes opaque grants on config events even when masked descriptive config
     changed = () => listener({ type: "config.changed" });
     return () => {};
   });
-  vi.mocked(api.invoke).mockResolvedValue([
-    { id: "a".repeat(64), label: "/masked/[REDACTED]/repo" },
-  ] as never);
+  vi.mocked(api.invoke).mockResolvedValue([{ id: "a".repeat(64), label: "/boards/repo" }] as never);
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);

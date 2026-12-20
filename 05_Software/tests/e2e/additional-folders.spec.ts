@@ -226,22 +226,9 @@ test("native additional folder grants persist, authorize Ask operations and revo
     await page.locator("[data-add-folder]").click();
     await page.locator("[data-project-save]").click();
     await expect(page.locator(".workbench-editor")).toBeHidden();
-    let credential = await invoke(page, "providers.save", {
-      provider: "openai",
-      apiKey: secretFolder,
-      model: "unused",
-    });
-    if (credential.status === "consent-required")
-      credential = await invoke(page, "providers.save", {
-        provider: "openai",
-        apiKey: secretFolder,
-        model: "unused",
-        storageConsent: false,
-      });
-    expect(credential.status).toBe("saved");
     expect((await invoke(page, "workbench.config.get", {})).config.additional_folders).toEqual([]);
     await general(page);
-    await expect(page.locator(".workbench-editor [data-additional-folders] li")).toContainText("[REDACTED]");
+    await expect(page.locator(".workbench-editor [data-additional-folders] li")).toContainText(secretFolder);
     await page.locator("[data-project-name]").fill("Renamed folders");
     await page.locator("[data-project-save]").click();
     await expect(page.locator(".workbench-editor")).toBeHidden();

@@ -4,11 +4,9 @@ id = "REQ-SEC-07759d7a"
 
 title = "Confirm disabling profile agent masking in the terminal"
 
-status = "active"
+status = "retired"
 
-requirement = """
-When disabling profile masking for agents from the terminal, VERA shall require a separate confirmation before applying the change.
-"""
+requirement = """When disabling profile masking for agents from the terminal, VERA shall require a separate confirmation before applying the change. Retired 2026-12-20: privacy masking was removed (WP1 of the Security and Privacy Reduction Plan); VERA hides nothing from the model, the screen or exports."""
 
 verification = "terminal-controls.test.ts \"requires a second deliberate choice before disabling agent masking\": leaving the warning sends nothing, the second choice sends the change with confirmMaskOff; profile-terminal.test.ts \"projects only allowed keys and applies override, reset and default changes to the bound owner\": a direct maskAgent=false request without that confirmation is refused with DENIED."
 
@@ -23,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-12
-updated = 2026-12-19
+updated = 2026-12-20

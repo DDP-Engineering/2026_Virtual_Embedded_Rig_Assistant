@@ -40,11 +40,8 @@ portable folder carries settings and skills but its stored secrets do not decryp
 
 ## Public interface
 
-- Optional strict `privacy.mask` holds app booleans for display/runs/agent/exports. First-run settings
-  persist false/false/true/true; omitted app areas use these defaults. Partial patches merge per area.
-  Core `createMaskingResolver(() => settings.get().settings)` returns `maskingFor(workbench, area)`:
-  explicit workbench on/off wins; default/omission reads the live app settings. No globals or copied
-  defaults. Display and Runs are consumed by their desktop presentation boundaries; Agent/exports consumers use their independent policies. Settings → Data & privacy stages app choices until Save; the workbench editor shows live inherited values. Runs uses the current workbench override or live app default, false when omitted. userData/display-identities.json stores the format-1 random host key
+- Settings hold no `privacy` block: load drops a stored one and an update carrying `privacy` fails
+  INVALID. VERA hides nothing from the model, the screen or exports. userData/display-identities.json stores the format-1 random host key
   for authenticated opaque document paths; original paths stay outside renderer identity storage.
 
 Optional `settings.shell` is a trimmed executable name/absolute path; empty or absent selects the
@@ -65,7 +62,7 @@ plugins/shell.test.ts and renderer components/command-settings.test.ts.
 - The shared permission picker confirms each Bypass change before applying it. Settings contains no warning-suppression preference. Desktop and CLI pass their selected userData root as host-owned managedRoots to SessionService; agent file guards exclude its lexical/canonical aliases in every mode. Settings, credentials and plugin loaders retain their internal storage authority.
 - The format-1 `delegated-full-access.json` profile setting starts off. The dedicated acknowledged enable IPC writes it atomically through SettingsService. Desktop and CLI read the file during launch admission. General settings saves write a separate file.
 
-- Profile TUI settings use the same guarded SettingsService.update path. The terminal preference projection in Desktop main limits edits to known scalar choices, previews web access without keys and requires separate confirmation to disable agent masking. Desktop handles its dedicated credential and delegated access flows. Coverage in profile-terminal.test.ts and terminal-preferences.test.ts.
+- Profile TUI settings use the same guarded SettingsService.update path. The terminal preference projection in Desktop main limits edits to known scalar choices and previews web access without keys. Desktop handles its dedicated credential and delegated access flows. Coverage in profile-terminal.test.ts and terminal-preferences.test.ts.
 - SettingsService.load/get/update/close; get/update return detached {settings}. Settings are
   never read-only.
 - Update preferences accept off/notify/download and latest/beta; notify/latest
@@ -74,8 +71,7 @@ plugins/shell.test.ts and renderer components/command-settings.test.ts.
   `approvalRequests` and `questionRequests` (booleans), and accepts optional `sound` (off, a bundled
   Classic ID or an imported `local:<sha256>` ID). Defaults are background, true, true and off. Main
   stores imported WAV copies in `notification-sounds/` under the profile’s `userData` directory.
-  Typed patches merge against the latest saved preferences. Notification-only changes skip masking
-  refresh (REQ-DATA-1ec20f7a, REQ-DATA-d46e6974, REQ-DATA-fadf40d6, REQ-DATA-f18a482b).
+  Typed patches merge against the latest saved preferences (REQ-DATA-1ec20f7a, REQ-DATA-d46e6974, REQ-DATA-fadf40d6, REQ-DATA-f18a482b).
 - Main-owned conditional updates may supply an internal predicate evaluated against the latest
   state inside the serialized queue. ChatGPT default selection and logout use it to retain
   concurrently selected models from another provider; IPC patches cannot supply predicates.
@@ -162,8 +158,6 @@ Renderer preferences consume this snapshot through Query and i18next; [renderer 
 - Profile `settings.json` stores optional `terminalStatus` layouts in version 1. Session ID overrides workbench ID, then profile and Compact. Only the authenticated terminal host writes the scoped layout through the internal settings service, checking for intervening edits. No workbench or Desktop layout file changes.
 
 - REQ-DATA-1ec20f7a / REQ-DATA-d46e6974 / REQ-DATA-fadf40d6 — notification defaults, partial writes and strict validation.
-- REQ-DATA-13eeeac5 / REQ-DATA-9b9ac01e — partial privacy persistence and invalid privacy rejection.
-- REQ-FUNC-dd574280 — effective area choice with live app defaults.
 
 - REQ-DATA-4a030001 — first-run schemaVersion 1 defaults and stable unique identity.
 - REQ-DATA-dfbfac7c — typed recents kept until removed; [workbench](workbench.md) owns lifecycle and missing state.
@@ -176,8 +170,7 @@ Renderer preferences consume this snapshot through Query and i18next; [renderer 
 
 ## Files
 
-- src/libraries/shared/src/privacy.ts and privacy.test.ts — strict app/workbench privacy contracts.
-- src/libraries/core/src/settings/masking.ts and masking.test.ts — live effective-choice resolution.
+- src/libraries/shared/src/privacy.ts — `secretMinLength`, the shortest registered stored secret.
 
 Paths below are relative to 05_Software.
 

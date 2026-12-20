@@ -175,7 +175,7 @@ Die Anzahl der Entwürfe und übermittelten Kommentare öffnet die Kommentare f�
 
 **Frühere Prüfungen** bewahrt übermittelte Kommentare, Zitate und Ergebnisse auch bei leerem Plan auf. Scheitert die Übermittlung, bleiben Entwürfe erhalten. **Prüfung erneut versuchen** bestätigt eine unbekannte Empfangsbestätigung mit der ursprünglichen Anfrage, ohne eine zweite Prüfung anzulegen. Nach einer angenommenen, aber fehlgeschlagenen, gestoppten oder kontextbegrenzten Prüfung stellt **Feedback wiederherstellen** fehlende Entwürfe bereit, ohne bearbeitete Entwürfe oder den Verlauf zu überschreiben. Erneutes Versuchen im Chat macht dasselbe. Verankern Sie veraltete Entwürfe neu und wählen Sie ausdrücklich wieder **Plan prüfen**; Wiederherstellen sendet nie automatisch eine Anfrage. Bestehende Kontextgrenzen der Unterhaltung gelten weiterhin.
 
-Datenschutz- oder Modelländerungen aktualisieren die Anzeige. Der offene Editor behält ungespeichertes Feedback, blendet aber das zuvor erfasste Zitat aus; wählen Sie ausdrücklich ein aktuelles Ziel, bevor Sie einen neuen Kommentar oder eine neue Verankerung speichern.
+Modelländerungen aktualisieren die Anzeige. Der offene Editor behält ungespeichertes Feedback, blendet aber das zuvor erfasste Zitat aus; wählen Sie ausdrücklich ein aktuelles Ziel, bevor Sie einen neuen Kommentar oder eine neue Verankerung speichern.
 
 ## Lesezeichen
 
@@ -187,13 +187,13 @@ Der Tab **Lesezeichen** im rechten Bereich listet die Lesezeichen dieser Unterha
 
 ## Shell-Befehle
 
-Nutzen Sie nicht interaktive Optionen: die Standardeingabe des Agenten ist geschlossen. Vordergrundbefehle liefern den Exitcode, höchstens 12.000 Ausgabezeichen (Anfang und Ende einer längeren Ausgabe) und das vollständige Protokoll in `.vera/runs`. Hintergrundbefehle liefern eine Kennung; der Agent liest `program_output`, nutzt `until` für eine Bereitschaftsmeldung und beendet sie mit `program_stop`. Sie überleben einen abgeschlossenen Werkzeugaufruf und enden mit Sitzung, App oder dem Bypass-Modus, der sie gestartet hat. Die lokale Ansicht der Läufe folgt der Geheimnismaskierung für Programmläufe; lokale Protokolle behalten die Originalausgabe. Kindprozesse erben Benutzerumgebungsvariablen ohne VERA-Anbieterschlüssel oder gespeicherte Zugangsdaten. Befehle sind auf 4.096 Zeichen begrenzt.
+Nutzen Sie nicht interaktive Optionen: die Standardeingabe des Agenten ist geschlossen. Vordergrundbefehle liefern den Exitcode, höchstens 12.000 Ausgabezeichen (Anfang und Ende einer längeren Ausgabe) und das vollständige Protokoll in `.vera/runs`. Hintergrundbefehle liefern eine Kennung; der Agent liest `program_output`, nutzt `until` für eine Bereitschaftsmeldung und beendet sie mit `program_stop`. Sie überleben einen abgeschlossenen Werkzeugaufruf und enden mit Sitzung, App oder dem Bypass-Modus, der sie gestartet hat. Kindprozesse erben Benutzerumgebungsvariablen ohne VERA-Anbieterschlüssel oder gespeicherte Zugangsdaten. Befehle sind auf 4.096 Zeichen begrenzt.
 
 Befehlsfreigaben und gespeicherte Präfixe sind unter [Berechtigungen](permissions.md) beschrieben, Ordner außerhalb des Workbenchs unter [Workbenches](workbenches.md).
 
 ## Befehle in Läufe
 
-Öffnen Sie **Läufe** im rechten Bereich für den genauen Befehl, Ordner, laufende Ausgabe, Exit-Code und Dauer. **Stoppen** beendet den gesamten Prozessbaum; der Agent sieht den Stopp beim nächsten Lesen der Ausgabe. Bei beendeten Läufen öffnet **Protokoll öffnen** das aufbewahrte Protokoll im Textbetrachter, auch die Ausgabe vor dem angezeigten Ende; von einem Protokoll über 8 MiB werden die letzten 8 MiB angezeigt. Standardmäßig ist die aktuelle Sitzung ausgewählt; **Alle Sitzungen** zeigt andere Läufe. Plugin-Läufe behalten ihre deklarierten Programmnamen. Die Maskierung von Programmläufen ist standardmäßig aus. Eingeschaltet maskiert sie gespeicherte Geheimnisse in Argumenten, Befehlen, Ordnern, Fehlern, Ausgaben und Programmstatus. Die Workbench-Auswahl hat Vorrang vor dem App-Standard. Änderungen aktualisieren offene Protokolle einschließlich vollständiger Protokolle im Betrachter; lokale Protokolle behalten den Originaltext.
+Öffnen Sie **Läufe** im rechten Bereich für den genauen Befehl, Ordner, laufende Ausgabe, Exit-Code und Dauer. **Stoppen** beendet den gesamten Prozessbaum; der Agent sieht den Stopp beim nächsten Lesen der Ausgabe. Bei beendeten Läufen öffnet **Protokoll öffnen** das aufbewahrte Protokoll im Textbetrachter, auch die Ausgabe vor dem angezeigten Ende; von einem Protokoll über 8 MiB werden die letzten 8 MiB angezeigt. Standardmäßig ist die aktuelle Sitzung ausgewählt; **Alle Sitzungen** zeigt andere Läufe. Plugin-Läufe behalten ihre deklarierten Programmnamen.
 
 ## Benutzerterminal
 
@@ -203,6 +203,6 @@ Antworten und Codeblöcke haben getrennte Kopieraktionen. Ausführen ist für vo
 
 Jedes Terminal beginnt privat. Wie Sie dem Agenten das Lesen eines Terminals erlauben, steht unter [Berechtigungen](permissions.md).
 
-## Geheimnismaskierung für Agent und Exporte
+## Agent, Artefakte und Exporte
 
-Agent und Modell maskiert Werkzeugergebnisse für den Anbieter, gestreamte Antworten sowie Suche und Anzeige von Sitzungen. Die Maskierung prüft den Dateipfad als Text. Bildpixel liegen außerhalb ihres Geltungsbereichs. Artefakte und Exporte steuert unabhängig davon gespeicherte Artefaktinhalte und Beschreibungen, Artefaktexporte und JSON-/Markdown-Sitzungsexporte. Beide sind standardmäßig aktiv; eine ausdrückliche Workbench-Auswahl hat Vorrang vor dem aktuellen App-Standard. Ohne Agentenmaskierung können gespeicherte Geheimnisse aus Dateien oder Werkzeugausgaben den Anbieter erreichen. Programmläufe und Anzeige ändern diese Regeln nicht. Anbieterfehler, Verbindungstests und Diagnoseprotokolle maskieren gespeicherte Zugangsdaten immer. Terminalzugriffe benötigen weiterhin die Zustimmung für genau dieses Terminal. Bereits als [REDACTED] gespeicherter Text wird durch Ausschalten nicht wiederhergestellt; lesen Sie die Originalquelle neu oder erstellen Sie das Artefakt erneut.
+Werkzeugergebnisse für den Anbieter, gestreamte Antworten, die Sitzungssuche, gespeicherte Artefakte und JSON-/Markdown-Sitzungsexporte enthalten den Text so, wie er gelesen oder gespeichert wurde. Anbieterfehler, Verbindungstests und Diagnoseprotokolle maskieren gespeicherte Zugangsdaten immer. Terminalzugriffe benötigen weiterhin die Zustimmung für genau dieses Terminal.

@@ -1,6 +1,6 @@
 {
   "secretMasking": {
-    "short": "Values shorter than {{count}} characters are not masked: this one can appear in chat, program output and exports."
+    "short": "Values shorter than {{count}} characters are not redacted from logs and error messages."
   },
   "memory": {
     "title": "Memory",
@@ -28,7 +28,6 @@
     "resetWarning": "This permanently deletes all saved notes in this workbench ({{count}}). Pending memory proposals will expire.",
     "openSource": "Open source chat",
     "sourceUnavailable": "Source chat unavailable.",
-    "redacted": "Display masking hides part of this note. Editing is unavailable.",
     "conflict": "This note changed. Reload it to review the latest version.",
     "reload": "Reload note",
     "invalid": "Enter a title, a note of up to 4 KiB, and at most eight tags of 32 characters.",
@@ -1030,7 +1029,7 @@
     "imageZoom": "Image zoom",
     "imageFit": "Fit",
     "imagePreview": "Image preview",
-    "imageError": "Cannot preview this image. It may be unsupported, corrupt or changed by Display masking. Use Hex to inspect its bytes.",
+    "imageError": "Cannot preview this image. It may be unsupported or corrupt. Use Hex to inspect its bytes.",
     "attach": "Attach as context",
     "viewer": "Document viewer",
     "search": "Search files and documents",
@@ -2085,19 +2084,7 @@
   "privacy": {
     "backgroundGroup": "Background operation",
     "keepComputerAwake": "Keep this computer awake",
-    "minimizeToTrayOnClose": "Minimize to tray on close",
-    "maskTitle": "Mask stored secrets in",
-    "display": "Display",
-    "runs": "Program runs",
-    "agent": "Agent and model",
-    "exports": "Artifacts and exports",
-    "default": "Default ({{value}})",
-    "on": "On",
-    "off": "Off",
-    "confirmTitle": "Turn off Agent and model masking?",
-    "warning": "Stored secrets found in files or tool output can be sent to the model provider when Agent and model masking is off.",
-    "confirm": "Turn off masking",
-    "loading": "Loading privacy settings…"
+    "minimizeToTrayOnClose": "Minimize to tray on close"
   },
   "bookmarks": {
     "filter": "Filter bookmarks",

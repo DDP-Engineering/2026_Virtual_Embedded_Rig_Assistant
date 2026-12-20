@@ -99,7 +99,7 @@ export async function terminalSettings(
     });
   if (isTerminalProfileKey(key)) {
     if (scope !== "profile") throw veraError("INVALID");
-    const patch = profilePatch(key, value, call.confirmMaskOff);
+    const patch = profilePatch(key, value);
     if (host.credentials.containsSecret(patch)) throw veraError("INVALID");
     const saved = await host.settings.update(patch, () => validate());
     if (key === "theme") host.applyTheme(saved.settings.theme);

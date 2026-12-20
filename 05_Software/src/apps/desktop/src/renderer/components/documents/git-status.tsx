@@ -80,10 +80,6 @@ function connectGitStatus(workbenchId: string, indexLease: number): GitConnectio
     }
     if (event.type === "config.changed" && event.config.interface.git_status) reload();
   });
-  const offApp = api.subscribe("app", (event) => {
-    if (event.type !== "settings.changed" || event.masking === false) return;
-    reload();
-  });
   void api.invoke("git.status", { ...owner, action: "open" }).catch(unavailable);
   connection.refresh = () => {
     connection.busy = true;
@@ -95,7 +91,6 @@ function connectGitStatus(workbenchId: string, indexLease: number): GitConnectio
     closed = true;
     clearTimeout(connection.timer);
     off();
-    offApp();
     void api.invoke("git.status", { ...owner, action: "close" }).catch(() => {});
   };
   return connection;

@@ -6,7 +6,6 @@ import { bundledNotificationSounds, importedNotificationSoundIdSchema } from "./
 import { partsSearchSettingsSchema } from "./parts-search.js";
 import { catalogChannelSchema, catalogUrlSchema } from "./plugin-catalog.js";
 import { urlParts } from "./plugins.js";
-import { appPrivacySchema, maskingDefaults } from "./privacy.js";
 import { modelReferenceSchema, providerSettingsSchema } from "./providers.js";
 import { sessionIdSchema } from "./session.js";
 import { terminalPreferencesSchema } from "./terminal-status.js";
@@ -109,7 +108,6 @@ export type NotificationPreferences = z.infer<typeof notificationPreferencesSche
 const mutable = {
   dictation: dictationPreferencesSchema.optional(),
   dictationRecordingMode: dictationRecordingModeSchema.optional(),
-  privacy: appPrivacySchema.optional(),
   /** Empty selects the platform default; an explicit name/path must resolve on this machine. */
   shell: z
     .string()
@@ -179,7 +177,6 @@ export const settingsPatchSchema = z.strictObject({
   interactiveBrowser: mutable.interactiveBrowser,
   dictationRecordingMode: mutable.dictationRecordingMode,
   dictation: dictationPreferencesSchema.pick({ language: true }).optional(),
-  privacy: mutable.privacy,
   shell: mutable.shell,
   keyboardShortcuts: mutable.keyboardShortcuts,
   language: mutable.language.optional(),
@@ -239,24 +236,12 @@ export function mergeSettings(current: Settings, patch: SettingsServicePatch): S
     ...(current.advanced || clean.advanced
       ? { advanced: mergeAdvanced(current.advanced, clean.advanced ?? {}) }
       : {}),
-    ...(current.privacy || clean.privacy
-      ? {
-          privacy: {
-            ...current.privacy,
-            ...clean.privacy,
-            ...(current.privacy?.mask || clean.privacy?.mask
-              ? { mask: { ...current.privacy?.mask, ...clean.privacy?.mask } }
-              : {}),
-          },
-        }
-      : {}),
   });
 }
 export function defaultSettings(installationId: string): Settings {
   return {
     schemaVersion: 1,
     installationId,
-    privacy: { mask: { ...maskingDefaults } },
     webAccess: { ...webAccessDefaults },
     language: "system",
     theme: "system",

@@ -14,7 +14,7 @@ import { test } from "./fixtures.js";
 import { installNetworkGuard, outboundAttempts } from "./network-guard.js";
 
 // REQ-FUNC-038c9b9b, REQ-SEC-a4fbf2c9, REQ-FUNC-93ec5cc7, REQ-SEC-cf233e14, REQ-FUNC-cbd535d1, REQ-FUNC-4f478637
-test("a background approval is reviewed in its own workbench, masked by it, and streamed text survives a switch", async () => {
+test("a background approval is reviewed in its own workbench and streamed text survives a switch", async () => {
   test.setTimeout(180000);
   const root = await mkdtemp(join(tmpdir(), "vera-routing-"));
   const a = join(root, "a");
@@ -93,10 +93,7 @@ test("a background approval is reviewed in its own workbench, masked by it, and 
     const idle = (sessionId: string) =>
       expect.poll(async () => (await read(sessionId)).snapshot.activeTurnId, { timeout: 60000 }).toBeNull();
     const lock = (folder: string) => existsSync(join(folder, ".vera/lock"));
-    await call("app.settings.update", {
-      language: "en",
-      privacy: { mask: { agent: false, exports: false, display: false, runs: false } },
-    });
+    await call("app.settings.update", { language: "en" });
     await call("workbench.create", { folder: b, name: "B" });
     const benchA = await call<WorkbenchSnapshot>("workbench.create", { folder: a, name: "A" });
     // A's session is titled with the text before it becomes a stored secret, which no title may hold.
@@ -117,21 +114,15 @@ test("a background approval is reviewed in its own workbench, masked by it, and 
       .poll(async () => (await read(sessionA)).snapshot.approvals.length, { timeout: 60000 })
       .toBe(1);
     expect(JSON.stringify(await read(sessionA))).toContain(secret);
-    await call("workbench.config.update", {
-      workbenchId: benchA.config.id,
-      patch: { privacy: { mask: { agent: "on" } } },
-    });
     const benchB = await call<WorkbenchSnapshot>("workbench.open", { folder: b });
     // The undecided approval keeps A open in the background while B runs a turn of its own.
     expect(lock(a)).toBe(true);
     const sessionB = await startTurn("replay/read-then-answer", "Read the board");
     await idle(sessionB);
-    // Each session reaches the renderer through its own workbench's masking, whichever is shown.
     expect(JSON.stringify(await read(sessionB))).toContain(secret);
     const background = await read(sessionA);
-    expect(JSON.stringify(background)).not.toContain(secret);
     expect(background.snapshot.approvals[0]).toMatchObject({ tool: "edit", decision: null });
-    // A subscription to A's session replays A's events through A's masking too.
+    // A subscription to A's session replays A's events.
     await page.evaluate((id) => {
       const vera = (window as unknown as { vera: VeraBridge }).vera;
       const events: SessionEvent[] = [];
@@ -147,7 +138,6 @@ test("a background approval is reviewed in its own workbench, masked by it, and 
       .toBe(true);
     const replay = JSON.stringify(await replayed());
     expect(replay).toContain("notes.txt");
-    expect(replay).not.toContain(secret);
     await page.evaluate(() => (globalThis as unknown as { pwb02Replay: { off(): void } }).pwb02Replay.off());
     expect(await call("session.activity", {})).toEqual([
       { workbenchId: benchB.config.id, name: "B", folder: benchB.folder, foreground: true, sessions: [] },
@@ -156,14 +146,14 @@ test("a background approval is reviewed in its own workbench, masked by it, and 
         name: "A",
         folder: benchA.folder,
         foreground: false,
-        sessions: [{ id: sessionA, title: "Notes [REDACTED]", status: "awaiting_approval" }],
+        sessions: [{ id: sessionA, title: `Notes ${secret}`, status: "awaiting_approval" }],
       },
     ]);
-    // Listing A's sessions while B is shown runs in A and masks the title by A's choice.
+    // Listing A's sessions while B is shown runs in A.
     const listed = await call<{ id: string; title: string }[]>("session.list", {
       workbenchId: benchA.config.id,
     });
-    expect(listed.map(({ id, title }) => [id, title])).toEqual([[sessionA, "Notes [REDACTED]"]]);
+    expect(listed.map(({ id, title }) => [id, title])).toEqual([[sessionA, `Notes ${secret}`]]);
     // B's identity does not reach A's session.
     expect(
       await attempt("session.image.capability", { workbenchId: benchB.config.id, sessionId: sessionA }),

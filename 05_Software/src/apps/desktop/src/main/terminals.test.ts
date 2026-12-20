@@ -5,13 +5,6 @@ import { TerminalService, type UserPty } from "./terminals.js";
 
 function fixture(changed?: (owner: string, id: string) => void) {
   const limits = { terminals: 8, bufferChars: 262144, agentChars: 12000 };
-  let masking = true;
-  let agent = true;
-  const secrets = ["private-token-123"];
-  const scrub = vi.fn((text: string) => {
-    for (const secret of secrets) text = text.replaceAll(secret, "[REDACTED]");
-    return text;
-  });
   let current = { id: "bench-a", folder: "/workbench" };
   const processes: ReturnType<typeof pty>[] = [];
   function pty() {
@@ -53,27 +46,14 @@ function fixture(changed?: (owner: string, id: string) => void) {
   };
   const service = new TerminalService({
     current: () => current,
-    maskUserOutput: () => masking,
-    maskAgentOutput: () => agent,
     shell,
     pty: { spawn, stop },
-    scrub,
-    secrets: () => secrets,
-    secretRevision: () => secrets.length,
     ...(changed && { changed }),
     limits: () => limits,
   });
   return {
     service,
     limits,
-    secrets,
-    scrub,
-    agent: (value: boolean) => {
-      agent = value;
-    },
-    masking: (value: boolean) => {
-      masking = value;
-    },
     processes,
     spawn,
     stop,
@@ -117,21 +97,16 @@ describe("agent copy of a terminal narrower than its lines", () => {
     return { f, terminal, agent, print: (text: string) => f.processes[0]?.print(text) };
   }
 
-  it.each([true, false])(
-    "joins a typed command the line editor wrapped at the panel width (agent masking %s)",
-    async (mask) => {
-      const { f, terminal, agent, print } = await shared();
-      f.agent(mask);
-      // PTY callbacks split anywhere.
-      for (let at = 0; at < capture.length; at += 7) print(capture.slice(at, at + 7));
-      expect(capture).toContain("E \r\x1b[2;1H");
-      expect(agent()).toBe(`PS C:\\> ${command}\nTERMINAL-MARKER-7731\n`);
-      // The panel keeps the raw stream; its emulator draws the wrap itself.
-      f.masking(false);
-      expect(f.service.output("bench-a", terminal.id).output).toContain("E \r\x1b[2;1H");
-      await f.service.closeAll();
-    },
-  );
+  it("joins a typed command the line editor wrapped at the panel width", async () => {
+    const { f, terminal, agent, print } = await shared();
+    // PTY callbacks split anywhere.
+    for (let at = 0; at < capture.length; at += 7) print(capture.slice(at, at + 7));
+    expect(capture).toContain("E \r\x1b[2;1H");
+    expect(agent()).toBe(`PS C:\\> ${command}\nTERMINAL-MARKER-7731\n`);
+    // The panel keeps the raw stream; its emulator draws the wrap itself.
+    expect(f.service.output("bench-a", terminal.id).output).toContain("E \r\x1b[2;1H");
+    await f.service.closeAll();
+  });
 
   it("joins readline's wrap without cursor positioning and follows a resize", async () => {
     const { f, terminal, agent, print } = await shared();
@@ -153,13 +128,6 @@ describe("agent copy of a terminal narrower than its lines", () => {
     print(`${"z".repeat(35)}  \rw\r\n`);
     // A progress line redrawn with CR costs one line (S7); the wrap of the typed line is still joined.
     expect(agent()).toBe(`70%\n${full}\n${full}\n${"z".repeat(35)} w\n`);
-    await f.service.closeAll();
-  });
-
-  it("masks a credential typed across the row end", async () => {
-    const { f, agent, print } = await shared();
-    print(`$ echo ${"a".repeat(21)} private \r-token-123\r\n`);
-    expect(agent()).toBe(`$ echo ${"a".repeat(21)} [REDACTED]\n`);
     await f.service.closeAll();
   });
 });
@@ -190,26 +158,24 @@ describe("user terminal host", () => {
     }
   });
 
-  it("returns masked append deltas only from the last published revision and resets on masking changes", async () => {
+  it("returns append deltas only from the last published revision", async () => {
     const f = fixture();
     try {
       const { id } = await f.service.create("bench-a", 80, 24);
       const output = (revision?: Parameters<TerminalService["output"]>[2]) =>
         f.service.output("bench-a", id, revision, true);
-      f.processes[0]?.print("one\nprivate-to");
+      f.processes[0]?.print("one\npartial-li");
       const first = output();
-      expect(first.output).toBe("one\n");
-      f.processes[0]?.print("ken-123\n");
+      expect(first.output).toBe("one\npartial-li");
+      f.processes[0]?.print("ne\n");
       const second = output(first.revision);
-      expect(second).toMatchObject({ append: true, output: "[REDACTED]\n" });
+      expect(second).toMatchObject({ append: true, output: "ne\n" });
       f.processes[0]?.print("three\n");
       const snapshot = output(first.revision);
       expect(snapshot).not.toHaveProperty("append");
-      expect(snapshot.output).toBe("one\n[REDACTED]\nthree\n");
-      f.masking(false);
-      const raw = output(snapshot.revision);
-      expect(raw).not.toHaveProperty("append");
-      expect(raw.output).toBe("one\nprivate-token-123\nthree\n");
+      expect(snapshot.output).toBe("one\npartial-line\nthree\n");
+      f.processes[0]?.print("four\n");
+      expect(output(snapshot.revision)).toMatchObject({ append: true, output: "four\n" });
     } finally {
       await f.service.closeAll();
     }
@@ -283,8 +249,7 @@ describe("user terminal host", () => {
     const published = JSON.parse(result);
     expect(published.truncated).toBe(true);
     expect(published.text).toContain("[truncated]");
-    expect(published.text).toContain("[REDACTED]");
-    expect(published.text).not.toContain("private-token-123");
+    expect(published.text).toContain("private-token-123");
     expect(published.text).toMatch(/\nlast diagnostic$/);
     expect(published).not.toHaveProperty("leases");
     f.service.consent("bench-a", a.id, false);
@@ -363,13 +328,13 @@ describe("user terminal host", () => {
     expect(() => reader.publish(result)).toThrow();
     expect(() => f.service.list("bench-a")).toThrow();
   });
-  it("masks split credentials, strips VT for agents and bounds recent output", async () => {
+  it("shows split output as captured, strips VT for agents and bounds recent output", async () => {
     const f = fixture(),
       a = await f.service.create("bench-a", 80, 24);
     f.processes[0]?.print("prefix private-token-");
-    expect(f.service.output("bench-a", a.id).output).toBe("prefix ");
-    f.processes[0]?.print("123\n");
-    expect(f.service.output("bench-a", a.id).output).toBe("prefix [REDACTED]\n");
+    expect(f.service.output("bench-a", a.id).output).toBe("prefix private-token-");
+    f.processes[0]?.print("\u001b[31m123\u001b[0m\n");
+    expect(f.service.output("bench-a", a.id).output).toBe("prefix private-token-\u001b[31m123\u001b[0m\n");
     f.processes[0]?.print("0123456789\n".repeat(50000));
     expect(f.service.output("bench-a", a.id).output.length).toBeLessThanOrEqual(262144);
     f.service.consent("bench-a", a.id, true);
@@ -379,24 +344,6 @@ describe("user terminal host", () => {
     // The bounded window starts at a whole line, never inside one.
     expect(result.text).toMatch(/^0123456789\n/);
     expect(result.truncated).toBe(true);
-  });
-  it("passes a typed letter that a secret starts with, with its colours, and holds a longer prefix", async () => {
-    const f = fixture(),
-      a = await f.service.create("bench-a", 80, 24);
-    f.service.consent("bench-a", a.id, true);
-    const reader = f.service.reader("bench-a");
-    const agent = () => JSON.parse(reader.publish(JSON.stringify(reader.read(a.id)))).text;
-    f.processes[0]?.print("$ p");
-    expect(f.service.output("bench-a", a.id).output).toBe("$ p");
-    expect(agent()).toBe("$ p");
-    f.processes[0]?.print("\u001b[32mr\u001b[0m");
-    expect(f.service.output("bench-a", a.id).output).toBe("$ p\u001b[32mr\u001b[0m");
-    f.processes[0]?.print("iv");
-    expect(f.service.output("bench-a", a.id).output).toBe("$ ");
-    expect(agent()).toBe("$ ");
-    f.processes[0]?.print("ate-token-123\n");
-    expect(f.service.output("bench-a", a.id).output).toBe("$ [REDACTED]\n");
-    expect(agent()).toBe("$ [REDACTED]\n");
   });
   it("says how to share a terminal when none is shared, and nothing once one is", async () => {
     const f = fixture(),
@@ -416,7 +363,6 @@ describe("user terminal host", () => {
   it("reports how many characters a full buffer dropped so a poll can append the new tail", async () => {
     const f = fixture(),
       a = await f.service.create("bench-a", 80, 24);
-    f.masking(false);
     f.processes[0]?.print("first\n");
     expect(f.service.output("bench-a", a.id).start).toBe(0);
     f.processes[0]?.print("0123456789\n".repeat(30000));
@@ -433,8 +379,8 @@ describe("user terminal host", () => {
     const a = await f.service.create("bench-a", 80, 24);
     f.processes[0]?.print("history with newly-known-token\nlast newly-known-token");
     const first = f.service.output("bench-a", a.id);
-    expect(first.output).toContain("newly-known-token");
-    f.scrub.mockClear();
+    expect(first.output).toBe("history with newly-known-token\nlast newly-known-token");
+    expect(first.revision).toEqual({ output: expect.any(Number) });
     expect(f.service.output("bench-a", a.id, first.revision)).toMatchObject({
       revision: first.revision,
       unchanged: true,
@@ -449,19 +395,8 @@ describe("user terminal host", () => {
       exitCode: 7,
       shared: true,
     });
-    expect(f.scrub).not.toHaveBeenCalled();
-
-    f.secrets.push("newly-known-token");
-    const redacted = f.service.output("bench-a", a.id, first.revision);
-    expect(redacted.revision.output).toBe(first.revision.output);
-    expect(redacted.revision.masking).not.toBe(first.revision.masking);
-    expect(redacted.output).toBe("history with [REDACTED]\nlast [REDACTED]");
-    f.masking(false);
-    const unmasked = f.service.output("bench-a", a.id, redacted.revision);
-    expect(unmasked.output).toBe(first.output);
-    expect(unmasked.revision.masking).not.toBe(redacted.revision.masking);
     f.switch();
-    expect(() => f.service.output("bench-a", a.id, unmasked.revision)).toThrow();
+    expect(() => f.service.output("bench-a", a.id, first.revision)).toThrow();
   });
   it("returns a full snapshot after new terminal output even with the previous revision", async () => {
     const f = fixture();
@@ -477,7 +412,6 @@ describe("user terminal host", () => {
     const f = fixture();
     f.limits.bufferChars = 64 * 1024;
     const a = await f.service.create("bench-a", 80, 24);
-    f.masking(false);
     f.service.consent("bench-a", a.id, true);
     const tail = `${"x".repeat(f.limits.bufferChars - 13)}final detail`;
     f.processes[0]?.print(`🙂${tail}`);
@@ -499,7 +433,6 @@ describe("user terminal host", () => {
     const f = fixture();
     f.limits.bufferChars = 64 * 1024;
     const a = await f.service.create("bench-a", 80, 24);
-    f.masking(false);
     const line = "x".repeat(f.limits.bufferChars - 10);
     f.processes[0]?.print(`${line}\n${"y".repeat(20)}`);
     expect(f.service.output("bench-a", a.id)).toMatchObject({
@@ -509,58 +442,6 @@ describe("user terminal host", () => {
     // A line break close to the cut still starts the kept output at a whole line.
     f.processes[0]?.print(`${"z".repeat(30)}\n${"w".repeat(f.limits.bufferChars - 40)}`);
     expect(f.service.output("bench-a", a.id).output).toBe("w".repeat(f.limits.bufferChars - 40));
-  });
-  it.each([
-    ["private-", "token-123"],
-    ["private-\x1b[3", "1mtoken-123\x1b[0m"],
-  ])("withholds a credential clipped at the head of a long line", async (prefix, continuation) => {
-    const f = fixture();
-    f.limits.bufferChars = 2048;
-    const a = await f.service.create("bench-a", 80, 24);
-    f.service.consent("bench-a", a.id, true);
-    const reader = f.service.reader("bench-a");
-    const final = "last diagnostic";
-    const filler = "x".repeat(f.limits.bufferChars - continuation.length - final.length);
-    f.processes[0]?.print(prefix);
-    f.processes[0]?.print(continuation + filler + final);
-    expect(f.service.output("bench-a", a.id)).toMatchObject({
-      start: prefix.length,
-      output: filler + final,
-    });
-    const capture = JSON.stringify(reader.read(a.id));
-    expect(JSON.parse(reader.publish(capture))).toMatchObject({ text: filler + final, truncated: true });
-    f.masking(false);
-    expect(f.service.output("bench-a", a.id).output).toBe(continuation + filler + final);
-    expect(JSON.parse(reader.publish(capture)).text).toBe(filler + final);
-  });
-  it("masks credentials split by terminal formatting before renderer disclosure", async () => {
-    const f = fixture(),
-      a = await f.service.create("bench-a", 80, 24);
-    f.processes[0]?.print("private-\u001b[31mtoken-");
-    expect(f.service.output("bench-a", a.id).output).not.toContain("private-");
-    f.processes[0]?.print("123\u001b[0m\n");
-    const output = f.service.output("bench-a", a.id).output;
-    expect(output).not.toContain("private-");
-    expect(output).toContain("[REDACTED]");
-  });
-  it("holds a credential prefix when a CSI escape itself is split across PTY callbacks", async () => {
-    for (const [partial, completion] of [
-      ["\u001b[", "31mtoken-123\u001b[0m\n"],
-      ["\u001b[31", "mtoken-123\u001b[0m\n"],
-      ["\u001b]0;title", "\u0007token-123\n"],
-      ["\u001bPpayload", "\u001b\\token-123\n"],
-    ]) {
-      const f = fixture(),
-        a = await f.service.create("bench-a", 80, 24);
-      f.service.consent("bench-a", a.id, true);
-      const reader = f.service.reader("bench-a");
-      f.processes[0]?.print(`private-${partial}`);
-      expect(f.service.output("bench-a", a.id).output).toBe("");
-      expect(JSON.parse(reader.publish(JSON.stringify(reader.read(a.id)))).text).toBe("");
-      f.processes[0]?.print(completion ?? "");
-      expect(f.service.output("bench-a", a.id).output).toBe("[REDACTED]\n");
-      expect(JSON.parse(reader.publish(JSON.stringify(reader.read(a.id)))).text).toBe("[REDACTED]\n");
-    }
   });
   it("closes all processes and invalidates an in-flight shell resolution", async () => {
     const f = fixture();
@@ -611,7 +492,6 @@ describe("user terminal host", () => {
   // REQ-FUNC-240f4e02
   it("keeps the buffer each terminal had when it opened, trimmed at a line", async () => {
     const f = fixture();
-    f.masking(false);
     f.limits.bufferChars = 64 * 1024;
     const a = await f.service.create("bench-a", 80, 24);
     f.limits.bufferChars = 256 * 1024;
@@ -663,64 +543,17 @@ describe("user terminal host", () => {
   });
 });
 
-it("toggles local snapshots live while agent reads hold split secrets independently", async () => {
-  const f = fixture();
-  const terminal = await f.service.create("bench-a", 80, 24);
-  f.masking(false);
-  f.processes[0]?.print("prefix private-token-");
-  expect(f.service.output("bench-a", terminal.id).output).toBe("prefix private-token-");
-  f.service.consent("bench-a", terminal.id, true);
-  const reader = f.service.reader("bench-a");
-  expect(JSON.parse(reader.publish(JSON.stringify(reader.read(terminal.id)))).text).toBe("prefix ");
-  f.processes[0]?.print("123\n");
-  expect(f.service.output("bench-a", terminal.id).output).toContain("private-token-123");
-  expect(JSON.parse(reader.publish(JSON.stringify(reader.read(terminal.id)))).text).toBe(
-    "prefix [REDACTED]\n",
-  );
-  f.processes[0]?.finish();
-  f.masking(true);
-  expect(f.service.output("bench-a", terminal.id).output).toBe("prefix [REDACTED]\n");
-  f.masking(false);
-  expect(f.service.output("bench-a", terminal.id).output).toBe("prefix private-token-123\n");
-  f.service.consent("bench-a", terminal.id, false);
-  expect(() => reader.read(terminal.id)).toThrow();
-  await f.service.closeAll();
-});
-
-it.each([true, false])(
-  "keeps terminal agent disclosure independent of runs=%s and rechecks live policy",
-  async (runs) => {
-    const f = fixture();
-    f.masking(runs);
-    const terminal = await f.service.create("bench-a", 80, 24);
-    f.service.consent("bench-a", terminal.id, true);
-    f.processes[0]?.print("private-token-123\n");
-    const reader = f.service.reader("bench-a");
-    const capture = JSON.stringify(reader.read(terminal.id));
-    expect(JSON.parse(reader.publish(capture)).text).toBe("[REDACTED]\n");
-    f.agent(false);
-    expect(JSON.parse(reader.publish(capture)).text).toBe("private-token-123\n");
-    expect(f.service.output("bench-a", terminal.id).output).toBe(
-      runs ? "[REDACTED]\n" : "private-token-123\n",
-    );
-    f.agent(true);
-    expect(JSON.parse(reader.publish(capture)).text).toBe("[REDACTED]\n");
-    f.service.consent("bench-a", terminal.id, false);
-    expect(() => reader.publish(capture)).toThrow(/revoked/);
-  },
-);
-
-it("masks complete terminal capture before bounding and uses clean VT projection when agent is off", async () => {
+it("keeps the tail of a bounded capture and gives the agent a clean VT projection while it streams", async () => {
   const f = fixture(),
     terminal = await f.service.create("bench-a", 80, 24);
   f.service.consent("bench-a", terminal.id, true);
   f.processes[0]?.print(`${"x".repeat(12000)}private-token-123 end`);
   const reader = f.service.reader("bench-a");
   const capture = JSON.stringify(reader.read(terminal.id));
-  const masked = JSON.parse(reader.publish(capture)).text;
-  expect(masked).toContain("[REDACTED]");
-  expect(masked).not.toContain("token-123");
-  f.agent(false);
+  expect(JSON.parse(reader.publish(capture))).toMatchObject({
+    text: expect.stringMatching(/private-token-123 end$/),
+    truncated: true,
+  });
   f.processes[0]?.print("\x1b]0;pending");
   expect(JSON.parse(reader.publish(capture)).text).not.toContain("pending");
   f.processes[0]?.print("\x07private-token-\x1b[");
@@ -811,7 +644,7 @@ describe("agent copy after a clear, of redraws and of the only shared terminal",
       `PS C:\\bench> . ([scriptblock]::Create([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${base64}'))))\r\né\r\n`,
     );
     expect(agent()).toBe(
-      "PS C:\\bench> Get-Item .\n'[REDACTED]'\nDirectory: C:\\\nPS C:\\bench> echo é\né\n",
+      "PS C:\\bench> Get-Item .\n'private-token-123'\nDirectory: C:\\\nPS C:\\bench> echo é\né\n",
     );
     await f.service.closeAll();
   });

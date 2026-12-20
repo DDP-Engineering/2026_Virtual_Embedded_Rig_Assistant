@@ -663,7 +663,6 @@ test("New Workbench creates only and submits the configured draft with prefilled
     "skills",
     "tools",
     "plugins",
-    "privacy",
   ]);
   await act(async () => page.querySelector<HTMLButtonElement>('[data-project-section="tools"]')?.click());
   // The Tools list shows ten rows per page by default: page forward to the tool.

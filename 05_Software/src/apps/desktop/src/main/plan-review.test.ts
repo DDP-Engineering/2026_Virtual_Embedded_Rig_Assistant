@@ -218,7 +218,7 @@ it("authorizes before dispatch and refuses secrets, malformed targets and foreig
   expect(new SessionHub(env.a.db, () => "").get(env.id).snapshot.planComments).toEqual([]);
 });
 
-it("does not blanket-refuse projected quoted plan context while refusing credential-bearing feedback", async () => {
+it("accepts a comment quoting a plan step that holds a stored secret", async () => {
   const env = await fixture();
   env.record(env.a, { type: "todo.updated", items: [{ text: "credential-secret", status: "pending" }] });
   const invoke = router(env.host, env.containsSecret);
@@ -227,8 +227,8 @@ it("does not blanket-refuse projected quoted plan context while refusing credent
       ...env.scope,
       action: "create",
       expectedFeedbackRevision: 0,
-      text: "Review the masked target",
-      target: { revision: 2, stepIndex: 0, stepText: "[REDACTED]", range: null },
+      text: "Review this step",
+      target: { revision: 2, stepIndex: 0, stepText: "credential-secret", range: null },
     }),
   ).toEqual({ ok: true, value: {} });
 });

@@ -121,12 +121,12 @@ entries:
       de: Lösche alle Gedächtnisnotizen einer Workbench und verwirf ausstehende Vorschläge.
       fr: Supprimez les notes de mémoire de l’atelier et annulez les propositions en attente.
   - category: improved
-    topic: { en: Memory, ro: Memorie, de: Gedächtnis, fr: Mémoire }
+    topic: { en: Data & privacy, ro: Date și confidențialitate, de: Daten & Datenschutz, fr: Données et confidentialité }
     text:
-      en: Configure app and workbench memory in Data & privacy.
-      ro: Configurează memoria aplicației și a workbench-ului din Date și confidențialitate.
-      de: Stelle das Gedächtnis für die App und die Workbench unter Daten & Datenschutz ein.
-      fr: Réglez la mémoire de l’application et de l’atelier dans Données et confidentialité.
+      en: Data & privacy now sets memory; masking is gone, so VERA shows stored secrets as they are.
+      ro: Date și confidențialitate setează memoria; fără mascare, VERA arată secretele așa cum sunt.
+      de: Daten & Datenschutz regelt das Gedächtnis; ohne Maskierung zeigt VERA Geheimnisse unverändert.
+      fr: Données et confidentialité règle la mémoire ; sans masquage, VERA montre les secrets tels quels.
   - category: improved
     topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
     text:

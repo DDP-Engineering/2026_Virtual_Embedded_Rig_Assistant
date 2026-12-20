@@ -55,7 +55,7 @@ test("native transcript restores images, opens them and shows the persisted path
     app = await launch();
     await installNetworkGuard(app);
     let page = await app.firstWindow();
-    await invoke(page, "app.settings.update", { language: "en", privacy: { mask: { display: false } } });
+    await invoke(page, "app.settings.update", { language: "en" });
     const { config } = await invoke(page, "workbench.create", {
       folder,
       name: "Transcript images",
@@ -80,12 +80,6 @@ test("native transcript restores images, opens them and shows the persisted path
     const stored = await chip.getAttribute("data-image-attachment");
     if (!stored) throw Error("Expected a persisted clipboard path");
     expect(stored).toMatch(/^\.vera\/attachments\/ses_/);
-    await invoke(page, "pluginCredentials.save", {
-      scope: "mqtt",
-      ref: "img04-test-credential",
-      password: boardSecret,
-      storageConsent: true,
-    });
     await invoke(page, "session.send", {
       sessionId,
       text: "Compare these images",
@@ -133,9 +127,6 @@ test("native transcript restores images, opens them and shows the persisted path
     await unlink(join(folder, boardPath));
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
     await expect(user().getByText(boardReference, { exact: true })).toBeVisible();
-    await invoke(page, "app.settings.update", { privacy: { mask: { display: true } } });
-    await expect(user().getByText("./images//../board-[REDACTED].jpg", { exact: true })).toBeVisible();
-    await expect(user()).not.toContainText(boardPath);
     await expect(buttons()).toHaveCount(0);
     expect(await outboundAttempts(app)).toEqual([]);
   } finally {

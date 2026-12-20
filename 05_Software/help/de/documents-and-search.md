@@ -4,8 +4,6 @@ VERA indiziert die Dokumentation eines Workbenchs auf Ihrem Computer, damit der 
 
 Öffnen Sie **Workbench bearbeiten** → **Indizierung**, wählen Sie das Modell und speichern Sie. VERA zeigt die Anzahl der indizierten Dokumente an und bittet um Bestätigung. Danach erstellt VERA die Vektoren des Workbenchs im Hintergrund neu und behält den extrahierten Text. Die Stichwortsuche bleibt währenddessen verfügbar. Wenn während der Bestätigung weitere Dokumente fertig indiziert werden, können Sie den Wechsel weiterhin bestätigen.
 
-Die Anzeigemaskierung ist standardmäßig ausgeschaltet. Wenn sie für einen Workbench aktiviert ist, erscheinen gespeicherte Geheimnisse in Dateinamen und im Viewer-Text als [REDACTED]. Dateien und Suchtreffer bleiben aufgelistet und öffnen dieselbe Datei, auch wenn zwei maskierte Namen gleich aussehen. Dies ändert weder die Indizierung noch die Daten, die der Agent an ein Modell senden darf. PDF-Seitenbilder behalten ihre ursprünglichen Bytes; nur extrahierter Text wird maskiert.
-
 ## Was indiziert wird
 
 Indiziert werden die Ordner, die unter **Workbench bearbeiten** → **Dokumente & RAG** ausgewählt sind, zusammen mit den Ein- und Ausschlussmustern unter **Erweitert: Einschluss- und Ausschlussmuster**. Diese Dateitypen werden indiziert:
@@ -58,7 +56,7 @@ Der Status verwendet die Git-Ignore-Regeln auch dann, wenn die Dokumentindizieru
 
 Öffnen Sie das Kontextmenü einer geänderten Datei (Rechtsklick oder **Umschalt+F10**) und wählen Sie **Git → Arbeitsbaumänderungen anzeigen** oder **Indexänderungen anzeigen**. Die erste Option vergleicht den Arbeitsbaum mit dem Index. Die zweite vergleicht den Index mit HEAD oder bei einem Branch ohne Commit mit einer leeren Basis. Jeder Vergleich öffnet sich in einem eigenen Tab neben Chat. Wechseln Sie Tabs mit **Strg+Bild auf/ab** und schließen Sie den aktuellen Vergleich mit **Strg+W**. Chatentwurf und Scrollposition bleiben erhalten.
 
-Wählen Sie im Kontextmenü einer verfolgten Datei **Git → Dateiverlauf anzeigen**. Das gilt auch für unveränderte Dateien und verfolgte Löschungen, die unter Dateien erscheinen. Der zentrale Tab zeigt bis zu 50 vom lokalen HEAD erreichbare Commits, beginnend mit dem neuesten, mit Kurz-Hash, Autor, Datum und Betreff. Git verfolgt erkannte Umbenennungen innerhalb der Workbench. Verschiebungen über ihre Grenze hinweg werden ausgelassen. Die Ansicht verwendet lokale Daten und berücksichtigt die Maskierung für die Anzeige.
+Wählen Sie im Kontextmenü einer verfolgten Datei **Git → Dateiverlauf anzeigen**. Das gilt auch für unveränderte Dateien und verfolgte Löschungen, die unter Dateien erscheinen. Der zentrale Tab zeigt bis zu 50 vom lokalen HEAD erreichbare Commits, beginnend mit dem neuesten, mit Kurz-Hash, Autor, Datum und Betreff. Git verfolgt erkannte Umbenennungen innerhalb der Workbench. Verschiebungen über ihre Grenze hinweg werden ausgelassen. Die Ansicht verwendet lokale Daten.
 
 Die schreibgeschützten Vergleiche sind auch für gelöschte Pfade und Umbenennungen innerhalb der Workbench verfügbar. Ein Hinweis erscheint bei einem Konflikt, einer Binärdatei, einem zu großen Vergleich oder nicht verfügbaren Inhalten. Öffnen Sie nicht verfolgte Dateien in der normalen Dateiansicht.
 
@@ -74,7 +72,7 @@ In einer Antwort nennt jeder Quellen-Chip die Quelle und die Stelle: Seite, Seit
 
 Dokumente öffnen sich als Tabs neben dem Tab **Chat**, sodass die Unterhaltung an ihrer Stelle bleibt. Sie können frei zwischen ihnen wechseln.
 
-Textdateien bieten **Zeichenkodierung** und **Zeilenumbruch**. UTF-8- und UTF-16-BOMs werden erkannt; ohne BOM gilt UTF-8. Bei Bedarf Windows-1252, ISO-8859-1, ISO-8859-2 oder UTF-16 LE/BE wählen. Chromium dekodiert ISO-8859-1 über den Alias Windows-1252. **Als Text anzeigen** zeigt ungültige Bytes als Ersatzzeichen. Suche und Zeilensprung verwenden auch bei Umbruch die ursprünglichen nummerierten Quellzeilen. Diese Steuerelemente ändern weder Datei noch Indexierung oder Zitierprüfung. Bei Anzeigemaskierung ersetzt gewöhnlicher Dateitext geheime Bytes durch Sternchen (UTF-16-Paare erscheinen als ⨪); Namen und gerenderter Zitiertext verwenden [REDACTED].
+Textdateien bieten **Zeichenkodierung** und **Zeilenumbruch**. UTF-8- und UTF-16-BOMs werden erkannt; ohne BOM gilt UTF-8. Bei Bedarf Windows-1252, ISO-8859-1, ISO-8859-2 oder UTF-16 LE/BE wählen. Chromium dekodiert ISO-8859-1 über den Alias Windows-1252. **Als Text anzeigen** zeigt ungültige Bytes als Ersatzzeichen. Suche und Zeilensprung verwenden auch bei Umbruch die ursprünglichen nummerierten Quellzeilen. Diese Steuerelemente ändern weder Datei noch Indexierung oder Zitierprüfung.
 
 Große Dateien werden in Fenstern gelesen. Die rechte Bildlaufleiste wählt eine Byteposition; die innere bewegt sich im aktuellen Textfenster. Ctrl+Home/End springt zum Dateianfang/-ende. Zeilennummern mit ≈ sind Schätzungen, bis die fortlaufende Indizierung sie präzisiert. Ein Zeilensprung ist zunächst ungefähr, dann exakt. Die Suche durchsucht Fenster; Enter findet den nächsten, Shift+Enter den vorherigen Treffer. **Abbrechen** stoppt die Suche. Sehr lange Zeilen erscheinen in begrenzten, mit … markierten Abschnitten; beim Scrollen folgt der nächste Abschnitt. Die Suche zählt passende Quellzeilen und setzt am anderen Ende fort. Große Zitate behalten ihren geprüften Bereich.
 
@@ -93,7 +91,7 @@ Im Menü einer Datei unter **Dateien** öffnet **Als Hex anzeigen** die schreibg
 
 **Zu Offset springen** (Ctrl+G) akzeptiert dezimale Bytepositionen oder Hexwerte mit `0x`, von null bis zum letzten Byte. **Suchen** (Ctrl+F) sucht **Hex-Bytes** wie `41 42 00 FF`, mit optionalen Leerzeichen, oder **UTF-8-Text** unter Beachtung der Großschreibung. Eingabe findet den nächsten Treffer und beginnt am Dateiende wieder vorne. Eine Suche umfasst höchstens 4.096 Bytes. **Abbrechen**, Escape oder eine neue Suchanfrage stoppt den Lauf; Escape schließt die Felder und fokussiert die Bytes.
 
-Ein Klick wählt ein Byte; Ziehen oder Shift+Klick erweitert die Auswahl auch über Fenstergrenzen. Pfeile bewegen die Auswahl, Shift+Pfeile erweitern sie, Bild auf/ab bewegt eine Bildschirmhöhe und Ctrl+Pos1/Ende erreicht Anfang/Ende. **Als Hex kopieren** (Ctrl+C) kopiert großgeschriebene Bytes mit Leerzeichen. **Als Text kopieren** (Ctrl+Shift+C) decodiert UTF-8 mit Ersatzzeichen. Pro Auswahl sind höchstens 64 KiB kopierbar; bei Überschreitung einen kleineren Bereich wählen. Die Anzeigemaskierung ersetzt geheime Bytes durch `2A` (Sternchen); Suche und Kopieren verwenden dieselben maskierten Bytes. Lesefehler bieten **Erneut versuchen**.
+Ein Klick wählt ein Byte; Ziehen oder Shift+Klick erweitert die Auswahl auch über Fenstergrenzen. Pfeile bewegen die Auswahl, Shift+Pfeile erweitern sie, Bild auf/ab bewegt eine Bildschirmhöhe und Ctrl+Pos1/Ende erreicht Anfang/Ende. **Als Hex kopieren** (Ctrl+C) kopiert großgeschriebene Bytes mit Leerzeichen. **Als Text kopieren** (Ctrl+Shift+C) decodiert UTF-8 mit Ersatzzeichen. Pro Auswahl sind höchstens 64 KiB kopierbar; bei Überschreitung einen kleineren Bereich wählen. Lesefehler bieten **Erneut versuchen**.
 
 ## Ansichtsmodi
 
@@ -103,7 +101,7 @@ Wählen Sie **Gerendert**, **Text** oder **Hex** in der Dateileiste. Die gerende
 
 PNG, JPEG, GIF, WebP, BMP und SVG öffnen ohne Indizierung als **Gerendert**. **Bildzoom** beginnt mit **Einpassen**: Große Bilder werden an den verfügbaren Platz angepasst, kleine nicht vergrößert. Einpassen folgt Änderungen der Panelgröße. Wählen Sie 25% bis 400%, um das ursprünglich dekodierte Bild zu skalieren, und kehren Sie dann zu Einpassen zurück. SVG bleibt ein Bild; Skripte, Links und externe Ressourcen sind inaktiv. **Text** und **Hex** bleiben verfügbar; die bewusste Moduswahl wird je Dateiendung gespeichert.
 
-Die Bildbytes folgen der aktuellen Anzeigemaskierung. Maskierung kann die Dekodierung verhindern; auch ungültige oder beschädigte Bilder zeigen einen sicheren Fehler mit **Erneut versuchen**. Hex zeigt die zurückgegebenen Bytes. Die Vorschau setzt begrenzte Bytefenster zu einer vollständigen Browser-Bildressource zusammen. Kodierte und dekodierte Bilder benötigen daher Speicher entsprechend ihrer Größe und unterliegen den Ressourcen des Browserdekoders. Es gibt keine feste Dateigrößengrenze.
+Ungültige oder beschädigte Bilder zeigen einen Fehler mit **Erneut versuchen**. Hex zeigt die zurückgegebenen Bytes. Die Vorschau setzt begrenzte Bytefenster zu einer vollständigen Browser-Bildressource zusammen. Kodierte und dekodierte Bilder benötigen daher Speicher entsprechend ihrer Größe und unterliegen den Ressourcen des Browserdekoders. Es gibt keine feste Dateigrößengrenze.
 
 ## Indizierungsstatus
 

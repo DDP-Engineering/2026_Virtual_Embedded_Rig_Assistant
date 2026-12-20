@@ -5,9 +5,9 @@
 Select for citation opening, the document tabs of the chat area (open, select, close, kept places,
 per-session sets saved per session), continuous PDF scrolling with zoom/find/snippet, Markdown/HTML/office
 anchors, presentation slides, numbered lines of verified refs, run-log and download tabs, and
-Git comparison and history tabs, recorded session edit tabs, and conditional Display masking of document names, refs and content.
-Start under05_Software at main/display-documents.ts and display-identities.ts for conditional
-Display masking, shared/documents.ts, core/knowledge/viewer.ts and
+Git comparison and history tabs, recorded session edit tabs, and the opaque Display identities of document names and refs that hold a stored secret.
+Start under05_Software at main/display-documents.ts and display-identities.ts for opaque
+Display identities, shared/documents.ts, core/knowledge/viewer.ts and
 renderer/components/documents (viewer-context, document-tabs, pdf-viewer). Focused tests are viewer.test.ts, search.test.ts,
 documents.test.ts, document-tabs.test.ts and tests/e2e/{citations,documents,office-documents}.spec.ts.
 [File viewing modes](document-viewer-file-modes.md) owns ordinary-file Rendered/Text/Hex modes,
@@ -41,10 +41,9 @@ progress travels through existing workbench events.
   preceding successful tool results and current file/artifact content.
 - SessionService admits log line refs only for successful parse_log provenance and passes the analysed byte count and SHA256. The viewer reads such a log as parse_log did (guarded direct read up to 50 MiB, replacement decoding, UTF16 with a BOM, growth allowed) and checks the analysed prefix against that hash, independent of document indexing; a rewrite of the analysed part invalidates the citation. Ordinary file and indexed text refs retain binary and index checks, admit UTF16 with a BOM, and decode legacy bytes using file-tool Latin-1 or indexed Windows-1252. Large verified views bind revision and encoding to the byte source, including newline positions in UTF16 code units. Managed program logs can be opened through confined line citations.
 - Managed PDF downloads use downloads.list/open scoped IPC and a downloadId ViewerTarget; see [PDF downloads](pdf-downloads.md). Docs includes saved PDF history, and successful download tool cards open the existing viewer without indexing. Downloads open in a document tab of the chat area like every source, and uncited PDFs omit citation-only labels. Host publicWebDownload scrubs metadata strings and drops invalid redacted records.
-- DisplayDocuments uses the live createMaskingResolver(() => settings.get().settings) for Files,
-  Find, document list/search, text/viewer content and index document/guard presentation. App Display
-  defaults false; workbench default/on/off overrides it. Entries, ordering, counts and truncation stay
-  unchanged. Sensitive path segments and complete refs use deterministic AES-GCM identities,
+- DisplayDocuments shows Files, Find, document list/search, text/viewer content and index document/guard
+  presentation verbatim; a label over 8192 characters crosses IPC as a `[REDACTED]` placeholder. Path
+  segments and complete refs that hold a stored secret use deterministic AES-GCM identities,
   authenticated to workbench ID, canonical folder and original parent using a format-1 host-local key
   in userData/display-identities.json. Path identities end in a dot, outside valid host path syntax;
   ordinary prefix names stay ordinary. Ref identities append a separate authenticated reference
@@ -54,16 +53,12 @@ progress travels through existing workbench events.
   A closed/switching workbench invalidates pending replies, while stored tabs reopen after restart
   with the same key and owning folder. Text opens verify the exact original path/ref in main before
   echoing the per-attempt requestId; renderer verifies owner and request correlation and retains its
-  ordinary identity checks for responses without correlation. Display/config events invalidate affected cached file scopes and their labels/content, except an app `settings.changed` marked `masking: false`;
-  restored file tabs begin with safe labels and fetch host metadata, including raw targets saved before
+  ordinary identity checks for responses without correlation. Restored file tabs begin with safe labels and fetch host metadata, including raw targets saved before
   credential registration. Inactive file tabs reload metadata without loading file bytes, while inactive scopes refresh on
   return. App changes reset all cached workbench Display query data; workbench events reset that
-  owner only. Properties reloads its current host presentation. Privacy enum protocol stays structural
-  even if a stored short secret equals on/off/default. Format-1 saved target/key bounds admit opaque
-  expansion through 262144 characters. Run full-log tabs use runs.log and the live Program runs choice, default off, independently of Display.
-  Settings/config events clear cached run content and bump attempts across inactive session scopes; late
-  replies cannot restore old presentation. Download views retain their separate policy. PDF bytes remain exact; only
-  extracted PDF text follows Display. Sensitive-name entries cannot attach opaque identities to chat;
+  owner only. Properties reloads its current host presentation. Format-1 saved target/key bounds admit opaque
+  expansion through 262144 characters. Run full-log tabs use runs.log and show the log verbatim.
+  Download views retain their separate policy. PDF bytes remain exact. Sensitive-name entries cannot attach opaque identities to chat;
   the existing model admission still rejects stored-secret message text.
 - Finished run logs use a validated runId target and `run:<id>` tab key. The provider loads `runs.log({workbenchId,id,full:true})`, rejects mismatched IDs, then renders ordinary text lines in the existing viewer; the host returns at most the last 8 MiB, and a truncated reply is shown under a first line saying that earlier output is not shown. Run targets persist at renderer version 1 and do not enable file-path actions; log IPC derives the path from the current workbench and ULID.
 - DocumentViewerProvider keeps one tab set per `scope` (`<workbench>/<session>`) for the run:
@@ -77,7 +72,7 @@ progress travels through existing workbench events.
   in that tab only (REQ-REL-6fc27952). `useDocumentTabs()` exposes select/close/retry, the kept
   place (`{page}`, `{line, scroll?}` or `{scroll}`, held in a ref so scrolling never re-renders), the opener
   and a one-shot focus request.
-- Git comparison targets use a distinct key per path and comparison. History uses a separate target keyed by path. They share tab operations and keep Chat mounted. The provider holds results for the enabled workbench activation, verifies workbench, lease, path and applicable comparison, and clears content on Display refresh. A retired activation drops Git tabs, their results and opener references. The provider stores ordinary targets in the existing version-1 record and keeps Git targets transient. Opening, using or retiring a commit review tab does not write that record; a pending normal save while the patch is selected retains the most recent ordinary selection. PatchDocument presents masked source context and hunks through DiffViewer. GitHistoryView presents inert commit text and localized dates and bounded status notices.
+- Git comparison targets use a distinct key per path and comparison. History uses a separate target keyed by path. They share tab operations and keep Chat mounted. The provider holds results for the enabled workbench activation and verifies workbench, lease, path and applicable comparison. A retired activation drops Git tabs, their results and opener references. The provider stores ordinary targets in the existing version-1 record and keeps Git targets transient. Opening, using or retiring a commit review tab does not write that record; a pending normal save while the patch is selected retains the most recent ordinary selection. PatchDocument presents source context and hunks through DiffViewer. GitHistoryView presents inert commit text and localized dates and bounded status notices.
 - Recorded session edit tabs open from Changes and use a transient sessionChange target with
   change ID, session ID and path. The provider scopes tabs to workbench and session, checks the
   detail response IDs and shares per-attempt retry. SessionChangeDiff presents the stored patch
@@ -111,8 +106,8 @@ progress travels through existing workbench events.
   outside the allowlist).
 - Pinned tabs form a prefix after Chat, stay in place during bulk close and remain explicitly closable. Each
   workbench folder and session keeps a bounded current-run closed stack with target descriptors and pin
-  state. Reopen selects its newest eligible member and loads it in a new attempt. Display policy changes
-  conceal closed labels as well as open labels, and a Git index lease change removes stale targets.
+  state. Reopen selects its newest eligible member and loads it in a new attempt. A Git index lease change
+  removes stale targets.
   `TabSearch` matches visible labels and paths in the shown strip and returns focus to the chosen tab.
   Only workbench Git file patches use central, lease-scoped targets; comparison setup and results stay in
   the Changes and artifacts panel. Its file rows share one reusable Git preview independent of the Files preview.
@@ -179,7 +174,7 @@ progress travels through existing workbench events.
   preceding structured ref issuance in the same session. Client snippets are absent.
 - HTML executes as visible extracted text; Markdown uses inert links/images/raw
   HTML skipping. Artifact content uses the same renderer body as ArtifactsTab.
-- Main omits Docs rows/hits whose locator identities contain known secrets, redacts remaining user text and bounds snippets after redaction, while retaining exact binary PDF bytes. Renderer has no Node/fs.
+- Main shows Docs rows/hits verbatim behind opaque path identities and bounds snippets, while retaining exact binary PDF bytes. Renderer has no Node/fs.
 - Worker/resources are pinned local build assets; protocol realpath confinement,
   same-origin connect/worker CSP and local font blobs retain offline operation.
   PDF page canvases draw at the display pixel density, lowered so a page never exceeds 16 million
@@ -191,7 +186,7 @@ progress travels through existing workbench events.
 
 | Change | Start | Focused proof |
 |---|---|---|
-| conditional Display / stable identity | main/display-documents.ts, display-identities.ts; renderer documents | display-documents.test.ts; display-identities.test.ts; e2e/display-masking.spec.ts |
+| opaque Display / stable identity | main/display-documents.ts, display-identities.ts; renderer documents | display-documents.test.ts; display-identities.test.ts |
 | wire/source/locator bounds | documents.ts; viewer.ts | documents-ipc.test.ts; viewer.test.ts |
 | provenance/session artifact | SessionService.openCitation | search.test.ts; citations.spec.ts |
 | ownership/lifecycle | WorkbenchService.readDocuments | service.test.ts |
@@ -202,7 +197,7 @@ progress travels through existing workbench events.
 
 ## Key behaviors
 
-- REQ-FUNC-c07a945e, REQ-SEC-df8a595a — live conditional Display with stable restart-safe workbench-owned identities.
+- REQ-SEC-df8a595a — stable restart-safe workbench-owned Display identities.
 - REQ-FUNC-28ad0001 — guarded scoped viewer payload and citation provenance.
 - REQ-UX-28ad0002 — accessible offline locator viewer and snippet navigation.
 - REQ-UX-64738341 — extracted office text shown as numbered slides or sections with the cited unit in view.

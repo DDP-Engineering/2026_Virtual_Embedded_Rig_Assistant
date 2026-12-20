@@ -5,40 +5,12 @@ import {
   type DocumentGuard,
   type EventEnvelope,
   eventEnvelopeSchema,
-  mapPlanCommentContent,
-  mapPlanFeedbackEventContent,
-  mapPlanReviewContent,
-  maskQuestionOutcome,
-  maskQuestionRequest,
   modelReferenceSchema,
-  type ProgramApproval,
-  projectNextSteps,
-  projectPlan,
   type SessionState,
-  type SessionSummary,
   type WorkbenchConfig,
   type WorkbenchWarning,
 } from "@vera/shared";
 
-/** Redacts a program approval's displayed strings; the confirmation word stays what core compares. */
-function scrubProgram(program: ProgramApproval, scrub: (text: string) => string): ProgramApproval {
-  return {
-    ...program,
-    executable: scrub(program.executable),
-    args: program.args.map(scrub),
-    cwd: scrub(program.cwd),
-    notes: program.notes.map(scrub),
-    files: program.files.map((file) => ({ ...file, path: scrub(file.path) })),
-    ...(program.directories
-      ? {
-          directories: program.directories.map((directory) => ({
-            ...directory,
-            path: scrub(directory.path),
-          })),
-        }
-      : {}),
-  };
-}
 function scrubExtra(value: unknown, scrub: (text: string) => string): unknown {
   if (typeof value === "string") return scrub(value);
   if (Array.isArray(value)) return value.map((item) => scrubExtra(item, scrub));
@@ -62,38 +34,13 @@ export function publicGuard(
     guard && { ...guard, folders: guard.folders.map((folder) => ({ ...folder, path: scrub(folder.path) })) }
   );
 }
-export function sanitizeSessionSummary(
-  summary: SessionSummary,
-  scrub: (text: string) => string,
-): SessionSummary {
-  return {
-    ...summary,
-    title: scrub(summary.title).slice(0, 60),
-    modelRef: scrubModel(summary.modelRef, scrub),
-  };
-}
 type SessionItem = SessionState["items"][number];
 function sanitizeItem(
   item: SessionItem,
-  scrub: (text: string) => string,
   imagePath: (path: string) => string,
   protect: (text: string) => string,
 ): SessionItem {
-  if (item.kind === "user")
-    return { ...item, text: scrub(item.text), ...(item.images && { images: item.images.map(imagePath) }) };
-  if (item.kind === "assistant")
-    return {
-      ...item,
-      text: scrub(item.text),
-      citations: item.citations.map((c) => ({ ...c, ref: scrub(c.ref) })),
-      ...(item.nextSteps && { nextSteps: projectNextSteps(item.nextSteps, scrub) }),
-    };
-  if (item.kind === "tool") {
-    const tool = { ...item, name: scrub(item.name), args: scrubExtra(item.args, scrub) };
-    if (tool.summary !== undefined) tool.summary = scrub(tool.summary);
-    if (tool.preview !== undefined) tool.preview = scrub(tool.preview);
-    return tool;
-  }
+  if (item.kind === "user" && item.images) return { ...item, images: item.images.map(imagePath) };
   if (item.kind === "error" && item.retryAfter && protect(item.retryAfter) !== item.retryAfter) {
     const { retryAfter: _, ...error } = item;
     return error;
@@ -101,65 +48,35 @@ function sanitizeItem(
   return item;
 }
 /**
- * Builds the scrubbed copy in one pass (PERF-05): only objects holding a scrubbed string are copied,
- * everything else is shared with the input, which is never written to. No full structuredClone.
+ * The session snapshot as the renderer receives it, built in one pass (PERF-05): message images carry
+ * identities and a retry hint holding a stored secret is dropped; only objects that change are copied.
  */
 export function sanitizeSessionSnapshot(
   snapshot: SessionState,
-  scrub: (text: string) => string,
-  imagePath = scrub,
-  protect = scrub,
+  protect: (text: string) => string,
+  imagePath: (path: string) => string = (path) => path,
 ): SessionState {
-  return {
-    ...snapshot,
-    title: scrub(snapshot.title).slice(0, 60),
-    modelRef: scrubModel(snapshot.modelRef, scrub),
-    items: snapshot.items.map((item) => sanitizeItem(item, scrub, imagePath, protect)),
-    questions: snapshot.questions.map(({ outcome, ...request }) => ({
-      ...maskQuestionRequest(request, scrub),
-      outcome: outcome === null ? null : maskQuestionOutcome(outcome, scrub),
-    })),
-    approvals: snapshot.approvals.map((a) => ({
-      ...a,
-      path: scrub(a.path),
-      diff: scrub(a.diff),
-      ...(a.program ? { program: scrubProgram(a.program, scrub) } : {}),
-    })),
-    changes: snapshot.changes.map((c) => ({ ...c, path: scrub(c.path) })),
-    artifacts: snapshot.artifacts.map((a) => ({ ...a, name: scrub(a.name) })),
-    todos: projectPlan(snapshot.todos, scrub),
-    planComments: snapshot.planComments.map((comment) => mapPlanCommentContent(comment, scrub)),
-    planReviews: snapshot.planReviews.map((review) => mapPlanReviewContent(review, scrub)),
-  };
+  return { ...snapshot, items: snapshot.items.map((item) => sanitizeItem(item, imagePath, protect)) };
+}
+
+/** The snapshot main sends to the renderer, bounded (PERF-06). */
+export function rendererSessionSnapshot(
+  snapshot: SessionState,
+  protect: (text: string) => string,
+  imagePath?: (path: string) => string,
+): SessionState {
+  return boundSessionState(sanitizeSessionSnapshot(snapshot, protect, imagePath));
 }
 
 /**
- * Session text masking for one projection: `masked` is read once, not per string, because reading the
- * masking setting copies the whole settings object and a session holds thousands of strings (V2).
+ * Preserve schema fields/identities; redact workbench and app text and arbitrary extension keys/values.
+ * Session events keep their text; message images carry identities and an error drops a retry hint or
+ * message key holding a stored secret.
  */
-export function sessionMasker(
-  masked: () => boolean,
-  scrub: (text: string) => string,
-): (text: string) => string {
-  return masked() ? scrub : (text) => text;
-}
-
-/** The snapshot main sends to the renderer: scrubbed first, then bounded (PERF-06), so no cut splits a secret. */
-export function rendererSessionSnapshot(
-  snapshot: SessionState,
-  scrub: (text: string) => string,
-  imagePath = scrub,
-  protect = scrub,
-): SessionState {
-  return boundSessionState(sanitizeSessionSnapshot(snapshot, scrub, imagePath, protect));
-}
-
-/** Preserve schema fields/identities; redact user text and arbitrary extension keys/values. */
 export function sanitizeEvent(
   envelope: EventEnvelope,
   scrub: (text: string) => string,
-  protect = scrub,
-  imagePath = scrub,
+  imagePath: (path: string) => string = (path) => path,
 ): EventEnvelope {
   const extra = (value: unknown): unknown => scrubExtra(value, scrub);
   const warnings = (items: WorkbenchWarning[]) =>
@@ -167,7 +84,6 @@ export function sanitizeEvent(
   const configuration = (config: WorkbenchConfig): WorkbenchConfig => {
     const {
       format,
-      privacy,
       id,
       name,
       description,
@@ -195,7 +111,6 @@ export function sanitizeEvent(
     return {
       ...(extra(extensions) as Record<string, unknown>),
       format,
-      ...(privacy === undefined ? {} : { privacy }),
       id,
       name: scrub(name).slice(0, 80),
       additional_folders: additional_folders.filter((path) => scrub(path) === path),
@@ -240,48 +155,21 @@ export function sanitizeEvent(
   };
   if (envelope.topic === "session") {
     const event = envelope.event;
-    if (event.type === "question.requested")
-      return { ...envelope, event: { ...event, question: maskQuestionRequest(event.question, scrub) } };
-    if (event.type === "question.settled")
-      return { ...envelope, event: { ...event, outcome: maskQuestionOutcome(event.outcome, scrub) } };
-    const result = { ...event };
     if (event.type === "error") {
-      if (event.retryAfter && protect(event.retryAfter) !== event.retryAfter)
+      const result = { ...event };
+      if (event.retryAfter && scrub(event.retryAfter) !== event.retryAfter)
         Reflect.deleteProperty(result, "retryAfter");
-      Reflect.set(
-        result,
-        "messageKey",
-        protect(event.messageKey) === event.messageKey ? event.messageKey : `errors.${event.code}`,
-      );
-    }
-    for (const key of ["text", "title", "summary", "preview", "diff", "path", "name"]) {
-      if (key in result && typeof Reflect.get(result, key) === "string")
-        Reflect.set(result, key, scrub(Reflect.get(result, key)));
-    }
-    if (event.type === "session.updated") {
-      if (event.title !== undefined) Reflect.set(result, "title", scrub(event.title).slice(0, 60));
-      if (event.modelRef !== undefined) Reflect.set(result, "modelRef", scrubModel(event.modelRef, scrub));
+      if (scrub(event.messageKey) !== event.messageKey) result.messageKey = `errors.${event.code}`;
+      return { ...envelope, event: result };
     }
     if ((event.type === "message.user" || event.type === "message.queued") && event.images)
-      Reflect.set(result, "images", event.images.map(imagePath));
-    if (event.type === "tool.started") Reflect.set(result, "args", extra(event.args));
-    if ((event.type === "approval.requested" || event.type === "tool.done") && event.program)
-      Reflect.set(result, "program", scrubProgram(event.program, scrub));
-    if (event.type === "message.done") {
-      Reflect.set(
-        result,
-        "citations",
-        event.citations.map((c) => ({ ...c, ref: scrub(c.ref) })),
-      );
-      if (event.nextSteps) Reflect.set(result, "nextSteps", projectNextSteps(event.nextSteps, scrub));
-    }
-    if (event.type === "todo.updated") Reflect.set(result, "items", projectPlan(event.items, scrub));
-    return { ...envelope, event: mapPlanFeedbackEventContent(result, scrub) };
+      return { ...envelope, event: { ...event, images: event.images.map(imagePath) } };
+    return envelope;
   }
   if (envelope.topic === "app") {
     const event = envelope.event;
     if (event.type === "provider.openaiRateLimits.changed" && event.modelRef !== undefined) {
-      const modelRef = scrubModel(event.modelRef, protect);
+      const modelRef = scrubModel(event.modelRef, scrub);
       return {
         ...envelope,
         event: { ...event, modelRef: modelRef?.startsWith("openai/") ? modelRef : "openai/[REDACTED]" },

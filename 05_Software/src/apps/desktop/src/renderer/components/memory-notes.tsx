@@ -19,38 +19,6 @@ type Scope = Pick<Request<"workbench.memory.get">, "workbenchId" | "indexLease">
 export function MemoryNotes({
   workbenchId,
   indexLease,
-  ...props
-}: Scope & {
-  readOnly: boolean;
-  openSource: (id: string) => void;
-}) {
-  const [projection, setProjection] = useState(0);
-  useEffect(() => {
-    const invalidate = () => setProjection((value) => value + 1);
-    const app = api.subscribe("app", (event) => {
-      if (event.type === "settings.changed" && event.masking !== false) invalidate();
-    });
-    const bench = api.subscribe("workbench", workbenchId, (event) => {
-      if (event.type === "config.changed" && event.displayMaskingChanged !== false) invalidate();
-    });
-    return () => {
-      app();
-      bench();
-    };
-  }, [workbenchId]);
-  return (
-    <MemoryNotesView
-      key={`${workbenchId}/${indexLease}/${projection}`}
-      workbenchId={workbenchId}
-      indexLease={indexLease}
-      {...props}
-    />
-  );
-}
-
-function MemoryNotesView({
-  workbenchId,
-  indexLease,
   readOnly,
   openSource,
 }: Scope & {
@@ -337,7 +305,7 @@ function MemoryNoteDetail({
           className="memory-note-form"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!parsed?.success || readOnly || note.redacted || conflict) return;
+            if (!parsed?.success || readOnly || conflict) return;
             void act(async () => {
               const next = await api.invoke("workbench.memory.update", {
                 ...scope,
@@ -352,7 +320,7 @@ function MemoryNoteDetail({
             });
           }}
         >
-          <fieldset disabled={busy || readOnly || note.redacted}>
+          <fieldset disabled={busy || readOnly}>
             <label>
               {t("memory.noteTitle")}
               <input
@@ -393,7 +361,7 @@ function MemoryNoteDetail({
             <button
               type="submit"
               className="primary"
-              disabled={busy || readOnly || note.redacted || conflict || !parsed?.success}
+              disabled={busy || readOnly || conflict || !parsed?.success}
             >
               {t("workbench.save")}
             </button>
@@ -434,7 +402,7 @@ function MemoryNoteDetail({
                 {t("memory.openSource")}
               </button>
             )}
-            <button type="button" disabled={busy || readOnly || note.redacted} onClick={() => edit(note)}>
+            <button type="button" disabled={busy || readOnly} onClick={() => edit(note)}>
               {t("memory.edit")}
             </button>
             <button
@@ -476,7 +444,6 @@ function MemoryNoteDetail({
         </>
       )}
       {(note.sourceUnavailable || sourceUnavailable) && <p role="status">{t("memory.sourceUnavailable")}</p>}
-      {note.redacted && <p role="status">{t("memory.redacted")}</p>}
       {error !== undefined &&
         (conflict ? <p role="alert">{t("memory.conflict")}</p> : <ErrorMessage error={error} />)}
       {confirmation}

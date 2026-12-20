@@ -436,7 +436,7 @@ export class WorkbenchService {
         this.assertSessionWritable();
         const warnings = await this.warnings(config, state.folder);
         this.state = { ...state, config, warnings };
-        this.emit(id, { type: "config.changed", config, warnings, displayMaskingChanged: false });
+        this.emit(id, { type: "config.changed", config, warnings });
         return {};
       }),
     );
@@ -465,7 +465,7 @@ export class WorkbenchService {
         this.assertSessionWritable();
         const warnings = await this.warnings(config, state.folder);
         this.state = { ...state, config, warnings };
-        this.emit(id, { type: "config.changed", config, warnings, displayMaskingChanged: false });
+        this.emit(id, { type: "config.changed", config, warnings });
         return {};
       }),
     );
@@ -614,7 +614,7 @@ export class WorkbenchService {
   readText(workbenchId: string, path: string) {
     return this.run(async () => readText(this.activeFolder(workbenchId), path));
   }
-  /** Physical bytes with host-only masking context, always confined to the owning workbench. */
+  /** Physical bytes, always confined to the owning workbench. */
   readBytes(workbenchId: string, path: string, offset: number, length: number) {
     return this.run(async () => readBytes(this.activeFolder(workbenchId), path, offset, length));
   }
@@ -1194,12 +1194,7 @@ export class WorkbenchService {
             this.state = { ...state, config, warnings };
             if (changingModel) this.ingest?.embeddingModelChanged();
             else this.ingest?.request();
-            this.emit(config.id, {
-              type: "config.changed",
-              config,
-              warnings,
-              displayMaskingChanged: current.privacy?.mask?.display !== config.privacy?.mask?.display,
-            });
+            this.emit(config.id, { type: "config.changed", config, warnings });
           }
         };
         if (changingModel && this.ingest) await this.ingest.withStableDocuments(saveConfig);
@@ -1235,13 +1230,13 @@ export class WorkbenchService {
       return { id, path: canonical };
     });
   }
-  /** Complete grant identities survive credential masking at the presentation boundary. */
+  /** Complete grant identities survive the secret scrubbing at the presentation boundary. */
   async listAdditionalFolders(expectedId: string): Promise<{ id: string; path: string }[]> {
     const { config } = await this.getConfig();
     if (config.id !== expectedId) throw veraError("CONFLICT");
     return config.additional_folders.map((path) => ({ id: folderId(path), path }));
   }
-  /** Complete authoritative grant identities; display masking belongs to the host boundary. */
+  /** Complete authoritative grant identities; secret scrubbing of labels belongs to the host boundary. */
   async listCommandPrefixes(expectedId: string): Promise<{ id: string; prefix: string }[]> {
     const { config } = await this.getConfig();
     if (config.id !== expectedId) throw veraError("CONFLICT");
@@ -1268,12 +1263,7 @@ export class WorkbenchService {
           stringify(storedWorkbenchConfig(config)),
         );
         this.state = { ...state, config, warnings };
-        this.emit(config.id, {
-          type: "config.changed",
-          config,
-          warnings,
-          displayMaskingChanged: state.config.privacy?.mask?.display !== config.privacy?.mask?.display,
-        });
+        this.emit(config.id, { type: "config.changed", config, warnings });
       }),
     );
   }

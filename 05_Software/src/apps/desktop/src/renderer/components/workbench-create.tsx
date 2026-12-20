@@ -176,7 +176,6 @@ export function WorkbenchCreate({
             git_status: config.interface.git_status,
             file_open_mode: config.interface.file_open_mode,
           },
-          ...(config.privacy ? { privacy: config.privacy } : {}),
         },
         ...(kept === null ? { instructions: shownInstructions } : {}),
       });

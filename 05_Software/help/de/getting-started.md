@@ -92,7 +92,7 @@ Die Zeile unter dem Entwurf zeigt Modell, verfügbare Denkstufe, Kontextauslastu
 
 Mit `/context` siehst du die Nutzung von Kontextfenster und Eingabebudget. `~` kennzeichnet Schätzwerte. Bestätige `/compact`, um frühere Nachrichten zusammenzufassen. Der Verlauf bleibt erhalten. Ist keine Zusammenfassung möglich, zeigt VERA den bekannten Grund an.
 
-Wähle mit `/export` Markdown oder JSON und gib den absoluten Pfad einer neuen `.md`- oder `.json`-Datei außerhalb von `.vera` und des VERA-Profils ein. Prüfe Ziel und Maskierung beim Export. Mit Enter bestätigst du den Export oder die Zusammenfassung, mit Esc brichst du vor dem Start ab.
+Wähle mit `/export` Markdown oder JSON und gib den absoluten Pfad einer neuen `.md`- oder `.json`-Datei außerhalb von `.vera` und des VERA-Profils ein. Prüfe das Ziel; der Export enthält die Sitzung so, wie sie gespeichert ist. Mit Enter bestätigst du den Export oder die Zusammenfassung, mit Esc brichst du vor dem Start ab.
 
 In der Kopfzeile stehen die installierte Version und Neuerungen. `/changelog` öffnet die Versionshinweise und `/hotkeys` die Tastenkürzel. Bei aktivierter Update-Prüfung erscheinen verfügbare Updates. Mit Bild auf und Bild ab blätterst du im Gespräch, auch in den letzten Nachrichten einer fortgesetzten Sitzung. Strg+Ende folgt wieder der Ausgabe. `/reload` lädt Einstellungen, Plugins und Skills der Workbench neu. `/login` und `/logout` öffnen die ChatGPT-Bestätigung im gemeinsamen Profil. Auch `/quit` beendet die Sitzung im Terminal.
 

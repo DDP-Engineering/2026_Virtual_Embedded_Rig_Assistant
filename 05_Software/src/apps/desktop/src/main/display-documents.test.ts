@@ -1,9 +1,8 @@
-import { createMaskingResolver, type WorkbenchService } from "@vera/core";
+import type { WorkbenchService } from "@vera/core";
 import {
   channels,
   DEFAULT_IMAGE_FILE_BYTES,
   DOCS_BYTE_WINDOW_LIMIT,
-  type Settings,
   type ViewerContent,
   veraError,
   workbenchSchema,
@@ -17,9 +16,7 @@ const otherId = "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0D";
 const secrets = ["mqtt-password-one", "mqtt-password-two"];
 const rawPaths = secrets.map((secret) => `docs/${secret}.txt`);
 function fixture() {
-  const registered = [...secrets];
-  let settings: Pick<Settings, "privacy"> = {};
-  let config = workbenchSchema.parse({ format: 1, id, name: "Mask" });
+  let config = workbenchSchema.parse({ format: 1, id, name: "Display" });
   const content = (path: string): ViewerContent => ({
     kind: "text",
     path,
@@ -43,7 +40,7 @@ function fixture() {
     findFiles: vi.fn(async () => ({ paths: rawPaths, truncated: true })),
     readText: vi.fn(async (_id, path) => content(path)),
     readBytes: vi.fn(async (_id: string, path: string, offset: number, _length: number) => {
-      const bytes = Buffer.from(`prefix ${registered[0]} suffix`);
+      const bytes = Buffer.from(`prefix ${secrets[0]} suffix`);
       return { path, offset, size: bytes.length, start: 0, bytes };
     }),
     statEntry: vi.fn(async (_id, path) => ({
@@ -75,22 +72,13 @@ function fixture() {
   };
   const display = new DisplayDocuments(
     () => host as unknown as WorkbenchService,
-    createMaskingResolver(() => settings),
     (text) => secrets.reduce((s, secret) => s.replaceAll(secret, "[REDACTED]"), text),
     new DisplayIdentities(Buffer.alloc(32, 1)),
-    () => registered,
   );
   return {
     display,
     host,
     content,
-    register: (secret: string) => registered.push(secret),
-    app: (on: boolean) => {
-      settings = { privacy: { mask: { display: on } } };
-    },
-    choice: (display: "default" | "on" | "off") => {
-      config = { ...config, privacy: { mask: { display } } };
-    },
     switch: () => {
       config = { ...config, id: otherId };
     },
@@ -115,12 +103,9 @@ describe("Display boundary", () => {
       expect(snapshots.mock.calls.length).toBeLessThan(10);
     }
   });
-  it("masks Git history author, subject and path with the current Display policy before bounding text", () => {
+  it("shows Git history author, subject and path as Git wrote them, bounded to one line", () => {
     const f = fixture();
     const path = rawPaths[0] as string;
-    f.app(true);
-    f.register("first private line\nsecond private line");
-    expect(typeof f.display.gitHistory).toBe("function");
     const value = {
       state: "ready",
       commits: [
@@ -134,64 +119,31 @@ describe("Display boundary", () => {
       capped: false,
       scopeBoundary: false,
     } as const;
-    const masked = f.display.gitHistory(id, path, { ...value, commits: [...value.commits] });
-    expect(masked).toMatchObject({
-      displayPath: "docs/[REDACTED].txt",
-      result: { commits: [{ author: "[REDACTED]", subject: "[REDACTED] [REDACTED]" }] },
-    });
-    f.choice("off");
     expect(f.display.gitHistory(id, path, { ...value, commits: [...value.commits] })).toMatchObject({
       displayPath: path,
-      result: { commits: [{ author: secrets[0] }] },
+      result: { commits: [{ author: secrets[0], subject: `${secrets[1]} second private line` }] },
     });
   });
 
-  it("masks Git source and rename labels and secret fragments inside patch lines", () => {
+  it("shows Git source and rename labels, review labels and patches as Git wrote them", () => {
     const f = fixture();
-    f.app(true);
-    f.register("private key first\nprivate key second");
     const [from, to] = rawPaths as [string, string];
-    const result = f.display.gitDiff(id, from, {
+    const patch = {
       state: "patch",
       base: "head",
       rename: { from, to },
       patch: `@@ -1 +1 @@\n-${secrets[0]}\n+private key second\n`,
-    });
-    expect(result).toEqual({
-      displayPath: "docs/[REDACTED].txt",
-      result: {
-        state: "patch",
-        base: "head",
-        rename: { from: "docs/[REDACTED].txt", to: "docs/[REDACTED].txt" },
-        patch: "@@ -1 +1 @@\n-[REDACTED]\n+[REDACTED]\n",
-      },
-    });
-    f.choice("off");
-    expect(f.display.gitDiff(id, from, { state: "empty", base: "index" }).displayPath).toBe(from);
-  });
-  it("masks offline review ref labels and patches using the current Display policy", () => {
-    const f = fixture();
-    const ref = `refs/remotes/origin/${secrets[0]}`;
-    f.app(true);
-    f.register("first-segment\nsecond-segment");
-    expect(f.display.gitReviewLabel(id, ref)).toBe("refs/remotes/origin/[REDACTED]");
-    expect(f.display.gitReviewLabel(id, "docs/second-segment.txt")).toBe("docs/[REDACTED].txt");
-    const patch = {
-      base: "branch",
-      state: "patch",
-      patch: "@@ -1 +1 @@\n-first-segment\n+second-segment",
     } as const;
-    expect(f.display.gitDiff(id, "board.txt", patch).result).toEqual({
-      ...patch,
-      patch: "@@ -1 +1 @@\n-[REDACTED]\n+[REDACTED]",
-    });
-    f.choice("off");
+    expect(f.display.gitDiff(id, from, patch)).toEqual({ displayPath: from, result: patch });
+    const ref = `refs/remotes/origin/${secrets[0]}`;
     expect(f.display.gitReviewLabel(id, ref)).toBe(ref);
-    expect(f.display.gitDiff(id, "board.txt", patch).result).toEqual(patch);
+    expect(f.display.gitReviewLabel(id, "x".repeat(8193))).toBe("[REDACTED]");
+    expect(() => f.display.gitReviewLabel(otherId, ref)).toThrow(
+      expect.objectContaining({ code: "CONFLICT" }),
+    );
   });
-  it("projects Git status with the same opaque identities and masked rename labels as Files", async () => {
+  it("projects Git status with the same opaque identities as Files and the original labels", async () => {
     const f = fixture();
-    f.app(true);
     const [source, destination] = rawPaths as [string, string];
     const status = f.display.gitStatus(id, {
       state: "ready",
@@ -211,77 +163,54 @@ describe("Display boundary", () => {
     });
     const tree = await f.display.tree(id, "docs");
     expect(status).toMatchObject({
-      branch: { name: "[REDACTED]" },
+      branch: { name: secrets[0] },
       entries: [
         {
           path: tree.entries[0]?.path,
-          displayPath: "docs/[REDACTED].txt",
+          displayPath: source,
           rename: { path: tree.entries[1]?.path },
         },
       ],
     });
-    for (const secret of secrets) expect(JSON.stringify(status)).not.toContain(secret);
   });
 
-  it("keeps unknown secret-bearing extensions opaque and stable across files and Display choices", async () => {
+  it("keeps unknown secret-bearing extensions opaque and stable across files", async () => {
     const f = fixture();
-    f.app(true);
     const first = await f.display.stat(id, `docs/one.${secrets[0]}`);
-    expect(JSON.stringify(first)).not.toContain(secrets[0]);
-    f.app(false);
+    expect(first.properties.extension).not.toContain(secrets[0]);
     const second = await f.display.stat(id, `docs/two.${secrets[0]}`);
     expect(second.properties.extension).toBe(first.properties.extension);
     expect((await f.display.stat(id, "docs/file.txt")).properties.extension).toBe(".txt");
   });
-  it("keeps colliding entries and counts with live app/default/on/off presentation", async () => {
+  it("keeps colliding entries and counts with opaque identities and original labels", async () => {
     const f = fixture();
-    const off = channels["docs.tree"].response.parse(await f.display.tree(id, "docs"));
-    expect(off.entries.map((entry) => entry.name)).toEqual(secrets.map((secret) => `${secret}.txt`));
-    const first = off.entries[0];
+    const tree = channels["docs.tree"].response.parse(await f.display.tree(id, "docs"));
+    expect(tree.entries.map((entry) => entry.name)).toEqual(secrets.map((secret) => `${secret}.txt`));
+    expect(tree.entries.map((entry) => entry.displayPath)).toEqual(rawPaths);
+    expect(new Set(tree.entries.map((entry) => entry.path)).size).toBe(2);
+    expect(tree.truncated).toBe(true);
+    const first = tree.entries[0];
     expect(first?.path).not.toContain(secrets[0]);
     expect((await f.display.read(id, first?.path as string)).content).toMatchObject({
       lines: [secrets[0]],
       displayPath: rawPaths[0],
     });
-    const foundOff = await f.display.find(id, "mqtt");
-    f.app(true);
-    const on = channels["docs.tree"].response.parse(await f.display.tree(id, "docs"));
-    expect(on.entries.map((entry) => entry.name)).toEqual(["[REDACTED].txt", "[REDACTED].txt"]);
-    expect(on.entries.map((entry) => entry.path)).toEqual(off.entries.map((entry) => entry.path));
-    expect(new Set(on.entries.map((entry) => entry.path)).size).toBe(2);
-    expect(on.truncated).toBe(true);
-    const foundOn = channels["docs.find"].response.parse(await f.display.find(id, "mqtt"));
-    expect(foundOn.paths).toEqual(foundOff.paths);
-    expect(JSON.stringify(foundOn)).not.toContain("mqtt-password");
-    for (const entry of on.entries) {
-      expect((await f.display.read(id, entry.path)).content).toMatchObject({
-        lines: ["[REDACTED]"],
-        displayPath: "docs/[REDACTED].txt",
-      });
+    const found = channels["docs.find"].response.parse(await f.display.find(id, "mqtt"));
+    expect(found.paths).toEqual(tree.entries.map((entry) => entry.path));
+    for (const entry of tree.entries) {
       expect((await f.display.stat(id, entry.path)).properties.path).toBe(entry.path);
       expect(
         channels["docs.stat"].response.parse(await f.display.stat(id, entry.path)).properties.extension,
       ).toBe(".txt");
     }
     expect(f.host.readText.mock.calls.map((call) => call[1])).toContain(rawPaths[0]);
-    f.choice("off");
-    expect((await f.display.read(id, first?.path as string)).content).toMatchObject({ lines: [secrets[0]] });
-    f.app(false);
-    f.choice("on");
-    expect((await f.display.read(id, first?.path as string)).content).toMatchObject({
-      lines: ["[REDACTED]"],
-    });
-    f.choice("default");
-    expect((await f.display.read(id, first?.path as string)).content).toMatchObject({ lines: [secrets[0]] });
   });
-  it("retains indexed list/search and exact reference identity without metadata secrets", async () => {
+  it("retains indexed list/search and exact reference identity", async () => {
     const f = fixture();
-    f.app(true);
     const list = channels["docs.list"].response.parse(await f.display.list(id));
     const hits = channels["docs.search"].response.parse(await f.display.search(id, "mqtt"));
     expect(list.documents).toHaveLength(2);
     expect(hits.results).toHaveLength(2);
-    expect(JSON.stringify([list, hits])).not.toContain("mqtt-password");
     const hit = hits.results[0];
     expect(f.display.resolveRef(id, hit?.ref as string)).toBe(`${rawPaths[0]}#L1-L1`);
     const result = await f.display.open(
@@ -358,52 +287,14 @@ describe("Display boundary", () => {
   });
 });
 
-it("publishes bounded byte windows through opaque identities and the current Display choice", async () => {
+it("publishes bounded byte windows through opaque identities", async () => {
   const f = fixture();
   const path = f.display.path(id, rawPaths[0] as string);
-  const read = async () =>
-    channels["docs.readBytes"].response.parse(await f.display.readBytes(id, path, 9, 4));
-  expect(f.display.readBytes, "byte publication boundary exists").toBeTypeOf("function");
-  expect(Buffer.from((await read()).data, "base64").toString()).toBe("tt-p");
-  f.app(true);
-  const masked = await read();
-  expect(masked).toMatchObject({
-    workbenchId: id,
-    path,
-    displayPath: "docs/[REDACTED].txt",
-    offset: 9,
-    size: 31,
-  });
-  expect(Buffer.from(masked.data, "base64").toString()).toBe("****");
+  const reply = channels["docs.readBytes"].response.parse(await f.display.readBytes(id, path, 9, 4));
+  expect(reply).toMatchObject({ workbenchId: id, path, displayPath: rawPaths[0], offset: 9, size: 31 });
+  expect(Buffer.from(reply.data, "base64").toString()).toBe("tt-p");
   expect(f.host.readBytes).toHaveBeenLastCalledWith(id, rawPaths[0], 9, 4);
-  f.choice("off");
-  expect(Buffer.from((await read()).data, "base64").toString()).toBe("tt-p");
-  f.app(false);
-  f.choice("on");
-  expect(Buffer.from((await read()).data, "base64").toString()).toBe("****");
-  f.choice("default");
-  expect(Buffer.from((await read()).data, "base64").toString()).toBe("tt-p");
   expect((await f.display.stat(id, path)).properties.size).toBe(12);
-});
-
-it("resolves Display and newly registered byte secrets after all asynchronous work", async () => {
-  const f = fixture();
-  for (const on of [true, false]) {
-    f.app(!on);
-    let finish!: () => void;
-    const gate = new Promise<void>((resolve) => {
-      finish = resolve;
-    });
-    f.host.readBytes.mockImplementationOnce(async (_id, path, offset) => {
-      await gate;
-      return { path, offset, start: 0, size: 16, bytes: Buffer.from("late-secret-1234") };
-    });
-    const result = f.display.readBytes(id, "safe.bin", 2, 4);
-    f.register("late-secret-1234");
-    f.app(on);
-    finish();
-    expect(Buffer.from((await result).data, "base64").toString()).toBe(on ? "****" : "te-s");
-  }
 });
 
 it("refuses forged, foreign, mismatched and stale byte identities", async () => {
@@ -504,7 +395,7 @@ it("bounds ordinary and session original references before host access", async (
   expect(read).not.toHaveBeenCalled();
 });
 
-it("seals verified text revisions to owner and path and retains original newline positions under Display masking", async () => {
+it("seals verified text revisions to owner and path and reports original newline positions", async () => {
   const f = fixture(),
     path = rawPaths[0] as string;
   const raw = Buffer.from("a\r\nb\rc\n");
@@ -533,15 +424,13 @@ it("seals verified text revisions to owner and path and retains original newline
   });
   if (shown.kind !== "text" || !shown.byteSource) throw Error("Missing source");
   expect(shown.byteSource.revision).not.toContain("verified-revision");
-  f.register("a\r\nb");
-  f.app(true);
   const reply = await f.display.readBytes(id, shown.path, 0, raw.length, shown.byteSource.revision);
   expect(reply.lineEnds).toEqual([3, 5, 7]);
   expect(reply.revision).toBe(shown.byteSource.revision);
   await expect(f.display.readBytes(id, shown.path, 0, 1, "verified-revision")).rejects.toMatchObject({
     code: "DENIED",
   });
-  expect(Buffer.from(reply.data, "base64").toString()).toBe("****\rc\n");
+  expect(Buffer.from(reply.data, "base64").toString()).toBe("a\r\nb\rc\n");
   await expect(
     f.display.readBytes(id, f.display.path(id, rawPaths[1] as string), 0, 1, shown.byteSource.revision),
   ).rejects.toBeDefined();
@@ -599,7 +488,7 @@ it.each(["utf-16le", "utf-16be"] as const)(
 );
 
 describe("transcript image thumbnails", () => {
-  it("returns a bounded PNG through opaque Display identities and the current byte policy", async () => {
+  it("returns a bounded PNG through opaque Display identities", async () => {
     const f = fixture();
     const { default: sharp } = await import("sharp");
     const bytes = await sharp({
@@ -617,19 +506,11 @@ describe("transcript image thumbnails", () => {
     }));
     const original = `docs/${secrets[0]}.png`;
     const path = f.display.path(id, original);
-    f.app(true);
+    expect(path).not.toContain(secrets[0]);
     const reply = channels["docs.imageThumbnail"].response.parse(await f.display.imageThumbnail(id, path));
-    expect(reply).toMatchObject({
-      workbenchId: id,
-      path,
-      displayPath: "docs/[REDACTED].png",
-      preview: { format: "png" },
-    });
-    expect(JSON.stringify(reply)).not.toContain(secrets[0]);
+    expect(reply).toMatchObject({ workbenchId: id, path, displayPath: original, preview: { format: "png" } });
     const metadata = await sharp(Buffer.from(reply.preview?.thumbnail ?? "", "base64")).metadata();
     expect(metadata).toMatchObject({ format: "png", width: 128, height: 64 });
-    f.register("PNG");
-    expect((await f.display.imageThumbnail(id, path)).preview).toBeUndefined();
     await expect(f.display.imageThumbnail(otherId, path)).rejects.toMatchObject({ code: "CONFLICT" });
   });
 
@@ -640,13 +521,12 @@ describe("transcript image thumbnails", () => {
     expect(path).not.toContain(secrets[0]);
     expect(f.display.resolveSessionImagePath(id, path)).toBe(original);
     expect(() => f.display.resolveSessionImagePath(otherId, path)).toThrow();
-    f.app(true);
     f.host.readBytes.mockRejectedValueOnce(veraError("NOT_FOUND"));
     const missing = await f.display.imageThumbnail(id, path);
     expect(missing).toEqual({
       workbenchId: id,
       path: f.display.path(id, `${secrets[0]}.png`),
-      displayPath: "./docs//../[REDACTED].png",
+      displayPath: original,
     });
     expect(f.host.readBytes).toHaveBeenLastCalledWith(id, `${secrets[0]}.png`, 0, DOCS_BYTE_WINDOW_LIMIT);
   });

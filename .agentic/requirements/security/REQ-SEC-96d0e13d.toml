@@ -4,9 +4,9 @@ id = "REQ-SEC-96d0e13d"
 
 title = "Masked shell run presentation"
 
-status = "active"
+status = "retired"
 
-requirement = "When shell run metadata or logs cross to the renderer, the main process shall scrub known credentials from command text, working folder and output only when the live Program runs choice resolves on."
+requirement = "When shell run metadata or logs cross to the renderer, the main process shall scrub known credentials from command text, working folder and output only when the live Program runs choice resolves on. Retired 2026-12-20: privacy masking was removed (WP1 of the Security and Privacy Reduction Plan); VERA hides nothing from the model, the screen or exports."
 
 verification = "Native acceptance stores a synthetic credential embedded in command/cwd/output and asserts it is visible off and absent on in runs.list and both tail/full runs.log disclosure while raw local logs remain unchanged."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-16
-updated = 2026-11-17
+updated = 2026-12-20

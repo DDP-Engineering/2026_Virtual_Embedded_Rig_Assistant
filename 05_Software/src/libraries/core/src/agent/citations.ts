@@ -45,11 +45,7 @@ export function addIssuedCitationRefs(message: Message, issued: Set<string>): vo
 }
 
 /** Restore a Markdown heading marker with a repeated basename using its exact tool-issued ref. */
-export function repairIssuedHeadingCitations(
-  text: string,
-  messages: readonly Message[],
-  mask: (text: string) => string,
-): string {
+export function repairIssuedHeadingCitations(text: string, messages: readonly Message[]): string {
   const repeated = /\[\[([^\]\r\n]+#h=[^\]\r\n]+#h=[^\]\r\n]*)\]\]/g;
   if (text.matchAll(repeated).next().done) return text;
 
@@ -73,7 +69,7 @@ export function repairIssuedHeadingCitations(
   return text.replace(repeated, (marker, original: string) => {
     if (documentRefs.has(original) || otherRefs.has(original)) return marker;
     const corrected = repairs.get(original);
-    return corrected && mask(corrected) === corrected ? corrected : marker;
+    return corrected ?? marker;
   });
 }
 

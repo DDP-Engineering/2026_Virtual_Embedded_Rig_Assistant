@@ -17,7 +17,7 @@ vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 const id = "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C";
 
 // REQ-FUNC-c5def0c3 REQ-REL-3bb0b405
-it("assembles bounded masked text windows and refuses inconsistent byte replies", async () => {
+it("assembles bounded text windows and refuses inconsistent byte replies", async () => {
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
