@@ -76,7 +76,7 @@
     "@vitejs/plugin-react": "6.3.1",
     "@vitest/coverage-v8": "5.1.2",
     "@xmldom/xmldom": "0.9.12",
-    "electron": "44.13.3",
+    "electron": "45.8.2",
     "electron-builder": "26.18.1",
     "electron-vite": "6.0.0",
     "esbuild": "0.28.2",

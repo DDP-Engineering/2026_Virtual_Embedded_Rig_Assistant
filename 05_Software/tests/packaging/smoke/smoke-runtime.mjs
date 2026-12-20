@@ -429,7 +429,7 @@ export async function launchObserved(context, label, report, allowed = [], testB
         "FAIL before mutation: actual userData differs from owned profile",
       );
       within(root, await realpath(runtime.data));
-      assert.equal(runtime.electron, "44.13.3");
+      assert.equal(runtime.electron, "45.8.2");
       assert.equal(runtime.sandbox, true);
       assert.equal(runtime.spellcheck, false, "Automatic dictionary networking must be disabled by the app");
       assert.equal(
