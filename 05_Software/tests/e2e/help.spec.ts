@@ -93,7 +93,8 @@ test("the header button reuses one Help tab and preserves the chat draft", async
   await expect(draft).toHaveValue("Keep this draft");
 
   await page.keyboard.press("F1");
-  await expect(tabs).toHaveCount(0);
+  // Help hides the conversation and keeps it mounted, so its draft and place survive (F9).
+  await expect(tabs).toBeHidden();
   await expect(
     page.locator('.page-content > .help-view [data-help-current="chat-and-sessions"]'),
   ).toBeVisible();

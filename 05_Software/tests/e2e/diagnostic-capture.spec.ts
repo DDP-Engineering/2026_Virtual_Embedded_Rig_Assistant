@@ -115,7 +115,11 @@ test("a capture traces a delegated session's failing run to its exit code and le
       if (!sessionId) throw Error("Missing session");
       await page.locator(".composer [data-permission-picker]").selectOption("bypass");
       await page.locator('[data-action="confirm-bypass"]').click();
+      // The warning closes once the mode is set and gives focus back to the picker; text typed before
+      // then would land in the picker.
+      await expect(page.locator(".composer [data-permission-picker]")).toBeFocused();
       await invoke(page, "session.model.set", { sessionId, modelRef: `replay/${model}` });
+      await expect(page.locator(".composer [data-model-picker]")).toHaveValue(`replay/${model}`);
       const input = page.getByRole("textbox", { name: "Message", exact: true });
       await input.fill(`Start ${model}`);
       await input.press("Enter");

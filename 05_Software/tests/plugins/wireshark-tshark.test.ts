@@ -3292,7 +3292,10 @@ it("reconciles typed offline traffic statistics and directional streams with nat
     const session = rig.session(service, "traffic", "ask");
     service.send(session.id, "Summarize this synthetic capture.");
     expect(await service.waitIdle(session.id)).toEqual({ stopReason: "end" });
-    const outputs = session.outputs.map(({ summary }) => JSON.parse(summary));
+    // The quic call (18) is rejected by argument validation, which answers in text naming the field.
+    const outputs = session.outputs.map(({ summary }, index) =>
+      index === 18 ? summary : JSON.parse(summary),
+    );
     expect(session.outputs).toHaveLength(20);
     expect(session.outputs.slice(0, 14).filter(({ ok }) => !ok)).toEqual([]);
 
@@ -3529,7 +3532,10 @@ it("reconciles typed offline traffic statistics and directional streams with nat
       "traffic_window_required",
     ]);
     expect(outputs[17].coverage).toMatchObject({ scanComplete: false, scannedThrough: 5, matchedInScope: 2 });
-    expect(session.outputs[18]?.ok).toBe(false);
+    expect(session.outputs[18]).toMatchObject({
+      ok: false,
+      summary: expect.stringMatching(/^Invalid arguments for wireshark_capture: statistic\.protocol: /),
+    });
     expect(outputs[19]).toMatchObject({ reason: "stream_not_found" });
     const proof = await native(trafficSample, ["-q", "-z", "follow,tcp,yaml,0"]);
     expect([...proof.matchAll(/packet: (\d+)/g)].map((match) => Number(match[1]))).toEqual([4, 8, 7, 9]);
