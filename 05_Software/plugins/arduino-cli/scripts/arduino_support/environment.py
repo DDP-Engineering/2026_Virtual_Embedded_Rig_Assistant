@@ -31,7 +31,8 @@ CONFIG = "arduino-cli.yaml"
 OUTPUT_LIMIT = 64 * 1024 * 1024
 RECENT = 3600
 BUILDS_KEPT = 12
-HTTPS_URL = re.compile(r"https://[A-Za-z0-9.-]+(?::\d{1,5})?(?:/[^\s\x00-\x1f\x7f\"']*)?")
+# An https URL; a user name and password before the host are allowed, and arduino-cli sends them as Basic authentication.
+HTTPS_URL = re.compile(r"https://(?:[^\s\x00-\x1f\x7f\"'/?#@]+@)?[A-Za-z0-9.-]+(?::\d{1,5})?(?:/[^\s\x00-\x1f\x7f\"']*)?")
 
 
 class Unusable(Exception):

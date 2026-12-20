@@ -123,8 +123,8 @@ Renderer preferences consume this snapshot through Query and i18next; [renderer 
   the previous host path intact. Installed defaults are resolved without eager creation.
 - installationId/schemaVersion are immutable through strict nested patches. The stored schema is
   strict: unknown keys are invalid. webAccess is required. Providers reject credentials. The optional
-  `plugins {index?, proxy?, catalog?, channel?, kit?}` holds the uv package index and proxy (http(s) URLs
-  without user name or password, passed to uv by plugin program installs), the plugin catalog location and
+  `plugins {index?, proxy?, catalog?, channel?, kit?}` holds the uv package index and proxy (http(s) URLs,
+  a user name and password allowed, passed to uv by plugin program installs), the plugin catalog location and
   release channel (`stable` when unset) and an absolute offline kit folder; renderer patches may set it.
 - The only valid schemaVersion is 1; it is never incremented during development (root AGENTS.md
   development compatibility policy). There are no migrations, backups or read-only mode.

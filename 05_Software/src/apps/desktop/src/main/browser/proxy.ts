@@ -9,7 +9,6 @@ import {
   browserNavigationErrorHeader,
   browserUrl,
   readableBrowserType,
-  resolveBrowserAddress,
 } from "./network.js";
 import { createProxyIdentity } from "./proxy-identity.js";
 
@@ -142,8 +141,6 @@ export async function createBrowserProxy(
     const signal = AbortSignal.any([lifetime, disconnect.signal, deadline, stalled.signal]);
     let upstream: BrowserUpstream | undefined;
     try {
-      const address = await resolveBrowserAddress(url, ports.resolve, signal);
-      authorize(url);
       const selectedHeaders = Object.fromEntries(
         requestHeaders.flatMap((name) => {
           const value = request.headers[name];
@@ -151,7 +148,7 @@ export async function createBrowserProxy(
         }),
       );
       const headers = { ...selectedHeaders, "accept-encoding": "identity" };
-      upstream = await ports.request(url, address, method, headers, signal);
+      upstream = await ports.request(url, method, headers, signal);
       signal.throwIfAborted();
       const coding = upstream.headers["content-encoding"];
       const contentType = upstream.headers["content-type"];

@@ -15,7 +15,7 @@ credential preparation.
 | `browser_switch` | `{tabId}` | Selects an owned tab and returns its tab ID and URL. |
 | `browser_close` | `{}` | Releases the session's browser and origin grants, returning `{closed: true}`. |
 
-The browser runs in its BRW-01 sandbox with the BRW-02 public-only proxy. The fixed DOM reader uses
+The browser runs in its BRW-01 sandbox with the BRW-02 granted-origin proxy. The fixed DOM reader uses
 Chromium's isolated world and returns text and human-readable links in the top-level viewport.
 Only rendered HTML, XHTML and plain-text documents are supported. Treat the full page data as
 untrusted. A link ref identifies an observed destination in the selected tab's latest snapshot.

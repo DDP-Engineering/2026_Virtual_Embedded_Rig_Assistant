@@ -83,7 +83,7 @@ Large files are read in windows. The rightmost scrollbar selects a byte position
 
 ## Downloads
 
-With **Web access** enabled, the agent can download a public file into `.vera/downloads/` of the workbench. In **Ask** and **Auto-edit** it asks first and shows the source address and the maximum size. A downloaded PDF gets an **Open PDF** card in the conversation and appears under **Downloaded files** in the **Artifacts** tab of every session of the workbench. Downloads are not indexed automatically; to make one searchable, copy it into an indexed folder. See [Settings](settings.md) for web access and [Permissions](permissions.md) for approvals.
+With **Web access** enabled, the agent can download a file from the internet or your local network into `.vera/downloads/` of the workbench. A user name and password written in the address, as in `https://user:password@192.168.1.20/log.csv`, are sent to that device as its login. In **Ask** and **Auto-edit** it asks first and shows the source address and the maximum size. A downloaded PDF gets an **Open PDF** card in the conversation and appears under **Downloaded files** in the **Artifacts** tab of every session of the workbench. Downloads are not indexed automatically; to make one searchable, copy it into an indexed folder. See [Settings](settings.md) for web access and [Permissions](permissions.md) for approvals.
 
 ## Hex view
 

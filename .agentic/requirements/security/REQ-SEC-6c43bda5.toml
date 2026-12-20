@@ -1,9 +1,9 @@
 schema = 1
 id = "REQ-SEC-6c43bda5"
 title = "Validate and pin public download destinations"
-status = "active"
+status = "retired"
 requirement = """
-When transferring a download URL or following a redirect, VERA shall permit only credential-free public HTTP(S) destinations whose resolved addresses are public and pinned to the connection, without forwarding search, model, browser or API credentials.
+When transferring a download URL or following a redirect, VERA shall permit only credential-free public HTTP(S) destinations whose resolved addresses are public and pinned to the connection, without forwarding search, model, browser or API credentials. Retired 2026-12-20: web_download reaches public and local-network hosts through the platform's name resolution without a public-address check or address pinning, and sends a URL's own user name and password to its origin as Basic authentication (WP5 of the Security and Privacy Reduction Plan, decision D4).
 """
 verification = "Reject private literals, mixed public/private DNS answers, local redirects and credential URLs before connecting; assert the selected public DNS address is used and request headers contain no authorization or cookies."
 affected_paths = ["05_Software/src/libraries/core/src/web/download-transfer.ts", "05_Software/src/libraries/core/src/web/provider.ts", "05_Software/src/apps/desktop/src/main/document-viewer.ts", "05_Software/src/apps/desktop/src/main/download-transfer.ts", "05_Software/src/apps/desktop/src/main/download-transfer.test.ts", "05_Software/src/libraries/core/src/web/download-transfer.test.ts", "05_Software/src/apps/desktop/src/main/document-viewer.test.ts"]
@@ -12,4 +12,4 @@ spec = "specs/pdf-downloads.md"
 priority = "normal"
 rationale = "Accepted agent download and internal PDF viewer feature; managed .vera ownership."
 created = 2026-10-30
-updated = 2026-11-30
+updated = 2026-12-20

@@ -5,7 +5,6 @@ import { shortcutOverridesSchema } from "./keyboard-shortcuts.js";
 import { bundledNotificationSounds, importedNotificationSoundIdSchema } from "./notification-sounds.js";
 import { partsSearchSettingsSchema } from "./parts-search.js";
 import { catalogChannelSchema, catalogUrlSchema } from "./plugin-catalog.js";
-import { urlParts } from "./plugins.js";
 import { modelReferenceSchema, providerSettingsSchema } from "./providers.js";
 import { sessionIdSchema } from "./session.js";
 import { terminalPreferencesSchema } from "./terminal-status.js";
@@ -34,11 +33,8 @@ export const recentWorkbenchSchema = z.strictObject({
 export const recentWorkbenchStateSchema = recentWorkbenchSchema.extend({ missing: z.boolean() });
 export type RecentWorkbenchState = z.infer<typeof recentWorkbenchStateSchema>;
 
-/** An http(s) URL without user name or password; credentials never sit in settings.json. */
-const plainUrl = z
-  .url({ protocol: /^https?$/ })
-  .max(2048)
-  .refine((value) => !urlParts(value)?.authority.includes("@"), "Use a URL without credentials.");
+/** An http(s) URL; a user name and password for the index or proxy may be part of it. */
+const httpUrl = z.url({ protocol: /^https?$/ }).max(2048);
 /** An absolute local folder of an offline dependency kit, without control characters or commas. */
 const kitFolder = z
   .string()
@@ -50,8 +46,8 @@ const kitFolder = z
   );
 /** Package index, proxy and offline kits that uv uses to install plugin programs, and the plugin catalog folder. */
 export const pluginSettingsSchema = z.strictObject({
-  index: plainUrl.optional(),
-  proxy: plainUrl.optional(),
+  index: httpUrl.optional(),
+  proxy: httpUrl.optional(),
   catalog: catalogUrlSchema.optional(),
   /** The remote catalog's release channel; readers use `stable` when unset. */
   channel: catalogChannelSchema.optional(),

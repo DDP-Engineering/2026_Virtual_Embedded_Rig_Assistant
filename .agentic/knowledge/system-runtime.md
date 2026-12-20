@@ -25,7 +25,7 @@ A host enforces worker deadlines and aborts by terminating and replacing the wor
 ## Security baseline
 
 - Single-user application: no accounts, roles or app login; the OS account is the boundary.
-- VERA listens only on loopback: pi-ai's OAuth callback on `127.0.0.1:1455` during a ChatGPT sign-in, an ephemeral `127.0.0.1` CONNECT tunnel per HTTPS `web_download` transfer, and the public-only proxy of an owned Desktop browser session.
+- VERA listens only on loopback: pi-ai's OAuth callback on `127.0.0.1:1455` during a ChatGPT sign-in, and the granted-origin proxy of an owned Desktop browser session.
 - Chromium runs with HTTP/2 disabled (`disable-http2`), because datasheet CDNs reject its HTTP/2 streams; model calls use Node's network stack.
 - Window, CSP, navigation, permission and `vera://app/` rules are in [desktop-shell](desktop-shell.md).
 
@@ -44,9 +44,9 @@ The complete list of outbound destinations:
 | Plugin catalog (`index.json` and plugin zips) | The index at start and every catalog check interval (default 24 h) while updates are not Off and a catalog is set; browsing and installs on a user action. |
 | PyPI or the configured package index, uv's CPython host, a plugin's `download` URLs (SHA-256 verified) | The user installs or provisions a plugin. |
 | Exa MCP (`mcp.exa.ai`, default, anonymous), Tavily (`api.tavily.com`), Brave Search (`api.search.brave.com`) | Web access is on and `web_search` or `web_read` runs, or the user tests the provider; only the selected provider. |
-| Any public http(s) URL given to `web_download`, up to 5 redirects | Web access and the tool are on and the user approves (automatic only in Bypass); public-address DNS check, Download size limit (default 100 MiB). |
+| Any http(s) URL given to `web_download`, public or on the local network (private, loopback and link-local addresses, local names), up to 5 redirects | Web access and the tool are on and the user approves (automatic only in Bypass); a `user:password@` of the URL goes to that origin as Basic authentication; Download size limit (default 100 MiB). |
 | Chrome for Testing (`storage.googleapis.com`) | The user installs the pinned Desktop browser runtime. |
-| Public http(s) origins granted to a Desktop browser session | Both browser opt-ins and the exact-origin grant are active ([browser runtime](browser-runtime.md)). |
+| Http(s) origins granted to a Desktop browser session, public or on the local network | Both browser opt-ins and the exact-origin grant are active ([browser runtime](browser-runtime.md)). |
 | Hugging Face (`huggingface.co`, `us.aws.cdn.hf.co`, `cas-bridge.xethub.hf.co`) | The user downloads pinned Whisper models in Settings > Dictation. |
 | Parts suppliers: Mouser, DigiKey, TME, Farnell (`api.element14.com`), Rutronik | The `parts-search` plugin is enabled, web access is on, and the supplier is enabled with the user's key. |
 | Any http(s) link | The user clicks it and confirms; it opens in the system browser. |

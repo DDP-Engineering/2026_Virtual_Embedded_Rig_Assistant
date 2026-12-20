@@ -74,6 +74,13 @@ it("requires source and budget in PDF approvals and forbids misleading file diff
   expect(sessionEventSchema.safeParse({ ...approval, download, bytes: 999 }).success).toBe(false);
   expect(sessionEventSchema.safeParse({ ...approval, download, tool: "write" }).success).toBe(false);
   expect(downloadApprovalSchema.safeParse({ ...download, url: "file:///outside.pdf" }).success).toBe(false);
+  // REQ-SEC-740f01ff: a URL with a user name and password is approved and shown as written.
+  const login = { ...download, url: "https://admin:pw@192.168.1.20/config.json" };
+  expect(downloadApprovalSchema.safeParse(login).success).toBe(true);
+  expect(sessionEventSchema.safeParse({ ...approval, download: login }).success).toBe(true);
+  expect(
+    downloadApprovalSchema.safeParse({ ...download, url: "http://operator@device.local/log.csv" }).success,
+  ).toBe(true);
   // REQ-FUNC-8a1eea8b: any bound size within the Download size range validates; outside it does not.
   for (const mib of [10, 500, 1000])
     expect(downloadApprovalSchema.safeParse({ ...download, maxBytes: mib * 1024 * 1024 }).success).toBe(true);

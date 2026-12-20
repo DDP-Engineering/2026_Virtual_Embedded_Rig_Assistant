@@ -3,7 +3,6 @@ import { z } from "zod";
 import { type WebHttpOptions, webJson } from "./http.js";
 import {
   pageWindow,
-  publicWebUrl,
   WEB_PAGE_BYTES,
   WEB_PAGE_CHARACTERS,
   type WebPageCache,
@@ -13,6 +12,7 @@ import {
   type WebSource,
   webReadSchema,
   webSearchSchema,
+  webUrl,
 } from "./provider.js";
 
 const searchReply = z.object({
@@ -55,7 +55,7 @@ export class TavilyWebProvider implements WebProvider {
     for (const source of parsed.data.results) {
       let url: string;
       try {
-        url = publicWebUrl(source.url);
+        url = webUrl(source.url);
       } catch {
         continue;
       }
@@ -73,7 +73,7 @@ export class TavilyWebProvider implements WebProvider {
   }
   async read(request: WebReadRequest, signal: AbortSignal) {
     const args = webReadSchema.parse(request);
-    const requested = publicWebUrl(args.url);
+    const requested = webUrl(args.url);
     const page = withoutFragment(requested);
     const extract = async () => {
       const parsed = extractReply.safeParse(
@@ -82,7 +82,7 @@ export class TavilyWebProvider implements WebProvider {
       if (!parsed.success) throw Error("Web service returned an invalid extraction response.");
       const source = parsed.data.results.find((s) => {
         try {
-          return withoutFragment(publicWebUrl(s.url)) === page && !!s.raw_content.trim();
+          return withoutFragment(webUrl(s.url)) === page && !!s.raw_content.trim();
         } catch {
           return false;
         }

@@ -130,8 +130,8 @@ Result (JSON, returned to the model):
   parts-compare applies the same rule.
 - Narrowing (`manufacturer`, `inStock`) and the DigiKey Digi-Reel reeling fee are said in `notes`; `alternates`
   requested for a keyword query, or without DigiKey in the search, give a note.
-- URLs (`datasheetUrl`, `productUrl`) are kept only when they are absolute `https:` (or `http:`) URLs without
-  credentials (a protocol-relative `//host/...` is read as `https:`); others are `null`. Text fields are cut to 300 characters, parameter values to 120; a device keeps at
+- URLs (`datasheetUrl`, `productUrl`) are kept as written, user name and password included, only when they are absolute `https:` (or `http:`) URLs
+  (a protocol-relative `//host/...` is read as `https:`); others are `null`. Text fields are cut to 300 characters, parameter values to 120; a device keeps at
   most 30 parameters and an offer 10 price breaks.
 - Devices are listed taking each supplier's items in turn. The result stays within 30 000 JSON characters (the
   registry caps a tool result at 32 000): over that, supplier parameters are cut to 10 per device and then to none,

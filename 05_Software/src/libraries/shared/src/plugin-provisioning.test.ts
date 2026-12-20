@@ -162,15 +162,17 @@ it("validates program statuses and the programs and provision channels", () => {
 });
 
 // REQ-FUNC-c12941f3, REQ-SEC-0bc97768
-it("accepts http and https index and proxy settings without credentials", () => {
-  const plugins = { index: "https://mirror.example/simple", proxy: "http://proxy.example:3128" };
-  expect(settingsPatchSchema.parse({ plugins })).toEqual({ plugins });
+it("accepts http and https index and proxy settings, with or without credentials", () => {
+  for (const plugins of [
+    { index: "https://mirror.example/simple", proxy: "http://proxy.example:3128" },
+    { index: "https://u@mirror.example/simple", proxy: "http://user:pw@proxy.example:3128" },
+  ])
+    expect(settingsPatchSchema.parse({ plugins })).toEqual({ plugins });
   expect(settingsPatchSchema.parse({ plugins: {} })).toEqual({ plugins: {} });
   expect(settingsSchema.shape.plugins.parse(undefined)).toBeUndefined();
   for (const bad of [
     { index: "ftp://mirror.example/simple" },
-    { proxy: "http://user:pw@proxy.example:3128" },
-    { index: "https://u@mirror.example/simple" },
+    { index: `https://mirror.example/${"a".repeat(2048)}` },
     { proxy: "socks5://proxy.example:1080" },
     { index: "not a url" },
     { other: "x" },

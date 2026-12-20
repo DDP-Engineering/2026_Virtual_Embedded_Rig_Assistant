@@ -88,7 +88,7 @@ Without the repository, select **Open download link** on the **Updates** page an
 
 ## Web access
 
-Web access lets the agent search the public web, read public pages and download public files. It is enabled by default, with Exa in anonymous mode.
+Web access lets the agent search the public web, read public pages and download files from the internet or your local network, such as a device's web server. Reading a page goes through the search provider, so it reaches only public pages; downloads and the Interactive Browser connect from your computer and also reach the devices on your network. It is enabled by default, with Exa in anonymous mode.
 
 1. Check or clear **Enable web access**.
 2. Choose the **Search provider**: Exa, Tavily or Brave.
@@ -103,7 +103,7 @@ Turning web access off also stops searches and downloads in progress. Individual
 
 In **Settings → Web access**, select **Install browser runtime** to download and verify Chromium. You can cancel during installation or remove the installed runtime. Enable **Interactive Browser in VERA** and **Allow Interactive Browser in this workbench**. Both switches start off. Without network, select **Install from file…** and pick the browser runtime archive of a VERA delivery (see [Offline installation](offline-install.md)).
 
-In Chat, enter the exact public origin, such as `https://example.com`, under **Public origin** and select **Grant access**. Include the scheme and any non-default port. Each chat owns its grants and browser window. Grant extra origins for redirects or resources individually.
+In Chat, enter the exact origin, such as `https://example.com` or a device on your network such as `http://192.168.1.20:8080`, under **Origin** and select **Grant access**. Include the scheme and any non-default port. Each chat owns its grants and browser window. Grant extra origins for redirects or resources individually.
 
 Ask the agent to open and read a page or follow a link. Chat displays activity and the current authorized page. **Show browser** brings the tab forward. **Stop browsing** stops the active turn and cancels its outstanding browser operation. **Revoke access** and **Close browser** both release the temporary browser session and its grants. Closing the window, switching either setting off or removing the runtime also revokes access. Use the managed download tool for supported files.
 

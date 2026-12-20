@@ -69,7 +69,7 @@ takes several names in one call and brings each library's dependencies unless `-
 out is then the warning `dependency-missing`). When the index file an install needs was never downloaded, the install
 runs both `update-index` calls first. The document's `installed[]` lists every package the call added or changed,
 `{id | name, version, replaced?}`, from the difference of the installed lists before and after; `install core` replaces
-another installed version of the same platform. An index URL is `https://` only, without credentials.
+another installed version of the same platform. An index URL is `https://` only and may carry `user:password@`, which arduino-cli sends as Basic authentication; `environment.json` keeps it as written.
 
 `attach` writes `default_fqbn` and, with `--port`, `default_port` and `default_protocol: serial` into the sketch's
 `sketch.yaml` with arduino-cli's own `board attach`, after checking the board and its options like a compile; it needs

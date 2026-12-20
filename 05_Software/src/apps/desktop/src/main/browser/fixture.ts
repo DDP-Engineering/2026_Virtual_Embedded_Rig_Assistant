@@ -30,7 +30,7 @@ const agentHtml = `<!doctype html>
   Element.prototype.checkVisibility = () => { throw Error("Page world override"); };
 </script>`;
 
-/** The instrumented app serves official archive bytes and deterministic DNS/upstream responses. */
+/** The instrumented app serves official archive bytes and deterministic upstream responses. */
 export function createBrowserFixture(archive: string) {
   let nextTransfer: "fail" | "hold" | undefined;
   const transfer: typeof fetch = async (input, options) => {
@@ -52,10 +52,7 @@ export function createBrowserFixture(archive: string) {
   const requests: string[] = [];
   let aborted = 0;
   const network: BrowserNetworkPorts = {
-    async resolve(hostname) {
-      return [{ address: hostname.startsWith("internal.") ? "192.168.1.1" : "93.184.215.14", family: 4 }];
-    },
-    async request(url, _address, method, _headers, signal) {
+    async request(url, method, _headers, signal) {
       signal.throwIfAborted();
       requests.push(url.href);
       if (url.pathname === "/pending") {
@@ -217,7 +214,7 @@ export function browserFixtureApi(
     receipts: fixture.receipts,
     async probe(sessionId: string, localUrl: string, loopbackUrl: string) {
       const sessionOwner = owner(sessionId);
-      for (const origin of [fixtureOrigin, resourceOrigin, "https://internal.vera-browser.example.com"]) {
+      for (const origin of [fixtureOrigin, resourceOrigin]) {
         access.grant(sessionOwner, origin);
       }
       const session = await host.open(sessionOwner);
@@ -292,7 +289,6 @@ export function browserFixtureApi(
             authorized: await read(`${assets}/asset`),
             xhr: await read(`${other}/background`),
             privateAddress: await read(loopback),
-            privateDns: await read("https://internal.vera-browser.example.com/fixture"),
             serviceWorker,
             webSocket,
             webTransport,

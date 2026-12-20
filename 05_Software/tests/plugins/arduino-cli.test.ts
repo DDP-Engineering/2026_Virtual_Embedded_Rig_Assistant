@@ -338,7 +338,7 @@ describe("package", { timeout: 30_000 }, () => {
   it("prints its version and lists its operations (REQ-SEC-93d5fc98)", async () => {
     const b = await bench();
     expect(spawnSync(python, ["-I", script, "--version"], { encoding: "utf8" }).stdout.trim()).toBe(
-      "arduino-tool 0.4.0",
+      "arduino-tool 0.4.1",
     );
     const help = spawnSync(python, ["-I", script, "--help"], { encoding: "utf8" }).stdout;
     for (const operation of [
@@ -414,7 +414,6 @@ describe("environment and install", { timeout: 30_000 }, () => {
       ["install", "core", "arduino:avr@latest"],
       ["install", "library", "Servo@latest"],
       ["install", "index", "--index-url", "http://example.com/package_x_index.json"],
-      ["install", "index", "--index-url", "https://user:pw@example.com/i.json"],
     ]) {
       const refused = b.run(args);
       expect(refused.code, args.join(" ")).toBe(2);
@@ -473,6 +472,23 @@ describe("environment and install", { timeout: 30_000 }, () => {
     for (const call of await b.calls())
       if (call.argv.includes("install") || call.argv.includes("update-index"))
         expect(call.config, call.argv.join(" ")).not.toContain("proxy:");
+  });
+
+  it("installs an https index whose URL carries a user name and password (REQ-FUNC-9fceeea6)", async () => {
+    const b = await bench({ cores: {} });
+    const url = "https://bench:s3cret@mirror.example.com/arduino/package_vendor_index.json";
+    const index = b.run(["install", "index", "--index-url", url]);
+    expect(index.code, index.stdout).toBe(0);
+    expect(index.doc.indexUrls).toEqual([url]);
+    expect(JSON.parse(await readFile(join(b.home, "environment.json"), "utf8"))).toEqual({
+      format: 1,
+      indexUrls: [url],
+    });
+    const update = (await b.calls()).find((call) => call.argv.includes("update-index"));
+    expect(update?.config).toContain(`additional_urls: [${JSON.stringify(url)}]`);
+    // A later operation reads the saved URL back.
+    const cores = b.run(["cores", "list"]);
+    expect(cores.code, cores.stdout).toBe(0);
   });
 });
 

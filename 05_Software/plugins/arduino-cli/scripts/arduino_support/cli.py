@@ -317,9 +317,8 @@ def _attach(cwd: Path, spelled: Path, environment: Environment, args, document: 
 def _install(environment: Environment, args, document: dict) -> int:
     if args.kind == "index":
         for url in args.index_url:
-            parsed = urllib.parse.urlsplit(url)
-            if not HTTPS_URL.fullmatch(url) or parsed.scheme != "https" or len(url) > 2048 or parsed.username or parsed.password:
-                raise Refused([problem("index-url", f"--index-url '{url[:120]}' must be an https URL without credentials.")])
+            if not HTTPS_URL.fullmatch(url) or urllib.parse.urlsplit(url).scheme != "https" or len(url) > 2048:
+                raise Refused([problem("index-url", f"--index-url '{url[:120]}' must be an https URL.")])
         urls = list(dict.fromkeys([*environment.index_urls(), *args.index_url]))
 
         def update(cli: Cli, stage) -> None:

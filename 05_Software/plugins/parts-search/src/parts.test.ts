@@ -12,6 +12,7 @@ import {
   fitResult,
   groupDevices,
   lifecycleStatus,
+  link,
   manufacturerKey,
   offerPricing,
   type PartsOffer,
@@ -684,6 +685,18 @@ describe("parts search access", () => {
     const result = await parts.search({ query: "mosfet" }, signal());
     expect(result.devices[0]!.description).toBe(`MOSFET ${KEY}`);
     expect(JSON.stringify(result)).not.toContain("[redacted]");
+  });
+  it("keeps datasheet and product links as written, user name and password included (REQ-DATA-9fd50acb)", async () => {
+    const withLogin = structuredClone(mouserParts);
+    const part = withLogin.SearchResults.Parts[0]!;
+    part.DataSheetUrl = "https://user:pw@www.mouser.com/datasheet/2/196/bss806ne.pdf";
+    part.ProductDetailUrl = "https://token@www.mouser.ro/ProductDetail/726-BSS806NEH6327";
+    const { provider: parts } = provider({ [MOUSER_KEYWORD]: () => json(withLogin) });
+    const result = await parts.search({ query: "mosfet" }, signal());
+    expect(result.devices[0]!.datasheetUrl).toBe(part.DataSheetUrl);
+    expect(result.devices[0]!.offers[0]!.productUrl).toBe(part.ProductDetailUrl);
+    expect(link("//user:pw@cdn.example.com/a.pdf")).toBe("https://user:pw@cdn.example.com/a.pdf");
+    expect(link("ftp://user:pw@cdn.example.com/a.pdf")).toBeNull();
   });
   it("groups offers of one MPN whose manufacturers name one maker, and nothing else (R9)", () => {
     const item = (manufacturer: string, mpn: string, sku: string) => ({

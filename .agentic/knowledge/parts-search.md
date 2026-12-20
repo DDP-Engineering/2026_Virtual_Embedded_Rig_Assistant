@@ -30,7 +30,8 @@ region. No generic proxy, no endpoint for scripts, no automatic upload of schema
   message?, notice?}], devices[{manufacturer, mpn, package, description, lifecycle (every supplier's text), lifecycleStatus
   (active|nrnd|eol|obsolete|unknown, the worst wins), datasheetUrl, parameters,
   offers[{supplier, sku, packaging, stock, moq, multiple, leadTime, currency, region, productUrl, priceBreaks
-  [{quantity, unitPrice, text}], retrievedAt}]}], truncated, notes. Unknown values are null. Devices take each
+  [{quantity, unitPrice, text}], retrievedAt}]}], truncated, notes. Unknown values are null; datasheetUrl and
+  productUrl keep an absolute http(s) link as written, user name and password included, and are null otherwise. Devices take each
   supplier's items in turn; the result is fitted under 30 000 characters (parameters, then price breaks - keeping
   the three around the searched quantity - then devices from the end) and says so. TME cuts a query over 40
   characters at a word boundary and keeps products without prices when its price call fails (both `partial`);

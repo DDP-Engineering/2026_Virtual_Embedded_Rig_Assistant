@@ -2,11 +2,11 @@ schema = 1
 
 id = "REQ-FUNC-a0ed7785"
 
-title = "Read public web pages through the web provider"
+title = "Read web pages through the web provider"
 
 status = "active"
 
-requirement = "When the agent invokes enabled web_read with a public HTTP or HTTPS URL, VERA shall return a bounded window of the extracted page content and its source URL through the same provider port, and when the page continues past the window, the position to continue from and the page's length; an offset shall select a later window, read from the fetched text of one of the last 4 pages read within 10 minutes until the web access settings change instead of fetching the page again."
+requirement = "When the agent invokes enabled web_read with an HTTP or HTTPS URL that the web provider can reach, VERA shall return a bounded window of the extracted page content and its source URL through the same provider port, and when the page continues past the window, the position to continue from and the page's length; an offset shall select a later window, read from the fetched text of one of the last 4 pages read within 10 minutes until the web access settings change instead of fetching the page again."
 
 verification = "Loopback MCP read receives the requested URL and asks for the whole page; a window of the requested size returns with nextOffset and totalCharacters, an offset returns a later window and an offset at or past the end is refused with the page's length; a header with Published and Author lines parses; invalid URL rejected before transport; a later window of a recently read page makes no second fetch, a failed fetch is not kept, only the last few pages are kept and a settings change fetches again."
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-30
-updated = 2026-12-19
+updated = 2026-12-20

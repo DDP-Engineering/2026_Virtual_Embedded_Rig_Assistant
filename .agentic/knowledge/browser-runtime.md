@@ -76,9 +76,12 @@ both release the grant and window. Chat Stop uses the existing turn abort.
   After a failed open, the adapter discards its tab and closes the browser if no tabs remain.
   Terminal browser notices are scoped to the current renderer and opt-ins.
 - The loopback proxy rechecks the exact HTTP(S) origin at every request and
-  redirect. Every A and AAAA answer must be public. The request signal
-  cancels both queries. Connections dial one validated numeric address and
-  HTTPS verifies the original server name. A per-session key secures the local browser-to-proxy TLS hop without
+  redirect. Any granted host is reached, public, private, loopback,
+  link-local or a local name (REQ-FUNC-8eb72418): Node resolves it with the
+  operating system and HTTPS verifies its certificate for that host, so a
+  device with a self-signed certificate fails. Chromium itself resolves
+  nothing (`--host-resolver-rules`) and sends loopback through the proxy too
+  (`<-loopback>`). A grant takes no user name or password or trailing dot. A per-session key secures the local browser-to-proxy TLS hop without
   installing a certificate authority.
 - The proxy forwards anonymous GET and HEAD requests. Its limits are 32
   in-flight requests, 2,000 requests per session, 16 MiB per resource,
@@ -107,7 +110,7 @@ both release the grant and window. Chat Stop uses the existing turn abort.
 | Installation from a picked archive | `runtime.ts` (`provision({ file })`), `browser.runtime.installFile` in Desktop main, `browser-settings.tsx` | `runtime.test.ts`, `install-from-file.test.ts`, `install-from-file.spec.ts`, `offline-components.test.ts` (set `VERA_COMPONENTS_DIR`) |
 | Sandbox and runtime errors | `launcher.ts`, `failure.ts` | `launcher.test.ts`, `browser-runtime.spec.ts` |
 | Ownership, gates and grants | `host.ts`, `policy.ts`, Desktop main | `host.test.ts`, `browser-policy.test.ts` |
-| Public destinations, request limits and alternate paths | `network.ts`, `proxy.ts`, `restrictions.ts` | `browser-policy.test.ts`, `network.test.ts`, `browser-runtime.spec.ts` |
+| Destinations, request limits and alternate paths | `network.ts`, `proxy.ts`, `restrictions.ts` | `browser-policy.test.ts`, `network.test.ts`, `browser-runtime.spec.ts` |
 | Agent browser tools, budgets and refs | `agent-browser.ts`, `page-reading.ts`, core `tools/browser.ts` | `agent-browser.test.ts`, `browser.test.ts`, `browser-agent.spec.ts` |
 | Settings and Chat controls | `browser-settings.tsx`, `session/browser-controls.tsx`, shared `browser.ts`, Desktop main | `browser-controls.spec.ts` |
 | Packaged fixture | `fixture.ts`, `02_Tools/release/package.mjs` | `browser-runtime.spec.ts` |
@@ -124,8 +127,8 @@ both release the grant and window. Chat Stop uses the existing turn abort.
 - `REQ-TEST-dafabd63` — controlled fixture compiled into the instrumented build.
 - `REQ-SEC-28b95ad2`, `REQ-SEC-84b7927e`, `REQ-SEC-a0dafabc` — opt-ins,
   ownership, exact origins and revocation.
-- `REQ-SEC-1ae1db7c`, `REQ-SEC-f03f9d4e`, `REQ-SEC-b90a7966`, `REQ-NFR-e4b04da4` —
-  pinned network requests, isolated browser surfaces and bounded reads.
+- `REQ-FUNC-8eb72418`, `REQ-SEC-f03f9d4e`, `REQ-SEC-b90a7966`, `REQ-NFR-e4b04da4` —
+  granted public and local-network origins, isolated browser surfaces and bounded reads.
 
 - `REQ-FUNC-072acfac`, `REQ-FUNC-d219825f` — rendered reading, citations and tab operations.
 - `REQ-SEC-a3c7aa38`, `REQ-SEC-2a1b6fb6`, `REQ-SEC-fcab766f`, `REQ-SEC-ad60d613` — live authority, scoped refs, denied destinations and untrusted data.

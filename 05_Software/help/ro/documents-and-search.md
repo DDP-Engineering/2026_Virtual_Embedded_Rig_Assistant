@@ -83,7 +83,7 @@ Fișierele mari sunt citite în ferestre. Bara din dreapta selectează poziția 
 
 ## Descărcări
 
-Cu **Acces web** activat, agentul poate descărca un fișier public în `.vera/downloads/` al workbench-ului. În **Întreabă** și **Editare automată**, cere mai întâi aprobare și afișează adresa sursei și dimensiunea maximă. Un PDF descărcat primește un card **Deschide PDF** în conversație și apare la **Fișiere descărcate** în fila **Artefacte** a fiecărei sesiuni din workbench. Descărcările nu sunt indexate automat; pentru ca o descărcare să poată fi căutată, copiaz-o într-un folder indexat. Vezi [Setări](settings.md) pentru accesul web și [Permisiuni](permissions.md) pentru aprobări.
+Cu **Acces web** activat, agentul poate descărca un fișier de pe internet sau din rețeaua ta locală în `.vera/downloads/` al workbench-ului. Un nume de utilizator și o parolă scrise în adresă, ca în `https://user:password@192.168.1.20/log.csv`, sunt trimise dispozitivului respectiv ca autentificare. În **Întreabă** și **Editare automată**, cere mai întâi aprobare și afișează adresa sursei și dimensiunea maximă. Un PDF descărcat primește un card **Deschide PDF** în conversație și apare la **Fișiere descărcate** în fila **Artefacte** a fiecărei sesiuni din workbench. Descărcările nu sunt indexate automat; pentru ca o descărcare să poată fi căutată, copiaz-o într-un folder indexat. Vezi [Setări](settings.md) pentru accesul web și [Permisiuni](permissions.md) pentru aprobări.
 
 ## Vizualizare hexazecimală
 

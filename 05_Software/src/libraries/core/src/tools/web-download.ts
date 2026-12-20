@@ -1,7 +1,7 @@
 // REQ-SEC-1a37ade3, REQ-FUNC-b975a8b5
 import { downloadFilenameSchema } from "@vera/shared";
 import { z } from "zod";
-import { PUBLIC_URL_REQUIRED, publicWebUrl } from "../web/provider.js";
+import { DOWNLOAD_URL_REQUIRED, webUrl } from "../web/provider.js";
 import type { PreparedChange } from "./changes.js";
 import { type ToolContext, type ToolDefinition, toolLimit, toolSignal } from "./context.js";
 
@@ -12,12 +12,12 @@ const params = z.strictObject({
     .max(4096)
     .refine((url) => {
       try {
-        publicWebUrl(url);
+        webUrl(url, true);
         return true;
       } catch {
         return false;
       }
-    }, PUBLIC_URL_REQUIRED),
+    }, DOWNLOAD_URL_REQUIRED),
   filename: downloadFilenameSchema.optional(),
 });
 async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Promise<PreparedChange> {
@@ -73,7 +73,7 @@ export const webDownloadTool: ToolDefinition = {
   name: "web_download",
   class: "write",
   description:
-    "Download a public HTTP/HTTPS file (PDF, ZIP, CSV, text, images or other binary formats) into managed .vera/downloads storage, subject to session write permissions. Optional filename may use any file extension. Returns the saved path, byte count, MIME type and SHA-256, not file contents. PDFs can be previewed in VERA; other files can be shown in Explorer. Files are not executed or automatically indexed. Requires global Web access; no search-provider API key is needed.",
+    "Download an HTTP/HTTPS file (PDF, ZIP, CSV, text, images or other binary formats) from the internet or the local network, such as a device's web server, into managed .vera/downloads storage, subject to session write permissions. A user:password@ in the URL is sent to that host as Basic authentication. Optional filename may use any file extension. Returns the saved path, byte count, MIME type and SHA-256, not file contents. PDFs can be previewed in VERA; other files can be shown in Explorer. Files are not executed or automatically indexed. Requires global Web access; no search-provider API key is needed.",
   params,
   prepare,
   execute: async (ctx, args, signal) => (await prepare(ctx, args, signal)).apply(signal),

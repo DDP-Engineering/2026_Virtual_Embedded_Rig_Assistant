@@ -72,6 +72,21 @@ it("stores exact immutable binary/provenance, reopens offline, and never creates
   cleanups.push(() => second.close());
   expect(await second.list()).toEqual([record]);
 });
+// REQ-SEC-740f01ff
+it("saves a download whose URL carries a user name and password and keeps both URLs as written", async () => {
+  const f = await fixture();
+  const source = "https://admin:pw@192.168.1.20/files/chip.pdf",
+    final = "https://admin:pw@192.168.1.20/store/chip.pdf";
+  const store = new WebDownloads(f.root, {
+    access: f.access,
+    pdf: f.pdf,
+    transfer: vi.fn(sendBytes(bytes, final, "application/pdf")),
+  });
+  cleanups.push(() => store.close());
+  const record = await store.save(store.allocate(source), f.context, new AbortController().signal);
+  expect(record).toMatchObject({ sourceUrl: source, finalUrl: final, name: "chip.pdf" });
+  expect(await store.list()).toEqual([record]);
+});
 // REQ-FUNC-17f34e4b
 it("refuses a response above the approved size and saves no file", async () => {
   const f = await fixture();

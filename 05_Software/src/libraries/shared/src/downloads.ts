@@ -18,7 +18,8 @@ export const downloadFilenameSchema = z
 const downloadUrlSchema = z
   .url({ protocol: /^https?$/ })
   .max(4096)
-  .regex(/^https?:\/\/[^\\/?#@]+(?:[/?#]|$)/i);
+  // A host is required; a user name and password before it are kept as written (REQ-SEC-740f01ff).
+  .regex(/^https?:\/\/(?:[^\\/?#@]*@)?[^\\/?#@]+(?:[/?#]|$)/i);
 export const downloadApprovalSchema = z.strictObject({
   url: downloadUrlSchema,
   maxBytes: z

@@ -87,7 +87,7 @@ Ohne das Repository wählen Sie auf der Seite **Aktualisierungen** **Download-Li
 
 ## Webzugriff
 
-Der Webzugriff erlaubt dem Agenten, das öffentliche Web zu durchsuchen, öffentliche Seiten zu lesen und öffentliche Dateien herunterzuladen. Er ist standardmäßig aktiviert, mit Exa im anonymen Modus.
+Der Webzugriff erlaubt dem Agenten, das öffentliche Web zu durchsuchen, öffentliche Seiten zu lesen und Dateien aus dem Internet oder Ihrem lokalen Netzwerk herunterzuladen, etwa vom Webserver eines Geräts. Das Lesen einer Seite läuft über den Suchanbieter und erreicht daher nur öffentliche Seiten; Downloads und der interaktive Browser verbinden sich von Ihrem Computer aus und erreichen auch die Geräte in Ihrem Netzwerk. Er ist standardmäßig aktiviert, mit Exa im anonymen Modus.
 
 1. Aktivieren oder deaktivieren Sie **Webzugriff aktivieren**.
 2. Wählen Sie den **Suchanbieter**: Exa, Tavily oder Brave.
@@ -102,7 +102,7 @@ Das Ausschalten des Webzugriffs stoppt auch laufende Suchen und Downloads. Einze
 
 Wählen Sie unter **Einstellungen → Webzugriff** die Aktion **Browser-Laufzeit installieren**, um Chromium herunterzuladen und zu prüfen. Sie können die Installation abbrechen oder die Laufzeit entfernen. Wählen Sie **Interaktiven Browser in VERA aktivieren** und **Interaktiven Browser in dieser Workbench erlauben**. Beide Schalter sind anfangs aus. Ohne Netzwerk wählen Sie **Aus Datei installieren…** und das Archiv der Browser-Laufzeit aus einer VERA-Lieferung (siehe [Offline-Installation](offline-install.md)).
 
-Geben Sie im Chat unter **Öffentlicher Ursprung** den genauen Ursprung ein, etwa `https://example.com`, und wählen Sie **Zugriff gewähren**. Geben Sie das Protokoll und gegebenenfalls einen abweichenden Port an. Jeder Chat hat eigene Freigaben und ein eigenes Fenster. Geben Sie weitere Ursprünge für Weiterleitungen oder Ressourcen einzeln frei.
+Geben Sie im Chat unter **Ursprung** den genauen Ursprung ein, etwa `https://example.com` oder ein Gerät in Ihrem Netzwerk wie `http://192.168.1.20:8080`, und wählen Sie **Zugriff gewähren**. Geben Sie das Protokoll und gegebenenfalls einen abweichenden Port an. Jeder Chat hat eigene Freigaben und ein eigenes Fenster. Geben Sie weitere Ursprünge für Weiterleitungen oder Ressourcen einzeln frei.
 
 Bitten Sie den Agenten, eine Seite zu lesen oder einem Link zu folgen. Der Chat zeigt die Aktivität und die freigegebene Seite. **Browser anzeigen** bringt den Tab nach vorn. **Surfen stoppen** beendet den laufenden Agentenvorgang und bricht den Browser-Vorgang ab. **Zugriff widerrufen** und **Browser schließen** beenden die temporäre Sitzung und löschen die Freigaben. Das Schließen des Fensters, das Ausschalten eines Schalters oder das Entfernen der Laufzeit widerruft den Zugriff. Verwenden Sie den verwalteten Download für unterstützte Dateien.
 

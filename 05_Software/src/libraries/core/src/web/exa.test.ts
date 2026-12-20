@@ -222,23 +222,32 @@ it("keeps only the last few pages", async () => {
 });
 
 it.each([
-  "http://127.0.0.1/a",
-  "http://192.168.1.2/",
-  "http://[::1]/",
-  "http://[::ffff:127.0.0.1]/",
-  "http://localhost/",
-  "https://router.local/",
   "https://user:pass@example.com/",
+  "https://user@example.com/",
   "file:///secret",
-  "https://singlehost/",
-])("rejects nonpublic URL %s before provider contact", async (url) => {
+  "ftp://example.com/a",
+  `https://example.com/${"a".repeat(4096)}`,
+])("rejects URL %s before provider contact (REQ-SEC-6cf2d0e1)", async (url) => {
   expect(api.ExaWebProvider).toBeTypeOf("function");
   const fixture = mcp(() => text(source));
   await expect(
     new api.ExaWebProvider({ fetch: fixture.fetch }).read({ url }, new AbortController().signal),
-  ).rejects.toThrow(/public HTTP/);
+  ).rejects.toThrow(api.WEB_URL_REQUIRED);
   expect(fixture.fetch).not.toHaveBeenCalled();
 });
+
+it.each(["http://192.168.1.2/", "http://[::1]/", "https://router.local/", "https://singlehost/"])(
+  "passes the local-network URL %s to the provider unchanged, where it fails (REQ-SEC-6cf2d0e1)",
+  async (url) => {
+    const fixture = mcp(() => {
+      throw Error("Exa could not reach the page");
+    });
+    await expect(
+      new api.ExaWebProvider({ fetch: fixture.fetch }).read({ url }, new AbortController().signal),
+    ).rejects.toThrow();
+    expect(JSON.stringify(fixture.calls)).toContain(JSON.stringify(new URL(url).href));
+  },
+);
 
 it.each([402, 429, 401, 503])(
   "handles HTTP %s without exposing remote details and can retry",

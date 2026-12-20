@@ -1,4 +1,3 @@
-import { BlockList, isIP } from "node:net";
 import { z } from "zod";
 
 /** Agent-facing contracts are independent of MCP and the selected search vendor. */
@@ -34,65 +33,32 @@ export interface WebProvider {
   forTurn?(): WebProvider & { close(): void };
 }
 
-// Node matches IPv4 addresses against mapped IPv6 ranges too; keep the families separate.
-const privateAddresses = { ipv4: new BlockList(), ipv6: new BlockList() };
-for (const [address, prefix] of [
-  ["0.0.0.0", 8],
-  ["10.0.0.0", 8],
-  ["100.64.0.0", 10],
-  ["127.0.0.0", 8],
-  ["169.254.0.0", 16],
-  ["172.16.0.0", 12],
-  ["192.0.0.0", 24],
-  ["192.168.0.0", 16],
-  ["192.0.2.0", 24],
-  ["198.18.0.0", 15],
-  ["198.51.100.0", 24],
-  ["203.0.113.0", 24],
-  ["224.0.0.0", 4],
-  ["240.0.0.0", 4],
-] as const)
-  privateAddresses.ipv4.addSubnet(address, prefix, "ipv4");
-for (const [address, prefix] of [
-  ["::", 128],
-  ["::1", 128],
-  ["::ffff:0:0", 96],
-  ["fc00::", 7],
-  ["fe80::", 10],
-  ["ff00::", 8],
-  ["2001:db8::", 32],
-] as const)
-  privateAddresses.ipv6.addSubnet(address, prefix, "ipv6");
+/** web_read and web_search: the web provider fetches the URL, so it carries no user name or password. */
+export const WEB_URL_REQUIRED =
+  "Use an HTTP or HTTPS URL of at most 4096 characters without a user name or password.";
+/** web_download connects from this computer and sends a URL's user name and password as Basic authentication. */
+export const DOWNLOAD_URL_REQUIRED = "Use an HTTP or HTTPS URL of at most 4096 characters.";
 
-/** What the agent can do instead: the web tools reach only the public internet. */
-export const LOCAL_NETWORK_HINT =
-  "For a device or server on the local network, use run_command, for example with curl.";
-export const PUBLIC_URL_REQUIRED = `Use a public HTTP or HTTPS URL without credentials or local addresses. ${LOCAL_NETWORK_HINT}`;
-
-/** URL destinations are resolved by the remote provider, never by VERA's local network. */
-export function publicWebUrl(value: string): string {
+/**
+ * The URL syntax rule of the web tools: an http(s) URL of at most 4096 characters, with a user name and password
+ * only where `credentials` allows them. Any host passes, public or on the local network; a web provider cannot
+ * reach a local one and reports the failure.
+ */
+export function webUrl(value: string, credentials = false): string {
+  const required = credentials ? DOWNLOAD_URL_REQUIRED : WEB_URL_REQUIRED;
+  let url: URL;
   try {
-    const url = new URL(value);
-    const host = url.hostname
-      .replace(/^\[|\]$/g, "")
-      .replace(/\.$/, "")
-      .toLowerCase();
-    const ip = isIP(host);
-    if (
-      value.length > 4096 ||
-      !["https:", "http:"].includes(url.protocol) ||
-      url.username ||
-      url.password ||
-      (ip
-        ? privateAddresses[ip === 4 ? "ipv4" : "ipv6"].check(host, ip === 4 ? "ipv4" : "ipv6")
-        : !host.includes(".") ||
-          /(?:^|\.)(?:localhost|local|internal|intranet|lan|home|test|invalid|arpa)$/.test(host))
-    )
-      throw Error();
-    return url.href;
+    url = new URL(value);
   } catch {
-    throw Error(PUBLIC_URL_REQUIRED);
+    throw Error(required);
   }
+  if (
+    value.length > 4096 ||
+    !["https:", "http:"].includes(url.protocol) ||
+    (!credentials && (url.username || url.password))
+  )
+    throw Error(required);
+  return url.href;
 }
 
 /**
@@ -115,12 +81,12 @@ export const webReadSchema = z.strictObject({
     .max(4096)
     .refine((value) => {
       try {
-        publicWebUrl(value);
+        webUrl(value);
         return true;
       } catch {
         return false;
       }
-    }, PUBLIC_URL_REQUIRED),
+    }, WEB_URL_REQUIRED),
   maxCharacters: z.number().int().min(1).max(16000).default(12000),
   offset: z.number().int().min(0).max(WEB_PAGE_CHARACTERS).default(0),
 });

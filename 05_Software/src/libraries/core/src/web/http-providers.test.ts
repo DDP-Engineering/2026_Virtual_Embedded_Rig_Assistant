@@ -17,7 +17,7 @@ it("Tavily keyless search/extract normalize public sources and bound content", a
       reply({
         results: [
           { title: "Board", url: "https://example.com/board", content: "x".repeat(4000) },
-          { title: "private", url: "http://127.0.0.1/", content: "private" },
+          { title: "not web", url: "file:///etc/hosts", content: "not web" },
         ],
       }),
     )
@@ -40,7 +40,7 @@ it("Tavily keyless search/extract normalize public sources and bound content", a
     truncated: true,
   });
 });
-it("Tavily key never enters URL/body and private reads are rejected before egress", async () => {
+it("Tavily key never enters URL/body and credential URLs are rejected before egress", async () => {
   const f = vi
     .fn()
     .mockResolvedValue(reply({ results: [{ title: "ok", url: "https://example.com", content: "public" }] }));
@@ -50,7 +50,7 @@ it("Tavily key never enters URL/body and private reads are rejected before egres
   expect(new Headers(init.headers).get("authorization")).toBe("Bearer owned-private-key");
   expect(new Headers(init.headers).has("X-Tavily-Access-Mode")).toBe(false);
   expect(String(url) + init.body).not.toContain("owned-private-key");
-  await expect(p.read({ url: "http://192.168.1.13/" }, signal())).rejects.toThrow();
+  await expect(p.read({ url: "http://user:pw@192.168.1.13/" }, signal())).rejects.toThrow();
   expect(f).toHaveBeenCalledOnce();
 });
 it("Tavily extracts the page without its fragment and cites the original section", async () => {
@@ -133,12 +133,12 @@ it("names an API key as the way past the limit of access without one", async () 
     new Tavily({ fetch: limited(), apiKey: "owned-private-key" }).search({ query: "topic" }, signal()),
   ).rejects.toThrow(/account quota/);
 });
-it("rejects oversized/malformed/private-only replies and cancels hanging body reads", async () => {
+it("rejects oversized/malformed/unusable-only replies and cancels hanging body reads", async () => {
   for (const response of [
     new Response(new Uint8Array(1048577)),
     new Response("{}", { headers: { "content-length": "1048577" } }),
     new Response("not json"),
-    reply({ results: [{ url: "http://localhost", title: "bad", content: "bad" }] }),
+    reply({ results: [{ url: "ftp://localhost/", title: "bad", content: "bad" }] }),
   ]) {
     await expect(
       new Tavily({ fetch: vi.fn().mockResolvedValue(response) }).search({ query: "topic" }, signal()),

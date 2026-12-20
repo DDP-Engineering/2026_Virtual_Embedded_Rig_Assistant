@@ -87,7 +87,7 @@ Sans le dépôt, sélectionnez **Ouvrir le lien de téléchargement** sur la pag
 
 ## Accès web
 
-L’accès web permet à l’agent de faire des recherches sur le web public, de lire des pages publiques et de télécharger des fichiers publics. Il est activé par défaut, avec Exa en mode anonyme.
+L’accès web permet à l’agent de faire des recherches sur le web public, de lire des pages publiques et de télécharger des fichiers depuis Internet ou votre réseau local, par exemple depuis le serveur web d’un appareil. La lecture d’une page passe par le fournisseur de recherche et n’atteint donc que des pages publiques ; les téléchargements et le navigateur interactif se connectent depuis votre ordinateur et atteignent aussi les appareils de votre réseau. Il est activé par défaut, avec Exa en mode anonyme.
 
 1. Cochez ou décochez **Activer l’accès web**.
 2. Choisissez le **Fournisseur de recherche** : Exa, Tavily ou Brave.
@@ -102,7 +102,7 @@ La désactivation de l’accès web arrête aussi les recherches et télécharge
 
 Dans **Paramètres → Accès web**, sélectionnez **Installer le navigateur** pour télécharger et vérifier Chromium. Vous pouvez annuler l’installation ou supprimer le navigateur. Cochez **Activer le navigateur interactif dans VERA** et **Autoriser le navigateur interactif dans ce banc de travail**. Les deux réglages sont désactivés par défaut. Sans réseau, sélectionnez **Installer depuis un fichier…** et choisissez l’archive du navigateur dans une livraison VERA (voir [Installation hors ligne](offline-install.md)).
 
-Dans le chat, saisissez l’origine exacte, par exemple `https://example.com`, sous **Origine publique**, puis sélectionnez **Accorder l’accès**. Indiquez le protocole et tout port non standard. Chaque chat a ses autorisations et sa fenêtre. Autorisez séparément les origines supplémentaires utilisées pour les redirections ou les ressources.
+Dans le chat, saisissez l’origine exacte, par exemple `https://example.com` ou un appareil de votre réseau comme `http://192.168.1.20:8080`, sous **Origine**, puis sélectionnez **Accorder l’accès**. Indiquez le protocole et tout port non standard. Chaque chat a ses autorisations et sa fenêtre. Autorisez séparément les origines supplémentaires utilisées pour les redirections ou les ressources.
 
 Demandez à l’agent de lire une page ou de suivre un lien. Le chat affiche l’activité et la page autorisée. **Afficher le navigateur** place l’onglet au premier plan. **Arrêter la navigation** arrête le tour et annule l’opération en cours. **Révoquer l’accès** et **Fermer le navigateur** mettent fin à la session temporaire et effacent les autorisations. Fermer la fenêtre, désactiver l’un des réglages ou supprimer le navigateur révoque aussi l’accès. Pour les fichiers pris en charge, utilisez le téléchargement géré.
 

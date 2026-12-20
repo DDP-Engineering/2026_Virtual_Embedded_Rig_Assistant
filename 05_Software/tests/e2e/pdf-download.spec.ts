@@ -95,14 +95,8 @@ test("native approved PDF download opens locally, persists offline and rejects f
   let app = await launch();
   try {
     await installNetworkGuard(app);
-    // Only this test maps a validated public source to an owned loopback HTTP fixture.
+    // Only this test maps the source host to an owned loopback HTTP fixture.
     await app.evaluate((_electron, base) => {
-      const dns = process.getBuiltinModule("node:dns/promises"),
-        originalLookup = dns.lookup;
-      dns.lookup = ((hostname: string, ...args: unknown[]) =>
-        hostname === "downloads.example.org"
-          ? Promise.resolve([{ address: "93.184.215.14", family: 4 }])
-          : Reflect.apply(originalLookup, dns, [hostname, ...args])) as typeof dns.lookup;
       const http = process.getBuiltinModule("node:http"),
         original = http.request;
       http.request = ((...args: unknown[]) => {

@@ -1,0 +1,36 @@
+schema = 1
+
+id = "REQ-FUNC-8eb72418"
+
+title = "Forward agent browser requests to granted local-network origins"
+
+status = "active"
+
+requirement = """
+When a request of a Desktop browser session targets an http or https origin granted to that session, the browser proxy shall forward it to that origin through the operating system's name resolution, whether the origin's host is a public name or address, a private, loopback or link-local address, or a local name.
+"""
+
+verification = "Browser policy tests with a scripted upstream: grants of http://192.168.1.20:8080, https://127.0.0.1, https://[fe80::1], https://router and https://device.local are accepted, and a request to the granted http://192.168.1.20:8080/status reaches the upstream port with that URL and no resolver step; an origin not granted to the session is still answered 403. Network test: the real upstream port connects to a loopback server named by its URL."
+
+affected_paths = [
+  "05_Software/src/apps/desktop/src/main/browser/network.ts",
+  "05_Software/src/apps/desktop/src/main/browser/proxy.ts",
+  "05_Software/src/apps/desktop/src/main/browser/policy.ts",
+  "05_Software/src/apps/desktop/src/main/browser/fixture.ts",
+  "05_Software/src/apps/desktop/src/main/browser/browser-policy.test.ts",
+  "05_Software/src/apps/desktop/src/main/browser/network.test.ts",
+  "05_Software/tests/e2e/browser-runtime.spec.ts",
+]
+
+linked_tests = [
+  "05_Software/src/apps/desktop/src/main/browser/browser-policy.test.ts",
+  "05_Software/src/apps/desktop/src/main/browser/network.test.ts",
+]
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "A device web UI is on the local network (Security and Privacy Reduction Plan WP5, decision D4)."
+
+created = 2026-12-20
+updated = 2026-12-20

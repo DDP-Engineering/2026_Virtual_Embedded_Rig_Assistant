@@ -31,12 +31,10 @@ describe("BRW-02 contract", () => {
 const owner = { workbenchId: "bench", sessionId: "first" };
 const other = { workbenchId: "bench", sessionId: "second" };
 const origin = "http://browser.example.com";
-const address = { address: "93.184.215.14", family: 4 };
 
 function fixture() {
   let app = false;
   let workbench = false;
-  const resolve = vi.fn<BrowserNetworkPorts["resolve"]>(async () => [address]);
   const request = vi.fn<BrowserNetworkPorts["request"]>(async () => ({
     status: 200,
     headers: { "content-type": "text/plain" },
@@ -46,12 +44,10 @@ function fixture() {
     close() {},
   }));
   const access = new BrowserAccessPolicy((id) => app && workbench && id === owner.workbenchId, {
-    resolve,
     request,
   });
   return {
     access,
-    resolve,
     request,
     enable(nextApp: boolean, nextWorkbench: boolean) {
       app = nextApp;
@@ -92,7 +88,7 @@ it.each([
   expect(executable).not.toHaveBeenCalled();
 });
 
-it("binds an exact canonical origin to its owning session and actual upstream address", async () => {
+it("binds an exact canonical origin to its owning session and hands its URL to the upstream", async () => {
   const f = fixture();
   f.enable(true, true);
   expect(f.access.grant(owner, "http://BROWSER.example.com:80/")).toBe(origin);
@@ -105,10 +101,8 @@ it("binds an exact canonical origin to its owning session and actual upstream ad
   const lease = await f.access.acquire(owner, lifetime());
   try {
     expect(await read(lease.proxyServer, `${origin}/fixture`)).toEqual({ status: 200, text: "fixture" });
-    expect(f.resolve).toHaveBeenCalledExactlyOnceWith("browser.example.com", expect.any(AbortSignal));
     expect(f.request).toHaveBeenCalledExactlyOnceWith(
       new URL(`${origin}/fixture`),
-      address,
       "GET",
       { "accept-encoding": "identity" },
       expect.any(AbortSignal),
@@ -130,19 +124,6 @@ it.each([
   "file:///owned-fixture.html",
   "data:text/plain,fixture",
   "ws://browser.example.com/",
-  "https://localhost",
-  "https://127.0.0.1",
-  "https://2130706433",
-  "https://10.0.0.1",
-  "https://169.254.169.254",
-  "https://100.64.0.1",
-  "http://192.88.99.1",
-  "https://[::1]",
-  "https://[::ffff:c000:0201]",
-  "https://[fe80::1]",
-  "https://[64:ff9b::c000:0201]",
-  "https://[2001:2::1]",
-  "https://[3fff::1]",
   "https://browser.example.com./",
   "https://user:pass@browser.example.com",
   "https://browser.example.com/path",
@@ -153,11 +134,49 @@ it.each([
   expect(f.access.origins(owner)).toEqual([]);
 });
 
-it("rejects mixed or changing DNS answers and disallowed redirects before an upstream request", async () => {
+it.each([
+  ["http://192.168.1.20:8080", "http://192.168.1.20:8080"],
+  ["https://127.0.0.1", "https://127.0.0.1"],
+  ["https://2130706433", "https://127.0.0.1"],
+  ["https://localhost", "https://localhost"],
+  ["https://10.0.0.1", "https://10.0.0.1"],
+  ["https://169.254.169.254", "https://169.254.169.254"],
+  ["https://[::1]", "https://[::1]"],
+  ["https://[fe80::1]", "https://[fe80::1]"],
+  ["https://router", "https://router"],
+  ["https://device.local", "https://device.local"],
+])("grants the local-network origin %s (REQ-FUNC-8eb72418)", (value, granted) => {
+  const f = fixture();
+  f.enable(true, true);
+  expect(f.access.grant(owner, value)).toBe(granted);
+  expect(f.access.origins(owner)).toEqual([granted]);
+});
+
+it("forwards a request for a granted local-network origin to the upstream without a resolver step (REQ-FUNC-8eb72418)", async () => {
+  const f = fixture();
+  f.enable(true, true);
+  const device = "http://192.168.1.20:8080";
+  f.access.grant(owner, device);
+  const lease = await f.access.acquire(owner, lifetime());
+  try {
+    expect(await read(lease.proxyServer, `${device}/status`)).toEqual({ status: 200, text: "fixture" });
+    expect(f.request).toHaveBeenCalledExactlyOnceWith(
+      new URL(`${device}/status`),
+      "GET",
+      { "accept-encoding": "identity" },
+      expect.any(AbortSignal),
+    );
+    expect((await read(lease.proxyServer, "http://192.168.1.21:8080/status")).status).toBe(403);
+    expect(f.request).toHaveBeenCalledOnce();
+  } finally {
+    await lease.close();
+  }
+});
+
+it("refuses a redirect outside the grant", async () => {
   const f = fixture();
   f.enable(true, true);
   f.access.grant(owner, origin);
-  f.resolve.mockResolvedValueOnce([address, { address: "10.0.0.1", family: 4 }]);
   f.request.mockResolvedValueOnce({
     status: 302,
     headers: { location: "http://another.example.com/" },
@@ -166,8 +185,6 @@ it("rejects mixed or changing DNS answers and disallowed redirects before an ups
   });
   const lease = await f.access.acquire(owner, lifetime());
   try {
-    expect((await read(lease.proxyServer, origin)).status).toBe(403);
-    expect(f.request).not.toHaveBeenCalled();
     expect((await read(lease.proxyServer, origin)).status).toBe(403);
     expect(f.request).toHaveBeenCalledTimes(1);
   } finally {
@@ -186,7 +203,7 @@ it.each(["app", "workbench", "grant"] as const)(
     const seen = new Promise<AbortSignal>((resolve) => {
       markSeen = resolve;
     });
-    f.request.mockImplementationOnce(async (_url, _address, _method, _headers, signal) => {
+    f.request.mockImplementationOnce(async (_url, _method, _headers, signal) => {
       markSeen(signal);
       await new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve(), { once: true }));
       throw signal.reason;
@@ -232,7 +249,7 @@ it("cancels the upstream at the request deadline and reports a timeout", async (
   const lease = await f.access.acquire(owner, lifetime());
   const deadline = new AbortController();
   const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(deadline.signal);
-  f.request.mockImplementationOnce(async (_url, _address, _method, _headers, signal) => {
+  f.request.mockImplementationOnce(async (_url, _method, _headers, signal) => {
     deadline.abort();
     signal.throwIfAborted();
     throw Error("Request should have been cancelled");
@@ -270,7 +287,7 @@ describe("body that arrives slowly", () => {
 
   function upstream(f: ReturnType<typeof fixture>, parts: string[], close: () => void, stallAfter?: number) {
     const state = { waiting: 0 };
-    f.request.mockImplementationOnce(async (_url, _address, _method, _headers, signal) => {
+    f.request.mockImplementationOnce(async (_url, _method, _headers, signal) => {
       const slow = slowBody(signal, parts, stallAfter);
       Object.defineProperty(state, "waiting", { get: () => slow.state.waiting });
       return { status: 200, headers: { "content-type": "text/plain" }, body: slow.body, close };
@@ -325,7 +342,7 @@ it("rejects work over the parallel request budget before dialing upstream", asyn
   f.enable(true, true);
   f.access.grant(owner, origin);
   const lease = await f.access.acquire(owner, lifetime());
-  f.request.mockImplementation(async (_url, _address, _method, _headers, signal) => {
+  f.request.mockImplementation(async (_url, _method, _headers, signal) => {
     await new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve(), { once: true }));
     throw signal.reason;
   });
@@ -339,37 +356,5 @@ it("rejects work over the parallel request budget before dialing upstream", asyn
   } finally {
     await lease.close();
     await requests;
-  }
-});
-
-it("cancels a stalled DNS resolution on revoke before contacting an upstream", async () => {
-  const f = fixture();
-  f.enable(true, true);
-  f.access.grant(owner, origin);
-  const lease = await f.access.acquire(owner, lifetime());
-  let observed: AbortSignal | undefined;
-  let cancelled = false;
-  f.resolve.mockImplementationOnce(async (_host: string, signal?: AbortSignal) => {
-    observed = signal;
-    if (!signal) return [address];
-    await new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve(), { once: true }));
-    cancelled = true;
-    signal.throwIfAborted();
-    return [address];
-  });
-  const result = read(lease.proxyServer, origin).then(
-    () => "completed",
-    () => "disconnected",
-  );
-  try {
-    await vi.waitFor(() => expect(f.resolve).toHaveBeenCalledTimes(1));
-    expect(observed).toBeInstanceOf(AbortSignal);
-    f.access.release(owner);
-    expect(await result).toBe("disconnected");
-    expect(cancelled).toBe(true);
-    expect(f.request).not.toHaveBeenCalled();
-  } finally {
-    await lease.close();
-    await result;
   }
 });

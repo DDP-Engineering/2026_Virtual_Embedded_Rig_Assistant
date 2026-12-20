@@ -83,7 +83,7 @@ Große Dateien werden in Fenstern gelesen. Die rechte Bildlaufleiste wählt eine
 
 ## Downloads
 
-Ist **Webzugriff** aktiviert, kann der Agent eine öffentliche Datei in `.vera/downloads/` des Workbenchs herunterladen. In **Nachfragen** und **Auto-Edit** fragt er zuerst nach und zeigt die Quelladresse und die maximale Größe. Ein heruntergeladenes PDF erhält in der Unterhaltung eine Karte **PDF öffnen** und erscheint im Tab **Artefakte** jeder Sitzung des Workbenchs unter **Heruntergeladene Dateien**. Downloads werden nicht automatisch indiziert; um einen Download durchsuchbar zu machen, kopieren Sie ihn in einen indizierten Ordner. Zum Webzugriff siehe [Einstellungen](settings.md), zu Freigaben [Berechtigungen](permissions.md).
+Ist **Webzugriff** aktiviert, kann der Agent eine Datei aus dem Internet oder Ihrem lokalen Netzwerk in `.vera/downloads/` des Workbenchs herunterladen. Ein Benutzername und ein Passwort in der Adresse, wie in `https://user:password@192.168.1.20/log.csv`, werden an dieses Gerät als Anmeldung gesendet. In **Nachfragen** und **Auto-Edit** fragt er zuerst nach und zeigt die Quelladresse und die maximale Größe. Ein heruntergeladenes PDF erhält in der Unterhaltung eine Karte **PDF öffnen** und erscheint im Tab **Artefakte** jeder Sitzung des Workbenchs unter **Heruntergeladene Dateien**. Downloads werden nicht automatisch indiziert; um einen Download durchsuchbar zu machen, kopieren Sie ihn in einen indizierten Ordner. Zum Webzugriff siehe [Einstellungen](settings.md), zu Freigaben [Berechtigungen](permissions.md).
 
 ## Hex-Ansicht
 

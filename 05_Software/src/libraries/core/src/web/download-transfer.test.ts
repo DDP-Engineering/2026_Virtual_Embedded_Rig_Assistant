@@ -1,12 +1,9 @@
-// REQ-SEC-6c43bda5, REQ-REL-45112294, REQ-FUNC-17f34e4b
+// REQ-FUNC-933f607c, REQ-SEC-740f01ff, REQ-REL-45112294, REQ-FUNC-17f34e4b
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { describe, expect, it, vi } from "vitest";
-import {
-  CONNECT_PATIENCE_MS,
-  type DownloadHttpResponse,
-  type DownloadTransferPorts,
-  publicDownloadAddress,
-  transferFile,
-} from "./download-transfer.js";
+import { type DownloadHttpResponse, type DownloadTransferPorts, transferFile } from "./download-transfer.js";
+import { DOWNLOAD_URL_REQUIRED } from "./provider.js";
 
 const signal = () => new AbortController().signal;
 const bytes = Buffer.from("%PDF-1.7\npublic binary\x00\xff\n%%EOF");
@@ -26,14 +23,12 @@ function reply(
 }
 function fixture(responses: DownloadHttpResponse[] = [reply()]) {
   const chunks: Uint8Array[] = [];
-  const resolve = vi.fn(async () => [{ address: "93.184.215.14", family: 4 }]);
   const connect = vi.fn<NonNullable<DownloadTransferPorts["connect"]>>(async () => {
     const response = responses.shift();
     if (!response) throw Error("Unexpected HTTP request");
     return response;
   });
   return {
-    resolve,
     connect,
     chunks,
     write: async (chunk: Uint8Array) => {
@@ -41,7 +36,10 @@ function fixture(responses: DownloadHttpResponse[] = [reply()]) {
     },
   };
 }
-it("preserves PDF bytes and pins validated DNS without sending credentials", async () => {
+const plainHeaders = { Accept: "*/*", "Accept-Encoding": "identity", "User-Agent": "VERA" };
+const basic = (user: string, password: string) =>
+  `Basic ${Buffer.from(`${user}:${password}`, "utf8").toString("base64")}`;
+it("preserves file bytes and hands the URL to the connector without a DNS step or credentials", async () => {
   const f = fixture();
   expect(await transferFile("https://datasheets.example.org/file.pdf", signal(), f)).toEqual({
     bytes: bytes.length,
@@ -49,69 +47,97 @@ it("preserves PDF bytes and pins validated DNS without sending credentials", asy
     mime: "application/pdf",
   });
   expect(Buffer.concat(f.chunks)).toEqual(bytes);
-  expect(f.resolve).toHaveBeenCalledExactlyOnceWith("datasheets.example.org");
-  expect(f.connect.mock.calls[0]?.slice(0, 3)).toEqual([
+  expect(f.connect.mock.calls[0]?.slice(0, 2)).toEqual([
     new URL("https://datasheets.example.org/file.pdf"),
-    { address: "93.184.215.14", family: 4 },
-    { Accept: "*/*", "Accept-Encoding": "identity", "User-Agent": "VERA" },
+    plainHeaders,
   ]);
 });
-describe("public destination boundary", () => {
+describe("local-network destinations (REQ-FUNC-933f607c)", () => {
   it.each([
-    "http://127.0.0.1/a.pdf",
-    "http://192.168.1.13/a.pdf",
-    "http://[::1]/a.pdf",
-    "file:///a.pdf",
-    "https://user:password@example.org/a.pdf",
+    "http://192.168.1.50/log.csv",
+    "http://127.0.0.1:8080/a.bin",
+    "http://[::1]/a.bin",
+    "http://[fe80::1]/x",
+    "http://10.0.0.7/fw.bin",
+    "http://169.254.10.20/status.json",
+    "http://device/x",
+    "https://sensor.local/x",
     "http://metadata.internal/a.pdf",
-  ])("rejects %s before DNS or connect", async (url) => {
+  ])("transfers %s through the connector unchanged", async (url) => {
     const f = fixture();
-    await expect(transferFile(url, signal(), f)).rejects.toThrow(/public/i);
-    expect(f.resolve).not.toHaveBeenCalled();
-    expect(f.connect).not.toHaveBeenCalled();
+    expect((await transferFile(url, signal(), f)).finalUrl).toBe(new URL(url).href);
+    expect(f.connect).toHaveBeenCalledOnce();
+    expect(f.connect.mock.calls[0]?.[0]).toEqual(new URL(url));
   });
-  it.each(["10.0.0.1", "169.254.169.254", "127.0.0.1", "192.168.2.1"])(
-    "rejects mixed DNS answers containing %s",
-    async (address) => {
+  it("follows a redirect from a public host to a private address", async () => {
+    const f = fixture([reply(302, [], { location: "http://10.0.0.7/fw.bin" }), reply()]);
+    expect((await transferFile("https://build.example.org/fw.bin", signal(), f)).finalUrl).toBe(
+      "http://10.0.0.7/fw.bin",
+    );
+    expect(f.connect.mock.calls[1]?.[0]).toEqual(new URL("http://10.0.0.7/fw.bin"));
+  });
+  it.each(["file:///a.pdf", "ftp://device.local/a.bin", `https://example.org/${"a".repeat(4096)}`])(
+    "refuses %s before the connector",
+    async (url) => {
       const f = fixture();
-      f.resolve.mockResolvedValue([
-        { address: "93.184.215.14", family: 4 },
-        { address, family: 4 },
-      ]);
-      await expect(transferFile("https://datasheets.example.org/a.pdf", signal(), f)).rejects.toThrow(
-        /public/i,
-      );
+      await expect(transferFile(url, signal(), f)).rejects.toThrow(DOWNLOAD_URL_REQUIRED);
       expect(f.connect).not.toHaveBeenCalled();
     },
   );
-  it.each(["::ffff:127.0.0.1", "64:ff9b::7f00:1", "2002:7f00:1::", "2001:db8::1", "fd00::1"])(
-    "rejects nonpublic/tunneled IPv6 %s",
-    (address) => {
-      expect(publicDownloadAddress({ address, family: 6 })).toBe(false);
-    },
-  );
-  it("accepts global IPv6 and refuses family mismatches", () => {
-    expect(publicDownloadAddress({ address: "2606:4700:4700::1111", family: 6 })).toBe(true);
-    expect(publicDownloadAddress({ address: "127.0.0.1", family: 6 })).toBe(false);
-  });
-  it("revalidates a redirect before contacting its private destination", async () => {
-    const response = reply(302, [], { location: "http://127.0.0.1/admin.pdf" }),
+  it("refuses a redirect to a non-http location", async () => {
+    const response = reply(302, [], { location: "file:///etc/passwd" }),
       f = fixture([response]);
     await expect(transferFile("https://datasheets.example.org/a.pdf", signal(), f)).rejects.toThrow(
-      /public/i,
+      DOWNLOAD_URL_REQUIRED,
     );
     expect(f.connect).toHaveBeenCalledTimes(1);
     expect(response.close).toHaveBeenCalledOnce();
   });
-  it("pins a fresh DNS result for each public redirect", async () => {
-    const f = fixture([reply(302, [], { location: "https://cdn.example.org/a.pdf" }), reply()]);
-    f.resolve
-      .mockResolvedValueOnce([{ address: "93.184.215.14", family: 4 }])
-      .mockResolvedValueOnce([{ address: "1.1.1.1", family: 4 }]);
-    expect((await transferFile("https://datasheets.example.org/a.pdf", signal(), f)).finalUrl).toBe(
-      "https://cdn.example.org/a.pdf",
-    );
-    expect(f.connect.mock.calls[1]?.[1]).toEqual({ address: "1.1.1.1", family: 4 });
+});
+describe("user name and password in the URL (REQ-SEC-740f01ff)", () => {
+  it("sends them as Basic authentication and never in the request URL", async () => {
+    const f = fixture();
+    const result = await transferFile("https://admin:p%40ss@device.local/c.json", signal(), f);
+    expect(result.finalUrl).toBe("https://admin:p%40ss@device.local/c.json");
+    const [url, headers] = f.connect.mock.calls[0] ?? [];
+    expect(url?.href).toBe("https://device.local/c.json");
+    expect(headers).toEqual({ ...plainHeaders, Authorization: basic("admin", "p@ss") });
+  });
+  it("sends a user name without a password, and UTF-8 text", async () => {
+    const f = fixture([reply(), reply()]);
+    await transferFile("http://operator@192.168.1.20/log.csv", signal(), f);
+    await transferFile("http://b%C3%A9n%C3%A9:m%C3%BC@192.168.1.20/log.csv", signal(), f);
+    expect(f.connect.mock.calls[0]?.[1]).toMatchObject({ Authorization: basic("operator", "") });
+    expect(f.connect.mock.calls[1]?.[1]).toMatchObject({ Authorization: basic("béné", "mü") });
+  });
+  it("keeps them for a redirect to the same origin", async () => {
+    const f = fixture([
+      reply(302, [], { location: "/files/c.json" }),
+      reply(302, [], { location: "https://device.local/final.json" }),
+      reply(),
+    ]);
+    const result = await transferFile("https://admin:pw@device.local/c.json", signal(), f);
+    expect(result.finalUrl).toBe("https://admin:pw@device.local/final.json");
+    expect(f.connect).toHaveBeenCalledTimes(3);
+    for (const call of f.connect.mock.calls) {
+      expect(call[0].username + call[0].password).toBe("");
+      expect(call[1]).toMatchObject({ Authorization: basic("admin", "pw") });
+    }
+  });
+  it("sends none to a redirect target of another origin", async () => {
+    const f = fixture([
+      reply(302, [], { location: "https://cdn.example.org/c.json" }),
+      reply(302, [], { location: "https://device.local:8443/c.json" }),
+      reply(),
+    ]);
+    await transferFile("https://admin:pw@device.local/c.json", signal(), f);
+    expect(f.connect.mock.calls[1]?.[1]).toEqual(plainHeaders);
+    expect(f.connect.mock.calls[2]?.[1]).toEqual(plainHeaders);
+  });
+  it("uses the credentials a redirect target names itself", async () => {
+    const f = fixture([reply(302, [], { location: "https://other:key@cdn.example.org/c.json" }), reply()]);
+    await transferFile("https://admin:pw@device.local/c.json", signal(), f);
+    expect(f.connect.mock.calls[1]?.[1]).toEqual({ ...plainHeaders, Authorization: basic("other", "key") });
   });
 });
 it.each([
@@ -135,59 +161,6 @@ it("stores a reply that carries a Content-Encoding as it was sent", async () => 
   ]);
   expect((await transferFile("https://files.example.org/sdk.tar.gz", signal(), f)).bytes).toBe(8);
   expect(Buffer.concat(f.chunks)).toEqual(archive);
-});
-describe("several resolved addresses", () => {
-  const v6 = { address: "2606:2800:220:1:248:1893:25c8:1946", family: 6 };
-  const v4 = { address: "93.184.215.14", family: 4 };
-  it("downloads from the next address when the first cannot be reached", async () => {
-    const f = fixture();
-    f.resolve.mockResolvedValue([v6, v4]);
-    f.connect.mockRejectedValueOnce(Object.assign(Error("connect ENETUNREACH"), { code: "ENETUNREACH" }));
-    expect((await transferFile("https://files.example.org/a.pdf", signal(), f)).bytes).toBe(bytes.length);
-    expect(f.connect.mock.calls.map((call) => call[1])).toEqual([v6, v4]);
-  });
-  it("moves on from an address that does not answer and gives the last one the whole budget", async () => {
-    vi.useFakeTimers();
-    try {
-      const f = fixture();
-      f.resolve.mockResolvedValue([v6, v4]);
-      const abandoned = vi.fn();
-      f.connect.mockImplementationOnce(
-        (_url, _address, _headers, attempt) =>
-          new Promise((_resolve, reject) => {
-            attempt.addEventListener("abort", () => {
-              abandoned();
-              reject(attempt.reason);
-            });
-          }),
-      );
-      const pending = transferFile("https://files.example.org/a.pdf", signal(), f);
-      await vi.advanceTimersByTimeAsync(CONNECT_PATIENCE_MS);
-      expect((await pending).bytes).toBe(bytes.length);
-      expect(abandoned).toHaveBeenCalledOnce();
-      // The address that answered is not cut off when the patience of an earlier one would have run out.
-      expect(f.connect.mock.calls[1]?.[3].aborted).toBe(false);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-  it("reports the last failure when no address can be reached", async () => {
-    const f = fixture([]);
-    f.resolve.mockResolvedValue([v6, v4]);
-    f.connect
-      .mockRejectedValueOnce(Error("connect ENETUNREACH"))
-      .mockRejectedValueOnce(Error("connect ETIMEDOUT"));
-    await expect(transferFile("https://files.example.org/a.pdf", signal(), f)).rejects.toThrow("ETIMEDOUT");
-  });
-});
-it("names run_command for a destination on the local network", async () => {
-  const f = fixture();
-  await expect(transferFile("http://192.168.1.50/log.csv", signal(), f)).rejects.toThrow(/run_command/);
-  f.resolve.mockResolvedValue([{ address: "10.0.0.7", family: 4 }]);
-  await expect(transferFile("https://build.example.org/fw.bin", signal(), f)).rejects.toThrow(
-    /public network destination.*run_command/,
-  );
-  expect(f.connect).not.toHaveBeenCalled();
 });
 it.each([
   ["oversize header", reply(200, [bytes], { "content-type": "application/pdf", "content-length": "1000" })],
@@ -224,22 +197,13 @@ it.each([
   expect(result.bytes).toBe(data.length);
   expect(result.mime).toBe(mime.split(";")[0]);
 });
-it("bounds stalled DNS and honors an already cancelled caller", async () => {
+it("honors an already cancelled caller before connecting", async () => {
   const connect = vi.fn(),
-    resolve = vi.fn(() => new Promise<never>(() => {})),
     write = vi.fn(async () => {});
-  await expect(
-    transferFile("https://datasheets.example.org/a.pdf", signal(), {
-      resolve,
-      connect,
-      write,
-      deadlineMs: 10,
-    }),
-  ).rejects.toThrow();
   const controller = new AbortController();
   controller.abort();
   await expect(
-    transferFile("https://datasheets.example.org/a.pdf", controller.signal, { resolve, connect, write }),
+    transferFile("https://datasheets.example.org/a.pdf", controller.signal, { connect, write }),
   ).rejects.toThrow();
   expect(connect).not.toHaveBeenCalled();
 });
@@ -262,3 +226,29 @@ it("bounds a stalled connector or body independently of transport cancellation",
   ).rejects.toThrow();
   expect(response.close).toHaveBeenCalledOnce();
 }, 500);
+it("downloads from a loopback server through Node's own resolution with Basic authentication (REQ-FUNC-933f607c, REQ-SEC-740f01ff)", async () => {
+  const seen: { url: string | undefined; host: string | undefined; authorization: string | undefined }[] = [];
+  const server = createServer((request, response) => {
+    seen.push({ url: request.url, host: request.headers.host, authorization: request.headers.authorization });
+    response.writeHead(200, { "content-type": "text/csv" }).end("time,volts\n0,3.3\n");
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  if (!address || typeof address === "string") throw Error("Missing fixture port");
+  try {
+    const chunks: Uint8Array[] = [];
+    const result = await transferFile(`http://bench:volts@localhost:${address.port}/log.csv`, signal(), {
+      write: async (chunk) => {
+        chunks.push(chunk);
+      },
+    });
+    expect(result).toMatchObject({ bytes: 17, mime: "text/csv" });
+    expect(Buffer.concat(chunks).toString()).toBe("time,volts\n0,3.3\n");
+    expect(seen).toEqual([
+      { url: "/log.csv", host: `localhost:${address.port}`, authorization: basic("bench", "volts") },
+    ]);
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});

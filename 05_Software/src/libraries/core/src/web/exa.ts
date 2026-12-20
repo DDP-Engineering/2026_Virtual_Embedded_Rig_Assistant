@@ -5,7 +5,6 @@ import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { webApiKeySchema } from "@vera/shared";
 import {
   pageWindow,
-  publicWebUrl,
   webReadSchema as readSchema,
   webSearchSchema as searchSchema,
   WEB_PAGE_BYTES,
@@ -16,6 +15,7 @@ import {
   type WebResult,
   type WebSearchRequest,
   type WebSource,
+  webUrl,
 } from "./provider.js";
 
 const endpoint = "https://mcp.exa.ai/mcp";
@@ -86,7 +86,7 @@ export class ExaWebProvider implements WebProvider {
         const content = body.trim();
         sources.push({
           title: title.slice(0, 500),
-          url: publicWebUrl(url),
+          url: webUrl(url),
           content: content.slice(0, 3500),
         });
         truncated ||= content.length > 3500;
@@ -105,7 +105,7 @@ export class ExaWebProvider implements WebProvider {
 
   async read(request: WebReadRequest, signal: AbortSignal): Promise<WebResult> {
     const args = readSchema.parse(request);
-    const requested = publicWebUrl(args.url);
+    const requested = webUrl(args.url);
     const fetchPage = async () => {
       // The whole page is requested and the window cut here: Exa has no start position, and its text can
       // end short of the size asked for, which hid that a page went on.
@@ -131,7 +131,7 @@ export class ExaWebProvider implements WebProvider {
       body.length < WEB_PAGE_CHARACTERS - 1024,
     );
     return {
-      ...this.result([{ title: title.slice(0, 500), url: publicWebUrl(url), content }], window.truncated),
+      ...this.result([{ title: title.slice(0, 500), url: webUrl(url), content }], window.truncated),
       ...window,
     };
   }

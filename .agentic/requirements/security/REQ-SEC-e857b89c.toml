@@ -1,12 +1,12 @@
 schema = 1
 id = "REQ-SEC-e857b89c"
-title = "Fetch approved downloads anonymously and only from public addresses"
+title = "Fetch approved HTTPS downloads through a direct anonymous Chromium session"
 status = "active"
-requirement = "When an approved web_download transfer runs in the desktop app, VERA shall fetch through an anonymous Chromium session that is cleaned before reuse, reject private DNS results and redirect targets before Chromium contacts them, tunnel only the exact approved authority to the resolved public IP, and release the tunnel when a stalled request is aborted."
-verification = "Unit with scripted DNS and sockets: a private address or redirect target is refused before any connection; a different authority is not tunnelled; a stalled transfer aborts and closes its tunnel; reused sessions carry no cookies or cache."
+requirement = "When an approved web_download transfer of an https URL runs in the desktop app, VERA shall fetch it through an anonymous in-memory Chromium session set to a direct connection, without cookies, cache or automatic redirects, close the session's connections before reusing it, and abort a stalled request."
+verification = "Unit with a scripted Chromium session: the session is set to a direct connection before the first fetch; the fetch options omit credentials, use no cache and manual redirects; a redirect is followed by core; a second transfer reuses the session only after its connections are closed; a stalled transfer aborts when the caller cancels and its connections are closed."
 affected_paths = ["05_Software/src/apps/desktop/src/main/download-transfer.ts"]
 linked_tests = ["05_Software/src/apps/desktop/src/main/download-transfer.test.ts"]
 priority = "normal"
-rationale = "Agent-chosen URLs must not reach the user's local network (L6, architecture 01 section 8)."
+rationale = "Chromium verifies TLS with the operating system's certificate store; core owns redirects, limits and authentication."
 created = 2026-11-15
-updated = 2026-11-15
+updated = 2026-12-20

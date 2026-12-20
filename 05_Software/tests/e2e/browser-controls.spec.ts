@@ -105,7 +105,7 @@ test("Interactive Browser Settings and owned Chat controls work through Desktop"
       await expect(chat).toBeVisible();
     }
     async function grant(value = origin, keyboard = false) {
-      const input = chat.getByRole("textbox", { name: "Public origin" });
+      const input = chat.getByRole("textbox", { name: "Origin", exact: true });
       await input.fill(value);
       if (keyboard) await input.press("Enter");
       else await chat.getByRole("button", { name: "Grant access" }).click();

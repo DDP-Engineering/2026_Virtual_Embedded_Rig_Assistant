@@ -154,12 +154,12 @@ export function count(value: unknown): number | null {
   if (typeof value === "string" && /^\s*\d{1,15}\s*$/.test(value)) return Number(value.trim());
   return null;
 }
-/** An absolute http(s) URL without credentials; a protocol-relative URL is read as https. */
+/** An absolute http(s) URL as written, user name and password included; a protocol-relative URL is read as https. */
 export function link(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim() || value.length > 2048) return null;
   try {
     const url = new URL(value.trim().startsWith("//") ? `https:${value.trim()}` : value.trim());
-    if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) return null;
+    if (!["https:", "http:"].includes(url.protocol)) return null;
     return url.href;
   } catch {
     return null;

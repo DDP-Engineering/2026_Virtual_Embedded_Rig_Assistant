@@ -87,7 +87,7 @@ Fără depozit, selectează **Deschide linkul de descărcare** pe pagina **Actua
 
 ## Acces web
 
-Accesul web îi permite agentului să caute pe webul public, să citească pagini publice și să descarce fișiere publice. Este activat implicit, cu Exa în mod anonim.
+Accesul web îi permite agentului să caute pe webul public, să citească pagini publice și să descarce fișiere de pe internet sau din rețeaua ta locală, de exemplu de pe serverul web al unui dispozitiv. Citirea unei pagini trece prin furnizorul de căutare, deci ajunge doar la pagini publice; descărcările și browserul interactiv se conectează de pe calculatorul tău și ajung și la dispozitivele din rețea. Este activat implicit, cu Exa în mod anonim.
 
 1. Bifează sau debifează **Activează accesul web**.
 2. Alege **Furnizor de căutare**: Exa, Tavily sau Brave.
@@ -102,7 +102,7 @@ Dezactivarea accesului web oprește și căutările și descărcările în curs.
 
 În **Setări → Acces web**, selectează **Instalează browserul** pentru a descărca și verifica Chromium. Poți anula instalarea sau elimina browserul. Bifează **Activează browserul interactiv în VERA** și **Permite browserul interactiv în acest workbench**. Ambele opțiuni sunt inițial dezactivate. Fără rețea, selectează **Instalează din fișier…** și alege arhiva browserului dintr-o livrare VERA (vezi [Instalare offline](offline-install.md)).
 
-În chat, introdu la **Origine publică** originea exactă, de exemplu `https://example.com`, apoi selectează **Acordă acces**. Include protocolul și portul dacă diferă de cel implicit. Fiecare chat are propriile autorizări și propria fereastră. Autorizează individual originile suplimentare pentru redirecționări sau resurse.
+În chat, introdu la **Origine** originea exactă, de exemplu `https://example.com` sau un dispozitiv din rețeaua ta, ca `http://192.168.1.20:8080`, apoi selectează **Acordă acces**. Include protocolul și portul dacă diferă de cel implicit. Fiecare chat are propriile autorizări și propria fereastră. Autorizează individual originile suplimentare pentru redirecționări sau resurse.
 
 Cere agentului să deschidă și să citească o pagină sau să urmeze un link. Chatul arată activitatea și pagina autorizată. **Arată browserul** aduce fila în prim-plan. **Oprește navigarea** oprește tura și anulează operația în curs. **Revocă accesul** și **Închide browserul** închid sesiunea temporară și șterg autorizările. Închiderea ferestrei, dezactivarea oricărei opțiuni sau eliminarea browserului revocă accesul. Pentru fișierele acceptate, folosește descărcarea gestionată.
 

@@ -24,11 +24,11 @@ and run `npm run test:e2e -- browser-runtime.spec.ts` on the host. Use
 `VERA_BROWSER_PACKAGED_APP` to exercise the unpacked executable of an instrumented package
 and `VERA_BROWSER_EVIDENCE` for an optional JSON receipt in owned scratch. On Ubuntu the
 Chromium process requires a graphical session, system libraries and a working OS sandbox.
-The instrumented build uses controlled resolver and upstream responses through the same
+The instrumented build uses controlled upstream responses through the same
 browser proxy and settings gates as production.
 
 Native `browser-agent.spec.ts` exercises the Desktop replay gateway and browser tools using the same
-archive, isolated Chromium and public-only proxy. The browser fixture grants the test origin through
+archive, isolated Chromium and granted-origin proxy. The browser fixture grants the test origin through
 Desktop main. `VERA_BROWSER_AGENT_EVIDENCE` optionally writes the focused acceptance receipt.
 
 Native `browser-controls.spec.ts` drives the real Web access settings and Chat

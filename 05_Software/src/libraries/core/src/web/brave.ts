@@ -2,12 +2,12 @@ import { webApiKeySchema } from "@vera/shared";
 import { z } from "zod";
 import { type WebHttpOptions, webJson } from "./http.js";
 import {
-  publicWebUrl,
   type WebProvider,
   type WebReadRequest,
   type WebSearchRequest,
   type WebSource,
   webSearchSchema,
+  webUrl,
 } from "./provider.js";
 
 const reply = z.object({
@@ -51,7 +51,7 @@ export class BraveWebProvider implements WebProvider {
     for (const source of parsed.data.web.results) {
       let publicUrl: string;
       try {
-        publicUrl = publicWebUrl(source.url);
+        publicUrl = webUrl(source.url);
       } catch {
         continue;
       }

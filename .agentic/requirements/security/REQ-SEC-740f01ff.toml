@@ -1,0 +1,38 @@
+schema = 1
+
+id = "REQ-SEC-740f01ff"
+
+title = "Send a download URL's user name and password only to its own origin"
+
+status = "active"
+
+requirement = """
+When a web_download URL or redirect target carries a user name or password, VERA shall send them as HTTP Basic authentication only in the request to that URL's origin, keep them for a redirect to the same origin, send none to a redirect target of another origin that carries none of its own, and send no search, model, browser or provider credential or cookie with any download request.
+"""
+
+verification = "Core transfer tests with a scripted connector: https://admin:p%40ss@device.local/c.json reaches the connector without user information in the URL and with Authorization Basic of admin:p@ss; a relative redirect keeps the header; a redirect to https://cdn.example.org/ has no Authorization header; a URL without user information sends only Accept, Accept-Encoding and User-Agent. Desktop transfer test: the Chromium fetch omits credentials and gets the same headers. Shared download tests: the approval of https://admin:pw@192.168.1.20/config.json validates; a core store test saves a download from such a URL with source and final URL kept as written."
+
+affected_paths = [
+  "05_Software/src/libraries/core/src/web/download-transfer.ts",
+  "05_Software/src/apps/desktop/src/main/download-transfer.ts",
+  "05_Software/src/libraries/core/src/web/download-transfer.test.ts",
+  "05_Software/src/apps/desktop/src/main/download-transfer.test.ts",
+  "05_Software/src/libraries/shared/src/downloads.ts",
+  "05_Software/src/libraries/shared/src/downloads.test.ts",
+  "05_Software/src/libraries/core/src/web/downloads.test.ts",
+]
+
+linked_tests = [
+  "05_Software/src/libraries/core/src/web/download-transfer.test.ts",
+  "05_Software/src/apps/desktop/src/main/download-transfer.test.ts",
+  "05_Software/src/libraries/shared/src/downloads.test.ts",
+  "05_Software/src/libraries/core/src/web/downloads.test.ts",
+]
+
+spec = "specs/pdf-downloads.md"
+
+priority = "normal"   # low | normal | high
+rationale = "Device web servers and file shares ask for a login (Security and Privacy Reduction Plan WP5); curl and browsers likewise send URL user information only to its own host."
+
+created = 2026-12-20
+updated = 2026-12-20

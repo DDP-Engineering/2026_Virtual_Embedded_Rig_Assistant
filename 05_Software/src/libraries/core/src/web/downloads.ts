@@ -31,7 +31,7 @@ import {
 } from "../knowledge/worker-host.js";
 import type { WriteQueue } from "../workbench/write-queue.js";
 import { DOWNLOAD_DEADLINE_MS, transferFile } from "./download-transfer.js";
-import { publicWebUrl } from "./provider.js";
+import { webUrl } from "./provider.js";
 
 export interface DownloadTarget {
   readonly downloadId: string;
@@ -99,7 +99,7 @@ export class WebDownloads {
   }
 
   allocate(url: string, filename?: string): DownloadTarget {
-    const sourceUrl = publicWebUrl(url);
+    const sourceUrl = webUrl(url, true);
     let candidate = "download.bin";
     try {
       const basename = decodeURIComponent(new URL(sourceUrl).pathname.split("/").at(-1) ?? "");
@@ -192,7 +192,7 @@ export class WebDownloads {
               throw veraError("CONFLICT");
             const record = webDownloadSchema.parse({
               ...target,
-              finalUrl: publicWebUrl(transfer.finalUrl),
+              finalUrl: webUrl(transfer.finalUrl, true),
               sessionId: context.sessionId,
               callId: context.callId,
               mime: pages === undefined ? transfer.mime : "application/pdf",
@@ -444,8 +444,8 @@ export class WebDownloads {
     try {
       if (
         record.downloadId !== downloadId ||
-        publicWebUrl(record.sourceUrl) !== record.sourceUrl ||
-        publicWebUrl(record.finalUrl) !== record.finalUrl
+        webUrl(record.sourceUrl, true) !== record.sourceUrl ||
+        webUrl(record.finalUrl, true) !== record.finalUrl
       )
         throw Error();
     } catch {

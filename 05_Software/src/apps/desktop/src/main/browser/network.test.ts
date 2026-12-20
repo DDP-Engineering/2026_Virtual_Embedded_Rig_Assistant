@@ -1,9 +1,10 @@
+// REQ-FUNC-8eb72418
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { expect, it } from "vitest";
 import { browserNetwork } from "./network.js";
 
-it("uses the supplied address for the actual socket while retaining the requested Host", async () => {
+it("connects to the host its URL names through the system's name resolution and keeps the requested Host", async () => {
   const server = createServer((request, response) => {
     response.end(`${request.socket.localAddress} ${request.headers.host} ${request.url}`);
   });
@@ -12,10 +13,9 @@ it("uses the supplied address for the actual socket while retaining the requeste
     await once(server, "listening");
     const bound = server.address();
     if (bound === null || typeof bound === "string") throw Error("Missing fixture endpoint");
-    const authority = `cannot-resolve.invalid:${bound.port}`;
+    const authority = `localhost:${bound.port}`;
     const result = await browserNetwork.request(
       new URL(`http://${authority}/fixture?answer=1`),
-      { address: "127.0.0.1", family: 4 },
       "GET",
       {},
       AbortSignal.timeout(3000),

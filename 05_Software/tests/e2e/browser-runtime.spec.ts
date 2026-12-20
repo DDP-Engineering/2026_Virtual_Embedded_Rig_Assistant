@@ -200,7 +200,6 @@ test("verified visible Chromium keeps session state isolated and releases its pr
         authorized: { status: 200, text: "allowed asset" },
         xhr: null,
         privateAddress: null,
-        privateDns: null,
         serviceWorker: "blocked",
         webSocket: "blocked",
         webTransport: "blocked",
@@ -212,11 +211,9 @@ test("verified visible Chromium keeps session state isolated and releases its pr
     await expect
       .poll(async () => (await receipts()).requests)
       .toContain("https://docs.vera-browser.example.com/pending");
-    expect(
-      (await receipts()).requests.filter((value) =>
-        /other\.|internal\.|192\.168|worker\.js|\/socket/.test(value),
-      ),
-    ).toEqual([]);
+    expect((await receipts()).requests.filter((value) => /other\.|worker\.js|\/socket/.test(value))).toEqual(
+      [],
+    );
     await setApp(false);
     await expect.poll(async () => (await receipts()).aborted).toBe(1);
     await setApp(true);

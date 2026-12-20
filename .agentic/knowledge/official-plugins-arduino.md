@@ -57,7 +57,8 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   http://127.0.0.1:9`. `cores search` and `libraries search` read the downloaded index files themselves (arduino-cli
   would refresh a day-old index first and fail offline). An arduino-cli call that fails where its answer is needed is
   `error`/`tool-failed`, exit 3; a run folder holds an `incomplete` result while arduino-cli compiles or uploads, so
-  an interrupted run reads as such. Install: `index [--index-url https]`, `core VENDOR:ARCH[@VERSION]
+  an interrupted run reads as such. Install: `index [--index-url https]` (a
+  `user:password@` is kept and sent by arduino-cli as Basic authentication), `core VENDOR:ARCH[@VERSION]
   --skip-post-install`, `library NAME[@VERSION]... [--no-deps]`: the latest version unless one is named, a library
   with its dependencies, the indexes fetched first when absent, `installed[]` listing what was added or replaced.
   `attach --sketch DIR [--fqbn] [--port]` writes `default_fqbn`/`default_port` into sketch.yaml with arduino-cli's

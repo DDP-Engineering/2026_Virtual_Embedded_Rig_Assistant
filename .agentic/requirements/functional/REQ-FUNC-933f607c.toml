@@ -1,0 +1,37 @@
+schema = 1
+
+id = "REQ-FUNC-933f607c"
+
+title = "Download from public and local-network hosts through the platform's name resolution"
+
+status = "active"
+
+requirement = """
+When an approved web_download transfer or one of its redirects names an http or https URL of at most 4096 characters, VERA shall connect to that URL's host through the platform's own name resolution and address selection, whether the host is a public name or address, a private, loopback or link-local address, or a local name such as a single-label or .local host.
+"""
+
+verification = "Core transfer tests with a scripted connector: http://192.168.1.50/log.csv, http://127.0.0.1:8080/a.bin, http://[fe80::1]/x, http://device/x and https://sensor.local/x each reach the connector with their URL unchanged and no DNS step of VERA's own, and a redirect from a public host to http://10.0.0.7/fw.bin is followed; ftp://device.local/a.bin and a URL longer than 4096 characters are refused before the connector, and a real loopback HTTP server is downloaded through the Node connector. Desktop transfer test: the Chromium session is set to a direct connection and fetches a local-network https URL itself."
+
+affected_paths = [
+  "05_Software/src/libraries/core/src/web/download-transfer.ts",
+  "05_Software/src/libraries/core/src/web/provider.ts",
+  "05_Software/src/libraries/core/src/web/downloads.ts",
+  "05_Software/src/libraries/core/src/tools/web-download.ts",
+  "05_Software/src/apps/desktop/src/main/download-transfer.ts",
+  "05_Software/src/libraries/core/src/web/download-transfer.test.ts",
+  "05_Software/src/apps/desktop/src/main/download-transfer.test.ts",
+  "05_Software/tests/e2e/pdf-download.spec.ts",
+]
+
+linked_tests = [
+  "05_Software/src/libraries/core/src/web/download-transfer.test.ts",
+  "05_Software/src/apps/desktop/src/main/download-transfer.test.ts",
+]
+
+spec = "specs/pdf-downloads.md"
+
+priority = "normal"   # low | normal | high
+rationale = "A bench device's web server or REST API is on the local network (Security and Privacy Reduction Plan WP5, decision D4)."
+
+created = 2026-12-20
+updated = 2026-12-20
