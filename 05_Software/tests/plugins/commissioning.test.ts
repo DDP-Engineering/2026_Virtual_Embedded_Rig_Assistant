@@ -1083,6 +1083,53 @@ describe("interruptions, holds and stop (IND-03-C)", { timeout: 180_000 }, () =>
     expect(retest.recorded.json.step.attempts.map((a: Json) => a.verdict)).toEqual(["blocked", "pass"]);
   });
 
+  it("blocks a passing write without a confirmed readback and holds its point while the physical state is pending", async () => {
+    const run = await started();
+    execute(run, "PC-01");
+    const prepared = ct(["prepare", "--run", run, "--step", "S-02"]);
+    expect(prepared.code, prepared.stdout).toBe(0);
+    const device = mt([...prepared.json.command.args, "--acknowledge-effect"]);
+    const real = await readJson(join(root, device.json.resultPath));
+    expect(real).toMatchObject({ status: "pass", write: { readback: "confirmed" } });
+    const variant = async (name: string, physical: string): Promise<string> => {
+      const document: Json = structuredClone(real);
+      document.startedAt = new Date().toISOString();
+      document.write.readback = "not-evaluated";
+      document.lifecycle.physical = physical;
+      await writeFile(join(root, name), JSON.stringify(document));
+      return name;
+    };
+    // A known physical state: blocked, but nothing to hold.
+    const known = ct([
+      "record",
+      "--run",
+      run,
+      "--step",
+      "S-02",
+      "--evidence",
+      await variant("no-readback.json", "confirmed"),
+    ]);
+    expect(known.json.step).toMatchObject({ verdict: "blocked", reason: "readback-not-evaluated" });
+    expect(known.json.holds).toEqual([]);
+    // A pending physical state is not known either: the point is held and no write is handed out.
+    expect(ct(["prepare", "--run", run, "--step", "S-02", "--retest"]).code).toBe(0);
+    const pending = ct([
+      "record",
+      "--run",
+      run,
+      "--step",
+      "S-02",
+      "--evidence",
+      await variant("pending.json", "pending"),
+    ]);
+    expect(pending.json.step).toMatchObject({ verdict: "blocked", reason: "readback-not-evaluated" });
+    expect(pending.json.step.attempts[1].evidence.physical).toBe("pending");
+    expect(pending.json.holds).toEqual([
+      expect.objectContaining({ step: "S-02", point: "speed_ref", reason: "readback-not-evaluated" }),
+    ]);
+    expect(codes(ct(["prepare", "--run", run, "--step", "S-02", "--retest"]))).toEqual(["physical-unknown"]);
+  });
+
   it("treats a write handed out but never recorded as unknown: no second write, and a hold after Stop", async () => {
     const run = ct([
       "start",

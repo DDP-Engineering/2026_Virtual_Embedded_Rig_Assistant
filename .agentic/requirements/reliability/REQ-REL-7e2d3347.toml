@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "When evidence ended stopped, timed out, lost its response or its connection, the commissioning-tool shall record the step blocked with the evidence's physical state, hold the written point when that state is unknown or pending, and hand out no write command other than a cleanup write until a later read or confirmed write of that point is recorded."
 
-verification = "Helper test records a real modbus-tool write whose response the simulator dropped (response-lost, physical unknown) and sees the step blocked, a hold, prepare refusing the next write with physical-unknown, and the hold cleared by a recorded read of the same point."
+verification = "Helper test records a real modbus-tool write whose response the simulator dropped (response-lost, physical unknown) and sees the step blocked, a hold, prepare refusing the next write with physical-unknown, and the hold cleared by a recorded read of the same point; a passing write result without a confirmed readback is recorded blocked (readback-not-evaluated), holding nothing when its physical state is confirmed and holding the point, with the retest refused, when it is pending."
 
 affected_paths = ["05_Software/plugins/commissioning/scripts/commissioning_support/evidence.py", "05_Software/plugins/commissioning/scripts/commissioning_support/run.py"]
 
@@ -21,4 +21,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-19
+updated = 2026-12-20

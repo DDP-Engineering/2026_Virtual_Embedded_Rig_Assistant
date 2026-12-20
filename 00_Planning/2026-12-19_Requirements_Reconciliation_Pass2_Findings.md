@@ -64,7 +64,7 @@ Both tests pass (20 passed, 2 skipped because they need a real espefuse).
 - ADDED (2026-12-20, lab-validation.test.ts "comparison gaps and work limits" and the -h classification; the two limits are in no requirement). Lab validation: a comparison over a gap with `missingData: exclude` gives a gap note; `lab-validate -h`
   is classified safe; `limit` refusals for a resample above 5,000,000 points and the cross-correlation
   work limit.
-- Commissioning: evidence with physical state "pending" creates a hold (`evidence.py:124`); a write that
+- ADDED (2026-12-20, commissioning.test.ts "blocks a passing write without a confirmed readback..."; modbus-tool itself never reports pending, so the test derives both documents from a real write). Commissioning: evidence with physical state "pending" creates a hold (`evidence.py:124`); a write that
   passes without a confirmed readback is blocked as `readback-not-evaluated` (`evidence.py:129`).
 - Electrical model: the `report` view called without a runId (`tools.ts:224`).
 - Revealing a workbench folder (REQ-FUNC-0c165902, `desktop/src/main/index.ts:2364-2369`).
