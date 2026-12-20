@@ -24,7 +24,7 @@ import { schemaSql } from "../storage/schema.js";
 import { createToolContext } from "../tools/context.js";
 import { ToolRegistry } from "../tools/registry.js";
 import { PathGuard } from "../workbench/path-guard.js";
-import type { EmbeddingPort } from "./embedding.js";
+import { type EmbeddingPort, embeddingModelUnavailableCode } from "./embedding.js";
 import { documentKind } from "./ingest.js";
 import { KeywordSearch } from "./keyword.js";
 import { createDocumentProcessor, verifyDocumentSource } from "./processor.js";
@@ -1577,6 +1577,20 @@ it("falls back to keyword results when the indexer cannot rank, and still fails 
       usage: { mode: "keyword", fallbackReason: "semantic-unavailable" },
       results: [{ path: "docs/a.md" }],
     });
+    // Missing or altered model files reject with this code from the embedding worker.
+    const noModel = new DocumentKnowledge(h.root, h.db, () =>
+      failing(
+        Object.assign(Error("The local embedding model files are missing."), {
+          code: embeddingModelUnavailableCode,
+        }),
+      ),
+    );
+    for (const mode of ["hybrid", "semantic"] as const) {
+      const found = await noModel.search({ query: "supply", mode }, h.signal);
+      expect(found.results.map((r) => r.path)).toEqual(["docs/a.md"]);
+      expect(found.usage).toEqual({ mode: "keyword", fallbackReason: "semantic-unavailable" });
+      expect(found.message).toMatch(/semantic ranking is unavailable/i);
+    }
     const broken = new DocumentKnowledge(h.root, h.db, () => failing(Error("Embedding worker failed.")));
     await expect(broken.search({ query: "supply", mode: "hybrid" }, h.signal)).rejects.toThrow(
       "Embedding worker failed.",

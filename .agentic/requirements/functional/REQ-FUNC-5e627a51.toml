@@ -8,7 +8,7 @@ status = "active"
 
 requirement = "If semantic ranking for search_docs fails because the indexer is stopped or interrupted, the embedding deadline passes or the embedding model files are missing or altered, VERA shall return the keyword results for the same query and state that semantic ranking is unavailable, and shall keep failing other ranking errors."
 
-verification = "Core search test: with an embedding port whose rank rejects with a retry error, hybrid and semantic searches return the keyword hit and a message saying semantic ranking is unavailable; a rank error with the EMBEDDING_DEADLINE code falls back the same way in hybrid mode; a rank error without the retry mark still rejects. Inspection: search-ranking.ts treats the EMBEDDING_MODEL_UNAVAILABLE code like the retry mark; embedding.test.ts asserts that missing or altered model files reject with that code."
+verification = "Core search test: with an embedding port whose rank rejects with a retry error, hybrid and semantic searches return the keyword hit and a message saying semantic ranking is unavailable; a rank error with the EMBEDDING_DEADLINE code falls back the same way in hybrid mode; a rank error with the EMBEDDING_MODEL_UNAVAILABLE code falls back the same way in hybrid and semantic modes; a rank error without the retry mark still rejects. Inspection: embedding.test.ts asserts that missing or altered model files reject with that code."
 
 affected_paths = ["05_Software/src/libraries/core/src/knowledge/search.ts", "05_Software/src/libraries/core/src/knowledge/search-ranking.ts"]
 
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-01
-updated = 2026-12-19
+updated = 2026-12-20

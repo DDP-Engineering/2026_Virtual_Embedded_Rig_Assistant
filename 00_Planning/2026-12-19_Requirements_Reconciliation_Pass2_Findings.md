@@ -59,7 +59,7 @@ Both tests pass (20 passed, 2 skipped because they need a real espefuse).
 
 ## Missing tests proposed by the agents
 
-- Document search falls back to keyword results when the embedding model is missing or altered
+- ADDED (2026-12-20, search.test.ts: model-unavailable code falls back in hybrid and semantic modes). Document search falls back to keyword results when the embedding model is missing or altered
   (REQ-FUNC-5e627a51 is verified by inspection only).
 - Lab validation: a comparison over a gap with `missingData: exclude` gives a gap note; `lab-validate -h`
   is classified safe; `limit` refusals for a resample above 5,000,000 points and the cross-correlation
