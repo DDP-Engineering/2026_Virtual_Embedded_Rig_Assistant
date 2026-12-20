@@ -74,4 +74,4 @@ Report the interface, the filter, the bound, the workbench-relative file and the
 <file>`). An empty capture calls for checking the interface, the filter and the cabling before trying again.
 Then answer the question with the wireshark-analyze skill. Remote capture interfaces (`rpcap://`, sshdump) reach
 other hosts; use them only when the user asks. An `rpcap://` capture that needs a login takes `-A <user>:<password>`;
-read the stored login with `credential_get`.
+ask the user for the login, or read it from a file the user names.

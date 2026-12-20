@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-88f80f78"
+
+title = "Bound snapshot collection and mark failed parts unavailable"
+
+status = "active"
+
+requirement = """
+If a part of the machine snapshot fails, exits with an error or does not finish within 5 seconds, then VERA shall record that part as unavailable, stop any process it started for it, and send the session's request with the other parts.
+"""
+
+verification = "Core unit tests: a serial probe that never settles is recorded unavailable after the time limit while Git is recorded; a serial probe that throws and a Git process that exits with an error other than not a repository are recorded unavailable; a late process is terminated. Core session test: a failing serial probe still lets the first turn finish with the Machine block showing serial ports unavailable."
+
+affected_paths = ["05_Software/src/libraries/core/src/environment/machine.ts", "05_Software/src/libraries/core/src/sessions/service.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/environment/machine.test.ts", "05_Software/src/libraries/core/src/sessions/environment-context.test.ts"]
+
+
+spec = "specs/REQ-FUNC-4f6389c5.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

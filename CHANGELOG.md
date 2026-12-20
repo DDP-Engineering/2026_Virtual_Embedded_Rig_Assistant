@@ -19,10 +19,15 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Open local file links and HTML reports directly from chat.
 - Open staged and unstaged patches directly and compare committed Git branches offline.
 - Compare two existing commits from local HEAD history offline, excluding uncommitted changes.
-- Store logins (name, user name, password, optional host and note) in Settings → Logins, with `/logins` in the terminal or `VERA_LOGIN_*` variables in the CLI; the agent lists and reads them, and the stored MQTT, Wokwi and CODESYS credentials, with the new `credential_get` tool without an approval. Plugin programs of every tier, not only official ones, receive the credential they declare.
+- Choose a prompt role per workbench in Edit workbench > Instructions: Core always gives the tool and safety rules, and one of 14 roles (Electronics assistant, System architect, Embedded developer, Tester and others) adds its identity and instructions, with a preview of the resulting system prompt; each session keeps the role of its first request.
+- Add Environment context per workbench in Edit workbench > Instructions, on unless the workbench turns it off: a session records this machine's OS, CPU, RAM, folders, Git state and serial ports at its first request and sends them with every request, and each message carries the local date, time and time zone; all of it goes to the chosen model provider.
+- Break the latest request down by category in the context dialog, and read and copy the exact system prompt and tool definitions it sent.
+- The agent lists and reads the stored MQTT, Wokwi and CODESYS credentials with the new `credential_get` tool, without an approval; logins for SSH, web interfaces and servers come from you in the chat or from files. Plugin programs of every tier, not only official ones, receive the credential they declare.
 
 ### Changed
 
+- Name each setting's unit in its label, as in "Use recommended answers after a timeout (min)"; Interface shows its two settings on one row and Prompt preview uses the WORKBENCH.md font.
+- Encrypt saved keys through Electron's asynchronous safeStorage, which Electron 46 keeps; keys saved before still open, and one under a rotated key is sealed again at the next save.
 - Update Electron to 45.8.2 (Chromium 156, Node 24.22).
 - Update Vite to 8.4.4 with electron-vite 6.0.0 and the React plugin 6.3.1: the desktop builds with Rolldown, in about 0.6 s for the main process.
 - Update chokidar to 6.0.1, which watches workbench folders recursively on Windows and macOS, and xmldom to 0.9.12 for office documents and the Wireshark automotive output.
@@ -46,14 +51,15 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Start faster and do less work per message: lazy Settings, terminal and browser; cached plugins.
 - Read less on repeated actions: dictation, `read_doc`, kit wheels, Runs rows, Git view, searches.
 - Clarify the 16 Classic sounds and local Cinema WAV imports in Settings help.
-- Group app and workbench memory controls under Data & privacy.
+- Group the app memory controls under App settings → Data & privacy.
 - Align workbench settings across all sections and group the right panel switches in a grid.
 - Recreate older `.vera/vera.db` files for the memory schema. This discards stored chat history and indexes.
 - Show live Git changes and inline branch or commit comparisons in separate modes beside Chat.
 - Prepare the next prompt, model and reasoning level while VERA is replying.
 - Group recorded file edits by session turn when their tool call can be linked.
-- wokwi 0.3.0, mqtt-tools 0.2.5, codesys 0.1.1: help says the agent can read a stored login; plugins get it on stdin.
+- wokwi 0.3.0, mqtt-tools 0.2.5, codesys 0.1.1: help says the agent can read the stored plugin credential with `credential_get`; plugins get it on stdin.
 - wireshark-tshark 0.13.0: `-A` RPCAP credentials ask like any live capture instead of being blocked.
+- Move the workbench Memory settings to the end of Edit workbench → Agent and chat and remove the workbench Data & privacy section; App settings → Data & privacy is unchanged.
 
 ### Fixed
 
@@ -108,7 +114,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Stop re-indexing every keyword-only document on each file save while the embedding model is missing.
 - Align the message box and the memory proposal with the chat column instead of spanning a wider area.
 - Show the Unstaged, Staged, Changes and Artifacts headings of the Git panel as distinct section bands.
-- Put Delete all memory notes on the same row as the note search in Data & privacy.
+- Put Delete all memory notes on the same row as the note search in Edit workbench → Agent and chat → Memory.
 - Say in the plugin credential editor, and on the CLI's error output, when a credential is shorter than 16 characters and so is not masked.
 - Start every cut program output, terminal read and Runs preview at a whole line, and keep a log that ends in one long line instead of showing an empty preview; mask the end of a secret that such a cut log starts with.
 - Stop pointing a successful run's result to its log when that log is not kept.

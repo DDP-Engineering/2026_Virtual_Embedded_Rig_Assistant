@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-d1ba52d3"
+
+title = "Measure each chat request by context category"
+
+status = "active"
+
+requirement = """
+When the agent runtime prepares a chat request, whether it sends it or refuses it for exceeding the input budget, it shall attach to that request's usage update a breakdown that splits the request's counted context tokens into the categories System rules, WORKBENCH.md, Environment, Skills, Programs, Tool definitions, User messages, Assistant messages, Thinking, Files, Search, Web, Shell, Other tool results, History summary (the derived-history note a compaction leaves) and Images, measured on the prepared request view (shortened tool results in their shortened form) and scaled so that the categories add up to the request's counted total, and the session shall keep the latest breakdown after it is reopened.
+"""
+
+verification = "Core tests measure requests with known system sections, tool specs, user, assistant text, thinking, tool calls, tool results of each group, a compaction summary note and an image, and check that every category present has the expected relative size and the categories sum exactly to the counted total. Runtime tests dispatch requests through the runtime with a replay gateway and check the usage update: the breakdown sums to the request's counted total, a request refused for exceeding the budget carries one, a tool result the context policy shortened counts in its shortened size, a compaction leaves a History summary share, and summary and consumption-only updates carry none. A session-state test folds usage events and checks the latest breakdown is kept across consumption-only updates and after reloading the stored events."
+
+affected_paths = ["05_Software/src/libraries/core/src/agent/context-breakdown.ts", "05_Software/src/libraries/core/src/agent/prompt.ts", "05_Software/src/libraries/core/src/agent/runtime.ts", "05_Software/src/libraries/core/src/agent/types.ts", "05_Software/src/libraries/core/src/agent/compaction.ts", "05_Software/src/libraries/core/src/agent/context.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/events.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/agent/context-breakdown.test.ts", "05_Software/src/libraries/core/src/agent/prompt.test.ts", "05_Software/src/libraries/core/src/agent/runtime-breakdown.test.ts", "05_Software/src/libraries/core/src/agent/compaction.test.ts", "05_Software/src/libraries/core/src/sessions/context-prompt.test.ts", "05_Software/src/libraries/shared/src/session-state.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

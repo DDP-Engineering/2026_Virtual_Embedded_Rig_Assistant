@@ -80,10 +80,9 @@ export class NestedMenu implements TerminalPanel {
     secret: boolean,
     submit: (value: string) => boolean,
     invalid: string = this.copy.invalid,
-    initial = "",
   ) {
     this.push(title, () => []);
-    this.current.field = { value: initial, secret, submit, invalid };
+    this.current.field = { value: "", secret, submit, invalid };
   }
   async progress(message: string, work: () => Promise<void>, cancel?: Action) {
     this.message = message;

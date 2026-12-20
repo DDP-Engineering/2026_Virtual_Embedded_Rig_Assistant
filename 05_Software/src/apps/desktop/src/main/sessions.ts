@@ -3,9 +3,11 @@ import {
   browserToolNames,
   buildSystemPrompt,
   type Clock,
+  collectMachineSnapshot,
   type EmbeddingPort,
   gitHead,
   type HelpLibrary,
+  immediateMachineSnapshot,
   type LiveSessionActivity,
   type LoadedPlugin,
   loadPluginTools,
@@ -18,6 +20,7 @@ import {
   type PluginLifecycle,
   type PluginProgramHook,
   type PluginStore,
+  type ProcessHost,
   type ProgramCredentials,
   type ProgramHost,
   type ProgramPromptEntry,
@@ -44,12 +47,16 @@ import {
   type EmbeddingModelId,
   type EventEnvelope,
   type HelpLanguage,
+  type MachineSnapshot,
   type MemoryDecision,
   type PermissionMode,
+  type PromptRole,
   partsSearchDefaults,
   type QuestionReply,
+  resolveEnvironmentContext,
   resolveMemoryEnabled,
   resolveNextSteps,
+  resolvePromptRoles,
   type SessionEvent,
   type SessionSummary,
   sessionSubscriptionSchema,
@@ -202,7 +209,9 @@ export class SessionsHost {
       managedRoots?: readonly string[];
       /** VERA's help for the agent's help tool: the app help and the interface language. */
       help?: { app: HelpLibrary; language: () => HelpLanguage };
-      /** The credential store the agent's credential_get tool reads logins and plugin credentials from. */
+      /** Runs the Git and serial-port probes of a session's machine snapshot (REQ-FUNC-4f6389c5). */
+      processes?: ProcessHost;
+      /** The credential store the agent's credential_get tool reads plugin credentials from. */
       storedCredentials?: StoredCredentials;
       /** Owned work may have settled: a turn or compaction ended, or the queued operations ran out (see idle()). */
       settled?: () => void;
@@ -374,11 +383,17 @@ export class SessionsHost {
         const owner: DiagnosticOwner = { folder: snapshot.folder, workbenchId };
         const diagnostics = options.diagnostics;
         await this.refreshShell();
-        const prompt = (mode: PermissionMode, review: boolean) => {
+        const prompt = (
+          mode: PermissionMode,
+          review: boolean,
+          draft: { roles?: readonly PromptRole[]; pinned?: string; machine?: MachineSnapshot } = {},
+        ) => {
           void this.refreshShell();
           return buildSystemPrompt({
             workbench: this.config ?? snapshot.config,
-            pinned: this.pinned,
+            pinned: draft.pinned ?? this.pinned,
+            ...(draft.roles && { roles: draft.roles }),
+            ...(draft.machine && { machine: draft.machine }),
             skills: review ? [] : this.skillMetadata,
             programs: review ? [] : this.programEntries,
             commands:
@@ -409,7 +424,7 @@ export class SessionsHost {
               ).n,
               gitBranch: gitHead(snapshot.folder),
             },
-          }).text;
+          });
         };
         this.service = new SessionService({
           compactToolOffers: true,
@@ -542,8 +557,26 @@ export class SessionsHost {
             return self.disabledTools();
           },
           model: (ref) => options.gateway().modelReference(ref, this.config?.agent.model),
-          prompt: (mode) => prompt(mode, false),
-          reviewPrompt: (mode) => prompt(mode, true),
+          prompt: (mode, draft) => prompt(mode, false, draft),
+          promptRoles: () => resolvePromptRoles(this.config ?? snapshot.config),
+          environment: {
+            enabled: () => resolveEnvironmentContext(this.config ?? snapshot.config),
+            collect: async () => {
+              const config = this.config ?? snapshot.config;
+              const processes = options.processes;
+              // Without a process port only the immediate parts can be read.
+              return processes
+                ? collectMachineSnapshot({
+                    processes,
+                    folder: snapshot.folder,
+                    additionalFolders: config.additional_folders,
+                  })
+                : immediateMachineSnapshot(snapshot.folder, config.additional_folders);
+            },
+            immediate: () =>
+              immediateMachineSnapshot(snapshot.folder, (this.config ?? snapshot.config).additional_folders),
+          },
+          reviewPrompt: (mode, draft) => prompt(mode, true, draft?.roles ? { roles: draft.roles } : {}).text,
           assertWritable: () => {
             assertCurrent();
             options.workbench.assertSessionWritable();
@@ -555,6 +588,11 @@ export class SessionsHost {
       if (!this.service) throw veraError("INTERNAL");
       await this.service.waitReady();
       assertCurrent();
+      // A session's first request records the machine snapshot collected here (REQ-FUNC-4f6389c5).
+      if (purpose === "ordinary" && ordinarySessionId) {
+        await this.service.prepareEnvironment(ordinarySessionId);
+        assertCurrent();
+      }
       const result = await operation(this.service);
       assertCurrent();
       return result;

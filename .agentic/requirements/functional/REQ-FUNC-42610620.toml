@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-42610620"
+
+title = "Keep citation fields and repair without the Electronics assistant role"
+
+status = "active"
+
+requirement = """
+While a session runs without the Electronics assistant role, VERA shall keep the citation and ref fields of tool results and apply the same citation repair to replies as with it, and shall accept a reply that contains no citation.
+"""
+
+verification = "Core session test with a replay gateway: the model reads a file and replies with one valid and one invalid line-range citation, once with no role and once with Electronics assistant; the tool result the model receives keeps its ref, and the stored reply and its validated citations are identical in both cases. A second session with no role replies with no citation; the reply is stored unchanged and no error item appears."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/agent/citations.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/prompt-profile.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

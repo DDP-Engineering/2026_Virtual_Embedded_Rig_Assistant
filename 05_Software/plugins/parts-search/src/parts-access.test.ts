@@ -57,10 +57,13 @@ async function harness(secure = true) {
     files,
     platform: "win32",
     crypto: {
-      isEncryptionAvailable: () => secure,
+      isAsyncEncryptionAvailable: async () => secure,
       getSelectedStorageBackend: () => "unknown",
-      encryptString: (value) => Buffer.from(Buffer.from(value).map((b) => b ^ 90)),
-      decryptString: (value) => Buffer.from(value.map((b) => b ^ 90)).toString(),
+      encryptStringAsync: async (value: string) => Buffer.from(Buffer.from(value).map((b) => b ^ 90)),
+      decryptStringAsync: async (value: Buffer) => ({
+        shouldReEncrypt: false,
+        result: Buffer.from(value.map((b) => b ^ 90)).toString(),
+      }),
     },
     logger: {
       log: vi.fn((line: unknown) => void logged.push(JSON.stringify(line))),
@@ -84,6 +87,8 @@ async function harness(secure = true) {
     },
   };
   const changed = vi.fn();
+  // Main-process IPC waits for the load (credentialsReady), which also asks whether the OS can encrypt.
+  await credentials.load();
   const service = new PartsAccessService({
     settings,
     credentials,

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-a1cd50fc"
+
+title = "Fix the Environment context choice at a session's first request"
+
+status = "active"
+
+requirement = """
+When the session service prepares the first ordinary chat request of a session, it shall record the workbench's current Environment context choice with the prompt role in that session's events and use the recorded choice for every later request, summary and reopened store of the session, using off for a session that ran a turn or recorded choices before Environment context existed.
+"""
+
+verification = "Core session tests with a replay gateway: a session whose first request runs with the setting on records environmentContext true and a snapshot; switching the setting off leaves the next turn and Compact now with the Machine block; a session whose first request ran with the setting off keeps no block after the setting is turned on; a session with no request yet follows the current setting; a session whose recorded choices lack environmentContext, and one with a turn but no record, run without the block."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/storage/repos/events.ts", "05_Software/src/libraries/shared/src/events.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/environment-context.test.ts"]
+
+
+spec = "specs/REQ-FUNC-4f6389c5.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

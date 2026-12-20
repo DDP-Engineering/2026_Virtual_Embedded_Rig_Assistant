@@ -189,6 +189,15 @@ it("continues a small-window multi-turn replay, counts both requests and retains
         e.requestViewTokens === e.contextTokens,
     ),
   ).toBe(true);
+  // REQ-FUNC-d1ba52d3: a summary request carries no breakdown; the chat request after it shows the checkpoint.
+  expect(
+    events.some((e) => e.type === "usage.updated" && e.compactionStatus === "running" && e.breakdown),
+  ).toBe(false);
+  const compacted = events.find(
+    (e): e is Extract<RuntimeEvent, { type: "usage.updated" }> =>
+      e.type === "usage.updated" && e.compactionStatus === "completed" && e.breakdown !== undefined,
+  );
+  expect(compacted?.breakdown?.checkpoint).toBeGreaterThan(0);
 });
 
 it("attempts a failing automatic summary only once per turn", async () => {

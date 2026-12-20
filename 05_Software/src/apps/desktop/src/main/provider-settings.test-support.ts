@@ -26,10 +26,13 @@ export function providerSettingsHarness(
     files,
     platform: "win32",
     crypto: {
-      isEncryptionAvailable: () => secure,
+      isAsyncEncryptionAvailable: async () => secure,
       getSelectedStorageBackend: () => "unknown",
-      encryptString: (text) => Buffer.from(Buffer.from(text).map((b) => b ^ 0x5a)),
-      decryptString: (bytes) => Buffer.from(bytes.map((b) => b ^ 0x5a)).toString(),
+      encryptStringAsync: async (text: string) => Buffer.from(Buffer.from(text).map((b) => b ^ 0x5a)),
+      decryptStringAsync: async (bytes: Buffer) => ({
+        shouldReEncrypt: false,
+        result: Buffer.from(bytes.map((b) => b ^ 0x5a)).toString(),
+      }),
     },
     logger: { log: vi.fn(), flush: vi.fn(async () => {}) },
   });

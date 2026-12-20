@@ -1046,8 +1046,13 @@ test("workbench editor shows the creation page's sections and the open workbench
     "skills",
     "tools",
     "plugins",
-    "privacy",
   ]);
+  // The workbench Memory group ends the Agent and chat section.
+  await act(async () => editor.querySelector<HTMLButtonElement>('[data-project-section="agent"]')?.click());
+  await settle();
+  const memory = editor.querySelector<HTMLElement>(".workbench-editor-content")?.lastElementChild;
+  expect(memory?.querySelector("h4")?.textContent).toBe("Memory");
+  expect(memory?.querySelector("select")?.value).toBe("inherit");
   await openDocuments(editor);
   expect(docsFolder(editor, "datasheets")?.checked).toBe(true);
   expect(docsFolder(editor, "notes")?.checked).toBe(false);
@@ -1885,7 +1890,7 @@ test("Settings selects one page with vertical tabs, including placeholders and k
   await settle();
   expect(container.querySelector("#sidebar")?.getAttribute("data-collapsed")).toBe("false");
   const tabs = [...container.querySelectorAll<HTMLButtonElement>('[role="tablist"] [role="tab"]')];
-  // Parts search, MQTT and Wokwi are configured on their plugins (PLG-05 #266), not in Settings.
+  // Parts search, MQTT and Wokwi are configured on their plugins (PLG-05 #266), not in Settings; there is no Logins section.
   expect(tabs.map((tab) => tab.dataset.section)).toEqual([
     "providers",
     "web",
@@ -2379,6 +2384,13 @@ test("enables and saves the question timeout from one settings row", async () =>
   await click('[data-action="edit-workbench-overview"]');
   await click('[data-project-section="agent"]');
   const row = container.querySelector(".workbench-question-setting");
+  // REQ-UX-0e2aa50e: the unit is in the label; the row shows no other text.
+  expect(row?.textContent).toBe("Use recommended answers after a timeout (min)");
+  for (const language of ["en", "ro", "de", "fr"]) {
+    const question = i18n.getResourceBundle(language, "translation").question as Record<string, string>;
+    expect(question.timeoutEnabled, language).toMatch(/ \([^)]+\)$/);
+    expect(question, language).not.toHaveProperty("timeoutUnit");
+  }
   const toggle = row?.querySelector<HTMLInputElement>('input[role="switch"]');
   const minutes = row?.querySelector<HTMLInputElement>('input[type="number"]');
   expect(toggle?.checked).toBe(false);

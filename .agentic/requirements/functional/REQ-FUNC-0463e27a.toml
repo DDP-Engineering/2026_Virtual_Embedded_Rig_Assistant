@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-0463e27a"
+
+title = "Add each role's instructions"
+
+status = "active"
+
+requirement = """
+While a role is on, the system prompt's rules shall hold that role's instructions, one rule per line, worded as in the spec, after the canonical rules and before the run_command rule; given more than one role (hosts and session records give at most one), the builder keeps the canonical role order System architect, Electronics assistant, Component procurement, Simulation and analysis, PCB layout designer, Embedded developer, Software developer, Debugger, Automation designer, Tester, Compliance engineer, Manufacturing engineer, Design reviewer, Technical writer.
+"""
+
+verification = "Core prompt tests: each role alone holds its literal instructions exactly once, in order, directly after the answer-language rule and before the run_command rule, and no other role's instructions; with every role on, all instructions appear in the canonical role order; with no role, none appears."
+
+affected_paths = ["05_Software/src/libraries/core/src/agent/prompt.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/agent/prompt.test.ts"]
+
+
+spec = "specs/REQ-FUNC-9441c5d6.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

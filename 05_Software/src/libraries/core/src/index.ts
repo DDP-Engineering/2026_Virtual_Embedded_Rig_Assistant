@@ -13,6 +13,7 @@ export * from "./diagnostics/events.js";
 export * from "./diagnostics/gateway.js";
 export * from "./diagnostics/recorder.js";
 export * from "./diagnostics/sanitize.js";
+export * from "./environment/machine.js";
 export * from "./help/library.js";
 export * from "./knowledge/document-services.js";
 export * from "./knowledge/embedding.js";

@@ -88,8 +88,7 @@ export function MemoryNotes({
   const totalNotes = list.data?.totalNotes ?? 0;
 
   return (
-    <section className="memory-notes">
-      <h4>{t("memory.notes")}</h4>
+    <section className="memory-notes" aria-label={t("memory.notes")}>
       {/* Search and Delete all share one row, Delete all at its end, to keep the list close to the search. */}
       <div className="memory-toolbar">
         <form

@@ -35,7 +35,7 @@ Wählen Sie **Workbench bearbeiten** in der Übersicht oder im Zeilenmenü. Änd
 | **Allgemein** | Name und Beschreibung |
 | **Oberfläche** | Sichtbarkeit der **Tabs im rechten Bereich** |
 | **Dokumente & RAG** | Welche Ordner und Dateien indiziert werden |
-| **Agent und Chat** | Standardmodell, Standard-Berechtigungsmodus, **Detailgrad** |
+| **Agent und Chat** | Standardmodell, Standard-Berechtigungsmodus, **Detailgrad**, **Gedächtnis** |
 | **Anweisungen** | Der Text von `.vera/WORKBENCH.md`, den der Agent in jeder Sitzung liest |
 | **Werkzeuge** | Allgemeine VERA-Werkzeuge: Dateien, Suche, Dokumente, Planung, Skills/Hilfe, Terminal und allgemeine Ausführung |
 | **Skills** | Skills des Workbenchs und des Benutzers: aktivieren, erstellen und bearbeiten |
@@ -43,6 +43,10 @@ Wählen Sie **Workbench bearbeiten** in der Übersicht oder im Zeilenmenü. Änd
 | **Plugins** | Aktivierte Plugins, ihre spezialisierten Werkzeugfreigaben und Programme sowie gemeinsame Elektro- / Automatisierungswerkzeuge |
 
 Halten Sie die Anweisungen kurz und sachlich: das Board, der Mikrocontroller, die Toolchain, Konventionen. Standardmäßig erhält der Agent die ersten 16 KiB der Datei. Ändern Sie das **Limit für Arbeitsbereichsanweisungen (KiB)** im Bereich **Erweitert** des Arbeitsbereichseditors. VERA speichert den vollständigen Text und warnt, wenn nur der Anfang übertragen wird.
+
+Über dem Text legt die Zeile **Prompt** fest, was VERA Ihrer Anfrage hinzufügt. **Core** ist immer an: die Regeln, die Werkzeuge, Berechtigungen und Sicherheit brauchen, ohne Rolle oder Funktion. Danach folgen **Umgebungskontext** (siehe unten) und **Rolle**, eine Auswahlliste, in der Sie eine Rolle oder **Keine Rolle** wählen: **Systemarchitekt**, **Elektronik-Assistent**, **Bauteilbeschaffung**, **Simulation und Analyse**, **PCB-Layouter**, **Embedded-Entwickler**, **Softwareentwickler**, **Fehlersuche**, **Automatisierungsplaner**, **Tester**, **Compliance-Ingenieur**, **Fertigungsingenieur**, **Design-Reviewer** und **Technischer Redakteur**. Zeigen Sie auf eine Rolle, um zu lesen, was sie ergänzt. Die Rolle legt VERAs Funktion fest und ergänzt ihre eigenen Regeln; mit einer Rolle prüft der Agent außerdem Dateien vor dem Bearbeiten, verifiziert seine Änderungen und antwortet in Ihrer Sprache. Mit **Keine Rolle** folgt der Agent Ihrer Anfrage wie formuliert; Quellenangaben, die er dennoch macht, funktionieren weiterhin. Eine neue Workbench beginnt mit dem Elektronik-Assistenten. Die Wahl gilt für neue Sitzungen: Eine Sitzung behält die Rolle ihrer ersten Anfrage, auch nach einem Neustart, und Sitzungen, die schon vor den Rollen liefen, behalten ihre bisherigen Regeln. Öffnen Sie **Prompt-Vorschau**, um den System-Prompt Ihrer aktuellen Auswahl zu lesen und zu kopieren.
+
+**Umgebungskontext** zwischen Core und Rolle teilt neuen Sitzungen mit, auf welchem Rechner sie arbeiten. Bei ihrer ersten Anfrage zeichnet eine Sitzung Name, Version und Build des Betriebssystems, CPU-Modell und Kernzahl, den gesamten Arbeitsspeicher, den Arbeitsbereichsordner und weitere Ordner, Git-Branch und -Commit und ob verfolgte Dateien nicht übernommene Änderungen haben, sowie die seriellen Schnittstellen mit Beschreibung, Hersteller und USB-IDs auf. Der Agent erhält diesen Block bei jeder Anfrage dieser Sitzung unverändert, auch nach einem Neustart; eine neue Sitzung zeichnet ihn neu auf. Ein Teil, der nicht innerhalb von 5 Sekunden gelesen werden kann, wird als nicht verfügbar angezeigt. Jede gesendete Nachricht enthält für den Agenten zusätzlich Ihr lokales Datum, die Uhrzeit und die Zeitzone; der Chat zeigt nur Ihren Text. All das geht an den gewählten Modellanbieter. Sie ist standardmäßig an; schalten Sie sie für eine Workbench aus, deren Rechnerdaten nicht an den Modellanbieter gehen sollen. Die Einstellung gilt für neue Sitzungen; bei geöffneter **Prompt-Vorschau** fügt das Einschalten den Block mit den aktuellen Werten dieses Rechners hinzu.
 
 ## Skills
 
@@ -98,6 +102,6 @@ Unter **Workbench bearbeiten > Allgemein > Zusätzliche Ordner** wählen Sie **O
 
 Die normalen Werkzeuge read, list, glob, grep, write und edit sowie Shell-Arbeitsordner nutzen diese Ordner mit denselben Freigaben für Fragen oder Automatisch bearbeiten wie der Workbench. Externe Pfade müssen absolut sein; relative Pfade beginnen weiter im Haupt-Workbench. Externe Quellen haben absolute Identitäten ohne lokale Dokumentzitate. Ignorierregeln bleiben aktiv; VERA-Anwendungsdaten sind auch über Verknüpfungen gesperrt. Hinzufügen indiziert die Ordner nicht: Index, Protokolle, Artefakte und erzeugte Daten bleiben im Haupt-Workbench. Befehle behalten die Rechte des Systemkontos und laufen ohne Sandbox.
 
-## Daten & Datenschutz
+## Gedächtnis
 
-Wählen Sie unter **Gedächtnis**, ob der Agent in diesem Workbench das Gedächtnis nutzt, und dann oben rechts Speichern oder Abbrechen. Mehr zum Agentengedächtnis steht unter [Chat und Sitzungen](chat-and-sessions.md).
+Wählen Sie am Ende von **Workbench bearbeiten > Agent und Chat** unter **Gedächtnis**, ob der Agent in diesem Workbench das Gedächtnis nutzt, und dann oben rechts Speichern oder Abbrechen. Mehr zum Agentengedächtnis steht unter [Chat und Sitzungen](chat-and-sessions.md).

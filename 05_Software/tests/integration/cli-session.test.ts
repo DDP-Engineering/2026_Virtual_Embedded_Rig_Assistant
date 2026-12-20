@@ -38,12 +38,12 @@ it("reuses context after cancellation, releases the workbench, and rejects stale
           session.stop();
         }
       });
-      session.send("Board UART is 9600.");
+      await session.send("Board UART is 9600.");
       expect((await session.waitIdle())?.stopReason).toBe("end");
       cancel = true;
-      session.send("Interrupt this turn.");
+      await session.send("Interrupt this turn.");
       expect((await session.waitIdle())?.stopReason).toBe("aborted");
-      session.send("What was the UART setting?");
+      await session.send("What was the UART setting?");
       expect((await session.waitIdle())?.stopReason).toBe("end");
       expect(prompts).toEqual(["Board UART is 9600.", "Interrupt this turn.", "What was the UART setting?"]);
       const requests = stream.mock.calls.map(([request]) => request);
@@ -66,9 +66,10 @@ it("reuses context after cancellation, releases the workbench, and rejects stale
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
     await resume(workbench, async (current) => {
       expect(current.id).toBe(previous.id);
-      expect(() => previous.send("stale")).toThrow();
+      // send prepares the first request asynchronously, so a stale session refuses it as a rejection.
+      await expect(previous.send("stale")).rejects.toMatchObject({ code: "CONFLICT" });
       expect(() => previous.subscribe(() => {})).toThrow();
-      current.send("Reopened.");
+      await current.send("Reopened.");
       expect((await current.waitIdle())?.stopReason).toBe("end");
     });
 
@@ -85,11 +86,11 @@ it("reuses context after cancellation, releases the workbench, and rejects stale
           if (event.type === "turn.done") reject(Error("Turn ended before requesting consent"));
         });
       });
-      session.send("Request a file write.");
+      await session.send("Request a file write.");
       await pending;
       session.stop();
       expect((await session.waitIdle())?.stopReason).toBe("aborted");
-      session.send("Request the write again.");
+      await session.send("Request the write again.");
       // Closing while another turn is in flight must drain the engine before releasing its database.
     });
     await expect(readFile(join(workbench, "pending.txt"))).rejects.toMatchObject({ code: "ENOENT" });

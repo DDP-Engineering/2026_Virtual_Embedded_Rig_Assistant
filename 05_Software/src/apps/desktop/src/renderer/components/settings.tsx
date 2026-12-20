@@ -13,7 +13,6 @@ import { DictationSettings } from "./dictation-settings.js";
 import { ErrorMessage } from "./error-message.js";
 import { ImportChats } from "./import-chats.js";
 import { ShortcutsSettings } from "./keyboard-shortcuts.js";
-import { LoginCredentialsPanel } from "./login-credentials.js";
 import { PrivacySettings } from "./privacy-settings.js";
 import { Providers } from "./providers.js";
 import { UpdatesPanel } from "./updates.js";
@@ -71,7 +70,6 @@ export function Settings({
         />
       )}
       {section === "web" && <WebAccessPanel dirtyChanged={dirtyChanged} />}
-      {section === "logins" && <LoginCredentialsPanel />}
       {section === "import-chats" && <ImportChats />}
       {section === "commands" && (
         <CommandSettings

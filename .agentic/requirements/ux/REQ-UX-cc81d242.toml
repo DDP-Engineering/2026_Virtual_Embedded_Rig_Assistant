@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-cc81d242"
+
+title = "Show the context breakdown in the context dialog"
+
+status = "active"
+
+requirement = """
+When the user opens the session's context dialog and chooses Breakdown, the Desktop application shall show the latest request's breakdown as one stacked bar and a list of the non-empty categories with their tokens and share of the request, labelled as estimates, while the Summary view keeps the existing context figures.
+"""
+
+verification = "Renderer test: a session state whose usage carries a breakdown renders the Summary view by default; choosing Breakdown shows one bar segment and one list row per non-empty category with formatted tokens and percent and an estimate label; a zero category has no row or segment."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/context-breakdown.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/session-inspector.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css", "05_Software/src/apps/desktop/src/renderer/locales/en.json"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/context-breakdown.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

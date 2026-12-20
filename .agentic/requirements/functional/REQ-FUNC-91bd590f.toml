@@ -7,10 +7,10 @@ title = "Tell the model where to turn memory on when it is off"
 status = "active"
 
 requirement = """
-When building a system prompt for a session whose workbench memory is off, VERA shall add one rule telling the model that, when the user asks it to remember something for later chats, it should say that workbench memory is off and can be turned on in Edit workbench > Data & privacy.
+When building a system prompt for a session whose workbench memory is off, VERA shall add one rule telling the model that, when the user asks it to remember something for later chats, it should say that workbench memory is off and can be turned on in Edit workbench > Agent and chat.
 """
 
-verification = "Build the prompt with memory off, on and absent: the off rule appears exactly once, in the position of the memory rule, only with memory off; it names Edit workbench > Data & privacy; memory on carries no off rule."
+verification = "Build the prompt with memory off, on and absent: the off rule appears exactly once, in the position of the memory rule, only with memory off; it names Edit workbench > Agent and chat; memory on carries no off rule."
 
 affected_paths = ["05_Software/src/libraries/core/src/agent/prompt.ts", "05_Software/src/apps/desktop/src/main/sessions.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = "Memory is off by default and its switch is hard to find; the model worked around it instead of naming it (review 2026-12-18 F3)."
 
 created = 2026-12-18
-updated = 2026-12-18
+updated = 2026-12-20

@@ -316,5 +316,5 @@ extensions, take `-o tls.keylog_file:<file>` to decrypt TLS, and load a
 project's own Lua dissector with `-X lua_script:<file>`.
 Extcap interfaces such as sshdump or `rpcap://` capture on other hosts and
 are classified like any live capture, also with `-A` and its RPCAP user and
-password. The agent can read a stored login with `credential_get` when a remote
-capture needs one.
+password. VERA stores no such login: the user gives it in the chat or names a
+file that holds it.

@@ -6,8 +6,9 @@ import { CredentialFile } from "./credentials.js";
 import { PluginCredentialService, programCredentials } from "./plugin-credentials.js";
 
 const PASSWORD = "broker-password-4711";
-function harness(secure = true) {
-  const disk = new Map<string, string>();
+/** `file`: the credentials file as found at load. */
+async function harness(secure = true, file?: string) {
+  const disk = new Map<string, string>(file === undefined ? [] : [["/data/credentials.json", file]]);
   const files = {
     read: vi.fn(async (p: string) => disk.get(p)),
     writeAtomic: vi.fn(async (p: string, value: string) => {
@@ -19,13 +20,18 @@ function harness(secure = true) {
     files,
     platform: "linux",
     crypto: {
-      isEncryptionAvailable: () => secure,
+      isAsyncEncryptionAvailable: async () => secure,
       getSelectedStorageBackend: () => (secure ? "gnome_libsecret" : "basic_text"),
-      encryptString: (value) => Buffer.from(Buffer.from(value).map((b) => b ^ 90)),
-      decryptString: (value) => Buffer.from(value.map((b) => b ^ 90)).toString(),
+      encryptStringAsync: async (value: string) => Buffer.from(Buffer.from(value).map((b) => b ^ 90)),
+      decryptStringAsync: async (value: Buffer) => ({
+        shouldReEncrypt: false,
+        result: Buffer.from(value.map((b) => b ^ 90)).toString(),
+      }),
     },
     logger: { log: vi.fn(), flush: vi.fn(async () => {}) },
   });
+  // Main-process IPC waits for the load (credentialsReady), which also asks whether the OS can encrypt.
+  await credentials.load();
   const changed = vi.fn();
   return {
     service: new PluginCredentialService("mqtt", { credentials, changed }),
@@ -38,7 +44,7 @@ function harness(secure = true) {
 }
 
 it("stores, lists without secrets and removes an MQTT credential", async () => {
-  const h = harness();
+  const h = await harness();
   expect(await h.service.list()).toEqual({ credentials: [], secureStorage: true });
   expect(await h.service.save({ ref: "bench", username: "bench-user", password: PASSWORD })).toEqual({
     status: "saved",
@@ -75,7 +81,7 @@ it("stores a credential unprotected without a storage prompt when the system can
 });
 
 it("refuses invalid references and passwords with control characters", async () => {
-  const h = harness();
+  const h = await harness();
   await expect(h.service.save({ ref: "Bad_Ref", password: PASSWORD })).rejects.toMatchObject({
     code: "INVALID",
   });
@@ -86,7 +92,7 @@ it("refuses invalid references and passwords with control characters", async () 
 });
 
 it("stores a Wokwi token without a username and keeps the scopes apart", async () => {
-  const h = harness();
+  const h = await harness();
   const TOKEN = "wokwi-ci-token-0815";
   await h.service.save({ ref: "bench", password: PASSWORD });
   expect(await h.wokwi.save({ ref: "bench", token: TOKEN })).toEqual({ status: "saved" });
@@ -116,7 +122,7 @@ it("stores a Wokwi token unprotected without a storage prompt when the system ca
 });
 
 it("stores a CODESYS device user only with its username and keeps it apart from MQTT (REQ-SEC-0787c32a)", async () => {
-  const h = harness();
+  const h = await harness();
   const DEVICE_PASSWORD = "device-user-placeholder-7";
   await expect(h.codesys.save({ ref: "lab", password: DEVICE_PASSWORD })).rejects.toMatchObject({
     code: "INVALID",
@@ -137,10 +143,9 @@ it("stores a CODESYS device user only with its username and keeps it apart from 
 });
 
 it("lists a saved credential that cannot be decrypted here, until it is entered again (U11)", async () => {
-  const h = harness();
   const entry = { encoding: "safeStorage", value: Buffer.from("other-pc").toString("base64"), weak: false };
-  h.disk.set(
-    "/data/credentials.json",
+  const h = await harness(
+    true,
     JSON.stringify({ schemaVersion: 1, entries: { "mqtt:bench": entry, "wokwi:ci": entry } }),
   );
   const list = pluginCredentialListSchema.parse(await h.service.list());

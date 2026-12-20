@@ -276,6 +276,8 @@ it("says why a live turn failed, in the chat's language, and forgets it on the n
     await vi.waitFor(() => expect(ui.output()).toContain(session.id));
     ui.type("A");
     ui.type("\r");
+    // send() prepares the first request before the turn starts, so waitIdle follows it.
+    await vi.waitFor(() => expect(session.waitIdle).toHaveBeenCalledTimes(1));
     notify({ type: "turn.started", turnId: "turn1" } as SessionEvent);
     notify({
       type: "error",
@@ -289,6 +291,7 @@ it("says why a live turn failed, in the chat's language, and forgets it on the n
     // The next turn starts without the old reason; an unknown key falls back to the code.
     ui.type("B");
     ui.type("\r");
+    await vi.waitFor(() => expect(session.waitIdle).toHaveBeenCalledTimes(2));
     notify({ type: "turn.started", turnId: "turn2" } as SessionEvent);
     notify({ type: "error", code: "BUSY", messageKey: "something.else", retryable: false });
     finish({ stopReason: "error" });

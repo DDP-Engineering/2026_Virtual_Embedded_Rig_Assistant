@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-1d0e3cf1"
+
+title = "Resolve sessions with requests but no recorded roles to Electronics assistant"
+
+status = "active"
+
+requirement = """
+If a session already holds chat requests but no recorded prompt roles or profile, then the session service shall build its requests and summaries with the Electronics assistant role only, whatever the workbench's current roles, and a session that recorded the older profile shall use no role for `core` and the Electronics assistant role for `policy`.
+"""
+
+verification = "Core session tests: a session whose stored events hold a completed turn and no recorded choice is continued on a workbench set to Tester only; its next request uses the Electronics assistant prompt and nothing is recorded for it afterwards. Sessions whose events recorded promptProfile core and policy (written as before roles) are continued on a workbench set to Tester; their requests use the no-role and the Electronics assistant prompts."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/storage/repos/events.ts", "05_Software/src/libraries/shared/src/session.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/prompt-profile.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

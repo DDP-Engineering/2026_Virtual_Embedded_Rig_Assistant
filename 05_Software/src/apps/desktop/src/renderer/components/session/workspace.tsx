@@ -638,6 +638,7 @@ export function SessionWorkspace({
       {view && inspector && (
         <SessionInspector
           state={view.state}
+          sessionId={id}
           defaultModelRef={defaultModelRef}
           close={() => setInspector(false)}
         />

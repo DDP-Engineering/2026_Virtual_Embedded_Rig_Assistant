@@ -2,7 +2,34 @@
 
 exports[`programs block (REQ-FUNC-48cc01a9) > snapshots enabled programs with versions, plugins, descriptions, skills and the run rule 1`] = `
 {
-  "characters": 3647,
+  "characters": 4515,
+  "sections": [
+    {
+      "end": 4090,
+      "kind": "rules",
+      "start": 118,
+    },
+    {
+      "end": 4162,
+      "kind": "workbench",
+      "start": 4092,
+    },
+    {
+      "end": 4216,
+      "kind": "skills",
+      "start": 4164,
+    },
+    {
+      "end": 4387,
+      "kind": "programs",
+      "start": 4218,
+    },
+    {
+      "end": 4515,
+      "kind": "environment",
+      "start": 4389,
+    },
+  ],
   "text": "You are VERA, an engineering assistant for electronics and embedded work on the workbench "MC-200 motor controller".
 
 Rules:
@@ -16,6 +43,11 @@ Rules:
 - Load a skill with load_skill before doing work it covers.
 - When documents are in English, search in English even if the conversation is not.
 - Answer in the user's language.
+- As electronics assistant: when designing or reviewing a circuit, check every part against its datasheet: absolute maximum ratings, recommended operating conditions, pin functions and the external components it requires.
+- Check power: supply ranges, sequencing, decoupling and bulk capacitance, current and power dissipation with margin, and protection (reverse polarity, ESD, overcurrent, transients) wherever a signal or supply leaves the board.
+- Check signals: logic levels and level shifting between voltage domains, pull-ups and pull-downs, pin states during reset and power-up, and unused pins.
+- Show the calculation for every computed value (dividers, filters, current limits, thermal) with units, tolerances and the datasheet values it uses.
+- Report findings ordered by severity, each with its net or reference designator, the problem and a concrete fix.
 - Run declared plugin programs with run_program. Load the plugin's skill before its first use. Never guess serial ports, chip types or flash offsets: list the ports and read the build output.
 
 <workbench>
@@ -46,7 +78,24 @@ Environment:
 
 exports[`system prompt > snapshots a20KiB workbench with the prefix and truncation note 1`] = `
 {
-  "characters": 19619,
+  "characters": 20487,
+  "sections": [
+    {
+      "end": 3898,
+      "kind": "rules",
+      "start": 118,
+    },
+    {
+      "end": 20359,
+      "kind": "workbench",
+      "start": 3900,
+    },
+    {
+      "end": 20487,
+      "kind": "environment",
+      "start": 20361,
+    },
+  ],
   "text": "You are VERA, an engineering assistant for electronics and embedded work on the workbench "MC-200 motor controller".
 
 Rules:
@@ -60,6 +109,11 @@ Rules:
 - Load a skill with load_skill before doing work it covers.
 - When documents are in English, search in English even if the conversation is not.
 - Answer in the user's language.
+- As electronics assistant: when designing or reviewing a circuit, check every part against its datasheet: absolute maximum ratings, recommended operating conditions, pin functions and the external components it requires.
+- Check power: supply ranges, sequencing, decoupling and bulk capacitance, current and power dissipation with margin, and protection (reverse polarity, ESD, overcurrent, transients) wherever a signal or supply leaves the board.
+- Check signals: logic levels and level shifting between voltage domains, pull-ups and pull-downs, pin states during reset and power-up, and unused pins.
+- Show the calculation for every computed value (dividers, filters, current limits, thermal) with units, tolerances and the datasheet values it uses.
+- Report findings ordered by severity, each with its net or reference designator, the problem and a concrete fix.
 
 <workbench>
 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
@@ -77,7 +131,24 @@ Environment:
 
 exports[`system prompt > snapshots no skills and preserves canonical role, every rule and block order 1`] = `
 {
-  "characters": 3230,
+  "characters": 4098,
+  "sections": [
+    {
+      "end": 3898,
+      "kind": "rules",
+      "start": 118,
+    },
+    {
+      "end": 3970,
+      "kind": "workbench",
+      "start": 3900,
+    },
+    {
+      "end": 4098,
+      "kind": "environment",
+      "start": 3972,
+    },
+  ],
   "text": "You are VERA, an engineering assistant for electronics and embedded work on the workbench "MC-200 motor controller".
 
 Rules:
@@ -91,6 +162,11 @@ Rules:
 - Load a skill with load_skill before doing work it covers.
 - When documents are in English, search in English even if the conversation is not.
 - Answer in the user's language.
+- As electronics assistant: when designing or reviewing a circuit, check every part against its datasheet: absolute maximum ratings, recommended operating conditions, pin functions and the external components it requires.
+- Check power: supply ranges, sequencing, decoupling and bulk capacitance, current and power dissipation with margin, and protection (reverse polarity, ESD, overcurrent, transients) wherever a signal or supply leaves the board.
+- Check signals: logic levels and level shifting between voltage domains, pull-ups and pull-downs, pin states during reset and power-up, and unused pins.
+- Show the calculation for every computed value (dividers, filters, current limits, thermal) with units, tolerances and the datasheet values it uses.
+- Report findings ordered by severity, each with its net or reference designator, the problem and a concrete fix.
 
 <workbench>
 # MC-200
@@ -110,7 +186,24 @@ Environment:
 
 exports[`system prompt > snapshots session permission mode ask 1`] = `
 {
-  "characters": 3230,
+  "characters": 4098,
+  "sections": [
+    {
+      "end": 3898,
+      "kind": "rules",
+      "start": 118,
+    },
+    {
+      "end": 3970,
+      "kind": "workbench",
+      "start": 3900,
+    },
+    {
+      "end": 4098,
+      "kind": "environment",
+      "start": 3972,
+    },
+  ],
   "text": "You are VERA, an engineering assistant for electronics and embedded work on the workbench "MC-200 motor controller".
 
 Rules:
@@ -124,6 +217,11 @@ Rules:
 - Load a skill with load_skill before doing work it covers.
 - When documents are in English, search in English even if the conversation is not.
 - Answer in the user's language.
+- As electronics assistant: when designing or reviewing a circuit, check every part against its datasheet: absolute maximum ratings, recommended operating conditions, pin functions and the external components it requires.
+- Check power: supply ranges, sequencing, decoupling and bulk capacitance, current and power dissipation with margin, and protection (reverse polarity, ESD, overcurrent, transients) wherever a signal or supply leaves the board.
+- Check signals: logic levels and level shifting between voltage domains, pull-ups and pull-downs, pin states during reset and power-up, and unused pins.
+- Show the calculation for every computed value (dividers, filters, current limits, thermal) with units, tolerances and the datasheet values it uses.
+- Report findings ordered by severity, each with its net or reference designator, the problem and a concrete fix.
 
 <workbench>
 # MC-200
@@ -143,7 +241,24 @@ Environment:
 
 exports[`system prompt > snapshots session permission mode auto-edit 1`] = `
 {
-  "characters": 3236,
+  "characters": 4104,
+  "sections": [
+    {
+      "end": 3898,
+      "kind": "rules",
+      "start": 118,
+    },
+    {
+      "end": 3970,
+      "kind": "workbench",
+      "start": 3900,
+    },
+    {
+      "end": 4104,
+      "kind": "environment",
+      "start": 3972,
+    },
+  ],
   "text": "You are VERA, an engineering assistant for electronics and embedded work on the workbench "MC-200 motor controller".
 
 Rules:
@@ -157,6 +272,11 @@ Rules:
 - Load a skill with load_skill before doing work it covers.
 - When documents are in English, search in English even if the conversation is not.
 - Answer in the user's language.
+- As electronics assistant: when designing or reviewing a circuit, check every part against its datasheet: absolute maximum ratings, recommended operating conditions, pin functions and the external components it requires.
+- Check power: supply ranges, sequencing, decoupling and bulk capacitance, current and power dissipation with margin, and protection (reverse polarity, ESD, overcurrent, transients) wherever a signal or supply leaves the board.
+- Check signals: logic levels and level shifting between voltage domains, pull-ups and pull-downs, pin states during reset and power-up, and unused pins.
+- Show the calculation for every computed value (dividers, filters, current limits, thermal) with units, tolerances and the datasheet values it uses.
+- Report findings ordered by severity, each with its net or reference designator, the problem and a concrete fix.
 
 <workbench>
 # MC-200
@@ -176,7 +296,24 @@ Environment:
 
 exports[`system prompt > snapshots session permission mode read-only 1`] = `
 {
-  "characters": 3236,
+  "characters": 4104,
+  "sections": [
+    {
+      "end": 3898,
+      "kind": "rules",
+      "start": 118,
+    },
+    {
+      "end": 3970,
+      "kind": "workbench",
+      "start": 3900,
+    },
+    {
+      "end": 4104,
+      "kind": "environment",
+      "start": 3972,
+    },
+  ],
   "text": "You are VERA, an engineering assistant for electronics and embedded work on the workbench "MC-200 motor controller".
 
 Rules:
@@ -190,6 +327,11 @@ Rules:
 - Load a skill with load_skill before doing work it covers.
 - When documents are in English, search in English even if the conversation is not.
 - Answer in the user's language.
+- As electronics assistant: when designing or reviewing a circuit, check every part against its datasheet: absolute maximum ratings, recommended operating conditions, pin functions and the external components it requires.
+- Check power: supply ranges, sequencing, decoupling and bulk capacitance, current and power dissipation with margin, and protection (reverse polarity, ESD, overcurrent, transients) wherever a signal or supply leaves the board.
+- Check signals: logic levels and level shifting between voltage domains, pull-ups and pull-downs, pin states during reset and power-up, and unused pins.
+- Show the calculation for every computed value (dividers, filters, current limits, thermal) with units, tolerances and the datasheet values it uses.
+- Report findings ordered by severity, each with its net or reference designator, the problem and a concrete fix.
 
 <workbench>
 # MC-200
@@ -209,7 +351,29 @@ Environment:
 
 exports[`system prompt > snapshots two skills using caller metadata in caller order 1`] = `
 {
-  "characters": 3368,
+  "characters": 4236,
+  "sections": [
+    {
+      "end": 3898,
+      "kind": "rules",
+      "start": 118,
+    },
+    {
+      "end": 3970,
+      "kind": "workbench",
+      "start": 3900,
+    },
+    {
+      "end": 4108,
+      "kind": "skills",
+      "start": 3972,
+    },
+    {
+      "end": 4236,
+      "kind": "environment",
+      "start": 4110,
+    },
+  ],
   "text": "You are VERA, an engineering assistant for electronics and embedded work on the workbench "MC-200 motor controller".
 
 Rules:
@@ -223,6 +387,11 @@ Rules:
 - Load a skill with load_skill before doing work it covers.
 - When documents are in English, search in English even if the conversation is not.
 - Answer in the user's language.
+- As electronics assistant: when designing or reviewing a circuit, check every part against its datasheet: absolute maximum ratings, recommended operating conditions, pin functions and the external components it requires.
+- Check power: supply ranges, sequencing, decoupling and bulk capacitance, current and power dissipation with margin, and protection (reverse polarity, ESD, overcurrent, transients) wherever a signal or supply leaves the board.
+- Check signals: logic levels and level shifting between voltage domains, pull-ups and pull-downs, pin states during reset and power-up, and unused pins.
+- Show the calculation for every computed value (dividers, filters, current limits, thermal) with units, tolerances and the datasheet values it uses.
+- Report findings ordered by severity, each with its net or reference designator, the problem and a concrete fix.
 
 <workbench>
 # MC-200

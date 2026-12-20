@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-4f6389c5"
+
+title = "Record one machine snapshot per session"
+
+status = "active"
+
+requirement = """
+When a session records Environment context on at its first ordinary request, VERA shall record one machine snapshot with the operating system name, version, build and architecture, the CPU model and logical core count, the total memory, the absolute workbench and additional folders, the Git repository state with branch, short HEAD commit and uncommitted tracked changes, and the serial ports with name, description, manufacturer and USB vendor and product identifiers when known, collected once by the host before that request on Windows and Linux, never refreshed for that session, and sent unmasked to the model provider the user chose.
+"""
+
+verification = "Core unit tests: the system part reads name, version, build, architecture, CPU, cores and total memory from the operating system; Git output parsing for a clean, a changed, a detached and an initial repository and a folder outside a repository; Windows port JSON and a Linux sysfs tree give names, descriptions, manufacturers and USB identifiers. Core session test: the host prepares a snapshot, the first request records it once, a second turn and a reopened store do not collect again, and a new session collects its own."
+
+affected_paths = ["05_Software/src/libraries/shared/src/machine.ts", "05_Software/src/libraries/shared/src/index.ts", "05_Software/src/libraries/core/src/environment/machine.ts", "05_Software/src/libraries/core/src/index.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/apps/desktop/src/main/sessions.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/cli/src/session-host.ts", "05_Software/src/apps/cli/src/run.ts", "05_Software/src/apps/cli/src/terminal-preview.ts", "05_Software/src/apps/cli/src/profile-terminal.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/environment/machine.test.ts", "05_Software/src/libraries/core/src/sessions/environment-context.test.ts", "05_Software/src/apps/desktop/src/main/sessions.test.ts"]
+
+
+spec = "specs/REQ-FUNC-4f6389c5.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

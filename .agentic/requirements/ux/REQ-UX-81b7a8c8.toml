@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-81b7a8c8"
+
+title = "Toggle Environment context in the workbench Instructions section"
+
+status = "active"
+
+requirement = """
+The workbench Instructions section shall offer an Environment context switch in the compact prompt row, between Core and Role, on when none is saved, with what it sends to the model provider and that it applies to new sessions given only as its tooltip, and save the choice with the workbench.
+"""
+
+verification = "Renderer test of the workbench editor: the switch is on for a workbench without the field, its visible text is only its label, its tooltip names what is sent and that it applies to new sessions; turning it off and saving sends agent.environment_context false in the patch; an untouched workbench sends no environment_context; a read-only workbench saved with false shows it off and disabled; the create page creates the workbench with it turned off."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/workbench-prompt-profile.tsx", "05_Software/src/apps/desktop/src/renderer/components/workbench-editor.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css", "05_Software/src/apps/desktop/src/renderer/locales/en.json", "05_Software/src/apps/desktop/src/renderer/locales/ro.json", "05_Software/src/apps/desktop/src/renderer/locales/de.json", "05_Software/src/apps/desktop/src/renderer/locales/fr.json"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/workbench-prompt-profile.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

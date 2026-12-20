@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-ae959c47"
+
+title = "Compose the system prompt from Core and the chosen roles"
+
+status = "active"
+
+requirement = """
+When VERA builds a system prompt, it shall emit a role line that names VERA and the workbench and, only when a role is on, its identity (Electronics alone keeps the former line), the same workbench, skills, programs, environment, Machine and Bypass blocks for every role, and a rules list that holds, in the canonical order, the core part of each rule always, the parts shared by every role (edit and verify, search in English, answer in the user's language) while a role is on, and the role's own parts and instructions while that role is on, so that no role gives the former Core rules and the Electronics assistant role gives the former Policy rules with its instructions placed after the canonical engineering rules and before the run_command, help, program and memory rules.
+"""
+
+verification = "Core prompt tests build prompts for the same inputs (documents indexed and none, each permission mode including Bypass, with commands, help, programs and memory) with no role, each role, and every role: no role gives exactly the expected literal core parts; Electronics, which is also the default, gives the literal canonical (former Policy) rules with its instructions after the engineering rules and before run_command; Architect alone gives the core parts, the three shared rules and its instructions but no citation, search_docs-first or never-guess sentence; the role line with no role is exactly 'You are VERA, working on the workbench \"<name>\".' with no identity, with Electronics it is the former line, each other role gives its own identity; the blocks after Rules are identical in every case. Inspection: every rule part carries a core, shared or role label through the RulePart type in prompt.ts, so an unclassified part does not compile."
+
+affected_paths = ["05_Software/src/libraries/core/src/agent/prompt.ts", "05_Software/src/libraries/shared/src/session.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/agent/prompt.test.ts"]
+
+
+spec = "specs/REQ-FUNC-9441c5d6.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

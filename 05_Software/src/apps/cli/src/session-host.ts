@@ -5,12 +5,14 @@ import { join } from "node:path";
 import {
   buildSystemPrompt,
   ConfiguredWebProvider,
+  collectMachineSnapshot,
   configuredPartsProvider,
   createCommandShellHost,
   createDownloadPdfExtractor,
   createPiAiGateway,
   delegatedFullAccessEnabled,
   gitHead,
+  immediateMachineSnapshot,
   type LlmGateway,
   leaseRoot,
   loadPluginTools,
@@ -41,7 +43,9 @@ import {
   providerTokenDefaults,
   type QuestionReply,
   resolveAdvanced,
+  resolveEnvironmentContext,
   resolveNextSteps,
+  resolvePromptRoles,
   type SessionEvent,
   type TerminalCall,
   veraError,
@@ -55,7 +59,6 @@ import {
   MemoryCredentials,
   nodeClock,
 } from "./host-ports.js";
-import { loginCredentialsFromEnvironment } from "./login-credentials-env.js";
 import { cliPartsProvider, partsFromEnvironment } from "./parts-env.js";
 import { cliProgramCredentials, pluginCredentialsFromEnvironment } from "./plugin-credentials-env.js";
 import { createCliProcessHost } from "./process-host.js";
@@ -80,7 +83,8 @@ export interface CliSession {
     listener: (seq: number | undefined, event: SessionEvent) => void,
     approval?: (request: ApprovalRequest) => void,
   ): () => void;
-  send(prompt: string): void;
+  /** Prepares the session's first request (machine snapshot, REQ-FUNC-4f6389c5), then sends. */
+  send(prompt: string): Promise<void>;
   waitIdle(): ReturnType<SessionService["waitIdle"]>;
   stop(): void;
   isPending(approvalId: string): boolean;
@@ -164,8 +168,6 @@ export async function withSessionHost<T>(
     // MQTT broker credentials, Wokwi tokens and CODESYS device users, also environment-only and in memory: approved
     // runs of the plugins that declare them read them, and so does the agent's credential_get.
     await pluginCredentialsFromEnvironment(process.env, store);
-    // Logins for the agent's credential_get, from VERA_LOGIN_* and in memory like the plugin credentials.
-    await loginCredentialsFromEnvironment(process.env, store);
     resources.push(() => parts.close());
     let gateway: LlmGateway, model: string;
     if (options.provider === "replay") {
@@ -361,10 +363,24 @@ export async function withSessionHost<T>(
       model: () => model,
       assertWritable: () => workbench.assertSessionWritable(),
       log: (message) => logger.log("error", message),
-      prompt: (mode) =>
+      promptRoles: () => resolvePromptRoles(workbench.getSnapshot().config),
+      environment: {
+        enabled: () => resolveEnvironmentContext(workbench.getSnapshot().config),
+        collect: () =>
+          collectMachineSnapshot({
+            processes: processHost,
+            folder: snapshot.folder,
+            additionalFolders: workbench.getSnapshot().config.additional_folders,
+          }),
+        immediate: () =>
+          immediateMachineSnapshot(snapshot.folder, workbench.getSnapshot().config.additional_folders),
+      },
+      prompt: (mode, prompt) =>
         buildSystemPrompt({
           workbench: snapshot.config,
-          pinned,
+          pinned: prompt?.pinned ?? pinned,
+          ...(prompt?.roles && { roles: prompt.roles }),
+          ...(prompt?.machine && { machine: prompt.machine }),
           skills: skillMetadata,
           programs: programEntries,
           commands: !(snapshot.config.tools.disabled ?? []).includes("run_command"),
@@ -426,7 +442,10 @@ export async function withSessionHost<T>(
           assertActive();
           service.answerQuestion(id, questionId, reply);
         },
-        send(prompt) {
+        async send(prompt) {
+          assertActive();
+          signal.throwIfAborted();
+          await service.prepareEnvironment(id);
           assertActive();
           signal.throwIfAborted();
           service.send(id, prompt);

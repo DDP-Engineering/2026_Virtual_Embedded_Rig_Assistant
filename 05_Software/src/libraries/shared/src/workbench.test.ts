@@ -5,7 +5,9 @@ import {
   documentFolderPattern,
   documentPatternFolder,
   mergeWorkbench,
+  resolveEnvironmentContext,
   resolveFileOpenMode,
+  resolvePromptRoles,
   rightPanelTabIds,
   workbenchSchema as schema,
   configWarnings as warnings,
@@ -237,4 +239,61 @@ it("selects the workbench folder's own documents with the pattern for the folder
   expect(documentFolderPattern(".")).toBe("*");
   expect(documentPatternFolder("*")).toBe(".");
   expect(documentPatternFolder("**")).toBeUndefined();
+});
+
+// REQ-DATA-4e15c1c3, REQ-DATA-975621a4
+it("stores one prompt role under agent, resolves an absent one from the older profile and rejects other values", () => {
+  const base = schema.parse({ format: 1, id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", name: "Board" });
+  expect(base.agent.prompt_role).toBeUndefined();
+  expect(resolvePromptRoles(base)).toEqual(["electronics"]);
+  const core = mergeWorkbench(base, workbenchPatchSchema.parse({ agent: { prompt_profile: "core" } }));
+  expect(resolvePromptRoles(core)).toEqual([]);
+  const policy = mergeWorkbench(core, workbenchPatchSchema.parse({ agent: { prompt_profile: "policy" } }));
+  expect(resolvePromptRoles(policy)).toEqual(["electronics"]);
+  const none = mergeWorkbench(base, workbenchPatchSchema.parse({ agent: { prompt_role: "none" } }));
+  expect(none.agent.prompt_role).toBe("none");
+  expect(resolvePromptRoles(none)).toEqual([]);
+  expect(warnings(none)).toEqual([]);
+  // The role wins over an older profile.
+  const tester = mergeWorkbench(core, workbenchPatchSchema.parse({ agent: { prompt_role: "tester" } }));
+  expect(resolvePromptRoles(tester)).toEqual(["tester"]);
+  // A patch without the field keeps the stored choice.
+  expect(
+    mergeWorkbench(tester, workbenchPatchSchema.parse({ agent: { model: null } })).agent.prompt_role,
+  ).toBe("tester");
+  for (const value of ["core", ["tester"], ["tester", "architect"], "", null]) {
+    expect(schema.safeParse({ ...base, agent: { ...base.agent, prompt_role: value } }).success).toBe(false);
+    expect(workbenchPatchSchema.safeParse({ agent: { prompt_role: value } }).success).toBe(false);
+  }
+  for (const value of ["minimal", true, null]) {
+    expect(schema.safeParse({ ...base, agent: { ...base.agent, prompt_profile: value } }).success).toBe(
+      false,
+    );
+    expect(workbenchPatchSchema.safeParse({ agent: { prompt_profile: value } }).success).toBe(false);
+  }
+  for (const value of ["none", "electronics", "writer"])
+    expect(workbenchPatchSchema.safeParse({ agent: { prompt_role: value } }).success).toBe(true);
+});
+
+// REQ-DATA-27aa1ed7, REQ-DATA-f6345050
+it("stores Environment context under agent, resolves an absent one to on and rejects non-boolean values", () => {
+  const base = schema.parse({ format: 1, id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", name: "Board" });
+  expect(base.agent.environment_context).toBeUndefined();
+  expect(resolveEnvironmentContext(base)).toBe(true);
+  const on = mergeWorkbench(base, workbenchPatchSchema.parse({ agent: { environment_context: true } }));
+  expect(on.agent.environment_context).toBe(true);
+  expect(resolveEnvironmentContext(on)).toBe(true);
+  expect(warnings(on)).toEqual([]);
+  const off = mergeWorkbench(on, workbenchPatchSchema.parse({ agent: { environment_context: false } }));
+  expect(off.agent.environment_context).toBe(false);
+  expect(resolveEnvironmentContext(off)).toBe(false);
+  expect(
+    mergeWorkbench(on, workbenchPatchSchema.parse({ agent: { model: null } })).agent.environment_context,
+  ).toBe(true);
+  for (const value of ["yes", 1, null]) {
+    expect(schema.safeParse({ ...base, agent: { ...base.agent, environment_context: value } }).success).toBe(
+      false,
+    );
+    expect(workbenchPatchSchema.safeParse({ agent: { environment_context: value } }).success).toBe(false);
+  }
 });

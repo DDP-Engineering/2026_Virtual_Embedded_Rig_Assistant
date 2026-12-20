@@ -6,7 +6,6 @@
 |---|---|
 | **Fournisseurs** | Accès aux modèles d’IA ; consultez [Fournisseurs et modèles](providers.md) |
 | **Accès web** | Recherche et lecture sur le web pour l’agent |
-| **Identifiants** | Noms d’utilisateur et mots de passe avec lesquels l’agent se connecte à vos équipements |
 | **Apparence et langue** | Langue, thème et tailles de texte |
 | **Commandes** | Le shell des commandes de l’agent et des nouveaux terminaux |
 | **Raccourcis clavier** | Vos propres combinaisons de touches |
@@ -107,14 +106,6 @@ Dans le chat, saisissez l’origine exacte, par exemple `https://example.com` ou
 Demandez à l’agent de lire une page ou de suivre un lien. Le chat affiche l’activité et la page autorisée. **Afficher le navigateur** place l’onglet au premier plan. **Arrêter la navigation** arrête le tour et annule l’opération en cours. **Révoquer l’accès** et **Fermer le navigateur** mettent fin à la session temporaire et effacent les autorisations. Fermer la fenêtre, désactiver l’un des réglages ou supprimer le navigateur révoque aussi l’accès. Pour les fichiers pris en charge, utilisez le téléchargement géré.
 
 Si le navigateur se ferme après un échec de navigation, accordez de nouveau l’accès avant de réessayer.
-
-## Identifiants
-
-**Paramètres → Identifiants** conserve les noms d’utilisateur et les mots de passe avec lesquels l’agent se connecte à vos équipements, brokers, hôtes SSH et interfaces web. Donnez à chaque identifiant un **Nom** (lettres minuscules, chiffres et tirets), un **Nom d’utilisateur** et un **Mot de passe**, éventuellement un **Hôte ou URL** et une **Note**, puis sélectionnez **Enregistrer l’identifiant**. **Modifier** change un identifiant ; laissez le mot de passe vide pour conserver celui qui est enregistré. **Supprimer** l’efface. Si cet ordinateur n’a pas de stockage protégé, VERA enregistre l’identifiant sans chiffrement, et la page le signale.
-
-L’agent lit les identifiants avec l’outil `credential_get`, sans approbation, dans tous les modes d’autorisation : il liste les noms, les noms d’utilisateur, les hôtes et les notes, et lit un mot de passe quand une tâche en a besoin. Il peut aussi lire les identifiants enregistrés pour les plugins MQTT, Wokwi et CODESYS, mais jamais vos clés de fournisseur ni vos connexions aux fournisseurs. Un mot de passe lu par l’agent est envoyé à votre fournisseur de modèle comme le reste de la conversation ; utilisez un modèle local s’il doit rester sur votre réseau.
-
-Dans le terminal, `/logins` gère la même liste. La CLI lit `VERA_LOGIN_PASSWORD_<NOM>` et `VERA_LOGIN_USERNAME_<NOM>`, et éventuellement `VERA_LOGIN_HOST_<NOM>` et `VERA_LOGIN_NOTE_<NOM>`, avec le nom en majuscules et `-` écrit `_`.
 
 ## À propos
 

@@ -28,7 +28,6 @@ import {
 import { z } from "zod";
 import type { ChatgptAuth } from "./chatgpt-auth.js";
 import type { CredentialFile } from "./credentials.js";
-import { type LoginCredentialService, terminalLogins } from "./login-credentials.js";
 import type { ProviderGateway } from "./provider-gateway.js";
 import type { ProviderSettings } from "./provider-settings.js";
 import type { SessionsHost } from "./sessions.js";
@@ -47,7 +46,6 @@ type Runtime = { workbench: WorkbenchService; sessions: SessionsHost };
 type Lease = { runtime: Runtime; release: () => Promise<void> };
 interface Host extends TerminalPluginHost, TerminalProviderHost {
   webAccess: WebAccessService;
-  logins: LoginCredentialService;
   applyTheme(theme: import("@vera/shared").Settings["theme"]): void;
   releases(language: string): Release[];
   update(): Promise<string | null>;
@@ -336,8 +334,6 @@ class BoundSession {
     switch (call.op) {
       case "web":
         return this.web.call(call.request, this.host, workbench, this.signal);
-      case "logins":
-        return terminalLogins(call.request, this.host.logins);
       case "releases":
         return this.host.releases(call.language);
       case "update":

@@ -5,6 +5,7 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 import { ErrorMessage } from "../error-message.js";
+import { ContextBreakdown } from "./context-breakdown.js";
 import { MiniMaxQuota } from "./minimax-quota.js";
 import { OpenAiRateLimits } from "./openai-rate-limits.js";
 import { UsageMeter } from "./usage-meter.js";
@@ -12,16 +13,21 @@ import { UsageMeter } from "./usage-meter.js";
 /** The context indicator opens independent context, recorded token and provider sections. */
 export function SessionInspector({
   state,
+  sessionId,
   defaultModelRef,
   close,
 }: {
   state: SessionState;
+  /** Lets the Breakdown view read the latest request's prompt text. */
+  sessionId?: string | undefined;
   defaultModelRef?: string | null | undefined;
   close: () => void;
 }) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
+  const tabs = useId();
+  const [view, setView] = useState<"summary" | "breakdown">("summary");
   useEffect(() => {
     const origin = document.activeElement as HTMLElement | null;
     const element = dialog.current;
@@ -51,8 +57,31 @@ export function SessionInspector({
       </header>
       <div className="session-inspector-body">
         <section>
-          <h3>{t("chat.modelContext")}</h3>
-          <UsageMeter state={state} />
+          <div className="usage-inline context-view-heading">
+            <h3>{t("chat.modelContext")}</h3>
+            <div className="context-view-tabs" role="tablist" aria-label={t("chat.modelContext")}>
+              {(["summary", "breakdown"] as const).map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  role="tab"
+                  id={`${tabs}-${name}`}
+                  aria-selected={view === name}
+                  aria-controls={`${tabs}-panel`}
+                  onClick={() => setView(name)}
+                >
+                  {name === "summary" ? t("chat.breakdown.summaryTab") : t("chat.breakdown.breakdownTab")}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div role="tabpanel" id={`${tabs}-panel`} aria-labelledby={`${tabs}-${view}`}>
+            {view === "summary" ? (
+              <UsageMeter state={state} />
+            ) : (
+              <ContextBreakdown state={state} sessionId={sessionId} />
+            )}
+          </div>
         </section>
         <SessionUsage turns={state.turns} compaction={state.recordedCompactionUsage} />
         <ProviderLimits key={provider} provider={provider} modelRef={modelRef} />

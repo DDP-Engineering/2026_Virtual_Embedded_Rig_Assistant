@@ -33,10 +33,13 @@ async function harness(secure = true) {
     files,
     platform: "win32",
     crypto: {
-      isEncryptionAvailable: () => secure,
+      isAsyncEncryptionAvailable: async () => secure,
       getSelectedStorageBackend: () => "unknown",
-      encryptString: (value) => Buffer.from(Buffer.from(value).map((b) => b ^ 90)),
-      decryptString: (value) => Buffer.from(value.map((b) => b ^ 90)).toString(),
+      encryptStringAsync: async (value: string) => Buffer.from(Buffer.from(value).map((b) => b ^ 90)),
+      decryptStringAsync: async (value: Buffer) => ({
+        shouldReEncrypt: false,
+        result: Buffer.from(value.map((b) => b ^ 90)).toString(),
+      }),
     },
     logger: { log: vi.fn(), flush: vi.fn(async () => {}) },
   });

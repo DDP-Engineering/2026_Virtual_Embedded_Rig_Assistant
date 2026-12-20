@@ -4,9 +4,11 @@ id = "REQ-FUNC-200209aa"
 
 title = "Edit logins from the terminal"
 
-status = "active"
+status = "retired"
 
-requirement = "When the terminal user opens /logins or the Logins row of /settings, the terminal shall list the stored logins and add, edit and remove them through Desktop, collecting the password at a hidden prompt outside the composer."
+requirement = """
+When the terminal user opens /logins or the Logins row of /settings, the terminal shall list the stored logins and add, edit and remove them through Desktop, collecting the password at a hidden prompt outside the composer. Retired 2026-12-20: stored logins were removed at the user's request; SSH, web and similar logins come from the user in chat or from files.
+"""
 
 verification = "CLI test: the panel lists the logins the logins op returns; Add login collects name, user name, password (rendered as dots, never as text) and host and sends one logins save request with the password; editing a stored login with an empty password sends no password; Remove asks for confirmation and sends a remove request; a failed save keeps the typed password for the retry. Desktop test: the logins op lists, saves a login through the login service and removes through it."
 

@@ -4,10 +4,10 @@ id = "REQ-FUNC-51d211a6"
 
 title = "Keep the stored password when a login is edited without one"
 
-status = "active"
+status = "retired"
 
 requirement = """
-When the user saves a stored login with no password, the desktop app shall keep the stored password and replace the user name, host and note with the saved values.
+When the user saves a stored login with no password, the desktop app shall keep the stored password and replace the user name, host and note with the saved values. Retired 2026-12-20: stored logins were removed at the user's request; SSH, web and similar logins come from the user in chat or from files.
 """
 
 verification = "Main test: a stored login saved again with a new user name and no host, without a password, keeps key equal to the first password, has the new user name and no host; the same save for a reference that is not stored is INVALID and stores nothing."

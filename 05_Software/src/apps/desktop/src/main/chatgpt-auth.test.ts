@@ -56,12 +56,17 @@ async function harness(
     logger,
     platform: "win32",
     crypto: {
-      isEncryptionAvailable: () => secure,
+      isAsyncEncryptionAvailable: async () => secure,
       getSelectedStorageBackend: () => "unknown",
-      encryptString: (t) => Buffer.from(Buffer.from(t).map((b) => b ^ 0x5a)),
-      decryptString: (b) => Buffer.from(b.map((x) => x ^ 0x5a)).toString(),
+      encryptStringAsync: async (t: string) => Buffer.from(Buffer.from(t).map((b) => b ^ 0x5a)),
+      decryptStringAsync: async (b: Buffer) => ({
+        shouldReEncrypt: false,
+        result: Buffer.from(b.map((x) => x ^ 0x5a)).toString(),
+      }),
     },
   });
+  // Main-process IPC waits for the load (credentialsReady), which also asks whether the OS can encrypt.
+  await credentials.load();
   const openExternal = vi.fn(async () => {});
   const auth = new ChatgptAuth({
     settings,

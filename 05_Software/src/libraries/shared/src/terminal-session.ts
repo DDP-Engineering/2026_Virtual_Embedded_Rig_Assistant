@@ -11,7 +11,6 @@ import { questionIdSchema, questionReplySchema } from "./session-questions.js";
 export const terminalPromptMax = 1_000_000;
 
 import { capabilitiesCall, capabilityEdit, showSkillCall } from "./terminal-capabilities.js";
-import { terminalLoginsCall } from "./terminal-logins.js";
 import { terminalFolder, terminalProvidersCall } from "./terminal-navigation.js";
 import { terminalPluginCall } from "./terminal-plugin-setup.js";
 import { terminalScopeSchema, terminalSettingSchema } from "./terminal-settings.js";
@@ -36,7 +35,6 @@ export const terminalCallSchema = z.discriminatedUnion("op", [
   }),
   terminalProvidersCall,
   terminalWebCall,
-  terminalLoginsCall,
   z.strictObject({ op: z.literal("compact") }),
   z.strictObject({ op: z.literal("reload") }),
   z.strictObject({ op: z.literal("releases"), language: z.enum(["en", "ro", "de", "fr"]) }),

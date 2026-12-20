@@ -35,7 +35,7 @@ Sélectionnez **Modifier le banc** dans la vue d’ensemble ou dans le menu de l
 | **Général** | Nom et description |
 | **Interface** | Visibilité des **Onglets du panneau droit** |
 | **Documents et RAG** | Les dossiers et fichiers indexés |
-| **Agent et conversation** | Modèle par défaut, mode d’autorisation par défaut, **Niveau de détail** |
+| **Agent et conversation** | Modèle par défaut, mode d’autorisation par défaut, **Niveau de détail**, **Mémoire** |
 | **Instructions** | Le texte de `.vera/WORKBENCH.md`, que l’agent lit dans chaque session |
 | **Outils** | Outils VERA généraux : fichiers, recherche, documents, planification, compétences/aide, terminal et exécution générale |
 | **Compétences** | Compétences du banc de travail et de l’utilisateur : les activer, les créer et les modifier |
@@ -43,6 +43,10 @@ Sélectionnez **Modifier le banc** dans la vue d’ensemble ou dans le menu de l
 | **Plugins** | Plugins activés, autorisations de leurs outils spécialisés et programmes, outils partagés électricité / automatisation |
 
 Gardez des instructions courtes et factuelles : la carte, le microcontrôleur, la chaîne de compilation, les conventions. Par défaut, l’agent reçoit les 16 premiers Kio du fichier. Modifiez la **Limite des instructions du banc (Kio)** dans la section **Avancé** de l’éditeur du banc. VERA conserve le texte intégral et vous avertit lorsque seul le début est transmis.
+
+Au-dessus du texte, la ligne **Prompt** fixe ce que VERA ajoute à votre demande. **Core** est toujours actif : les règles nécessaires aux outils, aux autorisations et à la sécurité, sans rôle ni fonction. Viennent ensuite **Contexte d’environnement** (voir plus bas), puis **Rôle**, une liste déroulante où vous choisissez un seul rôle ou **Aucun rôle** : **Architecte système**, **Assistant électronique**, **Achat de composants**, **Simulation et analyse**, **Concepteur PCB**, **Développeur embarqué**, **Développeur logiciel**, **Débogage**, **Concepteur d’automatismes**, **Testeur**, **Ingénieur conformité**, **Ingénieur production**, **Relecteur de conception** et **Rédacteur technique**. Survolez un rôle pour lire ce qu’il ajoute. Le rôle fixe la fonction de VERA et ajoute ses propres règles ; avec un rôle, l’agent inspecte aussi les fichiers avant de les modifier, vérifie ses modifications et répond dans votre langue. Avec **Aucun rôle**, l’agent suit votre demande telle quelle ; les citations qu’il donne fonctionnent toujours. Un nouveau banc démarre avec Assistant électronique. Le choix s’applique aux nouvelles sessions : une session garde le rôle de sa première requête, même après un redémarrage, et les sessions qui ont tourné avant les rôles gardent les règles qu’elles avaient. Ouvrez **Aperçu du prompt** pour lire et copier le prompt système produit par vos choix actuels.
+
+**Contexte d’environnement**, entre Core et Rôle, indique aux nouvelles sessions la machine sur laquelle elles travaillent. À sa première requête, une session enregistre le nom, la version et la build du système, le modèle et le nombre de cœurs du processeur, la RAM totale, le dossier du banc et les dossiers supplémentaires, la branche et le commit Git et si des fichiers suivis ont des modifications non validées, ainsi que les ports série avec leur description, leur fabricant et leurs identifiants USB. L’agent reçoit ce bloc à chaque requête de la session, inchangé, même après un redémarrage ; une nouvelle session l’enregistre à nouveau. Une partie illisible en 5 secondes apparaît comme indisponible. Chaque message envoyé porte aussi pour l’agent votre date, votre heure et votre fuseau horaire locaux ; la discussion n’affiche que votre texte. Tout cela part chez le fournisseur de modèle choisi. Il est actif par défaut ; désactivez-le pour un banc dont les détails de la machine ne doivent pas parvenir au fournisseur de modèle. Le réglage s’applique aux nouvelles sessions ; avec **Aperçu du prompt** ouvert, l’activer ajoute le bloc avec les valeurs actuelles de cette machine.
 
 ## Compétences
 
@@ -98,6 +102,6 @@ Dans **Modifier le banc > Général > Dossiers supplémentaires**, choisissez **
 
 Les outils ordinaires read, list, glob, grep, write et edit ainsi que les dossiers de travail shell utilisent ces dossiers avec les mêmes accords Demander ou Modification auto que le banc. Les chemins externes doivent être absolus ; les chemins relatifs partent toujours du banc principal. Les sources externes ont une identité absolue, sans citation locale de document. Les règles d’exclusion restent actives ; les données VERA sont refusées même via des liens. L’ajout n’indexe pas ces dossiers : index, journaux, artefacts et données générées restent dans le banc principal. Les commandes gardent les droits du compte système, sans bac à sable.
 
-## Données et confidentialité
+## Mémoire
 
-Sous **Mémoire**, choisissez si l’agent utilise la mémoire dans ce banc, puis Enregistrer ou Annuler en haut à droite. Consultez [Discussion et sessions](chat-and-sessions.md) pour la mémoire de l’agent.
+À la fin de **Modifier le banc > Agent et conversation**, sous **Mémoire**, choisissez si l’agent utilise la mémoire dans ce banc, puis Enregistrer ou Annuler en haut à droite. Consultez [Discussion et sessions](chat-and-sessions.md) pour la mémoire de l’agent.

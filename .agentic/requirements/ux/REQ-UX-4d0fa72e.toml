@@ -4,10 +4,10 @@ id = "REQ-UX-4d0fa72e"
 
 title = "Edit logins in the Logins section of Settings"
 
-status = "active"
+status = "retired"
 
 requirement = """
-The desktop Settings shall have a Logins section that lists the stored logins with user name, host, note and storage and offers Add, Edit and Remove, with fields for name, user name, password (hidden input, left empty to keep the stored one when editing), host or URL and note, with every text in English, Romanian, German and French.
+The desktop Settings shall have a Logins section that lists the stored logins with user name, host, note and storage and offers Add, Edit and Remove, with fields for name, user name, password (hidden input, left empty to keep the stored one when editing), host or URL and note, with every text in English, Romanian, German and French. Retired 2026-12-20: stored logins were removed at the user's request; SSH, web and similar logins come from the user in chat or from files.
 """
 
 verification = "Renderer test: the Logins section lists a mocked login with its user name, host and note; Edit fills name, user name, host and note and leaves the password empty, and Save sends loginCredentials.save without a password; a new login with a password sends it; the password input has type password; Remove sends loginCredentials.remove; check:i18n passes for the four locales."

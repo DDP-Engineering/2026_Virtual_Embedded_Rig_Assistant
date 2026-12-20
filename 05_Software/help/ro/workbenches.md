@@ -35,7 +35,7 @@ Selectează **Editează workbench-ul** în prezentare sau în meniul rândului. 
 | **General** | Numele și descrierea |
 | **Interfață** | Vizibilitatea pentru **Filele panoului din dreapta** |
 | **Documente și RAG** | Ce foldere și fișiere sunt indexate |
-| **Agent și chat** | Modelul implicit, modul de permisiuni implicit, **Nivel de detaliu** |
+| **Agent și chat** | Modelul implicit, modul de permisiuni implicit, **Nivel de detaliu**, **Memorie** |
 | **Instrucțiuni** | Textul din `.vera/WORKBENCH.md`, pe care agentul îl citește în fiecare sesiune |
 | **Instrumente** | Instrumente VERA generale: fișiere, căutare, documente, planificare, skill-uri/ajutor, terminal și execuție generală |
 | **Skill-uri** | Skill-urile workbench-ului și ale utilizatorului: activează-le, creează-le și editează-le |
@@ -43,6 +43,10 @@ Selectează **Editează workbench-ul** în prezentare sau în meniul rândului. 
 | **Pluginuri** | Plugin-uri activate, instrumentele specializate permise și programele lor, instrumente comune electrice / automatizări |
 
 Păstrează instrucțiunile scurte și factuale: placa, microcontrolerul, toolchainul, convențiile. Implicit, agentul primește primii 16 KiB din fișier. Schimbă valoarea **Limită instrucțiuni (KiB)** în secțiunea **Avansat** din editorul workbench-ului. VERA salvează textul integral și te avertizează când include doar începutul.
+
+Deasupra textului, rândul **Prompt** stabilește ce adaugă VERA la cererea ta. **Core** este mereu activ: regulile de care au nevoie uneltele, permisiunile și siguranța, fără niciun rol sau funcție. Urmează **Context de mediu** (vezi mai jos), apoi **Rol**, o listă derulantă din care alegi un singur rol sau **Niciun rol**: **Arhitect de sistem**, **Asistent electronică**, **Achiziție componente**, **Simulare și analiză**, **Proiectant PCB**, **Dezvoltator embedded**, **Dezvoltator software**, **Depanare**, **Proiectant automatizări**, **Tester**, **Inginer conformitate**, **Inginer producție**, **Evaluator de design** și **Redactor tehnic**. Ține cursorul pe un rol ca să citești ce adaugă. Rolul stabilește funcția lui VERA și își adaugă regulile; cu un rol, agentul mai și inspectează fișierele înainte de modificare, își verifică modificările și răspunde în limba ta. Cu **Niciun rol**, agentul urmează cererea ta așa cum este; citările pe care le dă funcționează în continuare. Un workbench nou pornește cu Asistent electronică. Alegerea se aplică sesiunilor noi: o sesiune păstrează rolul primei sale cereri, și după o repornire, iar sesiunile care au rulat înainte de existența rolurilor își păstrează regulile pe care le aveau. Deschide **Previzualizare prompt** ca să citești și să copiezi promptul de sistem pe care îl produc alegerile tale curente.
+
+**Context de mediu**, între Core și Rol, le spune sesiunilor noi pe ce calculator lucrează. La prima cerere, o sesiune înregistrează numele, versiunea și buildul sistemului de operare, modelul și numărul de nuclee ale procesorului, memoria RAM totală, folderul workbench-ului și folderele suplimentare, ramura și commitul Git și dacă fișierele urmărite au modificări necomise, precum și porturile seriale cu descrierea, producătorul și ID-urile USB. Agentul primește acest bloc la fiecare cerere a sesiunii, neschimbat, și după repornire; o sesiune nouă îl înregistrează din nou. O parte care nu poate fi citită în 5 secunde apare ca indisponibilă. Fiecare mesaj trimis are în plus pentru agent data, ora și fusul orar local; chatul arată doar textul tău. Toate acestea ajung la furnizorul de model ales. Este activă implicit; dezactiveaz-o pentru un workbench ale cărui detalii despre calculator nu trebuie să ajungă la furnizorul de model. Setarea se aplică sesiunilor noi; cu **Previzualizare prompt** deschisă, activarea adaugă blocul cu valorile actuale ale acestui calculator.
 
 ## Skills
 
@@ -98,6 +102,6 @@ Un workbench se deschide doar pentru citire atunci când un alt proces VERA îl 
 
 Instrumentele obișnuite read, list, glob, grep, write și edit și directoarele comenzilor shell pot folosi aceste foldere cu aceleași aprobări Întreabă sau Editare automată ca workbench-ul. Folosește căi absolute pentru fișiere externe; căile relative pornesc din workbench-ul principal. Sursele externe au identități absolute, fără citări locale de documente. Regulile de ignorare rămân active, iar datele VERA sunt refuzate și prin legături. Adăugarea nu indexează folderele: indexul, jurnalele, artefactele și datele generate rămân în workbench-ul principal. Comenzile păstrează drepturile contului sistemului, fără sandbox.
 
-## Date și confidențialitate
+## Memorie
 
-La **Memorie**, alege dacă agentul folosește memoria în acest workbench, apoi Salvează sau Anulează în dreapta sus. Vezi [Chat și sesiuni](chat-and-sessions.md) pentru memoria agentului.
+La finalul secțiunii **Editează workbench-ul > Agent și chat**, la **Memorie**, alege dacă agentul folosește memoria în acest workbench, apoi Salvează sau Anulează în dreapta sus. Vezi [Chat și sesiuni](chat-and-sessions.md) pentru memoria agentului.

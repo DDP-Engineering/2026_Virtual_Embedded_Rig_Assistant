@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-97540c87"
+
+title = "Say when the prompt text is not available"
+
+status = "active"
+
+requirement = """
+If the session has prepared no chat request since VERA started, then the prompt text viewer shall state that the text sent to the model is available after the next request in this session.
+"""
+
+verification = "Core test: a session service with no request in the current process returns no prompt text for the session. Renderer test: the viewer shows the localized message for that result and no text; after a turn the same category shows the text."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/apps/desktop/src/renderer/components/session/context-breakdown.tsx"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/context-prompt.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session/context-breakdown.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

@@ -493,7 +493,8 @@ it("gives sessions the help host with the enabled plugins and names it in the pr
     }) as never;
   type Host = {
     help?: { language(): string; plugins(): Promise<{ id: string; folder: string }[]> };
-    prompt(mode: string): string;
+    /** The host returns buildSystemPrompt's result; its text is what the model reads. */
+    prompt(mode: string): { text: string };
   };
   const host = new SessionsHost(options(true));
   const without = new SessionsHost(options(false));
@@ -501,16 +502,83 @@ it("gives sessions the help host with the enabled plugins and names it in the pr
     const seen = await host.run((service) => (service as unknown as { host: Host }).host);
     expect(seen.help?.language()).toBe("fr");
     expect(await seen.help?.plugins()).toEqual([{ id: "serial-monitor", folder: serial.folder }]);
-    expect(seen.prompt("ask")).toContain("help tool");
+    expect(seen.prompt("ask").text).toContain("help tool");
     config = { ...config, tools: { ...config.tools, disabled: ["help"] } };
     const disabled = await host.run((service) => (service as unknown as { host: Host }).host);
-    expect(disabled.prompt("ask")).not.toContain("help tool");
+    expect(disabled.prompt("ask").text).not.toContain("help tool");
     const plain = await without.run((service) => (service as unknown as { host: Host }).host);
     expect(plain.help).toBeUndefined();
-    expect(plain.prompt("ask")).not.toContain("help tool");
+    expect(plain.prompt("ask").text).not.toContain("help tool");
   } finally {
     await host.close();
     await without.close();
+    storage.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+// REQ-FUNC-4f6389c5, REQ-FUNC-23917ffb
+it("gives sessions the workbench's Environment context and stages the snapshot in ordinary preparation", async () => {
+  const root = await mkdtemp(join(tmpdir(), "vera-host-environment-"));
+  await mkdir(join(root, ".vera"));
+  const storage = await openDb(join(root, ".vera/vera.db"), { workbenchId: "wb_test", appVersion: "0" });
+  const gateway = { capabilities: () => ({}), stream: async function* () {}, models: async () => ({}) };
+  let config = workbenchSchema.parse({
+    format: 1,
+    id: "wb_01J00000000000000000000000",
+    name: "Board",
+    additional_folders: [join(root, "datasheets")],
+  });
+  const host = new SessionsHost({
+    workbench: {
+      getSnapshot: () => ({ folder: root, config, readOnly: false }),
+      getDatabase: () => storage.db,
+      readConfig: async () => config,
+      getPinned: async () => ({ content: "" }),
+      skillCatalog: () => ({ list: async () => [] }),
+      loadPlugins: async () => [],
+      getWriteQueue: () => new WriteQueue(),
+      assertSessionWritable: () => {},
+    },
+    settings: { get: () => ({ settings: { webAccess: {} } }) },
+    gateway: () => ({ api: gateway }),
+    clock: { now: () => new Date(), sleep: async () => {} },
+    version: "0",
+  } as never);
+  type Host = {
+    environment: {
+      enabled(): boolean;
+      immediate(): { folders: { workbench: string; additional: string[] } };
+    };
+  };
+  const prepared: string[] = [];
+  const original = SessionService.prototype.prepareEnvironment;
+  SessionService.prototype.prepareEnvironment = async function (id: string) {
+    prepared.push(id);
+    return original.call(this, id);
+  };
+  try {
+    const seen = await host.run((service) => (service as unknown as { host: Host }).host);
+    // Absent means on; turned off in the workbench, it is off.
+    expect(seen.environment.enabled()).toBe(true);
+    config = { ...config, agent: { ...config.agent, environment_context: false } };
+    const off = await host.run((service) => (service as unknown as { host: Host }).host);
+    expect(off.environment.enabled()).toBe(false);
+    config = { ...config, agent: { ...config.agent, environment_context: true } };
+    const id = await host.run((service) => service.create().id);
+    const on = await host.run((service) => (service as unknown as { host: Host }).host, {
+      purpose: "ordinary",
+      ordinarySessionId: id,
+    });
+    expect(on.environment.enabled()).toBe(true);
+    expect(on.environment.immediate().folders).toEqual({
+      workbench: root,
+      additional: [join(root, "datasheets")],
+    });
+    expect(prepared).toEqual([id]);
+  } finally {
+    SessionService.prototype.prepareEnvironment = original;
+    await host.close();
     storage.close();
     await rm(root, { recursive: true, force: true });
   }

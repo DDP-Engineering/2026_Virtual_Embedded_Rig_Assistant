@@ -6,7 +6,6 @@
 |---|---|
 | **Furnizori** | Accesul la modele AI; vezi [Furnizori și modele](providers.md) |
 | **Acces web** | Căutarea și citirea pe web pentru agent |
-| **Autentificări** | Numele de utilizator și parolele cu care agentul se conectează la dispozitivele tale |
 | **Aspect și limbă** | Limba, tema și dimensiunile textului |
 | **Comenzi** | Shell-ul pentru comenzile agentului și terminalele noi |
 | **Comenzi rapide** | Propriile tale combinații de taste |
@@ -107,14 +106,6 @@ Dezactivarea accesului web oprește și căutările și descărcările în curs.
 Cere agentului să deschidă și să citească o pagină sau să urmeze un link. Chatul arată activitatea și pagina autorizată. **Arată browserul** aduce fila în prim-plan. **Oprește navigarea** oprește tura și anulează operația în curs. **Revocă accesul** și **Închide browserul** închid sesiunea temporară și șterg autorizările. Închiderea ferestrei, dezactivarea oricărei opțiuni sau eliminarea browserului revocă accesul. Pentru fișierele acceptate, folosește descărcarea gestionată.
 
 Dacă browserul se închide după o navigare eșuată, acordă din nou acces înainte de a reîncerca.
-
-## Autentificări
-
-**Setări → Autentificări** păstrează numele de utilizator și parolele cu care agentul se conectează la dispozitivele, brokerii, gazdele SSH și interfețele web ale tale. Dă fiecărei autentificări un **Nume** (litere mici, cifre și cratime), un **Nume de utilizator** și o **Parolă**, opțional o **Gazdă sau URL** și o **Notă**, apoi selectează **Salvează autentificarea**. **Modifică** schimbă o autentificare; lasă parola goală pentru a o păstra pe cea stocată. **Elimină** o șterge. Dacă acest calculator nu are stocare protejată, VERA salvează autentificarea necriptată, iar pagina semnalează acest lucru.
-
-Agentul citește autentificările cu instrumentul `credential_get`, fără aprobare, în orice mod de permisiuni: listează numele, numele de utilizator, gazdele și notele și citește o parolă când o sarcină are nevoie de ea. Poate citi și credențialele stocate pentru pluginurile MQTT, Wokwi și CODESYS, dar niciodată cheile furnizorilor sau autentificările la ei. O parolă citită de agent ajunge la furnizorul modelului, ca restul conversației; folosește un model local când trebuie să rămână în rețeaua ta.
-
-În terminal, `/logins` gestionează aceeași listă. CLI-ul citește `VERA_LOGIN_PASSWORD_<NUME>` și `VERA_LOGIN_USERNAME_<NUME>` și, opțional, `VERA_LOGIN_HOST_<NUME>` și `VERA_LOGIN_NOTE_<NUME>`, cu numele scris cu majuscule și `-` scris ca `_`.
 
 ## Despre
 

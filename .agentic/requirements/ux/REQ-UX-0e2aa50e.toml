@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-0e2aa50e"
+
+title = "Name a setting's unit in its label"
+
+status = "active"
+
+requirement = """
+Each settings field whose value has a unit shall name the unit in parentheses at the end of its visible label and show no separate unit text beside the field.
+"""
+
+verification = "Renderer test of the workbench editor: the Agent and chat timeout label reads \"Use recommended answers after a timeout (min)\" and its row holds no text other than the label. Locale check: every locale has the label with its unit in parentheses and no question.timeoutUnit key. Inspection: the Advanced and Indexing number labels end with their unit in parentheses."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/workbench-config-form.tsx", "05_Software/src/apps/desktop/src/renderer/locales/en.json", "05_Software/src/apps/desktop/src/renderer/locales/ro.json", "05_Software/src/apps/desktop/src/renderer/locales/de.json", "05_Software/src/apps/desktop/src/renderer/locales/fr.json", "05_Software/src/apps/desktop/src/renderer/styles.css"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

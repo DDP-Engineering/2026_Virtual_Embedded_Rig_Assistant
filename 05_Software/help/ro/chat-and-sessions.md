@@ -2,7 +2,7 @@
 
 ## Memoria workbench-ului
 
-În **Setări aplicație → Date și confidențialitate → Memorie**, alegi setarea implicită pentru memoria agentului. Inițial, memoria este dezactivată. În **Editează workbench → Date și confidențialitate → Memorie**, alege **Folosește setarea aplicației**, **Activată** sau **Dezactivată**. Alegerea se aplică agentului din acel workbench. Poți gestiona notele salvate și când memoria agentului este dezactivată.
+În **Setări aplicație → Date și confidențialitate → Memorie**, alegi setarea implicită pentru memoria agentului. Inițial, memoria este dezactivată. În **Editează workbench-ul → Agent și chat → Memorie**, alege **Folosește setarea aplicației**, **Activată** sau **Dezactivată**. Alegerea se aplică agentului din acel workbench. Poți gestiona notele salvate și când memoria agentului este dezactivată.
 
 Când agentul propune o notă, conversația afișează textul exact. Pentru o actualizare, vezi nota curentă alături de propunere. **Salvează nota** confirmă propunerea o singură dată. **Respinge** o închide. Într-o altă conversație din același workbench, îi poți cere agentului să caute note relevante.
 
@@ -123,6 +123,8 @@ Pentru modelele care îl acceptă, **Nivel de reasoning** oferă **Implicit** ș
 Indicatorul de context arată cât din bugetul de intrare este utilizat, după rezervarea spațiului pentru răspuns și a marjei de siguranță. Când o sesiune devine prea lungă pentru model, VERA rezumă istoricul mai vechi (**Se rezumă istoricul…**). Între timp indicatorul se rotește și păstrează ultimul procent, care se actualizează când următoarea cerere este pregătită. Transcriptul complet rămâne salvat și vizibil.
 
 Selectează indicatorul de context pentru a deschide **Utilizare și limite**. **Contextul modelului** arată separat bugetul de intrare și fereastra totală de context și marchează estimările. **Utilizare în această sesiune** afișează tokenurile de intrare și de ieșire înregistrate pentru conversație, inclusiv după repornire. O parte din utilizare poate să nu fi fost raportată. Statisticile ultimei ture sunt separate. **Limitele furnizorului** identifică conexiunea activă. Cu un abonament ChatGPT, **Vezi utilizarea în ChatGPT** deschide pagina de setări în browserul de sistem.
+
+În **Contextul modelului**, **Rezumat** arată aceste valori, iar **Defalcare** împarte ultima cerere pe categorii: reguli de sistem, WORKBENCH.md, mediu, skill-uri, programe, definiții de unelte, mesajele utilizatorului și ale asistentului, raționament, rezultatele uneltelor (fișiere, căutare, web, shell și altele), rezumatul istoricului și imagini. Numărul de tokeni este o estimare, iar categoriile însumează mărimea cererii. Selectează **Reguli de sistem**, **WORKBENCH.md**, **Mediu**, **Skill-uri**, **Programe** sau **Definiții de unelte** pentru a citi textul exact al acelei cereri și a-l copia, chiar și când VERA a refuzat-o pentru că nu încăpea în context. VERA păstrează acest text doar cât rulează; după o repornire, el este din nou disponibil de la următoarea cerere a sesiunii.
 
 Pentru API-ul OpenAI, VERA afișează ultimele limite de cereri și tokenuri observate pentru modelul activ, împreună cu ora observației. Pentru o conexiune MiniMax M Plan, afișează consumul și orele de resetare pentru intervalele de cinci ore și de o săptămână.
 

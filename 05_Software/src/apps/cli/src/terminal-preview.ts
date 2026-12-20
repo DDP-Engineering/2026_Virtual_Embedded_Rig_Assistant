@@ -478,7 +478,7 @@ export async function runPreview(
     awaitingModel = false;
     try {
       working();
-      session.send(input);
+      await session.send(input);
       const result = await session.waitIdle();
       if (!closed) {
         endActivity();

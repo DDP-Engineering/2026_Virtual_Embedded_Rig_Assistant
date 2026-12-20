@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-c705b5c0"
+
+title = "Preview the system prompt of the draft selections"
+
+status = "active"
+
+requirement = """
+When the user expands the prompt preview in the Instructions section of Edit workbench, the Desktop application shall show read-only, with a copy action, the system prompt that the host's own prompt builder produces from the draft prompt role and the draft WORKBENCH.md text, and shall rebuild it when either changes.
+"""
+
+verification = "Renderer test: expanding the preview requests it with the draft roles, mode and WORKBENCH.md text and shows the returned text read-only; choosing another role or editing the text requests it again; Copy writes the shown text to the clipboard. Core session test with a host that builds its prompt with buildSystemPrompt: the session service's preview equals buildSystemPrompt's text for the same roles, mode and draft text, records nothing, and a session with the same roles receives the same rules."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/workbench-prompt-profile.tsx", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/sessions.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/apps/desktop/src/renderer/mocks/mockApi.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/workbench-prompt-profile.test.ts", "05_Software/src/libraries/core/src/sessions/prompt-profile.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

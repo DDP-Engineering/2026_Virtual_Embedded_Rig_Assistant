@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-975621a4"
+
+title = "Reject an unknown workbench prompt role or a list of roles"
+
+status = "active"
+
+requirement = """
+If a workbench file or a workbench patch gives `agent.prompt_role` a value other than one built-in role ID or `none`, including a list, or gives `agent.prompt_profile` a value other than `core` or `policy`, then the shared workbench schema shall reject it as invalid.
+"""
+
+verification = "Shared schema tests parse a workbench and a patch with prompt_role \"core\", [\"tester\"], [\"tester\", \"architect\"], \"\" and null, and prompt_profile \"minimal\", true and null, and check that each fails validation, while none, electronics, writer, core and policy pass."
+
+affected_paths = ["05_Software/src/libraries/shared/src/workbench.ts", "05_Software/src/libraries/shared/src/session.ts"]
+
+linked_tests = ["05_Software/src/libraries/shared/src/workbench.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

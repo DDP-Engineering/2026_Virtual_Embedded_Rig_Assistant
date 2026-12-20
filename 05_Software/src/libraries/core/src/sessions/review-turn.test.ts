@@ -327,3 +327,24 @@ it("closes accepted startup/identity failures without admitting a second user me
     expect(env.service.reviewPlan(env.id, input)).toEqual(receipt);
   }
 });
+
+// REQ-FUNC-396279ff: a plan-review turn is a later request of the session, so it uses the session's recorded role.
+it("builds the plan-review prompt with the session's recorded prompt role", async () => {
+  const env = await fixture();
+  env.record(env.id, { type: "session.updated", promptRoles: ["tester"] });
+  const asked: unknown[] = [];
+  env.host.promptRoles = () => ["electronics"];
+  env.host.prompt = (_mode, prompt) => {
+    asked.push(prompt?.roles);
+    return `Prompt for ${prompt?.roles?.join("+") || "none"}`;
+  };
+  env.host.reviewPrompt = (_mode, prompt) => {
+    asked.push(prompt?.roles);
+    return `Review prompt for ${prompt?.roles?.join("+") || "none"}`;
+  };
+  const requests = vi.spyOn(env.host.gateway, "stream");
+  env.service.reviewPlan(env.id, input);
+  expect(await env.service.waitIdle(env.id)).toEqual({ stopReason: "end" });
+  expect(asked).toEqual([["tester"]]);
+  expect(requests.mock.calls[0]?.[0].system).toContain("Review prompt for tester");
+});

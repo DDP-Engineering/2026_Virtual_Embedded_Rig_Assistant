@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-843f200d"
+
+title = "Preview the machine block with live values"
+
+status = "active"
+
+requirement = """
+While Environment context is on in the workbench draft, the prompt preview shall include the Machine block built from a live snapshot, collected for the preview and shared by previews within 30 seconds of that collection, and leave it out while it is off.
+"""
+
+verification = "Renderer test: the preview request carries environment true or false from the draft and is sent again when the switch changes. Core session test: the session service's preview with environment true includes the Machine block of a newly collected snapshot and records nothing; with false it has no Machine block; previews within 30 seconds share one collection and a later one collects again."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/workbench-prompt-profile.tsx", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/apps/desktop/src/renderer/mocks/mockApi.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/workbench-prompt-profile.test.ts", "05_Software/src/libraries/core/src/sessions/environment-context.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

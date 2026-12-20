@@ -2,7 +2,7 @@
 
 ## Workbench-Gedächtnis
 
-Unter **App-Einstellungen → Daten & Datenschutz → Gedächtnis** legst du den Standard für das Agentengedächtnis fest. Es ist anfangs ausgeschaltet. Wähle unter **Workbench bearbeiten → Daten & Datenschutz → Gedächtnis** die Option **App-Einstellung verwenden**, **An** oder **Aus**. Die Auswahl gilt für den Agenten dieser Workbench. Du kannst gespeicherte Notizen auch bei ausgeschaltetem Agentengedächtnis verwalten.
+Unter **App-Einstellungen → Daten & Datenschutz → Gedächtnis** legst du den Standard für das Agentengedächtnis fest. Es ist anfangs ausgeschaltet. Wähle unter **Workbench bearbeiten → Agent und Chat → Gedächtnis** die Option **App-Einstellung verwenden**, **An** oder **Aus**. Die Auswahl gilt für den Agenten dieser Workbench. Du kannst gespeicherte Notizen auch bei ausgeschaltetem Agentengedächtnis verwalten.
 
 Wenn der Agent eine Notiz vorschlägt, zeigt der Chat den genauen Text an. Bei einer Änderung siehst du die aktuelle Notiz neben dem Vorschlag. **Notiz speichern** bestätigt den Vorschlag einmal. **Ablehnen** verwirft ihn. In einem anderen Chat derselben Workbench kannst du den Agenten nach passenden Notizen suchen lassen.
 
@@ -123,6 +123,8 @@ Bei Modellen, die es unterstützen, bietet **Reasoning-Stufe** die Option **Stan
 Die Kontextanzeige zeigt, wie viel vom Eingabebudget nach Abzug der Antwortreserve und der Sicherheitsmarge belegt ist. Wird eine Sitzung für das Modell zu lang, fasst VERA den älteren Verlauf zusammen (**Verlauf wird zusammengefasst…**). Währenddessen dreht sich die Anzeige und behält den letzten Prozentsatz, der sich aktualisiert, sobald die nächste Anfrage bereit ist. Das vollständige Transkript bleibt gespeichert und sichtbar.
 
 Wählen Sie die Kontextanzeige, um **Nutzung und Limits** zu öffnen. **Modellkontext** zeigt das Eingabebudget und das gesamte Kontextfenster getrennt an und kennzeichnet Schätzwerte. **Nutzung in dieser Sitzung** zeigt die erfassten Eingabe- und Ausgabetokens dieser Unterhaltung auch nach einem Neustart. Ein Teil der Nutzung wurde möglicherweise nicht gemeldet. Die Statistik des letzten Durchlaufs steht getrennt davon. **Anbieterlimits** nennt die aktive Verbindung. Bei einem ChatGPT-Abonnement öffnet **Nutzung in ChatGPT ansehen** die Einstellungsseite im Standardbrowser.
+
+Unter **Modellkontext** zeigt **Übersicht** diese Werte, und **Aufschlüsselung** teilt die letzte Anfrage in Kategorien auf: Systemregeln, WORKBENCH.md, Umgebung, Skills, Programme, Werkzeugdefinitionen, Benutzer- und Assistentennachrichten, Denkprozess, Werkzeugergebnisse (Dateien, Suche, Web, Shell und andere), die Verlaufszusammenfassung und Bilder. Die Tokenzahlen sind Schätzungen, die zusammen die Größe der Anfrage ergeben. Wählen Sie **Systemregeln**, **WORKBENCH.md**, **Umgebung**, **Skills**, **Programme** oder **Werkzeugdefinitionen**, um den genauen Text dieser Anfrage zu lesen und zu kopieren, auch wenn VERA sie abgelehnt hat, weil sie nicht in den Kontext passte. VERA behält diesen Text nur, solange es läuft; nach einem Neustart ist er ab der nächsten Anfrage der Sitzung wieder verfügbar.
 
 Für die OpenAI-API zeigt VERA die zuletzt beobachteten Anfrage- und Tokenlimits des aktiven Modells samt Beobachtungszeitpunkt. Für eine MiniMax-M-Plan-Verbindung zeigt VERA Nutzung und Rücksetzzeiten für das Fünf-Stunden- und das Wochenfenster.
 

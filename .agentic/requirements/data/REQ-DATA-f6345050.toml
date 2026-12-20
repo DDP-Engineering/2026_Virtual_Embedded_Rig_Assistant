@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-f6345050"
+
+title = "Reject an invalid Environment context value"
+
+status = "active"
+
+requirement = """
+If a workbench configuration or patch gives agent.environment_context a value that is not a boolean, then VERA shall reject it as invalid configuration and keep the saved configuration unchanged.
+"""
+
+verification = "Shared schema tests: \"yes\", 1 and null for agent.environment_context fail both the configuration schema and the patch schema, while true and false pass."
+
+affected_paths = ["05_Software/src/libraries/shared/src/workbench.ts"]
+
+linked_tests = ["05_Software/src/libraries/shared/src/workbench.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

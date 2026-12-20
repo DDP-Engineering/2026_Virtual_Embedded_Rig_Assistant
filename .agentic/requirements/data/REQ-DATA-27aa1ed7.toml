@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-27aa1ed7"
+
+title = "Store Environment context per workbench"
+
+status = "active"
+
+requirement = """
+When a workbench configuration is read, saved or patched, VERA shall accept an optional boolean agent.environment_context, keep it in workbench.yaml exactly as saved, write nothing for a workbench that never chose it, and treat an absent value as on.
+"""
+
+verification = "Shared schema tests: a configuration without the field parses and resolves to on; true and false parse, survive a patch merge and resolve to themselves. Core workbench service test: saving true and reopening reads true; a workbench saved without a choice has no environment_context in workbench.yaml."
+
+affected_paths = ["05_Software/src/libraries/shared/src/workbench.ts", "05_Software/src/apps/desktop/src/renderer/components/workbench-editor.tsx"]
+
+linked_tests = ["05_Software/src/libraries/shared/src/workbench.test.ts", "05_Software/src/libraries/core/src/workbench/service.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

@@ -45,7 +45,7 @@ export async function runTurn(
           });
       },
     );
-    session.send(options.prompt);
+    await session.send(options.prompt);
     const result = await session.waitIdle();
     if (failure) throw failure;
     return result?.stopReason === "end" ? 0 : 1;

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-9d1fa801"
+
+title = "Choose one prompt role from a drop-down in the workbench Instructions section"
+
+status = "active"
+
+requirement = """
+The workbench Instructions section shall show, in one compact row, a Core switch like Show Git status in Files that is always on and locked, then the Environment context switch, then a Role drop-down offering No role and every built-in role in canonical order, one selectable at a time, each option with its description as tooltip and the drop-down wide enough for the longest role name on the switches' centre line; it shall show the saved role (Electronics assistant when none is stored, No role for an older Core profile) and save the chosen role with the workbench.
+"""
+
+verification = "Renderer test of the workbench editor: Instructions shows Core checked and disabled, and the row's controls in the order Core, Environment context, Role; the Role label's tooltip is the note; the drop-down is a single select showing Electronics assistant for a workbench without the field, its options are No role and the fourteen built-in roles in order, each with its name as text and its description as tooltip; choosing Architect then Tester leaves Tester selected and, after Save, sends agent.prompt_role tester; choosing No role saves none; an untouched workbench sends no prompt_role; a workbench saved with prompt_profile core shows No role; a read-only workbench disables the drop-down; creating a workbench with Tester sends prompt_role tester. Inspection in the mock renderer: the drop-down is aligned with the switches and shows the longest role name unclipped."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/workbench-prompt-profile.tsx", "05_Software/src/apps/desktop/src/renderer/components/workbench-editor.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css", "05_Software/src/apps/desktop/src/renderer/locales/en.json", "05_Software/src/apps/desktop/src/renderer/locales/ro.json", "05_Software/src/apps/desktop/src/renderer/locales/de.json", "05_Software/src/apps/desktop/src/renderer/locales/fr.json", "05_Software/src/apps/desktop/src/renderer/mocks/mockApi.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/workbench-prompt-profile.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

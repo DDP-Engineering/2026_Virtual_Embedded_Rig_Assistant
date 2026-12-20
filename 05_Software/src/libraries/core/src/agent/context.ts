@@ -24,7 +24,7 @@ export interface ContextView {
   compactionStatus?: "none" | "running" | "completed" | "unavailable" | "failed";
   requestViewTokens?: number;
 }
-const estimatedImageTokens = 2048;
+export const estimatedImageTokens = 2048;
 // Use the longest supported MIME spelling to include the request framing in preflight.
 const imageEstimate = { type: "image" as const, mimeType: "image/jpeg", data: "" };
 

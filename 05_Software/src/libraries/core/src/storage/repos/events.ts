@@ -1,3 +1,11 @@
+import {
+  type MachineSnapshot,
+  machineSnapshotSchema,
+  type PromptRole,
+  promptProfileSchema,
+  promptRolesOfProfile,
+  promptRolesSchema,
+} from "@vera/shared";
 import type Database from "better-sqlite3";
 
 export interface EventRow {
@@ -44,6 +52,45 @@ export class EventsRepository {
       )
       .get(sessionId) as { reasoning: string | null } | undefined;
     return row?.reasoning ?? null;
+  }
+  /**
+   * The prompt roles the session recorded at its first request (none or one), if any; a session that
+   * recorded the older profile reads core as no role and policy as Electronics assistant (REQ-FUNC-1d0e3cf1).
+   */
+  promptRoles(sessionId: string): PromptRole[] | undefined {
+    const row = this.db
+      .prepare(
+        "SELECT json_extract(payload_json,'$.promptRoles') AS roles, json_extract(payload_json,'$.promptProfile') AS profile FROM events WHERE session_id=? AND type='session.updated' AND (json_type(payload_json,'$.promptRoles') IS NOT NULL OR json_type(payload_json,'$.promptProfile') IS NOT NULL) ORDER BY seq DESC LIMIT 1",
+      )
+      .get(sessionId) as { roles: string | null; profile: string | null } | undefined;
+    if (!row) return undefined;
+    if (row.roles !== null) {
+      const roles = promptRolesSchema.safeParse(JSON.parse(row.roles));
+      return roles.success ? roles.data : undefined;
+    }
+    const profile = promptProfileSchema.safeParse(row.profile);
+    return profile.success ? promptRolesOfProfile(profile.data) : undefined;
+  }
+  /**
+   * The Environment context choice recorded at the session's first request, with its snapshot when it is on
+   * (REQ-FUNC-a1cd50fc); undefined when none was recorded. A recorded "on" without a valid snapshot reads as off.
+   */
+  environmentChoice(sessionId: string): { on: false } | { on: true; snapshot: MachineSnapshot } | undefined {
+    const row = this.db
+      .prepare(
+        "SELECT json_extract(payload_json,'$.environmentContext') AS context, json_extract(payload_json,'$.environment') AS snapshot FROM events WHERE session_id=? AND type='session.updated' AND json_type(payload_json,'$.environmentContext') IS NOT NULL ORDER BY seq DESC LIMIT 1",
+      )
+      .get(sessionId) as { context: number; snapshot: string | null } | undefined;
+    if (!row) return undefined;
+    if (!row.context || row.snapshot === null) return { on: false };
+    const parsed = machineSnapshotSchema.safeParse(JSON.parse(row.snapshot));
+    return parsed.success ? { on: true, snapshot: parsed.data } : { on: false };
+  }
+  /** The session has started a turn: a session from before prompt profiles has one and no recorded choice. */
+  hasTurn(sessionId: string): boolean {
+    return !!this.db
+      .prepare("SELECT 1 FROM events WHERE session_id=? AND type='turn.started' LIMIT 1")
+      .get(sessionId);
   }
   /** The preference captured by the first session event, before any turn. */
   initialNextSteps(sessionId: string): boolean {

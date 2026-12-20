@@ -592,6 +592,39 @@ it("persists chat detail independently across workbench save and reopen", async 
     await h.service.close();
   }
 });
+// REQ-DATA-4e15c1c3
+it("persists the prompt role across save and reopen and writes none until it is chosen", async () => {
+  const h = await harness();
+  try {
+    await h.service.create(h.folder, "Profile bench");
+    await h.service.updateConfig({ name: "Renamed" });
+    expect(await readFile(join(h.folder, ".vera/workbench.yaml"), "utf8")).not.toContain("prompt_role");
+    await h.service.updateConfig({ agent: { prompt_role: "tester" } });
+    await h.service.close();
+    expect((await h.service.open(h.folder)).config.agent.prompt_role).toBe("tester");
+    await h.service.updateConfig({ agent: { permission_mode: "read-only" } });
+    await h.service.close();
+    expect((await h.service.open(h.folder)).config.agent.prompt_role).toBe("tester");
+  } finally {
+    await h.service.close();
+  }
+});
+// REQ-DATA-27aa1ed7
+it("persists Environment context across save and reopen and writes none until one is chosen", async () => {
+  const h = await harness();
+  try {
+    await h.service.create(h.folder, "Environment bench");
+    await h.service.updateConfig({ name: "Renamed" });
+    expect(await readFile(join(h.folder, ".vera/workbench.yaml"), "utf8")).not.toContain(
+      "environment_context",
+    );
+    await h.service.updateConfig({ agent: { environment_context: true } });
+    await h.service.close();
+    expect((await h.service.open(h.folder)).config.agent.environment_context).toBe(true);
+  } finally {
+    await h.service.close();
+  }
+});
 it("creates project metadata only inside .vera and reopens it", async () => {
   const h = await harness();
   try {

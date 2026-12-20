@@ -50,8 +50,6 @@ instruments.
   LM Studio or Ollama. Choose which models appear in chat and set a default.
 - **Your model, your data.** VERA hides nothing from the model you choose, so pick an on-premises
   model for sensitive work. Only the diagnostics bundle, made to be shared, replaces stored secrets.
-- **Stored logins.** Keep device, broker, SSH and web interface logins in VERA; the agent reads them
-  when a task needs to sign in.
 - **Desktop and headless.** An Electron desktop application and a `vera` command-line interface that
   runs the same sessions.
 - **Four languages.** The interface and the help pages are in English, German, Romanian and French.

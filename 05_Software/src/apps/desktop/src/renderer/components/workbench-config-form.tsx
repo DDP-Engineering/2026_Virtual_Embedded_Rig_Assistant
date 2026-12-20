@@ -28,6 +28,7 @@ import { WorkbenchDocuments } from "./workbench-documents.js";
 import { WorkbenchFolders } from "./workbench-folders.js";
 import { WorkbenchInterface } from "./workbench-interface.js";
 import { WorkbenchPlugins } from "./workbench-plugins.js";
+import { WorkbenchPromptProfile } from "./workbench-prompt-profile.js";
 import { WorkbenchCoreTools } from "./workbench-tools.js";
 
 export const configSections = [
@@ -40,7 +41,6 @@ export const configSections = [
   "skills",
   "tools",
   "plugins",
-  "privacy",
   "advanced",
 ] as const;
 export type ConfigSection = (typeof configSections)[number];
@@ -135,7 +135,6 @@ export function WorkbenchConfigForm({
     skills: t("projects.skills"),
     embeddings: t("projects.indexing"),
     plugins: t("projects.plugins"),
-    privacy: t("settings.data"),
     advanced: t("settings.advanced"),
   };
   const [section, setSection] = useState<ConfigSection>(request?.section ?? "general");
@@ -163,9 +162,7 @@ export function WorkbenchConfigForm({
     <div className="workbench-editor-layout">
       <nav aria-label={label}>
         {configSections
-          .filter(
-            (key) => (key !== "advanced" || advanced) && (key !== "privacy" || indexLease !== undefined),
-          )
+          .filter((key) => key !== "advanced" || advanced)
           .map((key) => (
             <button
               key={key}
@@ -348,7 +345,6 @@ export function WorkbenchConfigForm({
                         }));
                       }}
                     />
-                    <span aria-hidden="true">{t("question.timeoutUnit")}</span>
                   </div>
                 </div>
               </div>
@@ -365,6 +361,13 @@ export function WorkbenchConfigForm({
           {section === "instructions" && (
             <>
               {instructionsNotice}
+              <WorkbenchPromptProfile
+                config={config}
+                setConfig={setConfig}
+                instructions={instructions}
+                workbenchId={workbenchId}
+                disabled={disabled || readOnly}
+              />
               <label>
                 <code>WORKBENCH.md</code>
                 <textarea
@@ -517,7 +520,7 @@ export function WorkbenchConfigForm({
             />
           )}
         </fieldset>
-        {section === "privacy" && indexLease !== undefined && (
+        {section === "agent" && indexLease !== undefined && (
           <section className="workbench-settings-group" aria-labelledby={memoryHeadingId}>
             <h4 id={memoryHeadingId}>{t("memory.title")}</h4>
             <label className="workbench-setting-row">

@@ -74,7 +74,6 @@ import {
   helpPageSummarySchema,
   helpReadRequestSchema,
 } from "./help.js";
-import { loginCredentialListSchema, loginCredentialSaveSchema } from "./login-credentials.js";
 import {
   memoryDisplayListSchema,
   memoryDisplayNoteSchema,
@@ -170,6 +169,7 @@ import {
 import {
   messageImagesSchema,
   permissionModeSchema,
+  promptRolesSchema,
   sessionIdSchema,
   sessionSummarySchema,
   turnCapacitySchema,
@@ -431,21 +431,6 @@ export const channels = {
   "pluginCredentials.remove": defineChannel(
     "pluginCredentials.remove",
     pluginCredentialRemoveSchema.extend({ scope: pluginCredentialScopeSchema }),
-    z.strictObject({}),
-  ),
-  "loginCredentials.list": defineChannel(
-    "loginCredentials.list",
-    z.strictObject({}),
-    loginCredentialListSchema,
-  ),
-  "loginCredentials.save": defineChannel(
-    "loginCredentials.save",
-    loginCredentialSaveSchema,
-    pluginCredentialSaveResultSchema,
-  ),
-  "loginCredentials.remove": defineChannel(
-    "loginCredentials.remove",
-    pluginCredentialRemoveSchema,
     z.strictObject({}),
   ),
   "window.menu": defineChannel(
@@ -1112,6 +1097,35 @@ export const channels = {
     }),
     z.strictObject({}),
   ),
+  /** The latest prepared chat request's prompt text, blocks and offered tools; null before one in this process. */
+  "session.context.prompt": defineChannel(
+    "session.context.prompt",
+    z.strictObject({ sessionId: sessionIdSchema }),
+    z
+      .strictObject({
+        system: z.string().max(16_000_000),
+        sections: z
+          .array(
+            z.strictObject({
+              kind: z.enum(["rules", "workbench", "skills", "programs", "environment", "machine", "bypass"]),
+              start: z.number().int().nonnegative(),
+              end: z.number().int().nonnegative(),
+            }),
+          )
+          .max(64)
+          .optional(),
+        tools: z
+          .array(
+            z.strictObject({
+              name: z.string().max(200),
+              description: z.string().max(1_000_000),
+              parameters: z.record(z.string(), z.unknown()),
+            }),
+          )
+          .max(2000),
+      })
+      .nullable(),
+  ),
   /** Summarize an idle session's history now, regardless of the trigger. */
   "session.compact": defineChannel(
     "session.compact",
@@ -1402,6 +1416,19 @@ export const channels = {
     "workbench.memory.source",
     documentIndexScopeSchema.extend({ noteId: memoryNoteIdSchema }),
     z.strictObject({ sessionId: sessionIdSchema }).nullable(),
+  ),
+  /** The system prompt the open workbench's host builds for draft roles and WORKBENCH.md; records nothing. */
+  "workbench.prompt.preview": defineChannel(
+    "workbench.prompt.preview",
+    z.strictObject({
+      workbenchId: workbenchIdSchema.optional(),
+      mode: permissionModeSchema,
+      roles: promptRolesSchema,
+      pinned: z.string().max(1_048_576),
+      /** The draft's Environment context: the preview collects a machine snapshot (REQ-UX-843f200d). */
+      environment: z.boolean(),
+    }),
+    z.strictObject({ system: z.string().max(16_000_000) }),
   ),
   "workbench.config.update": defineChannel(
     "workbench.config.update",

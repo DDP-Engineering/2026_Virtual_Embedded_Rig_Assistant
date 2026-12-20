@@ -6,13 +6,13 @@ title = "Edit an open workbench with the creation page's sections"
 
 status = "active"
 
-requirement = "When the engineer edits an open workbench, the desktop app shall show the workbench editor page with the same General, Interface, Instructions, Documents & RAG, Indexing, Agent and chat, Skills, Tools and Plugins sections, in that order, of the shared workbench configuration form as the New Workbench page, then Data & privacy, plus Advanced last while Show advanced settings is on, filled from that workbench's saved configuration and instructions, and shall write the edited configuration only through Save."
+requirement = "When the engineer edits an open workbench, the desktop app shall show the workbench editor page with the same General, Interface, Instructions, Documents & RAG, Indexing, Agent and chat, Skills, Tools and Plugins sections, in that order, of the shared workbench configuration form as the New Workbench page, with the workbench Memory group (agent memory choice and saved notes) at the end of Agent and chat, plus Advanced last while Show advanced settings is on, filled from that workbench's saved configuration and instructions, and shall write the edited configuration only through Save."
 
-verification = "Renderer unit tests: the editor of an open workbench lists the sections in the creation page's order and shows its saved documentation selection (datasheets checked, notes unchecked, a preview of 2 documents); the Indexing section shows the saved retrieval mode and Save writes a changed mode; boundary: Edit of another workbench from the sidebar loads that workbench's own values. Browser e2e workbench-navigation edits tools, skills and embeddings through the editor and saves them."
+verification = "Renderer unit tests: the editor of an open workbench lists the sections in the creation page's order, with no Data & privacy section, and shows its saved documentation selection (datasheets checked, notes unchecked, a preview of 2 documents); the Indexing section shows the saved retrieval mode and Save writes a changed mode; boundary: Edit of another workbench from the sidebar loads that workbench's own values. Browser e2e workbench-navigation edits tools, skills and embeddings through the editor and saves them; workbench-memory opens Agent and chat and finds the Memory region there."
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/workbench-editor.tsx", "05_Software/src/apps/desktop/src/renderer/components/workbench-config-form.tsx"]
 
-linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts", "05_Software/tests/e2e/workbench-navigation.spec.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts", "05_Software/tests/e2e/workbench-navigation.spec.ts", "05_Software/tests/e2e/workbench-memory.spec.ts"]
 
 
 spec = ""

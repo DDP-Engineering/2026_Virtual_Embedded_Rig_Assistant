@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-e16d9d83"
+
+title = "Say when no context breakdown is available"
+
+status = "active"
+
+requirement = """
+If the session's latest usage carries no breakdown, then the Breakdown view shall state that the breakdown appears after the next request in this session.
+"""
+
+verification = "Renderer test: a session state with usage figures but no breakdown, and a new session with no request, show the localized message in the Breakdown view and no bar."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/context-breakdown.tsx", "05_Software/src/apps/desktop/src/renderer/locales/en.json"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/context-breakdown.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

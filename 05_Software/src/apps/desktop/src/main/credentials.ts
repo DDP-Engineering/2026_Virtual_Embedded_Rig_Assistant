@@ -9,11 +9,13 @@ import {
 } from "@vera/core";
 import { veraError } from "@vera/shared";
 
+/** Electron's asynchronous safeStorage; the synchronous calls are deprecated and leave in Electron 46. */
 export interface CredentialCrypto {
-  isEncryptionAvailable(): boolean;
+  isAsyncEncryptionAvailable(): Promise<boolean>;
   getSelectedStorageBackend(): string;
-  encryptString(value: string): Buffer;
-  decryptString(value: Buffer): string;
+  encryptStringAsync(value: string): Promise<Buffer>;
+  /** shouldReEncrypt: the entry was sealed under an older key or method and should be sealed again. */
+  decryptStringAsync(value: Buffer): Promise<{ shouldReEncrypt: boolean; result: string }>;
 }
 /** A failed write of the credentials file names the file problem, not an internal error (U11). */
 const unsaved = () => ({ ...veraError("INTERNAL"), messageKey: "provider.credentialsUnsaved" });
@@ -54,6 +56,11 @@ export class CredentialFile implements CredentialStore {
   private loading: Promise<void> | undefined;
   private queue: Promise<void> = Promise.resolve();
   private closed = false;
+  /**
+   * Whether the OS can encrypt, as last asked: at load, which IPC waits for, and again before each write.
+   * The synchronous secureStorage reads it.
+   */
+  private encryption = false;
   constructor(
     private readonly host: {
       file: string;
@@ -65,7 +72,7 @@ export class CredentialFile implements CredentialStore {
   ) {}
   get secureStorage(): boolean {
     return (
-      this.host.crypto.isEncryptionAvailable() &&
+      this.encryption &&
       (this.host.platform !== "linux" || this.host.crypto.getSelectedStorageBackend() !== "basic_text")
     );
   }
@@ -94,6 +101,7 @@ export class CredentialFile implements CredentialStore {
     return this.loading;
   }
   private async initialize(): Promise<void> {
+    this.encryption = await this.host.crypto.isAsyncEncryptionAvailable().catch(() => false);
     const raw = await this.host.files.read(this.host.file);
     if (raw === undefined) return;
     let parsed: unknown;
@@ -114,15 +122,16 @@ export class CredentialFile implements CredentialStore {
     const skipped: string[] = [];
     for (const [id, entry] of Object.entries(parsed.entries)) {
       entries[id] = entry;
-      const value = this.decode(id, entry);
-      if (value === undefined) {
+      const decoded = await this.decode(id, entry);
+      if (decoded === undefined) {
         skipped.push(id);
         continue;
       }
+      const { value, reseal } = decoded;
       const { encoding, value: encoded, weak } = entry as Entry;
       values.set(id, value);
       locations.set(id, weak ? "unprotected" : "encrypted");
-      entries[id] = { encoding, value: encoded, weak };
+      entries[id] = { encoding, value: (reseal && (await this.seal(value))) || encoded, weak };
     }
     // The other credentials stay usable; a skipped one can be entered again under the same id.
     if (skipped.length) this.host.logger.log("warn", "credentials.entries.skipped", { ids: skipped });
@@ -131,8 +140,23 @@ export class CredentialFile implements CredentialStore {
     this.locations = locations;
     this.unreadableIds = new Set(skipped);
   }
+  /**
+   * The entry sealed again under the current key, in memory: the next save writes it, so loading never
+   * writes the file. Undefined when that fails; the entry then keeps the form it had.
+   */
+  private async seal(value: Credential): Promise<string | undefined> {
+    if (!this.encryption) return undefined;
+    try {
+      return (await this.host.crypto.encryptStringAsync(JSON.stringify(value))).toString("base64");
+    } catch {
+      return undefined;
+    }
+  }
   /** The credential of one stored entry; undefined when the entry is malformed or cannot be decrypted. */
-  private decode(id: string, entry: unknown): Credential | undefined {
+  private async decode(
+    id: string,
+    entry: unknown,
+  ): Promise<{ value: Credential; reseal: boolean } | undefined> {
     if (
       !id ||
       !object(entry) ||
@@ -146,10 +170,12 @@ export class CredentialFile implements CredentialStore {
       return undefined;
     try {
       const buffer = Buffer.from(entry.value, "base64");
-      const value: unknown = JSON.parse(
-        entry.encoding === "safeStorage" ? this.host.crypto.decryptString(buffer) : buffer.toString("utf8"),
-      );
-      return credential(value) ? value : undefined;
+      const decrypted =
+        entry.encoding === "safeStorage"
+          ? await this.host.crypto.decryptStringAsync(buffer)
+          : { shouldReEncrypt: false, result: buffer.toString("utf8") };
+      const value: unknown = JSON.parse(decrypted.result);
+      return credential(value) ? { value, reseal: decrypted.shouldReEncrypt } : undefined;
     } catch {
       return undefined;
     }
@@ -192,15 +218,18 @@ export class CredentialFile implements CredentialStore {
       if (!credential(next)) throw veraError("INVALID");
       next = structuredClone(next);
       options?.signal?.throwIfAborted();
+      this.encryption = await this.host.crypto.isAsyncEncryptionAvailable().catch(() => false);
       // Without OS encryption the entry is saved as it can be and marked weak; the settings show that notice.
       const secure = this.secureStorage;
       const entries = { ...this.document.entries };
       try {
         const text = JSON.stringify(next);
-        const available = this.host.crypto.isEncryptionAvailable();
+        const available = this.encryption;
         entries[id] = {
           encoding: available ? "safeStorage" : "unprotected",
-          value: (available ? this.host.crypto.encryptString(text) : Buffer.from(text)).toString("base64"),
+          value: (available ? await this.host.crypto.encryptStringAsync(text) : Buffer.from(text)).toString(
+            "base64",
+          ),
           weak: !secure,
         } satisfies Entry;
       } catch {

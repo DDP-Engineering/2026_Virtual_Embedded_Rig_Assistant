@@ -35,7 +35,7 @@ Select **Edit workbench** on the overview or in the row menu. Change the section
 | **General** | Name and description |
 | **Interface** | **Right panel tabs** visibility |
 | **Documents & RAG** | Which folders and files are indexed |
-| **Agent and chat** | Default model, default permission mode, **Detail level** |
+| **Agent and chat** | Default model, default permission mode, **Detail level**, **Memory** |
 | **Instructions** | The text of `.vera/WORKBENCH.md`, which the agent reads in every session |
 | **Tools** | General VERA tools: files, search, documents, planning, skills/help, terminal and generic execution |
 | **Skills** | Workbench and user skills: enable, create and edit them |
@@ -43,6 +43,10 @@ Select **Edit workbench** on the overview or in the row menu. Change the section
 | **Plugins** | Enabled plugins, their specialized tool allowances and programs, and shared electrical / automation tools |
 
 Keep the instructions short and factual: the board, the MCU, the toolchain, conventions. By default, the agent receives the first 16 KiB of the file. Set **Workbench instructions limit (KiB)** in **Edit workbench > Advanced** to change the limit for this workbench. VERA saves the full text and warns when only a prefix fits.
+
+Above the text, the **Prompt** row sets what VERA adds to your request. **Core** is always on: the rules the tools, permissions and safety need, with no role or function. **Environment context** follows (see below), then **Role**, a drop-down where you choose one role or **No role**: **System architect**, **Electronics assistant**, **Component procurement**, **Simulation and analysis**, **PCB layout designer**, **Embedded developer**, **Software developer**, **Debugger**, **Automation designer**, **Tester**, **Compliance engineer**, **Manufacturing engineer**, **Design reviewer** and **Technical writer**. Hover over a role to read what it adds. The role names VERA's function and adds its own rules; with a role, the agent also inspects files before editing, verifies its edits and answers in your language. With **No role**, the agent follows your request as written; citations it does give still work. A new workbench starts with Electronics assistant. The choice applies to new sessions: a session keeps the role of its first request, also after a restart, and sessions that already ran before roles existed keep the rules they had. Expand **Prompt preview** to read and copy the system prompt your current choices produce.
+
+**Environment context**, between Core and Role, gives new sessions the machine they work on. At its first request a session records the operating system name, version and build, the CPU model and core count, the total RAM, the workbench and additional folders, the Git branch, commit and whether tracked files have uncommitted changes, and the serial ports with their description, manufacturer and USB IDs. The agent receives this block with every request of that session, unchanged, also after a restart; a new session records it again. A part that cannot be read within 5 seconds is shown as unavailable. Each message you send also carries your local date, time and time zone for the agent; the chat shows your text only. All of this goes to the model provider you chose. It is on by default; turn it off for a workbench whose machine details should not reach the model provider. The setting applies to new sessions; with **Prompt preview** open, turning it on adds the block with this machine's current values.
 
 ## Skills
 
@@ -98,6 +102,6 @@ In **Edit workbench > General > Additional folders**, choose **Add folder** and 
 
 The ordinary read, list, glob, grep, write and edit tools and shell working directories can use these folders with the same Ask or Auto-edit approvals as the workbench. Give outside paths as absolute paths; relative paths still start at the main workbench. Outside sources use absolute identities without local document citations. Ignore rules still apply, and VERA application data is refused even through links. Adding folders does not index them: indexes, logs, artifacts and generated data stay in the main workbench. Commands retain OS account permissions and are not sandboxed.
 
-## Data & privacy
+## Memory
 
-Under **Memory**, choose whether the agent uses memory in this workbench, then Save or Cancel at the top right. See [Chat and sessions](chat-and-sessions.md) for agent memory.
+At the end of **Edit workbench > Agent and chat**, under **Memory**, choose whether the agent uses memory in this workbench, then Save or Cancel at the top right. See [Chat and sessions](chat-and-sessions.md) for agent memory.

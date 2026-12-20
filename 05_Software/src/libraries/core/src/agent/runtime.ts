@@ -19,6 +19,7 @@ import {
   veraErrorSchema,
 } from "@vera/shared";
 import { ContextCompactor, type SummarizeHistory } from "./compaction.js";
+import { contextBreakdown } from "./context-breakdown.js";
 import type { UserImageMessage } from "./message-images.js";
 import { nextStepsInstruction, nextStepsStream, readNextSteps } from "./next-steps.js";
 import { toolSpecs } from "./tool.js";
@@ -150,12 +151,17 @@ export function buildContext(
   }
   return out;
 }
-function userMessage(message: RuntimeInput): UserImageMessage {
+/**
+ * The model's copy of a user message. With `localTime` (Environment context on, REQ-FUNC-ccb22310) it starts
+ * with the local time of its send timestamp; the stored transcript keeps that text, the event keeps the user's.
+ */
+function userMessage(message: RuntimeInput, localTime?: (timestamp: number) => string): UserImageMessage {
+  const content = message.parentSessionId
+    ? `Parent agent instruction (${message.parentSessionId}):\n${message.text}`
+    : message.text;
   return {
     role: "user",
-    content: message.parentSessionId
-      ? `Parent agent instruction (${message.parentSessionId}):\n${message.text}`
-      : message.text,
+    content: localTime ? `${localTime(message.timestamp)}\n${content}` : content,
     ...(message.images?.length && { images: [...message.images] }),
     timestamp: message.timestamp,
   };
@@ -280,7 +286,10 @@ export class ReferenceRuntime implements AgentRuntime {
     const currentStart = this.transcript.length;
     const recovered = new Set(this.host.steering?.().map((message) => message.messageId));
     const source = parentSessionId ? { parentSessionId } : {};
-    const prompt = userMessage({ text, ...source, ...(images && { images }), timestamp: this.host.now() });
+    const prompt = userMessage(
+      { text, ...source, ...(images && { images }), timestamp: this.host.now() },
+      init.localTime,
+    );
     this.transcript.push(prompt);
     this.emit({
       type: "message.user",
@@ -485,6 +494,7 @@ export class ReferenceRuntime implements AgentRuntime {
     const toolsFor = (capabilities: ModelCapabilities) => (summarizing ? [] : turnOffer(capabilities));
     const delivered = new Set<string>();
     const recoveredPositions = new Set<number>();
+    const toUser = (message: RuntimeInput) => userMessage(message, init.localTime);
     const pending = () =>
       (this.host.steering?.() ?? []).filter((message) => !delivered.has(message.messageId));
     for (;;) {
@@ -500,9 +510,9 @@ export class ReferenceRuntime implements AgentRuntime {
       const requestMessages = [
         ...this.transcript.slice(0, currentStart),
         ...this.transcript.filter((_, index) => recoveredPositions.has(index)),
-        ...prior.map(userMessage),
+        ...prior.map(toUser),
         ...this.transcript.filter((_, index) => index >= currentStart && !recoveredPositions.has(index)),
-        ...queued.filter((message) => !recovered.has(message.messageId)).map(userMessage),
+        ...queued.filter((message) => !recovered.has(message.messageId)).map(toUser),
       ];
       // The views below only read the messages, and every count copies what it keeps, so the history is
       // not copied here (V1).
@@ -565,7 +575,7 @@ export class ReferenceRuntime implements AgentRuntime {
               {
                 system: system(),
                 tools,
-                messages: [...compacted.messages, ...arrivals.map(userMessage)],
+                messages: [...compacted.messages, ...arrivals.map(toUser)],
               },
               currentCapabilities,
               true,
@@ -575,10 +585,22 @@ export class ReferenceRuntime implements AgentRuntime {
             requestViewTokens: 0,
           };
       view.requestViewTokens = view.contextTokens;
-      const { messages, fits, rawTokens, ...budget } = view;
+      const { messages, fits, rawTokens, ...measured } = view;
+      // Measured once per chat request, on the view actually prepared (REQ-FUNC-d1ba52d3).
+      const budget = {
+        ...measured,
+        breakdown: contextBreakdown(
+          { system: system(), tools, messages },
+          init.systemSections,
+          view.contextTokens,
+          acceptsImages(currentCapabilities),
+        ),
+      };
       if (signal.aborted || !fits)
         this.emit({ type: "usage.updated", inputTokens, outputTokens, ...budget, promptIds });
       if (signal.aborted) return "aborted";
+      // The prompt viewer shows the request the breakdown describes, sent or refused (REQ-FUNC-66feb27c).
+      this.host.requestPrepared?.({ system: system(), sections: init.systemSections, tools });
       // A summary that no longer fits ends the turn at its tool-call limit, without a context error.
       if (!fits && summarizing) return "limit";
       if (!fits) {
@@ -595,7 +617,7 @@ export class ReferenceRuntime implements AgentRuntime {
       if (queued.length) {
         for (const [index, message] of queued.entries())
           if (recovered.has(message.messageId)) recoveredPositions.add(this.transcript.length + index);
-        this.transcript.push(...queued.map(userMessage));
+        this.transcript.push(...queued.map(toUser));
         for (const message of queued) delivered.add(message.messageId);
         // One durable transition persists the entire admitted batch and its markers.
         this.emit({ type: "message.delivered", messageIds: queued.map((message) => message.messageId) });

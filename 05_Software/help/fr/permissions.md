@@ -1,6 +1,6 @@
 # Autorisations
 
-Le mode d’autorisation détermine ce que l’agent peut faire sans vous demander : modifier des fichiers, télécharger des fichiers et exécuter les programmes des plugins sur votre poste de test. La lecture du banc de travail, la recherche dans les documents, la lecture de vos identifiants enregistrés et l’enregistrement d’artefacts ne demandent jamais d’approbation.
+Le mode d’autorisation détermine ce que l’agent peut faire sans vous demander : modifier des fichiers, télécharger des fichiers et exécuter les programmes des plugins sur votre poste de test. La lecture du banc de travail, la recherche dans les documents, la lecture des identifiants de plugin enregistrés et l’enregistrement d’artefacts ne demandent jamais d’approbation.
 
 ## Choisir un mode
 

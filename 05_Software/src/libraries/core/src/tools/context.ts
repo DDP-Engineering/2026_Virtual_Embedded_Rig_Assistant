@@ -62,7 +62,7 @@ export interface ToolContext {
   skills?: SkillCatalog;
   /** VERA's own help; absent hosts never offer the help tool. */
   help?: HelpHost;
-  /** Stored logins and plugin credentials; absent hosts never offer credential_get. */
+  /** Stored plugin credentials; absent hosts never offer credential_get. */
   storedCredentials?: StoredCredentials;
   /** Plugin programs of the session; absent when the host composes no program host. */
   programs?: ProgramContext;

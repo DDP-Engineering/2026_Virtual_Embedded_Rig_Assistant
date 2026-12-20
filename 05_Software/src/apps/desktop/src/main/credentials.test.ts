@@ -19,10 +19,13 @@ function harness(secure = true, backend = "gnome_libsecret", platform = "linux")
     }),
   };
   const crypto = {
-    isEncryptionAvailable: () => secure,
+    isAsyncEncryptionAvailable: async () => secure,
     getSelectedStorageBackend: () => backend,
-    encryptString: vi.fn((text: string) => Buffer.from(Buffer.from(text).map((x) => x ^ 0x5a))),
-    decryptString: vi.fn((value: Buffer) => Buffer.from(value.map((x) => x ^ 0x5a)).toString()),
+    encryptStringAsync: vi.fn(async (text: string) => Buffer.from(Buffer.from(text).map((x) => x ^ 0x5a))),
+    decryptStringAsync: vi.fn(async (value: Buffer) => ({
+      shouldReEncrypt: false,
+      result: Buffer.from(value.map((x) => x ^ 0x5a)).toString(),
+    })),
   };
   const store = new CredentialFile({ file: "/data/credentials.json", files, crypto, logger, platform });
   return {
@@ -75,7 +78,7 @@ describe("main encrypted credential store", () => {
     for (const key of [secret, "fake-access-private", "fake-refresh-private", "fake-extension-private"])
       expect(raw).not.toContain(key);
     expect(JSON.parse(raw).schemaVersion).toBe(1);
-    expect(h.crypto.encryptString).toHaveBeenCalledTimes(2);
+    expect(h.crypto.encryptStringAsync).toHaveBeenCalledTimes(2);
     const reload = h.reload();
     expect(await reload.read("openai")).toEqual({ type: "api_key", key: secret });
     const read = await reload.read("openai");
@@ -165,7 +168,7 @@ describe("main encrypted credential store", () => {
         weak: true,
       });
       expect(await h.reload().read("openai")).toEqual({ type: "api_key", key: secret });
-      expect(h.crypto.encryptString).toHaveBeenCalledTimes(available ? 1 : 0);
+      expect(h.crypto.encryptStringAsync).toHaveBeenCalledTimes(available ? 1 : 0);
       expect(h.store.storage("openai")).toBe("unprotected");
     },
   );
@@ -195,6 +198,41 @@ describe("main encrypted credential store", () => {
     expect(await h.reload().read("openai")).toEqual({ type: "api_key", key: secret });
     expect(h.disk.get("/data/credentials.json.damaged")).toBe(raw);
   });
+  it.each([true, false])(
+    "seals an entry under a rotated key again at the next save, never while loading (sealed=%s)",
+    async (sealed) => {
+      const h = harness();
+      await h.store.modify("openai", async () => ({ type: "api_key", key: secret }));
+      const before = JSON.parse(h.disk.get("/data/credentials.json") ?? "").entries.openai;
+      const xor = (value: Buffer) => Buffer.from(value.map((x) => x ^ 0x5a)).toString();
+      h.crypto.decryptStringAsync.mockImplementation(async (value: Buffer) => ({
+        shouldReEncrypt: true,
+        result: xor(value),
+      }));
+      h.crypto.encryptStringAsync.mockImplementation(async (text: string) => {
+        if (!sealed) throw new Error("keyring cannot encrypt");
+        return Buffer.from(`resealed:${text}`);
+      });
+      const store = h.reload();
+      expect(await store.read("openai")).toEqual({ type: "api_key", key: secret });
+      expect(h.files.writeAtomic).toHaveBeenCalledTimes(1);
+      h.crypto.encryptStringAsync.mockImplementation(async (text: string) =>
+        Buffer.from(Buffer.from(text).map((x) => x ^ 0x5a)),
+      );
+      await store.modify("mqtt:bench", async () => ({ type: "api_key", key: "fake-broker-private" }));
+      const after = JSON.parse(h.disk.get("/data/credentials.json") ?? "").entries.openai;
+      expect(after).toEqual(
+        sealed
+          ? {
+              ...before,
+              value: Buffer.from(`resealed:${JSON.stringify({ type: "api_key", key: secret })}`).toString(
+                "base64",
+              ),
+            }
+          : before,
+      );
+    },
+  );
   it("loads the readable entries, skips and keeps the unreadable ones, and lets them be entered again", async () => {
     const h = harness();
     await h.store.modify("openai", async () => ({ type: "api_key", key: secret }));
@@ -203,10 +241,10 @@ describe("main encrypted credential store", () => {
     const undecryptable = document.entries["mqtt:bench"];
     document.entries.malformed = { encoding: "safeStorage", value: "invalid%" };
     h.disk.set("/data/credentials.json", JSON.stringify(document));
-    h.crypto.decryptString.mockImplementation((value: Buffer) => {
+    h.crypto.decryptStringAsync.mockImplementation(async (value: Buffer) => {
       const text = Buffer.from(value.map((x) => x ^ 0x5a)).toString();
       if (text.includes("fake-broker-private")) throw new Error("keyring cannot decrypt");
-      return text;
+      return { shouldReEncrypt: false, result: text };
     });
     const store = h.reload();
     expect(await store.list()).toEqual([{ providerId: "openai", type: "api_key" }]);

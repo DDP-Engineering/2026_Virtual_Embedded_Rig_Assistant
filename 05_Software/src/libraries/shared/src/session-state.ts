@@ -390,7 +390,17 @@ function reduce(d: Draft, event: SessionEvent): void {
   const turnId = s.activeTurnId;
   switch (event.type) {
     case "session.updated": {
-      const { type: _, advanced, ...fields } = event;
+      // The prompt choices recorded before the first request are read from the events by the session
+      // service (REQ-FUNC-396279ff); they are not part of the session's state.
+      const {
+        type: _,
+        advanced,
+        promptProfile: _profile,
+        promptRoles: _roles,
+        environmentContext: _context,
+        environment: _machine,
+        ...fields
+      } = event;
       if (event.modelRef !== undefined && event.modelRef !== s.modelRef) {
         s.contextPending = true;
         if (s.compactionUsageBaseline)

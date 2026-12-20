@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-54094890"
+
+title = "Report a prompt preview that cannot be built"
+
+status = "active"
+
+requirement = """
+If the prompt preview cannot be built, then the Instructions section shall say that the preview is unavailable, keep the Role choice usable, and offer no copy action.
+"""
+
+verification = "Renderer test: the preview request rejects; the preview area shows the unavailable message, no Copy button, and choosing Tester in the Role list still updates the draft."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/workbench-prompt-profile.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/workbench-prompt-profile.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

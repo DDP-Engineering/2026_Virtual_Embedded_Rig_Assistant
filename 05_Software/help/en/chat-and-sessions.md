@@ -2,7 +2,7 @@
 
 ## Workbench memory
 
-Use **App settings → Data & privacy → Memory** to set the default for agent memory. The initial setting is off. In **Edit workbench → Data & privacy → Memory**, choose **Use app setting**, **On** or **Off**. The chosen value controls the agent in that workbench. You can still manage saved notes while agent memory is off.
+Use **App settings → Data & privacy → Memory** to set the default for agent memory. The initial setting is off. In **Edit workbench → Agent and chat → Memory**, choose **Use app setting**, **On** or **Off**. The chosen value controls the agent in that workbench. You can still manage saved notes while agent memory is off.
 
 When the agent proposes a note, the chat shows its exact text. An update shows the current note alongside the proposed text. **Save note** confirms that proposal once. **Reject** dismisses it. In another conversation in the same workbench, you can ask the agent to look up relevant notes.
 
@@ -123,6 +123,8 @@ For models that support it, **Reasoning level** offers **Default** and the level
 The context indicator shows how much of the input budget is used, after reserving space for the reply and a safety margin. When a session grows too long for the model, VERA summarizes older history (**Summarizing history…**). Meanwhile the indicator spins and keeps the last percentage, which updates when the next request is ready. The full transcript stays saved and visible.
 
 Select the context indicator to open **Usage and Limits**. **Model context** shows the input budget and total context window separately and labels estimates. **Usage in this session** shows recorded input and output tokens for this conversation, including after restart. Some usage may not have been reported. Latest-turn statistics are separate. **Provider limits** identifies the active connection. With a ChatGPT subscription, **View usage in ChatGPT** opens the settings page in your system browser.
+
+In **Model context**, **Summary** shows these figures and **Breakdown** splits the latest request into categories: system rules, WORKBENCH.md, environment, skills, programs, tool definitions, user and assistant messages, thinking, tool results (files, search, web, shell and others), the history summary and images. The token counts are estimates that add up to the size of the request. Select **System rules**, **WORKBENCH.md**, **Environment**, **Skills**, **Programs** or **Tool definitions** to read the exact text of that request and copy it, even when VERA refused it because it did not fit the context. VERA keeps that text only while it runs; after a restart it is available again from the session's next request.
 
 For the OpenAI API, VERA shows the last observed request and token limits for the active model, along with the observation time. For a MiniMax M Plan connection, it shows usage and reset times for the five-hour and weekly windows.
 

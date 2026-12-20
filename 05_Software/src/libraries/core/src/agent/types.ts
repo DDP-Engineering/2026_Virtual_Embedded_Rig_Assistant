@@ -5,11 +5,20 @@ import type {
   ToolCall,
   ToolResultMessage,
 } from "@earendil-works/pi-ai";
-import type { CompactionReason, VeraError } from "@vera/shared";
+import type { CompactionReason, ContextBreakdown, VeraError } from "@vera/shared";
 import type { z } from "zod";
-import type { LlmGateway } from "../llm/gateway.js";
+import type { LlmGateway, ToolSpec } from "../llm/gateway.js";
 import type { ContextCompactor } from "./compaction.js";
 import type { ContextPolicy, ContextView } from "./context.js";
+import type { PromptSection } from "./prompt.js";
+
+/** The prompt text and tools of one chat request, exactly as given to the gateway (REQ-FUNC-66feb27c). */
+export interface PreparedRequest {
+  system: string;
+  /** The host prompt's blocks; the runtime's own additions follow them, so the offsets stay valid. */
+  sections?: readonly PromptSection[] | undefined;
+  tools: ToolSpec[];
+}
 
 export type StopReason = "end" | "aborted" | "error" | "limit";
 export type ToolOutput =
@@ -34,6 +43,10 @@ export interface ToolDef {
 }
 export interface RuntimeInit {
   systemPrompt: string;
+  /** Starts the model's copy of each user message with this line for its send time (REQ-FUNC-ccb22310). */
+  localTime?: ((timestamp: number) => string) | undefined;
+  /** Blocks of `systemPrompt` as built by buildSystemPrompt; absent for a prompt with no known blocks. */
+  systemSections?: readonly PromptSection[] | undefined;
   suggestNextSteps?: boolean;
   model: string;
   tools: ToolDef[];
@@ -66,6 +79,8 @@ export interface RuntimeHost {
   log?(message: string): void;
   /** A stored tool call already has this identity (any session of the workbench). */
   toolCallIdTaken?(id: string): boolean;
+  /** Called with each prepared chat request before it is sent or refused for exceeding the input budget. */
+  requestPrepared?(request: PreparedRequest): void;
 }
 export type RuntimeEvent =
   | { type: "turn.started"; turnId: string }
@@ -102,6 +117,8 @@ export type RuntimeEvent =
       outputTokens: number;
       promptIds?: string[];
       calibration?: { modelRef: string; ratio: number };
+      /** The categories of the chat request this update prepared (REQ-FUNC-d1ba52d3). */
+      breakdown?: ContextBreakdown;
     } & Partial<Omit<ContextView, "messages" | "fits" | "rawTokens">>)
   | {
       type: "error";

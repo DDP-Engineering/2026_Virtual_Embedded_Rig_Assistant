@@ -13,6 +13,7 @@ import { downloadApprovalSchema, validDownloadApproval } from "./downloads.js";
 import { providerRetryAfterSchema } from "./errors.js";
 import { gitStatusOwnerSchema, gitStatusUpdateSchema } from "./git-status.js";
 import type { Channel, Request, Response } from "./ipc.js";
+import { machineSnapshotSchema } from "./machine.js";
 import { memoryProposalIdSchema, memoryReceiptSchema } from "./memory-tools.js";
 import { nextStepsSchema } from "./next-steps.js";
 import { openAiRateLimitModelSchema } from "./openai-rate-limits.js";
@@ -29,6 +30,8 @@ import { customProviderIdSchema, providerTestStepSchema } from "./providers.js";
 import {
   messageImagesSchema,
   permissionModeSchema,
+  promptProfileSchema,
+  promptRolesSchema,
   sessionIdSchema,
   sessionStatusSchema,
   stopReasonSchema,
@@ -114,6 +117,29 @@ export const workbenchEventSchema = z.discriminatedUnion("type", [
 ]);
 export type WorkbenchEvent = z.infer<typeof workbenchEventSchema>;
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
+/** What a chat request's context is made of, in display order (REQ-FUNC-d1ba52d3). */
+export const contextCategories = [
+  "system",
+  "workbench",
+  "environment",
+  "skills",
+  "programs",
+  "tools",
+  "user",
+  "assistant",
+  "thinking",
+  "files",
+  "search",
+  "web",
+  "shell",
+  "otherTools",
+  "checkpoint",
+  "images",
+] as const;
+export type ContextCategory = (typeof contextCategories)[number];
+/** Estimated tokens per category of one request; they add up to its counted context. Absent = none. */
+export const contextBreakdownSchema = z.partialRecord(z.enum(contextCategories), count);
+export type ContextBreakdown = z.infer<typeof contextBreakdownSchema>;
 export const usageEventSchema = z.strictObject({
   type: z.literal("usage.updated"),
   inputTokens: count,
@@ -128,6 +154,8 @@ export const usageEventSchema = z.strictObject({
   estimated: z.boolean().optional(),
   compactionStatus: z.enum(["none", "running", "completed", "unavailable", "failed"]).optional(),
   requestViewTokens: count.optional(),
+  /** The categories of the chat request this update prepared; summary requests carry none. */
+  breakdown: contextBreakdownSchema.optional(),
   /** Reported input tokens per conservatively estimated token of the request just answered. */
   calibration: z
     .strictObject({ modelRef: z.string().min(1), ratio: z.number().positive().max(1) })
@@ -160,6 +188,14 @@ export const sessionEventSchema = z.discriminatedUnion("type", [
     mode: permissionModeSchema.optional(),
     reasoning: reasoningOptionSchema.nullable().optional(),
     suggestNextSteps: z.literal(true).optional(),
+    /** Recorded before roles existed; read only when no promptRoles is recorded (REQ-FUNC-1d0e3cf1). */
+    promptProfile: promptProfileSchema.optional(),
+    /** Recorded once, before the session's first request; every later request uses them (REQ-FUNC-396279ff). */
+    promptRoles: promptRolesSchema.optional(),
+    /** Recorded with the profile: the workbench's Environment context choice (REQ-FUNC-a1cd50fc). */
+    environmentContext: z.boolean().optional(),
+    /** The machine snapshot recorded when environmentContext is true (REQ-FUNC-4f6389c5). */
+    environment: machineSnapshotSchema.optional(),
     /** Session-scope Advanced values; null clears one (REQ-DATA-96ef3dd6). */
     advanced: z.record(z.string().max(64), z.union([z.number(), z.boolean(), z.null()])).optional(),
   }),

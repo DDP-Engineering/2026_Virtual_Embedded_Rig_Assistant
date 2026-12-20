@@ -22,7 +22,6 @@ import {
   eventEnvelopeSchema,
   isChannel,
   isMiniMaxPlan,
-  type LoginCredentialList,
   mergeSettings,
   mergeWorkbench,
   modelReferenceSchema,
@@ -447,7 +446,6 @@ export function createMockApi(
   const mqttCredentialRefs = new Set<string>();
   const wokwiCredentialRefs = new Set<string>();
   const codesysCredentialRefs = new Set<string>();
-  const logins = new Map<string, LoginCredentialList["credentials"][number]>();
   const partsKeyConfigured: Record<PartsSupplierId, boolean> = {
     mouser: false,
     digikey: false,
@@ -1844,31 +1842,6 @@ What this plugin does.
         value = {};
         break;
       }
-      case "loginCredentials.list":
-        value = {
-          credentials: [...logins.values()].sort((a, b) => a.ref.localeCompare(b.ref)),
-          secureStorage: true,
-        };
-        break;
-      case "loginCredentials.save": {
-        if (scenario === "read-only") throw veraError("DENIED");
-        const { ref, username, host, note } = channels["loginCredentials.save"].request.parse(input.data);
-        logins.set(ref, {
-          ref,
-          username,
-          ...(host && { host }),
-          ...(note && { note }),
-          storage: "encrypted",
-        });
-        value = { status: "saved" };
-        break;
-      }
-      case "loginCredentials.remove": {
-        if (scenario === "read-only") throw veraError("DENIED");
-        logins.delete(channels["loginCredentials.remove"].request.parse(input.data).ref);
-        value = {};
-        break;
-      }
       case "providers.chatgpt.status":
         value = chatgpt;
         break;
@@ -2469,6 +2442,16 @@ What this plugin does.
         break;
       case "session.memory.decide":
         throw veraError("CONFLICT");
+      case "workbench.prompt.preview": {
+        const { roles, pinned, environment } = channels["workbench.prompt.preview"].request.parse(input.data);
+        const machine = environment
+          ? "\n\nMachine (recorded when this session started; not refreshed):\n- OS: Windows 11 Pro, version 10.0.26100, build 26100, x64\n- Serial ports:\n  - COM5: USB Serial Device; Microsoft; USB 2341:0043"
+          : "";
+        value = {
+          system: `You are VERA, an engineering assistant (roles: ${roles.join(", ") || "none"}).\n\n<workbench>\n${pinned}\n</workbench>${machine}`,
+        };
+        break;
+      }
       case "workbench.config.update": {
         const {
           patch,

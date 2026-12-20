@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-23917ffb"
+
+title = "Snapshot a session that had no prepared collection"
+
+status = "active"
+
+requirement = """
+When a session records Environment context on without a snapshot prepared for it, VERA shall record its parent session's recorded snapshot for a delegated child session that has one, and otherwise the system and folder parts with the Git branch read from the repository's HEAD file, Git changes unknown and serial ports unavailable.
+"""
+
+verification = "Core session tests: a delegated child of a parent with a recorded snapshot records the parent's snapshot without collecting; a session sent without preparation records the immediate parts with changes unknown and serial ports unavailable, and its Machine block says so."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/environment/machine.ts", "05_Software/src/apps/desktop/src/main/sessions.ts", "05_Software/src/apps/cli/src/session-host.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/environment-context.test.ts", "05_Software/src/libraries/core/src/environment/machine.test.ts", "05_Software/src/apps/desktop/src/main/sessions.test.ts"]
+
+
+spec = "specs/REQ-FUNC-4f6389c5.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

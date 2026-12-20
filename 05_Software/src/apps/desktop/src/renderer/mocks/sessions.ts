@@ -372,6 +372,39 @@ export class MockSessions {
       this.emit(id, { type: "session.updated", advanced: { [key]: value } });
       return {};
     }
+    if (channel === "session.context.prompt") {
+      // The mock has no model: a session with a reply shows a fixed sample of the text a request carries.
+      if (!foldSessionEvents(row.events).items.some((item) => item.kind === "assistant")) return null;
+      const rules = ["Rules:", "- Answer in the user's language."].join("\n");
+      const workbench = ["<workbench>", "# Demo board", "</workbench>"].join("\n");
+      const environment = ["Environment:", "- OS family: windows"].join("\n");
+      const blank = "\n\n";
+      const system = [
+        'You are VERA, an engineering assistant for electronics and embedded work on the workbench "Demo".',
+        rules,
+        workbench,
+        environment,
+      ].join(blank);
+      const block = (text: string) => ({
+        start: system.indexOf(text),
+        end: system.indexOf(text) + text.length,
+      });
+      return {
+        system,
+        sections: [
+          { kind: "rules", ...block(rules) },
+          { kind: "workbench", ...block(workbench) },
+          { kind: "environment", ...block(environment) },
+        ],
+        tools: [
+          {
+            name: "read",
+            description: "Read a workbench file.",
+            parameters: { type: "object", properties: { path: { type: "string" } }, required: ["path"] },
+          },
+        ],
+      };
+    }
     if (channel === "session.compact") {
       this.writable();
       if (row.summary.archived) throw veraError("DENIED");

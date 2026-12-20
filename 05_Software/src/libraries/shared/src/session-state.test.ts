@@ -965,3 +965,63 @@ it("removes a withdrawn queued message and keeps a delivered one", () => {
   state = shared.applySessionEvent(state, { type: "message.withdrawn", messageIds: ["sent", "waiting"] });
   expect(state.items.map((item) => item.id)).toEqual(["sent"]);
 });
+
+// REQ-FUNC-d1ba52d3: the latest chat request's breakdown stays across consumption updates, summaries,
+// a new turn and a reload of the stored events; the next chat request replaces it.
+it("keeps the latest request breakdown until the next chat request", () => {
+  const first = { system: 100, tools: 50, user: 10 };
+  const events = [
+    { type: "turn.started", turnId: "t1" },
+    {
+      type: "usage.updated",
+      inputTokens: 0,
+      outputTokens: 0,
+      contextTokens: 160,
+      requestViewTokens: 160,
+      estimated: true,
+      breakdown: first,
+    },
+    { type: "usage.updated", inputTokens: 40, outputTokens: 5 },
+    { type: "usage.updated", inputTokens: 80, outputTokens: 9, compactionStatus: "running" },
+    { type: "turn.done", turnId: "t1", stopReason: "end" },
+    { type: "turn.started", turnId: "t2" },
+  ].map((event) => shared.sessionEventSchema.parse(event));
+  let state = shared.foldSessionEvents(events);
+  expect(state.usage.breakdown).toEqual(first);
+  expect(shared.sessionStateSchema.parse(JSON.parse(JSON.stringify(state))).usage.breakdown).toEqual(first);
+  state = shared.applySessionEvent(state, {
+    type: "usage.updated",
+    inputTokens: 0,
+    outputTokens: 0,
+    contextTokens: 200,
+    requestViewTokens: 200,
+    estimated: true,
+    breakdown: { system: 100, tools: 50, user: 20, files: 30 },
+  });
+  expect(state.usage.breakdown).toEqual({ system: 100, tools: 50, user: 20, files: 30 });
+  expect(() =>
+    shared.sessionEventSchema.parse({
+      type: "usage.updated",
+      inputTokens: 0,
+      outputTokens: 0,
+      breakdown: { bogus: 1 },
+    }),
+  ).toThrow();
+});
+
+it("keeps the recorded prompt choices out of the session state, which stays valid for session.get", () => {
+  const state = shared.applySessionEvent(
+    shared.emptySessionState(),
+    shared.sessionEventSchema.parse({
+      type: "session.updated",
+      title: "Board",
+      promptProfile: "policy",
+      promptRoles: ["electronics"],
+      environmentContext: false,
+    }),
+  );
+  expect(state.title).toBe("Board");
+  for (const key of ["promptProfile", "promptRoles", "environmentContext", "environment"])
+    expect(state).not.toHaveProperty(key);
+  expect(() => shared.sessionStateSchema.parse(JSON.parse(JSON.stringify(state)))).not.toThrow();
+});

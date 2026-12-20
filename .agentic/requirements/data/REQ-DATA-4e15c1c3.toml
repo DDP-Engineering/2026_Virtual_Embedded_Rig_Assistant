@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-4e15c1c3"
+
+title = "Store the one workbench prompt role, Electronics assistant by default"
+
+status = "active"
+
+requirement = """
+The workbench configuration shall store the prompt role as `agent.prompt_role`, one built-in role ID (`architect`, `electronics`, `procurement`, `simulation`, `hardware`, `embedded`, `developer`, `debugger`, `automation`, `tester`, `compliance`, `manufacturing`, `reviewer`, `writer`) or `none` for Core alone, in .vera/workbench.yaml, accept it in a workbench patch, and resolve an absent role from the older `agent.prompt_profile`: `core` to no role, `policy` or no value to `electronics`.
+"""
+
+verification = "Shared schema tests: a workbench without either field resolves to [electronics]; prompt_profile core resolves to []; policy to [electronics]; prompt_role none resolves to [] and tester to [tester], also when prompt_profile is core; a patch without the field keeps the stored role; a patch that sets prompt_role none, electronics or writer parses. Workbench service test: saving prompt_role tester, reopening the workbench reads tester back, and a workbench file without the field stays without it after an unrelated save."
+
+affected_paths = ["05_Software/src/libraries/shared/src/workbench.ts", "05_Software/src/libraries/shared/src/session.ts"]
+
+linked_tests = ["05_Software/src/libraries/shared/src/workbench.test.ts", "05_Software/src/libraries/core/src/workbench/service.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

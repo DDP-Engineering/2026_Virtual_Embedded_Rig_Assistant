@@ -82,8 +82,6 @@ Dans `/plugins`, F3 ouvre le catalogue et F4 permet de saisir le chemin d’un d
 
 `/settings` ouvre les préférences du profil partagé. Sélectionnez Langue, appuyez sur Entrée, choisissez la langue et confirmez avec Entrée. Relancez le terminal. L’option `--lang` est prioritaire.
 
-`/logins` ouvre les identifiants que l’agent peut lire, comme **Paramètres → Identifiants**. Sélectionnez un identifiant pour le modifier, ou **Ajouter un identifiant**. Le champ du mot de passe est masqué ; laissez-le vide pour conserver le mot de passe enregistré. **Supprimer l’identifiant** demande confirmation avant d’effacer. `/settings` l’affiche sous **Identifiants**.
-
 Ouvrez Accès web pour choisir le moteur et l’authentification. Saisissez la clé dans le champ masqué. Le test respecte le réglage d’accès web enregistré. Échap interrompt le test ou revient en arrière. Réglez le navigateur interactif séparément pour le profil et le workbench. Installez le navigateur dans Desktop. Enregistrez ou annulez les modifications ; l’enregistrement remplace une clé enregistrée. La suppression d’une clé prend effet dès sa confirmation. Sans stockage sécurisé, la clé est enregistrée sans chiffrement.
 
 `/advanced` ouvre les limites et les options avancées du workbench. Les deux commandes acceptent `profile`, `workbench` ou `session`. Utilisez ←/→ ou commencez par `/settings profile`, `/settings workbench` ou `/settings session`. Tapez pour filtrer, choisissez avec ↑/↓ et appuyez sur Entrée pour modifier, puis à nouveau pour enregistrer. Suppr retire la valeur locale, F5 actualise et Échap revient en arrière. Le modèle et les autorisations par défaut concernent les nouvelles sessions. Utilisez `/permissions` pour la session en cours. Lisez l’avertissement avant d’activer Bypass.

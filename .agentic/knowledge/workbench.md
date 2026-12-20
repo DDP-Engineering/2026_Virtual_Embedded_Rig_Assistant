@@ -58,13 +58,13 @@ a workbench keeps only these entries under `<root>/.vera/`:
 Workbench.yaml keys beyond those in Public interface: `skills.disabled` and `tools.disabled` (names
 hidden from this workbench); `interface.right_panel_tabs`, an ordered unique list of `context`, `docs`,
 `changes`, `artifacts`, `plan`, `bookmarks`, `runs`, `terminal` (default all but `bookmarks`);
-`interface.git_status` ([Files Git status](files-git-status.md)); `agent.permission_mode` (default `ask`)
+`interface.git_status` ([Files Git status](files-git-status.md)); `agent.prompt_role` (one role ID or `none`; `resolvePromptRoles` returns [] or [role] and, while absent, reads the older `agent.prompt_profile`: `core` = no role, `policy` or absent = electronics; REQ-DATA-4e15c1c3, REQ-DATA-975621a4); `agent.environment_context` (boolean, absent = on; `resolveEnvironmentContext`; REQ-DATA-27aa1ed7); `agent.permission_mode` (default `ask`)
 and `agent.model` (`null` or `"<providerId>/<modelId>"`); optional `interactive_browser` ([browser runtime](browser-runtime.md)); optional `advanced`, workbench overrides of the Advanced settings whose scopes include `workbench` (shared advanced-settings.ts, [application data](app-data.md)). Only `format`, `id` and `name` (1-80 characters
 after trimming) are required; every block has its schema default.
 
 ## Public interface
 
-- Edit workbench → Data & privacy → Memory inherits the saved Memory default from App settings → Data & privacy. Its note manager pages and searches the current lease independently of agent enablement. Note updates and deletes carry the rendered revision, and the write permission follows the workbench lock. The reset action is available when the writable workbench has saved notes, confirms the full unfiltered count and immediately clears the saved notes and pending proposals.
+- Edit workbench → Agent and chat → Memory inherits the saved Memory default from App settings → Data & privacy. Its note manager pages and searches the current lease independently of agent enablement. Note updates and deletes carry the rendered revision, and the write permission follows the workbench lock. The reset action is available when the writable workbench has saved notes, confirms the full unfiltered count and immediately clears the saved notes and pending proposals.
 
 - A terminal workbench settings edit can supply a precondition to `updateConfig`. It checks the current on-disk configuration inside the serialized write, before merging the patch. A rejected precondition leaves that configuration untouched.
 

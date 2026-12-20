@@ -4,7 +4,13 @@ import { commandPrefixListSchema, storedCommandPrefixesSchema } from "./command-
 import { defaultEmbeddingModelId, embeddingModelIds } from "./embedding-models.js";
 import { memoryPreferenceSchema } from "./memory-notes.js";
 import { nextStepsPreferenceSchema } from "./next-steps.js";
-import { permissionModeSchema } from "./session.js";
+import {
+  type PromptRole,
+  permissionModeSchema,
+  promptProfileSchema,
+  promptRoleIds,
+  promptRolesOfProfile,
+} from "./session.js";
 import { questionTimeoutMinutesSchema } from "./session-questions.js";
 
 /** Portable stored folder syntax; host resolution additionally checks the local directory. */
@@ -125,10 +131,19 @@ export const workbenchRetrievalSchema = z.looseObject({
   mode: z.enum(["hybrid", "keyword", "semantic"]).default("hybrid"),
 });
 export type WorkbenchRetrieval = Pick<z.infer<typeof workbenchRetrievalSchema>, "results" | "mode">;
+/** A workbench's stored role: one built-in role ID, or none for Core alone (REQ-DATA-975621a4). */
+export const workbenchPromptRoleSchema = z.enum(["none", ...promptRoleIds] as const);
+export type WorkbenchPromptRole = z.infer<typeof workbenchPromptRoleSchema>;
 const agent = z.looseObject({
   allowed_commands: storedCommandPrefixesSchema.default([]),
   question_timeout_minutes: questionTimeoutMinutesSchema.optional(),
   permission_mode: permissionModeSchema.default("ask"),
+  /** Older choice, read only while prompt_role is absent: core = no role, policy or absent = electronics. */
+  prompt_profile: promptProfileSchema.optional(),
+  /** The one role beside the core rules, or none (REQ-DATA-4e15c1c3); sessions record the role of their first request. */
+  prompt_role: workbenchPromptRoleSchema.optional(),
+  /** Machine snapshot and local time for new sessions (REQ-DATA-27aa1ed7); absent means on. */
+  environment_context: z.boolean().optional(),
   model: z
     .string()
     .regex(/^[^/]+\/.+$/)
@@ -160,6 +175,16 @@ export const workbenchSchema = z.looseObject({
   advanced: z.record(z.string(), z.unknown()).optional(),
 });
 export type WorkbenchConfig = z.infer<typeof workbenchSchema>;
+/** The workbench's prompt roles, none or one; without a stored role, the older profile decides. */
+export function resolvePromptRoles(config: Pick<WorkbenchConfig, "agent">): PromptRole[] {
+  const { prompt_role, prompt_profile } = config.agent;
+  if (prompt_role === undefined) return promptRolesOfProfile(prompt_profile ?? "policy");
+  return prompt_role === "none" ? [] : [prompt_role];
+}
+/** Whether new sessions of the workbench record a machine snapshot and local times; absent means on. */
+export function resolveEnvironmentContext(config: Pick<WorkbenchConfig, "agent">): boolean {
+  return config.agent.environment_context ?? true;
+}
 /** The workbench's Files preference, or the current app preference when inherited. */
 export function resolveFileOpenMode(
   app: FileOpenMode | undefined,
@@ -215,6 +240,9 @@ export const workbenchPatchSchema = z.strictObject({
       allowed_commands: commandPrefixListSchema.optional(),
       question_timeout_minutes: questionTimeoutMinutesSchema.optional(),
       permission_mode: agent.shape.permission_mode.removeDefault().optional(),
+      prompt_profile: promptProfileSchema.optional(),
+      prompt_role: workbenchPromptRoleSchema.optional(),
+      environment_context: z.boolean().optional(),
       model: agent.shape.model.removeDefault().optional(),
     })
     .optional(),

@@ -3,7 +3,6 @@ import {
   Import,
   Info,
   Keyboard,
-  KeyRound,
   Mic,
   Palette,
   RefreshCw,
@@ -19,7 +18,6 @@ export function useSettingsSections() {
   return [
     { id: "providers", icon: Server, label: t("settings.providers") },
     { id: "web", icon: Globe, label: t("settings.webAccess") },
-    { id: "logins", icon: KeyRound, label: t("settings.logins") },
     { id: "appearance", icon: Palette, label: t("settings.appearance") },
     { id: "commands", icon: Server, label: t("settings.commands") },
     { id: "dictation", icon: Mic, label: t("settings.dictation") },

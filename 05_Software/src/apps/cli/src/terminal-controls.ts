@@ -11,8 +11,6 @@ import { openCapabilities } from "./terminal-capabilities.js";
 import { openContext } from "./terminal-context.js";
 import type { ControlCopy } from "./terminal-control-copy.js";
 import { changelog, openImport, releases, shortcuts } from "./terminal-experience.js";
-import { loginCopy } from "./terminal-login-copy.js";
-import { openLogins } from "./terminal-logins.js";
 import { openNavigation } from "./terminal-navigation.js";
 import { openProviders } from "./terminal-providers.js";
 import { openSettings, type TerminalPanel } from "./terminal-settings.js";
@@ -39,7 +37,6 @@ const commands = [
   "/advanced",
   "/permissions",
   "/providers",
-  "/logins",
   "/workbench",
   "/new",
   "/resume",
@@ -120,7 +117,7 @@ export async function terminalControl(
   if (!session.control) return copy.profileOnly;
   const call = session.control.bind(session);
   if (command === "/import") return openImport(call, copy, argument);
-  if (["/hotkeys", "/changelog", "/reload", "/login", "/logout", "/logins"].includes(command) && argument)
+  if (["/hotkeys", "/changelog", "/reload", "/login", "/logout"].includes(command) && argument)
     return copy.invalid;
   if (command === "/hotkeys") return shortcuts(copy);
   if (command === "/changelog") return changelog(await releases(call, copy), copy);
@@ -137,8 +134,6 @@ export async function terminalControl(
   if (["/context", "/compact", "/export"].includes(command))
     return openContext(call, copy, command, argument);
   if (command === "/providers") return openProviders(call, copy, argument, redraw);
-  if (command === "/logins")
-    return openLogins(call, copy, loginCopy[copy.experience.language].title, async () => {});
   if (["/workbench", "/new", "/resume", "/rename", "/archive"].includes(command))
     return openNavigation(call, copy, command, argument, session.id);
   if (command === "/statusline") return openStatusEditor(call, copy, argument);

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-2ebed62c"
+
+title = "Hide the local time line from the transcript"
+
+status = "active"
+
+requirement = """
+While a session's messages carry local time lines for the model, the transcript shall show each user message with the user's text only.
+"""
+
+verification = "Core session test: with the choice on, the recorded message.user event text equals the typed text while the stored model message starts with the time line. Renderer contract: the transcript renders message.user text, so no renderer change is needed (Inspection: the chat view reads message.user events)."
+
+affected_paths = ["05_Software/src/libraries/core/src/agent/runtime.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/environment-context.test.ts"]
+
+
+spec = "specs/REQ-FUNC-4f6389c5.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20

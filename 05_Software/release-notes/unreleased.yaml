@@ -23,12 +23,19 @@ entries:
       de: Dateien meldet fehlende semantische Suche; Dokumente bleiben per Stichwort durchsuchbar.
       fr: Fichiers signale l’absence de recherche sémantique ; la recherche par mot-clé reste possible.
   - category: new
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: Per workbench, a prompt role beside Core and machine context; the context dialog shows the prompt.
+      ro: Per workbench, un rol de prompt lângă Core și context de mediu; dialogul de context arată promptul.
+      de: Je Workbench eine Prompt-Rolle neben Core und Umgebungskontext; der Kontextdialog zeigt den Prompt.
+      fr: Par banc, un rôle de prompt à côté de Core et du contexte machine ; le contexte montre le prompt.
+  - category: new
     topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
     text:
-      en: Store logins in Settings or /logins for the agent; Settings says when keys are saved unencrypted.
-      ro: Salvezi autentificări în Setări sau cu /logins; Setări arată când cheile se salvează necriptat.
-      de: Anmeldungen in Einstellungen oder /logins speichern; ein Hinweis nennt unverschlüsselte Schlüssel.
-      fr: Identifiants dans Paramètres ou /logins pour l’agent ; Paramètres signale les clés non chiffrées.
+      en: Settings says when keys are saved unencrypted; the agent reads stored plugin credentials.
+      ro: Setări arată când cheile se salvează necriptat; agentul citește credențialele de plugin.
+      de: Ein Hinweis nennt unverschlüsselte Schlüssel; der Agent liest gespeicherte Plugin-Zugangsdaten.
+      fr: Paramètres signale les clés non chiffrées ; l’agent lit les identifiants de plugin enregistrés.
   - category: improved
     topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
     text:

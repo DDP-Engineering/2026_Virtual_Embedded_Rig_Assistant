@@ -139,7 +139,9 @@ it("publishes initial durable events in order during reentrant delivery", async 
   h.service.send(parent.id, "Inspect the note.");
   await h.service.waitIdle(parent.id);
   off();
-  expect(events.slice(0, 4)).toEqual([
+  // The prompt profile is recorded before the first request (REQ-FUNC-396279ff).
+  expect(events.slice(0, 5)).toEqual([
+    "session.updated",
     "message.user",
     "session.updated",
     "message.bookmarked",

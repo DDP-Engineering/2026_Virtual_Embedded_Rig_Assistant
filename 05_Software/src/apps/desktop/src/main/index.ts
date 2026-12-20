@@ -118,7 +118,6 @@ import { IndexerHost } from "./indexer-host.js";
 import { createInvokeRouter } from "./ipc-router.js";
 import { setKeepAwake } from "./keep-awake.js";
 import { createLogger, logFailureDetails } from "./logger.js";
-import { LoginCredentialService } from "./login-credentials.js";
 import { NotificationSounds } from "./notification-sounds.js";
 import { openExternal } from "./open-external.js";
 import {
@@ -776,7 +775,6 @@ const pluginCredentials = {
   wokwi: new PluginCredentialService("wokwi", credentialsHost),
   codesys: new PluginCredentialService("codesys", credentialsHost),
 };
-const loginCredentials = new LoginCredentialService(credentialsHost);
 const webAccess = new WebAccessService({
   settings,
   credentials,
@@ -875,8 +873,9 @@ const sessionOptions: Omit<
     sessionNotifications.observe(owner, id, event);
   },
   terminals: (workbenchId) => terminals.reader(workbenchId),
+  processes: processHost,
   help: { app: help, language: interfaceLanguage },
-  // The agent's credential_get reads logins and plugin credentials here (spec REQ-FUNC-aa99a848 section 5).
+  // The agent's credential_get reads plugin credentials here (spec REQ-FUNC-aa99a848).
   storedCredentials: credentials,
   pluginBuilder: plugins,
   managedRoots: [dataLocations.paths.userData],
@@ -1307,9 +1306,6 @@ ipcMain.handle(
       "pluginCredentials.list": ({ scope }) => pluginCredentials[scope].list(),
       "pluginCredentials.save": ({ scope, ...request }) => pluginCredentials[scope].save(request),
       "pluginCredentials.remove": ({ scope, ref }) => pluginCredentials[scope].remove({ ref }),
-      "loginCredentials.list": () => loginCredentials.list(),
-      "loginCredentials.save": (request) => loginCredentials.save(request),
-      "loginCredentials.remove": (request) => loginCredentials.remove(request),
       "update.get": () => {
         if (!updates) throw { code: "BUSY", messageKey: "errors.BUSY" };
         return updates.get();
@@ -1949,6 +1945,15 @@ ipcMain.handle(
           },
           { purpose: "metadata" },
         ),
+      "session.context.prompt": ({ sessionId }) =>
+        router.inSession(
+          sessionId,
+          (s) => {
+            const prompt = s.contextPrompt(sessionId);
+            return prompt && { ...prompt, sections: prompt.sections && [...prompt.sections] };
+          },
+          { purpose: "metadata" },
+        ),
       "session.compact": async ({ sessionId }) => {
         // Only the admission runs on the host queue: a summary may take minutes and must not hold other calls.
         const { completion } = await router.inSession(
@@ -2230,6 +2235,12 @@ ipcMain.handle(
       ...workbenchMemory(workbench, (expectedCount) => sessions().resetMemory(expectedCount)),
       "workbench.config.get": () => workbench().getConfig(),
       "workbench.storage": ({ workbenchId }) => workbench().storageSize(workbenchId),
+      "workbench.prompt.preview": ({ workbenchId, mode, roles, pinned, environment }) =>
+        router.inWorkbench(
+          workbenchId,
+          async (s) => ({ system: await s.promptPreview({ mode, roles, pinned, environment }) }),
+          { purpose: "metadata" },
+        ),
       "workbench.config.update": ({
         patch,
         workbenchId,
@@ -2445,7 +2456,6 @@ if (!firstInstance) {
             plugins,
             catalog,
             pluginCredentials,
-            logins: loginCredentials,
             partsAccess,
             provisionPlugin: (store, workbenchId, id, signal) =>
               provisionJobs.run({ workbenchId, id }, async (cancel, report) => {

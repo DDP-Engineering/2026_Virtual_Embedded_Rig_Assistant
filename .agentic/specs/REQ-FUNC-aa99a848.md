@@ -3,120 +3,57 @@ SPDX-FileCopyrightText: 2026 DDP Engineering
 SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 -->
 
-# REQ-FUNC-aa99a848 — Stored logins and the credential_get tool
+# REQ-FUNC-aa99a848 — The credential_get tool
 
-Governs REQ-FUNC-aa99a848, REQ-FUNC-a1e31edc, REQ-FUNC-0ef7d67c, REQ-SEC-b1761fc4, REQ-SEC-47ea29c4,
-REQ-DATA-097b3af5, REQ-FUNC-51d211a6, REQ-FUNC-4e161162, REQ-SEC-0bd8f7f3, REQ-UX-4d0fa72e, REQ-FUNC-200209aa,
-REQ-FUNC-43ceaadc and REQ-FUNC-25534a7b.
+Governs REQ-FUNC-aa99a848, REQ-FUNC-a1e31edc, REQ-FUNC-0ef7d67c, REQ-SEC-b1761fc4 and REQ-SEC-47ea29c4.
+
+Stored logins (`login:<ref>`, Settings > Logins, `/logins`, `VERA_LOGIN_*`) were removed on 2026-12-20
+(TASK-6b91b3d8); their requirements REQ-DATA-097b3af5, REQ-FUNC-51d211a6, REQ-FUNC-4e161162, REQ-SEC-0bd8f7f3,
+REQ-UX-4d0fa72e, REQ-FUNC-200209aa, REQ-FUNC-43ceaadc and REQ-FUNC-25534a7b are retired. Logins for SSH, web
+interfaces and similar come from the user in chat or from files. `login:` entries saved before stay in the
+credential file untouched; nothing reads them.
 
 ## Behavior
-
-### 1 The login credential
-
-A login is a credential the user stores for the model to sign in to a device, broker, SSH host or web interface. It
-has a name, which is its reference (1-64 lowercase letters, digits and dashes, a letter or digit at both ends, the
-plugin credential reference rule), a user name, a password, and optionally a host or URL and a note.
-
-It is stored in the CredentialStore under id `login:<ref>` as
-`{type: "api_key", key: <password>, env: {username: <user name>, host?: <host>, note?: <note>}}`. An empty host or
-note is not stored. At most 64 logins are stored; saving a 65th new reference is INVALID, replacing a stored one is
-not. The credential file format is unchanged.
-
-Limits, all without control characters: user name 1-256 characters, password 1-1024, host 0-2048, note 0-1024.
-
-### 2 Desktop
-
-Desktop main owns logins through `LoginCredentialService` (`apps/desktop/src/main/login-credentials.ts`), over the
-same `CredentialFile` as the plugin credentials:
-
-- `loginCredentials.list` `{}` -> `{credentials: [{ref, username?, host?, note?, storage, keyUnreadable?}],
-  secureStorage}`: the `login:` entries sorted by reference, at most 64. A saved entry that cannot be decrypted on
-  this computer is listed by reference with `keyUnreadable: true` and no user name. The password is never returned.
-- `loginCredentials.save` `{ref, username, password?, host?, note?}` -> `{status: "saved"}`. A save without
-  `password` keeps the password of the stored login and replaces user name, host and note; without a stored login
-  it is INVALID. Without secure storage the login is stored unprotected, as for plugin credentials.
-- `loginCredentials.remove` `{ref}` -> `{}`.
-- An invalid request is INVALID and stores nothing; a failed write keeps its error (the credentials-file message) or
-  is INTERNAL. A change notifies `settings.changed`.
-
-Settings has a section **Logins** (`logins`), after Web access. It lists each login with its user name, host, note
-and storage (or the unreadable marker), each with **Edit** and **Remove**. The form has Name, User name, Password
-(an `<input type="password">`), Host or URL and Note, and **Save**. Edit puts name, user name, host and note into the
-form, leaves the password empty and says that an empty password keeps the stored one; **Cancel** leaves editing.
-The renderer never receives a password.
-
-### 3 Terminal
-
-The terminal command `/logins` and the **Logins** row of `/settings` (profile scope, value `/logins`) open a panel.
-It lists the logins (`ref · user name · host`) and **Add login**. A login opens a page with Name (shown, not
-editable), User name, Password, Host or URL, Note, **Save**, **Remove** and **Back**; **Add login** opens the same page
-with an empty, editable Name row first and no Remove. The password is typed into a
-hidden field rendered as dots; it never passes through the composer or the command history. Remove asks for
-confirmation. Profile protocol call:
-
-```text
-{op: "logins", request: {action: "list"}}                          -> login list (as loginCredentials.list)
-{op: "logins", request: {action: "save", login: {ref, username, password?, host?, note?}}} -> login list
-{op: "logins", request: {action: "remove", ref}}                   -> login list
-```
-
-Desktop saves a terminal login like a login saved in Settings: encrypted where protected storage is available,
-otherwise unprotected. A failed save keeps the typed password on the page.
-
-### 4 CLI
-
-When a CLI session starts, `VERA_LOGIN_PASSWORD_<REF>` with the required `VERA_LOGIN_USERNAME_<REF>` and the
-optional `VERA_LOGIN_HOST_<REF>` and `VERA_LOGIN_NOTE_<REF>` become a memory-only `login:<ref>` entry, where `<REF>`
-is the reference upper-cased with `-` as `_` (`VERA_LOGIN_PASSWORD_BENCH_PI` is `bench-pi`); only names of
-1-64 upper-case letters, digits and `_` after the prefix count. An empty password variable is ignored. A password
-without a non-empty user name, a control character in any of the variables, an invalid reference or more than 64
-logins is INVALID and the session does not start. The existing `VERA_MQTT_*`, `VERA_WOKWI_TOKEN_*` and
-`VERA_CODESYS_*` variables are unchanged.
-
-### 5 The credential_get tool
 
 `credential_get` is a core read tool. It is offered when the host provides stored credentials (Desktop and CLI
 sessions), in every permission mode including Read-only, and runs without an approval request. Delegated child
 sessions do not receive it. The user can disable it on the workbench Tools page like every built-in tool.
 
-Arguments: `{ref?: <reference>, scope?: "login" | "mqtt" | "wokwi" | "codesys"}`.
+Arguments: `{ref?: <reference>, scope?: "mqtt" | "wokwi" | "codesys"}`.
 
-- Without `ref`: `{credentials: [{scope, ref, username?, host?, note?}]}` for every readable stored entry of the four
-  scopes, or of `scope` when given, in the scope order login, mqtt, wokwi, codesys and by reference. `host` and
-  `note` exist only for logins; wokwi tokens have no user name. No password or token is listed. An empty list adds
-  `hint`, naming where the user adds logins (Settings > Logins, `/logins` in the terminal, `VERA_LOGIN_*` for the CLI).
-- With `ref`: `{scope, ref, username?, password, host?, note?}` for the entry `<scope>:<ref>`, `scope` defaulting to
-  `login`. For wokwi the token is the `password`.
+- Without `ref`: `{credentials: [{scope, ref, username?}]}` for every readable stored entry of the three scopes, or
+  of `scope` when given, in the scope order mqtt, wokwi, codesys and by reference. Wokwi tokens have no user name. No password or token is
+  listed. An empty list adds `hint`: plugin credentials are set in each plugin's settings.
+- With `ref`: `{scope, ref, username?, password}` for the entry `<scope>:<ref>`. The scope is required, given as
+  `scope` or as a `<scope>:` prefix of the reference. For wokwi the token is the `password`.
+- A reference without a scope, or a scope that is not one of the three, is refused as invalid arguments naming
+  `mqtt`, `wokwi` and `codesys`.
 - A reference that is not stored fails with "No <scope> credential <ref> is stored." followed by the stored
   references of that scope, or by where the user adds one when there is none.
-- Only ids `login:`, `mqtt:`, `wokwi:` and `codesys:` with a valid reference and an `api_key` entry with a key are
-  read. Model-provider keys, OAuth sign-in tokens (ChatGPT), web search keys and parts supplier keys are never read.
+- Only ids `mqtt:`, `wokwi:` and `codesys:` with a valid reference and an `api_key` entry with a key are read. Stored
+  logins, model-provider keys, OAuth sign-in tokens (ChatGPT), web search keys and parts supplier keys are never
+  read.
 - Argument repair: a reference is trimmed and lower-cased, `_` becomes `-`, and `mqtt:bench` becomes scope `mqtt`,
-  ref `bench` when it names one of the four scopes. Anything else is refused as invalid arguments.
+  ref `bench` when it names one of the three scopes. Anything else is refused as invalid arguments.
 
 The stdin hand-off to plugin programs (spec REQ-DATA-96d18686 section 1) is unchanged and serves every plugin tier.
 
 ## Data / interface
 
-- shared `login-credentials.ts`: `credentialScopeSchema` (`login`, `mqtt`, `wokwi`, `codesys`), `loginCredentialId`,
-  `LOGIN_CREDENTIALS_MAX` (64), `loginCredentialSaveSchema`, `loginCredentialListSchema`; `tools.ts` adds
-  `credential_get` to the built-in tool names.
-- shared `terminal-logins.ts`: `terminalLoginsCall`, part of `terminalCallSchema`.
+- shared `plugin-credentials.ts`: `pluginCredentialScopeSchema` (`mqtt`, `wokwi`, `codesys`) is the tool's scope;
+  `tools.ts` lists `credential_get` among the built-in tool names.
 - core `tools/credential-get.ts`: `credentialGetTool`; `ToolContext.storedCredentials` and
   `SessionServiceHost.storedCredentials` are `Pick<CredentialStore, "list" | "read">`.
 
 ## Examples
 
-- Store `login:bench-pi` `{key: "s3cret", env: {username: "pi", host: "192.168.1.40", note: "bench 2"}}` and
-  `mqtt:bench` `{key: "pw", env: {username: "probe"}}`. `credential_get {}` returns
-  `{credentials: [{scope: "login", ref: "bench-pi", username: "pi", host: "192.168.1.40", note: "bench 2"},
-  {scope: "mqtt", ref: "bench", username: "probe"}]}`.
-- `credential_get {ref: "bench-pi"}` returns
-  `{scope: "login", ref: "bench-pi", username: "pi", password: <the stored password>, host: "192.168.1.40", note: "bench 2"}`.
-- `credential_get {ref: "BENCH_PI"}` returns the same; `credential_get {ref: "mqtt:bench"}` returns the broker login.
-- `credential_get {ref: "lab"}` fails "No login credential lab is stored. Stored login references: bench-pi."
-- Desktop save `{ref: "bench-pi", username: "root"}` keeps `s3cret`, sets the user name `root` and drops host and
-  note.
+- Store `mqtt:bench` `{key: "pw", env: {username: "probe"}}` and `wokwi:ci` `{key: "tok"}`. `credential_get {}`
+  returns `{credentials: [{scope: "mqtt", ref: "bench", username: "probe"}, {scope: "wokwi", ref: "ci"}]}`.
+- `credential_get {scope: "mqtt", ref: "bench"}` and `credential_get {ref: "MQTT:BENCH"}` return
+  `{scope: "mqtt", ref: "bench", username: "probe", password: "pw"}`.
+- `credential_get {ref: "bench"}` and `credential_get {scope: "login", ref: "bench-pi"}` are refused as invalid
+  arguments naming mqtt, wokwi and codesys.
+- `credential_get {scope: "mqtt", ref: "lab"}` fails "No mqtt credential lab is stored. Stored mqtt references: bench."
 
 ## Acceptance
 
@@ -125,5 +62,5 @@ pass.
 
 ## Assumptions and open decisions
 
-- The CLI variable names extend the existing `VERA_<SCOPE>_PASSWORD_<REF>` pattern (task ruling).
-- Delegated child sessions keep their current tool set without `credential_get` (task ruling).
+- Delegated child sessions keep their current tool set without `credential_get` (task ruling of TASK-a2f51fcb).
+- With a reference the scope is required (TASK-6b91b3d8 RULING-002).

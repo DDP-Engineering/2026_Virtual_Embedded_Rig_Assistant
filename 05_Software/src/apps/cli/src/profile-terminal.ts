@@ -237,7 +237,8 @@ export async function withProfileSession<T>(
           listeners.delete(onEvent);
         };
       },
-      send(text) {
+      // The desktop app prepares the send, including the session's machine snapshot (REQ-FUNC-4f6389c5).
+      async send(text) {
         idle = call({ op: "send", text }).then((value) => terminalIdleSchema.parse(value));
       },
       waitIdle: () => idle,

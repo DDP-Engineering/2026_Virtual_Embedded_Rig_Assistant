@@ -7,10 +7,10 @@ title = "Refuse a credential reference that is not stored"
 status = "active"
 
 requirement = """
-If credential_get names a reference that is not stored in the given scope, then the tool shall fail with an error that names the scope and the reference and lists the stored references of that scope, and shall return no secret.
+If credential_get names a reference without a scope, a scope other than mqtt, wokwi or codesys, or a reference that is not stored in the given scope, then the tool shall fail with an error that names the valid scopes or the scope, the reference and the stored references of that scope, and shall return no secret.
 """
 
-verification = "Core test: credential_get {ref:'missing'} with login:bench-pi stored fails as a tool error naming login, missing and bench-pi; with no login stored the error says none is stored and names Settings > Logins; an invalid reference ('Bad Ref!') is refused as invalid arguments; no error text contains a stored password."
+verification = "Core test: credential_get {scope:'mqtt', ref:'missing'} with mqtt:bench stored fails as a tool error naming mqtt, missing and bench; with no mqtt credential stored the error says none is stored; {ref:'bench'} without a scope and {scope:'login', ref:'bench-pi'} with login:bench-pi left in the store are refused naming mqtt, wokwi and codesys; an invalid reference ('Bad Ref!') is refused as invalid arguments; no error text contains a stored password."
 
 affected_paths = ["05_Software/src/libraries/core/src/tools/credential-get.ts"]
 

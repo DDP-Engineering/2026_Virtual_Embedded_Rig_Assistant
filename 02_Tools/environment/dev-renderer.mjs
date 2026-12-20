@@ -26,6 +26,13 @@ if (process.env.VERA_TEST === "1" && process.env.VITE_API === "mock") {
     strictPort: false,
     hmr: false,
   };
+} else if (process.env.VERA_RENDERER_PORT) {
+  // A second renderer beside the development application, for example a mock preview on another port.
+  resolved.config.renderer.server = {
+    ...resolved.config.renderer.server,
+    port: Number(process.env.VERA_RENDERER_PORT),
+    strictPort: true,
+  };
 }
 const server = await createServer(resolved.config.renderer);
 await server.listen();

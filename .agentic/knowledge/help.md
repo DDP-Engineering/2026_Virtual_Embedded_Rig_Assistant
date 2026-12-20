@@ -11,7 +11,7 @@ documents and their viewer belong to [Document viewer](document-viewer.md); inte
 
 ## Help view
 
-- Settings and Workbenches pages explain Data & privacy in en/ro/de/fr: delegated Full Access, memory, notifications and background operation in Settings, and the per-workbench Memory choice with explicit Save/Cancel.
+- In en/ro/de/fr, the Settings page explains Data & privacy (delegated Full Access, memory, notifications and background operation) and the Workbenches page explains the per-workbench Memory choice at the end of Edit workbench > Agent and chat, with explicit Save/Cancel.
 
 - The header Help (?) button (`data-action="show-help"`) opens or selects one Help tab in the current Chat tab strip.
   The tab keeps its selected page until closed. Without the Chat strip, the button opens the standalone Help view at

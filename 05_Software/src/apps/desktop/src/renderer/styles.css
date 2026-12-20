@@ -1787,7 +1787,7 @@ legend {
 .document-tab-panel[data-chat-panel] {
   display: flex;
   flex-direction: column;
-  container-type: size;
+  container: chat-panel / size;
 }
 .document-tab-panel[data-chat-panel][inert] {
   visibility: hidden;
@@ -2809,6 +2809,79 @@ legend {
   padding: 0.75rem;
   font-family: var(--font-mono, monospace);
 }
+.prompt-profile {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-end: 0.75rem;
+}
+.prompt-profile .prompt-profile-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 2rem;
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+.prompt-profile .prompt-profile-label {
+  font-weight: 600;
+}
+/* Role: its label, then a drop-down wide enough for the longest role name, on the switches' centre line. */
+.workbench-editor-content .prompt-profile .prompt-role {
+  flex: none;
+  white-space: nowrap;
+}
+.workbench-editor-content .prompt-profile .prompt-role select {
+  min-inline-size: 16rem;
+  max-inline-size: 100%;
+  min-block-size: 2.25rem;
+  margin: 0;
+  padding-block: 0.3rem;
+  padding-inline: 0.6rem;
+  font-size: inherit;
+  vertical-align: middle;
+}
+/* Label, then its switch, as in Show Git status in Files. */
+.workbench-editor-content .prompt-profile .prompt-profile-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.prompt-preview-status {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+}
+.prompt-preview {
+  position: relative;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.35rem 0.75rem;
+}
+.prompt-preview > summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.prompt-preview[open] > summary {
+  margin-block-end: 0.5rem;
+}
+/* Copy sits on the summary line so the prompt text keeps the full height. */
+.prompt-preview-actions {
+  position: absolute;
+  inset-block-start: 0.2rem;
+  inset-inline-end: 0.5rem;
+}
+/* Same font as the WORKBENCH.md editor below it. */
+.prompt-preview pre {
+  max-height: max(20rem, 70vh);
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono, monospace);
+  font-size: inherit;
+}
 .workbench-settings-group {
   display: grid;
   gap: 0.85rem;
@@ -3519,6 +3592,13 @@ legend {
   resize: none;
   overflow-y: auto;
 }
+/* A short chat (a small window at a large text size) leaves room for the controls, which can wrap into
+   several rows under the message. */
+@container chat-panel (height < 26rem) {
+  .composer textarea {
+    max-height: 25cqh;
+  }
+}
 .composer textarea:focus-visible {
   outline-offset: 0;
   border-radius: 0.5rem;
@@ -3732,6 +3812,172 @@ legend {
 }
 .usage-group > p {
   margin: 0;
+}
+.context-view-heading {
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+.context-view-heading h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.context-view-tabs {
+  display: flex;
+  gap: 0.25rem;
+  /* The tabs sit beside the heading without making its row taller than the heading alone. */
+  margin-block: -0.15rem;
+}
+.context-view-tabs [role="tab"] {
+  font-size: 0.85rem;
+  padding: 0.2rem 0.6rem;
+}
+.context-view-tabs [role="tab"][aria-selected="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.context-breakdown {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+.context-breakdown-note,
+.context-breakdown-empty {
+  margin: 0;
+  color: var(--muted-foreground);
+}
+.context-breakdown-bar {
+  display: flex;
+  height: 0.6rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--muted);
+}
+.context-breakdown-bar > span {
+  min-width: 2px;
+  flex-basis: 0;
+}
+.context-breakdown-list {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.context-breakdown-list li {
+  display: grid;
+  grid-template-columns: 0.7rem minmax(0, 1fr) auto 4rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+.context-breakdown-swatch {
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 2px;
+}
+.context-breakdown-name {
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+button.context-breakdown-name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+.context-breakdown-tokens,
+.context-breakdown-percent {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.context-breakdown-percent {
+  color: var(--muted-foreground);
+}
+[data-category="system"] {
+  background: #4f6bd8;
+}
+[data-category="workbench"] {
+  background: #7b8fe6;
+}
+[data-category="environment"] {
+  background: #a3b1ef;
+}
+[data-category="skills"] {
+  background: #8a63d2;
+}
+[data-category="programs"] {
+  background: #b391e8;
+}
+[data-category="tools"] {
+  background: #30343c;
+}
+[data-category="user"] {
+  background: #3d9a6b;
+}
+[data-category="assistant"] {
+  background: #6cc093;
+}
+[data-category="thinking"] {
+  background: #c9a227;
+}
+[data-category="files"] {
+  background: #d9822b;
+}
+[data-category="search"] {
+  background: #e6a85c;
+}
+[data-category="web"] {
+  background: #c4573a;
+}
+[data-category="shell"] {
+  background: #8c6d5a;
+}
+[data-category="otherTools"] {
+  background: #b0a090;
+}
+[data-category="checkpoint"] {
+  background: #8f9aa6;
+}
+[data-category="images"] {
+  background: #d46a9f;
+}
+.context-breakdown-list li[data-category] {
+  background: none;
+}
+.prompt-text-viewer {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.5rem;
+}
+.prompt-text-viewer > header {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.prompt-text-viewer h4 {
+  margin: 0;
+  margin-inline-end: auto;
+}
+.prompt-text-viewer > header button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.prompt-text-viewer > header svg {
+  width: 1rem;
+  height: 1rem;
+}
+.prompt-text-viewer pre {
+  max-height: 20rem;
+  margin: 0;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.8rem;
 }
 .session-inspector > footer {
   display: flex;
@@ -5174,12 +5420,14 @@ fieldset.workbench-capabilities {
   border-block-start: 1px solid var(--border);
   padding-block-start: 0.8rem;
 }
+/* Every number field of Indexing has the same width; a wrapped label never stretches its field. */
 .index-card input[type="number"] {
-  max-inline-size: 10rem;
+  max-inline-size: 13rem;
 }
 .index-number-row {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 10rem));
+  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 13rem));
+  align-items: end;
   gap: 0.75rem 1rem;
 }
 /* Workbench settings: fields in two columns, one when narrow. */
@@ -5193,10 +5441,30 @@ fieldset.workbench-capabilities {
   display: grid;
   gap: 1.25rem;
 }
+/* Agent and chat, Interface: two settings per row when the page is wide enough, one when narrow. */
+[data-workbench-section="agent"] :is(.workbench-setting-rows, .workbench-settings-group),
+[data-workbench-section="interface"] .workbench-setting-rows {
+  grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+  column-gap: 2rem;
+}
+:is([data-workbench-section="agent"], [data-workbench-section="interface"])
+  :is(.workbench-setting-row, .permission-field) {
+  grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
+}
+/* A switch ends its row, like the right panel tab switches. */
+[data-workbench-section="interface"] .workbench-setting-row > input[role="switch"] {
+  justify-self: end;
+}
+/* Group titles, saved notes and command prefixes keep the full width. */
+[data-workbench-section="agent"] .workbench-settings-group > :not(.workbench-setting-row, .permission-field) {
+  grid-column: 1 / -1;
+}
+/* The unit is in the label; the switch and its value sit at the end of the row. */
 .workbench-question-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 0.65rem;
 }
 .workbench-question-controls input[type="number"] {

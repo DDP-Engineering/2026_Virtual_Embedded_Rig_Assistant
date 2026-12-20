@@ -165,6 +165,10 @@ export function WorkbenchEditor({
         retrieval: { results: config.retrieval.results, mode: config.retrieval.mode },
         agent: {
           permission_mode: config.agent.permission_mode,
+          ...(config.agent.prompt_role !== undefined && { prompt_role: config.agent.prompt_role }),
+          ...(config.agent.environment_context !== undefined && {
+            environment_context: config.agent.environment_context,
+          }),
           model: config.agent.model,
           question_timeout_minutes: config.agent.question_timeout_minutes,
         },

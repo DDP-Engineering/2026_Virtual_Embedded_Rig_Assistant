@@ -2,15 +2,15 @@ schema = 1
 
 id = "REQ-SEC-47ea29c4"
 
-title = "Return only login and plugin credentials from credential_get"
+title = "Return only plugin credentials from credential_get"
 
 status = "active"
 
 requirement = """
-The credential_get tool shall read only credential entries of the scopes login, mqtt, wokwi and codesys, and shall never return a model-provider key, an OAuth sign-in token, a web search key or a parts supplier key.
+The credential_get tool shall read only credential entries of the scopes mqtt, wokwi and codesys, and shall never return a stored login, a model-provider key, an OAuth sign-in token, a web search key or a parts supplier key.
 """
 
-verification = "Core test: a store that also holds a provider api key, a chatgpt oauth entry, a web search key and a parts supplier key lists only the login and plugin entries, and credential_get naming such an id ('openai', 'chatgpt:x') is refused as an invalid argument or not stored; no result contains their values."
+verification = "Core test: a store that also holds a login:bench-pi entry, a provider api key, a chatgpt oauth entry, a web search key and a parts supplier key lists only the plugin entries, and credential_get naming such an id ('login:bench-pi', 'openai', 'chatgpt:x') is refused as an invalid argument or not stored; no result contains their values."
 
 affected_paths = ["05_Software/src/libraries/core/src/tools/credential-get.ts"]
 

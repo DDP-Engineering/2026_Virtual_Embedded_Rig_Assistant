@@ -4,10 +4,10 @@ id = "REQ-FUNC-25534a7b"
 
 title = "Refuse a CLI login variable without its user name"
 
-status = "active"
+status = "retired"
 
 requirement = """
-If VERA_LOGIN_PASSWORD_<REF> is set without a non-empty VERA_LOGIN_USERNAME_<REF>, or a login variable holds a control character or names an invalid reference, or more than 64 logins are set, then the CLI shall refuse to start the session with INVALID.
+If VERA_LOGIN_PASSWORD_<REF> is set without a non-empty VERA_LOGIN_USERNAME_<REF>, or a login variable holds a control character or names an invalid reference, or more than 64 logins are set, then the CLI shall refuse to start the session with INVALID. Retired 2026-12-20: stored logins were removed at the user's request; SSH, web and similar logins come from the user in chat or from files.
 """
 
 verification = "CLI test: VERA_LOGIN_PASSWORD_PI alone rejects with INVALID and stores nothing; a tab in the user name, a password with a newline, a control character in the note, a reference with a leading dash or 65 logins reject with INVALID; lowercase or over-long variable names are ignored."

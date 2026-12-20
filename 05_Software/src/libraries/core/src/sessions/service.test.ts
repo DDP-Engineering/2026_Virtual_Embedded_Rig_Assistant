@@ -806,7 +806,9 @@ it("read-then-answer persists two tool pairs, valid citation and same live/durab
   const off = service.subscribe(session.id, 0, (_seq, event) => live.push(event));
   service.send(session.id, "Read the board");
   expect(await service.waitIdle(session.id)).toEqual({ stopReason: "end" });
-  expect(live[1]).toMatchObject({ type: "message.user" });
+  // The prompt profile is recorded before the first request (REQ-FUNC-396279ff).
+  expect(live[1]).toMatchObject({ type: "session.updated", promptRoles: ["electronics"] });
+  expect(live[2]).toMatchObject({ type: "message.user" });
   expect(live.filter((e) => e.type === "tool.started")).toHaveLength(2);
   expect(live.filter((e) => e.type === "tool.done")).toHaveLength(2);
   expect(live.filter((e) => e.type === "message.done").at(-1)).toMatchObject({

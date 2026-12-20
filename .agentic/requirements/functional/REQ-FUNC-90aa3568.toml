@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-90aa3568"
+
+title = "Render the recorded machine snapshot after Environment"
+
+status = "active"
+
+requirement = """
+When a session's recorded Environment context is on, the system prompt shall carry a Machine block rendered from the recorded snapshot after the Environment block and before the Bypass paragraph, identical for every set of prompt roles, with each unavailable or unknown part written as unavailable and a folder outside Git written as not a Git repository.
+"""
+
+verification = "Core prompt tests: the Machine block of a full snapshot equals the literal text of the spec, sits after Environment and before the Bypass paragraph, is identical with no role and with Electronics assistant, and is absent without a snapshot; unavailable system, Git and serial parts, an unknown Git change state, no additional folders, an empty port list and a folder outside Git render their literal lines. Core session test: the system prompt of a session is identical across turns and after reopening the store."
+
+affected_paths = ["05_Software/src/libraries/core/src/agent/prompt.ts", "05_Software/src/libraries/core/src/environment/machine.ts", "05_Software/src/libraries/core/src/agent/context-breakdown.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/apps/desktop/src/renderer/components/session/context-breakdown.tsx"]
+
+linked_tests = ["05_Software/src/libraries/core/src/agent/prompt.test.ts", "05_Software/src/libraries/core/src/environment/machine.test.ts", "05_Software/src/libraries/core/src/sessions/environment-context.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session/context-breakdown.test.ts"]
+
+
+spec = "specs/REQ-FUNC-4f6389c5.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-20
+updated = 2026-12-20
