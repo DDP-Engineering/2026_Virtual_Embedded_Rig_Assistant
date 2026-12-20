@@ -1,5 +1,5 @@
 import { posix } from "node:path";
-import { DOMParser, type XmlElement, type XmlNode } from "@xmldom/xmldom/lib/dom-parser.js";
+import { DOMParser, type XmlDocument, type XmlElement, type XmlNode } from "@xmldom/xmldom/lib/dom-parser.js";
 import { type Unzipped, unzipSync, zipSync } from "fflate";
 import mammoth from "mammoth";
 import { textLines } from "../tools/files.js";
@@ -32,13 +32,22 @@ function part(archive: Unzipped, name: string): string {
   return new TextDecoder("utf-8", { fatal: true }).decode(data);
 }
 function xml(text: string): XmlElement {
-  const failed = (message: string) => {
-    throw Error(`Invalid office XML: ${message}`);
-  };
-  const doc = new DOMParser({
-    errorHandler: { warning: () => {}, error: failed, fatalError: failed },
-  }).parseFromString(text, "text/xml");
-  if (!doc.documentElement) throw Error("Invalid office XML.");
+  // Errors and fatal errors stop parsing, warnings do not. xmldom rethrows what onError throws as a
+  // ParseError naming its own wrapper, so the first problem is kept for the message.
+  let problem: string | undefined;
+  let doc: XmlDocument | undefined;
+  try {
+    doc = new DOMParser({
+      onError: (level, message) => {
+        if (level === "warning") return;
+        problem ??= message;
+        throw Error(message);
+      },
+    }).parseFromString(text, "text/xml");
+  } catch (error) {
+    throw Error(`Invalid office XML: ${problem ?? (error as { message?: string }).message ?? String(error)}`);
+  }
+  if (!doc?.documentElement) throw Error("Invalid office XML.");
   return doc.documentElement;
 }
 const children = (node: XmlNode): XmlNode[] => {

@@ -23,12 +23,10 @@ declare module "@xmldom/xmldom/lib/dom-parser.js" {
   }
   export class DOMParser {
     constructor(options?: {
-      errorHandler?: {
-        warning?: (message: string) => void;
-        error?: (message: string) => void;
-        fatalError?: (message: string) => void;
-      };
+      /** Called for each problem; anything it throws stops parsing as a ParseError. */
+      onError?: (level: "warning" | "error" | "fatalError", message: string) => void;
     });
-    parseFromString(source: string, mimeType: string): XmlDocument;
+    /** Throws a ParseError on a fatal error; may return no document. */
+    parseFromString(source: string, mimeType: string): XmlDocument | undefined;
   }
 }

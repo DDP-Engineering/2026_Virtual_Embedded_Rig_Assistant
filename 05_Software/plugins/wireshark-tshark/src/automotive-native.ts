@@ -177,12 +177,18 @@ function projectPdu(
 
 export function parseAutomotiveTree(input: string, profile: AutomotiveProfile, scanLimit: number) {
   if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(input)) throw invalidOutput();
-  const reject = () => {
+  // Any warning or error makes the output invalid. xmldom rethrows what onError throws as its own
+  // ParseError, so the parse is wrapped to report the plugin's error.
+  let documentElement: XmlElement | null | undefined;
+  try {
+    documentElement = new DOMParser({
+      onError: () => {
+        throw invalidOutput();
+      },
+    }).parseFromString(input, "text/xml")?.documentElement;
+  } catch {
     throw invalidOutput();
-  };
-  const { documentElement } = new DOMParser({
-    errorHandler: { warning: reject, error: reject, fatalError: reject },
-  }).parseFromString(input, "text/xml");
+  }
   if (documentElement?.localName !== "pdml") throw invalidOutput();
   const result = new Map<number, NativeAutomotivePdu[]>();
   let previous = 0;

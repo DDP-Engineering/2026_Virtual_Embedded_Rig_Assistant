@@ -17,6 +17,12 @@ vi.mock("chokidar", async (original) => {
       const ready = new Promise<void>((resolve) => {
         watcher.once("ready", resolve);
         watcher.once("error", () => resolve());
+        // A watcher closed during its first scan never reports ready.
+        const close = watcher.close.bind(watcher);
+        watcher.close = () => {
+          resolve();
+          return close();
+        };
       });
       watched.push({ watcher, ready });
       return watcher;
@@ -35,6 +41,14 @@ function latestWatcher() {
   const current = watched.at(-1);
   if (!current) throw Error("No watcher was started");
   return current;
+}
+/** The watcher in use once it is ready; the ingester may replace its first one while it starts. */
+async function readyWatcher() {
+  for (;;) {
+    const current = latestWatcher();
+    await current.ready;
+    if (watched.at(-1) === current) return current;
+  }
 }
 
 it("retries failed documents without reprocessing unchanged successful documents", async () => {
@@ -739,7 +753,7 @@ it("rebuilds chunks when workbench embedding settings change without source edit
 // REQ-REL-2512a455: a root created after readiness must keep real change listeners too.
 it("observes rewrites when the selected source directory appears after watcher readiness", async () => {
   const h = await harness(undefined, undefined, false);
-  await latestWatcher().ready;
+  await readyWatcher();
   await mkdir(join(h.folder, "docs"));
   const path = join(h.folder, "docs/board.md");
   await writeFile(path, "before");
@@ -761,8 +775,7 @@ it("does not traverse SDK siblings when the selected docs root is initially miss
     },
     false,
   );
-  const current = latestWatcher();
-  await current.ready;
+  const current = await readyWatcher();
   expect(Object.keys(current.watcher.getWatched()).some((path) => path.includes("SDK"))).toBe(false);
   await mkdir(join(h.folder, "docs"));
   await writeFile(join(h.folder, "docs/board.md"), "selected");
@@ -776,8 +789,7 @@ it("does not traverse SDK siblings when the selected docs root is initially miss
 
 it("rebinds source roots, retaining policy monitoring and releasing the old watcher", async () => {
   const h = await harness();
-  const old = latestWatcher();
-  await old.ready;
+  const old = await readyWatcher();
   await mkdir(join(h.folder, "reference/nested"), { recursive: true });
   await h.service.updateConfig({ docs: { include: ["reference/nested/**"] } });
   await expect.poll(() => watched.at(-1) !== old, { timeout: 3000 }).toBe(true);
@@ -805,7 +817,7 @@ it("does not traverse a symlink ancestor of an explicitly selected nested root",
     join(h.folder, "docs/linked"),
     process.platform === "win32" ? "junction" : "dir",
   );
-  const old = latestWatcher();
+  const old = await readyWatcher();
   await h.service.updateConfig({ docs: { include: ["docs/linked/deeper/**"] } });
   await expect.poll(() => latestWatcher() !== old).toBe(true);
   const current = latestWatcher();
