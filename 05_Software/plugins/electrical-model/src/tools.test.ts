@@ -166,6 +166,12 @@ describe("electrical_model views (REQ-FUNC-4437aa41)", () => {
     ]);
   });
 
+  it("refuses view report without a run ID, with or without a model (REQ-FUNC-8b895a77)", async () => {
+    await expect(view({ view: "report" })).rejects.toThrow("view report needs a runId.");
+    await install();
+    await expect(view({ view: "report" })).rejects.toThrow("view report needs a runId.");
+  });
+
   it("refuses an invalid model with its problems", async () => {
     await writeFile(join(root, MODEL), fixtureText.replace('"unit": "kW"', '"unit": "V"'));
     await expect(view({ view: "summary" })).rejects.toThrow(
