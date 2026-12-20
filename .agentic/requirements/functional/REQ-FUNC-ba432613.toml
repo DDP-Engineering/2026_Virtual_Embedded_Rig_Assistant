@@ -6,13 +6,11 @@ title = "Declare target and model differences when a Zephyr build runs on a virt
 
 status = "active"
 
-requirement = """
-When test-run or differences uses a run on a virtual profile or in HIL, the zephyr helper shall state the build's board and target and the evidence class, name the run's profile or HIL board and revision in the target difference, and list the differences it can establish - the target against the profile, the firmware's SysTick clock against the model's, every register access the model left unimplemented; test-run shall also state, for virtual evidence, that the board's other peripherals, real timing and electrical behavior are not covered, and differences shall report incomplete with code execution-<status> when the execution run did not pass.
-"""
+requirement = "When test-run or differences uses a run on a virtual profile or in HIL, the zephyr helper shall state the build's board and target and the evidence class, name the run's profile or HIL board and revision in the target difference, and list the differences it can establish - the target against the profile, the firmware's SysTick clock against the model's, every register access the model left unimplemented; both shall also state, for virtual evidence, that the board's other peripherals, real timing and electrical behavior are not covered, and differences shall report incomplete with code execution-<status> when the execution run did not pass.\n"
 
-verification = "Run test-run with renode run folders whose profile copy clocks SysTick at 72 MHz and whose result lists an unmodeled DBGMCU access: the result names board stm32f4_disco/stm32f407xx, profile stm32f4-discovery, evidence virtual, differences target, clock (168000000 vs 72000000) and unmodeled, and a non-empty not-covered list; with a HIL run folder the evidence is hardware; run differences on an application build with a timed-out renode run: exit 3, code execution-timeout, differences target and clock; manual: the same on the real Renode 1.17.0 runs of the fixtures."
+verification = "Run test-run with renode run folders whose profile copy clocks SysTick at 72 MHz and whose result lists an unmodeled DBGMCU access: the result names board stm32f4_disco/stm32f407xx, profile stm32f4-discovery, evidence virtual, differences target, clock (168000000 vs 72000000) and unmodeled, and a non-empty not-covered list; with a HIL run folder the evidence is hardware; run differences on an application build with a timed-out renode run: exit 3, code execution-timeout, differences target and clock, coverage evidence virtual with a non-empty not-covered list; manual: the same on the real Renode 1.17.0 runs of the fixtures."
 
-affected_paths = ["05_Software/plugins/zephyr/scripts/zephyr_support/tests.py"]
+affected_paths = ["05_Software/plugins/zephyr/scripts/zephyr_support/tests.py", "05_Software/plugins/zephyr/skills/zephyr-builds/SKILL.md"]
 
 linked_tests = ["05_Software/tests/plugins/zephyr.test.ts"]
 
@@ -23,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-14
-updated = 2026-12-19
+updated = 2026-12-20

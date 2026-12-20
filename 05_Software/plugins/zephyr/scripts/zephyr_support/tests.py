@@ -160,6 +160,22 @@ def differences(board: dict[str, Any] | None, elf_path: Path | None, folder: Pat
     return found
 
 
+def _setup(document: dict[str, Any]) -> dict[str, Any]:
+    """The profile and engine of a virtual run, or the setup of a HIL run."""
+    if document.get("kind") == "renode-result":
+        profile = document.get("profile") or {}
+        return {"profile": profile.get("id") if isinstance(profile, dict) else profile, "engine": document.get("engine")}
+    return {"setup": document.get("setup")}
+
+
+def _coverage(build_doc: dict[str, Any], evidence: str, setup: dict[str, Any]) -> dict[str, Any]:
+    """What an execution covers: its evidence class, the built board and, for virtual evidence, what it does not cover."""
+    return {"evidence": evidence, "board": (build_doc.get("board") or {}).get("target"), **setup,
+            "notCovered": NOT_COVERED_VIRTUAL if evidence == "virtual" else [],
+            "statement": "Virtual evidence: the firmware ran on a simulated model, not on the board."
+            if evidence == "virtual" else "Hardware evidence from the HIL run's serial capture."}
+
+
 def _uart_text(folder: Path, document: dict[str, Any]) -> tuple[str, str, dict[str, Any]]:
     """The console text of an execution record, its evidence class and its setup."""
     if document.get("kind") == "renode-result":
@@ -170,14 +186,12 @@ def _uart_text(folder: Path, document: dict[str, Any]) -> tuple[str, str, dict[s
             text = (folder / name).read_text(encoding="utf-8", errors="replace")
         else:
             text = "\n".join(lines)
-        profile = document.get("profile") or {}
-        return text, "virtual", {"profile": profile.get("id") if isinstance(profile, dict) else profile,
-                                 "engine": document.get("engine")}
+        return text, "virtual", _setup(document)
     if document.get("kind") == "hil-test-result":
         texts: list[str] = []
         for log in sorted((folder / "steps").glob("*.log")):
             texts.append(log.read_text(encoding="utf-8", errors="replace"))
-        return "\n".join(texts), "hardware", {"setup": document.get("setup")}
+        return "\n".join(texts), "hardware", _setup(document)
     raise Refused("evidence", "The evidence run is neither a renode-sim nor a HIL run.")
 
 
@@ -210,10 +224,7 @@ def test_run(cwd: Path, spelled: Path, build_raw: str, scenario: str, evidence_r
     run.set_status(status, code, None if status == "pass" else f"ztest outcome {code}; end marker {parsed.end or 'missing'}.")
     run["tests"] = [{"scenario": scenario, "status": status, "end": parsed.end,
                      "cases": [{"name": name, "status": value} for name, value in cases.items()]}]
-    run["coverage"] = {"evidence": evidence, "board": (build_doc.get("board") or {}).get("target"), **setup,
-                       "notCovered": NOT_COVERED_VIRTUAL if evidence == "virtual" else [],
-                       "statement": "Virtual evidence: the firmware ran on a simulated model, not on the board."
-                       if evidence == "virtual" else "Hardware evidence from the HIL run's serial capture."}
+    run["coverage"] = _coverage(build_doc, evidence, setup)
     run["differences"] = differences(build_doc.get("board"), Path(suite["elf"]["path"]), folder, document)
     junit(run.folder / "junit.xml", "zephyr test-run", run["tests"])
     return run.finish({"tests": run["tests"], "coverage": {k: run["coverage"][k] for k in ("evidence", "board")},
@@ -232,14 +243,19 @@ def differences_op(cwd: Path, spelled: Path, build_raw: str, evidence_raw: str, 
     firmware = document.get("firmware") or {}
     if firmware.get("sha256") != elf_entry.get("sha256"):
         raise Refused("evidence-mismatch", "The evidence run executed another firmware than this build's ELF.")
-    run = Run("differences", "virtual" if document.get("kind") == "renode-result" else "hardware")
+    evidence = "virtual" if document.get("kind") == "renode-result" else "hardware"
+    run = Run("differences", evidence)
     run["board"] = build_doc.get("board")
     run["execution"] = {"runId": document.get("runId"), "kind": document.get("kind"), "status": document.get("status"),
                         "cases": [{k: c.get(k) for k in ("id", "status", "code")} for c in document.get("cases") or []]}
     run.create_folder(cwd, spelled, results)
     source = Path(str(elf_entry.get("source", "")))
     run["differences"] = differences(build_doc.get("board"), source if source.is_file() else None, folder, document)
+    # Like test-run, the result names what a virtual execution does not cover.
+    run["coverage"] = _coverage(build_doc, evidence, _setup(document))
     run.set_status("pass" if document.get("status") == "pass" else "incomplete", None if document.get("status") == "pass"
                    else "execution-" + str(document.get("status")), None)
-    return run.finish({"execution": run["execution"], "differences": [d["detail"] for d in run["differences"]][:8]})
+    return run.finish({"execution": run["execution"],
+                       "coverage": {k: run["coverage"][k] for k in ("evidence", "board")},
+                       "differences": [d["detail"] for d in run["differences"]][:8]})
 

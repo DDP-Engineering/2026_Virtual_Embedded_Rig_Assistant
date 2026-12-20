@@ -161,7 +161,7 @@ The version of each official plugin and the evidence behind it. A row changes wi
 | `sigrok` | 0.2.2 | real pinned sigrok-cli 0.8.0 installed from the verified archive, downloaded from the public GitHub release v0.5.0; ATK-DL16 with a Raspberry Pi Pico in VERA sessions: UART, I2C, PWM and two-pin timing measured (`45ee27c3:06_SoftwareDocu/2026-12-01-sigrok-pico`); Hantek captures open |
 | `stm32-cubeprog` | 0.2.1 | real STM32CubeProgrammer 2.23.0 CLI; an ST-LINK/V2 listed with serial and firmware, no target; Nucleo open |
 | `wokwi` | 0.2.1 | real wokwi-cli 0.29.1 offline; a cloud run open (no token) |
-| `zephyr` | 0.2.2 | real Zephyr 4.4.2 + SDK builds, Twister, ztest on Renode; board flash open |
+| `zephyr` | 0.2.3 | evidence recorded at 0.2.2: real Zephyr 4.4.2 + SDK builds, Twister, ztest on Renode; board flash open |
 | `bus-tools` | 0.2.0 | only a simulated BPIO2 adapter; real Bus Pirate, I2C/SPI fixtures open |
 | `modbus` | 0.1.0 | real pymodbus 3.16.2 TCP and RTU clients against an independent simulator (RTU through a serial stand-in); a real device, a real RTU adapter and native Ubuntu open |
 | `opcua` | 0.1.0 | real asyncua 2.1.0 client against a local asyncua server behind an independent fault proxy (None and Basic256Sha256 SignAndEncrypt, throwaway certificates); a real server, a softPLC, user-name identity and native Ubuntu open |

@@ -54,7 +54,8 @@ Write a JSON file in the workbench, for example `zephyr/app.json`:
   flashes the same ELF and captures the console; pass its run folder as `--evidence`.
 - The verdict is `pass` only when every case passed; a skip or a missing case is `incomplete`. Report the
   `differences` list (clock, unmodeled registers, target vs model) with every virtual result.
-- `zephyr differences --build <build run> --evidence <renode or HIL run>` declares the same for an application ELF.
+- `zephyr differences --build <build run> --evidence <renode or HIL run>` declares the same for an application ELF,
+  with the same coverage block (what a virtual run does not cover).
 
 ## 4. Flash
 

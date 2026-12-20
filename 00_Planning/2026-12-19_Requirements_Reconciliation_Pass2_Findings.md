@@ -55,7 +55,7 @@ Both tests pass (20 passed, 2 skipped because they need a real espefuse).
   range (`parts-search/scripts/parts_support/evaluate.py:157-161`).
 - CONFIRMED (user, 2026-12-20: the long case needs a slow answer right after a rate limit; the call stays bounded and Stop cancels it). Supplier calls: the 30 s deadline restarts after a 429 retry, so one call can take about 65 s
   (`parts-search/src/http.ts:70`).
-- Zephyr `differences` writes no "not covered" list, unlike test-run (`zephyr_support/tests.py:223-244`).
+- CHANGED (TASK-493b4a73, user 2026-12-20: differences now writes the same coverage block as test-run). Zephyr `differences` wrote no "not covered" list, unlike test-run (`zephyr_support/tests.py:223-244`).
 
 ## Missing tests proposed by the agents
 

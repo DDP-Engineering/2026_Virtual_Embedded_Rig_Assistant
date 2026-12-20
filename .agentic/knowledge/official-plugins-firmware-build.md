@@ -58,7 +58,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `zephyr` 0.2.2, ecosystem `lab` (pack Embedded lab, group Zephyr builds and tests, default on; activities
+- `zephyr` 0.2.3, ecosystem `lab` (pack Embedded lab, group Zephyr builds and tests, default on; activities
   build/testing/flash), Windows x64/Linux x64. Supported: Zephyr >=4.4,<4.6, Zephyr SDK >=1.0.1 (toolchain variant
   `zephyr`, GNU toolchain in `<sdk>/gnu/`), verified board `stm32f4_disco`.
   - `zephyr` (PEP 723, pinned west 1.5.0, cmake 4.4.4, ninja 1.13.2, pytest 9.2.0 and Zephyr's build/Twister imports):
@@ -122,7 +122,9 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   - Twister runs build-only; every case is `not-run`, the run `incomplete`. test-run takes the verdict from a renode or
     HIL run of exactly the scenario's ELF (SHA-256); a failure stays failed across reruns, a reboot or a skip or missing
     case is `incomplete`, never pass, and virtual
-    verdicts carry the target/model differences (clock, unmodeled registers).
+    verdicts carry the target/model differences (clock, unmodeled registers). test-run and differences write the
+    same `coverage` block (`_coverage` in tests.py: evidence class, board, profile/engine or HIL setup, the not-covered
+    list for virtual evidence, statement), and both print its evidence and board (REQ-FUNC-ba432613).
   - Flash: only stm32cubeprogrammer, runners.yaml arguments `--port=swd`/`--reset-mode=hw`, the HEX equal to the
     build run's and inside the build devicetree's `zephyr,flash` region; physical state `unknown` once flashing starts.
   - Results are always `evidence: virtual`, with a fixed not-covered list (electrical timing, power, EMI, SPICE).

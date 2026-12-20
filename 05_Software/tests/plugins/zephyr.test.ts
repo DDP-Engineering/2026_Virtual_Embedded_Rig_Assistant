@@ -204,7 +204,7 @@ describe("package", { timeout: 60_000 }, () => {
     expect(validatePluginManifest(m).issues).toEqual([]);
     expect(m).toMatchObject({
       id: "zephyr",
-      version: "0.2.2",
+      version: "0.2.3",
       ecosystem: "lab",
       platforms: ["windows-x64", "linux-x64"],
     });
@@ -989,6 +989,10 @@ describe.skipIf(!helperPython)("zephyr helper against stand-ins (offline)", { ti
     ]);
     expect([run.code, run.json.code]).toEqual([3, "execution-timeout"]);
     expect(resultOf(run).differences.map((d: Json) => d.kind)).toEqual(["target", "clock"]);
+    // Like test-run, a virtual run names what it does not cover.
+    expect(resultOf(run).coverage).toMatchObject({ evidence: "virtual", board: "stm32f4_disco/stm32f407xx" });
+    expect(resultOf(run).coverage.notCovered.length).toBeGreaterThan(0);
+    expect(run.json.coverage).toEqual({ evidence: "virtual", board: "stm32f4_disco/stm32f407xx" });
   });
 
   it("flashes the owned HEX through the runner with the probe serial and refuses unverified images and arguments (L07-E/F, REQ-FUNC-62b1d407, REQ-SEC-a4ed8466)", async () => {
