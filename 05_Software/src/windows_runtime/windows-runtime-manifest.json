@@ -1,35 +1,35 @@
 {
   "schema": 1,
-  "version": "14.51.36247.0",
+  "version": "14.52.37029.0",
   "architecture": "x64",
-  "provenance": "Microsoft Visual C++ x64 Runtime 14.51.36247.0; source bytes verified via Microsoft Authenticode signature on a Windows host; DLL names of the Visual C++ v14 redistributable",
+  "provenance": "Microsoft Visual C++ x64 Runtime 14.52.37029.0; source bytes verified via Microsoft Authenticode signature on a Windows host; DLL names of the Visual C++ v14 redistributable",
   "redistribution": "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist",
   "license": "https://aka.ms/VCRedistLicense",
   "files": [
     {
       "path": "msvcp140.dll",
-      "bytes": 643512,
-      "sha256": "7c26614e1d733892c2deac7e245ce115504b1d80592dd0a01b08e3e5a55f89ca"
+      "bytes": 652136,
+      "sha256": "59d325227321d52b9a523ea401ce6787a5d59f78229a0ff3a6f124e5d3445685"
     },
     {
       "path": "msvcp140_1.dll",
-      "bytes": 35768,
-      "sha256": "206c931bf90fdad8816de3b5e2ef80b2bcaa9406c89ecc05fe6fddffe251e982"
+      "bytes": 35696,
+      "sha256": "1c6522f4d005539109aa040f063659704bfda94a224142f50942573cfbcf7ec9"
     },
     {
       "path": "msvcp140_atomic_wait.dll",
-      "bytes": 57792,
-      "sha256": "3d0cbfaa1bf3eecf5a3f4491d2960ee803cb994f30292c6adc4a07c498f60e2b"
+      "bytes": 58736,
+      "sha256": "8b10c6bd4c3c427ce7c8be96ef0fef0f8187bc236962be62a03caef834b37dcd"
     },
     {
       "path": "vcruntime140.dll",
-      "bytes": 178616,
-      "sha256": "d1f4225df2cd877dbf130d5668a021dce3f94118455ff5ec952061c30afc9ce7"
+      "bytes": 176488,
+      "sha256": "eb1ee979bf02324712346e5bdbfc59c785388bc50d18cc2688aae4b0734915a0"
     },
     {
       "path": "vcruntime140_1.dll",
-      "bytes": 50112,
-      "sha256": "a7146c08f89fe5b04541ab507cdb59ff7b44534d4ba3c668a426c6450a03434e"
+      "bytes": 50544,
+      "sha256": "a14b4a42a2c6df04d6d53a8340816023d953406f7f3d94996c7cab30c414ff63"
     }
   ]
 }

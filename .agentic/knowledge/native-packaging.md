@@ -146,7 +146,7 @@ no signing label.
 - Native CPU libraries and models are real files outside ASAR. Foreign native OS/architecture fails inspection.
 - Archive sizes and their largest unpacked contributors are recorded for all desktop targets.
 - Prepack rejects secret files/material, relative paths longer than 160, and missing native/model/pdf assets, with sanitized diagnostics.
-- Microsoft VC++ 14.51.36247.0 source/catalog signatures and committed SHA256/byte pins materialize five unmodified app-local DLLs; caches and each packaged target are verified. Linux excludes Windows resources.
+- Microsoft VC++ 14.52.37029.0 source/catalog signatures and committed SHA256/byte pins materialize five unmodified app-local DLLs; caches and each packaged target are verified. Linux excludes Windows resources.
 - Explicit signing credentials/selectors force Windows signing and valid Authenticode verification; missing credentials produce a working unsigned build. app.info exposes immutable test/signing identity.
 - Probes require packaged app and absolute output, use temporary SQLite with cleanup, and keep renderer
   sandbox/CSP/origin/IPC contracts. Worker deadline is five minutes with termination/disposal.

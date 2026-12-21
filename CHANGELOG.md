@@ -28,6 +28,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Changed
 
+- Ship the app-local Microsoft VC++ runtime 14.52.37029.0 on Windows, replacing 14.51.36247.0.
 - Name each setting's unit in its label, as in "Use recommended answers after a timeout (min)"; Interface shows its two settings on one row and Prompt preview uses the WORKBENCH.md font.
 - Encrypt saved keys through Electron's asynchronous safeStorage, which Electron 46 keeps; keys saved before still open, and one under a rotated key is sealed again at the next save.
 - Update Electron to 45.8.2 (Chromium 156, Node 24.22).
