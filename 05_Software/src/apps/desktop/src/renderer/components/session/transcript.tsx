@@ -310,7 +310,8 @@ export function Transcript({
           controls={transcriptId}
           onNavigate={navigate}
           bookmarked={bookmarks.has}
-          bookmarkDisabled={(id) => disabled || !sessionId || bookmarks.busy(id)}
+          bookmarkDisabled={() => disabled || !sessionId}
+          bookmarkBusy={(id) => bookmarks.busy(id)}
           onBookmark={bookmarks.toggle}
           jump={jump}
         />
@@ -470,7 +471,8 @@ export function Transcript({
                     detail === "verbose" && item.kind === "assistant" ? reasoning[item.id] : undefined
                   }
                   bookmarked={bookmarks.has(item.id)}
-                  bookmarkDisabled={disabled || !sessionId || bookmarks.busy(item.id)}
+                  bookmarkDisabled={disabled || !sessionId}
+                  bookmarkBusy={bookmarks.busy(item.id)}
                   onBookmark={bookmarks.toggle}
                   onNextStep={onNextStep}
                   previewFirstStep={nextStepPreviewMessage === item.id}
@@ -550,6 +552,7 @@ const MessageRow = memo(function MessageRow({
   reasoningText,
   bookmarked,
   bookmarkDisabled,
+  bookmarkBusy,
   onBookmark,
   onNextStep,
   previewFirstStep,
@@ -564,6 +567,7 @@ const MessageRow = memo(function MessageRow({
   reasoningText: string | undefined;
   bookmarked: boolean;
   bookmarkDisabled: boolean;
+  bookmarkBusy: boolean;
   onBookmark: (id: string, value: boolean) => void;
   onNextStep: ((text: string) => void) | undefined;
   previewFirstStep: boolean;
@@ -616,6 +620,7 @@ const MessageRow = memo(function MessageRow({
           <BookmarkButton
             bookmarked={bookmarked}
             disabled={bookmarkDisabled}
+            busy={bookmarkBusy}
             onToggle={() => onBookmark(id, !bookmarked)}
           />
           {item.pending && (

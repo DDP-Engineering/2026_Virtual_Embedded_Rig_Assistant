@@ -51,6 +51,7 @@ export function TranscriptNavigator({
   onNavigate,
   bookmarked = () => false,
   bookmarkDisabled = () => true,
+  bookmarkBusy = () => false,
   onBookmark,
   jump,
 }: {
@@ -63,6 +64,7 @@ export function TranscriptNavigator({
   onNavigate: (id: string) => boolean;
   bookmarked?: (id: string) => boolean;
   bookmarkDisabled?: (id: string) => boolean;
+  bookmarkBusy?: (id: string) => boolean;
   onBookmark?: (id: string, value: boolean) => void;
   jump?: { id: string; seq: number } | null | undefined;
 }) {
@@ -519,6 +521,7 @@ export function TranscriptNavigator({
                 <BookmarkButton
                   bookmarked={bookmarked(previewGroup.members[0].message.id)}
                   disabled={bookmarkDisabled(previewGroup.members[0].message.id)}
+                  busy={bookmarkBusy(previewGroup.members[0].message.id)}
                   onToggle={() => {
                     const messageId = previewGroup.members[0]?.message.id;
                     if (messageId) onBookmark?.(messageId, !bookmarked(messageId));

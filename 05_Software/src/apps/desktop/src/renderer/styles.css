@@ -5828,6 +5828,13 @@ fieldset.workbench-capabilities {
   opacity: 1;
   pointer-events: auto;
 }
+/* A pending write keeps the button focusable (aria-disabled), so it gets the disabled look here. */
+.bookmark-button[aria-disabled="true"],
+.transcript-item.user:hover > .bookmark-button[aria-disabled="true"],
+.transcript-item.user:focus-within > .bookmark-button[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.5;
+}
 .transcript-preview-title {
   display: flex;
   align-items: start;

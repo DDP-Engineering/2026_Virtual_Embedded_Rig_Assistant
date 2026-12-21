@@ -1,0 +1,27 @@
+schema = 1
+
+id = "REQ-UX-351338d5"
+
+title = "Keep a pending bookmark control locked and focused"
+
+status = "active"
+
+requirement = """
+While a bookmark write for a message is pending, VERA shall present both bookmark controls for that message as disabled to assistive technology and ignore their activation, while keeping them focusable so a control that has keyboard focus keeps it.
+"""
+
+verification = "Renderer test: hold the bookmark IPC promise after Enter on the preview card's bookmark button; the button keeps focus, has aria-disabled=true and is not natively disabled, a second Enter sends no second write; after the promise settles aria-disabled is gone and focus is still on the button, and Escape returns focus to the marker."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/bookmark-button.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/transcript.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/transcript-navigator.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript-navigator.test.ts"]
+
+spec = ""
+
+priority = "normal"
+
+rationale = "Chromium moves focus to the document body when the focused button becomes natively disabled and does not restore it, so a keyboard user lost their place on every bookmark toggle."
+
+created = 2026-12-21
+
+updated = 2026-12-21

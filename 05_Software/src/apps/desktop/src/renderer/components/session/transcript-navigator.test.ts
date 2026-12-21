@@ -575,15 +575,41 @@ it("shares optimistic bookmarks with a keyboard-reachable title/reply card and r
   expect(card()?.textContent).not.toContain("Message 1");
   expect(card()?.querySelectorAll("button")).toHaveLength(1);
   expect(card()?.querySelector("button")?.getAttribute("aria-pressed")).toBe("true");
-  expect(card()?.querySelector("button")?.disabled).toBe(true);
+  // A pending write locks both controls without the native disabled state, which would drop keyboard focus.
+  for (const control of [button(), card()?.querySelector("button")]) {
+    expect(control?.getAttribute("aria-disabled")).toBe("true");
+    expect(control?.disabled).toBe(false);
+  }
   await act(async () => reject({ code: "DENIED", messageKey: "errors.DENIED" }));
+  expect(button()?.hasAttribute("aria-disabled")).toBe(false);
   expect(button()?.getAttribute("aria-pressed")).toBe("false");
   expect(card()?.querySelector("button")?.getAttribute("aria-pressed")).toBe("false");
   expect(container.querySelector('[role="alert"]')?.textContent).toBe(i18n.t("errors.DENIED"));
   const user = userEvent.setup();
   await act(async () => user.tab());
   expect(document.activeElement).toBe(card()?.querySelector("button"));
+  let resolve!: () => void;
+  vi.mocked(api.invoke).mockImplementationOnce(
+    () =>
+      new Promise((yes) => {
+        resolve = () => yes({});
+      }),
+  );
+  const before = vi
+    .mocked(api.invoke)
+    .mock.calls.filter(([channel]) => channel === "session.bookmark").length;
   await act(async () => user.keyboard("{Enter}"));
+  const writes = () =>
+    vi.mocked(api.invoke).mock.calls.filter(([channel]) => channel === "session.bookmark").length;
+  const sent = writes();
+  expect(sent).toBe(before + 1);
+  expect(document.activeElement).toBe(card()?.querySelector("button"));
+  expect(card()?.querySelector("button")?.getAttribute("aria-disabled")).toBe("true");
+  await act(async () => user.keyboard("{Enter}"));
+  expect(writes()).toBe(sent);
+  await act(async () => resolve());
+  expect(document.activeElement).toBe(card()?.querySelector("button"));
+  expect(card()?.querySelector("button")?.hasAttribute("aria-disabled")).toBe(false);
   expect(api.invoke).toHaveBeenLastCalledWith("session.bookmark", {
     sessionId: "a",
     messageId: "u0",

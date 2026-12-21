@@ -66,6 +66,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ### Fixed
 
+- Keep keyboard focus on a bookmark button while its change is saved, instead of losing it to the page.
 - Show the specific message when a provider key cannot be saved or a workbench database is locked or from another VERA version, instead of a generic error.
 - Open a cited line range of a file whose indexing failed or is still pending, instead of refusing it as a stale index.
 - Keep non-ASCII command output intact when PowerShell runs in ConstrainedLanguage mode.
