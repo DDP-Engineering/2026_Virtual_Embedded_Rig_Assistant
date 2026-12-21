@@ -56,7 +56,7 @@ configuration and data contracts as authoritative. Unless the user explicitly re
 
 ## Language
 
-Code, commit messages, CHANGELOG and internal documents (planning, specifications,
+Code, comments, commit messages, CHANGELOG and internal documents (planning, specifications,
 READMEs, AEGIS records) are written in English. User-facing text (interface, help, release notes)
 exists in English, Romanian, German and French.
 
@@ -74,13 +74,6 @@ exists in English, Romanian, German and French.
 
 - Read `01_Documentation/Code_Style.md` before writing code; Biome, TypeScript and the `check:*`
   scripts enforce the rest.
-- Do not write comments in code: no line or block comments, TSDoc/JSDoc or Python docstrings, and no
-  requirement, task or ticket references (`REQ-…`, `TASK-…`, issue numbers) in code. Express intent
-  through names and tests; requirements link to tests through `linked_tests`, not comments. Only
-  tool directives that change behavior stay (`biome-ignore`, `@ts-expect-error`, `@vitest-environment`,
-  `@vite-ignore`, `# noqa`, `# type: ignore`, `# fmt: skip`, PEP 723 `# /// script` blocks, shebangs),
-  without explanatory text. A module docstring stays only where the code reads `__doc__`. When you
-  edit code that still has comments, remove them.
 - Licensing is declared once in `REUSE.toml` and `LICENSE.txt`. Do not add license or copyright
   headers to files.
 
