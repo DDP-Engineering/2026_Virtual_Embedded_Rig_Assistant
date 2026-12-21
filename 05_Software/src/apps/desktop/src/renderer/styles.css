@@ -5102,16 +5102,16 @@ fieldset.workbench-capabilities {
   gap: 0.35rem;
 }
 
-/* Settings > Roles: a Role drop-down with Clone, Edit and Delete, then the selected role's fields. */
-.role-settings-intro {
-  color: var(--muted-foreground);
+/* Settings > Roles: a Role drop-down with Clone, Edit and Delete, then the selected role's fields across the page. */
+.role-settings {
+  display: grid;
+  gap: 0.75rem;
 }
 .role-picker-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem;
-  max-width: 48rem;
 }
 .role-picker-row label {
   font-weight: 600;
@@ -5124,6 +5124,7 @@ fieldset.workbench-capabilities {
   display: flex;
   align-items: center;
   gap: 0.4rem;
+  margin: 0;
   color: var(--muted-foreground);
 }
 .role-locked-note svg {
@@ -5131,26 +5132,36 @@ fieldset.workbench-capabilities {
   width: 1rem;
   height: 1rem;
 }
-.role-editor[data-role-form="view"] :is(input, textarea) {
-  background: var(--muted);
-}
 .role-editor {
   display: grid;
-  gap: 0.35rem;
-  max-width: 48rem;
+  gap: 0.75rem;
 }
-.role-editor label {
-  margin-block-start: 0.5rem;
+.role-editor h3 {
+  margin: 0;
+}
+/* Name and Based on share one row; a built-in role has no base, so its name takes the whole row. */
+.role-field-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 0.75rem 1rem;
+}
+.role-field {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+}
+.role-field label {
   font-weight: 600;
 }
-.role-editor small {
-  color: var(--muted-foreground);
+.role-field :is(input, select, textarea) {
+  width: 100%;
+  box-sizing: border-box;
 }
 .role-editor [aria-invalid="true"] {
   border-color: var(--destructive);
 }
-.role-editor footer {
-  margin-block-start: 0.75rem;
+.role-editor[data-role-form="view"] :is(input, textarea) {
+  background: var(--muted);
 }
 
 /* About page: brand header, then application, runtime and third-party blocks. */

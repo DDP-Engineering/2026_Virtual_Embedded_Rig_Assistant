@@ -17,6 +17,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useConfirmation } from "./confirmation-dialog.js";
 import { roleDescription, roleName } from "./prompt-role-labels.js";
+import { SettingsPageHeader } from "./settings-page-header.js";
 import { PromptPreview } from "./workbench-prompt-profile.js";
 
 type Draft = {
@@ -183,10 +184,14 @@ export function RoleSettings({
 
   return (
     <section className="surface role-settings" data-settings-section="roles">
-      <header className="workbench-actions settings-page-header">
-        <h2 data-i18n="settings.roles">{t("settings.roles")}</h2>
-      </header>
-      <p className="role-settings-intro">{t("settings.rolesIntro")}</p>
+      <SettingsPageHeader
+        title={t("settings.roles")}
+        i18n="settings.roles"
+        dirty={!!editing}
+        saving={saving}
+        onCancel={close}
+        onSave={() => void save()}
+      />
       <div className="role-picker-row">
         <label htmlFor={`${id}-role`}>{t("settings.rolesSelect")}</label>
         <select
@@ -268,75 +273,77 @@ export function RoleSettings({
               : t("settings.rolesNew")}
           </h3>
         )}
-        <label htmlFor={`${id}-name`}>{t("settings.rolesName")}</label>
-        <input
-          ref={nameField}
-          id={`${id}-name`}
-          data-role-field="name"
-          value={shown.name}
-          maxLength={customRoleLimits.name}
-          readOnly={readOnly}
-          {...invalidProps("name")}
-          onChange={(event) => set({ name: event.target.value })}
-        />
-        <label htmlFor={`${id}-description`}>{t("settings.rolesDescription")}</label>
-        <textarea
-          id={`${id}-description`}
-          data-role-field="description"
-          rows={2}
-          value={shown.description}
-          maxLength={customRoleLimits.description}
-          readOnly={readOnly}
-          aria-describedby={`${id}-description-hint`}
-          {...invalidProps("description")}
-          onChange={(event) => set({ description: event.target.value.replace(/\r?\n/g, " ") })}
-        />
-        <small id={`${id}-description-hint`}>{t("settings.rolesDescriptionHint")}</small>
-        <label htmlFor={`${id}-identity`}>{t("settings.rolesIdentity")}</label>
-        <input
-          id={`${id}-identity`}
-          data-role-field="identity"
-          value={shown.identity}
-          maxLength={customRoleLimits.identity}
-          readOnly={readOnly}
-          aria-describedby={`${id}-identity-hint`}
-          {...invalidProps("identity")}
-          onChange={(event) => set({ identity: event.target.value })}
-        />
-        <small id={`${id}-identity-hint`}>{t("settings.rolesIdentityHint")}</small>
-        {!builtin || editing ? (
-          <>
-            <label htmlFor={`${id}-base`}>{t("settings.rolesBase")}</label>
-            <select
-              id={`${id}-base`}
-              data-role-field="base"
-              value={shown.base}
-              disabled={readOnly}
-              aria-describedby={`${id}-base-hint`}
-              onChange={(event) => set({ base: event.target.value as Draft["base"] })}
-            >
-              <option value="">{t("settings.rolesBaseNone")}</option>
-              {promptRoleIds.map((role) => (
-                <option key={role} value={role} title={roleDescription(t, role)}>
-                  {roleName(t, role)}
-                </option>
-              ))}
-            </select>
-            <small id={`${id}-base-hint`}>{t("settings.rolesBaseHint")}</small>
-          </>
-        ) : null}
-        <label htmlFor={`${id}-instructions`}>{t("settings.rolesInstructions")}</label>
-        <textarea
-          id={`${id}-instructions`}
-          data-role-field="instructions"
-          rows={8}
-          value={shown.instructions}
-          readOnly={readOnly}
-          aria-describedby={`${id}-instructions-hint`}
-          {...invalidProps("instructions")}
-          onChange={(event) => set({ instructions: event.target.value })}
-        />
-        <small id={`${id}-instructions-hint`}>{t("settings.rolesInstructionsHint")}</small>
+        <div className="role-field-pair">
+          <div className="role-field">
+            <label htmlFor={`${id}-name`}>{t("settings.rolesName")}</label>
+            <input
+              ref={nameField}
+              id={`${id}-name`}
+              data-role-field="name"
+              value={shown.name}
+              maxLength={customRoleLimits.name}
+              readOnly={readOnly}
+              {...invalidProps("name")}
+              onChange={(event) => set({ name: event.target.value })}
+            />
+          </div>
+          {!builtin || editing ? (
+            <div className="role-field">
+              <label htmlFor={`${id}-base`}>{t("settings.rolesBase")}</label>
+              <select
+                id={`${id}-base`}
+                data-role-field="base"
+                value={shown.base}
+                disabled={readOnly}
+                onChange={(event) => set({ base: event.target.value as Draft["base"] })}
+              >
+                <option value="">{t("settings.rolesBaseNone")}</option>
+                {promptRoleIds.map((role) => (
+                  <option key={role} value={role} title={roleDescription(t, role)}>
+                    {roleName(t, role)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+        </div>
+        <div className="role-field">
+          <label htmlFor={`${id}-description`}>{t("settings.rolesDescription")}</label>
+          <textarea
+            id={`${id}-description`}
+            data-role-field="description"
+            rows={2}
+            value={shown.description}
+            maxLength={customRoleLimits.description}
+            readOnly={readOnly}
+            {...invalidProps("description")}
+            onChange={(event) => set({ description: event.target.value.replace(/\r?\n/g, " ") })}
+          />
+        </div>
+        <div className="role-field">
+          <label htmlFor={`${id}-identity`}>{t("settings.rolesIdentity")}</label>
+          <input
+            id={`${id}-identity`}
+            data-role-field="identity"
+            value={shown.identity}
+            maxLength={customRoleLimits.identity}
+            readOnly={readOnly}
+            {...invalidProps("identity")}
+            onChange={(event) => set({ identity: event.target.value })}
+          />
+        </div>
+        <div className="role-field">
+          <label htmlFor={`${id}-instructions`}>{t("settings.rolesInstructions")}</label>
+          <textarea
+            id={`${id}-instructions`}
+            data-role-field="instructions"
+            rows={10}
+            value={shown.instructions}
+            readOnly={readOnly}
+            {...invalidProps("instructions")}
+            onChange={(event) => set({ instructions: event.target.value })}
+          />
+        </div>
         {editing && attempted && !valid && (
           <p className="error" role="alert">
             {t("settings.rolesInvalid")}
@@ -352,16 +359,6 @@ export function RoleSettings({
           />
         ) : (
           <PromptPreview mode="ask" roles={[selected]} environment={false} customRoles={customRoles} />
-        )}
-        {editing && (
-          <footer className="workbench-actions">
-            <button type="button" data-action="cancel-role" disabled={saving} onClick={close}>
-              {t("workbench.cancel")}
-            </button>
-            <button type="submit" className="primary" data-action="save-role" disabled={saving}>
-              {t("settings.rolesSave")}
-            </button>
-          </footer>
         )}
       </form>
       {confirmation}
