@@ -655,3 +655,70 @@ it("distinguishes runtime restrictions from the terminal's configured tool selec
   expect(reason("run_program")).toBe("program");
   expect(reason("read")).toBeUndefined();
 });
+
+it("reads custom roles from the settings at each request, previews a draft without saving it and resolves the workbench role against them (REQ-FUNC-3560d585, REQ-FUNC-a77b769f, REQ-FUNC-69f5fa9e)", async () => {
+  const root = await mkdtemp(join(tmpdir(), "vera-host-custom-roles-"));
+  await mkdir(join(root, ".vera"));
+  const storage = await openDb(join(root, ".vera/vera.db"), { workbenchId: "wb_test", appVersion: "0" });
+  const gateway = { capabilities: () => ({}), stream: async function* () {}, models: async () => ({}) };
+  const config = workbenchSchema.parse({
+    format: 1,
+    id: "wb_01J00000000000000000000000",
+    name: "Board",
+    agent: { prompt_role: "custom.auditor" },
+  });
+  const auditor = {
+    id: "custom.auditor" as const,
+    name: "Auditor",
+    description: "Audits firmware.",
+    identity: "a firmware auditor",
+    instructions: ["Check every buffer length."],
+  };
+  const settings: { webAccess: object; customRoles?: (typeof auditor)[] } = { webAccess: {} };
+  const host = new SessionsHost({
+    workbench: {
+      getSnapshot: () => ({ folder: root, config, readOnly: false }),
+      getDatabase: () => storage.db,
+      readConfig: async () => config,
+      getPinned: async () => ({ content: "" }),
+      skillCatalog: () => ({ list: async () => [] }),
+      loadPlugins: async () => [],
+      getWriteQueue: () => new WriteQueue(),
+      assertSessionWritable: () => {},
+    },
+    settings: { get: () => ({ settings }) },
+    gateway: () => ({ api: gateway }),
+    clock: { now: () => new Date(), sleep: async () => {} },
+    version: "0",
+  } as never);
+  type Host = {
+    prompt(mode: string, draft?: { roles?: string[]; customRoles?: (typeof auditor)[] }): { text: string };
+    promptRoles(): string[];
+    customRoles(): (typeof auditor)[];
+  };
+  try {
+    const seen = await host.run((service) => (service as unknown as { host: Host }).host);
+    expect(seen.promptRoles()).toEqual(["electronics"]);
+    expect(seen.prompt("ask", { roles: ["custom.auditor"] }).text).not.toContain("a firmware auditor");
+    settings.customRoles = [auditor];
+    expect(seen.customRoles()).toEqual([auditor]);
+    expect(seen.promptRoles()).toEqual(["custom.auditor"]);
+    const first = seen.prompt("ask", { roles: ["custom.auditor"] }).text;
+    expect(first).toContain("You are VERA, a firmware auditor");
+    expect(first).toContain("- Check every buffer length.");
+    settings.customRoles = [{ ...auditor, instructions: ["List each finding with its line."] }];
+    const next = seen.prompt("ask", { roles: ["custom.auditor"] }).text;
+    expect(next).toContain("- List each finding with its line.");
+    expect(next).not.toContain("Check every buffer length.");
+    const draft = { ...auditor, identity: "a draft auditor" };
+    const preview = await host.run((service) =>
+      service.promptPreview({ mode: "ask", roles: ["custom.auditor"], customRoles: [draft] }),
+    );
+    expect(preview).toContain("You are VERA, a draft auditor");
+    expect(settings.customRoles?.[0]?.identity).toBe("a firmware auditor");
+  } finally {
+    await host.close();
+    storage.close();
+    await rm(root, { recursive: true, force: true });
+  }
+});

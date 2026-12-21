@@ -262,6 +262,30 @@ it("stores one prompt role under agent, resolves an absent one from the older pr
     expect(workbenchPatchSchema.safeParse({ agent: { prompt_role: value } }).success).toBe(true);
 });
 
+it("stores a custom role as the workbench role and resolves an undefined one to Electronics assistant (REQ-DATA-975621a4, REQ-DATA-4e15c1c3, REQ-FUNC-69f5fa9e)", () => {
+  const base = schema.parse({ format: 1, id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", name: "Board" });
+  const auditor = mergeWorkbench(
+    base,
+    workbenchPatchSchema.parse({ agent: { prompt_role: "custom.firmware-auditor" } }),
+  );
+  expect(auditor.agent.prompt_role).toBe("custom.firmware-auditor");
+  expect(resolvePromptRoles(auditor, [{ id: "custom.firmware-auditor" }])).toEqual([
+    "custom.firmware-auditor",
+  ]);
+  expect(resolvePromptRoles(auditor, [{ id: "custom.other" }])).toEqual(["electronics"]);
+  expect(resolvePromptRoles(auditor)).toEqual(["electronics"]);
+  for (const value of [
+    "custom.",
+    "custom.Bad",
+    "custom.two words",
+    `custom.${"a".repeat(60)}`,
+    ["custom.a"],
+  ]) {
+    expect(schema.safeParse({ ...base, agent: { ...base.agent, prompt_role: value } }).success).toBe(false);
+    expect(workbenchPatchSchema.safeParse({ agent: { prompt_role: value } }).success).toBe(false);
+  }
+});
+
 it("stores Environment context under agent, resolves an absent one to on and rejects non-boolean values", () => {
   const base = schema.parse({ format: 1, id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", name: "Board" });
   expect(base.agent.environment_context).toBeUndefined();

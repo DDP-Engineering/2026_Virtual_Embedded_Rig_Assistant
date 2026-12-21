@@ -44,6 +44,7 @@ import {
   type WorkerPool,
 } from "@vera/core";
 import {
+  type CustomRole,
   type EmbeddingModelId,
   type EventEnvelope,
   type HelpLanguage,
@@ -352,13 +353,19 @@ export class SessionsHost {
         const prompt = (
           mode: PermissionMode,
           review: boolean,
-          draft: { roles?: readonly PromptRole[]; pinned?: string; machine?: MachineSnapshot } = {},
+          draft: {
+            roles?: readonly PromptRole[];
+            pinned?: string;
+            machine?: MachineSnapshot;
+            customRoles?: readonly CustomRole[];
+          } = {},
         ) => {
           void this.refreshShell();
           return buildSystemPrompt({
             workbench: this.config ?? snapshot.config,
             pinned: draft.pinned ?? this.pinned,
             ...(draft.roles && { roles: draft.roles }),
+            customRoles: draft.customRoles ?? options.settings.get().settings.customRoles ?? [],
             ...(draft.machine && { machine: draft.machine }),
             skills: review ? [] : this.skillMetadata,
             programs: review ? [] : this.programEntries,
@@ -522,7 +529,9 @@ export class SessionsHost {
           },
           model: (ref) => options.gateway().modelReference(ref, this.config?.agent.model),
           prompt: (mode, draft) => prompt(mode, false, draft),
-          promptRoles: () => resolvePromptRoles(this.config ?? snapshot.config),
+          promptRoles: () =>
+            resolvePromptRoles(this.config ?? snapshot.config, options.settings.get().settings.customRoles),
+          customRoles: () => options.settings.get().settings.customRoles ?? [],
           environment: {
             enabled: () => resolveEnvironmentContext(this.config ?? snapshot.config),
             collect: async () => {

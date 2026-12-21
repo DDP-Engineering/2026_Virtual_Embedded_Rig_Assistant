@@ -2418,12 +2418,16 @@ What this plugin does.
       case "session.memory.decide":
         throw veraError("CONFLICT");
       case "workbench.prompt.preview": {
-        const { roles, pinned, environment } = channels["workbench.prompt.preview"].request.parse(input.data);
+        const { roles, pinned, environment, customRoles } = channels[
+          "workbench.prompt.preview"
+        ].request.parse(input.data);
+        const custom = (customRoles ?? settings.customRoles ?? []).find((role) => role.id === roles[0]);
+        const instructions = custom?.instructions.map((line) => `\n- ${line}`).join("") ?? "";
         const machine = environment
           ? "\n\nMachine (recorded when this session started; not refreshed):\n- OS: Windows 11 Pro, version 10.0.26100, build 26100, x64\n- Serial ports:\n  - COM5: USB Serial Device; Microsoft; USB 2341:0043"
           : "";
         value = {
-          system: `You are VERA, an engineering assistant (roles: ${roles.join(", ") || "none"}).\n\n<workbench>\n${pinned}\n</workbench>${machine}`,
+          system: `You are VERA, ${custom?.identity ?? "an engineering assistant"} (roles: ${roles.join(", ") || "none"}).${instructions}\n\n<workbench>\n${pinned ?? "# Bench notes"}\n</workbench>${machine}`,
         };
         break;
       }

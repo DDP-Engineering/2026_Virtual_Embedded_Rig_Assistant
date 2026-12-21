@@ -8,6 +8,7 @@
 | **Web access** | Web search and reading for the agent |
 | **Appearance and language** | Language, theme and text sizes |
 | **Commands** | The shell for agent commands and new terminals |
+| **Roles** | Your own roles for the agent, next to the locked built-in roles |
 | **Keyboard shortcuts** | Your own key combinations |
 | **Updates** | How VERA updates itself |
 | **Data & privacy** | Delegated Full Access, memory, desktop notifications and background operation |
@@ -111,6 +112,10 @@ If a failed navigation closes the browser, grant access again before retrying.
 ## About
 
 **About** shows the application version, platform, architecture, whether VERA runs as a portable version, the system locale, the runtime versions, the license and the list of third-party components with their licenses.
+
+## Roles
+
+Settings → Roles lists your own roles and the built-in roles. Built-in roles show a lock: they cannot be changed or deleted. Choose **Duplicate** on a built-in role to start your own role from it, or **New role** to start from an empty form; you can define up to 50 roles. A role has a **Name**; a **Description**, shown as the tooltip and to the agent when it chooses a role for delegated work; an **Identity**, which completes “You are VERA, …”, for example “a firmware auditor”; and **Instructions**, one per line, at most 30. **Based on** a built-in role, your role inherits that role's rules and your instructions follow them; without a base, it adds only the shared rules every role has and your instructions. Expand **Prompt preview** to read the system prompt of the unsaved role with the active workbench. **Save role** keeps it in VERA's settings on this computer, for every workbench. Your roles appear after the built-in roles in **Role** next to the message box and in the workbench settings. **Edit** changes a role from the next request of every session that uses it. **Delete** asks first; workbenches that used the role switch to Electronics assistant and sessions that used it switch to their workbench's role.
 
 ## Shell commands
 

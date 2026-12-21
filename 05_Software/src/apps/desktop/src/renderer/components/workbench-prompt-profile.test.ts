@@ -37,9 +37,18 @@ const snapshot = (agent: Record<string, unknown> = {}, readOnly = false): Workbe
   readOnly,
   warnings: [],
 });
-function stub(wb: WorkbenchSnapshot) {
+const auditor = {
+  id: "custom.firmware-auditor",
+  name: "Firmware auditor",
+  description: "Reviews firmware for unsafe memory use.",
+  identity: "a firmware security auditor",
+  instructions: [],
+  base: "embedded",
+};
+function stub(wb: WorkbenchSnapshot, customRoles: unknown[] = []) {
   const faults = { preview: false };
   vi.mocked(api.invoke).mockImplementation((async (channel: string, request: Record<string, unknown>) => {
+    if (channel === "app.settings.get") return { settings: { customRoles } };
     if (channel === "workbench.pinned.get") return { content: "Bench notes", oversized: false };
     if (channel === "plugins.list") return [];
     if (channel === "workbench.config.get") return wb;
@@ -306,4 +315,35 @@ it("creates a workbench with Environment context turned off", async () => {
   expect(calls("workbench.create")[0]?.[1]).toMatchObject({
     config: { agent: { environment_context: false } },
   });
+});
+
+it("lists custom roles after the built-ins with their descriptions, saves one and shows an undefined one as missing (REQ-UX-b774047e)", async () => {
+  const wb = snapshot();
+  stub(wb, [auditor]);
+  await openInstructions(wb);
+  await settle();
+  const options = [...(roleSelect()?.options ?? [])];
+  expect(options.map((option) => option.value)).toEqual(["none", ...roleIds, auditor.id]);
+  expect(options.at(-1)?.textContent).toBe("Firmware auditor");
+  expect(options.at(-1)?.title).toBe(auditor.description);
+  await choose(auditor.id);
+  expect(roleSelect()?.title).toBe(auditor.description);
+  await click("[data-project-save]");
+  expect(calls("workbench.config.update")[0]?.[1]).toMatchObject({
+    patch: { agent: { prompt_role: auditor.id } },
+  });
+
+  await act(async () => root.unmount());
+  container.remove();
+  const missing = snapshot({ prompt_role: "custom.gone" });
+  stub(missing, [auditor]);
+  await openInstructions(missing);
+  await settle();
+  expect(roleSelect()?.value).toBe("custom.gone");
+  const selected = roleSelect()?.selectedOptions[0];
+  expect(selected?.textContent).toBe(i18n.t("projects.promptProfile.roleMissing", { id: "custom.gone" }));
+  expect(roleSelect()?.title).toBe(i18n.t("projects.promptProfile.roleMissingDescription"));
+  await click("[data-prompt-preview] summary");
+  await settle();
+  expect(calls("workbench.prompt.preview").at(-1)?.[1]).toMatchObject({ roles: ["electronics"] });
 });

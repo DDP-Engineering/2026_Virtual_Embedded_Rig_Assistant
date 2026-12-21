@@ -1,9 +1,12 @@
 import { createHash } from "node:crypto";
 import { addAbortListener } from "node:events";
 import {
+  type BuiltinPromptRole,
+  type CustomRole,
   modelReferenceSchema,
   type PermissionMode,
   type PromptRole,
+  promptRoleIds,
   promptRoleSchema,
   reasoningOptionSchema,
   sessionIdSchema,
@@ -18,7 +21,7 @@ const instruction = z
   .refine((text) => text.trim().length > 0);
 const revision = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 
-const rolePurposes: Record<PromptRole, string> = {
+const rolePurposes: Record<BuiltinPromptRole, string> = {
   architect: "system design, blocks, interfaces and power budget",
   electronics: "general electronics and embedded engineering",
   procurement: "component selection, sourcing and alternatives",
@@ -34,20 +37,25 @@ const rolePurposes: Record<PromptRole, string> = {
   reviewer: "reviewing designs, code and documents",
   writer: "documentation, READMEs, manuals and release notes",
 };
-const launchRole = promptRoleSchema.describe(
-  `Prompt role of the child, chosen for its task; omitted, the child takes your role. ${Object.entries(
-    rolePurposes,
-  )
-    .map(([role, purpose]) => `${role}: ${purpose}`)
-    .join("; ")}.`,
-);
+/** The launch tool's role choice: the built-in roles and the given custom roles, each with its purpose. */
+export function launchRoleSchema(custom: readonly Pick<CustomRole, "id" | "description">[] = []) {
+  const purposes = [
+    ...Object.entries(rolePurposes).map(([role, purpose]) => `${role}: ${purpose}`),
+    ...custom.map(({ id, description }) => `${id}: ${description}`),
+  ];
+  return z
+    .enum([...promptRoleIds, ...custom.map(({ id }) => id)] as [PromptRole, ...PromptRole[]])
+    .describe(
+      `Prompt role of the child, chosen for its task; omitted, the child takes your role. ${purposes.join("; ")}.`,
+    );
+}
 
 export const delegatedLaunchRequestSchema = z.strictObject({
   requestId,
   instruction,
   modelRef: modelReferenceSchema.optional(),
   reasoning: reasoningOptionSchema.optional(),
-  role: launchRole.optional(),
+  role: promptRoleSchema.optional(),
 });
 
 export const delegatedSendRequestSchema = z.strictObject({
@@ -77,6 +85,11 @@ export type DelegatedSendResult = z.infer<typeof delegatedSendResultSchema>;
 export type DelegatedConfiguration = z.infer<typeof delegatedConfigurationSchema>;
 
 export type DelegatedLaunchRequest = z.input<typeof delegatedLaunchRequestSchema>;
+/** The launch tool's parameters with the role choice for the given custom roles. */
+export const delegatedLaunchParams = (custom: readonly Pick<CustomRole, "id" | "description">[] = []) =>
+  delegatedLaunchRequestSchema
+    .omit({ requestId: true })
+    .extend({ role: launchRoleSchema(custom).optional() });
 
 export interface DelegatedTurnIdentity {
   sessionId: string;

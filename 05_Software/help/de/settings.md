@@ -8,6 +8,7 @@
 | **Webzugriff** | Websuche und Lesen von Webseiten für den Agenten |
 | **Darstellung und Sprache** | Sprache, Design und Textgrößen |
 | **Befehle** | Die Shell für Agentenbefehle und neue Terminals |
+| **Rollen** | Ihre eigenen Rollen für den Agenten neben den gesperrten integrierten Rollen |
 | **Tastenkombinationen** | Ihre eigenen Tastenkombinationen |
 | **Aktualisierungen** | Wie VERA sich selbst aktualisiert |
 | **Daten & Datenschutz** | Vollzugriff für delegierte Aufgaben, Gedächtnis, Desktop-Benachrichtigungen und Hintergrundbetrieb |
@@ -110,6 +111,10 @@ Wenn der Browser nach einem Ladefehler geschlossen wird, geben Sie den Zugriff v
 ## Über
 
 **Über** zeigt die Anwendungsversion, Plattform, Architektur, ob VERA als portable Version läuft, das Gebietsschema des Systems, die Laufzeitversionen, die Lizenz und die Liste der Drittanbieterkomponenten mit ihren Lizenzen.
+
+## Rollen
+
+Einstellungen → Rollen zeigt Ihre eigenen Rollen und die integrierten Rollen. Integrierte Rollen tragen ein Schloss: Sie können nicht geändert oder gelöscht werden. Wählen Sie **Duplizieren** bei einer integrierten Rolle, um Ihre eigene Rolle darauf aufzubauen, oder **Neue Rolle** für ein leeres Formular; Sie können bis zu 50 Rollen festlegen. Eine Rolle hat einen **Namen**; eine **Beschreibung**, die als Tooltip erscheint und dem Agenten gezeigt wird, wenn er eine Rolle für delegierte Arbeit wählt; eine **Identität**, die „You are VERA, …“ ergänzt, zum Beispiel „a firmware auditor“; und **Anweisungen**, eine pro Zeile, höchstens 30. **Basiert auf** einer integrierten Rolle übernimmt Ihre Rolle deren Regeln, und Ihre Anweisungen folgen danach; ohne Basis fügt sie nur die gemeinsamen Regeln aller Rollen und Ihre Anweisungen hinzu. Öffnen Sie **Prompt-Vorschau**, um den System-Prompt der ungespeicherten Rolle mit der aktiven Workbench zu lesen. **Rolle speichern** legt sie in den VERA-Einstellungen auf diesem Computer ab, für alle Workbenches. Ihre Rollen erscheinen nach den integrierten Rollen in **Rolle** neben dem Nachrichtenfeld und in den Workbench-Einstellungen. **Bearbeiten** ändert eine Rolle ab der nächsten Anfrage jeder Sitzung, die sie verwendet. **Löschen** fragt zuerst nach; Workbenches mit dieser Rolle wechseln zu Elektronik-Assistent, und Sitzungen mit dieser Rolle wechseln zur Rolle ihrer Workbench.
 
 ## Shell-Befehle
 

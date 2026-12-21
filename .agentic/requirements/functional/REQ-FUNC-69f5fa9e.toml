@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-69f5fa9e"
+
+title = "Fall back from a missing custom role"
+
+status = "active"
+
+requirement = """
+When a request is built for a session whose recorded role is a custom role that is no longer defined, the session service shall use the workbench's current role instead, and when the workbench's default role is a custom role that is not defined, the workbench's role shall resolve to Electronics assistant.
+"""
+
+verification = "Core session test: a session that recorded a custom role whose definition was then removed builds its next request with the workbench's role (tester) and keeps the record, and uses the custom role again once it is defined again. Shared schema test: resolvePromptRoles turns a workbench prompt_role naming an undefined custom role into [electronics] and keeps a defined one. Desktop main host test: the host's promptRoles resolves the workbench's custom role against the settings, Electronics before it is defined and the custom role after. Renderer test: the composer shows the workbench's role for a session whose custom role was deleted."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/workbench.ts", "05_Software/src/apps/desktop/src/main/sessions.ts"]
+
+linked_tests = ["05_Software/src/libraries/shared/src/workbench.test.ts", "05_Software/src/libraries/core/src/sessions/prompt-profile.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts", "05_Software/src/apps/desktop/src/main/sessions.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-21
+updated = 2026-12-21

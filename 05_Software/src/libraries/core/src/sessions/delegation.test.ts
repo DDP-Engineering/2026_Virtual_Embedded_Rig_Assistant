@@ -1011,3 +1011,32 @@ it("starts a child with the launch's role, else the parent's role, else the work
   const fresh = h.service.create();
   expect(await childRoles(fresh.id, "workbench")).toEqual({ system: "roles:tester", recorded: ["tester"] });
 });
+
+it("starts a child with a defined custom role and creates none for an undefined one (REQ-FUNC-ae1a789b, REQ-FUNC-a66961fa)", async () => {
+  const h = await setup({
+    promptRoles: () => ["electronics"],
+    customRoles: () => [
+      {
+        id: "custom.release-notes",
+        name: "Release notes",
+        description: "Writes release notes.",
+        identity: "a release note writer",
+        instructions: [],
+      },
+    ],
+    prompt: (_mode, prompt) => `roles:${(prompt?.roles ?? ["electronics"]).join("+") || "none"}`,
+  });
+  const parent = h.service.create();
+  const child = await h.service.launchDelegated(parent.id, {
+    ...launch,
+    requestId: "notes",
+    role: "custom.release-notes",
+  });
+  await h.service.waitIdle(child.sessionId);
+  expect(new EventsRepository(h.handle.db).promptRoles(child.sessionId)).toEqual(["custom.release-notes"]);
+  const before = h.service.list().length;
+  await expect(
+    h.service.launchDelegated(parent.id, { ...launch, requestId: "unknown", role: "custom.unknown" }),
+  ).rejects.toMatchObject({ code: "INVALID" });
+  expect(h.service.list()).toHaveLength(before);
+});

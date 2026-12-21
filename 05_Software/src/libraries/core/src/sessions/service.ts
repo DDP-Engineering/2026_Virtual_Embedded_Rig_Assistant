@@ -12,9 +12,11 @@ import {
   type ChangeSummary,
   type CompactionReason,
   type ComposerImageSource,
+  type CustomRole,
   changeIdSchema,
   externalChatImportKeySchema,
   foldSessionEvents,
+  isBuiltinRole,
   isLiveSessionEvent,
   type MachineSnapshot,
   type MemoryDecision,
@@ -161,9 +163,17 @@ export interface SessionHost {
   model(session: string | null): string;
   prompt(
     mode: PermissionMode,
-    prompt?: { roles?: readonly PromptRole[]; pinned?: string; machine?: MachineSnapshot },
+    prompt?: {
+      roles?: readonly PromptRole[];
+      pinned?: string;
+      machine?: MachineSnapshot;
+      /** A draft of the custom roles that replaces the saved ones, for a preview. */
+      customRoles?: readonly CustomRole[];
+    },
   ): string | SystemPrompt;
   promptRoles?(): PromptRole[];
+  /** The custom roles defined now; read at each request. */
+  customRoles?(): readonly CustomRole[];
   environment?: {
     enabled(): boolean;
     collect(): Promise<MachineSnapshot>;
@@ -693,6 +703,7 @@ export class SessionService {
           const retry = existing();
           if (retry) return retry;
           this.checkDelegatedLaunch(current);
+          if (!this.roleDefined(request.role)) throw veraError("INVALID");
           const capabilities = this.host.gateway.capabilities(model);
           if (request.reasoning !== undefined && !capabilities.reasoningOptions?.includes(request.reasoning))
             throw veraError("INVALID");
@@ -1121,8 +1132,11 @@ export class SessionService {
     const roles = events.promptRoles(id);
     const environment = events.environmentChoice(id);
     if (environment || events.hasTurn(id))
-      return { roles: roles ?? ["electronics"], ...(environment?.on && { machine: environment.snapshot }) };
-    const current = roles ?? this.host.promptRoles?.() ?? ["electronics"];
+      return {
+        roles: this.definedRoles(roles ?? ["electronics"]),
+        ...(environment?.on && { machine: environment.snapshot }),
+      };
+    const current = roles ? this.definedRoles(roles) : (this.host.promptRoles?.() ?? ["electronics"]);
     const on = this.host.environment?.enabled() ?? false;
     if (!record) {
       const staged = on ? this.stagedMachines.get(id) : undefined;
@@ -1139,6 +1153,21 @@ export class SessionService {
       ...(machine && { environment: machine }),
     });
     return { roles: current, ...(machine && { machine }) };
+  }
+  /** True for no role, a built-in role or a custom role defined now. */
+  private roleDefined(role: PromptRole | null | undefined): boolean {
+    if (!role || isBuiltinRole(role)) return true;
+    return (this.host.customRoles?.() ?? []).some((definition) => definition.id === role);
+  }
+  /** A recorded role, or the workbench's role when the recorded custom role is no longer defined. */
+  private definedRoles(roles: PromptRole[]): PromptRole[] {
+    return roles.every((role) => this.roleDefined(role))
+      ? roles
+      : (this.host.promptRoles?.() ?? ["electronics"]);
+  }
+  /** The custom roles a delegated child may take, with the descriptions the launch tool shows. */
+  delegationRoles(): Pick<CustomRole, "id" | "description">[] {
+    return (this.host.customRoles?.() ?? []).map(({ id, description }) => ({ id, description }));
   }
   private parentMachine(id: string, parentId?: string): MachineSnapshot | undefined {
     const parent = parentId ?? this.delegations.child(id)?.parent_session_id;
@@ -1379,6 +1408,7 @@ export class SessionService {
   setRole(id: string, role: PromptRole | null): SessionSummary {
     const row = this.idle(id);
     if (row.archived) throw veraError("DENIED");
+    if (!this.roleDefined(role)) throw veraError("INVALID");
     this.update(id, { type: "session.updated", promptRoles: role ? [role] : [] });
     return this.summary(this.row(id));
   }
@@ -1709,6 +1739,7 @@ export class SessionService {
     return { paths, reader };
   }
   async sendConfigured(id: string, text: string, configuration: TurnConfiguration, images?: string[]) {
+    if (!this.roleDefined(configuration.role)) throw veraError("INVALID");
     const check = () => {
       const row = this.idle(id);
       if (row.archived) throw veraError("DENIED");
@@ -2835,14 +2866,25 @@ export class SessionService {
     roles,
     pinned,
     environment = false,
+    customRoles,
   }: {
     mode: PermissionMode;
     roles: readonly PromptRole[];
-    pinned: string;
+    /** Unsaved WORKBENCH.md text; the saved one otherwise. */
+    pinned?: string;
     environment?: boolean;
+    /** Unsaved custom roles to preview with; the saved ones otherwise. */
+    customRoles?: readonly CustomRole[];
   }): Promise<string> {
     const machine = environment ? await this.previewSnapshot() : undefined;
-    return promptParts(this.host.prompt(mode, { roles, pinned, ...(machine && { machine }) })).text;
+    return promptParts(
+      this.host.prompt(mode, {
+        roles,
+        ...(pinned !== undefined && { pinned }),
+        ...(machine && { machine }),
+        ...(customRoles && { customRoles }),
+      }),
+    ).text;
   }
   private async previewSnapshot(): Promise<MachineSnapshot | undefined> {
     const port = this.host.environment;

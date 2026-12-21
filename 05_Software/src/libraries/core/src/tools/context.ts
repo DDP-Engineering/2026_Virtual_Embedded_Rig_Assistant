@@ -72,6 +72,8 @@ export interface ToolDefinition {
   description: string;
   requiresImages?: true;
   params: z.ZodType;
+  /** Parameters for one tool context, when they depend on it; `params` otherwise. */
+  paramsFor?(ctx: ToolContext): z.ZodType;
   repair?(args: unknown): unknown;
   prepare?(ctx: ToolContext, args: unknown, signal: AbortSignal): Promise<PreparedChange>;
   execute(

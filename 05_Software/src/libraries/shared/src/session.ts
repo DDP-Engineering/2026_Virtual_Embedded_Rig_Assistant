@@ -27,9 +27,69 @@ export const promptRoleIds = [
   "reviewer",
   "writer",
 ] as const;
-export const promptRoleSchema = z.enum(promptRoleIds);
-export type PromptRole = z.infer<typeof promptRoleSchema>;
+export const builtinPromptRoleSchema = z.enum(promptRoleIds);
+export type BuiltinPromptRole = z.infer<typeof builtinPromptRoleSchema>;
+/** How the role line names VERA in each built-in role. */
+export const builtinRoleIdentities: Record<BuiltinPromptRole, string> = {
+  architect: "a system architect",
+  electronics: "an engineering assistant for electronics and embedded work",
+  procurement: "a component procurement assistant",
+  simulation: "a simulation and analysis engineer",
+  hardware: "a PCB layout designer",
+  embedded: "an embedded developer",
+  developer: "a software developer",
+  debugger: "a debugging assistant",
+  automation: "an automation designer",
+  tester: "a tester",
+  compliance: "a compliance engineer",
+  manufacturing: "a manufacturing engineer",
+  reviewer: "a design reviewer",
+  writer: "a technical writer",
+};
+export type CustomRoleId = `custom.${string}`;
+const customRoleIdPattern = /^custom\.[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const CUSTOM_ROLE_ID_MAX = 64;
+export const isCustomRoleId = (value: unknown): value is CustomRoleId =>
+  typeof value === "string" && value.length <= CUSTOM_ROLE_ID_MAX && customRoleIdPattern.test(value);
+export const customRoleIdSchema = z.custom<CustomRoleId>(
+  isCustomRoleId,
+  "Use custom. followed by lowercase words.",
+);
+export const promptRoleSchema = z.union([builtinPromptRoleSchema, customRoleIdSchema]);
+export type PromptRole = BuiltinPromptRole | CustomRoleId;
 export const promptRolesSchema = z.array(promptRoleSchema).max(1);
+export const isBuiltinRole = (role: PromptRole): role is BuiltinPromptRole =>
+  (promptRoleIds as readonly string[]).includes(role);
+export const customRoleLimits = {
+  roles: 50,
+  name: 60,
+  description: 300,
+  identity: 200,
+  instructions: 30,
+  instruction: 500,
+} as const;
+const roleText = (max: number) =>
+  z
+    .string()
+    .max(max)
+    .refine((value) => value.trim().length > 0, "Enter a text.")
+    .refine((value) => !/\p{Cc}/u.test(value), "Use one line without control characters.");
+export const customRoleSchema = z.strictObject({
+  id: customRoleIdSchema,
+  name: roleText(customRoleLimits.name),
+  description: roleText(customRoleLimits.description),
+  identity: roleText(customRoleLimits.identity),
+  instructions: z.array(roleText(customRoleLimits.instruction)).max(customRoleLimits.instructions),
+  base: builtinPromptRoleSchema.optional(),
+});
+export type CustomRole = z.infer<typeof customRoleSchema>;
+export const customRolesSchema = z
+  .array(customRoleSchema)
+  .max(customRoleLimits.roles)
+  .refine(
+    (roles) => new Set(roles.map((role) => role.id)).size === roles.length,
+    "Use a unique id per role.",
+  );
 export function promptRolesOfProfile(profile: PromptProfile): PromptRole[] {
   return profile === "core" ? [] : ["electronics"];
 }

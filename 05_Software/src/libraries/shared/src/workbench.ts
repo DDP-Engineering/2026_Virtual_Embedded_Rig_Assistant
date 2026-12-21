@@ -5,6 +5,9 @@ import { defaultEmbeddingModelId, embeddingModelIds } from "./embedding-models.j
 import { memoryPreferenceSchema } from "./memory-notes.js";
 import { nextStepsPreferenceSchema } from "./next-steps.js";
 import {
+  type CustomRole,
+  customRoleIdSchema,
+  isBuiltinRole,
   type PromptRole,
   permissionModeSchema,
   promptProfileSchema,
@@ -117,7 +120,10 @@ export const workbenchRetrievalSchema = z.looseObject({
   mode: z.enum(["hybrid", "keyword", "semantic"]).default("hybrid"),
 });
 export type WorkbenchRetrieval = Pick<z.infer<typeof workbenchRetrievalSchema>, "results" | "mode">;
-export const workbenchPromptRoleSchema = z.enum(["none", ...promptRoleIds] as const);
+export const workbenchPromptRoleSchema = z.union([
+  z.enum(["none", ...promptRoleIds] as const),
+  customRoleIdSchema,
+]);
 export type WorkbenchPromptRole = z.infer<typeof workbenchPromptRoleSchema>;
 const agent = z.looseObject({
   allowed_commands: storedCommandPrefixesSchema.default([]),
@@ -156,10 +162,16 @@ export const workbenchSchema = z.looseObject({
   advanced: z.record(z.string(), z.unknown()).optional(),
 });
 export type WorkbenchConfig = z.infer<typeof workbenchSchema>;
-export function resolvePromptRoles(config: Pick<WorkbenchConfig, "agent">): PromptRole[] {
+/** The workbench's roles; a custom role that `customRoles` does not define resolves to Electronics assistant. */
+export function resolvePromptRoles(
+  config: Pick<WorkbenchConfig, "agent">,
+  customRoles: readonly Pick<CustomRole, "id">[] = [],
+): PromptRole[] {
   const { prompt_role, prompt_profile } = config.agent;
   if (prompt_role === undefined) return promptRolesOfProfile(prompt_profile ?? "policy");
-  return prompt_role === "none" ? [] : [prompt_role];
+  if (prompt_role === "none") return [];
+  if (isBuiltinRole(prompt_role) || customRoles.some((role) => role.id === prompt_role)) return [prompt_role];
+  return ["electronics"];
 }
 export function resolveEnvironmentContext(config: Pick<WorkbenchConfig, "agent">): boolean {
   return config.agent.environment_context ?? true;

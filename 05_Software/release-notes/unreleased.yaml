@@ -15,3 +15,10 @@ entries:
       ro: O sesiune delegată poate primi un rol potrivit sarcinii, de exemplu Redactor tehnic.
       de: Eine delegierte Sitzung kann eine passende Rolle erhalten, etwa Technischer Redakteur.
       fr: Une session déléguée peut recevoir un rôle adapté, par exemple Rédacteur technique.
+  - category: new
+    topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
+    text:
+      en: Create your own roles in Settings, or duplicate a built-in one; built-in roles stay locked.
+      ro: Creează-ți propriile roluri în Setări sau duplică unul implicit; cele implicite rămân blocate.
+      de: Legen Sie in den Einstellungen eigene Rollen an oder duplizieren Sie integrierte Rollen.
+      fr: Créez vos propres rôles dans Paramètres ou dupliquez un rôle intégré, qui reste verrouillé.

@@ -350,7 +350,9 @@ export async function withSessionHost<T>(
       model: () => model,
       assertWritable: () => workbench.assertSessionWritable(),
       log: (message) => logger.log("error", message),
-      promptRoles: () => resolvePromptRoles(workbench.getSnapshot().config),
+      promptRoles: () =>
+        resolvePromptRoles(workbench.getSnapshot().config, settings.get().settings.customRoles),
+      customRoles: () => settings.get().settings.customRoles ?? [],
       environment: {
         enabled: () => resolveEnvironmentContext(workbench.getSnapshot().config),
         collect: () =>
@@ -367,6 +369,7 @@ export async function withSessionHost<T>(
           workbench: snapshot.config,
           pinned: prompt?.pinned ?? pinned,
           ...(prompt?.roles && { roles: prompt.roles }),
+          customRoles: prompt?.customRoles ?? settings.get().settings.customRoles ?? [],
           ...(prompt?.machine && { machine: prompt.machine }),
           skills: skillMetadata,
           programs: programEntries,

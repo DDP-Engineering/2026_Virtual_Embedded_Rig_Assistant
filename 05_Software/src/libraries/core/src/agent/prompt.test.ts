@@ -704,6 +704,51 @@ describe("prompt roles (REQ-FUNC-ae959c47, REQ-FUNC-0463e27a, REQ-FUNC-9441c5d6)
     expect(roleLine([])).not.toMatch(/engineering|electronics|embedded/);
   });
 
+  it("composes a custom role from its identity, its base role's rules and its own instructions (REQ-FUNC-3560d585)", () => {
+    const rulesOf = (text: string) => (text.split("Rules:\n")[1] ?? "").split("\n\n")[0]?.split("\n") ?? [];
+    const own = [
+      "Check every buffer length against its source.",
+      "List each finding with its file and line.",
+    ];
+    const auditor = {
+      id: "custom.firmware-auditor" as const,
+      name: "Firmware auditor",
+      description: "Reviews firmware.",
+      identity: "a firmware security auditor",
+      instructions: own,
+      base: "embedded" as const,
+    };
+    const plain = {
+      ...auditor,
+      id: "custom.plain" as const,
+      identity: "a release note writer",
+      base: undefined,
+    };
+    const build = (roles: readonly PromptRole[]) =>
+      prompt.buildSystemPrompt({ ...input(), commands: true, roles, customRoles: [auditor, plain] }).text;
+    const embedded = rulesOf(build(["embedded"]));
+    const custom = rulesOf(build(["custom.firmware-auditor"]));
+    const commandIndex = embedded.findIndex((line) => line.includes("Use run_command"));
+    expect(commandIndex).toBeGreaterThan(0);
+    expect(custom).toEqual([
+      ...embedded.slice(0, commandIndex),
+      ...own.map((line) => `- ${line}`),
+      ...embedded.slice(commandIndex),
+    ]);
+    expect(build(["custom.firmware-auditor"])).toContain(
+      `You are VERA, a firmware security auditor on the workbench "${workbench.name}".`,
+    );
+    const none = rulesOf(build([]));
+    const withoutBase = rulesOf(build(["custom.plain"]));
+    expect(withoutBase.some((line) => line.includes("Answer in the user's language"))).toBe(true);
+    expect(none.some((line) => line.includes("Answer in the user's language"))).toBe(false);
+    expect(withoutBase.join("\n")).not.toMatch(/Never guess serial ports|As system architect/);
+    expect(withoutBase.slice(-own.length - 1, -1)).toEqual(own.map((line) => `- ${line}`));
+    expect(build(["custom.plain"])).toContain(
+      `You are VERA, a release note writer on the workbench "${workbench.name}".`,
+    );
+  });
+
   it("keeps every block after Rules identical for every set of roles", () => {
     for (const mode of ["ask", "bypass"] as const) {
       const reference = prompt.buildSystemPrompt({ ...full(mode, 7), roles: ["electronics"] });

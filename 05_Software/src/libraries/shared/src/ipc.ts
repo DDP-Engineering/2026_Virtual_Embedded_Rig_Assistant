@@ -167,6 +167,7 @@ import {
   providerTestResultSchema,
 } from "./providers.js";
 import {
+  customRolesSchema,
   messageImagesSchema,
   permissionModeSchema,
   promptRoleSchema,
@@ -1384,8 +1385,9 @@ export const channels = {
       workbenchId: workbenchIdSchema.optional(),
       mode: permissionModeSchema,
       roles: promptRolesSchema,
-      pinned: z.string().max(1_048_576),
+      pinned: z.string().max(1_048_576).optional(),
       environment: z.boolean(),
+      customRoles: customRolesSchema.optional(),
     }),
     z.strictObject({ system: z.string().max(16_000_000) }),
   ),

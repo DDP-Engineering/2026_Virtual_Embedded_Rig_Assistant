@@ -9,6 +9,7 @@ import {
   Server,
   Shield,
   SlidersHorizontal,
+  UserRound,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -19,6 +20,7 @@ export function useSettingsSections() {
     { id: "web", icon: Globe, label: t("settings.webAccess") },
     { id: "appearance", icon: Palette, label: t("settings.appearance") },
     { id: "commands", icon: Server, label: t("settings.commands") },
+    { id: "roles", icon: UserRound, label: t("settings.roles") },
     { id: "dictation", icon: Mic, label: t("settings.dictation") },
     { id: "shortcuts", icon: Keyboard, label: t("settings.shortcuts") },
     { id: "updates", icon: RefreshCw, label: t("settings.updates") },

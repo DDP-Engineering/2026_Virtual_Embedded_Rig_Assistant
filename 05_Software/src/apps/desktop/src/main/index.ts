@@ -2125,10 +2125,18 @@ ipcMain.handle(
       ...workbenchMemory(workbench, (expectedCount) => sessions().resetMemory(expectedCount)),
       "workbench.config.get": () => workbench().getConfig(),
       "workbench.storage": ({ workbenchId }) => workbench().storageSize(workbenchId),
-      "workbench.prompt.preview": ({ workbenchId, mode, roles, pinned, environment }) =>
+      "workbench.prompt.preview": ({ workbenchId, mode, roles, pinned, environment, customRoles }) =>
         router.inWorkbench(
           workbenchId,
-          async (s) => ({ system: await s.promptPreview({ mode, roles, pinned, environment }) }),
+          async (s) => ({
+            system: await s.promptPreview({
+              mode,
+              roles,
+              environment,
+              ...(pinned !== undefined && { pinned }),
+              ...(customRoles && { customRoles }),
+            }),
+          }),
           { purpose: "metadata" },
         ),
       "workbench.config.update": ({

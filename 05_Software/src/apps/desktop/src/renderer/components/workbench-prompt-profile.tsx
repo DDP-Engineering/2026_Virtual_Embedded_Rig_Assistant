@@ -1,4 +1,5 @@
 import {
+  type CustomRole,
   type PromptRole,
   promptRoleIds,
   resolveEnvironmentContext,
@@ -17,7 +18,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
-import { roleDescription, roleName } from "./prompt-role-labels.js";
+import { roleDefined, roleDescription, roleName, useCustomRoles } from "./prompt-role-labels.js";
 
 const COPIED_FEEDBACK_MS = 2000;
 const PREVIEW_DELAY_MS = 300;
@@ -68,10 +69,15 @@ export function WorkbenchPromptProfile({
 }) {
   const { t } = useTranslation();
   const heading = useId();
-  const roles = resolvePromptRoles(config);
-  const role: WorkbenchPromptRole = roles[0] ?? "none";
+  const customRoles = useCustomRoles();
+  const roles = resolvePromptRoles(config, customRoles);
+  const configured = config.agent.prompt_role;
+  const missing =
+    configured && configured !== "none" && !roleDefined(configured, customRoles) ? configured : undefined;
+  const role: WorkbenchPromptRole = missing ?? roles[0] ?? "none";
   const environment = resolveEnvironmentContext(config);
-  const describe = (value: WorkbenchPromptRole) => roleDescription(t, value === "none" ? null : value);
+  const describe = (value: WorkbenchPromptRole) =>
+    roleDescription(t, value === "none" ? null : value, customRoles);
   return (
     <div className="prompt-profile">
       <fieldset className="prompt-profile-row" aria-labelledby={heading}>
@@ -116,6 +122,16 @@ export function WorkbenchPromptProfile({
                 {roleName(t, id)}
               </option>
             ))}
+            {customRoles.map(({ id, name, description }) => (
+              <option key={id} value={id} title={description}>
+                {name}
+              </option>
+            ))}
+            {missing && (
+              <option value={missing} title={describe(missing)}>
+                {roleName(t, missing, customRoles)}
+              </option>
+            )}
           </select>
         </label>
       </fieldset>
@@ -132,18 +148,26 @@ export function WorkbenchPromptProfile({
   );
 }
 
-function PromptPreview({
+/**
+ * The system prompt a session would get for the draft; `pinned` and `customRoles` default to the saved ones.
+ * `blocked` names why the draft cannot be previewed yet and asks for nothing meanwhile.
+ */
+export function PromptPreview({
   workbenchId,
   mode,
   roles,
   pinned,
   environment,
+  customRoles,
+  blocked,
 }: {
-  workbenchId: string;
+  workbenchId?: string | undefined;
   mode: WorkbenchConfig["agent"]["permission_mode"];
   roles: PromptRole[];
-  pinned: string;
+  pinned?: string | undefined;
   environment: boolean;
+  customRoles?: readonly CustomRole[] | undefined;
+  blocked?: string | undefined;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -152,13 +176,22 @@ function PromptPreview({
   const copiedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(copiedTimer.current), []);
   const roleKey = roles.join(",");
+  const customKey = customRoles ? JSON.stringify(customRoles) : undefined;
   useEffect(() => {
-    if (!open) return;
+    if (!open || blocked) return;
     const draftRoles = roleKey ? (roleKey.split(",") as PromptRole[]) : [];
+    const draftCustom = customKey === undefined ? undefined : (JSON.parse(customKey) as CustomRole[]);
     let live = true;
     const timer = setTimeout(() => {
       api
-        .invoke("workbench.prompt.preview", { workbenchId, mode, roles: draftRoles, pinned, environment })
+        .invoke("workbench.prompt.preview", {
+          ...(workbenchId && { workbenchId }),
+          mode,
+          roles: draftRoles,
+          environment,
+          ...(pinned !== undefined && { pinned }),
+          ...(draftCustom && { customRoles: draftCustom }),
+        })
         .then((preview) => live && setResult(preview))
         .catch((error: unknown) => live && setResult({ error }));
     }, PREVIEW_DELAY_MS);
@@ -166,8 +199,10 @@ function PromptPreview({
       live = false;
       clearTimeout(timer);
     };
-  }, [open, workbenchId, mode, roleKey, pinned, environment]);
+  }, [open, workbenchId, mode, roleKey, pinned, environment, customKey, blocked]);
   const text = result && "system" in result ? result.system : undefined;
+  const noWorkbench =
+    !workbenchId && result && "error" in result && (result.error as { code?: unknown })?.code === "NOT_FOUND";
   return (
     <details
       className="prompt-preview"
@@ -175,11 +210,17 @@ function PromptPreview({
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary>{t("projects.promptProfile.preview")}</summary>
-      {result === undefined ? (
+      {blocked ? (
+        <p className="prompt-preview-status" data-prompt-preview-blocked>
+          {blocked}
+        </p>
+      ) : result === undefined ? (
         <p className="prompt-preview-status">{t("projects.promptProfile.previewLoading")}</p>
       ) : text === undefined ? (
         <p className="prompt-preview-status" role="alert" data-prompt-preview-unavailable>
-          {t("projects.promptProfile.previewUnavailable")}
+          {noWorkbench
+            ? t("projects.promptProfile.previewNoWorkbench")
+            : t("projects.promptProfile.previewUnavailable")}
         </p>
       ) : (
         <>

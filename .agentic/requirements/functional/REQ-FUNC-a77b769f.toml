@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-a77b769f"
+
+title = "Preview the system prompt of a custom role draft"
+
+status = "active"
+
+requirement = """
+When the Roles editor asks for a preview of a custom role draft, the desktop host shall return the system prompt that draft would give in the active workbench without saving it.
+"""
+
+verification = "Core session test: promptPreview with roles [custom.firmware-auditor] and a draft definition passes the draft to the host prompt and returns its identity, and the saved custom roles stay unchanged; without a draft none is passed. Desktop main host test: promptPreview with a draft identity returns it while the settings keep the saved identity. Renderer settings test: the Roles editor previews the unsaved draft through workbench.prompt.preview with customRoles and no pinned text, asks nothing while name, description or identity is missing, and names a missing workbench when no workbench is open."
+
+affected_paths = ["05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/sessions.ts", "05_Software/src/apps/desktop/src/renderer/components/role-settings.tsx"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/prompt-profile.test.ts", "05_Software/src/apps/desktop/src/renderer/components/role-settings.test.ts", "05_Software/src/apps/desktop/src/main/sessions.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-21
+updated = 2026-12-21

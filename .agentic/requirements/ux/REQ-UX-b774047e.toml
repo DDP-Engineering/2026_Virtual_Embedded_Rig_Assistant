@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-b774047e"
+
+title = "Offer custom roles in the composer and workbench role selects"
+
+status = "active"
+
+requirement = """
+The composer role control and the workbench default role select shall list the custom roles after the built-in roles by their names with their descriptions as tooltips, and the workbench select shall show a default role that is not defined as a missing role.
+"""
+
+verification = "Renderer tests: with one custom role in settings, the composer role control offers it after Technical writer with its description as tooltip, shows its name when recorded and in the empty message box, saves its id through session.role.set on selection, shows the workbench's role once the role is deleted, and drops a staged custom role deleted before sending; the workbench role select offers it and saves its id; a workbench whose prompt_role names an undefined custom role shows a selected missing-role option and previews Electronics."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/role-picker.tsx", "05_Software/src/apps/desktop/src/renderer/components/workbench-prompt-profile.tsx", "05_Software/src/apps/desktop/src/renderer/components/prompt-role-labels.ts", "05_Software/src/apps/desktop/src/renderer/locales"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/workbench-prompt-profile.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-21
+updated = 2026-12-21

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-6f9e509e"
+
+title = "Store custom prompt roles in the application settings"
+
+status = "active"
+
+requirement = """
+The application settings shall store the user's custom prompt roles as `customRoles` in settings.json at format version 1, at most 50 roles each with an id `custom.<slug>` (lowercase letters and digits in hyphen-separated words, at most 64 characters), a name of 1-60 characters, a description of 1-300 characters, an identity of 1-200 characters, 0-30 instructions of 1-500 characters each and an optional base that is one built-in role ID, and a settings change that gives `customRoles` shall replace the whole list.
+"""
+
+verification = "Shared settings tests: a settings change with two custom roles (one with base embedded, one without) merges into saved settings that parse again with the same list in order; a later change with one role replaces the list; a change without customRoles keeps it; the defaults have no customRoles."
+
+affected_paths = ["05_Software/src/libraries/shared/src/settings.ts", "05_Software/src/libraries/shared/src/session.ts"]
+
+linked_tests = ["05_Software/src/libraries/shared/src/custom-roles.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-21
+updated = 2026-12-21

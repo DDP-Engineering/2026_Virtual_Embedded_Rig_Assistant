@@ -178,7 +178,7 @@ export class ToolRegistry {
     if (!tool?.prepare) throw Error("Prepared tool is unavailable.");
     return tool.prepare(
       ctx,
-      tool.params.parse(tool.repair ? tool.repair(raw) : raw),
+      (tool.paramsFor?.(ctx) ?? tool.params).parse(tool.repair ? tool.repair(raw) : raw),
       toolSignal(ctx, signal),
     );
   }
@@ -213,7 +213,7 @@ export class ToolRegistry {
           };
         throw Error(`Tool ${name} is unavailable. Choose an enabled tool.`);
       }
-      const parsed = tool.params.safeParse(tool.repair ? tool.repair(raw) : raw);
+      const parsed = (tool.paramsFor?.(ctx) ?? tool.params).safeParse(tool.repair ? tool.repair(raw) : raw);
       if (!parsed.success) {
         const text = analysisArgumentError(name, parsed.error.issues);
         if (text) return { text, isError: true, truncated: false };
@@ -269,7 +269,7 @@ export class ToolRegistry {
       name: tool.name,
       class: tool.class,
       description: tool.description,
-      params: tool.params,
+      params: tool.paramsFor?.(ctx) ?? tool.params,
       ...(tool.repair ? { repair: tool.repair } : {}),
       invalidArguments: (issues) =>
         analysisArgumentError(tool.name, issues) ?? invalidArgumentsText(tool.name, issues),

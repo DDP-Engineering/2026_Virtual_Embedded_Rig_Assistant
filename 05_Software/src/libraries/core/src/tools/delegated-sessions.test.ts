@@ -44,3 +44,25 @@ it("passes the chosen role to the session service", async () => {
     expect.anything(),
   );
 });
+
+it("offers the session's custom roles with their descriptions in the bound launch tool (REQ-FUNC-974f8672)", async () => {
+  const { ToolRegistry } = await import("./registry.js");
+  const { toolSpecs } = await import("../agent/tool.js");
+  const service = {
+    launchDelegated: vi.fn(),
+    delegationRoles: () => [
+      { id: "custom.release-notes" as const, description: "Writes short release notes." },
+    ],
+  } as unknown as Parameters<typeof bindDelegatedSessionHost>[0];
+  const ctx = createToolContext(process.cwd());
+  ctx.delegation = bindDelegatedSessionHost(service, "ses_parent", () => "turn-parent");
+  const bound = new ToolRegistry().bind(ctx).find((tool) => tool.name === "session_launch");
+  if (!bound) throw new Error("session_launch is not bound");
+  const [spec] = toolSpecs([bound]);
+  if (!spec) throw new Error("session_launch has no spec");
+  const role = (spec.parameters as { properties: { role: { enum: string[]; description: string } } })
+    .properties.role;
+  expect(role.enum).toEqual([...promptRoleIds, "custom.release-notes"]);
+  expect(role.description).toContain("custom.release-notes: Writes short release notes.");
+  expect(role.description).toContain("writer:");
+});

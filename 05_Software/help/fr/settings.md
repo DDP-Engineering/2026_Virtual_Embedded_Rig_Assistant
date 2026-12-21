@@ -8,6 +8,7 @@
 | **Accès web** | Recherche et lecture sur le web pour l’agent |
 | **Apparence et langue** | Langue, thème et tailles de texte |
 | **Commandes** | Le shell des commandes de l’agent et des nouveaux terminaux |
+| **Rôles** | Vos propres rôles pour l’agent, à côté des rôles intégrés verrouillés |
 | **Raccourcis clavier** | Vos propres combinaisons de touches |
 | **Mises à jour** | La façon dont VERA se met à jour |
 | **Données et confidentialité** | Accès complet pour les tâches déléguées, mémoire, notifications du bureau et fonctionnement en arrière-plan |
@@ -110,6 +111,10 @@ Si le navigateur se ferme après un échec de navigation, accordez de nouveau l�
 ## À propos
 
 **À propos** affiche la version de l’application, la plateforme, l’architecture, si VERA s’exécute en version portable, les paramètres régionaux du système, les versions des environnements d’exécution, la licence et la liste des composants tiers avec leurs licences.
+
+## Rôles
+
+Paramètres → Rôles affiche vos propres rôles et les rôles intégrés. Les rôles intégrés portent un cadenas : ils ne peuvent être ni modifiés ni supprimés. Choisissez **Dupliquer** sur un rôle intégré pour créer votre propre rôle à partir de lui, ou **Nouveau rôle** pour partir d’un formulaire vide ; vous pouvez définir jusqu’à 50 rôles. Un rôle a un **Nom** ; une **Description**, affichée en info-bulle et montrée à l’agent lorsqu’il choisit un rôle pour un travail délégué ; une **Identité**, qui complète « You are VERA, … », par exemple « a firmware auditor » ; et des **Instructions**, une par ligne, au plus 30. **Basé sur** un rôle intégré, votre rôle reprend les règles de ce rôle et vos instructions viennent ensuite ; sans base, il n’ajoute que les règles communes à tous les rôles et vos instructions. Ouvrez **Aperçu du prompt** pour lire le prompt système du rôle non enregistré avec le workbench actif. **Enregistrer le rôle** le garde dans les paramètres de VERA sur cet ordinateur, pour tous les workbenches. Vos rôles apparaissent après les rôles intégrés dans **Rôle**, à côté de la zone de message, et dans les paramètres du workbench. **Modifier** change un rôle dès la requête suivante de chaque session qui l’utilise. **Supprimer** demande d’abord confirmation ; les workbenches qui utilisaient le rôle passent à Assistant électronique et les sessions qui l’utilisaient passent au rôle de leur workbench.
 
 ## Commandes shell
 

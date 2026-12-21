@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-ae1a789b"
+
+title = "Accept a defined custom role wherever a session role is chosen"
+
+status = "active"
+
+requirement = """
+When the user selects a session role, stages one for the next message or a parent launches a child with a role, the session service shall accept a custom role id that is defined in the settings like a built-in role and reject a custom role id that is not defined as INVALID without recording it.
+"""
+
+verification = "Core session tests: setRole with a defined custom role records it and the next request uses it; setRole and a staged role with an undefined custom id fail with INVALID and record nothing; a delegated launch with a defined custom role starts the child with it and one with an undefined custom id creates no child."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/delegation.ts", "05_Software/src/libraries/shared/src/session.ts", "05_Software/src/libraries/shared/src/ipc.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/prompt-profile.test.ts", "05_Software/src/libraries/core/src/sessions/delegation.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-21
+updated = 2026-12-21

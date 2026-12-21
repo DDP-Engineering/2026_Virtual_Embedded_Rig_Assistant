@@ -8,6 +8,7 @@
 | **Acces web** | Căutarea și citirea pe web pentru agent |
 | **Aspect și limbă** | Limba, tema și dimensiunile textului |
 | **Comenzi** | Shell-ul pentru comenzile agentului și terminalele noi |
+| **Roluri** | Rolurile tale pentru agent, lângă rolurile implicite blocate |
 | **Comenzi rapide** | Propriile tale combinații de taste |
 | **Actualizări** | Cum se actualizează VERA |
 | **Date și confidențialitate** | Accesul complet pentru sarcinile delegate, memoria, notificările desktop și rularea în fundal |
@@ -110,6 +111,10 @@ Dacă browserul se închide după o navigare eșuată, acordă din nou acces în
 ## Despre
 
 **Despre** afișează versiunea aplicației, platforma, arhitectura, dacă VERA rulează ca versiune portabilă, setările regionale ale sistemului, versiunile runtime, licența și lista componentelor terțe cu licențele lor.
+
+## Roluri
+
+Setări → Roluri arată rolurile tale și rolurile implicite. Rolurile implicite au un lacăt: nu pot fi modificate sau șterse. Alege **Duplică** la un rol implicit ca să pornești propriul rol de la el, sau **Rol nou** ca să pornești de la un formular gol; poți defini până la 50 de roluri. Un rol are un **Nume**; o **Descriere**, afișată ca indiciu și arătată agentului când alege un rol pentru o sarcină delegată; o **Identitate**, care completează „You are VERA, …”, de exemplu „a firmware auditor”; și **Instrucțiuni**, câte una pe rând, cel mult 30. **Bazat pe** un rol implicit, rolul tău preia regulile acelui rol, iar instrucțiunile tale urmează după ele; fără bază, adaugă doar regulile comune tuturor rolurilor și instrucțiunile tale. Deschide **Previzualizare prompt** ca să citești promptul de sistem al rolului nesalvat, cu workbench-ul activ. **Salvează rolul** îl păstrează în setările VERA de pe acest computer, pentru toate workbench-urile. Rolurile tale apar după cele implicite în **Rol**, lângă caseta de mesaj, și în setările workbench-ului. **Editează** schimbă un rol de la următoarea cerere a fiecărei sesiuni care îl folosește. **Șterge** cere mai întâi confirmarea; workbench-urile care foloseau rolul trec la Asistent electronică, iar sesiunile care îl foloseau trec la rolul workbench-ului lor.
 
 ## Comenzi shell
 

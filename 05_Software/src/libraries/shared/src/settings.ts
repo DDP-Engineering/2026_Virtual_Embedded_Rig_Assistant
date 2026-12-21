@@ -6,7 +6,7 @@ import { bundledNotificationSounds, importedNotificationSoundIdSchema } from "./
 import { partsSearchSettingsSchema } from "./parts-search.js";
 import { catalogChannelSchema, catalogUrlSchema } from "./plugin-catalog.js";
 import { modelReferenceSchema, providerSettingsSchema } from "./providers.js";
-import { sessionIdSchema } from "./session.js";
+import { customRolesSchema, sessionIdSchema } from "./session.js";
 import { terminalPreferencesSchema } from "./terminal-status.js";
 import { updateChannelSchema, updateModeSchema } from "./updates.js";
 import { webAccessDefaults, webAccessSettingsSchema } from "./web-access.js";
@@ -146,6 +146,7 @@ const mutable = {
   advanced: z.record(z.string(), z.unknown()).optional(),
   showAdvanced: z.boolean().optional(),
   plugins: pluginSettingsSchema.optional(),
+  customRoles: customRolesSchema.optional(),
 };
 
 export const settingsSchema = z.strictObject({
@@ -181,6 +182,7 @@ export const settingsPatchSchema = z.strictObject({
   advanced: advancedPatchSchema("app").optional(),
   showAdvanced: mutable.showAdvanced,
   plugins: mutable.plugins,
+  customRoles: mutable.customRoles,
 });
 export const settingsSnapshotSchema = z.strictObject({ settings: settingsSchema });
 export type Settings = z.infer<typeof settingsSchema>;

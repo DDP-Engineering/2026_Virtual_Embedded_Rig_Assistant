@@ -575,6 +575,134 @@ test("composer role control shows the effective role, applies it when idle and s
   expect(role().disabled).toBe(true);
 });
 
+test("composer role control lists custom roles and shows the workbench's role for a deleted one (REQ-UX-b774047e, REQ-FUNC-69f5fa9e)", async () => {
+  const original = api.invoke.bind(api);
+  const settings = {
+    customRoles: [
+      {
+        id: "custom.release-notes",
+        name: "Release notes",
+        description: "Writes short release notes.",
+        identity: "a release note writer",
+        instructions: [],
+      },
+    ],
+  };
+  vi.spyOn(api, "invoke").mockImplementation((async (channel: string, request: unknown) => {
+    if (channel === "app.settings.get") return { settings };
+    if (channel === "session.reasoning.get") return { modelRef: "replay/test", options: [], selected: null };
+    if (channel === "workbench.config.get") return { config: { agent: { prompt_role: "architect" } } };
+    return original(channel as never, request as never);
+  }) as typeof api.invoke);
+  vi.spyOn(api, "getSettings").mockImplementation((async () => ({ settings })) as never);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const props = (state: ComposerState) =>
+    createElement(Composer, {
+      state,
+      disabled: false,
+      sessionId: "ses_custom_role",
+      workbenchId: "wb_role",
+      send: vi.fn(async () => true),
+      stop: vi.fn(),
+      setModel: vi.fn(),
+      setMode: vi.fn(),
+    });
+  const idle: ComposerState = { mode: "ask", modelRef: null, status: "idle", activeTurnId: null };
+  const role = () =>
+    container.querySelector<HTMLSelectElement>("select[data-role-picker]") as HTMLSelectElement;
+  await mount(props({ ...idle, promptRoles: ["custom.release-notes"] }), client);
+  await settle();
+  const last = [...role().options].at(-1);
+  expect(last?.value).toBe("custom.release-notes");
+  expect(last?.textContent).toBe("Release notes");
+  expect(last?.title).toBe("Writes short release notes.");
+  expect(role().value).toBe("custom.release-notes");
+  expect(role().closest("label")?.title).toBe("Writes short release notes.");
+  expect(container.querySelector("textarea")?.placeholder).toBe("Release notes: ask about your project…");
+  settings.customRoles = [];
+  await act(async () => client.invalidateQueries({ queryKey: ["app.settings"] }));
+  await settle();
+  expect(role().value).toBe("architect");
+  expect(container.querySelector("textarea")?.placeholder).toBe("System architect: ask about your project…");
+});
+
+test("composer role control saves a selected custom role and drops a staged one deleted before sending (REQ-UX-b774047e, REQ-FUNC-ae1a789b)", async () => {
+  const original = api.invoke.bind(api);
+  const roleSet = vi.fn(async (_request: unknown) => ({}));
+  const settings = {
+    customRoles: [
+      {
+        id: "custom.release-notes",
+        name: "Release notes",
+        description: "Writes short release notes.",
+        identity: "a release note writer",
+        instructions: [],
+      },
+    ],
+  };
+  vi.spyOn(api, "invoke").mockImplementation((async (channel: string, request: unknown) => {
+    if (channel === "app.settings.get") return { settings };
+    if (channel === "session.role.set") return roleSet(request);
+    if (channel === "session.reasoning.get") return { modelRef: "replay/test", options: [], selected: null };
+    if (channel === "workbench.config.get") return { config: { agent: { prompt_role: "architect" } } };
+    return original(channel as never, request as never);
+  }) as typeof api.invoke);
+  vi.spyOn(api, "getSettings").mockImplementation((async () => ({ settings })) as never);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const send = vi.fn(async () => true);
+  const props = (state: ComposerState) =>
+    createElement(Composer, {
+      state,
+      disabled: false,
+      sessionId: "ses_custom_staged",
+      workbenchId: "wb_role",
+      send,
+      stop: vi.fn(),
+      setModel: vi.fn(),
+      setMode: vi.fn(),
+    });
+  const idle: ComposerState = {
+    mode: "ask",
+    modelRef: null,
+    status: "idle",
+    activeTurnId: null,
+    promptRoles: ["tester"],
+  };
+  const role = () =>
+    container.querySelector<HTMLSelectElement>("select[data-role-picker]") as HTMLSelectElement;
+  const choose = async (value: string) => {
+    await act(async () => {
+      role().value = value;
+      role().dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await settle();
+  };
+  const rerender = async (state: ComposerState) => {
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, props(state))));
+    await settle();
+  };
+  await mount(props(idle), client);
+  await settle();
+  await choose("custom.release-notes");
+  expect(roleSet).toHaveBeenCalledWith({ sessionId: "ses_custom_staged", role: "custom.release-notes" });
+
+  await rerender({ ...idle, status: "running", activeTurnId: "turn" });
+  await choose("custom.release-notes");
+  expect(role().value).toBe("custom.release-notes");
+  settings.customRoles = [];
+  await act(async () => client.invalidateQueries({ queryKey: ["app.settings"] }));
+  await settle();
+  expect(role().value).toBe("tester");
+  await rerender(idle);
+  const input = container.querySelector<HTMLTextAreaElement>("textarea") as HTMLTextAreaElement;
+  await typeText(input, "Write the notes");
+  await act(async () => button("Send").click());
+  await settle();
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(JSON.stringify(send.mock.calls.at(-1))).not.toContain("custom.release-notes");
+  expect(roleSet).toHaveBeenCalledTimes(1);
+});
+
 test("composer role control follows recorded turns, keeps a staged role with a model change and reports a failed save", async () => {
   const original = api.invoke.bind(api);
   vi.spyOn(api, "invoke").mockImplementation((async (channel: string, request: unknown) => {
@@ -1983,6 +2111,7 @@ test("Settings selects one page with vertical tabs, including placeholders and k
     "web",
     "appearance",
     "commands",
+    "roles",
     "dictation",
     "shortcuts",
     "updates",

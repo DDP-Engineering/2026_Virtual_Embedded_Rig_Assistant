@@ -22,7 +22,7 @@ marker selects `<app folder>/data/` for Desktop. Profile-backed terminal chat sh
 
 | `<userData>` path | Content (owner) |
 |---|---|
-| `settings.json` | Non-secret preferences (this page) |
+| `settings.json` | Non-secret preferences (this page), including the user's prompt roles (`customRoles`, REQ-DATA-6f9e509e: at most 50, ids `custom.<slug>`, an update replaces the whole list; invalid lists are rejected, REQ-DATA-7e2f9055) |
 | `credentials.json` | `safeStorage`-encrypted secrets ([providers](providers.md)) |
 | `logs/vera-YYYY-MM-DD.log` | JSON-line logs (this page) |
 | `skills/<name>/SKILL.md` | User skills ([skills](skills.md)) |

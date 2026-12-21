@@ -7,10 +7,10 @@ title = "Describe each prompt role in the delegated launch tool"
 status = "active"
 
 requirement = """
-The delegated launch tool shall accept an optional prompt role from the fixed role list and describe each role with its purpose, so the model can choose the role that fits the delegated task.
+The delegated launch tool shall accept an optional prompt role from the built-in roles and the custom roles defined in the settings and describe each role with its purpose, a custom role with its description, so the model can choose the role that fits the delegated task.
 """
 
-verification = "Core tool test: the launch tool's parameter schema has an optional role whose values are exactly the prompt role ids, and its description names every role with a purpose, the Technical writer role mentioning documentation. A launch with role writer reaches the session service with that role."
+verification = "Core tool test: the launch tool's parameter schema has an optional role whose values are exactly the prompt role ids, and bound for a session with one custom role it also offers that role's id with its description; and its description names every role with a purpose, the Technical writer role mentioning documentation. A launch with role writer reaches the session service with that role."
 
 affected_paths = ["05_Software/src/libraries/core/src/tools/delegated-sessions.ts", "05_Software/src/libraries/core/src/sessions/delegation.ts"]
 

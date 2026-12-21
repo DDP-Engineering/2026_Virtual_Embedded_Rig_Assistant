@@ -15,6 +15,7 @@ import { ImportChats } from "./import-chats.js";
 import { ShortcutsSettings } from "./keyboard-shortcuts.js";
 import { PrivacySettings } from "./privacy-settings.js";
 import { Providers } from "./providers.js";
+import { RoleSettings } from "./role-settings.js";
 import { UpdatesPanel } from "./updates.js";
 import { WebAccessPanel } from "./web-access.js";
 
@@ -70,6 +71,14 @@ export function Settings({
       {section === "commands" && (
         <CommandSettings
           shell={snapshot.settings.shell}
+          saving={saving}
+          update={update}
+          dirtyChanged={dirtyChanged}
+        />
+      )}
+      {section === "roles" && (
+        <RoleSettings
+          customRoles={snapshot.settings.customRoles}
           saving={saving}
           update={update}
           dirtyChanged={dirtyChanged}

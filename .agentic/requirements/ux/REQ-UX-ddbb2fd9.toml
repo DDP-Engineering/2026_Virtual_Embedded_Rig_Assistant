@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-ddbb2fd9"
+
+title = "Manage custom roles in Settings Roles"
+
+status = "active"
+
+requirement = """
+Settings shall offer a Roles category that lists the built-in roles as locked entries with Duplicate and the custom roles with Edit and Delete, offers New role, edits a role's name, description, identity, instructions and base in a form saved with the settings, and asks before deleting with what falls back to which role.
+"""
+
+verification = "Renderer settings tests: the Roles category lists the user's roles with Edit and Delete and the fourteen built-in roles locked with only Duplicate, each button named with its role; Duplicate on Tester opens the form prefilled with base tester, its description, its identity and a copy name; Save sends customRoles with the new role and a custom.<slug> id; Edit keeps the id and changes the name; Save on an invalid form (empty identity) sends nothing, marks the field invalid and shows the invalid-form alert; Delete asks for confirmation with the role's name and the fallback message and, when confirmed, sends customRoles without it; opening the editor focuses its name field and closing it returns focus to the control that opened it, or to the heading after a delete."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/role-settings.tsx", "05_Software/src/apps/desktop/src/renderer/components/settings.tsx", "05_Software/src/apps/desktop/src/renderer/components/settings-sections.ts", "05_Software/src/apps/desktop/src/renderer/locales"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/role-settings.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-21
+updated = 2026-12-21

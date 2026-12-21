@@ -2,7 +2,7 @@ import { delegatedSessionToolNames, sessionIdSchema, veraError, veraErrorSchema 
 import { z } from "zod";
 import {
   delegatedConfigureRequestSchema,
-  delegatedLaunchRequestSchema,
+  delegatedLaunchParams,
   delegatedSendRequestSchema,
   delegationDigest,
 } from "../sessions/delegation.js";
@@ -11,7 +11,7 @@ import type { SessionService } from "../sessions/service.js";
 import type { ToolContext, ToolDefinition } from "./context.js";
 
 const [launchName, statusName, waitName, stopName, sendName, configureName] = delegatedSessionToolNames;
-const launchParams = delegatedLaunchRequestSchema.omit({ requestId: true });
+const launchParams = delegatedLaunchParams();
 const child = { sessionId: sessionIdSchema };
 const childParams = z.strictObject({ ...child, turnId: z.string().min(1).max(200).optional() });
 const statusParams = childParams.extend({ messageId: z.string().min(1).max(200).optional() });
@@ -54,6 +54,7 @@ export function bindDelegatedSessionHost(
     | "stopDelegated"
     | "sendDelegated"
     | "configureDelegated"
+    | "delegationRoles"
   >,
   callerId: string,
   callerTurn: () => string,
@@ -67,6 +68,7 @@ export function bindDelegatedSessionHost(
   };
   const reportedApprovals = new Set<string>();
   return {
+    roles: () => service.delegationRoles(),
     async launch(args: z.infer<typeof launchParams>, signal: AbortSignal, callId?: string) {
       const launch = await service.launchDelegated(
         callerId,
@@ -141,6 +143,7 @@ export const delegatedSessionTools: readonly ToolDefinition[] = [
     description:
       "Start a child in this workbench. Model defaults to yours. Mode is copied once; from Bypass the child starts in Auto-edit unless the user allowed delegated Full Access. Returns its mode, session, turn and message IDs. In a shared checkout, verify each child's handover before the next launch.",
     params: launchParams,
+    paramsFor: (ctx) => delegatedLaunchParams(ctx.delegation?.roles() ?? []),
     execute: (ctx, args, signal, callId) =>
       withDelegation(ctx, (host) => host.launch(args as z.infer<typeof launchParams>, signal, callId)),
   },

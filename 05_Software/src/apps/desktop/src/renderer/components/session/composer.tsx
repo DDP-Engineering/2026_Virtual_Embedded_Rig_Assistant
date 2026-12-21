@@ -19,6 +19,7 @@ import {
   useEffect,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -33,7 +34,7 @@ import { withMentions } from "../../lib/attachments.js";
 import { ErrorMessage } from "../error-message.js";
 import { chatModelGroups, useModelCatalog } from "../model-catalog.js";
 import { PermissionPicker } from "../permission-picker.js";
-import { roleName } from "../prompt-role-labels.js";
+import { roleDefined, roleName, useCustomRoleState } from "../prompt-role-labels.js";
 import { useAttachments } from "./attachments.js";
 import { draftKeyOf, drafts, draftUpdates } from "./composer-drafts.js";
 import { DictationButton, DictationStatus } from "./dictation-button.js";
@@ -101,7 +102,7 @@ export function Composer({
 }) {
   const { t } = useTranslation();
   const draftKey = sessionId && workbenchId ? draftKeyOf(workbenchId, sessionId) : undefined;
-  const turnDraft = useSyncExternalStore(
+  const storedDraft = useSyncExternalStore(
     useCallback(
       (notify) => {
         if (!draftKey) return () => {};
@@ -112,6 +113,14 @@ export function Composer({
     ),
     () => (draftKey ? turnDrafts.get(draftKey) : undefined),
   );
+  const { customRoles, loaded: customRolesLoaded } = useCustomRoleState();
+  /** The staged configuration without a custom role deleted since it was staged. */
+  const turnDraft = useMemo((): TurnConfiguration | undefined => {
+    if (!storedDraft?.role || !customRolesLoaded || roleDefined(storedDraft.role, customRoles))
+      return storedDraft;
+    const { role: _deleted, ...rest } = storedDraft;
+    return rest;
+  }, [storedDraft, customRolesLoaded, customRoles]);
   const storeTurnDraft = (value?: TurnConfiguration) => {
     if (!draftKey) return;
     if (value) turnDrafts.set(draftKey, value);
@@ -190,11 +199,18 @@ export function Composer({
   const selectedModel = turnDraft ? turnDraft.modelRef : state.modelRef;
   const savedReasoning = state.reasoning ?? null;
   const draftModel = selectedModel !== state.modelRef ? selectedModel : undefined;
-  const recordedRole: PromptRole | null = state.promptRoles
-    ? (state.promptRoles[0] ?? null)
-    : state.hasTurns || !workbench.data
-      ? "electronics"
-      : (resolvePromptRoles(workbench.data.config)[0] ?? null);
+  const workbenchRole = workbench.data
+    ? (resolvePromptRoles(workbench.data.config, customRoles)[0] ?? null)
+    : null;
+  const ownRole = state.promptRoles ? (state.promptRoles[0] ?? null) : undefined;
+  const recordedRole: PromptRole | null =
+    ownRole !== undefined
+      ? roleDefined(ownRole, customRoles)
+        ? ownRole
+        : workbenchRole
+      : state.hasTurns || !workbench.data
+        ? "electronics"
+        : workbenchRole;
   const roleChanged = turnDraft?.role !== undefined && turnDraft.role !== recordedRole;
   const reasoningChanged = turnDraft?.reasoning !== undefined && turnDraft.reasoning !== savedReasoning;
   const stagedRole = roleChanged && turnDraft ? { role: turnDraft.role } : {};
@@ -370,6 +386,7 @@ export function Composer({
     refocus.current = document.activeElement === input.current;
     const submitted = draft.current;
     const sentConfiguration = answeringQuestion ? undefined : configuration;
+    const sentDraft = storedDraft;
     const sent = [...attached];
     const sentImages = images.map(({ path }) => path);
     try {
@@ -378,7 +395,7 @@ export function Composer({
         ? await send(message, sentImages.length ? sentImages : undefined, sentConfiguration)
         : await (sentImages.length ? send(message, sentImages) : send(message));
       if (accepted) {
-        if (draftKey && sentConfiguration && turnDrafts.get(draftKey) === sentConfiguration) storeTurnDraft();
+        if (draftKey && sentConfiguration && turnDrafts.get(draftKey) === sentDraft) storeTurnDraft();
         const unsent = (current: { text: string } | undefined) =>
           current === submitted
             ? ""
@@ -481,7 +498,7 @@ export function Composer({
             placeholder={
               suggestion ??
               (sessionId && selectedRole
-                ? t("chat.messagePlaceholderRole", { role: roleName(t, selectedRole) })
+                ? t("chat.messagePlaceholderRole", { role: roleName(t, selectedRole, customRoles) })
                 : t("chat.messagePlaceholder"))
             }
             data-next-step={suggestion ? "true" : undefined}
@@ -585,6 +602,7 @@ export function Composer({
           {sessionId && (
             <RolePicker
               role={selectedRole}
+              customRoles={customRoles}
               disabled={locked || awaitingSend || controlsDisabled || !!savingRole}
               change={(role) => {
                 setRoleError(undefined);

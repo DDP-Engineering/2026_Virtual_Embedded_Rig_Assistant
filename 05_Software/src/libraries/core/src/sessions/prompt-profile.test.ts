@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { type PromptRole, workbenchSchema } from "@vera/shared";
+import { type CustomRole, type PromptRole, workbenchSchema } from "@vera/shared";
 import { afterEach, expect, it, vi } from "vitest";
 import { buildSystemPrompt } from "../agent/prompt.js";
 import type { LlmRequest } from "../llm/gateway.js";
@@ -29,7 +29,11 @@ async function harness(model = "replay/read-then-answer", build?: SessionHost["p
     requests.push(request);
     return original(request);
   });
-  const workbench: { roles: PromptRole[]; readOnly: boolean } = { roles: ["electronics"], readOnly: false };
+  const workbench: { roles: PromptRole[]; readOnly: boolean; customRoles: CustomRole[] } = {
+    roles: ["electronics"],
+    readOnly: false,
+    customRoles: [],
+  };
   const prompts: string[] = [];
   const host = (db = storage.db): SessionHost => ({
     root,
@@ -41,6 +45,7 @@ async function harness(model = "replay/read-then-answer", build?: SessionHost["p
       return workbench.readOnly;
     },
     promptRoles: () => workbench.roles,
+    customRoles: () => workbench.customRoles,
     prompt: (mode, prompt) => {
       const label = label_(prompt?.roles ?? ["electronics"]);
       prompts.push(label);
@@ -314,4 +319,71 @@ it("records a role staged with a message before that turn's first request", asyn
   await h.state.service.waitIdle(id);
   expect(h.prompts.at(-1)).toBe("writer");
   expect(h.recorded(id)).toEqual(["electronics", "writer"]);
+});
+
+const auditor: CustomRole = {
+  id: "custom.firmware-auditor",
+  name: "Firmware auditor",
+  description: "Reviews firmware.",
+  identity: "a firmware security auditor",
+  instructions: ["Check every buffer length."],
+  base: "embedded",
+};
+
+it("accepts a defined custom role and rejects an undefined one as INVALID without recording it (REQ-FUNC-ae1a789b)", async () => {
+  const h = await harness();
+  h.workbench.customRoles = [auditor];
+  const id = h.state.service.create().id;
+  h.state.service.setRole(id, "custom.firmware-auditor");
+  h.state.service.send(id, "Audit the firmware");
+  await h.state.service.waitIdle(id);
+  expect(h.prompts.at(-1)).toBe("custom.firmware-auditor");
+  expect(() => h.state.service.setRole(id, "custom.unknown")).toThrow(
+    expect.objectContaining({ code: "INVALID" }),
+  );
+  await expect(
+    h.state.service.sendConfigured(id, "Audit again", { modelRef: null, role: "custom.unknown" }),
+  ).rejects.toMatchObject({ code: "INVALID" });
+  expect(h.recorded(id)).toEqual(["custom.firmware-auditor"]);
+});
+
+it("uses the workbench's role for a session whose custom role was deleted, keeping the record (REQ-FUNC-69f5fa9e)", async () => {
+  const h = await harness();
+  h.workbench.customRoles = [auditor];
+  h.workbench.roles = ["tester"];
+  const id = h.state.service.create().id;
+  h.state.service.setRole(id, "custom.firmware-auditor");
+  h.state.service.send(id, "Audit the firmware");
+  await h.state.service.waitIdle(id);
+  h.workbench.customRoles = [];
+  h.state.service.send(id, "Audit it again");
+  await h.state.service.waitIdle(id);
+  expect(h.prompts.at(-1)).toBe("tester");
+  expect(h.recorded(id)).toEqual(["custom.firmware-auditor"]);
+  h.workbench.customRoles = [auditor];
+  h.state.service.send(id, "And once more");
+  await h.state.service.waitIdle(id);
+  expect(h.prompts.at(-1)).toBe("custom.firmware-auditor");
+});
+
+it("previews an unsaved custom role draft without saving it (REQ-FUNC-a77b769f)", async () => {
+  const drafts: (readonly CustomRole[] | undefined)[] = [];
+  const h = await harness("replay/read-then-answer", (_mode, draft) => {
+    drafts.push(draft?.customRoles);
+    const custom = draft?.customRoles?.find((role) => role.id === draft.roles?.[0]);
+    return `You are VERA, ${custom?.identity ?? "unknown"}.`;
+  });
+  const draft = { ...auditor, identity: "a draft auditor" };
+  expect(
+    await h.state.service.promptPreview({
+      mode: "ask",
+      roles: ["custom.firmware-auditor"],
+      pinned: "",
+      customRoles: [draft],
+    }),
+  ).toBe("You are VERA, a draft auditor.");
+  expect(drafts.at(-1)).toEqual([draft]);
+  expect(h.workbench.customRoles).toEqual([]);
+  await h.state.service.promptPreview({ mode: "ask", roles: [], pinned: "" });
+  expect(drafts.at(-1)).toBeUndefined();
 });
