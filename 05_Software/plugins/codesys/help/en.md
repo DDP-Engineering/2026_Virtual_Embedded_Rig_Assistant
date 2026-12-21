@@ -31,4 +31,4 @@ The CODESYS plugin works with your own CODESYS Development System 3.5 (SP19 or n
 - Only lab soft PLCs (CODESYS Control Win or Control for Linux SL).
 - Imported objects are added to the application; an object with an existing name is refused unless you ask to replace it. Adopting the imported copy as your project is your step.
 - A build is not a test and not a safety validation.
-- Before the first runtime call, connect to the runtime once in CODESYS yourself (add the gateway, trust the certificate, create the device user), then store that device user in this plugin's Configuration. A runtime call receives it on its input, and the agent can read it with `credential_get` when a task needs it. VERA never creates gateways or users.
+- Before the first runtime call, connect to the runtime once in CODESYS yourself (add the gateway, trust the certificate, create the device user), then store that device user in this plugin's Configuration. A runtime call receives it on its input. VERA never creates gateways or users.

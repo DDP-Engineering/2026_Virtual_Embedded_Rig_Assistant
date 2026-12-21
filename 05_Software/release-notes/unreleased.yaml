@@ -22,3 +22,10 @@ entries:
       ro: Alege un rol în Setări ca să-l citești, apoi clonează, editează sau șterge rolurile tale.
       de: Wählen Sie in den Einstellungen eine Rolle, klonen Sie sie und bearbeiten oder löschen Sie eigene.
       fr: Choisissez un rôle dans Paramètres pour le lire, puis clonez, modifiez ou supprimez les vôtres.
+  - category: improved
+    topic: { en: Plugins, ro: Pluginuri, de: Plugins, fr: Plugins }
+    text:
+      en: The agent no longer reads stored MQTT, Wokwi and CODESYS logins; the plugins still get them.
+      ro: Agentul nu mai citește autentificările MQTT, Wokwi și CODESYS stocate; pluginurile le primesc.
+      de: Der Agent liest gespeicherte MQTT-, Wokwi- und CODESYS-Zugänge nicht mehr; Plugins erhalten sie.
+      fr: L’agent ne lit plus les accès MQTT, Wokwi et CODESYS enregistrés ; les plugins les reçoivent.

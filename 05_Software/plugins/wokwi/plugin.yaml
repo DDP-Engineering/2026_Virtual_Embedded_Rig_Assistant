@@ -1,6 +1,6 @@
 format: 1
 id: wokwi
-version: 0.3.0
+version: 0.3.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Wokwi cloud simulation
 summary: Run firmware simulations and scenarios in Wokwi's cloud with a pinned wokwi-cli after approval.
@@ -22,7 +22,7 @@ settings:
   wokwi-token:
     kind: secret
     scope: wokwi
-    description: A Wokwi CI token stored under the reference a job names as its account; an approved run-scenario receives it on its input, and the agent can read it with credential_get.
+    description: A Wokwi CI token stored under the reference a job names as its account; an approved run-scenario receives it on its input.
 programs:
   wokwi-cli:
     install:

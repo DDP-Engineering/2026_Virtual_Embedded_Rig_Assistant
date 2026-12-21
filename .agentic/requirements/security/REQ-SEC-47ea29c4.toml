@@ -4,10 +4,10 @@ id = "REQ-SEC-47ea29c4"
 
 title = "Return only plugin credentials from credential_get"
 
-status = "active"
+status = "retired"
 
 requirement = """
-The credential_get tool shall read only credential entries of the scopes mqtt, wokwi and codesys, and shall never return a stored login, a model-provider key, an OAuth sign-in token, a web search key or a parts supplier key.
+The credential_get tool shall read only credential entries of the scopes mqtt, wokwi and codesys, and shall never return a stored login, a model-provider key, an OAuth sign-in token, a web search key or a parts supplier key. Retired 2026-12-21: the tool was removed at the user's request; stored plugin credentials reach only an approved run of the plugin program that declares them.
 """
 
 verification = "Core test: a store that also holds a login:bench-pi entry, a provider api key, a chatgpt oauth entry, a web search key and a parts supplier key lists only the plugin entries, and credential_get naming such an id ('login:bench-pi', 'openai', 'chatgpt:x') is refused as an invalid argument or not stored; no result contains their values."
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-20
-updated = 2026-12-20
+updated = 2026-12-21

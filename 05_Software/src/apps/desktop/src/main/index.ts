@@ -802,7 +802,6 @@ const sessionOptions: Omit<
   terminals: (workbenchId) => terminals.reader(workbenchId),
   processes: processHost,
   help: { app: help, language: interfaceLanguage },
-  storedCredentials: credentials,
   pluginBuilder: plugins,
   managedRoots: [dataLocations.paths.userData],
   modelCalibrations: new ModelCalibrationStore(

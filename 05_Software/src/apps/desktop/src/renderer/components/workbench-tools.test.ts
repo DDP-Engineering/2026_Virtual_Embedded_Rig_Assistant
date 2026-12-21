@@ -81,9 +81,6 @@ it.each([false, true])("tool checkboxes retain configured state and honor readOn
     expect(description).toBeTruthy();
     expect(description).not.toContain("workbenchTools.");
     expect(description).toBe(i18n.t("workbenchTools.decode_register"));
-    expect(container.querySelector('[data-tool-description="credential_get"]')?.textContent).toBe(
-      i18n.t("workbenchTools.credential_get"),
-    );
   }
   expect(container.querySelector('[data-action="skills-settings"]')).toBeNull();
   const grep = container.querySelector<HTMLInputElement>('[data-tool-toggle="grep"]') as HTMLInputElement;

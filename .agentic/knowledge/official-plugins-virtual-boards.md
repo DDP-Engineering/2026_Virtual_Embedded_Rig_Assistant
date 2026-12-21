@@ -68,7 +68,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
     times out, the DAC write is unmodeled, the engine owns no TCP/UDP endpoint, and engine.log shows no download.
     No native Ubuntu run yet.
 
-- `wokwi` 0.3.0, ecosystem `arduino` (Arduino pack, group "Cloud simulation (Wokwi)", default off; activity `testing`),
+- `wokwi` 0.3.1, ecosystem `arduino` (Arduino pack, group "Cloud simulation (Wokwi)", default off; activity `testing`),
   Windows x64 and Linux x64. Program `wokwi-cli` = the official wokwi-cli 0.29.1 (sha 0aa185144b92) downloaded by
   SHA-256 from its GitHub release (`wokwi-cli-win-x64.exe`, `wokwi-cli-linuxstatic-x64`), version probe
   `--short-version` in range >=0.29.1,<0.29.2, every direct command blocked. Program `wokwi-tool` = `scripts/wokwi_tool.py`

@@ -10,8 +10,7 @@ description: How to capture MQTT telemetry with mqtt-tool - check the broker pro
    file, the topics and the credential reference; never invent a broker, and never use a public broker for a private
    project.
 2. The password is the user's: they store it in the mqtt-tools plugin's Configuration on the Plugins page (or `VERA_MQTT_PASSWORD_<REF>` for the
-   CLI). mqtt-tool receives it on its input when a run names `--credential <ref>`; `credential_get` with scope `mqtt`
-   returns it when a task needs the password itself. Never ask them to paste it into the chat, a file or an argument.
+   CLI). mqtt-tool receives it on its input when a run names `--credential <ref>`. Never ask them to paste it into the chat, a file or an argument.
 3. `mqtt-tool check-profile --profile mqtt/bench.json`: offline; fix every `profile-invalid` field it names.
 4. `mqtt-tool connect-test --profile mqtt/bench.json --credential bench`: TLS, login and CONNACK.
 

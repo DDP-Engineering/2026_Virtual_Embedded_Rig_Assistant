@@ -13,8 +13,7 @@ wokwi-cli for its version, offline linter and argument checks); no live cloud ru
 
 ## The Wokwi token
 
-Get a CI token from your Wokwi dashboard. It never goes into the project, `workbench.yaml` or command arguments. The
-agent can read the stored token with `credential_get` when a task needs it.
+Get a CI token from your Wokwi dashboard. It never goes into the project, `workbench.yaml` or command arguments.
 
 - Desktop: **Plugins > wokwi > Configuration** stores a reference (for example `ci`) and the token in VERA's credential store
   (encrypted by the operating system; unprotected only with your consent).

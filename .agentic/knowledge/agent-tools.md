@@ -37,7 +37,6 @@ source order, and `write` and `program` calls pass the approval gate.
 | `search_docs`, `read_doc` | read | core | [document search](document-search.md) |
 | `load_skill` | read | core | [skills](skills.md) |
 | `help` | read | core; hosts with help | [help](help.md) |
-| `credential_get` | read | core; hosts with stored credentials | this page (Stored credentials) |
 | `web_search`, `web_read` | read | core; Web access | [web search](web-search.md) |
 | `web_download` | write | core; Web access and a download host | [PDF downloads](pdf-downloads.md) |
 | `parts_search` | read | `parts-search` plugin | [parts search](parts-search.md) |
@@ -74,7 +73,7 @@ tools). The workbench editor lists the same `builtinToolNames` catalog with enab
   - `parts_search` additionally needs Web access, the loaded `parts-search` plugin and at least one
     enabled supplier;
   - the session is not Read-only for `write`-class tools and `run_command`;
-  - the host composes the capability the tool needs (downloads, parts, help, stored credentials, terminals,
+  - the host composes the capability the tool needs (downloads, parts, help, terminals,
     `applyCandidate`, plugin builder, program host, shell, interactive questions, artifacts);
   - an electrical tool's plugin is loaded (`electricalToolOffered`); a Wireshark tool needs the
     official capture plugin and a program host, and `wireshark_dumpcap*` is never offered to a
@@ -95,22 +94,18 @@ tools). The workbench editor lists the same `builtinToolNames` catalog with enab
 - `REQ-FUNC-72e17b0f` — zod tool definitions convert to provider schemas and validate arguments.
 - `REQ-FUNC-19936eec` — image tools are offered only to image-capable models.
 - The catalog, class and provider of every tool are as listed above (no req).
-- `REQ-FUNC-aa99a848` / `REQ-FUNC-a1e31edc` / `REQ-FUNC-0ef7d67c` / `REQ-SEC-b1761fc4` / `REQ-SEC-47ea29c4` —
-  `credential_get` lists and reads stored plugin credentials, needs no approval, and reads nothing else.
+- Retired 2026-12-21 with the `credential_get` tool: `REQ-FUNC-aa99a848`, `REQ-FUNC-a1e31edc`, `REQ-FUNC-0ef7d67c`,
+  `REQ-SEC-b1761fc4`, `REQ-SEC-47ea29c4`.
 - Retired 2026-12-20 with the stored logins: `REQ-DATA-097b3af5`, `REQ-FUNC-51d211a6`, `REQ-FUNC-4e161162`,
   `REQ-SEC-0bd8f7f3`, `REQ-UX-4d0fa72e`, `REQ-FUNC-200209aa`, `REQ-FUNC-43ceaadc`, `REQ-FUNC-25534a7b`.
 
 ## Stored credentials
 
-Spec REQ-FUNC-aa99a848. `credential_get` (`core/src/tools/credential-get.ts`, class `read`) is offered when the host
-binds `SessionHost.storedCredentials` (Desktop: the credential file; CLI: the in-memory store). It needs no approval in
-any permission mode and is not offered to delegated children. Without `ref` it lists the stored entries of the plugin
-scopes `mqtt`, `wokwi` and `codesys` (`pluginCredentialScopeSchema`; scope, ref, user name; no secret). With `ref` the
-scope is required, as `scope` or a `<scope>:` prefix, and it returns that entry's user name and password or token as
-plain text. Stored `login:` entries, model-provider keys, ChatGPT sign-in tokens, web and parts keys are never read.
+No agent tool returns a stored credential. Plugin credentials (`mqtt`, `wokwi`, `codesys`) reach only the approved run
+of the plugin program that declares them, on stdin ([plugin configuration](plugins-configuration.md)).
 VERA has no stored logins: Settings > Logins, `/logins` and `VERA_LOGIN_*` were removed on 2026-12-20; `login:` entries
 saved before stay in the credential file unread. SSH, web interface and server logins come from the user in chat or
-from files. Focused tests: `credential-get.test.ts`, `registry.test.ts`.
+from files.
 
 ## Files
 
@@ -120,7 +115,6 @@ from files. Focused tests: `credential-get.test.ts`, `registry.test.ts`.
 - `05_Software/src/libraries/core/src/tools/browser.ts` and `tools/delegated-sessions.ts` — browser
   and delegated-session tool definitions.
 - `05_Software/src/libraries/core/src/sessions/service.ts` — per-session offering filter.
-- `05_Software/src/libraries/core/src/tools/credential-get.ts` — `credential_get` over the plugin credential scopes.
 - `05_Software/src/apps/desktop/src/main/sessions.ts` — Desktop `disabledTools` (workbench, web and
   parts gating).
 - `05_Software/src/libraries/shared/src/tools.test.ts`, `core/src/tools/registry.test.ts` — catalog

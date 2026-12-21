@@ -14,6 +14,12 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Changed
 
 - Leave FreeCAD out of the Windows offline dependency kit by default, and stop a kit build that reaches GitHub's 2 GiB asset limit.
+- codesys 0.1.2, mqtt-tools 0.2.6, wokwi 0.3.1: help, README and skills no longer send the agent to the removed `credential_get`; each program still gets its stored credential on stdin.
+- wireshark-tshark 0.13.1: help no longer says the agent can read a login stored in VERA for a remote capture.
+
+### Removed
+
+- The agent's `credential_get` tool, which returned stored MQTT, Wokwi and CODESYS credentials to the model. The plugins still receive them; for any other use, give the login in the chat or name a file. A workbench that turned the tool off shows an unknown-name warning until `credential_get` is removed from `tools.disabled`.
 
 ## [0.15.0] - 2026-12-21
 

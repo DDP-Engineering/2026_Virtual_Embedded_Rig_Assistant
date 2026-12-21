@@ -58,7 +58,7 @@ Le bloc **État** d’un plugin installé affiche les vérifications qui s’app
 
 ## Paramètres
 
-Certains plugins ont besoin de réglages, signalés par **Configuration requise** et saisis dans leur section **Configuration** : par exemple des identifiants de broker MQTT, des jetons Wokwi, des clés de distributeurs pour la recherche de composants, ou un fichier du banc de travail comme une liste des ressources du poste de test. Un programme du plugin reçoit ces secrets sur son entrée quand une exécution approuvée les désigne. L’agent peut aussi lire les identifiants MQTT, Wokwi et CODESYS enregistrés avec `credential_get`. VERA n’enregistre pas d’autres identifiants : pour SSH, l’interface web d’un équipement ou un serveur, donnez le nom d’utilisateur et le mot de passe dans la discussion ou indiquez un fichier qui les contient.
+Certains plugins ont besoin de réglages, signalés par **Configuration requise** et saisis dans leur section **Configuration** : par exemple des identifiants de broker MQTT, des jetons Wokwi, des clés de distributeurs pour la recherche de composants, ou un fichier du banc de travail comme une liste des ressources du poste de test. Un programme du plugin reçoit ces secrets sur son entrée quand une exécution approuvée les désigne. VERA n’enregistre pas d’autres identifiants : pour SSH, l’interface web d’un équipement ou un serveur, donnez le nom d’utilisateur et le mot de passe dans la discussion ou indiquez un fichier qui les contient.
 
 ## Exécutions de programmes
 

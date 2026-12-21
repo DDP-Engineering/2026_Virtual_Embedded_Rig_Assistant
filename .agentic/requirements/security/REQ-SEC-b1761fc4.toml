@@ -4,10 +4,10 @@ id = "REQ-SEC-b1761fc4"
 
 title = "Offer credential_get without approval in every permission mode"
 
-status = "active"
+status = "retired"
 
 requirement = """
-Where the host provides stored credentials, the session shall offer credential_get as a read tool in every permission mode, Read-only included, and shall run it without an approval request.
+Where the host provides stored credentials, the session shall offer credential_get as a read tool in every permission mode, Read-only included, and shall run it without an approval request. Retired 2026-12-21: the tool was removed at the user's request; stored plugin credentials reach only an approved run of the plugin program that declares them.
 """
 
 verification = "Core session test: a SessionService with a credential reader in Read-only mode offers credential_get to the model, a scripted call returns the password with no approval requested; a host without a credential reader does not offer the tool; a workbench that disables credential_get does not offer it; the workbench Tools page lists credential_get with its description."
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-20
-updated = 2026-12-20
+updated = 2026-12-21

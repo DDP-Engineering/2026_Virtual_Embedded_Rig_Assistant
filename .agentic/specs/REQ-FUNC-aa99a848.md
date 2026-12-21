@@ -5,7 +5,11 @@ SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
 
 # REQ-FUNC-aa99a848 — The credential_get tool
 
-Governs REQ-FUNC-aa99a848, REQ-FUNC-a1e31edc, REQ-FUNC-0ef7d67c, REQ-SEC-b1761fc4 and REQ-SEC-47ea29c4.
+**Retired 2026-12-21** (TASK-abd2880c): `credential_get` was removed at the user's request. Stored plugin credentials
+reach only an approved run of the plugin program that declares them (spec REQ-DATA-96d18686 section 1). The text
+below describes the removed tool.
+
+Governed REQ-FUNC-aa99a848, REQ-FUNC-a1e31edc, REQ-FUNC-0ef7d67c, REQ-SEC-b1761fc4 and REQ-SEC-47ea29c4.
 
 Stored logins (`login:<ref>`, Settings > Logins, `/logins`, `VERA_LOGIN_*`) were removed on 2026-12-20
 (TASK-6b91b3d8); their requirements REQ-DATA-097b3af5, REQ-FUNC-51d211a6, REQ-FUNC-4e161162, REQ-SEC-0bd8f7f3,

@@ -6,7 +6,7 @@ Acest plugin îi permite agentului să captureze telemetrie MQTT și să trimit�
 
 - **mqtt-tool**, un script Python din plugin fixat pe paho-mqtt 2.1.0, pe care VERA îl instalează singură cu **Instalează dependențele**.
 - Un **profil de broker**: un fișier JSON din workbench care declară brokerul, încrederea TLS, referința credențialei, protocolul, topicurile la care se poate abona o captură și în care poate publica o rulare, limitele, schemele payload-urilor și un Last Will de stare opțional.
-- **Credențiala brokerului** (`broker-credential`): un nume de utilizator și o parolă stocate sub referința pe care o numește profilul, de exemplu `bench`. Seteaz-o în secțiunea **Configurare** de pe pagina pluginului. Rămâne în depozitul de credențiale al VERA. O rulare aprobată a acestui plugin o primește pe intrarea sa, iar agentul o poate citi cu `credential_get` când o sarcină are nevoie de ea, așa că nu trebuie să o lipești în chat.
+- **Credențiala brokerului** (`broker-credential`): un nume de utilizator și o parolă stocate sub referința pe care o numește profilul, de exemplu `bench`. Seteaz-o în secțiunea **Configurare** de pe pagina pluginului. Rămâne în depozitul de credențiale al VERA. O rulare aprobată a acestui plugin o primește pe intrarea sa, așa că nu trebuie să o lipești în chat.
 
 ## Cum se folosește
 

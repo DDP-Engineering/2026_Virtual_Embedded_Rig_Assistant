@@ -49,4 +49,4 @@ Agentul folosește skill-urile `wireshark-analyze` și `wireshark-capture`. Cite
 
 - Windows x64 și Linux x64. Regulile au fost măsurate cu TShark 4.6.8.
 - Analiza offline folosește un profil Wireshark izolat. Rulările TShark generice încarcă profilul tău Wireshark și extensiile lui.
-- Interfețele la distanță și extcap (sshdump, `rpcap://`) capturează pe alte gazde. Agentul poate citi o autentificare salvată în VERA când o captură la distanță are nevoie de ea.
+- Interfețele la distanță și extcap (sshdump, `rpcap://`) capturează pe alte gazde. VERA nu stochează nicio autentificare pentru ele: dă-o în chat sau numește un fișier care o conține.

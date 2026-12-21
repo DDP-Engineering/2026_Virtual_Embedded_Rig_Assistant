@@ -190,7 +190,6 @@
     "stopProgram": "Oprire program",
     "readTerminal": "Citire terminal partajat",
     "help": "Consultare documentație VERA",
-    "readCredential": "Citire credențială stocată",
     "validatePlugin": "Validare plugin",
     "installPlugin": "Instalare plugin",
     "analyseLog": "Analiză jurnal",
@@ -1475,7 +1474,7 @@
     }
   },
   "mqttCredentials": {
-    "description": "Autentificări de broker pentru pluginul oficial mqtt-tools. Un profil de broker din workbench numește o credențială prin referința ei; VERA transmite numele de utilizator și parola numai unei rulări aprobate a mqtt-tool din pluginul activ pentru acel workbench, pe intrarea programului, niciodată în argumente, mediu, loguri sau rezultate. Agentul le poate citi și cu credential_get.",
+    "description": "Autentificări de broker pentru pluginul oficial mqtt-tools. Un profil de broker din workbench numește o credențială prin referința ei; VERA transmite numele de utilizator și parola numai unei rulări aprobate a mqtt-tool din pluginul activ pentru acel workbench, pe intrarea programului, niciodată în argumente, mediu, loguri sau rezultate.",
     "loading": "Se încarcă credențialele MQTT…",
     "none": "Nu este stocată nicio credențială MQTT.",
     "stored": "Stocată ({{storage}})",
@@ -1490,7 +1489,7 @@
     "replace": "Înlocuiește"
   },
   "wokwiTokens": {
-    "description": "Tokenuri Wokwi CI pentru pluginul oficial wokwi, care rulează simulări de firmware în cloudul Wokwi. Un job de simulare numește un token prin referința lui; VERA dă tokenul numai unei rulări aprobate a wokwi-tool din pluginul activat pentru acel workbench, pe intrarea programului, niciodată în argumente, loguri sau rezultate. Agentul îl poate citi și cu credential_get. Fiecare rulare în cloud trimite firmware-ul și diagrama jobului la Wokwi și se contorizează în planul tău Wokwi.",
+    "description": "Tokenuri Wokwi CI pentru pluginul oficial wokwi, care rulează simulări de firmware în cloudul Wokwi. Un job de simulare numește un token prin referința lui; VERA dă tokenul numai unei rulări aprobate a wokwi-tool din pluginul activat pentru acel workbench, pe intrarea programului, niciodată în argumente, loguri sau rezultate. Fiecare rulare în cloud trimite firmware-ul și diagrama jobului la Wokwi și se contorizează în planul tău Wokwi.",
     "loading": "Se încarcă tokenurile Wokwi…",
     "none": "Niciun token Wokwi nu este salvat.",
     "stored": "Salvat ({{storage}})",
@@ -1564,7 +1563,6 @@
     "decode_register": "Decodează o valoare de registru capturată folosind o definiție JSON locală, cu valori exacte ale câmpurilor și surse citabile. Nu citește dispozitive. Căile externe cer Bypass; accesul la datele aplicației VERA este refuzat.",
     "parts_search": "Caută în cataloagele furnizorilor activați (Mouser, DigiKey, TME, Farnell, Rutronik) după cuvinte cheie sau cod de piesă. Necesită Acces web, plugin-ul oficial parts-search și un furnizor configurat în secțiunea Configurare a pluginului, pe pagina Pluginuri.",
     "help": "Citește paginile de ajutor ale VERA și ajutorul pluginurilor activate în workbench, pentru întrebări despre VERA. Doar citire.",
-    "credential_get": "Citește credențialele de plugin stocate în VERA (MQTT, Wokwi, CODESYS): fără referință, o listă cu numele de utilizator; cu scop și referință, numele de utilizator și parola. Doar citire, fără aprobare.",
     "run_command": "Execută comenzi shell cu aprobare în Întreabă și Editare automată, sau direct în Bypass.",
     "terminal_read": "Citește ieșirea recentă a terminalului doar cu acord pentru acel terminal."
   },
@@ -2359,7 +2357,7 @@
     }
   },
   "codesysCredentials": {
-    "description": "Utilizatori de dispozitiv ai PLC-urilor software CODESYS Control pentru pluginul oficial codesys. Un apel login, download, start sau stop numește un utilizator de dispozitiv prin referința lui; VERA predă numele de utilizator și parola doar acelei rulări aprobate a codesys-tool din pluginul activat pentru workbench, pe intrarea programului, iar codesys-tool le transmite către CODESYS doar pentru acea rulare, niciodată în argumente, jurnale sau rezultate. Agentul le poate citi și cu credential_get. Creează mai întâi utilizatorul de dispozitiv în CODESYS; VERA nu creează niciunul.",
+    "description": "Utilizatori de dispozitiv ai PLC-urilor software CODESYS Control pentru pluginul oficial codesys. Un apel login, download, start sau stop numește un utilizator de dispozitiv prin referința lui; VERA predă numele de utilizator și parola doar acelei rulări aprobate a codesys-tool din pluginul activat pentru workbench, pe intrarea programului, iar codesys-tool le transmite către CODESYS doar pentru acea rulare, niciodată în argumente, jurnale sau rezultate. Creează mai întâi utilizatorul de dispozitiv în CODESYS; VERA nu creează niciunul.",
     "loading": "Se încarcă utilizatorii de dispozitiv CODESYS…",
     "none": "Nu este stocat niciun utilizator de dispozitiv CODESYS.",
     "stored": "Stocat ({{storage}})",

@@ -39,7 +39,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
 
 ## Public interface
 
-- `mqtt-tools` 0.2.5, ecosystem `iot` (Arduino pack, group "MQTT telemetry and commands", default on; activities
+- `mqtt-tools` 0.2.6, ecosystem `iot` (Arduino pack, group "MQTT telemetry and commands", default on; activities
   `testing`, `communication`), Windows x64 and Linux x64. Program `mqtt-tool` = `scripts/mqtt_tool.py` (PEP 723,
   `paho-mqtt==2.1.0`), timeout 120 s, `credentials {option: --credential, scope: mqtt}`, no env. Risks: `capabilities`,
   `check-profile` and `--help` of publish/request safe; `connect-test`, `subscribe` device-read (3600 s); `publish`, `request` device-write; `publish`

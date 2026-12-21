@@ -1,6 +1,6 @@
 FORMAT = 1
 TOOL = "wokwi-tool"
-VERSION = "0.3.0"
+VERSION = "0.3.1"
 CLI_VERSION = "0.29.1"
 CLI_SHA = "0aa185144b92"
 ENDPOINT = "wss://wokwi.com/api/ws/beta"

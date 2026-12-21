@@ -46,7 +46,7 @@ process; every command form is `safe`. Vendor engineering tools (TIA Portal, COD
 testing and HMI are other plugins' work; they consume these files. Only Structured Text in the declared dialect
 `iec-61131-3` is generated; Ladder, FBD, SFC and IL requests are refused.
 
-`codesys` 0.1.1 (ecosystem `automation`; pack `automation` group "CODESYS engineering and lab runtime (Windows)",
+`codesys` 0.1.2 (ecosystem `automation`; pack `automation` group "CODESYS engineering and lab runtime (Windows)",
 default off; activities build and testing; Windows x64 only) runs one program, `codesys-tool` (`scripts/codesys_tool.py`,
 PEP 723, standard library only, timeout 3600 s, env `CODESYS_ENVIRONMENT` and `CODESYS_REGISTRY`, `resources
 {option: --target, kinds: [codesys-runtime], grace: 10, cleanup: [release], cleanupTimeout: 30}`). It drives the

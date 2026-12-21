@@ -190,7 +190,6 @@
     "stopProgram": "Stop program",
     "readTerminal": "Read shared terminal",
     "help": "Read VERA help",
-    "readCredential": "Read stored credential",
     "validatePlugin": "Validate plugin",
     "installPlugin": "Install plugin",
     "analyseLog": "Analyse log",
@@ -1475,7 +1474,7 @@
     }
   },
   "mqttCredentials": {
-    "description": "Broker logins for the official mqtt-tools plugin. A broker profile in the workbench names a credential by its reference; VERA hands the username and password only to an approved mqtt-tool run of the plugin enabled for that workbench, on the program's input, never in its arguments, environment, logs or results. The agent can also read them with credential_get.",
+    "description": "Broker logins for the official mqtt-tools plugin. A broker profile in the workbench names a credential by its reference; VERA hands the username and password only to an approved mqtt-tool run of the plugin enabled for that workbench, on the program's input, never in its arguments, environment, logs or results.",
     "loading": "Loading MQTT credentials…",
     "none": "No MQTT credential is stored.",
     "stored": "Stored ({{storage}})",
@@ -1490,7 +1489,7 @@
     "replace": "Replace"
   },
   "wokwiTokens": {
-    "description": "Wokwi CI tokens for the official wokwi plugin, which runs firmware simulations in Wokwi's cloud. A simulation job names a token by its reference; VERA hands the token only to an approved wokwi-tool run of the plugin enabled for that workbench, on the program's input, never in its arguments, logs or results. The agent can also read it with credential_get. Each cloud run sends the job's firmware and diagram to Wokwi and counts against your Wokwi plan.",
+    "description": "Wokwi CI tokens for the official wokwi plugin, which runs firmware simulations in Wokwi's cloud. A simulation job names a token by its reference; VERA hands the token only to an approved wokwi-tool run of the plugin enabled for that workbench, on the program's input, never in its arguments, logs or results. Each cloud run sends the job's firmware and diagram to Wokwi and counts against your Wokwi plan.",
     "loading": "Loading Wokwi tokens…",
     "none": "No Wokwi token is stored.",
     "stored": "Stored ({{storage}})",
@@ -1564,7 +1563,6 @@
     "decode_register": "Decode a captured register value using a local JSON definition, with exact field values and cited sources. Reads no device. Outside input paths require Bypass; VERA application data is refused.",
     "parts_search": "Search the enabled supplier catalogs (Mouser, DigiKey, TME, Farnell, Rutronik) by keyword or part number. Needs Web access, the official parts-search plugin and a supplier set up in the plugin's Configuration on the Plugins page.",
     "help": "Read VERA's own help pages and the help of the workbench's enabled plugins, to answer questions about VERA. Read-only.",
-    "credential_get": "Read the plugin credentials stored in VERA (MQTT, Wokwi, CODESYS): without a reference a list with user names, with a scope and reference the user name and password. Read-only, no approval.",
     "run_command": "Run shell commands with approval in Ask and Auto-edit, or without asking in Bypass.",
     "terminal_read": "Read recent user terminal output only with consent for that terminal."
   },
@@ -2359,7 +2357,7 @@
     }
   },
   "codesysCredentials": {
-    "description": "Device users of CODESYS Control soft PLCs for the official codesys plugin. A login, download, start or stop call names a device user by its reference; VERA hands the username and password only to that approved codesys-tool run of the plugin enabled for the workbench, on the program's input, and codesys-tool passes them to CODESYS for that run only, never in arguments, logs or results. The agent can also read them with credential_get. Create the device user in CODESYS first; VERA never creates one.",
+    "description": "Device users of CODESYS Control soft PLCs for the official codesys plugin. A login, download, start or stop call names a device user by its reference; VERA hands the username and password only to that approved codesys-tool run of the plugin enabled for the workbench, on the program's input, and codesys-tool passes them to CODESYS for that run only, never in arguments, logs or results. Create the device user in CODESYS first; VERA never creates one.",
     "loading": "Loading CODESYS device users…",
     "none": "No CODESYS device user is stored.",
     "stored": "Stored ({{storage}})",

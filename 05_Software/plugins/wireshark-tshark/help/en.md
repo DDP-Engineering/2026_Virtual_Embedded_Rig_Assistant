@@ -49,4 +49,4 @@ The agent uses the `wireshark-analyze` and `wireshark-capture` skills. It always
 
 - Windows x64 and Linux x64. The rules were measured against TShark 4.6.8.
 - Typed offline analysis uses an isolated Wireshark profile. Generic TShark runs load your Wireshark profile and its extensions.
-- Remote and extcap interfaces (sshdump, `rpcap://`) capture on other hosts. The agent can read a login you stored in VERA when a remote capture needs one.
+- Remote and extcap interfaces (sshdump, `rpcap://`) capture on other hosts. VERA stores no login for them: give it in the chat or name a file that holds it.

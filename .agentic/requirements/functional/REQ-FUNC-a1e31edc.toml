@@ -4,10 +4,10 @@ id = "REQ-FUNC-a1e31edc"
 
 title = "Return a stored plugin credential to the model by reference"
 
-status = "active"
+status = "retired"
 
 requirement = """
-When credential_get is called with a scope (mqtt, wokwi or codesys) and a reference, the session shall return that stored credential's scope, reference, user name and password (the token for wokwi) as plain text.
+When credential_get is called with a scope (mqtt, wokwi or codesys) and a reference, the session shall return that stored credential's scope, reference, user name and password (the token for wokwi) as plain text. Retired 2026-12-21: the tool was removed at the user's request; stored plugin credentials reach only an approved run of the plugin program that declares them.
 """
 
 verification = "Core test: {scope:'mqtt', ref:'bench'} returns the broker user and password; {scope:'wokwi', ref:'ci'} returns the token as password and no user name; {scope:'codesys', ref:'plc'} returns the device user and password; a reference written as 'mqtt:bench' or in upper case is read as scope mqtt, ref bench."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-20
-updated = 2026-12-20
+updated = 2026-12-21

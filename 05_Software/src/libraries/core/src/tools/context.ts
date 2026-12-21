@@ -17,7 +17,6 @@ import { PathGuard } from "../workbench/path-guard.js";
 import type { AskUser } from "./ask-user.js";
 import type { AgentBrowserPort } from "./browser.js";
 import type { ChangeHost, PluginChangeHost, PreparedChange } from "./changes.js";
-import type { StoredCredentials } from "./credential-get.js";
 import type { DelegatedSessionToolHost } from "./delegated-sessions.js";
 import type { HelpHost } from "./help.js";
 import type { AgentMemory } from "./memory.js";
@@ -55,7 +54,6 @@ export interface ToolContext {
   parts?: PartsSearcher;
   skills?: SkillCatalog;
   help?: HelpHost;
-  storedCredentials?: StoredCredentials;
   programs?: ProgramContext;
   pluginPrograms?: ReadonlyMap<string, PluginProgramHook>;
   wiresharkPackage?: string;

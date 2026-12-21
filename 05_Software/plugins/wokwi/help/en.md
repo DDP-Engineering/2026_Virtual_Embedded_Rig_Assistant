@@ -5,7 +5,7 @@ This plugin lets the agent run firmware simulations and finite test scenarios in
 ## What it needs
 
 - **wokwi-cli 0.29.1**, which **Install dependencies** downloads from its GitHub release (https://github.com/wokwi/wokwi-cli/releases/tag/v0.29.1) and checks by SHA-256, and **wokwi-tool**, a Python script in the plugin that VERA installs itself.
-- **A Wokwi CI token** (`wokwi-token`) from your Wokwi dashboard, stored under a reference such as `ci`. Set it in the plugin page's **Configuration** section. The token stays in VERA's credential store. An approved run of this plugin receives it on its input, and the agent can read it with `credential_get` when a task needs it.
+- **A Wokwi CI token** (`wokwi-token`) from your Wokwi dashboard, stored under a reference such as `ci`. Set it in the plugin page's **Configuration** section. The token stays in VERA's credential store. An approved run of this plugin receives it on its input.
 - A Wokwi project with a built firmware (`.hex`, `.bin`, `.uf2`, `.elf` or ESP-IDF `flasher_args.json`) and a diagram with exactly one board. The plugin never builds.
 - No hardware and no other plugins are required.
 

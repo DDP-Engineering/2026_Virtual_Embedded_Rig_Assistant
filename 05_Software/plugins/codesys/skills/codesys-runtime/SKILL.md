@@ -14,7 +14,7 @@ approval; never chain them on your own initiative, and never call download or st
 2. In VERA: the codesys plugin's Configuration on the Plugins page, "CODESYS device users": a reference (for example
    `lab`), the device user's name and password. For the CLI: `VERA_CODESYS_USERNAME_LAB` and
    `VERA_CODESYS_PASSWORD_LAB`. codesys-tool receives the credential on its input when a call names
-   `--credential <reference>`; `credential_get` with scope `codesys` returns it when a task needs the password itself.
+   `--credential <reference>`.
    Never ask the user for the password in chat and never write it anywhere.
 3. In `lab/resources.json` (example: the plugin's `examples/lab-resources.json`):
    `{"alias": "softplc", "kind": "codesys-runtime", "gateway": "Gateway-1", "host": "127.0.0.1", "port": 11740,

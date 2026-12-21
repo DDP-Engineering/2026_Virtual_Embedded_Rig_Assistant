@@ -30,7 +30,6 @@ import {
   SessionService,
   type SettingsService,
   type SkillCatalog,
-  type StoredCredentials,
   type TerminalReader,
   type ToolDefinition,
   type ToolModuleTrust,
@@ -199,7 +198,6 @@ export class SessionsHost {
       managedRoots?: readonly string[];
       help?: { app: HelpLibrary; language: () => HelpLanguage };
       processes?: ProcessHost;
-      storedCredentials?: StoredCredentials;
       settled?: () => void;
       activity?: () => void;
       liveActivity?: (owner: WorkbenchSnapshot, sessionId: string, event: LiveSessionActivity) => void;
@@ -488,7 +486,6 @@ export class SessionsHost {
                 },
               }
             : {}),
-          ...(options.storedCredentials ? { storedCredentials: options.storedCredentials } : {}),
           get wiresharkPackage() {
             return self.wiresharkPackage;
           },

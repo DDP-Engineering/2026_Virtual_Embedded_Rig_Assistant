@@ -1,6 +1,6 @@
 format: 1
 id: mqtt-tools
-version: 0.2.5
+version: 0.2.6
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: MQTT tools (telemetry and commands)
 summary: Capture MQTT telemetry and send controlled device commands on a broker the workbench configures.
@@ -22,7 +22,7 @@ settings:
   broker-credential:
     kind: secret
     scope: mqtt
-    description: A broker login (username and password) stored under the reference a broker profile names in credential; an approved run of this plugin receives it on its input, and the agent can read it with credential_get.
+    description: A broker login (username and password) stored under the reference a broker profile names in credential; an approved run of this plugin receives it on its input.
 programs:
   mqtt-tool:
     subcommandHelp: { flag: --help, commands: [publish, request] }

@@ -49,4 +49,4 @@ L’agent utilise les compétences `wireshark-analyze` et `wireshark-capture`. I
 
 - Windows x64 et Linux x64. Les règles ont été établies avec TShark 4.6.8.
 - L’analyse hors ligne utilise un profil Wireshark isolé. Les exécutions TShark génériques chargent votre profil Wireshark et ses extensions.
-- Les interfaces distantes et extcap (sshdump, `rpcap://`) capturent sur d’autres hôtes. L’agent peut lire un identifiant de connexion enregistré dans VERA lorsqu’une capture à distance en a besoin.
+- Les interfaces distantes et extcap (sshdump, `rpcap://`) capturent sur d’autres hôtes. VERA n’enregistre aucun identifiant de connexion pour elles : donnez-le dans la discussion ou indiquez un fichier qui le contient.

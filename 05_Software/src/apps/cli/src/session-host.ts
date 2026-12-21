@@ -312,7 +312,6 @@ export async function withSessionHost<T>(
             (await workbench.loadPlugins(snapshot.config.id)).some(officialPartsPlugin),
           ),
       },
-      storedCredentials: store,
       downloads: new WebDownloads(snapshot.folder, {
         access: web,
         pdf: createDownloadPdfExtractor(new URL("./pdf-worker.js", import.meta.url)),

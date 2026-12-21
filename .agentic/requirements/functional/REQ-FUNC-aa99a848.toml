@@ -4,10 +4,10 @@ id = "REQ-FUNC-aa99a848"
 
 title = "List stored plugin credentials to the model without secrets"
 
-status = "active"
+status = "retired"
 
 requirement = """
-When credential_get is called without a reference, the session shall return each readable stored credential of the scopes mqtt, wokwi and codesys (or of the one scope the call names) as its scope, reference and user name, in the scope order mqtt, wokwi, codesys and by reference, without any password or token.
+When credential_get is called without a reference, the session shall return each readable stored credential of the scopes mqtt, wokwi and codesys (or of the one scope the call names) as its scope, reference and user name, in the scope order mqtt, wokwi, codesys and by reference, without any password or token. Retired 2026-12-21: the tool was removed at the user's request; stored plugin credentials reach only an approved run of the plugin program that declares them.
 """
 
 verification = "Core test: a memory credential store holding mqtt:bench (user, password), wokwi:ci (token) and codesys:plc (user, password) answers credential_get {} with the three entries in scope order mqtt, wokwi, codesys, each with scope, ref and user name, and the result JSON contains none of the passwords or the token; {scope:'mqtt'} lists only mqtt:bench; an empty store returns an empty list with a hint that plugin credentials are set in each plugin's settings; a login:bench-pi entry left in the store is not listed."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-20
-updated = 2026-12-20
+updated = 2026-12-21

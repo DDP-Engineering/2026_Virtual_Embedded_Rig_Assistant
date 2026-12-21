@@ -5,7 +5,7 @@ Dieses Plugin ermöglicht dem Agenten, Firmware-Simulationen und begrenzte Tests
 ## Voraussetzungen
 
 - **wokwi-cli 0.29.1**, das **Abhängigkeiten installieren** aus seinem GitHub-Release (https://github.com/wokwi/wokwi-cli/releases/tag/v0.29.1) herunterlädt und per SHA-256 prüft, und **wokwi-tool**, ein Python-Skript im Plugin, das VERA selbst installiert.
-- **Ein Wokwi-CI-Token** (`wokwi-token`) aus Ihrem Wokwi-Dashboard, gespeichert unter einer Referenz wie `ci`. Legen Sie es im Abschnitt **Konfiguration** der Plugin-Seite fest. Das Token bleibt im Zugangsdatenspeicher von VERA. Ein freigegebener Lauf dieses Plugins erhält es über seine Eingabe, und der Agent kann es mit `credential_get` lesen, wenn eine Aufgabe es braucht.
+- **Ein Wokwi-CI-Token** (`wokwi-token`) aus Ihrem Wokwi-Dashboard, gespeichert unter einer Referenz wie `ci`. Legen Sie es im Abschnitt **Konfiguration** der Plugin-Seite fest. Das Token bleibt im Zugangsdatenspeicher von VERA. Ein freigegebener Lauf dieses Plugins erhält es über seine Eingabe.
 - Ein Wokwi-Projekt mit einer gebauten Firmware (`.hex`, `.bin`, `.uf2`, `.elf` oder ESP-IDF-`flasher_args.json`) und einem Diagramm mit genau einem Board. Das Plugin baut nie.
 - Es werden keine Hardware und keine anderen Plugins benötigt.
 

@@ -50,7 +50,6 @@ const actionKeys = defineTranslationKeys([
   "browser.tool.close",
   "toolActivity.askUser",
   "toolActivity.discoverTools",
-  "toolActivity.readCredential",
 ]);
 const actionIndex = {
   read: 1,
@@ -98,7 +97,6 @@ const actionIndex = {
   browser_close: 33,
   ask_user: 34,
   discover_tools: 35,
-  credential_get: 36,
 } as const;
 const SNIPPET_CHARS = 2000;
 const record = (value: unknown): Record<string, unknown> | undefined =>

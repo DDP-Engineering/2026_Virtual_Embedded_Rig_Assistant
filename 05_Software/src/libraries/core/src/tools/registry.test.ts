@@ -98,7 +98,6 @@ it("converts every tool schema and validates samples while filtering disabled na
     wireshark_derive: { operation: "clean", source: { path: "captures/input.pcapng" }, remove: ["secrets"] },
     wireshark_import: { path: "captures/input.pcapng" },
     help: { page: "permissions" },
-    credential_get: { scope: "mqtt", ref: "bench" },
     session_launch: { instruction: "Inspect a file.", modelRef: "replay/child", reasoning: "high" },
     session_status: { sessionId: "ses_01JB8Z6Q4M7N2K5R9T3V8X1Y0C" },
     session_wait: { sessionId: "ses_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", waitMs: 30000 },

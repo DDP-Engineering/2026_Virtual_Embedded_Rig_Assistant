@@ -16,8 +16,7 @@ The profile terminal command `/plugins configure <id>` resolves settings from th
 
 Plugin credentials (spec REQ-DATA-96d18686 §1): a program that declares `credentials {option, scope}` (scope `mqtt`,
 `wokwi` or `codesys`) receives the stored credential `<scope>:<ref>` a call names with `option`, as one JSON line on stdin,
-whatever the plugin's tier. The agent can read the same credentials with `credential_get` (spec REQ-FUNC-aa99a848,
-[agent tools](agent-tools.md)); the stdin hand-off stays the way plugin programs receive them.
+whatever the plugin's tier. No agent tool returns them ([agent tools](agent-tools.md)).
 Prepare refuses a host without `ProgramHost.credentials`, a repeated option, an invalid
 reference or a credential that is not stored; apply loads the enabled plugins again (a disabled plugin is undeclared and
 nothing is read), reads the credential and passes it as `RunRequest.input`; a not-stored message names the plugin's

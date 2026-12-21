@@ -11,7 +11,6 @@ import { askUserTool } from "./ask-user.js";
 import { browserTools } from "./browser.js";
 import type { ToolContext, ToolDefinition } from "./context.js";
 import { toolLimit, toolSignal } from "./context.js";
-import { credentialGetTool } from "./credential-get.js";
 import { decodeRegisterTool } from "./decode-register.js";
 import { delegatedSessionTools } from "./delegated-sessions.js";
 import { readDocTool, searchDocsTool } from "./documents.js";
@@ -63,7 +62,6 @@ const builtinDefinitions: Record<BuiltinToolName, ToolDefinition> = {
   plugin_validate: pluginValidateTool,
   plugin_install: pluginInstallTool,
   help: helpTool,
-  credential_get: credentialGetTool,
 };
 const delegatedTools: ReadonlySet<ToolDefinition> = new Set([
   readTool,

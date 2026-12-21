@@ -58,7 +58,7 @@ The **Status** block of an installed plugin shows the checks that apply. It show
 
 ## Parameters
 
-Some plugins need settings, marked **Needs configuration** and entered in their **Configuration** section: for example MQTT broker logins, Wokwi tokens, supplier keys for parts search, or a workbench file such as a bench resource list. A plugin program receives these secrets on its input when an approved run names them. The agent can also read the stored MQTT, Wokwi and CODESYS credentials with `credential_get`. VERA stores no other logins: for SSH, a device's web interface or a server, give the user name and password in the chat or name a file that holds them.
+Some plugins need settings, marked **Needs configuration** and entered in their **Configuration** section: for example MQTT broker logins, Wokwi tokens, supplier keys for parts search, or a workbench file such as a bench resource list. A plugin program receives these secrets on its input when an approved run names them. VERA stores no other logins: for SSH, a device's web interface or a server, give the user name and password in the chat or name a file that holds them.
 
 ## Program runs
 

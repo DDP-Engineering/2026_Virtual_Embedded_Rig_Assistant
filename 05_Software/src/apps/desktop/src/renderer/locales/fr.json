@@ -190,7 +190,6 @@
     "stopProgram": "Arrêt du programme",
     "readTerminal": "Lecture du terminal partagé",
     "help": "Consultation de l’aide VERA",
-    "readCredential": "Lecture d’un identifiant enregistré",
     "validatePlugin": "Validation d’un plugin",
     "installPlugin": "Installation d’un plugin",
     "analyseLog": "Analyse d’un journal",
@@ -1475,7 +1474,7 @@
     }
   },
   "mqttCredentials": {
-    "description": "Identifiants de broker pour le plugin officiel mqtt-tools. Un profil de broker du banc de travail désigne un identifiant par sa référence ; VERA ne transmet le nom d’utilisateur et le mot de passe qu’à une exécution approuvée de mqtt-tool du plugin activé pour ce banc de travail, via l’entrée du programme, jamais dans ses arguments, son environnement, ses journaux ou ses résultats. L’agent peut aussi les lire avec credential_get.",
+    "description": "Identifiants de broker pour le plugin officiel mqtt-tools. Un profil de broker du banc de travail désigne un identifiant par sa référence ; VERA ne transmet le nom d’utilisateur et le mot de passe qu’à une exécution approuvée de mqtt-tool du plugin activé pour ce banc de travail, via l’entrée du programme, jamais dans ses arguments, son environnement, ses journaux ou ses résultats.",
     "loading": "Chargement des identifiants MQTT…",
     "none": "Aucun identifiant MQTT n’est enregistré.",
     "stored": "Enregistré ({{storage}})",
@@ -1490,7 +1489,7 @@
     "replace": "Remplacer"
   },
   "wokwiTokens": {
-    "description": "Jetons Wokwi CI pour le plugin officiel wokwi, qui exécute des simulations de firmware dans le cloud de Wokwi. Une tâche de simulation désigne un jeton par sa référence ; VERA ne transmet le jeton qu’à une exécution approuvée de wokwi-tool du plugin activé pour ce banc de travail, via l’entrée du programme, jamais dans ses arguments, ses journaux ou ses résultats. L’agent peut aussi le lire avec credential_get. Chaque exécution dans le cloud envoie le firmware et le diagramme de la tâche à Wokwi et est décomptée de votre forfait Wokwi.",
+    "description": "Jetons Wokwi CI pour le plugin officiel wokwi, qui exécute des simulations de firmware dans le cloud de Wokwi. Une tâche de simulation désigne un jeton par sa référence ; VERA ne transmet le jeton qu’à une exécution approuvée de wokwi-tool du plugin activé pour ce banc de travail, via l’entrée du programme, jamais dans ses arguments, ses journaux ou ses résultats. Chaque exécution dans le cloud envoie le firmware et le diagramme de la tâche à Wokwi et est décomptée de votre forfait Wokwi.",
     "loading": "Chargement des jetons Wokwi…",
     "none": "Aucun jeton Wokwi n’est enregistré.",
     "stored": "Enregistré ({{storage}})",
@@ -1564,7 +1563,6 @@
     "decode_register": "Décoder une valeur de registre capturée à l’aide d’une définition JSON locale, avec les valeurs exactes des champs et les sources citées. Ne lit aucun appareil. Les chemins externes exigent le mode Contournement ; les données VERA sont interdites.",
     "parts_search": "Rechercher dans les catalogues des distributeurs activés (Mouser, DigiKey, TME, Farnell, Rutronik) par mot-clé ou référence. Nécessite l’accès web, le plugin officiel parts-search et un distributeur configuré dans la Configuration du plugin sur la page Plugins.",
     "help": "Lire les pages d’aide de VERA et l’aide des plugins activés dans le banc de travail, pour répondre aux questions sur VERA. Lecture seule.",
-    "credential_get": "Lit les identifiants de plugin enregistrés dans VERA (MQTT, Wokwi, CODESYS) : sans référence, une liste avec les noms d’utilisateur ; avec portée et référence, le nom d’utilisateur et le mot de passe. Lecture seule, sans approbation.",
     "run_command": "Exécuter des commandes shell après accord en Demander et Modification auto, directement en Contournement.",
     "terminal_read": "Lit la sortie récente du terminal uniquement avec son autorisation."
   },
@@ -2359,7 +2357,7 @@
     }
   },
   "codesysCredentials": {
-    "description": "Utilisateurs d’équipement des automates logiciels CODESYS Control pour le plugin officiel codesys. Un appel login, download, start ou stop désigne un utilisateur d’équipement par sa référence ; VERA ne remet le nom d’utilisateur et le mot de passe qu’à cette exécution approuvée de codesys-tool du plugin activé pour le workbench, sur l’entrée du programme, et codesys-tool ne les transmet à CODESYS que pour cette exécution, jamais dans les arguments, les journaux ou les résultats. L’agent peut aussi les lire avec credential_get. Créez d’abord l’utilisateur d’équipement dans CODESYS ; VERA n’en crée aucun.",
+    "description": "Utilisateurs d’équipement des automates logiciels CODESYS Control pour le plugin officiel codesys. Un appel login, download, start ou stop désigne un utilisateur d’équipement par sa référence ; VERA ne remet le nom d’utilisateur et le mot de passe qu’à cette exécution approuvée de codesys-tool du plugin activé pour le workbench, sur l’entrée du programme, et codesys-tool ne les transmet à CODESYS que pour cette exécution, jamais dans les arguments, les journaux ou les résultats. Créez d’abord l’utilisateur d’équipement dans CODESYS ; VERA n’en crée aucun.",
     "loading": "Chargement des utilisateurs d’équipement CODESYS…",
     "none": "Aucun utilisateur d’équipement CODESYS n’est enregistré.",
     "stored": "Enregistré ({{storage}})",

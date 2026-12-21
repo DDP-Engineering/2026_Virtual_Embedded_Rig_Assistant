@@ -86,7 +86,6 @@ export * from "./tools/binary.js";
 export * from "./tools/browser.js";
 export * from "./tools/changes.js";
 export * from "./tools/context.js";
-export * from "./tools/credential-get.js";
 export * from "./tools/edit.js";
 export * from "./tools/glob.js";
 export * from "./tools/grep.js";

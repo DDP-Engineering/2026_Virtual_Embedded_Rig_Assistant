@@ -1,6 +1,6 @@
 # Berechtigungen
 
-Der Berechtigungsmodus legt fest, was der Agent tun darf, ohne Sie zu fragen: Dateien ändern, Dateien herunterladen und Plugin-Programme an Ihrem Laborplatz ausführen. Das Lesen des Workbenchs, das Durchsuchen von Dokumenten, das Lesen gespeicherter Plugin-Zugangsdaten und das Speichern von Artefakten erfordern nie eine Freigabe.
+Der Berechtigungsmodus legt fest, was der Agent tun darf, ohne Sie zu fragen: Dateien ändern, Dateien herunterladen und Plugin-Programme an Ihrem Laborplatz ausführen. Das Lesen des Workbenchs, das Durchsuchen von Dokumenten und das Speichern von Artefakten erfordern nie eine Freigabe.
 
 ## Einen Modus wählen
 

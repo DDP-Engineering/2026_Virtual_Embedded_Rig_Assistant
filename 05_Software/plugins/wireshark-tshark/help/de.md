@@ -49,4 +49,4 @@ Der Agent verwendet die Skills `wireshark-analyze` und `wireshark-capture`. Er l
 
 - Windows x64 und Linux x64. Die Regeln wurden an TShark 4.6.8 ermittelt.
 - Die Offline-Analyse verwendet ein isoliertes Wireshark-Profil. Allgemeine TShark-Aufrufe verwenden Ihr Wireshark-Profil und dessen Erweiterungen.
-- Remote- und extcap-Schnittstellen (sshdump, `rpcap://`) zeichnen auf anderen Hosts auf. Der Agent kann eine in VERA gespeicherte Anmeldung lesen, wenn eine Remote-Aufzeichnung sie braucht.
+- Remote- und extcap-Schnittstellen (sshdump, `rpcap://`) zeichnen auf anderen Hosts auf. VERA speichert dafür keine Anmeldung: Geben Sie sie im Chat an oder nennen Sie eine Datei, die sie enthält.

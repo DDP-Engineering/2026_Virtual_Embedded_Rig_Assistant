@@ -8,8 +8,7 @@ declare. Tests use a local broker only; this plugin has not been run against a p
 
 ## The broker credential
 
-The broker password never goes into the profile, `workbench.yaml`, arguments or the environment. The agent can read
-the stored credential with `credential_get` when a task needs it.
+The broker password never goes into the profile, `workbench.yaml`, arguments or the environment.
 
 - Desktop: **Plugins > mqtt-tools > Configuration** stores a reference (for example `bench`), an optional username and the
   password in VERA's credential store (encrypted by the operating system; unprotected only with your consent).

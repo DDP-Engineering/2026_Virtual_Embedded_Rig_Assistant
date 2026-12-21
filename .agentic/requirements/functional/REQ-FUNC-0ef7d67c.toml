@@ -4,10 +4,10 @@ id = "REQ-FUNC-0ef7d67c"
 
 title = "Refuse a credential reference that is not stored"
 
-status = "active"
+status = "retired"
 
 requirement = """
-If credential_get names a reference without a scope, a scope other than mqtt, wokwi or codesys, or a reference that is not stored in the given scope, then the tool shall fail with an error that names the valid scopes or the scope, the reference and the stored references of that scope, and shall return no secret.
+If credential_get names a reference without a scope, a scope other than mqtt, wokwi or codesys, or a reference that is not stored in the given scope, then the tool shall fail with an error that names the valid scopes or the scope, the reference and the stored references of that scope, and shall return no secret. Retired 2026-12-21: the tool was removed at the user's request; stored plugin credentials reach only an approved run of the plugin program that declares them.
 """
 
 verification = "Core test: credential_get {scope:'mqtt', ref:'missing'} with mqtt:bench stored fails as a tool error naming mqtt, missing and bench; with no mqtt credential stored the error says none is stored; {ref:'bench'} without a scope and {scope:'login', ref:'bench-pi'} with login:bench-pi left in the store are refused naming mqtt, wokwi and codesys; an invalid reference ('Bad Ref!') is refused as invalid arguments; no error text contains a stored password."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-20
-updated = 2026-12-20
+updated = 2026-12-21

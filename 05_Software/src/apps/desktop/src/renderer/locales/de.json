@@ -190,7 +190,6 @@
     "stopProgram": "Programm stoppen",
     "readTerminal": "Freigegebenes Terminal lesen",
     "help": "VERA-Hilfe lesen",
-    "readCredential": "Gespeicherte Zugangsdaten lesen",
     "validatePlugin": "Plugin prüfen",
     "installPlugin": "Plugin installieren",
     "analyseLog": "Protokoll analysieren",
@@ -1475,7 +1474,7 @@
     }
   },
   "mqttCredentials": {
-    "description": "Broker-Anmeldungen für das offizielle Plugin mqtt-tools. Ein Broker-Profil im Workbench nennt Zugangsdaten über ihre Referenz; VERA übergibt Benutzername und Passwort nur einem genehmigten mqtt-tool-Lauf des für diesen Workbench aktivierten Plugins, über die Eingabe des Programms, nie in Argumenten, Umgebung, Logs oder Ergebnissen. Der Agent kann sie auch mit credential_get lesen.",
+    "description": "Broker-Anmeldungen für das offizielle Plugin mqtt-tools. Ein Broker-Profil im Workbench nennt Zugangsdaten über ihre Referenz; VERA übergibt Benutzername und Passwort nur einem genehmigten mqtt-tool-Lauf des für diesen Workbench aktivierten Plugins, über die Eingabe des Programms, nie in Argumenten, Umgebung, Logs oder Ergebnissen.",
     "loading": "MQTT-Zugangsdaten werden geladen…",
     "none": "Keine MQTT-Zugangsdaten gespeichert.",
     "stored": "Gespeichert ({{storage}})",
@@ -1490,7 +1489,7 @@
     "replace": "Ersetzen"
   },
   "wokwiTokens": {
-    "description": "Wokwi-CI-Tokens für das offizielle wokwi-Plugin, das Firmware-Simulationen in der Wokwi-Cloud ausführt. Ein Simulationsjob nennt ein Token über seine Referenz; VERA übergibt das Token nur einem genehmigten wokwi-tool-Lauf des für diesen Workbench aktivierten Plugins, über die Eingabe des Programms, nie in Argumenten, Logs oder Ergebnissen. Der Agent kann es auch mit credential_get lesen. Jeder Cloud-Lauf sendet Firmware und Diagramm des Jobs an Wokwi und wird auf Ihren Wokwi-Plan angerechnet.",
+    "description": "Wokwi-CI-Tokens für das offizielle wokwi-Plugin, das Firmware-Simulationen in der Wokwi-Cloud ausführt. Ein Simulationsjob nennt ein Token über seine Referenz; VERA übergibt das Token nur einem genehmigten wokwi-tool-Lauf des für diesen Workbench aktivierten Plugins, über die Eingabe des Programms, nie in Argumenten, Logs oder Ergebnissen. Jeder Cloud-Lauf sendet Firmware und Diagramm des Jobs an Wokwi und wird auf Ihren Wokwi-Plan angerechnet.",
     "loading": "Wokwi-Tokens werden geladen…",
     "none": "Kein Wokwi-Token gespeichert.",
     "stored": "Gespeichert ({{storage}})",
@@ -1564,7 +1563,6 @@
     "decode_register": "Erfasst einen aufgezeichneten Registerwert anhand einer lokalen JSON-Definition mit exakten Feldwerten und zitierbaren Quellen. Liest keine Geräte aus. Externe Eingabepfade erfordern Bypass; VERA-Anwendungsdaten sind gesperrt.",
     "parts_search": "Durchsucht die aktivierten Lieferantenkataloge (Mouser, DigiKey, TME, Farnell, Rutronik) nach Stichwort oder Teilenummer. Erfordert Webzugriff, das offizielle Plugin parts-search und einen in der Konfiguration des Plugins auf der Seite Plugins eingerichteten Lieferanten.",
     "help": "Liest die Hilfeseiten von VERA und die Hilfe der im Workbench aktivierten Plugins, um Fragen zu VERA zu beantworten. Nur lesend.",
-    "credential_get": "Liest die in VERA gespeicherten Plugin-Zugangsdaten (MQTT, Wokwi, CODESYS): ohne Referenz eine Liste mit Benutzernamen, mit Bereich und Referenz Benutzername und Passwort. Nur lesend, ohne Freigabe.",
     "run_command": "Shell-Befehle in Fragen und Automatisch bearbeiten nach Freigabe ausführen, in Bypass direkt.",
     "terminal_read": "Liest die letzte Terminalausgabe nur mit Zustimmung für dieses Terminal."
   },
@@ -2359,7 +2357,7 @@
     }
   },
   "codesysCredentials": {
-    "description": "Gerätebenutzer von CODESYS-Control-Soft-SPSen für das offizielle Plugin codesys. Ein Login-, Download-, Start- oder Stopp-Aufruf nennt einen Gerätebenutzer über seine Referenz; VERA übergibt Benutzername und Passwort nur diesem freigegebenen codesys-tool-Lauf des für den Workbench aktivierten Plugins über die Eingabe des Programms, und codesys-tool gibt sie nur für diesen Lauf an CODESYS weiter, nie in Argumenten, Protokollen oder Ergebnissen. Der Agent kann sie auch mit credential_get lesen. Legen Sie den Gerätebenutzer zuerst in CODESYS an; VERA legt keinen an.",
+    "description": "Gerätebenutzer von CODESYS-Control-Soft-SPSen für das offizielle Plugin codesys. Ein Login-, Download-, Start- oder Stopp-Aufruf nennt einen Gerätebenutzer über seine Referenz; VERA übergibt Benutzername und Passwort nur diesem freigegebenen codesys-tool-Lauf des für den Workbench aktivierten Plugins über die Eingabe des Programms, und codesys-tool gibt sie nur für diesen Lauf an CODESYS weiter, nie in Argumenten, Protokollen oder Ergebnissen. Legen Sie den Gerätebenutzer zuerst in CODESYS an; VERA legt keinen an.",
     "loading": "CODESYS-Gerätebenutzer werden geladen…",
     "none": "Kein CODESYS-Gerätebenutzer gespeichert.",
     "stored": "Gespeichert ({{storage}})",
