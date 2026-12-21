@@ -1,9 +1,3 @@
-"""Address-to-function attribution from an ELF's symbol table (spec REQ-DATA-d7da2a71 section 7).
-
-Attribution is offered only when the caller has established that the ELF matches the target; a mismatched or
-different ELF would name the wrong function with full confidence (REQ-SEC-7e237fa9).
-"""
-
 from __future__ import annotations
 
 from bisect import bisect_right
@@ -24,7 +18,6 @@ class Symbols:
         if elf is not None:
             for symbol in elf.symbols():
                 if symbol.kind == STT_FUNC and symbol.name:
-                    # Thumb functions have bit 0 set in their value.
                     start = symbol.value & ~1 if elf.machine == 40 else symbol.value
                     functions.append((start, max(symbol.size, 1), symbol.name))
         functions.sort()
@@ -41,7 +34,6 @@ class Symbols:
 
 
 def site(symbols: Symbols, role: str, address: int | None, trusted: bool) -> dict[str, object]:
-    """One fault site; the symbol is only named for a trusted ELF."""
     if address is None:
         return {"role": role, "addr": None}
     out: dict[str, object] = {"role": role, "addr": f"0x{address:08x}"}

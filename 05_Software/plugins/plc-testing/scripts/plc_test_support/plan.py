@@ -1,6 +1,3 @@
-"""The test plan `vera-plc-test-plan` format 1: shape and bounds (spec REQ-DATA-1c345177 section 2;
-REQ-FUNC-7076c09d). Tags, types and requirements are checked against the application in prepare.py."""
-
 from __future__ import annotations
 
 import re

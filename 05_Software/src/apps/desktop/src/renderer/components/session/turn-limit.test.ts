@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-f20cb322
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -32,7 +31,6 @@ test("a send at the turn limit stays in the composer and says when a turn can st
   const bench = await api.invoke("workbench.create", { folder: "/mock/turn-limit", name: "Turn limit" });
   const running = await api.invoke("session.create", { workbenchId: bench.config.id });
   const waiting = await api.invoke("session.create", { workbenchId: bench.config.id });
-  // The first turn asks for an approval and keeps its slot until it ends.
   await api.invoke("session.send", { sessionId: running.id, text: "edit the notes" });
   expect(await api.invoke("session.capacity", {})).toEqual({ active: 1, limit: 1 });
 
@@ -77,7 +75,6 @@ test("a send at the turn limit stays in the composer and says when a turn can st
   const unchanged = (await api.invoke("session.list", {})).find((row) => row.id === waiting.id);
   expect(unchanged?.updatedAt).toBe(waiting.updatedAt);
 
-  // Ending the running turn frees the slot: the alert becomes a status and the draft is still there.
   await act(async () => {
     await api.invoke("session.stop", { sessionId: running.id });
   });

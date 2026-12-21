@@ -1,14 +1,8 @@
-"""Operation `battery`: battery life from an average current or a profile of states (spec REQ-DATA-3d15fdfc §5.9).
-
-The field names and defaults follow the power-profiler plugin's battery (capacity, usable, selfDischarge), so a
-design estimate here and a measured estimate there can be compared.
-"""
-
 from __future__ import annotations
 
 from .contract import Reader, Result, shown
 
-MONTH = 30.44 * 86400  # s, as power-profiler counts a month
+MONTH = 30.44 * 86400
 YEAR = 365.25 * 86400
 DAY = 86400.0
 

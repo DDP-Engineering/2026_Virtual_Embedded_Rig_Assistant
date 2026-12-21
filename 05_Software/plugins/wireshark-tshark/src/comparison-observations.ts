@@ -173,7 +173,6 @@ function sharedNativeStreams(scanned: TrafficFact[], transports: TrafficTranspor
   return shared;
 }
 
-/** Read one selected point and derive comparison observations from #233 network facts. */
 export async function observeComparisonSide(
   input: Args["baseline"],
   transports: Args["transports"],

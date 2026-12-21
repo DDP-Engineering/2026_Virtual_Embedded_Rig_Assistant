@@ -1,6 +1,3 @@
-// protection_coordination on a temporary workbench (spec REQ-DATA-a5673202 "Request", "Result written"): it builds on a
-// stored electrical-network result (the newest usable one when none is named), prepares one new result file, leaves
-// the model as it is, goes stale with the network inputs and refuses a stale, missing or foreign network result.
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -119,7 +116,6 @@ describe("protection_coordination (REQ-FUNC-4dcdce2d)", () => {
     const ids = written.inputs.map((input: { id: string }) => input.id);
     for (const input of networkResult.inputs) expect(ids).toContain(input.id);
     expect(hash(await readFile(join(root, MODEL)))).toBe(hash(before));
-    // Same model, network result, catalog and request: the same criteria.
     const again = await api.prepareProtectionCoordination(context(), request(network), signal());
     await again.apply(signal());
     const second = JSON.parse(await readFile(join(root, pathOf(again)), "utf8"));
@@ -185,7 +181,6 @@ describe("protection_coordination (REQ-FUNC-4dcdce2d)", () => {
     const letThrough = written.criteria.find(
       (entry: { id: string }) => entry.id === "let-through-energy:C10G20",
     );
-    // Without k no comparison: the fuse protects against overload, so §435.1 decides.
     expect(letThrough.note).toContain("k unknown: cable table tbl-test-cu-pvc changed since the network run");
     expect(letThrough.note).toContain("Pass by IEC 60364-4-43 §435.1");
   });
@@ -199,7 +194,6 @@ describe("protection_coordination (REQ-FUNC-4dcdce2d)", () => {
     const prepared = await api.prepareProtectionCoordination(context(), request(network), signal());
     await prepared.apply(signal());
     const written = JSON.parse(await readFile(join(root, pathOf(prepared)), "utf8"));
-    // Copper PVC 70 -> 160 °C: 226 * sqrt(ln(1 + 90 / 304.5)) = 115.0, the IEC table value.
     expect(written.conditions.cableTable.text).toMatch(
       /^tbl-test-cu-pvc 1 sha256 [0-9a-f]{16} \(k 115\.0 adiabatic from 70-160 °C; the table gives none\)$/,
     );
@@ -225,7 +219,6 @@ describe("protection_coordination (REQ-FUNC-4dcdce2d)", () => {
     expect(written.conditions.networkRun).toEqual({ text: network });
     expect(written.assumptions.join(" ")).toContain(`Network result ${network}: the newest current`);
     expect(written.assumptions.join(" ")).toContain("Catalog cat-lv-protection: the only industrial catalog");
-    // The default capacity kind of an IEC 60898-1 breaker is Icn: 6000 A < Ik3max 6.3986 kA at the sub-board.
     const capacity = written.criteria.find(
       (entry: { id: string }) => entry.id === "breaking-capacity:A9F74216",
     );
@@ -249,12 +242,9 @@ describe("protection_coordination (REQ-FUNC-4dcdce2d)", () => {
     await prepared.apply(signal());
     const written = JSON.parse(await readFile(join(root, pathOf(prepared)), "utf8"));
     expect(written.messages.join(" ")).toContain("only data the network calculation does not read");
-    // The protection result carries the current entities, so it is current against the model, and the network
-    // result stays current in the list too: nothing it read has changed.
     const listed = (await view({ view: "results" })) as { results: api.ResultEntry[] };
     expect(listed.results.find((entry) => entry.runId === runOf(prepared))?.freshness).toBe("current");
     expect(listed.results.find((entry) => entry.runId === network)?.freshness).toBe("current");
-    // The rated current of a protection object is read by the network calculation: stale.
     const rating = await api.prepareElectricalModelChange(
       context(),
       {

@@ -1,4 +1,3 @@
-/** Insert at the saved selection end, or append if the draft changed, preserving all existing text. */
 export function insertDictation(
   draft: string,
   selectionEnd: number | null,

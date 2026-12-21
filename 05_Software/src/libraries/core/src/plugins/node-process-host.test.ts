@@ -59,7 +59,6 @@ describe("NodeProcessHost", () => {
     ]);
   });
 
-  // REQ-FUNC-ba0396c0
   it("pipes stdin only for a run with input, writes it once and closes it", () => {
     const calls: Parameters<SpawnFunction>[] = [];
     const written: string[] = [];
@@ -80,7 +79,6 @@ describe("NodeProcessHost", () => {
     expect(calls[0]?.[2].stdio).toEqual(["pipe", "pipe", "pipe"]);
     expect(written).toEqual(['{"a":1}\n']);
     expect(ended).toBe(1);
-    // A program that exits without reading must not crash the host with EPIPE.
     expect(() =>
       child.stdin.emit("error", Object.assign(new Error("EPIPE"), { code: "EPIPE" })),
     ).not.toThrow();
@@ -100,7 +98,6 @@ describe("NodeProcessHost", () => {
     const host = new NodeProcessHost(() => child, 20);
     const spawned = host.spawn("/bin/tool", [], options);
     child.emit("exit", 0, null);
-    // C15: the runner learns that a descendant outlived the program.
     expect(await spawned.exit).toEqual({ code: 0, signal: null, orphaned: true });
     expect(child.stdout.destroyed && child.stderr.destroyed).toBe(true);
   });

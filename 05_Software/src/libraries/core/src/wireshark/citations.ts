@@ -32,7 +32,6 @@ const resultSchema = z.object({
   analysis: captureAnalysisSchema,
   packet: capturePacketSchema.optional(),
   packets: z.array(capturePacketSchema).max(captureLimits.pageRows).optional(),
-  // The compact page the model reads: the column names once, then one row per frame.
   columns: z.array(z.string()).max(64).optional(),
   rows: z.array(z.array(z.unknown()).max(64)).max(captureLimits.pageRows).optional(),
   traffic: z
@@ -43,7 +42,6 @@ const resultSchema = z.object({
   media: z.object({ evidence: captureMediaEvidenceSchema }).optional(),
 });
 
-/** The cited frames of a compact packet page. The interface column is left out when every frame is on interface 0. */
 function rowFrames(columns: string[], rows: unknown[][], captureSha256: string) {
   const [number, time, iface, ref] = ["frame", "time", "interface", "ref"].map((name) =>
     columns.indexOf(name),
@@ -60,7 +58,6 @@ function rowFrames(columns: string[], rows: unknown[][], captureSha256: string) 
   });
 }
 
-/** The exact local locator of a capture result, kept for citation navigation. */
 export function networkingCitationContext(text: string): CaptureNavigationContext | undefined {
   try {
     const decoded: unknown = JSON.parse(text);
@@ -77,9 +74,7 @@ export function networkingCitationContext(text: string): CaptureNavigationContex
     const media = captureMediaResultSchema.safeParse(decoded).data;
     if (media?.analysis.mediaProfile && media.media.evidence.length)
       return { capture: media.capture, analysis: media.analysis };
-  } catch {
-    // Unstructured output cannot furnish local navigation context.
-  }
+  } catch {}
   return undefined;
 }
 
@@ -90,13 +85,10 @@ export function storedNetworkingCitationContext(text: string): CaptureNavigation
     const message = JSON.parse(text) as StoredToolResult;
     if (message.role === "toolResult" && message.toolName === "wireshark_capture" && !message.isError)
       return privateContext.safeParse(message.networkCaptureContext).data;
-  } catch {
-    // Corrupted private context cannot resolve a reference.
-  }
+  } catch {}
   return undefined;
 }
 
-/** Project the public tool message from the private tool invocation record. */
 export function publicToolResult(text: string): ToolResultMessage {
   const message = JSON.parse(text) as StoredToolResult;
   delete message.networkCaptureContext;
@@ -120,7 +112,6 @@ export function captureCitation(
   return formatRef({ kind: "capture", identity, frame: frame.number });
 }
 
-/** Only the successful typed offline tool can issue a frame citation. */
 export function issuedCaptureCitations(messages: readonly Message[], lookup?: CaptureNavigationLookup) {
   const evidence = new Map<
     string,
@@ -168,15 +159,12 @@ export function issuedCaptureCitations(messages: readonly Message[], lookup?: Ca
           (packet ? [packet] : columns && rows ? rowFrames(columns, rows, parsed.data.capture.sha256) : [])) {
           add(row, { capture, analysis });
         }
-      } catch {
-        // Plain text is never frame evidence.
-      }
+      } catch {}
     }
   }
   return evidence;
 }
 
-/** Collect only the representative frames actually published by this projection. */
 export function comparisonEvidence(view: CaptureComparisonResult["comparison"]) {
   return (["baseline", "candidate"] as const).map((side) => ({
     side,

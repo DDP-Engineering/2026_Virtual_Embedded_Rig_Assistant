@@ -1,4 +1,3 @@
-// REQ-SEC-b24a8722 REQ-FUNC-1883b36f
 import { join } from "node:path";
 import { type GitStatus, type GitStatusEntry, gitStatusEntryLimit } from "@vera/shared";
 import { exactWorktreeFile, parentOf, scoped } from "./index-scope.js";
@@ -36,7 +35,6 @@ function fields(line: string, count: number) {
 function parse(output: Buffer, repo: GitRepository, head: string) {
   const records = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(output).split("\0");
   if (records.pop() !== "") throw invalid();
-  // More records than VERA reads is a size limit ("too large"), not a malformed status.
   if (records.length > 20_000) throw new GitReadError("output-limit");
   const ignored = new Set<string>();
   const entries = new Map<string, Entry>();
@@ -76,7 +74,6 @@ function parse(output: Buffer, repo: GitRepository, head: string) {
       const path = scoped(rawPath, repo.prefix);
       if (directory && kind === "!" && rawPath === repo.prefix) ignored.add("");
       if (path && (kind === "!" || directory)) ignored.add(path);
-      // Under --untracked-files=all only embedded repositories are emitted as directories.
       if (kind === "?" && !directory) put(path, { staged: null, unstaged: "?", conflict: false });
       continue;
     }
@@ -124,7 +121,6 @@ function parse(output: Buffer, repo: GitRepository, head: string) {
   };
 }
 
-/** Revalidate workbench-relative paths without following links or stepping into an embedded repository. */
 async function visibleEntries(repo: GitRepository, entries: Map<string, Entry>, signal: AbortSignal) {
   const parents = new Map<string, Promise<"present" | "absent" | "excluded">>();
   function parentState(path: string): Promise<"present" | "absent" | "excluded"> {
@@ -172,7 +168,6 @@ async function visibleEntries(repo: GitRepository, entries: Map<string, Entry>, 
   });
 }
 
-/** Reads one bounded porcelain snapshot and retains watch-only Git ignore paths in main. */
 export async function readStatus(reader: GitReader, scope: string, signal: AbortSignal): Promise<ReadResult> {
   let repository: GitRepository | undefined;
   try {
@@ -202,7 +197,6 @@ export async function readStatus(reader: GitReader, scope: string, signal: Abort
     signal.throwIfAborted();
     return {
       status: {
-        // A size or time limit says so, so a large repository is not mistaken for a broken Git.
         state:
           error instanceof GitReadError
             ? error.reason === "output-limit"

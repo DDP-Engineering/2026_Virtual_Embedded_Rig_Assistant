@@ -15,7 +15,6 @@ async function soundBytes(sound: NotificationSample): Promise<ArrayBuffer | null
   return response.ok ? response.arrayBuffer() : null;
 }
 
-/** Play one sample at a time for previews and real notifications. */
 export async function playNotificationSound(sound: NotificationSample): Promise<void> {
   const id = ++requestId;
   try {
@@ -36,7 +35,5 @@ export async function playNotificationSound(sound: NotificationSample): Promise<
     };
     source.start();
     current = source;
-  } catch {
-    // Audio availability does not affect the alert or the Settings draft.
-  }
+  } catch {}
 }

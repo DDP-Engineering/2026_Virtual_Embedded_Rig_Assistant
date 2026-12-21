@@ -8,7 +8,6 @@ function terminationTarget(executable: string, args: readonly string[]): string 
     : undefined;
 }
 
-/** A scripted process: tests print output and finish it by hand. */
 export class FakeProcess {
   exited = false;
   private settle!: (exit: ProcessExit) => void;
@@ -31,7 +30,6 @@ export class FakeProcess {
   }
 }
 
-/** A ProcessHost that records spawns and kills without starting processes. */
 export class FakeHost implements ProcessHost {
   readonly processes: FakeProcess[] = [];
   readonly signals: [number, string][] = [];

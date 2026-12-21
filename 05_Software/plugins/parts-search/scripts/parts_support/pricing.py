@@ -1,11 +1,3 @@
-"""Offers at the requested quantity, purchase plans and the comparison currency (spec REQ-DATA-6b26f2a5 §4).
-
-An offer's order is the quantity raised to the first price break, the MOQ and the multiple; a larger break is
-bought when it costs less in total. A device's plan buys from the cheapest offer whose stock covers the order, else
-splits the order over offers in stock, else takes an offer of unstated stock. Prices compare only in one currency,
-or through exchange rates the request gives.
-"""
-
 from __future__ import annotations
 
 from collections import Counter
@@ -28,7 +20,6 @@ def _unit(priced: list[tuple[int, float]], order: int) -> float | None:
 
 
 def price_at(offer: Offer, quantity: int, stock: int | None = None) -> dict[str, Any]:
-    """Order quantity, unit and extended price of `quantity` pieces from one offer, with the notes of each step."""
     priced = [(amount, price) for amount, price in offer.price_breaks if price is not None]
     notes: list[str] = []
     order = max(quantity, offer.moq or 0)
@@ -87,14 +78,12 @@ def price_offer(offer: Offer, quantity: int, started: datetime) -> dict[str, Any
 
 
 def currency_key(offer: dict[str, Any]) -> str:
-    """An offer's currency, or a stand-in naming the supplier and region of an offer that states none."""
     if offer["currency"]:
         return offer["currency"]
     return f"unstated ({offer['supplier']}{', ' + offer['region'] if offer['region'] else ''})"
 
 
 def choose_currency(request: Request, rows: list[dict[str, Any]]) -> tuple[str | None, list[str]]:
-    """The currency prices compare in, and a warning for every offer that is left out of the comparison."""
     priced = [offer for row in rows for offer in row["offers"] if offer["unitPrice"] is not None]
     if not priced:
         return request.currency, []
@@ -148,7 +137,6 @@ def _line(offer: dict[str, Any], priced: dict[str, Any], factor: float) -> dict[
 
 
 def plan(row: dict[str, Any], quantity: int, comparison: str | None, rates: dict[str, float]) -> dict[str, Any] | None:
-    """How to buy `quantity` of one device in the comparison currency, or None without a comparable price."""
     usable = [
         (offer, factor)
         for offer in row["offers"]
@@ -214,6 +202,5 @@ def _split(usable: list[tuple[dict[str, Any], float]], quantity: int, comparison
 
 
 def own_currency(row: dict[str, Any]) -> str | None:
-    """The currency most of a device's priced offers use (alphabetical on a tie)."""
     counts = Counter(currency_key(offer) for offer in row["offers"] if offer["unitPrice"] is not None)
     return min(counts.items(), key=lambda item: (-item[1], item[0]))[0] if counts else None

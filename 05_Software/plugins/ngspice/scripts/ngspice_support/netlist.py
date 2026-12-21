@@ -1,7 +1,3 @@
-"""The netlist chain as ngspice-tool reads it (spec REQ-DATA-29b9a988 §4): logical lines, the card allowlist, the
-include chain inside the working directory, models, subcircuits and pin counts. Everything is decided from the text
-before the engine runs; the run folder receives rewritten copies."""
-
 from __future__ import annotations
 
 import hashlib
@@ -22,11 +18,9 @@ ALLOWED = frozenset({".title", ".include", ".inc", ".lib", ".endl", ".param", ".
 DROPPED = frozenset({".op", ".dc", ".ac", ".tran", ".noise", ".tf", ".sens", ".pz", ".disto", ".sp", ".pss", ".four",
                      ".meas", ".measure", ".print", ".plot", ".probe", ".width"})
 ELEMENTS = frozenset("rclkvieefghbdqjmxswtouyanpz")
-# Element letter -> the node counts after which its model name may stand.
 MODEL_AFTER = {"d": (2,), "j": (3,), "z": (3,), "q": (3, 4), "m": (4,), "s": (4,), "w": (3,)}
 BANNED = re.compile(r"(?<![A-Za-z0-9_])(pre_osdi|osdi|codemodel|shell)(?![A-Za-z0-9_])", re.I)
 _INLINE = re.compile(r";.*$|\$\s.*$")
-# A SPICE value with an upper-case M suffix is milli, not mega (MEG); worth a warning, never a guess.
 _MILLI = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)M$")
 TITLE = "ngspice-tool effective netlist"
 
@@ -34,7 +28,7 @@ TITLE = "ngspice-tool effective netlist"
 @dataclass
 class Logical:
     file: int
-    first: int  # index of its first physical line
+    first: int
     last: int
     text: str
 
@@ -49,7 +43,7 @@ class SourceFile:
     sha256: str
     header: list[str] = field(default_factory=list)
     logical: list[Logical] = field(default_factory=list)
-    includes: list[tuple[int, int]] = field(default_factory=list)  # (logical index, file index)
+    includes: list[tuple[int, int]] = field(default_factory=list)
 
 
 @dataclass
@@ -111,7 +105,6 @@ def _include_target(card: str, tokens: list[str]) -> str | None:
 
 
 def load(cwd: Path, spelled: Path, raw: str) -> Chain:
-    """Reads the netlist and every file it includes; refuses with all problems found."""
     chain = Chain()
     seen: dict[Path, int] = {}
     total = 0
@@ -156,14 +149,10 @@ def load(cwd: Path, spelled: Path, raw: str) -> Chain:
             return None
         index = len(chain.files)
         source = SourceFile(resolved, rel, role, data, lines, hashlib.sha256(data).hexdigest())
-        # ngspice reads a leading '*' - and ';', '$', '!' and other punctuation, which it turns into '*' - as a comment
-        # mark, and runs a comment line whose next character is '#' as a control command. The netlist's own title line
-        # is replaced instead.
         for number, line in enumerate(lines):
             stripped = line.lstrip()
             if len(stripped) >= 2 and stripped[1] == "#" and not stripped[0].isalnum() and not (role == "netlist" and number == 0):
                 chain.problems.append(Problem("directive", f"{rel}:{number + 1}", f"A line starting with '{stripped[:2]}' is run by ngspice as a control command; it is not accepted."))
-        # The leading comment lines of a model file: its provenance and licence as the file states them.
         for line in lines[(1 if role == "netlist" else 0):]:
             if not line.strip():
                 continue
@@ -263,9 +252,6 @@ def _check(chain: Chain) -> None:
 
 
 def copy_target(rel: str) -> str:
-    """Where a chain file lies in the run folder, relative to it. A file outside the working directory (reachable in
-    Bypass mode) keeps its place below input/: each .. becomes _parent, a drive becomes _drive-<letter> and a
-    filesystem root becomes _root, so no copy lands outside the run folder that cleanup removes."""
     parts = rel.replace("\\", "/").split("/")
     safe = []
     for index, part in enumerate(parts):
@@ -281,12 +267,9 @@ def copy_target(rel: str) -> str:
 
 
 def transformed(chain: Chain, index: int) -> str:
-    """The copy of one chain file for the run folder: includes point at the copies, analysis and output cards are
-    commented out, and the top file loses its .end (the helper appends its control block and .end)."""
     source = chain.files[index]
     lines = list(source.lines)
     if index == 0 and lines:
-        # ngspice acts on some cards even on the title line; the copy gets a fixed title.
         lines[0] = TITLE
     by_logical = {position: child for position, child in source.includes}
     for position, line in enumerate(source.logical):

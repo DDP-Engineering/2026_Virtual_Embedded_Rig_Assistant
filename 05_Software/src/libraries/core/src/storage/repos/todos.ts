@@ -6,7 +6,6 @@ export interface TodoRow {
   items_json: string;
   updated_at: string;
 }
-/** Current whole session list; events/replay are owned by the session host. */
 export class TodosRepository {
   constructor(private readonly db: Database.Database) {}
   get(sessionId: string): TodoRow | undefined {

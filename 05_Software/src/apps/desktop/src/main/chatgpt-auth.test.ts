@@ -65,7 +65,6 @@ async function harness(
       }),
     },
   });
-  // Main-process IPC waits for the load (credentialsReady), which also asks whether the OS can encrypt.
   await credentials.load();
   const openExternal = vi.fn(async () => {});
   const auth = new ChatgptAuth({
@@ -241,7 +240,6 @@ describe("ChatGPT login lifecycle", () => {
     }
   });
   it("refresh keeps weak-storage tokens in the file and registers rotated tokens", async () => {
-    // REQ-SEC-2361cc1e
     const h = await harness(undefined, false);
     await h.auth.login({});
     await h.auth.settled();
@@ -358,7 +356,6 @@ describe("ChatGPT login lifecycle", () => {
     expect(h.settings.get().settings.defaultModel).toBe("openai/kept");
   });
   it("weak storage signs in without a choice and keeps the tokens in the file", async () => {
-    // REQ-SEC-2361cc1e
     const h = await harness(undefined, false);
     expect(await h.auth.login({})).toMatchObject({ state: "pending" });
     await h.auth.settled();

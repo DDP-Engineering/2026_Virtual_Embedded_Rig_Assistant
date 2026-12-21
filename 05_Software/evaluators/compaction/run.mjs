@@ -41,7 +41,6 @@ const share = (patterns, text) =>
     ? patterns.filter((p) => new RegExp(p, "i").test(normalize(text))).length / patterns.length
     : null;
 
-/** Everything the session's history said: the user's turns and the files its tools read. */
 function historyEvidence(item) {
   const files = (item.setup ?? []).map((file) =>
     "content" in file ? file.content : "line" in file ? `${file.line}\n${file.after ?? ""}` : "",
@@ -49,9 +48,7 @@ function historyEvidence(item) {
   let workbench = "";
   try {
     workbench = readFileSync(join(item.workbenchPath, ".vera", "WORKBENCH.md"), "utf8");
-  } catch {
-    /* no fixed context */
-  }
+  } catch {}
   return [item.prompt, workbench, ...(item.history ?? []).map((turn) => turn.prompt), ...files];
 }
 
@@ -140,7 +137,6 @@ function aggregate(cases) {
   const value = (key) => metrics.find((m) => m.key === key).value;
   return {
     metrics,
-    // Without a completed compaction the retention figures say nothing about compaction.
     thresholds: [
       threshold("Turns that compacted the history", value("compacted"), ">=", 0.9),
       threshold("Planted decisions retained", value("decisionsRetained"), ">=", 0.9),

@@ -1,5 +1,3 @@
-"""The pinned clang-tidy: where it is, its version and checks, and one unit's run (never through a shell)."""
-
 from __future__ import annotations
 
 import json
@@ -26,7 +24,6 @@ OUTPUT_TAIL = 256 * 1024
 
 
 def locate() -> list[str]:
-    """The engine's argv prefix: STATIC_ANALYSIS_CLANG_TIDY (a path or a JSON argv), else the clang_tidy package."""
     given = os.environ.get("STATIC_ANALYSIS_CLANG_TIDY")
     if given:
         if given.startswith("["):
@@ -41,7 +38,7 @@ def locate() -> list[str]:
             return [given]
         raise refuse("engine-missing", "STATIC_ANALYSIS_CLANG_TIDY does not name a file.")
     try:
-        import clang_tidy  # type: ignore[import-not-found]  # noqa: PLC0415 - the engine is imported only when needed
+        import clang_tidy  # type: ignore[import-not-found]  # noqa: PLC0415
     except ImportError as error:
         raise refuse("engine-missing", "The pinned clang-tidy package is not installed; choose Install programs on the plugin page.") from error
     path = Path(str(clang_tidy.__file__ or ".")).parent / "data" / "bin" / ("clang-tidy.exe" if os.name == "nt" else "clang-tidy")
@@ -88,7 +85,6 @@ def config_text(checks: str, header_filter: str, options: list[tuple[str, str]])
 
 
 def header_filter(project: Path) -> str:
-    """A regex for files in the project folder, whatever separator clang reports (and any letter case on Windows)."""
     out: list[str] = []
     for c in project.as_posix().rstrip("/"):
         if c == "/":
@@ -124,7 +120,6 @@ def _tail(path: Path) -> str:
 
 
 def run_unit(engine: list[str], config: Path, export: Path, log: Path, source: Path, directory: str, arguments: list[str], timeout: float) -> UnitResult:
-    """One unit. clang-tidy's output goes to `log` (memory stays bounded); a malformed export fails this unit only."""
     started = time.monotonic()
     argv = [*engine, f"--config-file={config}", f"--export-fixes={export}", str(source), "--", *arguments]
     try:

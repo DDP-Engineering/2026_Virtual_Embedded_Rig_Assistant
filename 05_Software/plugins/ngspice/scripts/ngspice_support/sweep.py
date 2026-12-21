@@ -1,9 +1,3 @@
-"""Sweep points (spec REQ-DATA-29b9a988 §6): parameter or temperature values, or seeded Monte Carlo draws.
-
-Monte Carlo: uniform draws nominal x (1 + u x percent/100) with u in [-1, 1]; gaussian draws nominal x (1 + g) with g
-normal of standard deviation percent/300 (three sigma at the tolerance), clipped to the tolerance. The seed and every
-drawn value are recorded, so the same seed reproduces the same points."""
-
 from __future__ import annotations
 
 import random

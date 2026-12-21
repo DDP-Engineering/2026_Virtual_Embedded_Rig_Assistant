@@ -1,12 +1,3 @@
-"""Chessboards, calibration documents and their applicability - shared by the vision plugins.
-
-A byte-identical copy lives in vision-camera and vision-inspection (a test compares them): chessboard corners by
-OpenCV's sector-based detector (the classic detector with sub-pixel refinement as fallback), a vision-camera
-calibration (format 1, kind camera-calibration) loaded and checked as usable, and the rules that decide whether a
-calibration applies to a set of images: their resolution, and their camera and requested manual focus when both name
-one. This module imports only `errors`, `images` and `workspace`, which both packages hold under the same names.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -70,7 +61,6 @@ def load_calibration(cwd: Path, spelled: Path, raw: str) -> tuple[dict[str, Any]
 
 
 def applies(calibration: dict[str, Any], images: imageset.ImageSet) -> list[tuple[str, str]]:
-    """Refuse images the calibration does not apply to; returns notes for what could not be checked."""
     width, height = imageset.check_sizes(images)
     image = calibration["image"]
     if (width, height) != (image["width"], image["height"]):

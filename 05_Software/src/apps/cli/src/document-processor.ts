@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import { createModelDocumentServices, type DocumentLimits, embeddingModelManifestPath } from "@vera/core";
 import { packagedResources } from "./resources.js";
 
-/** Locate the local models in the source workspace or beside the installed CLI. */
 export function cliResources(): string {
   if (packagedResources) return join(packagedResources, "models");
   let path = dirname(fileURLToPath(import.meta.url));

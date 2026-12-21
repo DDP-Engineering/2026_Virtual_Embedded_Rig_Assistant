@@ -1,4 +1,3 @@
-// REQ-FUNC-f250eee7, REQ-FUNC-fb24a0e4
 import { expect, it } from "vitest";
 import { MemoryCredentials } from "./host-ports.js";
 import { cliProgramCredentials, pluginCredentialsFromEnvironment } from "./plugin-credentials-env.js";

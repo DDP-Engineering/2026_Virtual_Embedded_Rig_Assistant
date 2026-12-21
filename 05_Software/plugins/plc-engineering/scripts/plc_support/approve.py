@@ -1,8 +1,3 @@
-"""check --run and approve --run on an existing run folder (spec REQ-DATA-24a47b35 sections 5 and 7;
-REQ-SEC-c7f4c93c). check replaces only check.json; approve creates only approval.json, recording what the user
-stated - never a signature, never on the agent's own judgement. check of a folder of hand-written ST (no
-candidate.json) checks its `program/*.st` or `*.st` without a tag table or interlocks and writes nothing."""
-
 from __future__ import annotations
 
 import json
@@ -51,7 +46,7 @@ def run_check(folder: Path) -> dict[str, Any]:
     exchange: dict[str, str] | None
     try:
         exchange = plcopen.bodies(_file(folder, "plcopen.xml").read_bytes())
-    except Exception:  # noqa: BLE001 - an unreadable exchange file is a finding, not a crash
+    except Exception:  # noqa: BLE001
         exchange = {}
     checked = stcheck.check(sources, tags, interlocks, exchange)
     return {
@@ -67,7 +62,6 @@ def run_check(folder: Path) -> dict[str, Any]:
 
 
 def check_handwritten(folder: Path) -> dict[str, Any]:
-    """The static check of a folder of hand-written ST: no tag table, no declared interlocks, nothing written."""
     program = folder / "program"
     base = program if program.is_dir() else folder
     paths = sorted(path for path in base.iterdir() if path.suffix.lower() == ".st" and path.is_file())

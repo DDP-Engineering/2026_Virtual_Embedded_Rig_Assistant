@@ -1,10 +1,3 @@
-"""The scaling table of each analog input: what FB_AnalogIn yields at the range and threshold points (spec
-REQ-DATA-24a47b35 section 4; REQ-FUNC-076f5347).
-
-Raw < underRange or raw > overRange is invalid: the value holds (null here) or takes the substitute. Otherwise the
-raw count maps linearly to the engineering range, limited to it. This module mirrors the generated ST exactly.
-"""
-
 from __future__ import annotations
 
 from typing import Any

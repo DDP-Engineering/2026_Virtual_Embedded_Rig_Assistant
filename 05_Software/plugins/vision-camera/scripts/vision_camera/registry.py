@@ -1,10 +1,3 @@
-"""Cameras of the workbench registry `lab/resources.json` (spec REQ-DATA-2be517ef section 2).
-
-VERA validates the whole document and reserves the camera before the helper starts; the helper reads the same file
-(from $VISION_CAMERA_REGISTRY), checks it is the approved one ($VERA_REGISTRY_SHA256) and takes the camera entry it
-was given. Entries of other kinds belong to other plugins and are not interpreted here.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -36,7 +29,6 @@ class Camera:
 
 
 def _document() -> tuple[list[object] | None, str | None, str | None]:
-    """The registry's entries and SHA-256, or a reason it cannot be used."""
     location = os.environ.get("VISION_CAMERA_REGISTRY")
     if not location:
         return None, None, "VISION_CAMERA_REGISTRY does not name lab/resources.json; run camera through VERA."
@@ -63,7 +55,6 @@ def _document() -> tuple[list[object] | None, str | None, str | None]:
 
 
 def read(alias: str) -> tuple[Camera, str]:
-    """The camera entry `alias` and the registry's SHA-256."""
     if not ALIAS.fullmatch(alias):
         raise Refused("request", f"--camera {alias[:40]!r} is not a registry alias.")
     resources, digest, reason = _document()
@@ -76,7 +67,6 @@ def read(alias: str) -> tuple[Camera, str]:
 
 
 def cameras() -> tuple[list[Camera], list[str]]:
-    """Every valid camera entry, and a note for the registry or each entry that cannot be used (for `list`)."""
     resources, _, reason = _document()
     if reason is not None or resources is None:
         return [], [reason or "lab/resources.json cannot be used."]

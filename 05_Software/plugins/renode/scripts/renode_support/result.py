@@ -1,10 +1,3 @@
-"""The format 1 renode-result document and its run folder (spec REQ-DATA-8a943977 section 7, REQ-FUNC-9431b520).
-
-The document is written when the run folder is created (state `running`), rewritten when the engine starts, when each
-case starts and ends and after a slice once 2 real seconds have passed (`heartbeat`), and finally with state `done`. A run that VERA stops or kills therefore leaves an
-identified partial result, which `report` completes (REQ-REL-c7579edf).
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -29,7 +22,6 @@ from .workspace import (
 
 OUTPUT_LIMIT = 11000
 DEFAULT_RESULTS = "embedded-lab-results"
-# Run status precedence (spec section 7): the most severe wins.
 ORDER = ["pass", "incomplete", "fail", "timeout", "stopped", "error", "blocked"]
 EXIT = {"pass": 0, "fail": 1, "timeout": 1, "incomplete": 3, "blocked": 3, "error": 3, "stopped": 3}
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
@@ -50,7 +42,6 @@ def now() -> str:
 
 
 def ulid() -> str:
-    """A ULID-like run id: 48-bit milliseconds and 80 random bits in Crockford base 32."""
     value = (int(time.time() * 1000) << 80) | secrets.randbits(80)
     return "".join(ALPHABET[(value >> shift) & 31] for shift in range(125, -1, -5))
 
@@ -76,8 +67,6 @@ def sha256(path: Path) -> str:
 
 
 class Run:
-    """A run folder and its progressively written result.json."""
-
     def __init__(self, operation: str, run_id: str | None, label: str | None) -> None:
         if run_id is not None and not valid_run_id(run_id):
             raise Refused("request", f"--run-id {run_id[:64]!r} is not a plain folder name.")
@@ -125,7 +114,6 @@ class Run:
         self.document[key] = value
 
     def set_status(self, status: str, code: str | None = None, reason: str | None = None) -> None:
-        """Raises the run status to `status` when it is more severe; the first code and reason of that status stay."""
         current = self.document["status"]
         if ORDER.index(status) > ORDER.index(current) or (status == current and self.document["code"] is None and code):
             self.document["status"] = status
@@ -133,7 +121,6 @@ class Run:
             self.document["reason"] = reason[:400] if reason else None
 
     def create_folder(self, cwd: Path, spelled: Path, raw: str | None) -> Path:
-        """A new run folder `<results-dir>/<run-id>/`, never inside .vera, never an existing one."""
         try:
             base = results_directory(cwd, raw or DEFAULT_RESULTS, spelled)
         except PathRefused as error:
@@ -160,7 +147,6 @@ class Run:
         return time.monotonic() - self.started
 
     def write(self, force: bool = False) -> None:
-        """Rewrites result.json (atomically) when forced or after the heartbeat interval."""
         if self.folder is None:
             return
         moment = time.monotonic()
@@ -174,7 +160,6 @@ class Run:
         try:
             with open(temporary, "w", encoding="utf-8", newline="\n") as handle:
                 handle.write(text)
-            # Windows readers can briefly deny replacement of the previous checkpoint.
             for attempt in range(6):
                 try:
                     os.replace(temporary, self.folder / "result.json")
@@ -203,7 +188,6 @@ class Run:
         return EXIT[self.document["status"]]
 
     def summary(self) -> dict[str, Any]:
-        """The printed document: the UART lines, steps and artifacts stay in result.json."""
         doc = self.document
         shown: dict[str, Any] = {
             key: doc[key] for key in ("format", "kind", "operation", "runId", "status", "code", "reason", "time", "unmodeled")

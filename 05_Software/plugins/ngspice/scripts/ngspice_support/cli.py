@@ -1,5 +1,3 @@
-"""Command line of ngspice-tool (spec REQ-DATA-29b9a988 §3): validate, run, sweep, measure, compare, report."""
-
 from __future__ import annotations
 
 import argparse
@@ -134,7 +132,6 @@ def _run_folder(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str)
 
 def _simulate(run_dir: Path, prefix: str, request: Request, chain: netlist.Chain, ngspice: engine.Engine,
               parameters: dict[str, float], temperature: float | None) -> dict[str, Any]:
-    """One engine run; effective.cir, ngspice.log and series.dat live under `prefix` in the run folder."""
     if prefix:
         (run_dir / prefix).mkdir(parents=True)
     effective = netlist.transformed(chain, 0) + engine.control_block(request, f"{prefix}series.dat", parameters, temperature)
@@ -159,11 +156,10 @@ def _chain_hashes(chain: netlist.Chain) -> list[str]:
     return out
 
 
-SWEEP_BUDGET = 1700.0  # seconds a whole sweep may use, within the rule's 1800 s
+SWEEP_BUDGET = 1700.0
 
 
 def _base_vectors(columns: list[str]) -> list[str]:
-    """The vectors of a series: complex columns `<name> re`/`<name> im` count once, as `<name>`."""
     names: list[str] = []
     for column in columns[1:]:
         name = column[:-3] if column.endswith((" re", " im")) else column
@@ -173,7 +169,6 @@ def _base_vectors(columns: list[str]) -> list[str]:
 
 
 def _not_applicable(request: Request, simulated: dict[str, Any]) -> bool:
-    """A noise analysis whose output noise is zero everywhere: the circuit has no noise generators to analyse."""
     if request.analysis["kind"] != "noise" or simulated["status"] != "ok":
         return False
     columns = [c.lower() for c in simulated["columns"]]
@@ -228,10 +223,9 @@ def main(argv: list[str]) -> int:
         _emit({**report.header(operation, run_id, _stamp(started), "error", request_info),
                "errors": [Problem("output", "", f"The run could not be prepared: {error.strerror or error}.").json()]})
         return 3
-    # From here on the run folder exists: any failure removes everything the run created.
     try:
         return _simulate_and_write(operation, args, cwd, spelled, run_id, started, request_info, request, chain, ngspice, run_dir)
-    except Exception as error:  # noqa: BLE001 - a run never leaves a partial folder behind
+    except Exception as error:  # noqa: BLE001
         engine.remove(run_dir)
         message = str(error) if isinstance(error, (Refused, OSError)) else f"The run failed: {type(error).__name__}."
         _emit({**report.header(operation, run_id, _stamp(started), "error", request_info),

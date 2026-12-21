@@ -1,6 +1,3 @@
-"""Running a fuzz target within its budget (spec REQ-DATA-19157fe0 sections 5 and 6): libFuzzer's own limits, a wall
-deadline and a corpus-file limit, each enforced by stopping the target's whole process tree."""
-
 from __future__ import annotations
 
 import os
@@ -29,7 +26,7 @@ def _kill(process: subprocess.Popen[bytes]) -> None:
     if WINDOWS:
         subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True, check=False)
     else:
-        process.kill()  # libFuzzer without -fork has no children
+        process.kill()
     try:
         process.wait(timeout=20)
     except subprocess.TimeoutExpired:
@@ -62,10 +59,7 @@ def _bytes(folder: Path | None) -> int:
 def run(argv: list[str], cwd: Path, env: dict[str, str], wall: float, log: Path, corpus: Path | None = None,
         max_files: int | None = None, started: Callable[[int], None] | None = None,
         max_bytes: int | None = None) -> tuple[int | None, str]:
-    """(exit code or None, how it ended: exited | wall | limit | log-limit)."""
     options: dict[str, object] = {"cwd": cwd, "env": env, "stdin": subprocess.DEVNULL, "stderr": subprocess.STDOUT}
-    # The target stays in the helper's process group (Linux) and process tree (Windows): VERA's Stop, which kills the
-    # helper's group or tree, also ends the target.
     with log.open("wb") as out:
         process = subprocess.Popen(argv, stdout=out, **options)  # type: ignore[call-overload]
         if started is not None:

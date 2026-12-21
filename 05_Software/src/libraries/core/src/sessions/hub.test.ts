@@ -35,7 +35,6 @@ async function setup() {
   return { id, hub: new SessionHub(storage.db, () => new Date(123).toISOString()) };
 }
 
-/** Subscribes from `sinceSeq` and returns what a new subscriber receives at once and later. */
 function subscriber(hub: SessionHub, id: string, sinceSeq: number) {
   const received: { seq: number | undefined; event: SessionEvent }[] = [];
   const off = hub.subscribe(id, sinceSeq, (seq, event) => received.push({ seq, event }));
@@ -47,17 +46,14 @@ it("peeks the folded state, advancing it by new rows only and never caching insi
   const { id, hub } = await setup();
   const first = hub.peek(id);
   expect(first).toEqual(hub.get(id).snapshot);
-  // No new rows: the same state, without folding again.
   expect(hub.peek(id)).toBe(first);
   hub.emit(id, { type: "message.queued", messageId: "q", text: "also check the clock", timestamp: 1 });
   const advanced = hub.peek(id);
   expect(advanced).not.toBe(first);
   expect(advanced).toEqual(hub.get(id).snapshot);
   expect(advanced.items).toContainEqual(expect.objectContaining({ id: "q", pending: true }));
-  // Many rows at once fold again and still match.
   for (let n = 0; n < 40; n++) hub.emit(id, { type: "session.updated", title: `t${n}` });
   expect(hub.peek(id)).toEqual(hub.get(id).snapshot);
-  // A row written in a transaction that rolls back never reaches the cache.
   const db = (hub as unknown as { db: { transaction(fn: () => void): () => void } }).db;
   const before = hub.peek(id);
   expect(() =>
@@ -73,7 +69,6 @@ it("peeks the folded state, advancing it by new rows only and never caching insi
   expect(hub.peek(id)).not.toBe(before);
 });
 
-// REQ-FUNC-cbd535d1
 it("replays stored events once, then the merged live text of each unfinished item of the turn", async () => {
   const { id, hub } = await setup();
   hub.emit(id, { type: "message.user", messageId: "u", text: "Read the board" });
@@ -93,13 +88,11 @@ it("replays stored events once, then the merged live text of each unfinished ite
     { seq: undefined, event: { type: "message.delta", messageId: "m1", text: "Board uses " } },
     { seq: undefined, event: { type: "tool.update", callId: "c1", text: "line 1\nline 2\n" } },
   ]);
-  // Later events arrive live, once.
   hub.emit(id, { type: "message.delta", messageId: "m1", text: "3.3 V" });
   expect(received.at(-1)).toEqual({
     seq: undefined,
     event: { type: "message.delta", messageId: "m1", text: "3.3 V" },
   });
-  // The reducer shows the streamed reply in progress, as an uninterrupted subscriber would.
   const state = received.reduce((s, { event }) => applySessionEvent(s, event), emptySessionState());
   expect(state.items.findLast((item) => item.kind === "assistant")).toMatchObject({
     text: "Board uses 3.3 V",
@@ -107,7 +100,6 @@ it("replays stored events once, then the merged live text of each unfinished ite
   });
 });
 
-// REQ-FUNC-cbd535d1
 it("never replays the live text of a finished message, tool or turn", async () => {
   const { id, hub } = await setup();
   hub.emit(id, { type: "turn.started", turnId: "t" });
@@ -120,7 +112,6 @@ it("never replays the live text of a finished message, tool or turn", async () =
   hub.emit(id, { type: "message.delta", messageId: "m2", text: "Second" });
   const mid = subscriber(hub, id, 0);
   const live = mid.filter(({ seq }) => seq === undefined).map(({ event }) => event);
-  // m1's text and c1's output are final now; m1's reasoning belongs to the turn still running.
   expect(live).toEqual([
     { type: "reasoning.delta", messageId: "m1", text: "Think" },
     { type: "message.delta", messageId: "m2", text: "Second" },
@@ -132,14 +123,12 @@ it("never replays the live text of a finished message, tool or turn", async () =
   ]);
   hub.emit(id, { type: "turn.done", turnId: "t", stopReason: "end" });
   expect(subscriber(hub, id, 0).filter(({ seq }) => seq === undefined)).toEqual([]);
-  // An interrupted turn leaves nothing live either.
   hub.emit(id, { type: "turn.started", turnId: "t2" });
   hub.emit(id, { type: "message.delta", messageId: "m3", text: "Cut" });
   hub.emit(id, { type: "session.interrupted", turnId: "t2" });
   expect(subscriber(hub, id, 0).filter(({ seq }) => seq === undefined)).toEqual([]);
 });
 
-// REQ-FUNC-cbd535d1
 it("replays at most the last 500000 characters of an item's live text", async () => {
   const { id, hub } = await setup();
   hub.emit(id, { type: "turn.started", turnId: "t" });
@@ -156,7 +145,6 @@ it("replays at most the last 500000 characters of an item's live text", async ()
   expect(event?.text === `${"b".repeat(499999)}c`).toBe(true);
 });
 
-// REQ-FUNC-cbd535d1
 it("keeps each session's live text to itself and forgets it when cleared", async () => {
   const { id, hub } = await setup();
   hub.emit(id, { type: "turn.started", turnId: "t" });
@@ -165,11 +153,9 @@ it("keeps each session's live text to itself and forgets it when cleared", async
   expect(subscriber(hub, id, hub.revision(id).seq)).toEqual([]);
 });
 
-// REQ-FUNC-cbd535d1
 it("keeps live text of a message finished by a re-entrant publish out of the replay", async () => {
   const { id, hub } = await setup();
   hub.emit(id, { type: "turn.started", turnId: "t" });
-  // The first listener finishes m1 while m1's second chunk still waits in the publish queue.
   const off = hub.subscribe(id, hub.revision(id).seq, (_seq, event) => {
     if (event.type === "message.delta" && event.text === "a")
       hub.emit(id, { type: "message.done", messageId: "m1", text: "ab", citations: [] });
@@ -188,11 +174,9 @@ it("keeps live text of a message finished by a re-entrant publish out of the rep
   });
 });
 
-// REQ-FUNC-cbd535d1
 it("delivers live text published while a subscriber joins or replays exactly once", async () => {
   const { id, hub } = await setup();
   hub.emit(id, { type: "turn.started", turnId: "t" });
-  // A subscriber that joins while "a" is being delivered gets "a" from the replay and "b" live.
   let joined: ReturnType<typeof subscriber> | undefined;
   const off = hub.subscribe(id, hub.revision(id).seq, (_seq, event) => {
     if (event.type === "message.delta" && event.text === "a")
@@ -207,7 +191,6 @@ it("delivers live text published while a subscriber joins or replays exactly onc
     { type: "message.delta", messageId: "m1", text: "a" },
     { type: "message.delta", messageId: "m1", text: "b" },
   ]);
-  // A subscriber whose own listener publishes during its replay gets that text once, after the replay.
   const seen: SessionEvent[] = [];
   const replaying = hub.subscribe(id, hub.revision(id).seq, (_seq, event) => {
     seen.push(event);

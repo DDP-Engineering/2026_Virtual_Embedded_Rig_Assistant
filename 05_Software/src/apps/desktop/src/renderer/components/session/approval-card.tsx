@@ -172,8 +172,6 @@ export function ApprovalCard({
   const field = useId();
   const locked = disabled || pending || !!approval.decision || !sessionId;
   const program = approval.program;
-  // A plugin program offers the same grant for a command that only needs approval: never for one that
-  // needs the typed word, a trial plugin or a test plan.
   const prefixes =
     mode !== "auto-edit"
       ? []
@@ -187,7 +185,6 @@ export function ApprovalCard({
           : [];
   const [chosenPrefix, setChosenPrefix] = useState<string>();
   const prefix = prefixes.includes(chosenPrefix ?? "") ? chosenPrefix : prefixes.at(-1);
-  // A pending irreversible program command always needs the typed word; core checks it.
   const word = program?.confirm ?? null;
   async function decide(decision: "approved" | "denied", switchToAutoEdit = false, commandPrefix?: string) {
     if (locked || !sessionId) return;
@@ -203,7 +200,6 @@ export function ApprovalCard({
         ...(commandPrefix === undefined ? {} : { commandPrefix }),
         ...(word && decision === "approved" ? { confirmation: typed } : {}),
       });
-      // The decided card collapses or leaves; the next thing to do is usually to read and type.
       returnFocusToComposer(document.querySelector(`[data-approval-card="${approval.approvalId}"]`));
     } catch (failure) {
       setError(failure);
@@ -245,7 +241,6 @@ export function ApprovalCard({
       onKeyDown={(event) => {
         if (
           locked ||
-          // Typing in a field or stepping through the prefix list is not a decision.
           event.target instanceof HTMLInputElement ||
           event.target instanceof HTMLSelectElement ||
           event.target instanceof HTMLTextAreaElement ||
@@ -257,7 +252,6 @@ export function ApprovalCard({
         )
           return;
         const key = event.key.toLowerCase();
-        // A follows the Approve button: it waits for the typed word when one is needed.
         if (key === "a" && word && !typed.trim()) return;
         if (key === "a" || key === "d") {
           event.preventDefault();

@@ -1,10 +1,3 @@
-"""The operations of the `zephyr` helper (spec REQ-DATA-d8ecee6a section 3).
-
-Every process-starting operation runs the same checks first - request, workspace, Zephyr version, board, SDK,
-preflight, build folder - and refuses (exit 2, nothing written) before the run folder exists. Builds call CMake and
-Ninja directly with an explicit module list; west runs only in prepare-workspace.
-"""
-
 from __future__ import annotations
 
 import os
@@ -89,7 +82,6 @@ def tools_block(ctx: Context | None) -> dict[str, Any]:
 
 
 def cmake_command() -> list[str]:
-    """CMake from the helper environment; the offline test seam replaces it only in a test process."""
     if os.environ.get("VERA_ZEPHYR_TEST") == "1" and os.environ.get("VERA_ZEPHYR_TEST_CMAKE"):
         return [sys.executable, os.environ["VERA_ZEPHYR_TEST_CMAKE"]]
     found = environment.tool("cmake")
@@ -114,7 +106,6 @@ def configure_args(ctx: Context, source: Path) -> list[str]:
         f"-DDTC_OVERLAY_FILE={';'.join(posix(p) for p in request.overlays)}",
         f"-DZEPHYR_MODULES={';'.join(posix(p) for p in module_folders(ctx))}",
         "-DZEPHYR_TOOLCHAIN_VARIANT=zephyr", f"-DZEPHYR_SDK_INSTALL_DIR={posix(ctx.sdk.path)}",
-        # find_package(Zephyr) takes the workspace's own package, never a ZephyrConfig.cmake a HINTS path offers.
         f"-DZephyr_DIR={posix(ctx.workspace.zephyr / 'share' / 'zephyr-package' / 'cmake')}",
         f"-DPython3_EXECUTABLE={python}", f"-DWEST_PYTHON={python}",
     ]
@@ -130,7 +121,6 @@ def _hashes(request: Request) -> dict[str, str]:
 
 
 def _declared(request: Request, info: Path) -> list[str]:
-    """Effective user input files build_info.yml names that the request does not list."""
     import yaml  # noqa: PLC0415
 
     try:

@@ -1,4 +1,3 @@
-// REQ-FUNC-9a05625c REQ-FUNC-37067755 REQ-DATA-b12d0ef7 REQ-FUNC-09c7b5d0 REQ-FUNC-817bbf83
 import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -16,7 +15,6 @@ afterEach(async () => {
   for (const close of cleanup.reverse().splice(0)) await close();
 });
 
-/** `count` small Markdown files in `folder`, written in parallel batches. */
 async function generate(folder: string, count: number, from = 0) {
   await mkdir(folder, { recursive: true });
   const names = Array.from({ length: count }, (_, n) =>
@@ -53,7 +51,6 @@ async function harness(prepare: (folder: string) => Promise<void>, maxFiles = 10
   await settings.load();
   cleanup.push(() => settings.close());
   const events: EventEnvelope[] = [];
-  /** Every document handed to the processor, i.e. indexed. */
   const processed: string[] = [];
   const processDocument: DocumentProcessor = async ({ path }) => {
     processed.push(path);
@@ -83,7 +80,6 @@ async function harness(prepare: (folder: string) => Promise<void>, maxFiles = 10
   return { folder, service, id: snapshot.config.id, events, processed, rows, guards, approved };
 }
 
-// Full-size selection is checked once; approval/reindex state transitions below use the same boundary ratios.
 it("counts all 12000 actual files before refusing the default indexing limit", async () => {
   const h = await harness((folder) => generate(join(folder, "docs"), 12000));
   await (h.service as unknown as { ingest: Ingester }).ingest.waitIdle();
@@ -103,19 +99,12 @@ it("counts all 12000 actual files before refusing the default indexing limit", a
   expect(preview).toMatchObject({ files: 12000, truncated: false, guard: h.service.documentGuard() });
 }, 180000);
 
-/**
- * IDX-03-A..C over a generated workbench: docs/big/a 20, docs/big/b 10 and docs/n00..n08 with
- * 10 Markdown files each, 120 in all, under a configured docs.maxFiles of 100. Files added
- * later are written outside the workbench and moved in with one rename, so no reconciliation sees a
- * half-written step.
- */
 it("stops an oversized selection before indexing anything and indexes after Index anyway", async () => {
   const h = await harness(async (folder) => {
     await generate(join(folder, "docs/big/a"), 20);
     await generate(join(folder, "docs/big/b"), 10);
     for (let n = 0; n < 9; n++) await generate(join(folder, `docs/n0${n}`), 10);
   }, 100);
-  // Test seam: the active Ingester, to wait until a reconciliation of the current disk state ends.
   const ingester = () => (h.service as unknown as { ingest: Ingester }).ingest;
   const settle = async () => {
     h.service.refreshDocuments();
@@ -140,14 +129,11 @@ it("stops an oversized selection before indexing anything and indexes after Inde
   };
   const status = () => h.service.documentIndexStatus(h.id, h.service.getSnapshot().indexLease);
   expect(status()).toMatchObject({ state: "count-guard", guard: stopped, progress: null, searchable: 0 });
-  // IDX-03-A and C: the guard reports the count and top folders; nothing is recorded or indexed.
   expect(h.guards().at(-1)).toEqual(stopped);
   expect(h.service.documentGuard()).toEqual(stopped);
   expect(h.rows()).toEqual([]);
   expect(h.processed).toEqual([]);
   expect(h.service.documentVolume()).toMatchObject({ files: 120 });
-  // IDX-04-A and B: the preview of the same folder counts and guards the selection as indexing does.
-  // Count equivalence is independent of machine speed; service deadline/truncation has separate coverage.
   const preview = () =>
     previewDocuments(h.folder, {
       include: ["docs/**"],
@@ -157,7 +143,6 @@ it("stops an oversized selection before indexing anything and indexes after Inde
     });
   expect(await preview()).toMatchObject({ files: 120, truncated: false, guard: stopped });
 
-  // 100 files index without a stop.
   for (const n of [7, 8]) await rm(join(h.folder, `docs/n0${n}`), { recursive: true });
   await settle();
   expect(h.guards().at(-1)).toBeNull();
@@ -166,7 +151,6 @@ it("stops an oversized selection before indexing anything and indexes after Inde
   expect(new Set(h.processed).size).toBe(100);
   expect(await preview()).toMatchObject({ files: 100, guard: null });
 
-  // Growing past the limit stops again; a guarded Reindex keeps the existing index as it is.
   await add("more", [7, 8]);
   await settle();
   const indexed = h.rows();
@@ -176,7 +160,6 @@ it("stops an oversized selection before indexing anything and indexes after Inde
   expect(h.rows()).toEqual(indexed);
   expect(h.processed).toHaveLength(processed);
 
-  // IDX-03-B: Index anyway approves 120 and all of them index.
   await expect(h.service.approveDocuments("wb_00000000000000000000000000", 120)).rejects.toMatchObject({
     code: "CONFLICT",
   });
@@ -188,13 +171,11 @@ it("stops an oversized selection before indexing anything and indexes after Inde
   expect(h.rows()).toHaveLength(120);
   expect(status()).toMatchObject({ state: "empty", progress: { total: 120, processed: 120, exceptions: 0 } });
 
-  // 5 more keep indexing.
   await add("extra", [9], () => 5);
   await settle();
   expect(h.guards().at(-1)).toBeNull();
   expect(h.rows()).toHaveLength(125);
 
-  // Doubling the selection stops again, at 120 % of the approved count, also after a Reindex.
   await add("double", [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21], (n) => (n < 21 ? 10 : 5));
   await settle();
   processed = h.processed.length;
@@ -205,7 +186,6 @@ it("stops an oversized selection before indexing anything and indexes after Inde
   expect(h.approved()).toBe("120");
 }, 60000);
 
-// REQ-FUNC-817bbf83
 it("applies the active workbench's approval to its own preview only", async () => {
   const h = await harness(async (folder) => generate(join(folder, "docs"), 3));
   const other = join(h.folder, "../other");

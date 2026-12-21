@@ -1,14 +1,3 @@
-// The ble-tools plugin without a BLE device. Default tests check the package, the risk rules and ble-tool against a
-// fake Bleak 3.1.0 (tests/fixtures/ble-tools/fake-bleak) that simulates adapters, advertisers and GATT servers from a
-// bench file and logs every radio call - offline evidence only, never proof of a real adapter or device. The runner
-// block uses the real ProgramRunner, lease folder and cleanup run. VERA_TEST_BLE_PYTHON names a Python with the pinned
-// Bleak for one real passive scan on this computer's adapter; no test connects to a real device.
-// REQ-DATA-e8502710 REQ-FUNC-0f792684 REQ-FUNC-dd778299 REQ-SEC-98e5023f REQ-PLAT-7938d880 REQ-SEC-14b13f88
-// REQ-SEC-0a495d33 REQ-SEC-73fb6150 REQ-REL-74028483 REQ-FUNC-aac8f787 REQ-FUNC-0ec93754 REQ-DATA-c1bd7c16
-// REQ-SEC-1c16a89f REQ-SEC-ba742a6b REQ-FUNC-fe487751 REQ-REL-d832225a REQ-REL-b1f75f03 REQ-SEC-74530dd0
-// REQ-SEC-a637b83d REQ-SEC-3b098df7 REQ-REL-4706f92a REQ-REL-efdfb040 REQ-SEC-ae588c69 REQ-REL-864d305c
-// REQ-PLAT-638438cc REQ-REL-1b62b28c REQ-REL-92d16a4c REQ-DATA-73b3fb3d REQ-REL-9b84dc0c REQ-SEC-ad7b56a7
-// REQ-SEC-e44aa511 REQ-TEST-e7ad54bf
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -31,7 +20,6 @@ const windows = process.platform === "win32";
 const manifest = (): PluginManifest => parse(readFileSync(join(pluginFolder, "plugin.yaml"), "utf8"));
 const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
-/** The toolchain's Python, which runs ble-tool against the fake Bleak; it needs no Bluetooth package. */
 const python = (() => {
   const name = process.env.VERA_TEST_PYTHON ?? (windows ? "python" : "python3");
   const found = spawnSync(
@@ -135,7 +123,6 @@ async function setRegistry(entry: Json = {}) {
 }
 const thermometer = (): Json =>
   JSON.parse(readFileSync(join(pluginFolder, "profiles", "bench-thermometer.json"), "utf8"));
-/** The example profile with short timeouts, a state-changing counter and a without-response LED. */
 const benchProfile = (change: (profile: Json) => void = () => {}): Json => {
   const profile = thermometer();
   profile.limits = {
@@ -316,8 +303,6 @@ describe("package", () => {
       "default-level",
     ]);
     expect(caps.json.engine).toMatchObject({ bleak: "3.1.0", windowsMinBuild: 22000 });
-    // The second example is a real bridge that advertises a name and no service: the hint is left out, and a
-    // profile that gives an empty list is told so.
     const bridge = readFileSync(join(pluginFolder, "profiles", "ch9143-uart.json"), "utf8");
     await writeFile(join(root, "ble", "bridge.json"), bridge);
     const real = bt(["capabilities", "--profile", "ble/bridge.json"]);
@@ -420,7 +405,6 @@ describe("package", () => {
         "workspace.py",
         join(software, "plugins", "circuitpython", "scripts", "circuitpython_support", "workspace.py"),
       ],
-      // bus-tools keeps its own since 0.2.0: it no longer waits for a release after an unknown state.
       [
         "lifecycle.py",
         join(software, "plugins", "scpi-instruments", "scripts", "scpi_support", "lifecycle.py"),

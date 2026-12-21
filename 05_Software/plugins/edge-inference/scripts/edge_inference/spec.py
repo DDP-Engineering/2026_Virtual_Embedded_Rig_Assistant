@@ -1,5 +1,3 @@
-"""The model spec: preprocessing, the output's labels and the decision, checked against the model (spec §3)."""
-
 from __future__ import annotations
 
 import hashlib
@@ -31,7 +29,7 @@ class Spec:
     input: dict[str, Any]
     output: dict[str, Any]
     decision: dict[str, Any]
-    batch: int | None = None  # a fixed batch size, or None when the model's batch dimension is dynamic
+    batch: int | None = None
 
     @property
     def channels(self) -> int:
@@ -94,7 +92,6 @@ def load(cwd: Path, spelled: Path, raw: str) -> Spec:
 
 
 def match(spec: Spec, session: Any) -> None:
-    """Refuse a spec that does not fit the model's input and output; fix the batch size of a fixed-batch model."""
     inputs = session.get_inputs()
     if len(inputs) != 1 or inputs[0].name != spec.input["name"]:
         raise Refused("io-mismatch", f"The model's inputs are {[i.name for i in inputs]}; the spec names one input "
@@ -123,7 +120,6 @@ def match(spec: Spec, session: Any) -> None:
 
 
 def check_elements(spec: Spec, batch: int) -> None:
-    """Refuse a run whose input would hold more than MAX_ELEMENTS values."""
     elements = batch * spec.channels * spec.input["height"] * spec.input["width"]
     if elements > MAX_ELEMENTS:
         raise Refused("input-too-large", f"One run would feed {elements} input values (batch {batch}); at most "
@@ -137,7 +133,6 @@ def check_crop(spec: Spec, width: int, height: int) -> None:
 
 
 def tensor(spec: Spec, image: np.ndarray) -> np.ndarray:
-    """One image as the model's input, batch dimension 1."""
     if "crop" in spec.input:
         x, y, w, h = spec.input["crop"]
         image = image[y:y + h, x:x + w]
@@ -159,8 +154,6 @@ def tensor(spec: Spec, image: np.ndarray) -> np.ndarray:
 
 
 def decide(spec: Spec, output: np.ndarray) -> tuple[str | None, float | None, str, str | None]:
-    """(class, confidence, verdict, reason) of one output row. A row with a value that is not finite is unknown
-    (`invalid-output`); one whose length differs from the labels is a model that does not fit its spec."""
     row = np.asarray(output, np.float64).ravel()
     if row.size != len(spec.output["labels"]):
         raise Problem("io-mismatch", f"The model's output row has {row.size} values; the spec lists "

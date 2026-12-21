@@ -1,8 +1,6 @@
-// REQ-SEC-e7d03547
 import { expect, it } from "vitest";
 import { createSanitizer, credentialSecretValues } from "./sanitize.js";
 
-// Fictive values only: none of them is a real credential.
 const STORED = "fictive-provider-key-0123456789";
 const sanitizer = createSanitizer({
   secrets: [STORED],

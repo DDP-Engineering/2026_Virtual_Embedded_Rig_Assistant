@@ -12,11 +12,9 @@ function canEncode(tokenizer: Tokenizer, prefix: string, limit: number): Passage
   return (text) => tokenizer.encode(prefix + text, { add_special_tokens: true }).ids.length < limit;
 }
 
-// Extraction without model resources uses the pinned BGE snapshot, which has an empty passage prefix.
 const tokenizer = new Tokenizer(definition, configuration);
 export const defaultPassageBudget = canEncode(tokenizer, "", 512);
 
-/** Load the verified tokenizer files beside the model and count the full passage input. */
 export function createPassageBudget(models: string, model: EmbeddingModel): PassageBudget {
   function readTokenizerFile(path: string) {
     const file = model.files.find((file) => file.path === path);

@@ -19,7 +19,6 @@ export async function runDocuments(options: DocumentOptions, signal: AbortSignal
       settings = new SettingsService({ files, paths: location.paths, uuid: randomUUID, changed: () => {} });
     cleanup.push(() => settings.close());
     await settings.load();
-    // The application's extraction time limit and embedding idle time (REQ-FUNC-aa35b135, REQ-FUNC-bfbd70b6).
     const app = () => settings.get().settings.advanced;
     const documents = createDocumentServices(() => ({
       extractionMs: resolveAdvanced("extractionTimeout", { app: app() }).value * 1000,

@@ -1,5 +1,3 @@
-// REQ-UX-18f96271 REQ-UX-9a0489f1 REQ-FUNC-1388cbcf REQ-FUNC-e117c80b REQ-UX-ec37f55b REQ-UX-c2a9fe24
-// REQ-UX-4bb04608 REQ-UX-f20cb322
 import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -8,7 +6,6 @@ import type { SessionState, VeraBridge, WorkbenchSnapshot } from "@vera/shared";
 import { test } from "./fixtures.js";
 import { installNetworkGuard, outboundAttempts } from "./network-guard.js";
 
-/** A reply streamed in 40-character chunks, one every VERA_REPLAY_DELAY_MS (250 ms): about `seconds` long. */
 const long = (name: string, seconds: number) =>
   `${name} START ${"streamed background content. ".repeat(Math.ceil((seconds * 4 * 40) / 30))}${name} END`;
 
@@ -20,7 +17,6 @@ interface Bench {
   b: WorkbenchSnapshot;
 }
 
-/** Native Desktop with replay scripts and workbenches A and B; A is shown. */
 async function launch(prefix: string): Promise<Bench> {
   const root = await mkdtemp(join(tmpdir(), prefix));
   const scripts = join(root, "scripts");
@@ -123,7 +119,6 @@ const read = (page: Page, sessionId: string) =>
 const answer = (state: SessionState) =>
   state.items.findLast((item) => item.kind === "assistant") as { text: string } | undefined;
 
-/** Creates a session in the shown workbench with a replay model, sends `text` from the composer. */
 async function start(page: Page, model: string, text: string, mode?: "ask") {
   const selected = '[data-session][aria-current="page"]';
   const previous = await page.evaluate(
@@ -319,7 +314,6 @@ test("question alerts respect the editor guard, focus the owning card and become
   }
 });
 
-/** Presses `key` until the focused element matches `selector`. */
 async function keyTo(page: Page, selector: string, key = "Tab", max = 80) {
   for (let i = 0; i < max; i++) {
     if (await page.evaluate((s) => document.activeElement?.matches(s) ?? false, selector)) return;
@@ -484,7 +478,6 @@ test("A runs in the background while B runs; the sidebar follows both and both r
     await expect(page.locator("[data-turn-capacity]")).toContainText("1/4");
 
     await switchWorkbench(page, b);
-    // A keeps running in the background; its collapsed row shows it.
     await expect(heading(page, a).locator(".workbench-sessions-toggle")).toHaveAttribute(
       "aria-expanded",
       "false",
@@ -498,7 +491,6 @@ test("A runs in the background while B runs; the sidebar follows both and both r
     await expect(row(page, sessionB).locator('[data-session-activity="running"]')).toBeVisible();
     await expect(activity(page, b)).toHaveAttribute("data-activity", "running");
     await expect(page.locator("[data-turn-capacity]")).toContainText("2/4");
-    // B's shorter turn ends first: its marks go while A's stays.
     await expect(activity(page, b)).toHaveCount(0, { timeout: 60000 });
     await expect(row(page, sessionB).locator("[data-session-activity]")).toHaveCount(0);
     await expect(activity(page, a)).toHaveAttribute("data-activity", "running");
@@ -506,7 +498,6 @@ test("A runs in the background while B runs; the sidebar follows both and both r
     await expect(activity(page, a)).toHaveCount(0, { timeout: 60000 });
     await expect(page.locator("[data-turn-capacity]")).toHaveCount(0);
 
-    // Back to either workbench, each session shows its own completed reply.
     await switchWorkbench(page, a);
     await row(page, sessionA).click();
     await expect(page.locator("[data-transcript]")).toContainText("LONG A END");
@@ -535,7 +526,6 @@ test("Stop in the sidebar ends one background session, and a background approval
     await switchWorkbench(page, b);
     const sessionB = await start(page, "long-c", "Long answer C");
     await expect(row(page, sessionB).locator('[data-session-activity="running"]')).toBeVisible();
-    // B's own row collapses too; A (background, collapsed) shows one running and one waiting session.
     await heading(page, b).locator(".workbench-sessions-toggle").click();
     await expect(heading(page, b).locator(".workbench-sessions-toggle")).toHaveAttribute(
       "aria-expanded",
@@ -548,7 +538,6 @@ test("Stop in the sidebar ends one background session, and a background approval
       "Active sessions in Bench A: running 1, awaiting approval 1",
     );
 
-    // Stop only A's running session from the sidebar, B still shown.
     await activity(page, a).locator("summary").click();
     await activity(page, a)
       .locator(`[data-activity-session="${stopped}"] [data-action="stop-active-session"]`)
@@ -563,7 +552,6 @@ test("Stop in the sidebar ends one background session, and a background approval
     expect((await read(page, sessionB)).snapshot.activeTurnId).not.toBeNull();
     expect((await read(page, approval)).snapshot.approvals.at(-1)).toMatchObject({ decision: null });
 
-    // The waiting session opens in A from A's collapsed row, by keyboard.
     await activity(page, a).locator("summary").focus();
     await page.keyboard.press("Enter");
     await expect(activity(page, a)).toHaveAttribute("open", "");
@@ -580,7 +568,6 @@ test("Stop in the sidebar ends one background session, and a background approval
       .toBeNull();
     expect(await readFile(join(root, "a", "board.txt"), "utf8")).toContain("Board uses 5 V.");
     expect(await readFile(join(root, "b", "board.txt"), "utf8")).toContain("Board uses 3.3 V.");
-    // B now runs in the background and still completes in its own session.
     await expect(activity(page, b)).toHaveAttribute("data-activity", "running");
     await expect
       .poll(
@@ -609,11 +596,9 @@ test("at the limit set by keyboard the draft stays, a sidebar Stop frees a turn 
   const bench = await launch("vera-background-limit-");
   const { page, a } = bench;
   try {
-    // Settings > Advanced by keyboard: Concurrent turns 1.
     await page.keyboard.press("Control+Comma");
     await keyTo(page, '[role="tab"][aria-selected="true"]');
     await keyTo(page, '[data-section="advanced"]', "ArrowDown", 20);
-    // The section loads its settings first; Tab passes over it until then.
     await expect(page.locator("[data-show-advanced]")).toBeVisible();
     await keyTo(page, "[data-show-advanced]");
     await page.keyboard.press("Space");
@@ -630,7 +615,6 @@ test("at the limit set by keyboard the draft stays, a sidebar Stop frees a turn 
     const running = await start(page, "long-stop", "Long answer to stop");
     await expect(page.locator("[data-turn-capacity]")).toHaveAttribute("data-limit-reached", "true");
     await expect(page.locator("[data-turn-capacity]")).toContainText("1/1");
-    // A second session's send is refused; the draft stays in the focused composer.
     await start(page, "long-b", "Second question");
     const input = page.getByRole("textbox", { name: "Message", exact: true });
     const limit = page.locator('[role="alert"][data-i18n="errors.TURN_LIMIT"]');
@@ -639,8 +623,6 @@ test("at the limit set by keyboard the draft stays, a sidebar Stop frees a turn 
     await expect(input).toHaveValue("Second question");
     await expect(input).toBeFocused();
 
-    // Stop the running one from the sidebar by keyboard (Space opens the menu); the composer then says
-    // a turn can start.
     await activity(page, a).locator("summary").focus();
     await page.keyboard.press("Space");
     await expect(activity(page, a)).toHaveAttribute("open", "");

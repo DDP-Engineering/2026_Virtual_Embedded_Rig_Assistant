@@ -25,10 +25,8 @@ function safePaths(path: string): void {
 }
 function busy(error: unknown): unknown {
   const code = (error as NodeJS.ErrnoException).code;
-  // Windows refuses to copy a file another process holds with EBUSY or EPERM.
   return code === "EBUSY" || code === "EPERM" ? veraError("BUSY") : error;
 }
-/** File identity, size, mtime and the 32-byte header (WAL salts and checkpoint sequence). */
 async function stamp(path: string): Promise<string | undefined> {
   let file: FileHandle;
   try {
@@ -45,7 +43,6 @@ async function stamp(path: string): Promise<string | undefined> {
     await file.close();
   }
 }
-/** Copies db and WAL; a changed stamp of either during the copy means a concurrent writer. */
 async function capture(path: string, file: string): Promise<boolean> {
   await rm(`${file}-wal`, { force: true });
   const before = [await stamp(path), await stamp(`${path}-wal`)];
@@ -62,7 +59,6 @@ async function capture(path: string, file: string): Promise<boolean> {
 }
 const SNAPSHOT_PREFIX = "vera-storage-";
 const STALE_MS = 24 * 60 * 60 * 1000;
-/** Removes private copies older than a day that a crash or a held file left in the temp folder; best effort. */
 async function sweepSnapshots(): Promise<void> {
   const names = await readdir(tmpdir()).catch(() => []);
   for (const name of names) {
@@ -72,22 +68,15 @@ async function sweepSnapshots(): Promise<void> {
       const info = await lstat(folder);
       if (info.isDirectory() && Date.now() - info.mtimeMs > STALE_MS)
         await rm(folder, { recursive: true, force: true });
-    } catch {
-      // Another process still holds or already removed it.
-    }
+    } catch {}
   }
 }
-/**
- * SQLite reads a private copy so even WAL recovery/SHM creation cannot alter protected source data.
- * The copy is asynchronous, so a large database does not block the main process.
- */
 async function snapshot(path: string): Promise<WorkbenchDatabase> {
   await sweepSnapshots();
   const temporary = await mkdtemp(join(tmpdir(), SNAPSHOT_PREFIX));
   let db: Database.Database | undefined;
   try {
     const file = join(temporary, "vera.db");
-    // A concurrent foreign writer can commit or checkpoint while copying: retry once, then refuse.
     if (!(await capture(path, file)) && !(await capture(path, file))) throw veraError("BUSY");
     db = new Database(file, { readonly: true, fileMustExist: true, timeout: 5000 });
     db.pragma("foreign_keys=ON");
@@ -101,9 +90,7 @@ async function snapshot(path: string): Promise<WorkbenchDatabase> {
         if (result.open) result.close();
         try {
           rmSync(temporary, { recursive: true, force: true });
-        } catch {
-          // Windows can still hold the copy (EBUSY, EPERM); a later snapshot sweeps what stays behind.
-        }
+        } catch {}
       },
     };
   } catch (error) {
@@ -112,11 +99,6 @@ async function snapshot(path: string): Promise<WorkbenchDatabase> {
     throw busy(error);
   }
 }
-/**
- * Read-only opens query a private snapshot. A writable open is for a workbench whose lock the caller
- * holds: the database is VERA's own and opens in place, with no copy. The current schema is checked
- * with query_only=ON before any pragma or write, so a refused database is not written.
- */
 export async function openDb(
   path: string,
   options: StorageOptions & { existingOnly?: boolean },
@@ -150,8 +132,6 @@ export async function openDb(
     db.pragma("busy_timeout=5000");
     db.pragma("synchronous=NORMAL");
     if (!initialized) initializeDatabase(db, options);
-    // SQLite checkpoints on the last writable close. Keep a read-only connection active
-    // so ownership loss can dispose the writer first without checkpointing foreign data.
     keeper = new Database(path, { readonly: true, fileMustExist: true, timeout: 5000 });
     keeper.prepare("SELECT value FROM meta WHERE key='schema_version'").get();
     const readOnlyKeeper = keeper;
@@ -173,7 +153,6 @@ export async function openDb(
   } catch (error) {
     keeper?.close();
     db.close();
-    // Another program holding the database lock showed the internal error (U10).
     if (/^SQLITE_(BUSY|LOCKED)/.test((error as { code?: string } | undefined)?.code ?? ""))
       throw { ...veraError("BUSY"), messageKey: "workbench.databaseLocked" };
     throw error;

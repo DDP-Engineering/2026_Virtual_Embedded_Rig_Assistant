@@ -1,12 +1,3 @@
-"""platformio.ini read by PlatformIO's own parser (spec REQ-DATA-865c8fbd section 4, REQ-FUNC-fa8f52db,
-REQ-FUNC-90fd8436).
-
-The helper imports `platformio.project.config.ProjectConfig` from its pinned PlatformIO Core and reads the project
-inside the project folder (extra_configs globs are relative to it) while os.environ is the scrubbed environment the
-build will get, so the effective values it judges are the ones PlatformIO will use: no second parser can disagree
-with the tool. Nothing of the project runs: ProjectConfig only reads ini files.
-"""
-
 from __future__ import annotations
 
 import os
@@ -69,10 +60,6 @@ def load(project: Path, env: dict[str, str]) -> Config:
 
 
 class _Globs:
-    """Stands in for the `glob` module inside PlatformIO's config module while it reads: an extra_configs pattern that
-    is absolute, a network or device path, starts with `~` (already expanded to an absolute path) or climbs with `..`
-    is refused before anything is read, so a safe inspection never opens a file outside the project."""
-
     def __init__(self, real: Any, project: Path) -> None:
         self.real = real
         self.project = project
@@ -85,7 +72,6 @@ class _Globs:
                           "VERA reads only files inside it.")
         found = self.real.glob(pattern, *args, **kwargs)
         for item in found:
-            # A link inside the project may lead elsewhere (on Windows even to a network share): judged resolved.
             if not inside(self.project, Path(os.path.realpath(self.project / item))):
                 raise Refused("config-outside", f"extra_configs pattern {text[:200]!r} matches {str(item)[:200]!r}, "
                               "which resolves outside the project folder.")
@@ -108,14 +94,14 @@ def _read(project: Path) -> Config:
         module.glob = real_glob
 
 
-def _parse(project: Path, ProjectConfig: Any, PlatformioException: Any) -> Config:  # noqa: N803 - classes passed in
+def _parse(project: Path, ProjectConfig: Any, PlatformioException: Any) -> Config:  # noqa: N803
     try:
         config = ProjectConfig(str(project / "platformio.ini"))
-        files = [Path(os.path.realpath(project / item)) for item in config._parsed]  # noqa: SLF001 - PlatformIO's list
+        files = [Path(os.path.realpath(project / item)) for item in config._parsed]  # noqa: SLF001
         environments = config.envs()
         default_envs = [str(item) for item in config.default_envs()]
         raw: list[tuple[str, str, str]] = []
-        parser = config._parser  # noqa: SLF001 - the merged raw values PlatformIO itself uses
+        parser = config._parser  # noqa: SLF001
         for section in parser.sections():
             for option in parser.options(section):
                 raw.append((section, option, str(parser.get(section, option, raw=True))))
@@ -127,8 +113,6 @@ def _parse(project: Path, ProjectConfig: Any, PlatformioException: Any) -> Confi
             section = f"env:{name}"
             options: dict[str, dict[str, Any]] = {}
             for option in config.options(env=name):
-                # PlatformIO reads a renamed option (extra_script, src_filter, lib_use, ...) under its current name:
-                # judge it under that name too, with the value PlatformIO's own lookup returns.
                 meta = config.find_option_meta(section, option)
                 canonical = meta.name if meta is not None else option
                 if canonical in options:
@@ -142,7 +126,7 @@ def _parse(project: Path, ProjectConfig: Any, PlatformioException: Any) -> Confi
         raise
     except PlatformioException as error:
         raise Refused("input", f"platformio.ini cannot be read: {str(error)[:300]}") from error
-    except Exception as error:  # noqa: BLE001 - configparser and recursion errors of a hand-written file
+    except Exception as error:  # noqa: BLE001
         raise Refused("input", f"platformio.ini cannot be read: {type(error).__name__}: {str(error)[:300]}") from error
     return Config(project=project, files=files, environments=environments, default_envs=default_envs,
                   platformio=platformio, raw=raw, effective=effective, folders=folders,

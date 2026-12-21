@@ -1,11 +1,3 @@
-// The scpi-instruments plugin without instruments. Default tests check the package, the risk rules, the helper against
-// a fake PyVISA (tests/fixtures/scpi-instruments/fake-pyvisa: simulated DP832, DS1104Z, 34461A - offline evidence
-// only, never proof of a real instrument), VERA's real runner supervising real helper processes (stop request, kill,
-// cleanup run, unknown state) and a lease held by another Node process. VERA_SCPI_UV names a real uv: the opt-in test
-// installs the pinned PyVISA/pyvisa-py from PyPI and talks to a local SCPI socket server over TCPIP SOCKET.
-// REQ-DATA-4451f705 REQ-SEC-f9f009d9 REQ-SEC-8737759e REQ-SEC-9524d2c9 REQ-FUNC-b1ab08fd REQ-FUNC-712a3679
-// REQ-REL-4f6d4a31 REQ-FUNC-f682af02 REQ-FUNC-a8dcf154 REQ-DATA-b3e2930f REQ-SEC-371cdb26 REQ-FUNC-3bf3d5bc
-// REQ-REL-3817f2fd REQ-FUNC-d4b72e6b REQ-FUNC-e4ca09ad REQ-REL-52212fce REQ-TEST-2d32cd86
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -249,7 +241,6 @@ describe("risk of each operation (L01-C)", () => {
     for (const [expected, args] of cases) expect(risk(args).risk, args.join(" ")).toBe(expected);
     expect(risk(["output", "--instrument", "psu"]).confirm).toBe("output");
     expect(risk(["output", "--instrument", "psu"]).timeout).toBe(3600);
-    // The helper takes the operation only from the first argument and refuses anything else there.
     for (const args of [
       ["--", "output", "--instrument", "psu"],
       ["read", "output"],
@@ -491,7 +482,6 @@ describe("the helper against a fake PyVISA (offline evidence)", { timeout: 60_00
       .trim()
       .split("\n");
     expect(csv[0]).toBe("time_s,volts");
-    // Raw 255 and 0 (clipped), then 127 + round(50 sin(2 pi i / 100)): v = (raw - 0 - 127) * 0.04, t = i * 1e-6 - 6e-4.
     expect(csv[1]).toBe("-0.0006,5.12");
     expect(csv[2]).toBe("-0.000599,-5.08");
     const i = 25;
@@ -538,7 +528,6 @@ describe("the helper against a fake PyVISA (offline evidence)", { timeout: 60_00
         expect(run.json.status).toBe("error");
       }
       expect(existsSync(join(root, "planted.csv"))).toBe(false);
-      // A raw file larger than the profile's points is refused, even with a matching hash.
       const bigger = Buffer.concat([readFileSync(join(folder, "raw-CHAN1.bin")), Buffer.from([1])]);
       await writeFile(join(folder, "raw-CHAN1.bin"), bigger);
       await writeFile(
@@ -566,7 +555,6 @@ describe("the helper against a fake PyVISA (offline evidence)", { timeout: 60_00
     expect(scpi(["identify", "--instrument", "psu"], { VERA_REGISTRY_SHA256: sha }).code).toBe(0);
   });
 
-  // REQ-FUNC-de5e43b9
   it("uses the instruments of a registry that also declares a bus adapter, a BLE device and a Linux board and refuses their aliases", async () => {
     const adapter = {
       alias: "bp",
@@ -702,10 +690,8 @@ describe("the helper against a fake PyVISA (offline evidence)", { timeout: 60_00
       lifecycle: { physical: "confirmed" },
       hold: { seconds: 2, stopped: false },
     });
-    // The shipped profile is unverified: the run passes and says so.
     expect(result.problems.map((problem: { code: string }) => problem.code)).toEqual(["profile-unverified"]);
     expect(run.json.problems[0].message).toMatch(/rigol-dp800 is not verified on a real instrument/);
-    // Measured at 0, 1 and 2 s: the output stays on for --hold seconds by the clock, not per loop step.
     expect(result.hold.samples).toBe(3);
     const started = Date.parse(result.started);
     expect(Date.parse(result.finished) - started).toBeLessThan(4000);
@@ -786,7 +772,6 @@ describe("the helper against a fake PyVISA (offline evidence)", { timeout: 60_00
     );
     const run = scpi(["configure", "--instrument", "psu", "--set", "CH1.voltage=5"]);
     expect(run.code).toBe(2);
-    // Nothing was changed, so the block is the only problem (no unverified-profile warning).
     expect(run.json.problems.map((problem: { code: string }) => problem.code)).toEqual(["output-on"]);
     expect(resultOf(run).commands).toEqual(["*IDN?", ":OUTP? CH1"]);
   });
@@ -1010,7 +995,6 @@ describe("VERA's runner supervising real helper processes", { timeout: 90_000 },
       holder.kill();
     }
     await new Promise((done) => holder.once("exit", done));
-    // The lost holder could actuate: its lease is stale and the state unknown, so output is blocked before any I/O.
     const run = await (await output(1)).done;
     expect(run.exitCode).toBe(2);
     expect(run.output).toContain('"code": "state-unknown"');
@@ -1020,8 +1004,6 @@ describe("VERA's runner supervising real helper processes", { timeout: 90_000 },
 
 reportSkip(!process.env.VERA_SCPI_UV, "the real PyVISA tests", "set VERA_SCPI_UV to a uv executable");
 
-// Opt-in: the real PyVISA and pyvisa-py from PyPI (VERA_SCPI_UV = a real uv), through a real TCPIP SOCKET connection
-// to a local SCPI server. This proves the library path, not any instrument.
 describe.skipIf(!process.env.VERA_SCPI_UV)(
   "real PyVISA over TCPIP SOCKET (opt-in)",
   { timeout: 900_000 },
@@ -1066,7 +1048,6 @@ describe.skipIf(!process.env.VERA_SCPI_UV)(
       const store = new core.PluginStore({ root: join(data, "plugins") });
       await store.install(pluginFolder);
       const host = new core.NodeProcessHost(spawn);
-      // VERA_SCPI_PYTHON_SEED: a uv python folder whose cpython-3.13.* install is copied in, so only PyPI is reached.
       const seed = process.env.VERA_SCPI_PYTHON_SEED;
       if (seed)
         for (const name of await readdir(seed))
@@ -1137,8 +1118,6 @@ describe.skipIf(!process.env.VERA_SCPI_UV)(
       expect(result.output).toMatch(/"pyvisaPy": "0\.8\.1"/);
       expect(state.on).toBe(false);
 
-      // A simulated DS1104Z on a second socket: its block holds byte 10 (the line ending) in the data, so a reader
-      // that stops at the termination character would truncate it.
       const raw = Buffer.from(Array.from({ length: 1200 }, (_, i) => (i % 100 === 7 ? 10 : 100 + (i % 50))));
       const scope = createServer((socket) => {
         let buffer = "";

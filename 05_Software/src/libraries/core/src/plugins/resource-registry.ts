@@ -10,7 +10,6 @@ import {
 } from "@vera/shared";
 import { ApplicationDataAccessError, PathGuard } from "../workbench/path-guard.js";
 
-/** A registry alias a run_program call names, with its identity keys (spec REQ-DATA-f2cbfc23 §3-4). */
 export interface ProgramResource {
   readonly alias: string;
   readonly kind: string;
@@ -22,7 +21,6 @@ export interface ClaimedResources {
   readonly registry: { readonly path: string; readonly sha256: string; readonly lookup?: string };
 }
 
-/** The aliases a call names with the program's resource option (`--instrument psu` or `--instrument=psu`). */
 export function namedAliases(option: string, args: readonly string[]): string[] {
   const aliases: string[] = [];
   for (let index = 0; index < args.length; index++) {
@@ -39,7 +37,6 @@ export function namedAliases(option: string, args: readonly string[]): string[] 
   return aliases;
 }
 
-/** Reads and validates the workbench registry; an Error names the file and the problem. */
 export async function readRegistry(
   workbench: string,
   signal?: AbortSignal,
@@ -77,7 +74,6 @@ export async function readRegistry(
   return { path, registry: parseRegistry(bytes), sha256: createHash("sha256").update(bytes).digest("hex") };
 }
 
-/** Validates registry bytes; an Error names `name` (the workbench path) and the first problem. */
 export function parseRegistry(bytes: Uint8Array, name: string = LAB_REGISTRY_PATH): LabRegistry {
   let parsed: ReturnType<typeof labRegistrySchema.safeParse>;
   try {
@@ -92,10 +88,6 @@ export function parseRegistry(bytes: Uint8Array, name: string = LAB_REGISTRY_PAT
   return parsed.data;
 }
 
-/**
- * The resources a call of `program` claims, or undefined when the program declares none or the call names no
- * alias. Throws an Error naming the problem before any approval is asked.
- */
 export async function claimedResources(
   workbench: string,
   program: PluginProgram,

@@ -1,8 +1,3 @@
-// HIL plans in core (spec REQ-DATA-5f714098): compilation, approval binding and the executor's state machine on a
-// scripted process host - offline evidence of the orchestration only, never of a board or a probe.
-// REQ-DATA-5f714098 REQ-FUNC-ebe1fc9f REQ-SEC-2c37b88c REQ-SEC-a96b34b5 REQ-SEC-14e51eb1 REQ-SEC-6bac4741
-// REQ-SEC-8e4ac170 REQ-FUNC-7ba90d50 REQ-FUNC-334a3066 REQ-FUNC-c8da1f45 REQ-FUNC-08e50f9f REQ-FUNC-c961e72f
-// REQ-REL-bddb3f0a REQ-REL-e44e0013 REQ-DATA-07b67f33 REQ-FUNC-1a55eab5 REQ-FUNC-6b178f3a REQ-UX-c4be4a14
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
@@ -51,7 +46,6 @@ function load(id: string, tier: "official" | "trial" = "official"): LoadedPlugin
 }
 
 type Behavior = (program: string, args: readonly string[], process: FakeProcess) => void | Promise<void>;
-/** A FakeHost whose processes finish by a script: exit 0 unless the test says otherwise. */
 class ScriptedHost extends FakeHost {
   behave: Behavior = (_program, _args, process) => process.finish({ code: 0, signal: null });
   override spawn(...input: Parameters<FakeHost["spawn"]>) {
@@ -402,7 +396,6 @@ describe("hil check", () => {
       confirm: "blinky-smoke",
       cleanup: [{ program: "scpi", risk: "device-write" }],
     });
-    // esptool writes a bin image at its address.
     await writeFile(join(root, "build", "app.bin"), FIRMWARE);
     const bin = await check(
       plan({
@@ -421,7 +414,6 @@ describe("hil check", () => {
         ["device-read", "--chip", "esp32s3", "--port", "COM7", "verify-flash", "0x10000", "build/app.bin"],
       ],
     );
-    // An invalid expect and a firmware path that reads as an option are refused before anything runs.
     const invalid = await check(
       plan({
         steps: [{ id: "list", use: "probe-rs.list", expect: "(" }],
@@ -494,7 +486,6 @@ describe("hil check", () => {
     );
     const prepared = await prepare("run");
     expect(prepared.request).toMatchObject({ risk: "irreversible", confirm: "blinky-smoke" });
-    // read-only refuses every plan that touches hardware; a trial plugin among the steps makes the plan trial.
     mode = "read-only";
     await expect(prepare("run")).rejects.toThrow(/do not run in read-only mode/);
     mode = "ask";
@@ -602,13 +593,11 @@ describe("hil run execution", () => {
       expect.arrayContaining(["probe-1-1.log", "flash-1-1.log", "ping-1-1.log", "halt-1-1.log"]),
     );
     expect(readFileSync(join(folder, "steps", "ping-1-1.log"), "utf8")).toContain("pong");
-    // Children ran as children of the plan; the report ran last; the leases are released.
     expect(spawned("hil")).toEqual([["report", "--run", result.result]]);
     expect((await readdir(join(root, "leases"))).filter((name) => name.endsWith(".lease"))).toEqual([]);
   });
 
   it("judges assertions, preconditions and missing instruments distinctly and never passes an unrun test", async () => {
-    // A wrong answer is a failed assertion; later tests still run.
     host.behave = (program, _args, process) => exit(process, program === "serial" ? 4 : 0, "0483:374b\n");
     let { result } = await run(
       plan({ steps: [...plan().steps, { id: "id", use: "scpi.identify", with: { instrument: "scope" } }] }),
@@ -622,7 +611,6 @@ describe("hil run execution", () => {
       "fail",
       "pass",
     ]);
-    // An absent instrument in setup (scpi exit 2) blocks the plan; nothing after it runs.
     host.behave = (program, _args, process) => exit(process, program === "scpi" ? 2 : 0, "0483:374b\n");
     ({ result } = await run(
       plan({
@@ -640,7 +628,6 @@ describe("hil run execution", () => {
       "not-run",
     ]);
     expect(json.cleanup[0].status).toBe("pass");
-    // The same instrument absent in a test step is an error of that step (blocked means a failed precondition).
     ({ result } = await run(
       plan({ steps: [...plan().steps, { id: "id", use: "scpi.identify", with: { instrument: "scope" } }] }),
     ));
@@ -648,7 +635,6 @@ describe("hil run execution", () => {
       status: "error",
       steps: [{}, {}, {}, { status: "error", attempts: [{ status: "blocked" }] }],
     });
-    // A failed expect in setup blocks; a skipped test step leaves the plan incomplete.
     host.behave = (_program, _args, process) => exit(process, 0, "no probes\n");
     ({ result } = await run(plan()));
     expect((await resultOf(result)).json).toMatchObject({
@@ -733,7 +719,6 @@ describe("hil run execution", () => {
     ];
     host.behave = (program, args, process) => {
       if (program !== "serial") return exit(process, 0);
-      // The capture ends once the firmware printed READY (after the reset), or never matches.
       if (args.includes("READY")) setTimeout(() => exit(process, 0, "boot\nREADY\n"), 30);
       else if (args.includes("NEVER")) setTimeout(() => exit(process, 4, "boot\n"), 30);
     };
@@ -744,7 +729,6 @@ describe("hil run execution", () => {
     json = (await resultOf(result)).json;
     expect(json.status).toBe("fail");
     expect(json.steps[2].status).toBe("fail");
-    // A capture that hangs: the await times out, stops it and is incomplete.
     ({ result } = await run(plan({ steps: steps("HANG", 1) })));
     json = (await resultOf(result)).json;
     expect(json.steps[2]).toMatchObject({ status: "incomplete", attempts: [{ problem: "await-timeout" }] });
@@ -765,7 +749,6 @@ describe("hil run execution", () => {
       handle: expect.any(String),
       result: expect.stringMatching(/^embedded-lab-results\//),
     });
-    // Another session cannot take the port while the plan holds it.
     await expect(
       runner.start({
         sessionId: "ses_2",
@@ -785,7 +768,6 @@ describe("hil run execution", () => {
     expect(json.cleanup[0].status).toBe("pass");
     expect(host.programs.filter((process) => !process.exited)).toHaveLength(0);
     expect((await readdir(join(root, "leases"))).filter((name) => name.endsWith(".lease"))).toEqual([]);
-    // The budget ends a hanging step the same way.
     const { result } = await run(plan({ budget: { seconds: 1 }, steps: [hang] }));
     json = (await resultOf(result)).json;
     expect(json).toMatchObject({ status: "incomplete", problems: [{ code: "budget" }] });
@@ -817,7 +799,6 @@ describe("hil run execution", () => {
     const started = await prepared.apply(signal());
     for (let i = 0; i < 200 && spawned("serial").length === 0; i++)
       await new Promise((done) => setTimeout(done, 5));
-    // A direct probe-rs run of another session naming the plan's probe is BUSY, in any spelling of its case.
     await expect(
       runner.start({
         sessionId: "ses_2",
@@ -829,8 +810,6 @@ describe("hil run execution", () => {
     const ended = await session.get(started.handle as string)?.stop();
     expect(ended).toMatchObject({ stopped: true, exitCode: 3 });
     const { json } = await resultOf(started);
-    // Stop lands either while the await waits (both incomplete) or just before it starts (the background step is
-    // stopped by the plan and the await never runs); neither is ever a pass.
     expect([
       ["pass", "incomplete", "incomplete"],
       ["pass", "stopped", "not-run"],
@@ -842,7 +821,7 @@ describe("hil run execution", () => {
 
   it("classifies exit 3 and step timeouts by program", async () => {
     host.behave = (program, _args, process) => {
-      if (program === "serial") return; // hangs until its step timeout
+      if (program === "serial") return;
       exit(process, program === "scpi" || program === "lab-validate" ? 3 : 0, "0483:374b\n");
     };
     await writeFile(join(root, "sim.csv"), "t,v\n0,1\n");
@@ -883,7 +862,6 @@ describe("hil run execution", () => {
     expect(json).toMatchObject({ status: "pass", physical: "unknown", cleanup: [{ status: "error" }] });
     const markers = (await readdir(join(root, "leases"))).filter((name) => name.endsWith(".state"));
     expect(markers.length).toBeGreaterThan(0);
-    // The next claim of the plan's probe sees the unknown state.
     const key = `probe:${PROBE.toLowerCase()}`;
     const next = await leases.acquire(
       [{ kind: "probe", alias: "probe", resource: PROBE, keys: [key], actuates: true }],
@@ -895,7 +873,7 @@ describe("hil run execution", () => {
 
   it("counts an interrupted flash as started firmware and reports irreversible firmware without cleanup unknown", async () => {
     host.behave = (program, args, process) => {
-      if (program === "probe-rs" && args[0] === "download") return; // hangs until the budget kills it
+      if (program === "probe-rs" && args[0] === "download") return;
       exit(process, 0, "0483:374b\n");
     };
     const irreversible = { ...plan().setup, firmwareEffect: "irreversible", effectNote: "Drives a relay." };
@@ -928,7 +906,6 @@ describe("hil run execution", () => {
       attempts: [{ status: "error", problem: "changed" }],
     });
     expect(json.steps[2].status).toBe("not-run");
-    // The cleanup names no changed file of its own: it still runs after a rebuild.
     expect(json.cleanup[0].status).toBe("pass");
     expect(json.problems).toEqual(
       expect.arrayContaining([expect.objectContaining({ code: "changed", step: "flash" })]),
@@ -1157,7 +1134,6 @@ describe("power-profiler steps (REQ-FUNC-068ff296)", () => {
   });
 });
 
-// REQ-SEC-3856567c
 it("refuses protected HIL plans and firmware without starting a program", async () => {
   await writePlan(plan());
   mode = "bypass";

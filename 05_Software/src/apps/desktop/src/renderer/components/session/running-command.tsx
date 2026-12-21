@@ -6,13 +6,10 @@ import type { ToolItem } from "./transcript-projection.js";
 
 const REFRESH_MS = 1000;
 const PREVIEW_LINES = 6;
-/** Tools whose call waits for a program the card can show while it runs. */
 export const LIVE_PROGRAM_TOOLS = new Set(["run_command", "run_program"]);
 
-/** The elapsed time and last lines of the run a program call started, shown on its card until the call ends. */
 export function RunningCommand({ workbenchId, item }: { workbenchId: string; item: ToolItem }) {
   const { t } = useTranslation();
-  // The same list the Runs tab polls, so both share one request per second.
   const runs = useQuery({
     queryKey: ["runs", workbenchId],
     queryFn: () => api.invoke("runs.list", { workbenchId }),

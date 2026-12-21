@@ -8,7 +8,6 @@ export interface DocumentDerived {
   modelId?: string;
   vectors?: Float32Array[];
 }
-/** Chunks and derived data that passed validateChunks. */
 export interface ValidatedChunks {
   chunks: Chunk[];
   extraction: Extraction | undefined;
@@ -16,12 +15,10 @@ export interface ValidatedChunks {
   vectors: Float32Array[] | undefined;
 }
 
-/** The revision of searchable source content, independent of model-only rechunking. */
 export function keywordEpoch(db: Database.Database): unknown {
   return db.prepare("SELECT value FROM meta WHERE key='keyword_epoch'").pluck().get();
 }
 
-/** Chunk triggers maintain keyword indexes; embeddings are optional. */
 export class DocumentsRepository {
   constructor(private readonly db: Database.Database) {}
   list(): DocumentRecord[] {
@@ -49,7 +46,6 @@ export class DocumentsRepository {
       .run(record);
     return this.get(record.path) as DocumentRecord;
   }
-  /** Validates persisted chunk shape and derived data before the write transaction. */
   validateChunks(chunks: Chunk[], derived?: DocumentDerived): ValidatedChunks {
     const parsed = chunks.map((chunk) => chunkSchema.parse(chunk));
     const extraction = derived ? extractionSchema.parse(derived.extraction) : undefined;
@@ -68,11 +64,9 @@ export class DocumentsRepository {
     }
     return { chunks: parsed, extraction, modelId: derived?.modelId, vectors: derived?.vectors };
   }
-  /** Chunk replacement and its trigger-maintained indexes commit together. */
   replaceChunks(id: number, chunks: Chunk[], derived?: DocumentDerived): void {
     this.writeChunks(id, this.validateChunks(chunks, derived));
   }
-  /** Stores the result of validateChunks; only database work, so it may run inside a transaction. */
   writeChunks(id: number, valid: ValidatedChunks): void {
     this.db.transaction(() => {
       this.clearDerived(id);
@@ -93,7 +87,6 @@ export class DocumentsRepository {
     return stored === undefined ? undefined : extractionSchema.parse(JSON.parse(stored));
   }
 
-  /** Publish rebuilt vectors with any changed chunk boundaries in a single transaction. */
   replaceEmbeddings(id: number, valid: ValidatedChunks): void {
     this.db.transaction(() => {
       const current = this.db
@@ -152,7 +145,6 @@ export class DocumentsRepository {
     return this.db.prepare("DELETE FROM chunks WHERE doc_id=?").run(id).changes;
   }
 
-  /** Delete chunks once: keyword triggers remove their external-content entries. */
   clearDerived(id: number): void {
     this.db.transaction(() => {
       this.db

@@ -1,13 +1,3 @@
-// The micropython plugin without a board. Default tests check the package, the risk rules and micropython-tool against
-// a simulated MicroPython board (tests/fixtures/micropython/fake-serial: raw REPL, file system, faults) reached through a
-// minimal mpremote-compatible client (fake-mpremote) - offline evidence only, never proof of a real board. VERA's real
-// runner and lease registry run the helper. VERA_MICROPYTHON_UV names a real uv: the opt-in test installs the pinned
-// mpremote through VERA's provisioner and drives the same simulated board with it. VERA_TEST_MICROPYTHON_PORT and
-// VERA_TEST_MICROPYTHON_IDENTITY name a real board for the hardware test.
-// REQ-DATA-cb0ccbea REQ-SEC-bf7892ca REQ-FUNC-884fed95 REQ-SEC-dee0e930 REQ-REL-2eaebfec REQ-FUNC-b829232e
-// REQ-FUNC-d8afbfa0 REQ-FUNC-9d90c56e REQ-SEC-d31255bc REQ-SEC-b493a006 REQ-FUNC-9dc200c3 REQ-REL-af9aefa3
-// REQ-REL-1499a74b REQ-REL-8d35cfbd REQ-FUNC-ab3282a4 REQ-FUNC-eddae180 REQ-FUNC-2c9933c0 REQ-FUNC-44f315bd
-// REQ-SEC-d8ec50bc REQ-FUNC-f030cffe REQ-FUNC-b9a25608 REQ-TEST-6073fccf
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -310,7 +300,6 @@ describe("ports and identity", () => {
     const missing = mpy(["identify", "--port", "COM6", "--identity", PICO]);
     expect(missing.code).toBe(2);
     expect(codes(missing)).toEqual(["port-missing"]);
-    // Windows matches COM names case-insensitively; Linux device names are case-sensitive.
     const other = mpy([
       "identify",
       "--port",
@@ -356,7 +345,6 @@ describe("identify, files and read-file", () => {
     expect(existsSync(join(root, "arduino-iot-results", "id-1", "report.md"))).toBe(true);
     expect(events()).toContain("open COM5");
     expect(events()).toContain("close COM5");
-    // The raw REPL was left before the port closed: no REPL session stays open.
     expect(events().indexOf("raw-exit")).toBeGreaterThan(events().indexOf("open COM5"));
     expect(events().indexOf("raw-exit")).toBeLessThan(events().indexOf("close COM5"));
     expect(events()).not.toContain("soft-reset");
@@ -409,7 +397,6 @@ describe("identify, files and read-file", () => {
     }
     expect(boardHas("/new.py")).toBe(false);
     expect(events().some((line) => line.includes("exec x = 1"))).toBe(false);
-    // Refused firmware is not restarted either.
     expect(mpy([...device("identify"), "--restart"]).code).toBe(2);
     expect(events()).not.toContain("restart");
     await setBench({ firmware: { ...firmware, version: [1, 22, 0] } });
@@ -487,7 +474,6 @@ describe("identify, files and read-file", () => {
     const names = JSON.parse(run.stdout) as string[];
     expect(names.slice(0, 2)).toEqual(["main.py", "my_data.txt"]);
     for (const name of names.slice(2)) expect(name).toMatch(/^file-[0-9a-f]{12}$/);
-    // The fallback is taken from the whole board path: two unusable names stay two files.
     expect(new Set(names).size).toBe(names.length);
   });
 
@@ -553,7 +539,6 @@ describe("deploy-file", () => {
     expect(codes(mpy(device("deploy-file", "--source", "a.py", "--remote", "/x/y.py")))).toEqual([
       "remote-missing",
     ]);
-    // A refusal with --mkdir creates nothing: every check comes before the first write.
     const before = events().length;
     expect(
       codes(
@@ -687,11 +672,9 @@ describe("deploy-file", () => {
     expect(next.json.warnings.map((warning: { code: string }) => warning.code)).toContain(
       "stale-part-removed",
     );
-    // The reboot happened while the chunk ran (after OK): mpremote waited for the end marker until its timeout.
   }, 60_000);
 
   it("classifies a silent board as no-response even after a reboot banner was read earlier", async () => {
-    // Without hashlib the target is read back, so its bytes - a banner text - pass through the session first.
     await boardFile("/lib/a.py", "# MicroPython v1.24.1 soft reboot\n");
     await writeFile(join(root, "a.py"), "s".repeat(600));
     await setBench({ hashlib: false, faults: { silentAfterChunks: 1 } });
@@ -805,7 +788,6 @@ describe("deploy-files, remove-file and install-package", () => {
   });
 
   it("installs a package and its dependencies from the index, checked before the board is touched", async () => {
-    // A local mip index: demo depends on dep. The helper runs asynchronously so this process can answer it.
     const demo = Buffer.from("from dep import D\n");
     const dep = Buffer.from("D = 4\n");
     const short = (data: Buffer) => sha256(data).slice(0, 8);
@@ -884,7 +866,6 @@ describe("deploy-files, remove-file and install-package", () => {
 });
 
 describe("flash-uf2", () => {
-  /** A UF2 image of `blocks` 256-byte payloads for `family` (RP2040 0xe48bff56). */
   const uf2 = (blocks: number, family = 0xe48bff56) => {
     const data = Buffer.alloc(blocks * 512);
     for (let i = 0; i < blocks; i++) {
@@ -988,7 +969,6 @@ describe("run-file, capture-output and reset", () => {
     const passed = resultOf(ok);
     expect(passed).toMatchObject({ status: "pass", application: "stopped", output: "ok\r\n" });
     expect(readFileSync(join(root, passed.outputPath), "utf8")).toBe("ok\r\n");
-    // The console also streams on stderr, so a background run shows it before the verdict.
     expect(ok.stderr).toContain("ok");
     expect(events()).toContain("soft-reset");
     const bad = mpy(device("run-file", "--source", "bad.py"));
@@ -1106,7 +1086,6 @@ describe("VERA's runner and lease registry", { timeout: 60_000 }, () => {
     const runner = new core.ProgramRunner({
       host: new core.NodeProcessHost(spawn),
       clock: { sleep },
-      // The other holder below is a pid that does not run; alive() keeps it a live holder.
       leases: new core.ResourceLeases({ root: leaseRoot, app: "test", alive: () => true }),
     });
     const env = Object.fromEntries(
@@ -1146,8 +1125,6 @@ reportSkip(
   "set VERA_MICROPYTHON_UV to a uv executable",
 );
 
-// Opt-in: the real mpremote 1.29.0 from PyPI (VERA_MICROPYTHON_UV = a real uv), driving the simulated board through
-// the fake pyserial. This proves the helper against the pinned package's raw-REPL client, not any board.
 describe.skipIf(!process.env.VERA_MICROPYTHON_UV)(
   "real mpremote over the simulated board (opt-in)",
   { timeout: 900_000 },
@@ -1157,7 +1134,6 @@ describe.skipIf(!process.env.VERA_MICROPYTHON_UV)(
       const store = new core.PluginStore({ root: join(data, "plugins") });
       await store.install(pluginFolder);
       const host = new core.NodeProcessHost(spawn);
-      // VERA_MICROPYTHON_PYTHON_SEED: a uv python folder whose cpython-3.13.* install is copied in, so only PyPI is reached.
       const seed = process.env.VERA_MICROPYTHON_PYTHON_SEED;
       if (seed)
         for (const name of await readdir(seed))
@@ -1200,7 +1176,6 @@ describe.skipIf(!process.env.VERA_MICROPYTHON_UV)(
         });
         return { ...result, json: JSON.parse(result.output.slice(result.output.indexOf("{"))) as Json };
       };
-      // Real mpremote takes the raw-paste path, with its window flow control, against the simulated board.
       await setBench({ rawPaste: true });
       const identified = await run(device("identify"));
       expect(identified.json).toMatchObject({ status: "pass", firmware: { version: "1.24.1" } });
@@ -1221,8 +1196,6 @@ reportSkip(
   "set VERA_TEST_MICROPYTHON_PORT and VERA_TEST_MICROPYTHON_IDENTITY",
 );
 
-// Hardware: a real MicroPython board named by VERA_TEST_MICROPYTHON_PORT and VERA_TEST_MICROPYTHON_IDENTITY, with
-// mpremote importable by the Python in VERA_TEST_PYTHON. Writes only /vera-test.py and removes nothing else.
 describe.skipIf(!process.env.VERA_TEST_MICROPYTHON_PORT || !process.env.VERA_TEST_MICROPYTHON_IDENTITY)(
   "real MicroPython board (hardware)",
   { timeout: 300_000 },

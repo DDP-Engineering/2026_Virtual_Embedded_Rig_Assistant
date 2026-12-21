@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-388cf31a REQ-UX-712804c9 REQ-FUNC-89161a95 REQ-UX-37821e01 REQ-UX-89428322 REQ-UX-1f53a583
-// REQ-UX-5fc1d7d3 REQ-UX-be7140e4 REQ-UX-d64f086f REQ-REL-6fc27952
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ViewerContent } from "@vera/shared";
 import { act, createElement } from "react";
@@ -23,7 +21,6 @@ vi.mock("../../api/index.js", async () => {
   return { api: createMockApi(undefined, "chat").api };
 });
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-// jsdom has no modal dialogs; Properties opens one.
 HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
   this.setAttribute("open", "");
 };
@@ -48,7 +45,6 @@ afterEach(async () => {
   localStorage.removeItem("vera.viewer.modes");
 });
 
-/** Buttons that open targets, rendered outside the tabs like the Files tree and citation chips. */
 function Openers({ targets }: { targets: Record<string, ViewerTarget> }) {
   const open = useDocumentViewer();
   return createElement(
@@ -459,7 +455,6 @@ async function mount(
   return { view, reveal, render, open, tabs, selected, tab, close };
 }
 
-/** A long log so the text viewer has more than one 250-line window. */
 function bigLog(lines = 600): ViewerContent {
   return {
     kind: "text",
@@ -523,7 +518,6 @@ it("shows Chat first without a close button and one labelled tab per opened docu
   await act(async () => h.tab("board.txt")?.click());
   expect(h.close("a.md")).not.toBeNull();
   expect(h.view.querySelector("[data-source-current]")?.textContent).toContain("Board uses 3.3 V.");
-  // Opening asks the app to show the chat area (it may be hidden behind the workbench page).
   expect(h.reveal).toHaveBeenCalledTimes(3);
 });
 
@@ -547,7 +541,6 @@ it("closes a tab from its button or a middle click and selects the right, left, 
   await act(async () => h.close("board.txt")?.click());
   expect(h.tabs()).toEqual(["Chat", "a.md", "a.html"]);
   expect(h.selected()).toBe("a.html");
-  // Closing a tab that is not selected keeps the selection.
   await act(async () => h.close("a.md")?.click());
   expect(h.selected()).toBe("a.html");
   await h.open("md");
@@ -575,7 +568,6 @@ it("keeps each document's place and the conversation draft while switching tabs"
   serveBigLog();
   const h = await mount();
   await h.open("log");
-  // One continuous scroll: scrolling to line 251 (20 px lines in a test DOM) renders it.
   const lines = h.view.querySelector<HTMLElement>("[data-source-current] .document-body");
   if (lines) Object.defineProperty(lines, "scrollTop", { configurable: true, writable: true, value: 5000 });
   await act(async () => lines?.dispatchEvent(new Event("scroll")));
@@ -584,16 +576,13 @@ it("keeps each document's place and the conversation draft while switching tabs"
   const draft = h.view.querySelector<HTMLTextAreaElement>("[data-chat]");
   if (draft) draft.value = "unsent question";
   expect(h.view.querySelector("[data-line]")).toBeNull();
-  // The tab comes back with line 251 at the top again.
   const restored = vi.spyOn(Element.prototype, "scrollTop", "set");
   await act(async () => h.tab("big.log")?.click());
   expect(restored).toHaveBeenCalledWith(5000);
   restored.mockRestore();
   await act(async () => h.tab("Chat")?.click());
-  // The conversation stays mounted: the same element keeps its draft (and its scroll).
   expect(h.view.querySelector<HTMLTextAreaElement>("[data-chat]")).toBe(draft);
   expect(h.view.querySelector<HTMLTextAreaElement>("[data-chat]")?.value).toBe("unsent question");
-  // A scrolled document comes back at its scroll offset.
   await h.open("md");
   const body = h.view.querySelector<HTMLElement>("[data-source-current] .document-body");
   if (body) Object.defineProperty(body, "scrollTop", { configurable: true, writable: true, value: 120 });
@@ -603,7 +592,6 @@ it("keeps each document's place and the conversation draft while switching tabs"
   await act(async () => h.tab("a.md")?.click());
   expect(scrolled).toHaveBeenCalledWith(120);
   await act(async () => h.tab("big.log")?.click());
-  // A new citation to the open log replaces its kept place with the cited line.
   await h.open("logLine");
   expect(h.tabs()).toEqual(["Chat", "big.log", "a.md"]);
   expect(h.view.querySelector("[data-line]")?.getAttribute("data-line")).toBe("1");
@@ -623,7 +611,6 @@ it("keeps each session's own tabs for the run and shows them again when the sess
   expect(h.selected()).toBe("a.md");
   await h.render(`${id}/session-b`);
   expect(h.tabs()).toEqual(["Chat", "a.html"]);
-  // Another workbench's session starts empty; coming back keeps both sessions' tabs.
   await h.render("wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0D/session-c");
   expect(h.tabs()).toEqual(["Chat"]);
   await h.render(`${id}/session-a`);
@@ -666,7 +653,6 @@ it("moves focus into an opened document and back to its opener on Escape, else t
   });
   expect(h.selected()).toBe("Chat");
   expect(document.activeElement).toBe(opener);
-  // An opener that is gone hands focus to the Chat tab.
   const gone = h.view.querySelector<HTMLButtonElement>('[data-open="html"]');
   gone?.focus();
   await act(async () => gone?.click());
@@ -677,7 +663,6 @@ it("moves focus into an opened document and back to its opener on Escape, else t
   });
   expect(h.selected()).toBe("Chat");
   expect(document.activeElement).toBe(h.tab("Chat"));
-  // An opener inside a hidden region hands focus to the Chat tab as well.
   const hidden = h.view.querySelector<HTMLButtonElement>('[data-open="board"]');
   hidden?.focus();
   await act(async () => hidden?.click());
@@ -716,7 +701,6 @@ it("shows a document's load error with Retry in its own tab and keeps the other 
   await settle();
   expect(h.view.querySelector('[data-heading="power"]')).not.toBeNull();
   expect(h.view.querySelector("[data-source-current]")?.contains(document.activeElement)).toBe(true);
-  // A citation to a failed document retries it in the same tab.
   fail = true;
   await h.open("html");
   expect(h.view.querySelector('[role="alert"]')).not.toBeNull();
@@ -747,9 +731,6 @@ it("ignores the late answer of a closed tab when the same document is opened aga
   expect(h.view.querySelector('[data-heading="power"]')?.getAttribute("aria-current")).toBeNull();
 });
 
-// ---- TASK-6c4aeed8: reorder, menu, keys, bare panel and file actions
-// REQ-UX-e0410483 REQ-UX-6ecb6c83 REQ-UX-67abf562 REQ-UX-fd131983 REQ-UX-a45c4384 REQ-UX-968b89b0
-// REQ-UX-f261c988 REQ-UX-f5d6e9e4
 const menuActions = (view: HTMLElement) =>
   [...view.querySelectorAll<HTMLElement>('[data-tree-menu] [data-menu-depth="0"]')].map((item) => [
     item.dataset.menuAction,
@@ -1005,7 +986,6 @@ it("offers Close, Close others, Close to the right and moves in a document tab's
   expect(h.tabs()).toEqual(["Chat"]);
   await openMenu(h, "Chat");
   expect(h.view.querySelector("[data-tree-menu]")).toBeNull();
-  // Shift+F10 or the context menu key on a focused tab opens its menu too.
   await h.open("md");
   h.tab("a.md")?.focus();
   await act(async () => {
@@ -1099,10 +1079,8 @@ it("shows only the document in a tab and offers its file actions in the tab menu
   await runItem(h.view, "properties");
   await settle();
   expect(h.view.querySelector("[data-tree-properties]")?.textContent).toContain("docs/a.md");
-  // Closing Properties returns focus to the tab whose menu opened it.
   await act(async () => h.view.querySelector<HTMLElement>('[data-action="close-properties"]')?.click());
   expect(document.activeElement).toBe(h.tab("a.md"));
-  // A download offers Show in Explorer only; an artifact only the tab actions.
   await h.open("download");
   await openMenu(h, "Downloaded files");
   expect(
@@ -1133,7 +1111,6 @@ it("keeps tab keys away from an open menu and drops a menu whose tab is gone", a
   expect(h.tabs()).toEqual(["Chat", "a.md", "board.txt"]);
   await press({ key: "Tab", ctrlKey: true });
   expect(h.selected()).toBe("board.txt");
-  // The tab closes behind its menu; opening the document again brings no stale menu back.
   await act(async () => h.close("board.txt")?.click());
   await settle();
   expect(h.view.querySelector("[data-tree-menu]")).toBeNull();
@@ -1158,7 +1135,6 @@ it("shows a menu action's message above the panels, with Chat too, and clears it
   expect(h.view.querySelector('[data-tab-notices] [data-i18n="errors.INTERNAL"]')).not.toBeNull();
   await act(async () => h.tab("board.txt")?.click());
   expect(h.view.querySelector('[data-tab-notices] [data-i18n="errors.INTERNAL"]')).toBeNull();
-  // Moving a focused tab from its menu keeps the focus on it.
   await openMenu(h, "a.md");
   await runItem(h.view, "move-right");
   await settle();
@@ -1166,7 +1142,6 @@ it("shows a menu action's message above the panels, with Chat too, and clears it
   expect(document.activeElement).toBe(h.tab("a.md"));
 });
 
-// REQ-FUNC-8a061992 REQ-REL-4622d972 REQ-DATA-3b6664f9
 it("restores a session's saved tabs, order, selection and places, leaving out documents that are gone", async () => {
   const key = tabStorageKey(tabOwner("session-r"));
   localStorage.setItem(
@@ -1190,7 +1165,6 @@ it("restores a session's saved tabs, order, selection and places, leaving out do
     await act(async () => h.tab("a.md")?.click());
     await settle();
     expect(scrolled).toHaveBeenCalledWith(120);
-    // The record drops the missing document, then follows every change of the tabs.
     await act(async () => {
       await new Promise((done) => setTimeout(done, 600));
     });
@@ -1201,7 +1175,6 @@ it("restores a session's saved tabs, order, selection and places, leaving out do
     ]);
     await h.open("html");
     await act(async () => h.close("board.txt")?.click());
-    // Leaving the app saves at once instead of waiting.
     await act(async () => window.dispatchEvent(new Event("pagehide")));
     expect(saved()).toEqual({
       version: 1,
@@ -1234,7 +1207,6 @@ it("saves nothing for a session-less scope and keeps tabs opened before the rest
   }
 });
 
-// REQ-REL-f19a4bc2 REQ-REL-4622d972 REQ-DATA-3b6664f9
 it("starts from Chat on an unreadable record and keeps a restored tab whose document fails to load", async () => {
   const key = tabStorageKey(tabOwner("session-t"));
   localStorage.setItem(key, JSON.stringify({ version: 2, active: "chat", tabs: [] }));
@@ -1248,7 +1220,6 @@ it("starts from Chat on an unreadable record and keeps a restored tab whose docu
     const h = await mount(`${id}/session-t`, "session-t");
     await settle();
     expect(h.tabs()).toEqual(["Chat"]);
-    // The next change writes a valid version 1 record in place of the unreadable one.
     await h.open("md");
     await act(async () => window.dispatchEvent(new Event("pagehide")));
     expect(JSON.parse(localStorage.getItem(key) ?? "null")).toEqual({
@@ -1259,7 +1230,6 @@ it("starts from Chat on an unreadable record and keeps a restored tab whose docu
     await act(async () => root?.unmount());
     root = undefined;
     container?.remove();
-    // A stored document that exists but cannot be read comes back with its error and Retry.
     localStorage.setItem(
       key,
       JSON.stringify({ version: 1, active: "file:board.txt", tabs: [{ target: { path: "board.txt" } }] }),
@@ -1277,7 +1247,6 @@ it("starts from Chat on an unreadable record and keeps a restored tab whose docu
   }
 });
 
-/** jsdom keeps no scroll offset; give elements a real one for the continuous viewers. */
 function keepScroll() {
   const offsets = new WeakMap<Element, number>();
   const original = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop");
@@ -1310,7 +1279,6 @@ const wait = (ms: number) =>
   });
 const stored = (key: string) => JSON.parse(localStorage.getItem(key) ?? "null");
 
-// REQ-UX-58cf59b2 REQ-UX-fe9ec5c2 REQ-UX-8a994f4b
 it("goes to a line with Ctrl+G and finds text with Ctrl+F in a text tab, Escape keeping the tab", async () => {
   const restore = keepScroll();
   serveBigLog();
@@ -1331,7 +1299,6 @@ it("goes to a line with Ctrl+G and finds text with Ctrl+F in a text tab, Escape 
     await keyOn(document.activeElement, "f", { ctrlKey: true });
     const find = h.view.querySelector<HTMLInputElement>("[data-document-search]");
     expect(document.activeElement).toBe(find);
-    // "uart 5" is on line 5, lines 50-59 and lines 500-599.
     await typeInto(find, "uart 5");
     const status = () => h.view.querySelector('[role="status"]')?.textContent;
     expect(status()).toBe("1 of 111");
@@ -1348,7 +1315,6 @@ it("goes to a line with Ctrl+G and finds text with Ctrl+F in a text tab, Escape 
   }
 });
 
-// REQ-UX-f3baa0e6
 it("keeps commit patch usage out of the owned tab record, including a pending normal selection", async () => {
   const sessionId = "session-commit-storage";
   const key = tabStorageKey(tabOwner(sessionId));
@@ -1414,7 +1380,6 @@ it("keeps commit patch usage out of the owned tab record, including a pending no
   }
 });
 
-// REQ-UX-f3baa0e6
 it.each([false, true])(
   "preserves saved selection after closing a first commit patch during restore (explicit Chat: %s)",
   async (explicitChat) => {
@@ -1480,7 +1445,6 @@ it.each([false, true])(
   },
 );
 
-// REQ-REL-4622d972
 it("leaves out a selected missing document and unlisted downloads and artifacts, selecting Chat", async () => {
   const key = tabStorageKey(tabOwner("session-g"));
   localStorage.setItem(
@@ -1507,7 +1471,6 @@ it("leaves out a selected missing document and unlisted downloads and artifacts,
     await settle();
     expect(h.tabs()).toEqual(["Chat", "a.md"]);
     expect(h.selected()).toBe("Chat");
-    // Restored tabs load only when they are shown.
     expect(invoke.mock.calls.filter(([channel]) => channel === "docs.open")).toEqual([]);
     await wait(600);
     expect(stored(key)).toEqual({ version: 1, active: "chat", tabs: [{ target: { path: "docs/a.md" } }] });
@@ -1517,7 +1480,6 @@ it("leaves out a selected missing document and unlisted downloads and artifacts,
   }
 });
 
-// REQ-FUNC-8a061992 REQ-DATA-3b6664f9
 it("restores a log at its line, saves moves and new places, and restores a session once per run", async () => {
   const key = tabStorageKey(tabOwner("session-u"));
   localStorage.setItem(
@@ -1542,7 +1504,6 @@ it("restores a log at its line, saves moves and new places, and restores a sessi
     await settle();
     expect(scrolled).toHaveBeenCalledWith(5000);
     scrolled.mockRestore();
-    // Moving the log after a.md and scrolling it to line 101 are saved after the throttle.
     await keyOn(h.tab("big.log") ?? null, "PageDown", { ctrlKey: true, shiftKey: true });
     expect(h.tabs()).toEqual(["Chat", "a.md", "big.log"]);
     const body = h.view.querySelector<HTMLElement>("[data-source-current] .document-body");
@@ -1556,7 +1517,6 @@ it("restores a log at its line, saves moves and new places, and restores a sessi
       { textPath: "logs/big.log" },
     ]);
     expect(record.tabs[1].place).toEqual({ line: 101 });
-    // A session already shown in this run is not restored again from its record.
     localStorage.setItem(
       key,
       JSON.stringify({ version: 1, active: "chat", tabs: [{ target: { path: "board.txt" } }] }),
@@ -1570,7 +1530,6 @@ it("restores a log at its line, saves moves and new places, and restores a sessi
   }
 });
 
-// REQ-FUNC-8a061992 REQ-DATA-3b6664f9 REQ-FUNC-d9d16533
 it("keeps a document opened during the restore, works without storage and forgets a deleted session", async () => {
   const key = tabStorageKey(tabOwner("session-v"));
   localStorage.setItem(
@@ -1581,7 +1540,6 @@ it("keeps a document opened during the restore, works without storage and forget
       tabs: [{ target: { path: "docs/a.md" }, place: { scroll: 40 } }, { target: { path: "board.txt" } }],
     }),
   );
-  // The existence check waits until the citation below has opened.
   let release = () => {};
   const gate = new Promise<void>((done) => {
     release = done;
@@ -1593,7 +1551,6 @@ it("keeps a document opened during the restore, works without storage and forget
   });
   try {
     const h = await mount(`${id}/session-v`, "session-v");
-    // A citation opened before the check finishes keeps its tab, place and selection.
     await act(async () => h.view.querySelector<HTMLButtonElement>('[data-open="reset"]')?.click());
     await settle();
     expect(h.tabs()).toEqual(["Chat", "a.md"]);
@@ -1602,7 +1559,6 @@ it("keeps a document opened during the restore, works without storage and forget
     expect(h.tabs()).toEqual(["Chat", "board.txt", "a.md"]);
     expect(h.selected()).toBe("a.md");
     expect(h.view.querySelector('[data-heading="reset"]')?.getAttribute("aria-current")).toBe("true");
-    // Storage that refuses writes leaves the tabs working.
     const refuse = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
       throw Error("quota");
     });
@@ -1610,7 +1566,6 @@ it("keeps a document opened during the restore, works without storage and forget
     await act(async () => window.dispatchEvent(new Event("pagehide")));
     expect(h.tabs()).toEqual(["Chat", "board.txt", "a.md", "a.html"]);
     refuse.mockRestore();
-    // Deleting the session within the throttle: the pending save does not write the record back.
     await act(async () => h.close("a.html")?.click());
     removeTabs(localStorage, tabOwner("session-v"));
     await act(async () => window.dispatchEvent(new Event("pagehide")));
@@ -1702,7 +1657,6 @@ it("loads a file tab again when its file changed while another tab was shown, an
   await act(async () => h.tab("board.txt")?.click());
   await settle();
   expect(loads).toBe(first);
-  // The agent or another program wrote the file meanwhile.
   modified = "2026-10-13T00:05:00.000Z";
   await act(async () => h.tab("Chat")?.click());
   await act(async () => h.tab("board.txt")?.click());
@@ -1728,7 +1682,6 @@ it("follows the file of the shown tab while it stays shown", async () => {
   const h = await mount();
   await h.open("board");
   const first = loads;
-  // The agent writes the file while its tab is shown, for example beside Chat.
   modified = "2026-10-13T00:05:00.000Z";
   await act(async () => {
     await new Promise((done) => setTimeout(done, 2600));

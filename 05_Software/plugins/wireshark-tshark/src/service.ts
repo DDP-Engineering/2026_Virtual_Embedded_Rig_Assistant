@@ -37,10 +37,6 @@ type Query = Extract<WiresharkCaptureArgs, { operation: "query" }>;
 const installations = new WeakMap<ProgramHost["runner"], { active: number; waiting: (() => void)[] }>();
 const analysisSlots = 3;
 
-/**
- * Wait for one of the offline analysis slots of this runner. A model asks for several readings of one capture
- * at once; the fourth waits for a slot instead of failing, so no call has to be repeated.
- */
 async function acquireAnalysisSlot(runner: ProgramHost["runner"], signal: AbortSignal) {
   const queue = installations.get(runner) ?? { active: 0, waiting: [] };
   installations.set(runner, queue);
@@ -91,7 +87,6 @@ function analysisFor(args: WiresharkCaptureArgs, version: string): CaptureAnalys
     version,
     profile: wiresharkProfile,
     decodeAs,
-    // A query that names a protocol preset and no filter of its own reads that protocol's frames.
     filter:
       ("filter" in args ? args.filter : undefined) ??
       (args.operation === "query" && args.preset ? capturePresets[args.preset].filter : null),
@@ -213,7 +208,6 @@ async function captureOperation(
     }
   }
   if (args.operation === "import") assertWritable();
-  // A capture that is only read may be larger than one that is retained.
   const capture = await snapshotCapture(
     ctx,
     source,
@@ -226,7 +220,6 @@ async function captureOperation(
       ? args.frame
       : (("scanFrames" in args ? args.scanFrames : undefined) ?? captureLimits.scanFrames);
   if ("tlsKeylog" in args && args.tlsKeylog) {
-    // TShark decrypts with a private copy of the key log; its hash is part of what the frames are cited with.
     const keys = join(scratch, "tls-keys.log");
     analysis.tlsKeylog = (await snapshotKeyLog(ctx, args.tlsKeylog, keys, signal)).sha256;
     native.prefer(["-o", `tls.keylog_file:${keys}`]);
@@ -278,7 +271,6 @@ async function captureOperation(
     try {
       await native.validate(analysis, fields);
     } catch (error) {
-      // A preset names the fields of current releases: an older TShark reads the capture without those it lacks.
       if (
         !preset ||
         chosen ||
@@ -293,7 +285,6 @@ async function captureOperation(
     }
   }
   if (args.operation === "frame") {
-    // One frame is read directly, wherever it lies in the capture.
     const [packet] = await native.packets(snapshot, analysis, [args.frame], fields, capture.sha256);
     if (!packet)
       throw new CaptureError(
@@ -320,7 +311,6 @@ async function captureOperation(
       packetData: "untrusted_capture_data",
     };
   }
-  // The scan window: the `scanLimit` frames after frame `scanFrom`.
   const scanFrom = "scanFrom" in args ? (args.scanFrom ?? 0) : 0;
   const windowEnd = scanFrom + scanLimit;
   const all = await native.numbers(snapshot, analysis, windowEnd + 1, undefined, scanFrom);
@@ -391,7 +381,6 @@ async function captureOperation(
   );
 }
 
-/** Run one model operation with bounded scratch, native output and result projection. */
 export async function inspectWireshark(
   ctx: ToolContext,
   args: WiresharkCaptureArgs | DeriveCaptureArgs,

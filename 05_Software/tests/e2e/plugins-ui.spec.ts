@@ -1,5 +1,3 @@
-// REQ-UX-e6056763 REQ-UX-8904f319 REQ-UX-acc04fbc REQ-UX-fd6bc95d REQ-UX-41c19e62 REQ-UX-e0e51891
-// REQ-UX-25921e97 REQ-UX-93fd56dc REQ-FUNC-6c76f25a: the Plugins page and the Runs tab in native Electron.
 import { execFile } from "node:child_process";
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -24,7 +22,6 @@ async function launch(root: string, folder: string) {
   delete env.VERA_TEST_ALLOW_WRITES;
   env.VERA_REPLAY_DIR = join(here, "../fixtures/llm-scripts");
   env.VERA_TEST_DIALOG_PATH = folder;
-  // The instrumented build runs the fixture program with this Node instead of provisioning it.
   env.VERA_TEST_PROGRAMS = JSON.stringify({ "echo-tools/echo": { executable: process.execPath } });
   const app = await _electron.launch({
     executablePath: join(
@@ -39,7 +36,6 @@ async function launch(root: string, folder: string) {
   await installNetworkGuard(app);
   return app;
 }
-/** What the instrumented plugin picker returns next. */
 const pick = (app: ElectronApplication, path: string) =>
   app.evaluate((_electron, chosen) => {
     process.env.VERA_TEST_PLUGIN_PATH = chosen;
@@ -64,7 +60,6 @@ test("installs a plugin through the review screen, enables it, and stops its bac
   const root = await mkdtemp(join(tmpdir(), "vera-plugins-ui-")),
     folder = join(root, "Board");
   await mkdir(folder, { recursive: true });
-  // A package whose manifest rates a command with an unknown risk.
   const broken = join(root, "packages", "broken-tools");
   await cp(fixture, broken, { recursive: true });
   const manifest = await readFile(join(fixture, "plugin.yaml"), "utf8");
@@ -89,7 +84,6 @@ test("installs a plugin through the review screen, enables it, and stops its bac
     await page.locator('[data-library-status="installed"]').click();
     await expect(page.locator("[data-plugins]")).toContainText("No plugins are installed.");
 
-    // A broken package shows its manifest error and cannot be installed.
     await pick(app, broken);
     await page.locator('[data-action="plugin-install-folder"]').click();
     const review = page.locator("[data-plugin-review]");
@@ -97,7 +91,6 @@ test("installs a plugin through the review screen, enables it, and stops its bac
     await expect(review.locator('[data-action="plugin-install"]')).toBeDisabled();
     await review.locator('[data-action="plugin-review-cancel"]').click();
 
-    // The separate ZIP action reaches the native picker and the same hash-bound review.
     const archive = join(root, "echo-tools.zip");
     const files: Record<string, Uint8Array> = {};
     for (const file of await readdir(fixture, { recursive: true, withFileTypes: true })) {
@@ -116,7 +109,6 @@ test("installs a plugin through the review screen, enables it, and stops its bac
     await review.locator('[data-action="plugin-review-cancel"]').click();
     expect(await invoke(page, "plugins.list", {})).toEqual([]);
 
-    // The fixture plugin installs through the review screen.
     await pick(app, fixture);
     await page.locator('[data-action="plugin-install-folder"]').click();
     await expect(review).toContainText("Review Echo tools");
@@ -136,7 +128,6 @@ test("installs a plugin through the review screen, enables it, and stops its bac
     await expect(card).toContainText("Echo tools");
     await expect(card).toContainText("Local");
 
-    // Enabled for this workbench only.
     await expect(card.getByRole("checkbox")).toHaveCount(0);
     const selected = await editPlugins(page);
     await expect(selected).not.toBeChecked();
@@ -165,7 +156,6 @@ test("installs a plugin through the review screen, enables it, and stops its bac
       { id: "echo-tools", enabled: true },
     ]);
 
-    // The agent starts a background run; the Runs tab opens its log and stops it.
     await page.locator('[data-action="new-session"]').click();
     const input = page.getByRole("textbox", { name: "Message", exact: true });
     await expect(input).toBeEnabled();
@@ -204,7 +194,6 @@ test("installs a plugin through the review screen, enables it, and stops its bac
       end: "stopped",
     });
 
-    // An installed plugin edited after its review shows why it no longer loads.
     const installed = join(root, "data/plugins/installed/echo-tools/plugin.yaml");
     await writeFile(installed, (await readFile(installed, "utf8")).replace("risk: safe", "risk: dangerous"));
     await page.locator('[data-action="plugins-nav"]').click();
@@ -220,7 +209,6 @@ test("installs a plugin through the review screen, enables it, and stops its bac
   }
 });
 
-// REQ-UX-13ab0006: real native review/trust, refresh, stale snapshot and reopen.
 test("scoped workbench plugin clone stays untrusted until review and a changed helper needs another review", async () => {
   test.setTimeout(120000);
   const root = await mkdtemp(join(tmpdir(), "vera-scoped-ui-")),
@@ -330,7 +318,6 @@ test("scoped workbench plugin clone stays untrusted until review and a changed h
   }
 });
 
-// REQ-FUNC-86daf060: real request-scoped probe lifetime must end with the application.
 test("scoped program status probes are cancelled when the app quits", async () => {
   test.setTimeout(60000);
   const root = await mkdtemp(join(tmpdir(), "vera-scoped-shutdown-")),
@@ -455,7 +442,6 @@ test("scoped program status probes are cancelled when the app quits", async () =
   }
 });
 
-// REQ-UX-e07790cb REQ-FUNC-41f5c03b
 test("workbench plugin draft save and cancel persist independently with empty new defaults", async () => {
   test.setTimeout(90000);
   const root = await mkdtemp(join(tmpdir(), "vera-workbench-plugins-"));
@@ -550,7 +536,6 @@ test("workbench plugin draft save and cancel persist independently with empty ne
     await expect(page.locator('[data-workbench-plugin="echo-tools"] input')).not.toBeChecked();
     await page.locator('[data-action="create-workbench"]').click();
     await expect(page.locator('[data-workbench="active"]')).toContainText("B");
-    // Like workbench A above, wait for the saved file rather than reading it once.
     await expect.poll(async () => (await config(b).catch(() => undefined))?.plugins.enabled).toEqual([]);
     expect((await config(a)).plugins.enabled).toEqual(["echo-tools"]);
     await app.close();

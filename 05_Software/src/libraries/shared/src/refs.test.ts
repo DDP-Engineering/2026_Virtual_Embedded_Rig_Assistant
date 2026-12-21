@@ -9,7 +9,6 @@ it("recognizes a bounded opaque capture citation", () => {
   expect(api.parseRef(`capture:${identity}#f=4294967296`)).toBeUndefined();
 });
 
-// REQ-FUNC-7cd31fe3
 it("round trips every reference kind and labels its exact locator", () => {
   expect(api.parseRef).toBeTypeOf("function");
   const cases = [
@@ -137,7 +136,6 @@ it("refuses invalid line ranges, escaping paths and other locator kinds", () => 
   expect(() => api.formatLineRef({ path: "x", start: 0, end: 1 })).toThrow();
 });
 
-// REQ-FUNC-626d3017
 it("round trips an empty heading slug as the untitled leading section", () => {
   const value = { kind: "heading", path: "docs/notes.docx", slug: "" } as const;
   expect(api.parseRef("docs/notes.docx#h=")).toEqual(value);
@@ -148,7 +146,6 @@ it("round trips an empty heading slug as the untitled leading section", () => {
   expect(() => api.formatRef({ kind: "heading", path: "../a", slug: "" })).toThrow();
 });
 
-// REQ-UX-a318156e
 it("parses help refs of app pages and plugin pages and refuses other forms", () => {
   expect(api.parseRef("help:permissions")).toEqual({ kind: "help", page: "permissions" });
   expect(api.parseRef("help:plugin/serial-monitor")).toEqual({ kind: "help", plugin: "serial-monitor" });

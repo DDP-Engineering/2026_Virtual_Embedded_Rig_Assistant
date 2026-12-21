@@ -36,7 +36,6 @@ describe.skipIf(!models)("built local Whisper worker", () => {
         it(`${id} recognizes ${code} with ${language}`, { timeout: 45_000 }, async () => {
           const directory = join(models ?? "", id);
           const spec = dictationCatalog.find((item) => item.id === id);
-          // The worker loads only the files the main process verified: their identities must match.
           const fingerprint = spec && (await modelFingerprint(directory, spec));
           expect(fingerprint).toBeTruthy();
           const worker = new Worker(join(build, "main/whisper-worker.js"), {

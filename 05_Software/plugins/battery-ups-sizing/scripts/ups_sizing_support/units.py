@@ -1,12 +1,8 @@
-"""The units ups-sizing reads, a subset of VERA's electrical unit table (core/src/electrical/units.ts), each converted
-to the engine's unit of its dimension: W, VA, min, V, A, Ah, Wh, °C and the ratio 1."""
-
 from __future__ import annotations
 
 import math
 from typing import Any
 
-# Every unit of VERA's table: a unit outside it is "unknown", one inside it of another dimension is "wrong".
 TABLE = frozenset({
     "V", "kV", "mV", "A", "kA", "mA", "W", "kW", "MW", "VA", "kVA", "MVA", "var", "kvar", "Mvar", "J", "Wh", "kWh",
     "MWh", "Ah", "mAh", "Hz", "kHz", "Ω", "mΩ", "kΩ", "F", "mF", "µF", "H", "mH", "µH", "mm", "m", "km", "mm²", "m²",
@@ -41,11 +37,10 @@ def unit_problem(unit: Any, dimension: str) -> str | None:
 
 
 def number(value: Any) -> float | None:
-    """A finite JSON number as float; booleans and everything else are None."""
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return None
     try:
         result = float(value)
-    except OverflowError:  # an integer too large for a float
+    except OverflowError:
         return None
     return result if math.isfinite(result) else None

@@ -1,6 +1,3 @@
-"""The firmware build a capture ran (spec REQ-DATA-dd3e4fe1 section 6, REQ-FUNC-cd1e687f): identified by its content,
-never by its file name. `elf.py` is a byte-identical copy of the gdb-debug reader."""
-
 from __future__ import annotations
 
 import hashlib

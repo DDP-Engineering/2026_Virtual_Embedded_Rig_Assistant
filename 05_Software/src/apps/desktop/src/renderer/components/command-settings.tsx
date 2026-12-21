@@ -1,4 +1,3 @@
-// REQ-UX-032aab57
 import { useQuery } from "@tanstack/react-query";
 import { type SettingsPatch, settingsPatchSchema } from "@vera/shared";
 import { useEffect, useId, useState } from "react";

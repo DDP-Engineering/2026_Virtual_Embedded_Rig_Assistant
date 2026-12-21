@@ -68,7 +68,6 @@ import { PackChooser, type PackPlan, PackReview, packPlan } from "./plugin-packs
 import { configurationCheck, dependencyCheck, PluginStatus } from "./plugin-status.js";
 import { formatBytes } from "./workbench.js";
 
-/** One plugin of Install with dependencies: its program statuses once installed, or the failure. */
 interface InstallResult {
   id: string;
   name: string;
@@ -76,7 +75,6 @@ interface InstallResult {
   statuses?: PluginProgramStatus[];
   error?: unknown;
 }
-/** The open workbench, when there is one: plugins are enabled per workbench. */
 export interface PluginsWorkbench {
   id: string;
   name: string;
@@ -162,7 +160,6 @@ function Review({
   cancel,
 }: {
   review: PluginReview;
-  /** A catalog package: installed through the catalog with its tier. */
   catalog?: PluginCatalogReview | undefined;
   scoped?: { workbenchId: string; id: string } | undefined;
   withDependencies: boolean;
@@ -178,11 +175,9 @@ function Review({
   const [error, setError] = useState<unknown>();
   const { manifest } = review;
   const programs = Object.keys(manifest?.programs ?? {});
-  // Python packages and scripts run on VERA's uv-managed CPython, which provisioning downloads once.
   const python = Object.values(manifest?.programs ?? {}).some((program) =>
     ["pip", "script"].includes(pluginProgramKind(program)),
   );
-  // Managed program downloads, with this platform's size when the manifest declares it.
   const info = useQuery({ queryKey: ["app.info"], queryFn: () => api.getAppInfo() });
   const platform = info.data ? pluginPlatform(info.data.platform, info.data.arch) : undefined;
   const downloads = Object.entries(manifest?.programs ?? {}).flatMap(([name, { install }]) => {
@@ -425,9 +420,7 @@ function PluginCard({
   configuration,
 }: {
   plugin: PluginSummary;
-  /** The declared parameters' states, when the manifest declares any. */
   configuration?: ConfigurationView | undefined;
-  /** The ids of the installed plugins, for the plugins this one requires. */
   installedIds: ReadonlySet<string>;
   discovery?: CatalogPlugin | undefined;
   reviewScoped: () => void;
@@ -475,7 +468,6 @@ function PluginCard({
   const programs = useQuery({
     queryKey,
     queryFn: () => api.invoke("plugins.programs", request),
-    // Disabled observers consume only explicit user check/install observations.
     enabled: false,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -505,7 +497,6 @@ function PluginCard({
   const settings = healthy ? plugin.manifest?.settings : undefined;
   const name = plugin.name ?? plugin.id,
     working = busy !== undefined || checking;
-  // A missing optional program (another chip family's toolchain) leaves the plugin ready.
   const requiredStatuses = programs.data ? requiredPrograms(programs.data) : undefined;
   const ready = requiredStatuses?.filter((status) => status.state === "ready").length ?? 0;
   const allReady = !programs.isError && requiredStatuses !== undefined && ready === requiredStatuses.length;
@@ -521,7 +512,6 @@ function PluginCard({
           (status.state === "unavailable" && ["version", "range", "sha256"].includes(status.problem ?? "")) ||
           status.downloadAvailable),
     );
-  // Re-install replaces the copies VERA manages; vendor programs and unsupported ones have none.
   const reinstallable =
     !programs.isError &&
     programs.data?.some(
@@ -570,7 +560,6 @@ function PluginCard({
     });
   }
 
-  // What only an installed plugin has: its dependency checks and its configuration.
   const installedSections = healthy && (
     <>
       {(required.length > 0 || Boolean(programs.data?.length) || checkedAt) && (
@@ -838,10 +827,6 @@ function PluginCard({
     </li>
   );
 }
-/**
- * Global discovery and package management, with explicit dependency setup and reviewed imports.
- * Workbench activation belongs to the separate workbench settings draft.
- */
 export function Plugins({
   workbench,
   dirtyChanged,
@@ -852,7 +837,6 @@ export function Plugins({
   const { t, i18n } = useTranslation();
   const client = useQueryClient();
   const [library, setLibrary] = useState<LibraryState>(() => {
-    // This UI-only cache entry lives for the application session, including long navigation away.
     client.setQueryDefaults(libraryStateKey, { gcTime: Infinity });
     return client.getQueryData<LibraryState>(libraryStateKey) ?? { ...initialLibraryState };
   });
@@ -870,23 +854,15 @@ export function Plugins({
     catalog?: PluginCatalogReview;
     scoped?: { workbenchId: string; id: string };
   }>();
-  /** Required catalog plugins still to review after the one on screen. */
   const [queue, setQueue] = useState<string[]>([]);
-  /**
-   * The catalog install in progress: the plugins it installed, whether their programs follow, whether one pack review
-   * already covered every plugin (no review screen per plugin) and the plugin that failed.
-   */
   const run = useRef<{
     programs: boolean;
     installed: string[];
     reviewed: boolean;
-    /** An update: reviewed only when its programs or rules change, then its programs are installed. */
     update?: boolean;
     failed?: { id: string; error: unknown };
   }>(undefined);
-  /** Install a pack: choosing the pack and its groups, then its one review. */
   const [pack, setPack] = useState<{ review?: { pack: CatalogPack; plan: PackPlan } }>();
-  /** Install with dependencies: each installed plugin's program statuses, or why they are unknown. */
   const [installResults, setInstallResults] = useState<InstallResult[]>();
   const [provisioningPlugin, setProvisioningPlugin] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -904,16 +880,13 @@ export function Plugins({
   const list = useQuery({
     queryKey: listKey,
     queryFn: () => api.invoke("plugins.list", listScope),
-    // Listing re-checks every plugin's files, so the page shows what is on disk whenever it opens.
     staleTime: 0,
   });
-  // The last catalog read (an update check, or the first opening); Check for updates reads it again.
   const catalog = useQuery({
     queryKey: catalogKey,
     queryFn: () => api.invoke("plugins.catalog", { refresh: false }),
     staleTime: 0,
   });
-  // The host's plugin platform for the catalog cards' platform warning; unknown until app.info loads.
   const info = useQuery({ queryKey: ["app.info"], queryFn: () => api.getAppInfo() });
   const platform = info.data ? pluginPlatform(info.data.platform, info.data.arch) : undefined;
   useEffect(
@@ -949,7 +922,6 @@ export function Plugins({
     const targets = (list.data ?? []).filter((plugin) => !plugin.issues.length);
     setCheckingAll(new Set(targets.map(({ id }) => id)));
     setCheckResults({ completed: 0, failures: [] });
-    // The host limits version probes. A check queued behind one install must not delay the other rows.
     await Promise.all(
       targets.map(async (plugin) => {
         const key = pluginProgramsKey(workbench?.id, plugin);
@@ -976,12 +948,6 @@ export function Plugins({
       }),
     );
   }
-  /**
-   * Reviews catalog plugins one after another: a review that is required stops on the review screen
-   * (Install continues the queue, Cancel drops it); an update that changes no program or rule installs
-   * at once, as does every plugin of a reviewed pack. The first failure stops the queue and shows its error; with
-   * Install with dependencies the plugins installed before it still get their programs.
-   */
   async function reviewCatalog(ids: readonly string[]) {
     setError(undefined);
     setBusy(true);
@@ -1021,12 +987,10 @@ export function Plugins({
     void reviewCatalog(ids);
   }
   const programsRequest = (id: string) => ({ id, ...(workbench ? { workbenchId: workbench.id } : {}) });
-  /** After Install with dependencies: installs the programs of each plugin it installed, one at a time. */
   async function installPrograms() {
     const current = run.current;
     run.current = undefined;
     if (!current?.programs || (!current.installed.length && !current.failed)) return;
-    // The page stays busy until every program install ends, so two runs never share the result block.
     setBusy(true);
     const names = new Map((catalog.data?.plugins ?? []).map((entry) => [entry.id, entry.name]));
     let rows: InstallResult[] = current.installed.map((id) => ({
@@ -1056,7 +1020,6 @@ export function Plugins({
     await changed();
     await refreshCards(current.installed);
   }
-  /** The installed cards show what provisioning or Check again found, not "Not checked". */
   async function refreshCards(ids: readonly string[]) {
     const plugins = client.getQueryData<PluginSummary[]>(["plugins", workbench?.id ?? null]) ?? [];
     await Promise.all(
@@ -1082,8 +1045,6 @@ export function Plugins({
       update({ busy: false, error: failure });
     }
   }
-  // One configuration query for every listed plugin that declares parameters (REQ-FUNC-cbdb46ac); re-asked when the
-  // page opens, after a credential form changes and on Check again.
   const declared = (list.data ?? []).flatMap((plugin) => {
     const settings = plugin.issues.length ? undefined : plugin.manifest?.settings;
     return settings && Object.keys(settings).length ? [{ key: installedKey(plugin), settings, plugin }] : [];
@@ -1400,7 +1361,6 @@ export function Plugins({
                             .catch(setError)
                             .finally(() => setBusy(false));
                         }}
-                        // An update installs the new version's programs too: the agent never loses a program it had.
                         update={
                           entry && { entry, busy, start: () => startCatalog([plugin.id], true, false, true) }
                         }

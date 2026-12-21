@@ -10,7 +10,6 @@ import "./web-access.css";
 type Draft = { ref: string; username: string; password: string };
 const empty: Draft = { ref: "", username: "", password: "" };
 
-/** The texts of one scope's section; every key is a literal so the catalog check sees it. */
 function useScopeText(scope: PluginCredentialScope) {
   const { t } = useTranslation();
   if (scope === "mqtt")
@@ -90,9 +89,6 @@ const channels = {
     api.invoke("pluginCredentials.remove", { scope, ref }),
 };
 
-/**
- * MQTT credentials or Wokwi tokens in the Configuration of their plugin (mqtt-tools, wokwi): secrets never shown back.
- */
 export function PluginCredentialsPanel({ scope }: { scope: PluginCredentialScope }) {
   const text = useScopeText(scope);
   const query = useQuery({
@@ -130,7 +126,6 @@ function PluginCredentialsForm({
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<unknown>();
   const pending = useRef<Draft>(empty);
-  // The plugin page's Configuration states follow every stored or removed reference.
   const refresh = () =>
     Promise.all([
       client.invalidateQueries({ queryKey: [`${scope}.credentials.list`] }),
@@ -144,7 +139,6 @@ function PluginCredentialsForm({
     try {
       setSaved(await action());
     } catch (failure) {
-      // The typed password stays in the form only; nothing keeps a copy after a failed save.
       pending.current = empty;
       setError(failure);
     } finally {
@@ -184,7 +178,6 @@ function PluginCredentialsForm({
                 data-action="credential-replace"
                 disabled={busy}
                 onClick={() => {
-                  // Saving under a stored reference replaces that credential.
                   setDraft({ ref, username: "", password: "" });
                   setSaved(false);
                   secretField.current?.focus();

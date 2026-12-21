@@ -1,5 +1,3 @@
-"""Support package of mqtt-tool (mqtt-tools plugin); paho-mqtt 2.1.0 reaches the broker."""
-
 FORMAT = 1
 KIND = "mqtt-tool-result"
 PROFILE_KIND = "mqtt-tools-profile"

@@ -12,14 +12,12 @@ import { api } from "../../api/index.js";
 import { ErrorMessage } from "../error-message.js";
 import { TerminalNavigation } from "../terminal-navigation.js";
 
-/** Only explicit, supported shell labels opt a block into execution. */
 export function blockShell(language: string): CommandBlockShell | undefined {
   if (["powershell", "pwsh", "ps1"].includes(language.toLowerCase())) return "powershell";
   if (language.toLowerCase() === "bash") return "bash";
   return undefined;
 }
 
-/** How long a copy button shows its check mark and the status says "copied". */
 export const COPIED_FEEDBACK_MS = 2000;
 
 export function CopyAction({ text, response = false }: { text: string; response?: boolean }) {
@@ -35,7 +33,6 @@ export function CopyAction({ text, response = false }: { text: string; response?
     return () => {
       live.current = false;
       clearTimeout(copiedTimer.current);
-      // A chat hidden by <Activity> keeps its state but loses the timer: reset the check mark here.
       setCopied(false);
     };
   }, []);
@@ -50,7 +47,6 @@ export function CopyAction({ text, response = false }: { text: string; response?
     try {
       await api.invoke("app.clipboard.write", { text });
       if (!live.current) return;
-      // F9: the button shows a check mark and a polite status confirms the copy, then both reset.
       setCopied(true);
       copiedTimer.current = setTimeout(() => setCopied(false), COPIED_FEEDBACK_MS);
     } catch {
@@ -75,7 +71,6 @@ export function CopyAction({ text, response = false }: { text: string; response?
       >
         {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
       </button>
-      {/* Present before the copy, so screen readers announce the change. */}
       <span className="sr-only" aria-live="polite" data-copy-status>
         {copied ? t("documents.copied") : ""}
       </span>
@@ -141,7 +136,6 @@ function TerminalChoice({
   );
 }
 
-/** Actions retain source text independently of syntax highlighting and rendered citations. */
 export function CodeBlock({
   text,
   language,
@@ -177,7 +171,6 @@ export function CodeBlock({
       live.current = false;
     };
   }, []);
-  // A source change or A → B → A switch must invalidate an earlier request too.
   const scope = useMemo(() => ({ owner, text, streaming, shell }), [owner, text, streaming, shell]);
   const currentScope = useRef(scope);
   currentScope.current = scope;
@@ -276,7 +269,6 @@ export function CodeBlock({
             className="message-action"
             data-run-block
             aria-label={t("chatActions.runShell", { shell })}
-            // Disabled with the Terminal tab hidden: the tooltip says how to enable it (U18).
             title={
               navigation?.available ? t("chatActions.runShell", { shell }) : t("chatActions.runNeedsTerminal")
             }

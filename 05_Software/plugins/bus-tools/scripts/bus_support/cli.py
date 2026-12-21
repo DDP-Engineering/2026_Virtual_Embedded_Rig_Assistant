@@ -1,9 +1,3 @@
-"""Arguments, dispatch and the one JSON document of bus-tool (spec REQ-DATA-634d35da).
-
-There is no terminal, bootloader, reset, firmware or script operation (REQ-SEC-9350b6ae): every adapter call names a
-registry alias, and a bus operation names a profile file or describes the bus with its own options.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -18,14 +12,12 @@ from .lifecycle import Lifecycle
 from .report import Ended, Refused, problem
 
 OPERATIONS = ("devices", "capabilities", "identify", "pins", "scan", "configure-bus", "read-register", "write-register", "transfer", "sequence", "capture", "release", "report")
-# Operations that take the bus from --bus or from their own options; the register operations need a profile.
 DIRECT = ("scan", "configure-bus", "transfer", "sequence", "capture")
-# Operations that only look and leave no run folder.
 WITHOUT_RUN_FOLDER = ("pins",)
 
 
 class Interrupted(BaseException):
-    """SIGTERM on Linux: ends the run as incomplete without the helper's own final state; VERA's cleanup run releases the adapter."""
+    pass
 
 
 def _terminate(_signum: int, _frame: Any) -> None:
@@ -33,8 +25,6 @@ def _terminate(_signum: int, _frame: Any) -> None:
 
 
 class Parser(argparse.ArgumentParser):
-    """argparse that refuses with a JSON document instead of printing usage."""
-
     def error(self, message: str) -> None:  # type: ignore[override]
         raise Refused([problem("arguments", f"{self.prog}: {message}")])
 
@@ -167,7 +157,7 @@ def _adapter(cwd: Path, spelled: Path, args: Any, document: dict[str, Any], life
         raise
     except Interrupted:
         raise
-    except Exception as error:  # noqa: BLE001 - the run folder gets the same document as stdout
+    except Exception as error:  # noqa: BLE001
         end = Ended("error", "internal", f"{type(error).__name__}: {str(error)[:300]}")
         end.folder = folder  # type: ignore[attr-defined]
         raise end from error
@@ -216,9 +206,8 @@ def main(argv: list[str]) -> int:
             lifecycle.physical = "unknown"
         code = 3
     except SystemExit as exit_:
-        # --version and --help print their text and exit 0.
         return int(exit_.code or 0)
-    except Exception as error:  # noqa: BLE001 - one JSON document on every path
+    except Exception as error:  # noqa: BLE001
         document["status"] = "error"
         document["errors"] = [problem("internal", f"{type(error).__name__}: {str(error)[:300]}")]
         code = 3

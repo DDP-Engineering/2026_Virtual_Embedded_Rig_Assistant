@@ -1,6 +1,5 @@
 import { useTranslation } from "react-i18next";
 
-/** Formats a byte count in the UI language with binary steps (1 KB = 1024 bytes). */
 export function useBytes() {
   const { i18n } = useTranslation();
   return (bytes: number) => {

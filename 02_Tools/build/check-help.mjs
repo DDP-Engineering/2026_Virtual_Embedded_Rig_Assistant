@@ -7,7 +7,6 @@ import { shortcutPages } from "./generate-help-shortcuts.mjs";
 const languages = ["en", "ro", "de", "fr"];
 const external = /^(?:https?|mailto):/i;
 
-/** Link targets of Markdown text outside code: inline `[t](target)` links and `[ref]: target` definitions. */
 export function links(text) {
   const prose = text.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, "").replace(/`[^`\n]*`/g, "");
   const inline = [...prose.matchAll(/\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g)];
@@ -15,15 +14,10 @@ export function links(text) {
   return [...inline, ...definitions].map((match) => match[1]);
 }
 
-/** True when the page has no text besides its level-one title. */
 function empty(text) {
   return text.replace(/^#[ \t]+.*$/m, "").trim() === "";
 }
 
-/**
- * Help completeness: the app page set of every language equals English's, official plugins have all four languages,
- * relative links name an existing app page as `name.md`, and no page is only a title.
- */
 export function auditHelp({ app, plugins, official }) {
   const errors = new Set();
   const english = new Set(Object.keys(app.en ?? {}));
@@ -56,7 +50,6 @@ export function auditHelp({ app, plugins, official }) {
   return [...errors].sort();
 }
 
-/** A shortcuts page that differs from the one the shortcut registry generates (npm run help:shortcuts). */
 export function auditShortcuts(app, generated) {
   return Object.entries(generated)
     .filter(([language, text]) => app[language]?.shortcuts !== text)
@@ -72,7 +65,6 @@ async function markdownIn(folder) {
   }
 }
 
-/** The repository's app help, plugin help and official plugin ids. */
 async function repositoryHelp() {
   const app = {};
   for (const language of languages) {

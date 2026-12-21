@@ -1,4 +1,3 @@
-// REQ-UX-0d64586a, REQ-FUNC-559bba00, REQ-UX-2eb10026
 import { expect } from "@playwright/test";
 import { test } from "./fixtures.js";
 import { saveSettings } from "./settings-navigation.js";
@@ -10,7 +9,6 @@ test("plugin details open their help inline and the help index links between app
   page.on("pageerror", (error) => errors.push(error.message));
 
   await page.goto(`${rendererUrl}/`);
-  // Installing esptool from the catalog installs serial-monitor, which it requires.
   await page.locator('[data-action="plugins-nav"]').click();
   await page.locator('[data-library-status="all"]').click();
   await page.locator('[data-catalog-plugin="esp32-esptool"] [data-action="catalog-install"]').click();
@@ -31,7 +29,6 @@ test("plugin details open their help inline and the help index links between app
   await expect(help.locator("h1")).toBeVisible();
   await page.locator('[data-action="show-help"]').click();
   await expect(page.locator('[data-help-plugins] [data-help-page="plugin/esp32-esptool"]')).toBeVisible();
-  // The plugin page follows the interface language.
   await page.locator('[data-i18n="nav.settings"]').click();
   await page.locator('[data-section="appearance"]').click();
   await page.locator("#language").selectOption("fr");
@@ -39,7 +36,6 @@ test("plugin details open their help inline and the help index links between app
   await page.locator('[data-action="show-help"]').click();
   await page.locator('[data-help-page="plugin/serial-monitor"]').click();
   await expect(page.locator('[data-help-current="plugin/serial-monitor"]')).toHaveAttribute("lang", "fr");
-  // A link between app pages opens the linked page in Help.
   await page.locator('[data-help-page="index"]').click();
   await page.locator('[data-help-current="index"] [data-help-link="permissions"]').first().click();
   await expect(page.locator('[data-help-current="permissions"] h1')).toBeVisible();

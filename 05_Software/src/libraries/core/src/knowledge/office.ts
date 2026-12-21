@@ -6,18 +6,12 @@ import { textLines } from "../tools/files.js";
 import { type Extraction, extractHtml, type Section, slugger } from "./extraction.js";
 import { OFFICE_LIMITS, type OfficeFormat, OfficeLimitError, type OfficeLimits } from "./office-format.js";
 
-/**
- * Reads the archive's central directory first and refuses it over the limits; only then are the
- * XML parts inflated. Media and embedded binaries are never inflated. The directory walk stops at
- * the first entry beyond a limit, since a zip64 record may declare billions of entries.
- */
 function openArchive(bytes: Uint8Array, limits: OfficeLimits): Unzipped {
   let entries = 0;
   let total = 0;
   unzipSync(bytes, {
     filter: (file) => {
       entries++;
-      // fflate copies a stored entry by its stored size, whatever the directory declares.
       if (file.compression === 0 && file.size !== file.originalSize) throw new OfficeLimitError();
       total += Math.max(file.size, file.originalSize);
       if (entries > limits.entries || total > limits.bytes) throw new OfficeLimitError();
@@ -32,8 +26,6 @@ function part(archive: Unzipped, name: string): string {
   return new TextDecoder("utf-8", { fatal: true }).decode(data);
 }
 function xml(text: string): XmlElement {
-  // Errors and fatal errors stop parsing, warnings do not. xmldom rethrows what onError throws as a
-  // ParseError naming its own wrapper, so the first problem is kept for the message.
   let problem: string | undefined;
   let doc: XmlDocument | undefined;
   try {
@@ -56,7 +48,6 @@ const children = (node: XmlNode): XmlNode[] => {
   return result;
 };
 const isElement = (node: XmlNode): node is XmlElement => node.nodeType === 1;
-/** Descendants with this local name, in document order, ignoring namespace prefixes. */
 function all(node: XmlNode, name: string): XmlElement[] {
   const found: XmlElement[] = [];
   const walk = (current: XmlNode) => {
@@ -70,7 +61,6 @@ function all(node: XmlNode, name: string): XmlElement[] {
   return found;
 }
 const RELATIONSHIPS = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-/** An attribute by local name in any namespace, or only in the given namespace. */
 const attribute = (element: XmlElement, name: string, namespace?: string) =>
   [...Array(element.attributes.length).keys()]
     .map((i) => element.attributes.item(i))
@@ -80,14 +70,9 @@ const attribute = (element: XmlElement, name: string, namespace?: string) =>
         (a.localName === name || a.name === name) &&
         (namespace === undefined || a.namespaceURI === namespace),
     )?.value ?? null;
-/** The r:id relationship reference of an OOXML element. */
 const relationshipId = (element: XmlElement) => attribute(element, "id", RELATIONSHIPS) ?? "";
 const textOf = (node: XmlNode) => node.textContent ?? "";
 const SPACE_CAP = 100;
-/**
- * ODF inline text: tabs, line breaks and repeated spaces are elements, comments and tracked
- * deletions are skipped.
- */
 function odfText(node: XmlNode): string {
   let text = "";
   for (const child of children(node)) {
@@ -104,7 +89,6 @@ function odfText(node: XmlNode): string {
   }
   return text;
 }
-/** DrawingML paragraph text: `a:t` runs, with `a:br` as a line break. */
 const drawingText = (node: XmlNode): string =>
   children(node)
     .filter(isElement)
@@ -112,11 +96,9 @@ const drawingText = (node: XmlNode): string =>
       child.localName === "t" ? textOf(child) : child.localName === "br" ? "\n" : drawingText(child),
     )
     .join("");
-/** ODF paragraphs that are direct children, so cell or frame comments are not read as content. */
 const paragraphs = (node: XmlNode) =>
   children(node).filter((child): child is XmlElement => isElement(child) && child.localName === "p");
 
-/** Relationship targets of an OOXML part, resolved to archive paths. */
 function relationships(archive: Unzipped, owner: string): Map<string, { type: string; target: string }> {
   const dir = posix.dirname(owner);
   const rels = `${dir === "." ? "" : `${dir}/`}_rels/${posix.basename(owner)}.rels`;
@@ -143,7 +125,6 @@ const escapeHtml = (text: string) => text.replace(/&/g, "&amp;").replace(/</g, "
 async function word(archive: Unzipped): Promise<Extraction> {
   const main = mainPart(archive, "word/document.xml");
   if (!archive[main]) throw Error(`Missing office part ${main}.`);
-  // Mammoth reads its own copy; a stored repack of only the XML parts keeps media uninflated.
   const { value } = await mammoth.convertToHtml(
     { buffer: Buffer.from(zipSync(archive, { level: 0 })) },
     { convertImage: mammoth.images.imgElement(async () => ({ src: "" })) },
@@ -202,7 +183,6 @@ function openDocumentPresentation(archive: Unzipped): Extraction {
   return { kind: "presentation", slides };
 }
 
-/** Repeated ODF rows and cells can multiply a small archive; bound the text a workbook may produce. */
 const SHEET_TEXT_BUDGET = 32 * 1024 * 1024;
 function sheetSections(sheets: { name: string; rows: string[][] }[]): Extraction {
   const slug = slugger();
@@ -223,7 +203,6 @@ function sheetSections(sheets: { name: string; rows: string[][] }[]): Extraction
   });
   return { kind: "spreadsheet", sections };
 }
-/** XLSX columns end at XFD (16384); a reference beyond it is not a valid cell. */
 const MAX_COLUMNS = 16384;
 const column = (ref: string | null) => {
   const letters = /^[A-Z]+/i.exec(ref ?? "")?.[0]?.toUpperCase() ?? "";
@@ -267,7 +246,6 @@ function workbookSheets(archive: Unzipped): { name: string; rows: string[][] }[]
                   ? textOf(value)
                   : "";
         next = at + 1;
-        // Empty cells add no text, so a row is padded only up to its last cell with a value.
         if (!text) continue;
         while (cells.length < at) cells.push("");
         cells[at] = text;
@@ -278,9 +256,7 @@ function workbookSheets(archive: Unzipped): { name: string; rows: string[][] }[]
   });
   return sheets;
 }
-/** ODF repeats empty rows and columns to the sheet edge; only repeats before real content expand. */
 const REPEAT_CAP = 1000;
-/** A positive whole repeat count up to REPEAT_CAP; a malformed count repeats once. */
 const repeats = (value: string | null) => {
   const count = Number(value ?? 1);
   return Number.isInteger(count) && count > 0 ? Math.min(REPEAT_CAP, count) : 1;
@@ -321,7 +297,6 @@ function openDocumentSheetRows(archive: Unzipped): { name: string; rows: string[
   return sheets;
 }
 
-/** The sheets of an XLSX or ODS workbook as rows of cell texts (numbers as written in the file). */
 export function spreadsheetRows(
   format: "xlsx" | "ods",
   bytes: Uint8Array,
@@ -331,7 +306,6 @@ export function spreadsheetRows(
   return format === "xlsx" ? workbookSheets(archive) : openDocumentSheetRows(archive);
 }
 
-/** Text structure of a modern office document: headings, slides or sheets. */
 export async function extractOffice(
   format: OfficeFormat,
   bytes: Uint8Array,

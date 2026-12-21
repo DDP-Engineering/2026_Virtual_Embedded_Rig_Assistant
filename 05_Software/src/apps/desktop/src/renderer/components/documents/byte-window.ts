@@ -1,6 +1,5 @@
 import { type Response, veraError } from "@vera/shared";
 
-/** Decode a physical byte window only when it belongs to the requested file and range. */
 export function decodeByteWindow(
   reply: Response<"docs.readBytes">,
   file: { workbenchId: string; path: string; size: number },

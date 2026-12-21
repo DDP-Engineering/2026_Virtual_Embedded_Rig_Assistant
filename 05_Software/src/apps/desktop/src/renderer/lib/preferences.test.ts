@@ -33,7 +33,6 @@ test("layout storage validates geometry, uses defaults for other formats and tol
   expect(readLayout(storage)).toEqual(defaultLayout);
   raw = JSON.stringify({ ...resized, extra: true });
   expect(readLayout(storage)).toEqual(defaultLayout);
-  // Version 1 is the only layout format during development (AGENTS.md).
   raw = JSON.stringify({ ...resized, version: 2 });
   expect(readLayout(storage)).toEqual(defaultLayout);
   raw = "{";

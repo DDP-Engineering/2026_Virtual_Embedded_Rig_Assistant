@@ -4,7 +4,6 @@ export const dictationModelIds = ["whisper-base", "whisper-small"] as const;
 export const dictationModelIdSchema = z.enum(dictationModelIds);
 export type DictationModelId = z.infer<typeof dictationModelIdSchema>;
 
-/** Language tokens shared by the multilingual Base and Small revisions. */
 export const dictationLanguageSchema = z.enum([
   "auto",
   "en",
@@ -124,7 +123,6 @@ const modelState = z.discriminatedUnion("status", [
   modelSummary.extend({
     status: z.literal("downloading"),
     receivedBytes: z.int().nonnegative(),
-    /** The model is being installed from a picked archive, so there is no byte progress to show. */
     fromFile: z.literal(true).optional(),
   }),
   modelSummary.extend({ status: z.literal("failed"), failure: downloadFailure, canRemove: z.boolean() }),
@@ -149,7 +147,6 @@ export const dictationConnectionMs = 15_000;
 export const dictationJobIdSchema = z.uuidv4();
 export const dictationJobSchema = z.strictObject({ id: dictationJobIdSchema });
 
-/** Bounded, packed mono PCM. Validate before it crosses each process boundary. */
 export const dictationPcmSchema = z.custom<Float32Array>(
   (value) =>
     value instanceof Float32Array &&

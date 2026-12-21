@@ -5,16 +5,11 @@ import { createDocumentProcessor } from "./processor.js";
 import { createPassageBudget, type PassageBudget } from "./token-budget.js";
 import { createOfficeExtractor, createPdfExtractor } from "./worker-host.js";
 
-/**
- * The application's document limits, read as each extraction or idle period starts: the Document extraction
- * time limit (REQ-FUNC-aa35b135) and the Embedding worker idle time (REQ-FUNC-bfbd70b6).
- */
 export interface DocumentLimits {
   extractionMs?: number;
   embeddingIdleMs?: number;
 }
 
-/** Share model-bound processing and embedding workers between native document hosts. */
 export function createModelDocumentServices(
   models: string,
   embeddingWorker: URL,

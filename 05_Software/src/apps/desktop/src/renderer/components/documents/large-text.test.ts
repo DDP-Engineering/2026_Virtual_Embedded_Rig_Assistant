@@ -61,7 +61,6 @@ function fixture(bytes: Uint8Array, encoding: TextEncoding = "utf-8") {
   return { source, index: new LargeTextIndex(source, encoding), invoke };
 }
 
-// REQ-FUNC-61deffee REQ-NFR-106002fa REQ-UX-051512dc
 it("keeps distant text windows bounded and settles variable-length lines with sparse checkpoints", async () => {
   const lines = Array.from({ length: 90000 }, (_, i) => `${i + 1} ${"word ".repeat(i % 29)}\r\n`);
   const bytes = encode(lines.join(""));
@@ -82,7 +81,6 @@ it("keeps distant text windows bounded and settles variable-length lines with sp
   expect(source.retainedBytes).toBe(0);
 });
 
-// REQ-FUNC-61deffee REQ-UX-4edbbb03
 it.each(["utf-8", "utf-16le", "utf-16be"] as const)(
   "preserves %s split characters, CRLF and cross-chunk search",
   async (encoding) => {
@@ -128,7 +126,6 @@ it("maps replacement sequences to original bytes and keeps newline-dense and ver
   expect(source.retainedBytes).toBeLessThanOrEqual(4 * TEXT_WINDOW_BYTES);
 });
 
-// REQ-REL-2c5c00b6
 it.each(["owner", "path", "offset", "size", "short", "base64", "modified"])(
   "rejects inconsistent %s replies",
   async (failure) => {
@@ -153,7 +150,6 @@ it.each(["owner", "path", "offset", "size", "short", "base64", "modified"])(
   },
 );
 
-// REQ-UX-4edbbb03 REQ-UX-051512dc
 it("cancels scans between chunks and discards cancelled byte replies without caching", async () => {
   const { source, index, invoke } = fixture(new Uint8Array(TEXT_SCAN_BYTES * 3).fill(97));
   const controller = new AbortController();

@@ -1,12 +1,3 @@
-"""report.md of each run, and the review facts (spec REQ-DATA-c32834e3 §6.7).
-
-The review report keeps KiCad's checks apart from facts the agent may use for a functional review: power nets
-and the power tree (regulators, their input and output rails and loads), decoupling capacitors per IC power pin,
-I2C pull-ups, debug and programming nets with their connectors, pins left unconnected, single-node nets, and
-parts without footprint, MPN or datasheet. Facts are read from KiCad's netlist by names and pin types; they
-judge nothing. report.md starts with the summary and the findings; the project files and their hashes come last.
-"""
-
 from __future__ import annotations
 
 import re
@@ -198,7 +189,6 @@ def _notes(document: dict[str, Any], extra_limits: list[str]) -> list[str]:
 
 
 def markdown(document: dict[str, Any]) -> str:
-    """report.md: summary and findings first, then facts, notes and the project files."""
     summary = document["summary"]
     operation = document["operation"]
     project = document["project"]

@@ -1,10 +1,5 @@
 import { type RunOptions, UsageError } from "./args.js";
 
-/**
- * The key a run takes from the environment when no `--key-file` is given, and a note for stderr when there
- * is none. `OPENAI_API_KEY` belongs to OpenAI: it is never sent to a custom provider's host. `--key-env`
- * names the variable instead, so a key reaches another host only when the command says which one.
- */
 export function environmentKey(
   provider: RunOptions["provider"],
   env: NodeJS.ProcessEnv,

@@ -2,15 +2,6 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""idf-decode: the functions and source lines of an ESP32 panic, from a serial log and the build's ELF.
-
-Reads the panic of an ESP-IDF app in a serial log (Xtensa `PC :` and `Backtrace:`, RISC-V `MEPC :` and `RA :`),
-picks the toolchain's addr2line by the ELF's architecture (VERA passes VERA_PROGRAM_XTENSA_ADDR2LINE and
-VERA_PROGRAM_RISCV_ADDR2LINE), checks the panic's `ELF file SHA256` against the ELF and prints one JSON document:
-the reason, the faulting address, the frames with file, line and a line reference for files of the working
-directory. Offline; nothing is written. Exit 0 decoded, 2 refused, 3 addr2line failed.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -56,7 +47,6 @@ def inside(cwd: Path, raw: str, option: str) -> Path:
 
 
 def architecture(elf: Path) -> str:
-    """The ELF's machine: xtensa (ESP32, S2, S3) or riscv (C2, C3, C5, C6, H2, P4)."""
     head = elf.read_bytes()[:20]
     if head[:4] != b"\x7fELF":
         raise Refused("elf-invalid", "--elf is not an ELF file.")
@@ -67,7 +57,6 @@ def architecture(elf: Path) -> str:
 
 
 def panic(text: str) -> dict:
-    """What a panic log says: the reason, the faulting address, the instruction addresses and the ELF hash."""
     found: dict = {"addresses": []}
     reason = REASON.search(text)
     if reason:
@@ -82,7 +71,6 @@ def panic(text: str) -> dict:
     if trace:
         found["addresses"] += [pair.split(":")[0].lower() for pair in trace.group(1).split()]
     elif pc:
-        # RISC-V prints no backtrace; the return address names the caller.
         ra = RA.search(text)
         if ra:
             found["addresses"].append(ra.group(1).lower())

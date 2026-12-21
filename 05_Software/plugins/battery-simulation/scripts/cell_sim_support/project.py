@@ -1,7 +1,3 @@
-"""The simulation project file (kind `vera-cell-simulation`, format 1, spec REQ-DATA-d91d48ca "Simulation project
-file"), read strictly without importing PyBaMM: every problem is listed with its JSON path (at most 20). Parameter
-names and signs are checked against the set later, in engine.check_overrides."""
-
 from __future__ import annotations
 
 import hashlib
@@ -22,13 +18,13 @@ ID = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$")
 SOURCE_KINDS = ("datasheet", "standard", "drawing", "measurement", "user", "calculation", "other")
 MODES = {"current": "current", "power": "power", "c-rate": "ratio", "rest": None}
 SWEEP = ("ambientTemperature", "initialSoc", "profileScale")
-MAX_STEPS = 2000  # steps run in all, repeats included
+MAX_STEPS = 2000
 
 
 @dataclass
 class Step:
     mode: str
-    value: float  # A, W or C-rate; 0 for rest
+    value: float
     seconds: float
 
 
@@ -43,14 +39,14 @@ class Project:
     model: str
     thermal: str
     set: dict[str, Any]
-    overrides: list[dict[str, Any]]  # {name, value, source, path}
-    soc: float  # 0..1
-    ambient: float | None  # °C; None: from a sizing export
+    overrides: list[dict[str, Any]]
+    soc: float
+    ambient: float | None
     voltage_min: float
     voltage_max: float
     soc_min: float | None
     temperature_max: float | None
-    profile: dict[str, Any]  # {"steps": [Step]} | {"csv": {...}} | {"sizingExport": run}
+    profile: dict[str, Any]
     extrapolate: bool
     sweep: dict[str, Any] | None
     measured: dict[str, Any] | None
@@ -144,8 +140,6 @@ class _Reader:
 
 
 def _steps(reader: _Reader, value: Any, where: str = "profile.steps", nested: bool = False) -> list[Step]:
-    """The steps of the profile, a group {repeat, steps} expanded in place (one level): a duty cycle repeated, after
-    any lead-in steps. At most MAX_STEPS steps run in all, which bounds PyBaMM's memory (it keeps every step)."""
     steps: list[Step] = []
     for index, entry in enumerate(reader.array(value, where, 1, 100)):
         path = f"{where}[{index}]"

@@ -1,8 +1,3 @@
-// The firmware-fuzzing plugin. Default tests check the package, the checks before compiling (harness, MCU dependence,
-// paths, defines), the stale-build refusal and the classifier on recorded outputs (tests/support/fuzz-units.py).
-// VERA_TEST_FUZZ_CLANG names a clang with libFuzzer (llvm-mingw 20261117 on Windows, the distribution's clang on
-// Linux): the real block builds the fixtures of tests/fixtures/fuzzing (README lists the expected endings) and runs,
-// reproduces and minimizes them.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -37,7 +32,6 @@ const alive = (pid: number) => {
     return false;
   }
 };
-/** Runs fuzz; `compiler` null runs it without any compiler. */
 function run(cwd: string, args: string[], compiler: string | null = clang ?? null) {
   const env: Record<string, string | undefined> = { ...process.env, PYTHONDONTWRITEBYTECODE: "1" };
   if (compiler) env.VERA_PROGRAM_CLANG = compiler;
@@ -203,7 +197,6 @@ describe("checks before compiling (REQ-SEC-5e56602d)", () => {
     const folder = join(dir, "firmware-quality-results", "silent");
     await mkdir(folder, { recursive: true });
     const name = windows ? "target.exe" : "target";
-    // A real program that exits non-zero for these arguments and prints no sanitizer or libFuzzer report.
     await cp(windows ? "C:/Windows/System32/where.exe" : "/bin/false", join(folder, name));
     const hash = async (file: string) => sha256(await readFile(join(dir, file)));
     await writeFile(

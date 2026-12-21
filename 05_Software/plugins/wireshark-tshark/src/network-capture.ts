@@ -34,7 +34,6 @@ function readDropOptions(
   }
 }
 
-/** The largest interface and operating-system drop counters a PCAPNG reports for one observation point. */
 export async function readInterfaceDropCounters(
   snapshot: string,
   capture: CaptureReference,

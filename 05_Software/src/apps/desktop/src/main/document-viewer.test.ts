@@ -1,5 +1,3 @@
-// REQ-FUNC-28ad0001
-
 import { channels, documentSchema, documentSearchHitSchema, viewerContentSchema } from "@vera/shared";
 import { expect, it } from "vitest";
 import { publicDocument, publicDocumentHit, publicViewer, publicWebDownload } from "./document-viewer.js";
@@ -42,7 +40,6 @@ it("keeps document content verbatim while retaining exact PDF bytes and locator 
     ref: "docs/a.pdf#p=1",
   });
 });
-// REQ-UX-64738341
 it("keeps office slides and sections, slide bounds and the document kind", () => {
   const slides = publicViewer({
     kind: "presentation",

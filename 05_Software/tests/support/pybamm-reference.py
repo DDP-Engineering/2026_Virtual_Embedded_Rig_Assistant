@@ -1,12 +1,3 @@
-"""PyBaMM driven directly, without the battery-simulation helper: the reference the tests compare the helper with.
-
-Usage: pybamm-reference.py <request.json>; prints one JSON line.
-Request: {"model": "DFN", "thermal": "isothermal", "set": "Chen2020", "ambientC": 25, "soc": 1.0,
-          "steps": [["current"|"power", value, seconds]] or "drive": {"t": [...], "current": [...]},
-          "voltageMin": 2.5, "overrides": {name: value}, "period": 10, "series": false}
-Result: {"capacity": Ah, "end_s": s, "min_v": V, "termination": text, and with series t, current, voltage}.
-"""
-
 import json
 import os
 import sys

@@ -1,6 +1,5 @@
 import { addAbortListener } from "node:events";
 
-/** Stop waiting for host I/O even if the current operation cannot be interrupted by its port. */
 export async function waitForAbort<T>(operation: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return operation;
   let listener: ReturnType<typeof addAbortListener> | undefined;

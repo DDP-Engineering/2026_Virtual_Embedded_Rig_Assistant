@@ -1,13 +1,3 @@
-"""The scrubbed process environment of PlatformIO (spec REQ-DATA-865c8fbd section 5, REQ-SEC-bb7ede2f).
-
-PlatformIO sees the system variables, a PATH of the host toolchain (native tests), the helper's own Python folder and
-the system folders, its core folder, the owned workspace and libdeps folders, and switches that turn off telemetry,
-upgrade checks and progress bars. No PLATFORMIO_* variable of the caller survives: PlatformIO appends the multi-value
-ones (extra scripts, build flags, upload flags) to the project's own values. Every operation but prepare-packages gets
-a closed loopback proxy, so an install attempt fails instead of downloading; prepare-packages keeps the
-caller's proxy and CA-bundle variables.
-"""
-
 from __future__ import annotations
 
 import contextlib
@@ -59,16 +49,11 @@ def build(core: Path, workspace: Path | None, libdeps: Path | None, offline: boo
             env[name] = DEAD_PROXY
         env["NO_PROXY"] = ""
         env["no_proxy"] = ""
-        # PlatformIO would otherwise resolve a package from its cached registry answers and install it from its
-        # download cache without any network: offline runs install nothing at all.
         env["PLATFORMIO_SETTING_ENABLE_CACHE"] = "No"
         if cache is not None:
-            # The setting only stops cache writes; PlatformIO still reads <cache>/http and reuses <cache>/downloads.
-            # An empty cache folder of this run alone makes any unexpected install fail closed.
             cache.mkdir(parents=True, exist_ok=True)
             env["PLATFORMIO_CACHE_DIR"] = str(cache)
     else:
-        # The network step reaches the registry the way the user's network requires: their proxy and CA bundle.
         for name in (*PROXIES, *NETWORK):
             if name in os.environ:
                 env[name] = os.environ[name]
@@ -77,7 +62,6 @@ def build(core: Path, workspace: Path | None, libdeps: Path | None, offline: boo
 
 @contextlib.contextmanager
 def applied(env: dict[str, str]) -> Iterator[None]:
-    """Runs a block of this process with `env` as os.environ (PlatformIO's parser reads os.environ)."""
     saved = dict(os.environ)
     os.environ.clear()
     os.environ.update(env)
@@ -89,7 +73,6 @@ def applied(env: dict[str, str]) -> Iterator[None]:
 
 
 def pio_command() -> list[str]:
-    """PlatformIO Core of the helper environment; the offline test seam replaces it only in a test process."""
     if os.environ.get("VERA_PIO_TEST") == "1" and os.environ.get("VERA_PIO_TEST_PIO"):
         return [sys.executable, os.environ["VERA_PIO_TEST_PIO"]]
     return [sys.executable, "-m", "platformio"]

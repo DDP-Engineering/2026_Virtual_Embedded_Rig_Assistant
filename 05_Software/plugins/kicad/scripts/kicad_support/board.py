@@ -1,11 +1,3 @@
-"""Board facts read from the native `.kicad_pcb` in one streamed pass (spec REQ-DATA-c32834e3 §4, §6.1).
-
-`scan` reads the board one top-level item at a time (`sexpr.iterate`), so a board of any size is read with
-little memory: layers, stackup, the net table, footprints (with pads, nets and 3D models), tracks, vias, zones
-and holes. KiCad 8 and 9 boards name nets by number (`(net 3)`) and list the names in a top-level net table;
-KiCad 10 names them directly; both read as names. Dimensions and counts come from `kicad-cli pcb export stats`.
-"""
-
 from __future__ import annotations
 
 import math
@@ -17,7 +9,6 @@ from . import sexpr
 
 _MEASURE = re.compile(r"^\s*(-?[\d.]+)")
 COPPER = re.compile(r"^(F|B|In\d+)\.Cu$")
-# KiCad's standard layer names next to its canonical ones (KiCad 7 and later show these; kicad-cli takes both).
 STANDARD_NAMES = {
     "F.SilkS": "F.Silkscreen", "B.SilkS": "B.Silkscreen", "F.Adhes": "F.Adhesive", "B.Adhes": "B.Adhesive",
     "F.CrtYd": "F.Courtyard", "B.CrtYd": "B.Courtyard", "Dwgs.User": "User.Drawings", "Cmts.User": "User.Comments",
@@ -48,7 +39,7 @@ def _arc_length(start: tuple[float, float], mid: tuple[float, float], end: tuple
 
     sweep = (angle(end) - angle(start)) % (2 * math.pi)
     through = (angle(mid) - angle(start)) % (2 * math.pi)
-    if through > sweep:  # The arc runs the other way round.
+    if through > sweep:
         sweep = 2 * math.pi - sweep
     return radius * sweep
 
@@ -66,7 +57,7 @@ class Board:
     thickness: float | None = None
     layers: list[dict[str, Any]] = field(default_factory=list)
     stackup: dict[str, Any] = field(default_factory=lambda: {"available": False, "layers": []})
-    nets: dict[str, str] = field(default_factory=dict)  # Net number -> name (KiCad 8 and 9 boards).
+    nets: dict[str, str] = field(default_factory=dict)
     footprints: list[dict[str, Any]] = field(default_factory=list)
     tracks: dict[str, dict[str, Any]] = field(default_factory=dict)
     vias: dict[tuple[str, float, float, str], int] = field(default_factory=dict)
@@ -77,7 +68,6 @@ class Board:
     min_track: float | None = None
 
     def net(self, node: list[Any]) -> str:
-        """The net name of an item: KiCad 10 writes the name, KiCad 8 and 9 the number of the net table."""
         found = sexpr.child(node, "net")
         if found is None or len(found) < 2:
             return ""
@@ -92,13 +82,11 @@ class Board:
         return {layer["name"] for layer in self.layers}
 
     def copper(self) -> list[str]:
-        """The board's copper layers, top to bottom."""
         names = [layer["name"] for layer in self.layers if COPPER.match(layer["name"])]
         inner = sorted((name for name in names if name.startswith("In")), key=lambda name: int(name[2:-3]))
         return [*(["F.Cu"] if "F.Cu" in names else []), *inner, *(["B.Cu"] if "B.Cu" in names else [])]
 
     def resolve(self, name: str) -> str | None:
-        """The canonical layer a name means, as kicad-cli takes it: canonical, standard or the board's user name."""
         wanted = name.strip().casefold()
         for layer in self.layers:
             candidates = [layer["name"], STANDARD_NAMES.get(layer["name"], ""), layer.get("userName", "")]
@@ -220,7 +208,6 @@ def _zone(board: Board, node: list[Any]) -> None:
 
 
 def scan(text: str) -> Board:
-    """Reads a board in one pass, one top-level item at a time."""
     board = Board()
     items = sexpr.iterate(text)
     first = next(items, None)
@@ -285,13 +272,11 @@ def dimensions(stats: dict[str, Any]) -> dict[str, Any]:
     found: dict[str, Any] = {"hasOutline": bool(board.get("has_outline"))}
     for key, name in keys:
         value = _measure(board.get(key))
-        found[name] = value if value is None or abs(value) < 2000 else None  # KiCad's "none" is INT_MAX nm (2147.48 mm).
+        found[name] = value if value is None or abs(value) < 2000 else None
     return found
 
 
 def statistics(board: Board, classes: list[dict[str, Any]], nets: list[dict[str, Any]]) -> dict[str, Any]:
-    """Layer count, track widths per net class (rule against the narrowest track drawn), via kinds and sizes, and
-    the stackup inputs an impedance calculation needs (for the electronics-calc plugin)."""
     copper = board.copper()
     by_class: dict[str, list[float]] = {}
     net_class = {net["name"]: net.get("class") or "Default" for net in nets}

@@ -16,18 +16,11 @@ export const documentKindSchema = z.enum([
   "spreadsheet",
   "other",
 ]);
-/** Kinds whose sources are binary containers rather than readable text. */
 export const binaryDocumentKinds = ["pdf", "document", "presentation", "spreadsheet"] as const;
-/** Kinds cited by heading slug. */
 export const sectionDocumentKinds = ["markdown", "html", "document", "spreadsheet"] as const;
-/** Kinds cited by page; a presentation's pages are its slides. */
 export const pagedDocumentKinds = ["pdf", "presentation"] as const;
 export const isDocumentKindIn = <K extends string>(kind: string, kinds: readonly K[]): kind is K =>
   (kinds as readonly string[]).includes(kind);
-/**
- * Documents VERA may hand to the operating system's default application. The OS runs scripts,
- * programs and web pages it opens, so only these document types are ever opened.
- */
 export const externalDocumentExtensions = [
   ".pdf",
   ".txt",
@@ -104,7 +97,6 @@ const textExtensions = new Set([
   ".s",
   ".asm",
 ]);
-/** Recognized extensions are a public vocabulary; unknown suffixes need no plaintext renderer metadata. */
 export function viewerExtensionKind(extension: string): "rendered" | "image" | "text" | "unknown" {
   return imageExtensions.has(extension)
     ? "image"
@@ -144,7 +136,6 @@ export type DocumentRecord = z.infer<typeof documentSchema>;
 export type DocumentKind = z.infer<typeof documentKindSchema>;
 export type DocumentReason = z.infer<typeof documentReasonSchema>;
 
-// REQ-FUNC-28ad0001: no client-provided content/snippet, portable confined syntax.
 const path = z
   .string()
   .min(1)
@@ -158,7 +149,6 @@ const ref = z
 const documentRef = ref.refine((v) => parseRef(v)?.kind !== "artifact");
 export const docsScopeSchema = z.strictObject({ workbenchId: workbenchIdSchema });
 export const DOCS_BYTE_WINDOW_LIMIT = 1024 * 1024;
-/** Host-only matching context on each side of a byte window. */
 export const DOCS_BYTE_CONTEXT_LIMIT = 65536;
 export const docsByteWindowSchema = z
   .strictObject({
@@ -168,7 +158,6 @@ export const docsByteWindowSchema = z
     revision: z.string().min(1).max(4096).optional(),
   })
   .refine((v) => Number.isSafeInteger(v.offset + v.length));
-/** Base64 bytes preserve physical offsets and size, including masked 0x2A bytes. */
 export const docsByteReadSchema = z
   .strictObject({
     path: z.string().min(1).max(262144),
@@ -192,10 +181,6 @@ export const docsByteReadSchema = z
           v.lineEnds.every((end, i) => end <= bytes && end > (v.lineEnds?.[i - 1] ?? 0))))
     );
   });
-/**
- * One entry of a workbench folder in the Docs tree (TASK-66b7d4aa); `ignored` marks what the
- * agent and the index do not see (TASK-b34f2cc7).
- */
 export const docsTreeEntrySchema = z.strictObject({
   name: z.string().min(1),
   path: z.string().min(1),
@@ -204,7 +189,6 @@ export const docsTreeEntrySchema = z.strictObject({
   ignored: z.boolean(),
 });
 export type DocsTreeEntry = z.infer<typeof docsTreeEntrySchema>;
-/** Physical entry properties plus host viewer metadata; unknown extension keys stay opaque. */
 export const docsEntryPropertiesSchema = z.strictObject({
   path: z.string().min(1),
   extension: z.string().max(4096).optional(),
@@ -215,9 +199,7 @@ export const docsEntryPropertiesSchema = z.strictObject({
   modified: z.iso.datetime(),
 });
 export type DocsEntryProperties = z.infer<typeof docsEntryPropertiesSchema>;
-/** Programs the Docs tree can open an entry with, when detected (TASK-eae3a69e). */
 export const docsOpenerSchema = z.enum(["vscode", "cursor", "notepadpp", "terminal", "other"]);
-/** An application Linux registers for a file's type (TASK-c49f03d5). */
 export const docsSystemAppSchema = z.strictObject({
   id: z
     .string()
@@ -226,15 +208,9 @@ export const docsSystemAppSchema = z.strictObject({
   name: z.string().min(1).max(200),
 });
 export type DocsOpener = z.infer<typeof docsOpenerSchema>;
-/** The desktop indexer process: running, or stopped after repeated crashes (TASK-f09609fd). */
 export const indexerStateSchema = z.enum(["running", "stopped"]);
-/** Number and source bytes of the documents the last selection admitted (TASK-e5310cdb). */
 export const documentVolumeSchema = z.strictObject({ files: count, bytes: count });
 export type DocumentVolume = z.infer<typeof documentVolumeSchema>;
-/**
- * Indexing stopped before it started: more selected documents than the workbench file limit (the
- * larger of docs.maxFiles and 120 % of the approved count), with the folders holding most of them.
- */
 export const documentGuardSchema = z.strictObject({
   files: count,
   limit: count,
@@ -273,7 +249,6 @@ export const documentIndexStatusSchema = documentIndexScopeSchema
     searchable: count.nullable(),
     volume: documentVolumeSchema.nullable(),
     guard: documentGuardSchema.nullable(),
-    /** Documents are indexed for keyword search only: the local embedding model is missing or damaged. */
     semanticUnavailable: z.literal(true).optional(),
   })
   .refine(({ state, progress, guard }) => {
@@ -283,11 +258,6 @@ export const documentIndexStatusSchema = documentIndexScopeSchema
     return state === "rebuilding" || progress === null;
   });
 export type DocumentIndexStatus = z.infer<typeof documentIndexStatusSchema>;
-/**
- * What the indexer's document selection admits for a folder and its documentation settings, counted
- * before anything is indexed: `truncated` when the preview's time limit stopped the count, so the
- * numbers are a lower bound; `guard` when the selection is above the file limit (TASK-ef5fef5b).
- */
 export const documentPreviewSchema = z.strictObject({
   files: count,
   bytes: count,
@@ -296,12 +266,10 @@ export const documentPreviewSchema = z.strictObject({
   guard: documentGuardSchema.nullable(),
 });
 export type DocumentPreview = z.infer<typeof documentPreviewSchema>;
-/** The default Document volume warning: above either value the Documents section warns; indexing continues. */
 export const documentVolumeLimit: DocumentVolume = {
   files: advancedSettings.docVolumeFiles.default,
   bytes: advancedSettings.docVolumeMB.default * 1024 ** 2,
 };
-/** The resolved Document volume warning (REQ-UX-d64e808a): workbench over application over the default. */
 export function documentVolumeLimitFor(sources: Pick<AdvancedSources, "workbench" | "app">): DocumentVolume {
   return {
     files: resolveAdvanced("docVolumeFiles", sources).value,
@@ -422,7 +390,6 @@ export const documentSearchUsageSchema = z.discriminatedUnion("mode", [
   }),
 ]);
 
-/** Search-time metadata shared by Files, CLI and each search_docs tool result. */
 export const documentSearchMetadataSchema = z.strictObject({
   coverage: z.enum(["complete", "partial", "unknown"]),
   usage: documentSearchUsageSchema,

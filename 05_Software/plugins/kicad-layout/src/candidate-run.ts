@@ -16,7 +16,6 @@ const DIFF_LINES = 2000;
 const DIFF_EDITS = 20000;
 export const sha = z.string().regex(/^[0-9a-f]{64}$/);
 export const hash = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
-/** A unified diff of the board text (or a FreeCAD Document.xml), cut to DIFF_LINES lines; the run's report lists every change. */
 export function boardDiff(
   path: string,
   before: string,

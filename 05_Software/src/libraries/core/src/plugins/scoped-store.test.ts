@@ -1,4 +1,3 @@
-// REQ-FUNC-13ab0001 REQ-SEC-13ab0002 REQ-SEC-13ab0003 REQ-SEC-13ab0004 REQ-FUNC-13ab0005
 import { cp, mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -22,7 +21,6 @@ async function fixture() {
   await mkdir(join(bench, ".vera/plugins"), { recursive: true });
   await cp("tests/fixtures/plugins/echo-tools", source, { recursive: true });
   const global = new PluginStore({ root: data });
-  // Constructor option is exercised first: older stores silently ignore the workbench and miss the package.
   const store = new PluginStore({ root: data, workbench: bench });
   return { root, bench, source, data, global, store };
 }

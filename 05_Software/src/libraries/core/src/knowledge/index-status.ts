@@ -9,7 +9,6 @@ export type IndexStatusFields = Pick<
 
 const UPDATE_INTERVAL_MS = 250;
 
-/** Tracks a pass and published passages independently of the document search path. */
 export class IndexStatus {
   private searchableIds: Set<number> | undefined;
   private progress: DocumentIndexStatus["progress"] = null;

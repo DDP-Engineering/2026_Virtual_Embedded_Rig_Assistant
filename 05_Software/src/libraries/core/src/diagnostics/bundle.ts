@@ -1,4 +1,3 @@
-// REQ-DATA-c4be21a4 REQ-SEC-e7d03547
 import {
   type DiagnosticCapture,
   type DiagnosticEntry,
@@ -12,7 +11,6 @@ import { strToU8, zipSync } from "fflate";
 import type { Sanitizer } from "./sanitize.js";
 import { summaryMarkdown } from "./summary.js";
 
-/** What the workbench database holds about the interval: identifiers, states and times, no content. */
 export interface WorkbenchHistory {
   sessions: { id: string; createdAt: string | null; archived: boolean }[];
   delegations: { parentSessionId: string; childSessionId: string; turnId: string }[];
@@ -23,7 +21,6 @@ export interface WorkbenchHistory {
     status: string | null;
     startedAt: string | null;
     endedAt: string | null;
-    /** The text the call returned when it did not end ok, before sanitizing. */
     failure?: string;
   }[];
   approvals: {
@@ -50,7 +47,6 @@ const resultText = (json: string | null): string | undefined => {
   }
 };
 
-/** Reads the sessions with activity in [from, to] and their tool calls and approvals. */
 export function readWorkbenchHistory(db: Database.Database, from: string, to: string): WorkbenchHistory {
   const active = (
     db
@@ -131,7 +127,6 @@ export function readWorkbenchHistory(db: Database.Database, from: string, to: st
   return { sessions, delegations, toolCalls, approvals };
 }
 
-/** App log messages about the whole application, kept for any capture of their interval. */
 export const GLOBAL_LOG_MESSAGES: ReadonlySet<string> = new Set([
   "app.started",
   "app.startup.failed",
@@ -144,24 +139,17 @@ export const GLOBAL_LOG_MESSAGES: ReadonlySet<string> = new Set([
   "ipc.internal",
 ]);
 
-/** Tools whose call starts a run; a call of theirs without a linked run has an unknown program result. */
 export const RUN_TOOLS: ReadonlySet<string> = new Set(["run_command", "run_program", "wireshark_dumpcap"]);
 
 export interface BundleSources {
   capture: DiagnosticCapture;
-  /** The capture's folder key, which its own daily log lines carry as `workbenchKey`. */
   workbenchKey: string;
   stoppedAt: string;
-  /** The capture's timeline file, JSON lines. */
   timeline: string;
   history: WorkbenchHistory;
-  /** The run records of the workbench; those started outside the interval are left out. */
   runs: readonly ProgramRunRecord[];
-  /** Run records that could not be read. */
   unreadableRuns: number;
-  /** Lines of the daily application logs that cover the interval. */
   appLog: readonly string[];
-  /** Masked output ends of the runs the user chose. */
   excerpts: readonly { runId: string; text: string; truncated: boolean; masked: boolean }[];
   sanitizer: Sanitizer;
   platform: string;
@@ -172,7 +160,6 @@ type Data = NonNullable<DiagnosticEntry["data"]>;
 const within = (time: string | null | undefined, from: string, to: string) =>
   !!time && time >= from && time <= to;
 
-/** The bundle's files, by name, and its manifest. */
 export function buildDiagnosticBundle(sources: BundleSources): {
   files: Record<string, string>;
   manifest: DiagnosticManifest;
@@ -180,7 +167,6 @@ export function buildDiagnosticBundle(sources: BundleSources): {
   const { capture, sanitizer } = sources;
   const from = capture.startedAt;
   const to = sources.stoppedAt;
-  // Masked and cut texts are counted per source, for the manifest.
   const counted = {
     timeline: { masked: 0, truncated: 0 },
     history: { masked: 0, truncated: 0 },
@@ -193,7 +179,6 @@ export function buildDiagnosticBundle(sources: BundleSources): {
     return result.text.slice(0, limit);
   };
 
-  // 1. The capture's own timeline: only valid entries of the interval.
   const entries: DiagnosticEntry[] = [];
   let invalidLines = 0;
   for (const line of sources.timeline.split("\n")) {
@@ -210,7 +195,6 @@ export function buildDiagnosticBundle(sources: BundleSources): {
   }
   const timelineSessions = new Set(entries.flatMap((entry) => (entry.sessionId ? [entry.sessionId] : [])));
 
-  // 2. Application log lines of the interval: this workbench's warnings and errors, and global events.
   let logIncluded = 0;
   let logOmitted = 0;
   const logEntries: Omit<DiagnosticEntry, "seq">[] = [];
@@ -227,11 +211,9 @@ export function buildDiagnosticBundle(sources: BundleSources): {
       string,
       unknown
     >;
-    // Copies of a workbench share its id: the folder key decides.
     const ours = data.workbenchKey === sources.workbenchKey;
     const global = GLOBAL_LOG_MESSAGES.has(message);
     const level = typeof parsed.level === "string" ? parsed.level : "info";
-    // Turn and run lifecycle lines repeat what the timeline holds; other workbenches' lines never leave.
     if (!(global || (ours && (level === "warn" || level === "error")))) {
       logOmitted++;
       continue;
@@ -269,12 +251,10 @@ export function buildDiagnosticBundle(sources: BundleSources): {
     });
   }
 
-  // 3. Run records of the interval, by run id and by the call that started them.
   const runs = sources.runs.filter((run) => within(run.startedAt, from, to));
   const runById = new Map(runs.map((run) => [run.id, run]));
   const runByCall = new Map(runs.flatMap((run) => (run.toolCallId ? [[run.toolCallId, run] as const] : [])));
 
-  // 4. One correlation entry per tool call: what the program did, what VERA recorded, what the model saw.
   const ended = new Map(
     entries.filter((entry) => entry.type === "tool.ended").map((entry) => [entry.callId, entry]),
   );
@@ -349,7 +329,6 @@ export function buildDiagnosticBundle(sources: BundleSources): {
     });
   }
 
-  // 5. Sessions: direct or delegated, with the parent link when the database holds it.
   const parentOf = new Map(sources.history.delegations.map((link) => [link.childSessionId, link]));
   const sessionIds = new Set([...sources.history.sessions.map((session) => session.id), ...timelineSessions]);
   const sessionEntries: Omit<DiagnosticEntry, "seq">[] = [...sessionIds].map((id) => {
@@ -502,7 +481,6 @@ export function buildDiagnosticBundle(sources: BundleSources): {
   };
 }
 
-/** The bundle as one ZIP archive. */
 export function zipDiagnosticBundle(files: Record<string, string>, folder: string): Uint8Array {
   return zipSync(
     Object.fromEntries(Object.entries(files).map(([name, text]) => [`${folder}/${name}`, strToU8(text)])),

@@ -1,4 +1,3 @@
-// REQ-FUNC-bc5072f7 REQ-DATA-c4be21a4
 import type { SessionEvent } from "@vera/shared";
 import { expect, it } from "vitest";
 import { DiagnosticProjector, modelView, runDiagnostic } from "./events.js";
@@ -99,7 +98,6 @@ it("measures the cuts in what the model received", () => {
       '{"output":"a\\n[56 characters omitted here; the log of this successful run was not kept]\\nb"}',
     ),
   ).toMatchObject({ modelOutputOmittedChars: 56 });
-  // A cut result is no longer JSON, but still names its run log.
   expect(modelView(`{"exitCode":1,"log":".vera/runs/${RUN}.log","output":"`)).toMatchObject({ runId: RUN });
   expect(modelView(JSON.stringify({ handle: RUN, log: `.vera/runs/${RUN}.log` })).runId).toBe(RUN);
 });

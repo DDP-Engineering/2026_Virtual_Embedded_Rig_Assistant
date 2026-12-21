@@ -1,4 +1,3 @@
-// REQ-REL-4bea0004 REQ-REL-4bea0006 REQ-UX-4bea0002
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -38,7 +37,6 @@ async function rig(delay = 0) {
   };
   return { root, folder, launch };
 }
-/** Opens every collapsed routine-tool group; its tool rows mount only when opened. */
 async function openToolGroups(page: Page) {
   const closed = page.locator('[data-tool-group] > section > .disclosure-toggle[aria-expanded="false"]');
   while ((await closed.count()) > 0) await closed.first().click();
@@ -72,7 +70,6 @@ async function snapshot(page: Page, id: string): Promise<SessionState> {
     id,
   );
 }
-// REQ-UX-8b320385 REQ-UX-3001bd00: authored Done scenario; execution deferred.
 test("queued steering shows pending during a real running turn and clears on delivery", async () => {
   const host = await rig(80),
     app = await host.launch();
@@ -84,7 +81,6 @@ test("queued steering shows pending during a real running turn and clears on del
     await input.press("Enter");
     await expect(page.locator('[data-message-kind="assistant"]')).toContainText("SLOW START");
     await expect(input).toBeEnabled();
-    // During a turn the model choice is staged for the next turn, so the picker stays usable.
     await expect(page.getByRole("combobox", { name: "Model", exact: true })).toBeEnabled();
     await input.fill("Steer the running turn");
     await page.locator('[data-action="send-message"]').click();
@@ -110,7 +106,6 @@ test("chat UI read-then-answer renders two tool rows and one cited answer, ident
     await page.getByRole("textbox", { name: "Message", exact: true }).press("Enter");
     await expect(page.locator('[data-citation="valid"]')).toHaveCount(1);
     await expect.poll(async () => (await snapshot(page, id)).activeTurnId).toBeNull();
-    // Compared after restart with the tool group collapsed, as a reopened session shows it.
     const text = await page.locator("[data-transcript]").textContent();
     const before = await snapshot(page, id);
     await openToolGroups(page);
@@ -120,7 +115,6 @@ test("chat UI read-then-answer renders two tool rows and one cited answer, ident
     app = await host.launch();
     page = await app.firstWindow();
     await page.locator("[data-workbench-entry] .workbench-group-name").click();
-    // Reopening shows the overview; the engineer opens the restored session from the sidebar.
     await expect(page.locator(`[data-session="${id}"][aria-current="page"]`)).toBeVisible();
     await page.locator(`[data-session="${id}"]`).click();
     await expect(page.locator("[data-transcript]")).toHaveText(text as string);
@@ -159,7 +153,6 @@ test("renderer reload mid-stream projects final authoritative text exactly once"
     await page.getByRole("textbox", { name: "Message", exact: true }).press("Enter");
     await expect(page.locator('[data-message-kind="assistant"]')).toContainText("SLOW START");
     await page.reload();
-    // A reloaded renderer starts on the overview; reopen the running session from the sidebar.
     await page.locator(`[data-session="${id}"]`).click();
     await expect(page.locator('[data-message-kind="assistant"]')).toContainText("SLOW END", {
       timeout: 15000,
@@ -190,7 +183,6 @@ test("session Stop aborts a real pathological grep while app.info responds; next
     await expect(page.locator("[data-tool-group]")).toContainText("Running");
     await openToolGroups(page);
     await expect(page.locator('[data-tool-row="grep"]')).toContainText("Running");
-    // Give the worker time to enter its actual catastrophic regex, well before its 10s deadline.
     await page.waitForTimeout(300);
     const start = Date.now();
     const info = await page.evaluate(() =>

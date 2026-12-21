@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-f8ec3a43
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -84,7 +83,6 @@ test("a file dropped on the conversation, not only on the message box, is attach
   await act(async () => transcript.dispatchEvent(drop));
   expect(drop.defaultPrevented).toBe(true);
   expect(addImages).toHaveBeenCalledExactlyOnceWith(workbenchId, sessionId, [image]);
-  // The message box takes a drop as before.
   const input = view.querySelector("#chat-message") as HTMLTextAreaElement;
   await act(async () => input.dispatchEvent(dragEvent("drop", [image])));
   expect(addImages).toHaveBeenCalledTimes(2);

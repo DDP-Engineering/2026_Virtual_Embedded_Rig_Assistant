@@ -1,7 +1,3 @@
-"""Compile database rules (spec REQ-DATA-4dccfd8a section 3): entries, scope, compiler families and the argument
-allow-list. Nothing here runs a program: a recorded command is only split into words and judged.
-"""
-
 from __future__ import annotations
 
 import json
@@ -27,9 +23,7 @@ CXX_DRIVERS = ("g++", "c++", "clang++")
 WRAPPERS = ("ccache", "sccache")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
-# Forms that take a value, joined (-Ifoo) or as the next word (-I foo).
 _VALUE_KEPT = ("-D", "-U", "-I", "-isystem", "-iquote", "-idirafter", "-include", "-imacros", "-isysroot")
-# Joined spellings (-Ifoo, -isystemfoo) are accepted only for these; -include-pch and friends are other options.
 _JOINED = ("-D", "-U", "-I", "-isystem", "-iquote", "-idirafter")
 _PATH_OPTIONS = ("-I", "-isystem", "-iquote", "-idirafter", "-isysroot")
 _EXACT_KEPT = {"-ansi", "-pthread", "-nostdinc", "-nostdinc++", "-ffreestanding", "-fno-builtin", "-fsigned-char",
@@ -54,13 +48,13 @@ class Unit:
     id: str
     entry: int
     directory: str
-    file: str  # as the entry names it
-    source: Path | None  # absolute, normalised
-    shown: str  # project-relative with '/', or absolute
+    file: str
+    source: Path | None
+    shown: str
     compiler: str = ""
     resolved_compiler: Path | None = None
     family: str = ""
-    kind: str = ""  # arm | riscv | avr | xtensa | host | other
+    kind: str = ""
     triple: str = ""
     target: str = ""
     cxx: bool = False
@@ -101,8 +95,6 @@ def load(path: Path) -> tuple[list[Any], bytes]:
 
 
 def split_windows(text: str) -> list[str]:
-    """Words of a command line by the Windows rules clang applies on Windows (backslashes are literal unless they
-    precede a quote; "" inside quotes is a quote)."""
     words: list[str] = []
     current: list[str] = []
     quoted = False
@@ -155,7 +147,6 @@ def split_command(text: str) -> list[str]:
 
 
 def classify(compiler: str) -> tuple[str, str, bool]:
-    """(kind, triple, C++ driver) from the compiler's name; kind 'msvc' or 'unknown' is unsupported."""
     name = re.split(r"[\\/]", compiler)[-1].lower()
     if name.endswith(".exe"):
         name = name[:-4]
@@ -234,7 +225,6 @@ def _value(words: list[str], i: int, option: str) -> tuple[str | None, int]:
 
 
 def rebuild(unit: Unit, words: list[str]) -> None:
-    """Fill unit.kept/dropped/refused/query_flags from the compiler's arguments (after the compiler word)."""
     flags = _FAMILY_FLAGS.get(unit.kind, ((), set()))
     i = 0
     while i < len(words):
@@ -246,7 +236,6 @@ def rebuild(unit: Unit, words: list[str]) -> None:
         option = word if word in _VALUE_KEPT else next((o for o in sorted(_JOINED, key=len, reverse=True) if word.startswith(o)), None)
         if option is not None:
             value, i = _value(words, i, option)
-            # A value that starts with @ would be read by clang as a response file the confinement never saw.
             if value is None or _CONTROL.search(value) or value.startswith("@"):
                 unit.refused.append(word)
                 continue
@@ -277,7 +266,6 @@ def rebuild(unit: Unit, words: list[str]) -> None:
             continue
         if word in _REFUSED_EXACT:
             unit.refused.append(word)
-            # The value of -Xclang and friends goes with it, never on its own to clang.
             if i + 1 < len(words):
                 unit.refused.append(words[i + 1])
             i += 2

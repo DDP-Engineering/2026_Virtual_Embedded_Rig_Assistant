@@ -33,13 +33,10 @@ export function Settings({
   saving: boolean;
   error: unknown;
   update: (patch: SettingsPatch) => Promise<boolean>;
-  /** Whether the open page has unsaved changes, for the leave guard (REQ-UX-6a1c936e). */
   dirtyChanged?: (dirty: boolean) => void;
 }) {
   const { t } = useTranslation();
   const disabled = saving;
-  // Each editable page keeps its own draft and is rendered only while selected, so a discarded draft
-  // leaves with its page (REQ-UX-032aab57).
   return (
     <div
       className="settings-page"
@@ -55,7 +52,6 @@ export function Settings({
         </p>
       )}
       {Boolean(error) && <ErrorMessage error={error} />}
-      {/* Rendered only while selected, like every editable page; its dialog is modal, so no editor is left open. */}
       {section === "providers" && (
         <Providers defaultModel={snapshot.settings.defaultModel} dirtyChanged={dirtyChanged} />
       )}

@@ -39,7 +39,6 @@ function fixture() {
 }
 afterEach(() => vi.useRealTimers());
 
-// REQ-REL-92f883f5
 it("debounces changes, coalesces manual refresh with an active read and suppresses unchanged events", async () => {
   vi.useFakeTimers();
   const f = fixture();

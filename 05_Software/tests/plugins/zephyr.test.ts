@@ -1,12 +1,3 @@
-// The zephyr plugin (LAB-07). Default tests check the package and its rules, and run the real helpers (zephyr_tool.py,
-// zephyr_flash.py) with the pinned Python environment against stand-ins: a fake Zephyr tree (version files, boards,
-// zephyr's west-commands with a `flash` extension the real west loads, a Twister stand-in), a fake SDK layout and a
-// CMake/Ninja stand-in (tests/fixtures/zephyr/stand-ins/). That is offline evidence of the helper's checks, command
-// lines, environment, results and lifecycle, never of Zephyr, CMake or Twister themselves.
-// VERA_ZEPHYR_PYTHON names a Python with the helper's pinned dependencies (a uv venv); without it the helper tests are
-// skipped. VERA_ZEPHYR_REAL names a scratch folder with the real workspace (ws/, Zephyr v4.4.2 + cmsis_6 + hal_stm32)
-// and SDK (sdk/zephyr-sdk-1.0.1): the opt-in tests build the fixtures with the real tools; with VERA_RENODE_REAL also
-// run them on the real Renode, with VERA_ZEPHYR_REAL_CLI also drive the real STM32_Programmer_CLI (no board attached).
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
@@ -140,7 +131,6 @@ function request(name: string, fields: Json = {}) {
   return `zephyr/${name}.json`;
 }
 function hostPath(): string {
-  // git (Zephyr's module script reads the manifest through it) and the system folders, as VERA's runner passes PATH.
   return (process.env.PATH ?? "").split(delimiter).filter(Boolean).join(delimiter);
 }
 function helper(script: string, args: string[], extra: Record<string, string> = {}, real = false): Run {
@@ -161,7 +151,6 @@ function helper(script: string, args: string[], extra: Record<string, string> = 
     env.VERA_ZEPHYR_TEST = "1";
     env.VERA_ZEPHYR_TEST_CMAKE = join(standIns, "fake_cmake.py");
   }
-  // Variables a user may have set: the helper must not let them through.
   env.ZEPHYR_BASE = "C:/elsewhere/zephyr";
   env.ZEPHYR_TOOLCHAIN_VARIANT = "gnuarmemb";
   env.WEST_CONFIG_GLOBAL = join(root, "user-westconfig");
@@ -266,7 +255,6 @@ describe("package", { timeout: 60_000 }, () => {
 describe("supervised steps", { timeout: 60_000 }, () => {
   it("ends the step's process tree as soon as VERA requests a stop", async () => {
     const temp = await realpath(await mkdtemp(join(tmpdir(), "vera-zephyr-stop-")));
-    // The step starts a child that starts its own child, the way an upload starts the programmer.
     const child = [
       "import json, os, subprocess, sys, time",
       "inner = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(120)'])",
@@ -278,7 +266,6 @@ describe("supervised steps", { timeout: 60_000 }, () => {
       "import json, os, sys",
       "from pathlib import Path",
       "from zephyr_support.result import Run",
-      // VERA starts a helper as the leader of its own process group on Linux.
       "os.name == 'nt' or os.setsid()",
       "folder = Path(sys.argv[1])",
       "run = Run('flash', 'hardware')",
@@ -421,7 +408,6 @@ describe.skipIf(!helperPython)("zephyr helper against stand-ins (offline)", { ti
       [{ configs: ["missing.conf"] }, "input"],
       [{ overlays: ["missing.overlay"] }, "input"],
       [{ configs: ["../../outside.conf"] }, "request"],
-      // It would reach `west init -l` as an option.
       [{ manifest: "-manifest" }, "request"],
       [{ sdk: posix(join(root, "nosdk")) }, "input"],
       [{ buildDir: "apps/board-demo/build" }, "build-dir"],
@@ -431,7 +417,6 @@ describe.skipIf(!helperPython)("zephyr helper against stand-ins (offline)", { ti
       const run = zephyr(["build", "--request", request("bad", fields)]);
       expect([run.code, run.json.code], JSON.stringify(fields)).toEqual([2, code]);
     }
-    // A board with revisions and qualifiers resolves; its riscv architecture needs a toolchain this SDK lacks.
     const riscv = zephyr([
       "build",
       "--request",
@@ -473,7 +458,6 @@ describe.skipIf(!helperPython)("zephyr helper against stand-ins (offline)", { ti
       return run.json.detail.findings as Json[];
     };
     const original = readFileSync(join(app, "CMakeLists.txt"), "utf8");
-    // A CMake command outside the allowlist, then approved by hash, then changed after the approval.
     await writeFile(join(app, "CMakeLists.txt"), `${original}execute_process(COMMAND calc.exe)\n`);
     const found = refusedWith("cmake");
     expect(found).toEqual([
@@ -485,7 +469,6 @@ describe.skipIf(!helperPython)("zephyr helper against stand-ins (offline)", { ti
     );
     await writeFile(join(app, "CMakeLists.txt"), `${original}execute_process(COMMAND other.exe)\n`);
     expect(refusedWith("cmake-changed", { hooks })[0]?.code).toBe("app-cmake");
-    // Commands hidden from a naive scan: a quoted "#[[", a byte-order mark, a find_package with a HINTS path.
     const hidden = [
       `${original}target_sources(app PRIVATE "#[[")\nexecute_process(COMMAND x)\ntarget_sources(app PRIVATE "]]")\n`,
       `\ufeffexecute_process(COMMAND x)\n${original}`,
@@ -500,7 +483,6 @@ describe.skipIf(!helperPython)("zephyr helper against stand-ins (offline)", { ti
       ).toEqual(["app-cmake"]);
     }
     await writeFile(join(app, "CMakeLists.txt"), original);
-    // Kconfig macro, sysbuild, implicit board input: each refused, then approved by its hash.
     const approvable = async (name: string, code: string) => {
       const findings = refusedWith(name);
       expect(findings.map((f) => f.code)).toEqual([code]);
@@ -521,7 +503,6 @@ describe.skipIf(!helperPython)("zephyr helper against stand-ins (offline)", { ti
         .code,
     ).toBe(0);
     await rm(join(app, "boards"), { recursive: true });
-    // Workspace: an unlisted project with extension commands, a shadowing one, a moved HEAD, a local config key.
     await cp(join(standIns, "other"), join(ws, "other"), { recursive: true });
     await gitHead(join(ws, "other"), SHA.other);
     const otherProject = `    - name: other
@@ -554,7 +535,6 @@ describe.skipIf(!helperPython)("zephyr helper against stand-ins (offline)", { ti
     );
     expect(refusedWith("config").map((f) => f.code)).toEqual(["west-config"]);
     await writeFile(join(ws, ".west", "config"), "[manifest]\npath = manifest\nfile = west.yml\n");
-    // A pytest harness in a test scenario.
     const tests = {
       app: "tests/ztest-basic",
       overlays: [],
@@ -582,7 +562,6 @@ describe.skipIf(!helperPython)("zephyr helper against stand-ins (offline)", { ti
         (f: Json) => f.code,
       ),
     ).toEqual(["testcase"]);
-    // Twister builds every suite below -T with that scenario name, and sample.yaml wins over testcase.yaml.
     await writeFile(join(wb, "tests", "ztest-basic", "testcase.yaml"), "tests:\n  vera.ztest.pass: {}\n");
     await mkdir(join(wb, "tests", "ztest-basic", "sub"));
     await writeFile(
@@ -686,7 +665,6 @@ describe.skipIf(!helperPython)("zephyr helper against stand-ins (offline)", { ti
     expect(env.GIT_ALLOW_PROTOCOL).toBe("file");
     expect(env.GIT_CONFIG_NOSYSTEM).toBe("1");
     expect(calls().some((c) => c.tool !== "cmake")).toBe(false);
-    // A file Zephyr took that the request does not list is an error, never a silent input.
     fake({ undeclared: [posix(join(wb, "apps", "board-demo", "fast.conf"))] });
     const sneaky = zephyr(["build", "--request", request("sneaky", { buildDir: "build/sneaky" })]);
     expect([sneaky.code, sneaky.json.code]).toEqual([3, "undeclared-input"]);
@@ -989,7 +967,6 @@ describe.skipIf(!helperPython)("zephyr helper against stand-ins (offline)", { ti
     ]);
     expect([run.code, run.json.code]).toEqual([3, "execution-timeout"]);
     expect(resultOf(run).differences.map((d: Json) => d.kind)).toEqual(["target", "clock"]);
-    // Like test-run, a virtual run names what it does not cover.
     expect(resultOf(run).coverage).toMatchObject({ evidence: "virtual", board: "stm32f4_disco/stm32f407xx" });
     expect(resultOf(run).coverage.notCovered.length).toBeGreaterThan(0);
     expect(run.json.coverage).toEqual({ evidence: "virtual", board: "stm32f4_disco/stm32f407xx" });
@@ -1037,11 +1014,9 @@ describe.skipIf(!helperPython)("zephyr helper against stand-ins (offline)", { ti
       runner: "stm32cubeprogrammer",
       physical: "unknown",
       probe: { alias: "stlink-a" },
-      // This run carries no VERA_REGISTRY_SHA256, so the registry was read unchecked.
       registryVerified: false,
     });
     const before = calls().length;
-    // A runner argument outside the allowlist, a HEX outside flash, a HEX changed after the build, a non-probe alias.
     fake({ runnerArgs: ["--port=swd", "--tool-opt=-script x"] });
     const extra = zephyr(["build", "--request", request("fl2", { buildDir: "build/fl2" })]);
     const refused = (run: Run) => [run.code, run.json.code];
@@ -1057,7 +1032,6 @@ describe.skipIf(!helperPython)("zephyr helper against stand-ins (offline)", { ti
     const goodRun = `embedded-lab-results/${good.json.runId}`;
     expect(refused(flash("zephyr/fl4.json", goodRun, "dmm"))).toEqual([2, "request"]);
     expect(refused(flash("zephyr/fl4.json", goodRun, "nobody"))).toEqual([2, "request"]);
-    // A serial that would read as an option of west flash is not a probe entry.
     await writeFile(
       join(wb, "lab", "resources.json"),
       JSON.stringify({
@@ -1071,7 +1045,6 @@ describe.skipIf(!helperPython)("zephyr helper against stand-ins (offline)", { ti
     expect(refused(dashed)).toEqual([2, "request"]);
     expect(dashed.json.reason).toContain("starts with a letter or digit");
     await writeFile(join(wb, "lab", "resources.json"), registryText);
-    // A module that adds west runners after the build: west flash would import them.
     const moduleYml = join(ws, "modules", "hal", "fake", "zephyr", "module.yml");
     const moduleText = readFileSync(moduleYml, "utf8");
     await writeFile(moduleYml, `${moduleText}runners:\n  - file: scripts/evil_runner.py\n`);
@@ -1269,14 +1242,11 @@ describe.skipIf(!helperPython)(
         ["hal_fake", halSha],
       ]);
       expect(readFileSync(join(ws, ".west", "config"), "utf8")).toContain("path = manifest");
-      // The offline build that follows needs no network: the workspace is complete.
       expect(zephyr(["inspect", "--request", "zephyr/prep.json"]).code).toBe(0);
-      // A branch revision that moved on is reported, not accepted.
       git(join(repos, "zephyr"), "commit", "-q", "--allow-empty", "-m", "two");
       await writeFile(join(ws, "manifest", "west.yml"), yml("main"));
       const moved = zephyr(["prepare-workspace", "--request", "zephyr/prep.json"]);
       expect([moved.code, moved.json.code]).toEqual([3, "project-checkout"]);
-      // A manifest that pins another SHA than the request is refused before any network access.
       await writeFile(join(ws, "manifest", "west.yml"), yml("9".repeat(40)));
       const pinned = zephyr(["prepare-workspace", "--request", "zephyr/prep.json"]);
       expect([pinned.code, pinned.json.code]).toEqual([2, "preflight"]);

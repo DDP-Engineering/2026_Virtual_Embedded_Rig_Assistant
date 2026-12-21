@@ -48,12 +48,10 @@ async function drainChildren() {
             "taskkill.exe",
           );
           await promisify(execFile)(taskkill, ["/T", "/F", "/PID", String(child.pid)]).catch((error) => {
-            // A process can finish between the ownership check and taskkill.
             terminationError = error;
           });
         } else {
           try {
-            // launch() gives this owned child its own group, including npm descendants.
             process.kill(-child.pid, "SIGKILL");
           } catch (error) {
             if ((error as NodeJS.ErrnoException).code !== "ESRCH") throw error;
@@ -63,8 +61,6 @@ async function drainChildren() {
       await run.closed;
       await Promise.allSettled([run.result]);
       children.delete(run);
-      // taskkill can report a descendant's exit race even after the owned root closes.
-      // Await close and evidence first; a genuinely live process still fails the hook deadline.
       if (terminationError && child.exitCode === null && child.signalCode === null) throw terminationError;
     }),
   );
@@ -100,14 +96,12 @@ async function fixture() {
   cleanup.push(dir);
   const workbench = join(dir, "Board ă");
   await cp(join(root, "tests/fixtures/workbenches/demo-board"), workbench, { recursive: true });
-  // Keep the replay input identical to native sessions acceptance.
   await writeFile(join(workbench, "board.txt"), "Board uses 3.3 V.\nSecond source line.\n");
   return { dir, workbench };
 }
 async function focusAnalysisTool(workbench: string, tool: "parse_log" | "decode_register") {
   const path = join(workbench, ".vera/workbench.yaml");
   const config = parse(await readFile(path, "utf8"));
-  // Leave the Replay context available for the tool and its citations.
   const disabled = builtinToolNames.filter((name) => name !== tool);
   config.tools.disabled = disabled;
   await writeFile(path, stringify(config));
@@ -122,7 +116,6 @@ function launch(
   delete environment.VERA_TEST;
   delete environment.OPENAI_API_KEY;
   Object.assign(environment, env);
-  // npm launches build/CLI Node children through a shell: inherit the same loopback guard.
   if (mode === "npm")
     environment.NODE_OPTIONS =
       `${environment.NODE_OPTIONS ?? ""} --import=${pathToFileURL(join(compiled, "guard.mjs")).href}`.trim();
@@ -237,7 +230,6 @@ function launch(
   });
   const run = { child, closed, result };
   children.add(run);
-  // Keep rejection observed even if Vitest has already timed out the awaiting test.
   void Promise.allSettled([closed, result]).then(() => children.delete(run));
   return { child, result, output: () => stdout };
 }
@@ -490,7 +482,6 @@ it("CLI loads a separately authorized user skill and extra file", async () => {
   ).toContain("CLI BODY");
   expect(records.filter((r) => r.event.type === "message.done").at(-1)?.event.text).toBe("CLI EXTRA");
 });
-// REQ-FUNC-59308834
 it("CLI offers the enabled plugin's skill and program tools and runs a resolved program", async () => {
   const { workbench } = await fixture();
   const data = join(workbench, "user-data"),
@@ -510,7 +501,6 @@ it("CLI offers the enabled plugin's skill and program tools and runs a resolved 
       .map((s) => JSON.stringify(s))
       .join("\n"),
   );
-  // REQ-FUNC-565e908d: the find program resolves through provisioning to this Node executable.
   const result = await launch([...replay(workbench, script), "--data", data], {
     VERA_TEST_NODE: process.execPath,
   }).result;
@@ -521,9 +511,7 @@ it("CLI offers the enabled plugin's skill and program tools and runs a resolved 
   const summary = String(tools[1]?.event.summary);
   expect(summary).toContain('"exitCode":0');
   expect(summary).toContain('"risk":"safe"');
-  // echo-tools' echo.mjs reports the command it received.
   expect(summary).toContain('{\\"command\\":\\"version\\"');
-  // Without the variable the program is not found, so it is not available to the agent.
   const missing = await launch([...replay(workbench, script), "--data", data]).result;
   const failed = events(missing.stdout).filter((r) => r.event.type === "tool.done");
   expect(String(failed[1]?.event.summary)).toMatch(/Program echo is not available/);
@@ -578,7 +566,6 @@ it("vera run executes a tool from an enabled plugin installed through a signed c
   expect(tools[0]?.event.ok).toBe(true);
   expect(JSON.parse(tools[0]?.event.summary)).toMatchObject({ exists: false });
 }, 60_000);
-// REQ-FUNC-c44675ed, REQ-UX-46085ddf
 it("CLI installs a plugin and its programs and prints their statuses", async () => {
   const { dir } = await fixture();
   const data = join(dir, "user-data"),
@@ -650,7 +637,6 @@ it.each(["missing-path", "missing-data", "unsupported-action"] as const)(
     expect(usage.code, args.join(" ")).toBe(2);
   },
 );
-// REQ-FUNC-3b9f62f8 REQ-SEC-5fa5cd5e REQ-FUNC-f4381792
 it("CLI checks a catalog source and builds its release", async () => {
   const { dir } = await fixture();
   const raw = join(root, "plugins");
@@ -661,7 +647,6 @@ it("CLI checks a catalog source and builds its release", async () => {
   const source: string = await prepareSource(raw, join(dir, "catalog"));
   const built = await launch(["catalog", "build", "--source", source, "--out", out]).result;
   expect(built.code, built.stderr).toBe(0);
-  // Every bundled plugin is official (catalog.yaml `official`); the index lists them by id.
   const officialIds = (await readdir(source, { withFileTypes: true }))
     .filter((entry) => entry.isDirectory() && existsSync(join(source, entry.name, "plugin.yaml")))
     .map((entry) => entry.name)
@@ -669,7 +654,6 @@ it("CLI checks a catalog source and builds its release", async () => {
   expect(officialIds.length).toBeGreaterThan(30);
   expect(built.stdout.trim()).toBe(`${officialIds.length} plugins written to ${out}`);
   const index = JSON.parse(await readFile(join(out, "index.json"), "utf8"));
-  // Each zip is named after its manifest's id and version.
   const zips = await Promise.all(
     officialIds.map(async (id) => {
       const version = /^version:\s*(\S+)/m.exec(await readFile(join(source, id, "plugin.yaml"), "utf8"))?.[1];
@@ -710,7 +694,6 @@ it("CLI checks a catalog source and builds its release", async () => {
     expect(usage.code, args.join(" ")).toBe(2);
   }
 }, 180_000);
-// REQ-SEC-bd56a6c0 REQ-SEC-daf01d33
 it("CLI generates a catalog signing key pair and signs the channel indexes of a release", async () => {
   const { dir } = await fixture();
   const keys = join(dir, "keys"),
@@ -772,7 +755,6 @@ it("CLI generates a catalog signing key pair and signs the channel indexes of a 
     expect(usage.code, args.join(" ")).toBe(2);
   }
 }, 60_000);
-// REQ-FUNC-bf809842 REQ-DATA-e3d4d5ba REQ-FUNC-997412a4
 it("CLI saves a session artifact without approval and emits valid/missing references", async () => {
   const { workbench } = await fixture();
   const result = await launch([
@@ -793,7 +775,6 @@ it("CLI saves a session artifact without approval and emits valid/missing refere
     { ref: "artifact:missing.md", valid: false },
   ]);
 });
-// REQ-FUNC-2e8a54c7 REQ-DATA-d968385c
 it("CLI emits each whole Plan replacement without approvals", async () => {
   const { workbench } = await fixture();
   const result = await launch([
@@ -1026,7 +1007,6 @@ const custom = (workbench: string, url: string, prompt = "Read the board") => [
   "--model",
   "org/model",
 ];
-// REQ-NFR-4721c12f
 it("reuses a provider count on the first request of a second CLI process with the same data folder", async () => {
   const { workbench, dir } = await fixture();
   const data = join(dir, "data");
@@ -1041,8 +1021,6 @@ it("reuses a provider count on the first request of a second CLI process with th
     };
     res.end(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`);
   });
-  // The pinned context and prompt cross the explicit cold budget but fit after calibration.
-  // A Windows command line cannot carry a prompt that long without pinned context.
   await writeFile(join(workbench, ".vera/WORKBENCH.md"), "pinned ".repeat(2_300));
   const plain = (await fixture()).workbench;
   const largePrompt = "context ".repeat(3_000);
@@ -1212,7 +1190,6 @@ it.skipIf(process.platform === "win32")(
     });
     const running = launch(custom(workbench, url));
     try {
-      // Process startup is separate from the production turn/worker deadlines.
       await expect.poll(running.output, { timeout: 10000 }).toContain("turn.started");
       running.child.kill("SIGINT");
       const result = await running.result;
@@ -1220,7 +1197,6 @@ it.skipIf(process.platform === "win32")(
       expect(result.stdout).toContain('"stopReason":"aborted"');
       await expect(readFile(join(workbench, ".vera/lock"))).rejects.toMatchObject({ code: "ENOENT" });
     } finally {
-      // Drain even after a readiness assertion fails, before suite bundle cleanup.
       if (running.child.exitCode === null && running.child.signalCode === null) running.child.kill("SIGTERM");
       await running.result;
     }
@@ -1262,7 +1238,6 @@ it("cleans owned temporary data/scripts on success and startup failure while ret
   expect(await readdir(temporary)).toEqual([]);
 });
 
-// REQ-FUNC-13ab0001 REQ-SEC-13ab0002 REQ-SEC-13ab0003 REQ-FUNC-13ab0007
 it("scoped CLI local Git clone and pulled helper require explicit machine hash review before real execution", async () => {
   const { dir, workbench: source } = await fixture(),
     bench = join(dir, "clone"),
@@ -1409,7 +1384,6 @@ it("scoped CLI local Git clone and pulled helper require explicit machine hash r
   expect((await git(bench, "status", "--porcelain", "--untracked-files=no")).stdout).toBe("");
 }, 120000);
 
-// REQ-SEC-3856567c
 it("CLI Bypass refuses configured application-data reads and writes", async () => {
   const { dir, workbench } = await fixture();
   const config = join(workbench, ".vera/workbench.yaml");

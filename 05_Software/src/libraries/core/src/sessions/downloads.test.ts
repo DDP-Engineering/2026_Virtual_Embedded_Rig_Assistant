@@ -1,4 +1,3 @@
-// REQ-SEC-1a37ade3, REQ-FUNC-b975a8b5, REQ-DATA-fd1933a1
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -76,7 +75,6 @@ async function waiting(service: core.SessionService, id: string) {
   if (!approval) throw Error("Missing PDF approval");
   return approval;
 }
-// REQ-FUNC-8a1eea8b REQ-FUNC-dfe84577
 it("binds the application's Download size into the approval and transfers within it and the time limit", async () => {
   const h = await setup();
   const app: Record<string, number> = { downloadMB: 500, downloadTimeout: 600 };
@@ -84,7 +82,6 @@ it("binds the application's Download size into the approval and transfers within
   h.service.send(h.session.id, "Download this datasheet");
   const approval = await waiting(h.service, h.session.id);
   expect(approval.download).toMatchObject({ maxBytes: 500 * 1024 * 1024 });
-  // A later change leaves the approved request at its bound size.
   app.downloadMB = 50;
   h.service.decideApproval({
     sessionId: h.session.id,

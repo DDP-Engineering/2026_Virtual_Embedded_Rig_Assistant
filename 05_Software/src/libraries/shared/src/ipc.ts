@@ -224,14 +224,11 @@ import {
   workbenchSnapshotSchema,
 } from "./workbench.js";
 
-/** What the New Workbench page learns about a chosen folder before creating anything in it. */
 export const workbenchInspectionSchema = z.strictObject({
   folder: z.string().min(1),
   name: z.string(),
   existing: z.boolean(),
-  /** The kept .vera/WORKBENCH.md. */
   instructions: z.string().nullable(),
-  /** Without a kept WORKBENCH.md: the first agent instructions file in the folder root, as a draft. */
   agentInstructions: z.strictObject({ file: z.string().min(1), text: z.string() }).nullable(),
   skills: z.array(skillSummarySchema).max(2048),
 });
@@ -262,17 +259,12 @@ export const appInfoSchema = z.strictObject({
   locale: z.string().min(1),
   testBuild: z.boolean(),
   signing: z.enum(["signed", "unsigned", "not-applicable"]),
-  /** Electron, Chromium, Node.js and V8 versions of the running app (About page). */
   runtime: z
     .strictObject({ electron: z.string(), chrome: z.string(), node: z.string(), v8: z.string() })
     .optional(),
 });
 const planScope = { workbenchId: workbenchIdSchema, sessionId: sessionIdSchema };
 
-/**
- * One open workbench and its running top-level sessions and pending requests, for an activity
- * overview across workbenches; `foreground` marks the workbench the window shows.
- */
 export const sessionActivitySchema = z.strictObject({
   workbenchId: workbenchIdSchema,
   name: z.string().trim().min(1).max(80),
@@ -364,7 +356,6 @@ export const channels = {
     z.strictObject({}),
     browserRuntimeViewSchema,
   ),
-  /** Install the pinned runtime from an archive the user picks in Desktop main's file dialog. */
   "browser.runtime.installFile": defineChannel(
     "browser.runtime.installFile",
     z.strictObject({}),
@@ -489,13 +480,11 @@ export const channels = {
     pluginListRequestSchema,
     z.array(pluginSummarySchema).max(1024),
   ),
-  /** The native folder picker, or a picker limited to .zip files; null when the user cancels. */
   "plugins.choose": defineChannel(
     "plugins.choose",
     z.strictObject({ kind: z.enum(["folder", "zip"]) }),
     z.strictObject({ path: z.string().min(1).max(4096).nullable() }),
   ),
-  /** Reads and validates a package without installing it (the review screen). */
   "plugins.review": defineChannel("plugins.review", pluginPathRequestSchema, pluginReviewSchema),
   "plugins.scopedReview": defineChannel(
     "plugins.scopedReview",
@@ -524,7 +513,6 @@ export const channels = {
     z.strictObject({}),
   ),
   "plugins.toggle": defineChannel("plugins.toggle", pluginToggleRequestSchema, z.strictObject({})),
-  /** The status of each declared program; never installs anything. */
   "plugins.programs": defineChannel(
     "plugins.programs",
     pluginProgramsRequestSchema,
@@ -540,7 +528,6 @@ export const channels = {
     pluginArchiveRequestSchema,
     pluginProgramStatusSchema.array().max(128).nullable(),
   ),
-  /** Installs the programs of an installed plugin that are not ready (a user action), one at a time. */
   "plugins.provision": defineChannel(
     "plugins.provision",
     pluginProgramsRequestSchema,
@@ -551,42 +538,32 @@ export const channels = {
     pluginProgramsRequestSchema,
     z.strictObject({}),
   ),
-  /** Installs again every program VERA manages for an installed plugin (a user action); find programs stay. */
   "plugins.reinstall": defineChannel(
     "plugins.reinstall",
     pluginProgramsRequestSchema,
     z.array(pluginProgramStatusSchema).max(64),
   ),
-  /**
-   * The state of the declared parameters (manifest `settings`) of listed plugins, for the open workbench when one is
-   * named (REQ-FUNC-cbdb46ac); stored references and supplier ids only, never a secret.
-   */
   "plugins.configuration": defineChannel(
     "plugins.configuration",
     pluginConfigurationRequestSchema,
     pluginConfigurationSchema,
   ),
-  /** The plugin catalog (spec REQ-DATA-b40d3f9b §5): the last read, or a new one with `refresh`. */
   "plugins.catalog": defineChannel("plugins.catalog", pluginCatalogRequestSchema, pluginCatalogViewSchema),
-  /** Downloads and verifies a catalog plugin and reviews it; installs nothing. */
   "plugins.catalogReview": defineChannel(
     "plugins.catalogReview",
     pluginCatalogIdRequestSchema,
     pluginCatalogReviewSchema,
   ),
-  /** A catalog plugin's package read for its details before install; keeps and installs nothing. */
   "plugins.catalogPreview": defineChannel(
     "plugins.catalogPreview",
     pluginCatalogIdRequestSchema,
     pluginReviewSchema,
   ),
-  /** Installs the reviewed catalog plugin bound to the integrity hash its review showed. */
   "plugins.catalogInstall": defineChannel(
     "plugins.catalogInstall",
     pluginCatalogInstallRequestSchema,
     pluginInstalledSchema,
   ),
-  /** Program runs of the open workbench, newest first (spec REQ-DATA-f563074f). */
   "runs.list": defineChannel(
     "runs.list",
     z.strictObject({ workbenchId: workbenchIdSchema }),
@@ -598,7 +575,6 @@ export const channels = {
       workbenchId: workbenchIdSchema,
       id: programRunIdSchema,
       full: z.literal(true).optional(),
-      /** The short tail a Runs row shows; ignored with `full`. */
       preview: z.literal(true).optional(),
     }),
     programRunLogSchema,
@@ -608,19 +584,16 @@ export const channels = {
     z.strictObject({ workbenchId: workbenchIdSchema, id: programRunIdSchema }),
     z.strictObject({}),
   ),
-  /** The open workbench's active or latest diagnostic capture (REQ-FUNC-c3ab7fe5). */
   "diagnostics.capture.status": defineChannel(
     "diagnostics.capture.status",
     diagnosticIpc.status,
     diagnosticCaptureResponseSchema,
   ),
-  /** Active captures of every open workbench, shown beside each workbench in the sidebar. */
   "diagnostics.capture.active": defineChannel(
     "diagnostics.capture.active",
     z.strictObject({}),
     diagnosticActiveCapturesSchema,
   ),
-  /** CONFLICT when the workbench already has an active capture or is read-only. */
   "diagnostics.capture.start": defineChannel(
     "diagnostics.capture.start",
     diagnosticIpc.start,
@@ -631,19 +604,16 @@ export const channels = {
     diagnosticIpc.stop,
     diagnosticCaptureResponseSchema,
   ),
-  /** The runs of a stopped capture's interval, for choosing output excerpts. */
   "diagnostics.capture.runs": defineChannel(
     "diagnostics.capture.runs",
     diagnosticIpc.runs,
     diagnosticRunsResponseSchema,
   ),
-  /** The masked end of one run's output, exactly as an export would carry it (REQ-SEC-e7d03547). */
   "diagnostics.capture.preview": defineChannel(
     "diagnostics.capture.preview",
     diagnosticIpc.preview,
     diagnosticPreviewSchema,
   ),
-  /** Writes the bundle ZIP where the user chooses; false when the save dialog is cancelled (REQ-DATA-c4be21a4). */
   "diagnostics.capture.export": defineChannel(
     "diagnostics.capture.export",
     diagnosticIpc.export,
@@ -774,7 +744,6 @@ export const channels = {
       guard: documentGuardSchema.nullable(),
     }),
   ),
-  /** "Index anyway": approves the guarded selection's count for the active workbench. */
   "docs.approve": defineChannel(
     "docs.approve",
     docsScopeSchema.extend({ files: z.number().int().positive().max(Number.MAX_SAFE_INTEGER) }),
@@ -816,7 +785,6 @@ export const channels = {
     docsScopeSchema.extend({ downloadId: downloadIdSchema }),
     docsScopeSchema.extend({ downloadId: downloadIdSchema, content: viewerContentSchema }),
   ),
-  // Shows a stored download of the open workbench in the file manager; main resolves the path.
   "downloads.reveal": defineChannel(
     "downloads.reveal",
     z.strictObject({ downloadId: downloadIdSchema }),
@@ -882,8 +850,6 @@ export const channels = {
     z.strictObject({ path: z.string().min(1) }),
     z.strictObject({}),
   ),
-  // A render failure a boundary caught, for the application log: the error's name and first message
-  // line, and the names of the components it went through (never their source locations).
   "app.renderError": defineChannel(
     "app.renderError",
     z.strictObject({
@@ -894,7 +860,6 @@ export const channels = {
     }),
     z.strictObject({}),
   ),
-  // Opens an allowlisted workbench document with the operating system's default application.
   "app.openPath": defineChannel(
     "app.openPath",
     z.strictObject({ path: z.string().min(1) }),
@@ -922,7 +887,6 @@ export const channels = {
         decision: z.enum(["approved", "denied"]),
         switchToAutoEdit: z.boolean().optional(),
         commandPrefix: commandPrefixSchema.optional(),
-        /** The typed confirmation of an irreversible program command; core compares it. */
         confirmation: z.string().max(4096).optional(),
       })
       .refine((v) => !v.switchToAutoEdit || v.decision === "approved")
@@ -934,7 +898,6 @@ export const channels = {
     z.strictObject({ workbenchId: workbenchIdSchema.optional() }),
     z.array(sessionSummarySchema),
   ),
-  /** Stored bytes per session of the workbench: events, messages, tool calls, diffs and artifacts. */
   "session.sizes": defineChannel(
     "session.sizes",
     z.strictObject({ workbenchId: workbenchIdSchema }),
@@ -945,7 +908,6 @@ export const channels = {
     z.strictObject({ query: sessionSearchQuerySchema, workbenchId: workbenchIdSchema.optional() }),
     z.array(sessionSummarySchema),
   ),
-  /** Every open workbench, the shown one first, with its running turns and pending requests. */
   "session.activity": defineChannel("session.activity", z.strictObject({}), z.array(sessionActivitySchema)),
   "session.view.set": defineChannel(
     "session.view.set",
@@ -972,7 +934,6 @@ export const channels = {
     z.strictObject({ token: z.uuid() }),
     openedActivitySessionSchema.extend({ questionId: questionIdSchema.optional() }).nullable(),
   ),
-  /** Active turns across every open workbench and the Concurrent turns limit (REQ-FUNC-33cd5f9f). */
   "session.capacity": defineChannel("session.capacity", z.strictObject({}), turnCapacitySchema),
   "session.export": defineChannel(
     "session.export",
@@ -1003,7 +964,6 @@ export const channels = {
       seq: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
     }),
   ),
-  /** The full text of one bounded snapshot field (PERF-06), read from that item's stored event. */
   "session.item.detail": defineChannel(
     "session.item.detail",
     z.strictObject({
@@ -1075,7 +1035,6 @@ export const channels = {
     planReviewRestoreSchema.extend(planScope),
     z.strictObject({}),
   ),
-  /** Removes the named bookmarks, or every bookmark of the session, atomically; messages stay. */
   "session.bookmarks.remove": defineChannel(
     "session.bookmarks.remove",
     z.union([
@@ -1087,7 +1046,6 @@ export const channels = {
     ]),
     z.strictObject({}),
   ),
-  /** Sets (or clears with null) a session-scope Advanced value (REQ-DATA-96ef3dd6). */
   "session.advanced.set": defineChannel(
     "session.advanced.set",
     z.strictObject({
@@ -1097,7 +1055,6 @@ export const channels = {
     }),
     z.strictObject({}),
   ),
-  /** The latest prepared chat request's prompt text, blocks and offered tools; null before one in this process. */
   "session.context.prompt": defineChannel(
     "session.context.prompt",
     z.strictObject({ sessionId: sessionIdSchema }),
@@ -1126,7 +1083,6 @@ export const channels = {
       })
       .nullable(),
   ),
-  /** Summarize an idle session's history now, regardless of the trigger. */
   "session.compact": defineChannel(
     "session.compact",
     z.strictObject({ sessionId: sessionIdSchema }),
@@ -1267,7 +1223,6 @@ export const channels = {
   "help.read": defineChannel("help.read", helpReadRequestSchema, helpPageSchema),
   "dictation.get": defineChannel("dictation.get", z.strictObject({}), dictationSnapshotSchema),
   "dictation.change": defineChannel("dictation.change", dictationChangeSchema, dictationSnapshotSchema),
-  /** Install one model from an archive the user picks in Desktop main's file dialog. */
   "dictation.installFile": defineChannel(
     "dictation.installFile",
     z.strictObject({ id: dictationModelIdSchema }),
@@ -1324,7 +1279,6 @@ export const channels = {
   ),
   "app.chooseFolder": defineChannel(
     "app.chooseFolder",
-    // `start` is only where the dialog opens; the picked folder is still validated by its caller.
     z.strictObject({ start: z.string().min(1).max(4096).optional() }),
     z.strictObject({ folder: z.string().min(1).nullable() }),
   ),
@@ -1417,7 +1371,6 @@ export const channels = {
     documentIndexScopeSchema.extend({ noteId: memoryNoteIdSchema }),
     z.strictObject({ sessionId: sessionIdSchema }).nullable(),
   ),
-  /** The system prompt the open workbench's host builds for draft roles and WORKBENCH.md; records nothing. */
   "workbench.prompt.preview": defineChannel(
     "workbench.prompt.preview",
     z.strictObject({
@@ -1425,7 +1378,6 @@ export const channels = {
       mode: permissionModeSchema,
       roles: promptRolesSchema,
       pinned: z.string().max(1_048_576),
-      /** The draft's Environment context: the preview collects a machine snapshot (REQ-UX-843f200d). */
       environment: z.boolean(),
     }),
     z.strictObject({ system: z.string().max(16_000_000) }),
@@ -1476,7 +1428,6 @@ export const channels = {
   "workbench.files": defineChannel(
     "workbench.files",
     z.strictObject({ query: z.string().max(1024) }),
-    // truncated: more files match than the 50 listed (or the search stopped early); typing more narrows it.
     z.strictObject({ paths: z.array(z.string().min(1)).max(50), truncated: z.boolean() }),
   ),
 } as const;

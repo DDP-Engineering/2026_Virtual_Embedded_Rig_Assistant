@@ -1,6 +1,3 @@
-"""Capture folders: `result.json` (kind power-result, operation capture or import) and `samples.csv` (spec
-REQ-DATA-dd3e4fe1 section 6). Written by capture and import, read back - hash-checked - by every analysis."""
-
 from __future__ import annotations
 
 import csv
@@ -30,7 +27,6 @@ def number(value: float | int | None, digits: int = 9) -> str:
 
 def write_samples(path: Path, times: Iterable[float], columns: Sequence[tuple[str, Sequence[Any]]],
                   flags: Sequence[str]) -> None:
-    """samples.csv: `t_s`, the columns in order, `flags`; a missing value (None, NaN or a negative code) is empty."""
     with open(path, "x", encoding="utf-8", newline="\n") as handle:
         handle.write(",".join(["t_s", *(name for name, _ in columns), "flags"]) + "\n")
         buffer: list[str] = []
@@ -54,7 +50,7 @@ def write_samples(path: Path, times: Iterable[float], columns: Sequence[tuple[st
 @dataclass
 class Capture:
     folder: Path
-    path: str  # relative to the working directory
+    path: str
     document: dict[str, Any]
     result_sha256: str
     samples_sha256: str
@@ -117,7 +113,6 @@ def read_result(folder: Path, option: str) -> tuple[dict[str, Any], str]:
 
 
 def member(folder: Path, name: str, document: dict[str, Any], option: str, limit: int) -> tuple[bytes, str]:
-    """An artifact of a run folder, checked against the SHA-256 its result.json records."""
     recorded = next((item.get("sha256") for item in document.get("artifacts") or []
                      if isinstance(item, dict) and item.get("path") == name), None)
     if not isinstance(recorded, str):

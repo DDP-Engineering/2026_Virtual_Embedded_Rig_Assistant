@@ -1,5 +1,3 @@
-"""Evidence, outcomes, identity, risks, plans and ranking of a comparison (spec REQ-DATA-6b26f2a5 §3, §4)."""
-
 from __future__ import annotations
 
 import re
@@ -12,8 +10,6 @@ from .request import Candidate, Constraint, Offer, Parameter, Request
 from .units import Quantity, Range, coerce, inside, read_value, same, shown, unit_name
 from .units import compare as compare_values
 
-# operator -> the bases that can prove it: a typical value never proves a limit; a rating proves <= only for a
-# negative bound (a P-channel VDS of -30 V), as it is a magnitude.
 PROVES = {
     "<=": ("max", "nominal", "rating", "limit"),
     ">=": ("min", "nominal", "rating", "limit"),
@@ -64,7 +60,6 @@ class Device:
 
 
 def identify(candidates: list[Candidate]) -> tuple[list[Device], list[str]]:
-    """One device per manufacturer and MPN: supplier spellings of the manufacturer and of the package do not split it."""
     devices: list[Device] = []
     index: dict[tuple[str, str], Device] = {}
     warnings: list[str] = []
@@ -95,7 +90,6 @@ def identify(candidates: list[Candidate]) -> tuple[list[Device], list[str]]:
 
 
 def _effective_basis(row: Parameter) -> tuple[str, str | None]:
-    """A min or max row whose name ends in that word ("Vin max", "Topr(min)") states a limit itself."""
     if row.basis in ("min", "max"):
         end = _END.search(row.name)
         if end and end.group(1).lower()[:3] == row.basis:
@@ -116,7 +110,6 @@ def _source(row: Parameter) -> dict[str, Any]:
 
 
 def _usable(row: Parameter, constraint: Constraint) -> tuple[str | None, list[str]]:
-    """Why a row is not evidence for the constraint (None when it may be), and the notes of tolerant readings."""
     if row.status != "confirmed":
         return "proposed, not confirmed in the datasheet", []
     if row.source["kind"] != "datasheet":
@@ -141,7 +134,6 @@ def _usable(row: Parameter, constraint: Constraint) -> tuple[str | None, list[st
 
 
 def _condition(stated: Quantity | Range | str, op: str, bound: Quantity | Range) -> tuple[bool | None, str | None]:
-    """A row stated over a range of a condition holds at every point of it, so the range need only reach the bound."""
     if isinstance(stated, str):
         found = read_value(stated)
         if isinstance(found, str):
@@ -179,8 +171,6 @@ def _squash(text: str) -> str:
 
 
 def text_match(row: str, wanted: str, package: bool = False) -> tuple[bool, str | None]:
-    """Whether a row's text meets a wanted text: as numbers, as packages, without spacing and case, or by
-    holding the wanted words in order (AEC-Q100 in "AEC-Q100 Grade 1")."""
     left, right = read_value(row), read_value(wanted)
     if isinstance(left, Quantity) and isinstance(right, Quantity) and (left.base or right.base):
         holds, note = compare_values(left, "==", right)
@@ -467,8 +457,6 @@ def _requirement(constraint: Constraint) -> str:
 
 
 def qualifying(device: Device, parameter: str, goal: str) -> list[Quantity]:
-    """Values of a parameter that may rank a preference: confirmed, from a datasheet page or table, with the basis
-    that would prove the matching limit (the worst end of a range). Conditions are not compared."""
     proves = PROVES["<="] if goal == "min" else PROVES[">="]
     values: list[Quantity] = []
     for row in device.parameters:
@@ -484,7 +472,6 @@ def qualifying(device: Device, parameter: str, goal: str) -> list[Quantity]:
 
 
 def representative(device: Device, parameter: str, goal: str, base: str) -> Quantity | None:
-    """The worst qualifying value read in `base`, or None."""
     values = [read for value in qualifying(device, parameter, goal) if (read := coerce(value, base)[0]) is not None]
     if not values:
         return None
@@ -599,7 +586,6 @@ def compare(request: Request, started: Any) -> dict[str, Any]:
     for position, (_, row) in enumerate(ranked, 1):
         row["rank"] = position
         if row["plan"] is None and (currency_of := own_currency(row)) is not None:
-            # Not comparable in the comparison currency: bom.csv still gets a line in the device's own currency.
             row["plan"] = plan(row, request.quantity, currency_of, {})
             if row["plan"]:
                 row["plan"]["notes"].insert(0, f"in {currency_of}, not in the comparison currency")

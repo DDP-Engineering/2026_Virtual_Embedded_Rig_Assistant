@@ -1,6 +1,3 @@
-"""Strict reading of freecad-tool requests (spec REQ-DATA-10208140 §4): JSON, generate templates and modify changes.
-Every problem found in one pass is reported together."""
-
 from __future__ import annotations
 
 import json
@@ -55,7 +52,6 @@ def load_json(text: str) -> dict[str, Any]:
 
 
 def generate(document: dict[str, Any]) -> tuple[str, dict[str, Any]]:
-    """A generate request: (template, parameters in mm). Request problems first, then the template's rules."""
     template, params, issues = templates.read(document)
     if issues:
         raise Refused([Problem(code, path, message) for code, path, message in issues])
@@ -66,7 +62,6 @@ def generate(document: dict[str, Any]) -> tuple[str, dict[str, Any]]:
 
 
 def changes(document: dict[str, Any]) -> list[dict[str, Any]]:
-    """A modify request: the changes, each {target, value}; units and targets are checked inside FreeCAD."""
     problems: list[Problem] = []
     for key in document:
         if key != "changes":

@@ -81,7 +81,6 @@ export function configuredPartsProvider(
   };
 }
 
-/** The tool stays hidden unless Web access is on, the plugin is loaded and a supplier is enabled. */
 export function unavailablePartsTools(
   webEnabled: boolean,
   parts: PartsSearchSettings,
@@ -92,7 +91,6 @@ export function unavailablePartsTools(
     : ["parts_search"];
 }
 
-/** Only the reviewed official package opens the supplier accounts; a local copy with the same id does not. */
 export function officialPartsPlugin(plugin: Pick<LoadedPlugin, "manifest" | "record">) {
   return plugin.manifest.id === partsSearchPluginId && plugin.record.tier === "official";
 }

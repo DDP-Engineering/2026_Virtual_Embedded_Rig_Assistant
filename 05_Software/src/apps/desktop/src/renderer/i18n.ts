@@ -24,7 +24,6 @@ if (!i18next.isInitialized) {
   await i18next.changeLanguage(i18next.language);
 }
 if (import.meta.hot) {
-  // React Refresh can keep the i18next singleton while replacing components that need new keys.
   import.meta.hot.accept(
     ["./locales/en.json", "./locales/ro.json", "./locales/de.json", "./locales/fr.json"],
     (catalogs) => {

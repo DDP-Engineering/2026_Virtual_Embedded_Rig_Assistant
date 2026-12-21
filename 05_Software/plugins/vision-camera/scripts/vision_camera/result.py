@@ -1,10 +1,3 @@
-"""The format 1 result document `camera-result` and its run folder (spec REQ-DATA-2be517ef section 4).
-
-The run status (completed, incomplete, blocked, error, interrupted) says whether the run produced its result; the
-verdict (pass, fail, unknown, not-evaluated) is the technical judgement of an operation that evaluates one. A missing
-input never becomes a pass.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -24,10 +17,8 @@ from .workspace import PathRefused, allowed_output, results_directory, utf16_len
 
 OUTPUT_LIMIT = 11000
 DEFAULT_RESULTS = "vision-results"
-# Rank of the statuses: a later one replaces an earlier one, never the reverse.
 ORDER = ["completed", "incomplete", "interrupted", "blocked", "error"]
 ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
-# The run this process is writing; cli.main finishes it with status error after an unexpected exception.
 CURRENT: "Result | None" = None
 BULKY = ("artifacts", "frames", "views", "perView", "rejected", "images", "resolutions", "timelines")
 
@@ -38,7 +29,6 @@ def now() -> str:
 
 
 def ulid() -> str:
-    """A ULID-like run id: 48-bit milliseconds and 80 random bits in Crockford base 32."""
     value = (int(time.time() * 1000) << 80) | secrets.randbits(80)
     return "".join(ALPHABET[(value >> shift) & 31] for shift in range(125, -1, -5))
 
@@ -103,7 +93,6 @@ class Result:
         return self.document[key]
 
     def engines(self, **versions: str) -> None:
-        """The versions of the engines this run computed with (OpenCV, numpy)."""
         self.document["tool"].update(versions)
 
     def problem(self, code: str, message: str, status: str | None = None) -> None:
@@ -114,7 +103,6 @@ class Result:
             self.raise_status(status)
 
     def note(self, code: str, message: str) -> None:
-        """A default, an assumption or an observation the result rests on: it never changes the status."""
         entry = {"code": code, "message": message[:400]}
         if entry not in self.document["notes"]:
             self.document["notes"].append(entry)
@@ -127,7 +115,6 @@ class Result:
         self.problem(problem.code, problem.message, problem.status)
 
     def create_folder(self, cwd: Path, spelled: Path, raw: str | None) -> Path:
-        """A new run folder `<results-dir>/<run-id>/`, never inside .vera, never an existing one."""
         try:
             base = results_directory(cwd, raw or DEFAULT_RESULTS, spelled)
         except PathRefused as error:
@@ -157,7 +144,6 @@ class Result:
             return path.as_posix()
 
     def write_bytes(self, name: str, data: bytes) -> Path:
-        """A new file of the run folder (`name` may hold one sub-folder); never overwrites."""
         assert self.folder is not None
         path = self.folder / name
         path.parent.mkdir(exist_ok=True)
@@ -179,7 +165,7 @@ class Result:
             if report is not None:
                 try:
                     self.write("report.md", report(self.document))
-                except Exception as error:  # noqa: BLE001 - a report failure must not lose result.json
+                except Exception as error:  # noqa: BLE001
                     self.problem("write", f"report.md could not be written: {error}", "error")
             for path in self.files:
                 data = path.read_bytes()
@@ -195,7 +181,6 @@ class Result:
         return exit_code(self.document["status"], self.document["verdict"])
 
     def summary(self) -> dict[str, Any]:
-        """The printed document: bulky lists stay in result.json."""
         shown: dict[str, Any] = {}
         for key, value in self.document.items():
             if key in BULKY and isinstance(value, list):

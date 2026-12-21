@@ -17,7 +17,6 @@ function record(value: unknown): Record<string, unknown> | undefined {
     : undefined;
 }
 
-/** Project only VERA's schema keys. Unknown extension data stays as provided. */
 export function storedWorkbenchConfig(config: WorkbenchConfig): Record<string, unknown> {
   return Object.fromEntries(
     Object.entries(config).map(([section, value]) => {
@@ -35,7 +34,6 @@ export function storedWorkbenchConfig(config: WorkbenchConfig): Record<string, u
   );
 }
 
-/** Decode the current YAML contract. Earlier spelling is invalid in format 1. */
 export function runtimeWorkbenchConfig(input: unknown): { value: unknown; obsolete?: string[] } {
   const config = record(input);
   if (!config) return { value: input };

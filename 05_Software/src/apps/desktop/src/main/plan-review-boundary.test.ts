@@ -83,7 +83,6 @@ it("prepares review through real current configuration without warning-driven di
       ),
     );
     await writeFile(join(folder, ".vera/WORKBENCH.md"), "Fresh pinned context");
-    // Normal opening legitimately computes warnings. Observe the real chain only after it.
     const names = vi.spyOn(SkillCatalog.prototype, "names"),
       ids = vi.spyOn(PluginStore.prototype, "ids"),
       load = vi.spyOn(PluginStore.prototype, "load"),
@@ -105,7 +104,6 @@ it("prepares review through real current configuration without warning-driven di
       expect(ids).not.toHaveBeenCalled();
       expect(load).not.toHaveBeenCalled();
       expect(ordinary).not.toHaveBeenCalled();
-      // Preserve normal configuration warnings and all indirect discovery edges.
       expect((await workbench.getConfig()).warnings).toContainEqual({
         code: "UNKNOWN_NAME",
         path: "plugins.enabled.ghost",

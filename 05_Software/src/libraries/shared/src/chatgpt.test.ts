@@ -10,7 +10,6 @@ describe("strict ChatGPT IPC", () => {
     expect(login.safeParse({ manualCode: "fake", promptId: "1", storageConsent: true }).success).toBe(false);
     expect(login.safeParse({ manualCode: "fake" }).success).toBe(false);
     expect(login.safeParse({}).success).toBe(true);
-    // REQ-SEC-2361cc1e: a sign-in takes no storage choice.
     expect(login.safeParse({ storageConsent: false }).success).toBe(false);
     expect(status.safeParse({ connected: false, state: "consent-required" }).success).toBe(false);
     expect(

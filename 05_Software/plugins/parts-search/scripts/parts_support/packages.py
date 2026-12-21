@@ -1,7 +1,3 @@
-"""Package names and their aliases (spec REQ-DATA-6b26f2a5 §3): SOT-23 = SOT-23-3 = TO-236AB, SO-8 = SOIC-8 =
-8-SOIC, 0603 = 1608 Metric, DPAK = TO-252. A canonical name is used for device identity, text constraints on a
-package and drop-in footprints; a KiCad footprint is suggested where the package fixes one."""
-
 from __future__ import annotations
 
 import re
@@ -54,7 +50,6 @@ KICAD = {
     "SOIC-14": "Package_SO:SOIC-14_3.9x8.7mm_P1.27mm",
     "SOIC-16": "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm",
 }
-# Imperial chip sizes, and the metric code of each.
 CHIPS = {"01005": "0402", "0201": "0603", "0402": "1005", "0603": "1608", "0805": "2012", "1206": "3216",
          "1210": "3225", "1812": "4532", "2010": "5025", "2512": "6332"}
 _METRIC = {metric: imperial for imperial, metric in CHIPS.items()}
@@ -88,7 +83,6 @@ def _one(text: str) -> str | None:
 
 
 def canonical(text: str | None) -> str | None:
-    """The canonical package of a text such as 'TO-236-3, SC-59, SOT-23-3' or '0603 (1608 Metric)', or None."""
     if not text:
         return None
     for part in re.split(r"[,;]", text):
@@ -104,7 +98,6 @@ def canonical(text: str | None) -> str | None:
 
 
 def from_kicad(footprint: str | None) -> str | None:
-    """The package of a KiCad footprint such as Resistor_SMD:R_0603_1608Metric or Package_SO:SOIC-8_3.9x4.9mm."""
     if not footprint:
         return None
     name = footprint.split(":")[-1]
@@ -123,7 +116,6 @@ def kicad(package: str | None) -> str | None:
 
 
 def same(a: str | None, b: str | None) -> bool | None:
-    """Whether two package texts name one package: None when either is not a known package."""
     left, right = canonical(a), canonical(b)
     if left is None or right is None:
         return None

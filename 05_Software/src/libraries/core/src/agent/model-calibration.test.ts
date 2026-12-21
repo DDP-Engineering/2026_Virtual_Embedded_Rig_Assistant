@@ -1,4 +1,3 @@
-// REQ-NFR-4721c12f
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import type { FileAccess } from "../ports.js";

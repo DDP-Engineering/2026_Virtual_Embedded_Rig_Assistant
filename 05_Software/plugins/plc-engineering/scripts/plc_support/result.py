@@ -1,7 +1,3 @@
-"""The electrical result of a design run, kind vera-electrical-result format 1 (spec REQ-DATA-24a47b35 section 8;
-REQ-DATA-80951df4). Its input snapshots are the model entities plc-tool read, so VERA marks it stale when one of
-them changes."""
-
 from __future__ import annotations
 
 from typing import Any

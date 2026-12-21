@@ -40,7 +40,6 @@ def ble() -> bytes:
 
 
 def ble_hci() -> bytes:
-    # H4 with direction pseudo-header, LE Connection Complete, then an ATT Read Request.
     connect = bytes.fromhex("00000001043e13010001000000") + wire.BOARD_MAC + bytes.fromhex("18000000c80000")
     att = bytes.fromhex("000000000201200700030004000a0300")
     return capture(201, [(0, connect, 0), (1000, att, 0)])

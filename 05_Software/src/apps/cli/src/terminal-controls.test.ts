@@ -493,7 +493,6 @@ it("keeps plugin credentials out of the conversation and configuration display",
   expect(session.send).not.toHaveBeenCalled();
 });
 
-// REQ-UX-43b56d08
 it.each([
   [true, "Encrypted"],
   [false, "Unencrypted"],

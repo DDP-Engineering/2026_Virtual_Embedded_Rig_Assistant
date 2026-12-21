@@ -1,6 +1,3 @@
-"""Operation `losses` (spec REQ-DATA-3d15fdfc §5.4). Datasheet values are used as supplied: nothing is scaled to
-other conditions, read from a graph or defaulted."""
-
 from __future__ import annotations
 
 from .contract import Reader, Result, shown
@@ -163,7 +160,6 @@ def mosfet(reader: Reader, result: Result) -> None:
         reader.fail("insufficient", "frequency", "Switching and gate-drive losses need the switching frequency.")
     switched = None
     if not reader.problems and overlap is not None and overlap[1] is None:
-        # The switched current of a pulse is its peak; a DC current (with or without ripple) switches its value.
         if flow is not None and flow.form in ("pulse", "dc", "plain", "dc-ripple"):
             switched = flow.peak if flow.form == "pulse" else flow.average
         else:
@@ -309,7 +305,6 @@ def capacitor(reader: Reader, result: Result) -> None:
     reader.done()
     assert esr is not None and flow is not None
     report_current(result, flow)
-    # In steady state a capacitor passes no DC: only the part of the current around its average heats the ESR.
     ripple = flow.ripple_rms
     if ripple is None:
         ripple = flow.rms

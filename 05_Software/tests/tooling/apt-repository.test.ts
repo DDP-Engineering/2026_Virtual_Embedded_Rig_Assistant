@@ -22,7 +22,6 @@ const control = [
   "",
 ].join("\n");
 
-// Real gpg signs and real gpgv verifies: Git for Windows ships both, Linux has them on PATH.
 const windowsGit = join(process.env.ProgramFiles ?? "C:\\Program Files", "Git", "usr", "bin");
 const gpg = process.platform === "win32" ? join(windowsGit, "gpg.exe") : "gpg";
 const gpgv = apt.findGpgv();
@@ -30,10 +29,8 @@ const runs = (command: string) => spawnSync(command, ["--version"]).status === 0
 const signing = runs(gpg) && Boolean(gpgv);
 let root: string;
 const keys: Record<"own" | "other" | "expired", string> = { own: "", other: "", expired: "" };
-// Before the expiry of the "expired" key, which gpg creates in that past.
 const past = ["--faked-system-time", "20200101T120000"];
 
-/** A throwaway key in its own GnuPG home; paths stay relative because MSYS gpg reads C:\ paths as relative. */
 function makeKey(home: string, user: string, expiry = "never", time: string[] = []) {
   const run = (args: string[]) => {
     const result = spawnSync(gpg, ["--homedir", home, "--batch", ...args], { cwd: root });
@@ -58,7 +55,6 @@ function makeKey(home: string, user: string, expiry = "never", time: string[] = 
   return fpr?.split(":")[9] ?? "";
 }
 
-/** A Linux part folder with a deb and its repository, signed by `key`. */
 async function part(name: string, home = "../own", key = keys.own, bytes = "deb bytes 1.1.0") {
   const folder = join(root, name);
   await mkdir(folder, { recursive: true });
@@ -82,7 +78,6 @@ beforeAll(async () => {
   await mkdir(join(root, "other"), { mode: 0o700 });
   await mkdir(join(root, "expired"), { mode: 0o700 });
   keys.own = makeKey("own", "VERA test <test@vera.invalid>");
-  // A maintainer's gpg.conf may armor every output; the keyring must stay binary.
   await writeFile(join(root, "own", "gpg.conf"), "armor\n");
   keys.other = makeKey("other", "Someone else <else@vera.invalid>");
   keys.expired = makeKey("expired", "Expired <old@vera.invalid>", "1d", past);
@@ -115,7 +110,6 @@ test("the Packages entry is the deb's control plus its file name, size and SHA-2
   expect(apt.releaseHashes(release).get("Packages")).toEqual({ bytes: 10, sha256: "b".repeat(64) });
   expect(apt.isAptFile("InRelease")).toBe(true);
   expect(apt.isAptFile(deb)).toBe(false);
-  // Only the Linux part has a deb, so only it reads VERA_APT_KEY; without the variable there is no repository.
   expect(apt.aptKeyFor("linux-x64", { VERA_APT_KEY: "ABC" })).toBe("ABC");
   expect(apt.aptKeyFor("linux-x64", {})).toBe("");
   expect(apt.aptKeyFor("windows-x64", { VERA_APT_KEY: "ABC" })).toBe("");
@@ -129,14 +123,12 @@ describe.runIf(signing)("with gpg", () => {
     expect(gunzipSync(await readFile(join(folder, "Packages.gz"))).equals(packages)).toBe(true);
     expect(String(packages)).toContain(`Filename: ${deb}\nSize: 15\n`);
     expect(String(await readFile(join(folder, "InRelease")))).toContain("-----BEGIN PGP SIGNED MESSAGE-----");
-    // Binary, not "-----BEGIN PGP PUBLIC KEY BLOCK-----", although this GnuPG home armors by default.
     expect((await readFile(join(folder, apt.keyringName)))[0]).not.toBe("-".charCodeAt(0));
     expect(await apt.checkAptRepository(folder, files, { fingerprint: keys.own, gpgv })).toEqual([]);
     expect(await apt.checkAptRepository(folder, files, { fingerprint: keys.other, gpgv })).toEqual([
       `InRelease: signed by ${keys.own}, not by the recorded key ${keys.other}`,
       `Release.gpg: signed by ${keys.own}, not by the recorded key ${keys.other}`,
     ]);
-    // A part without repository files has nothing to check here; the delivery warns instead.
     expect(await apt.checkAptRepository(folder, [deb], { fingerprint: "", gpgv })).toEqual([]);
   }, 60_000);
 
@@ -177,12 +169,10 @@ describe.runIf(signing)("with gpg", () => {
       `Packages: names ${deb}, not ${other}`,
     ]);
 
-    // Another key re-signs the same Release: the part's keyring no longer verifies it.
     const resigned = await part("resigned");
     const foreign = await part("foreign", "../other", keys.other);
     for (const name of ["InRelease", "Release.gpg"])
       await copyFile(join(foreign.folder, name), join(resigned.folder, name));
-    // gpgv's reason follows in parentheses.
     expect(await check(resigned.folder, resigned.files)).toEqual([
       expect.stringMatching(
         /^InRelease: the signature does not verify with vera-archive-keyring\.gpg \(.+\)$/,
@@ -196,7 +186,6 @@ describe.runIf(signing)("with gpg", () => {
   test("an expired key cannot sign a repository, and a signature it made does not pass", async () => {
     expect(() => apt.signingKey(keys.expired, { gpg, gnupgHome: "expired", cwd: root })).toThrow();
     expect(apt.signingKey(keys.own, { gpg, gnupgHome: "own", cwd: root })).toBe(keys.own);
-    // Signed while the key was valid: gpgv still reports VALIDSIG, but apt refuses EXPKEYSIG.
     const { folder, files } = await part("expired-signature");
     const run = (args: string[]) => {
       const result = spawnSync(gpg, ["--homedir", "../expired", "--batch", ...past, ...args], {
@@ -216,8 +205,6 @@ describe.runIf(signing)("with gpg", () => {
   }, 60_000);
 });
 
-// End to end on Linux: unprivileged apt with an older version "installed" reads the repository through a
-// GitHub-like latest/download redirect, verifies it with the keyring, simulates the upgrade and downloads the deb.
 const linuxApt =
   process.platform === "linux" &&
   signing &&
@@ -240,7 +227,6 @@ describe.runIf(linuxApt)("with apt", () => {
     const folder = join(root, "release");
     await mkdir(folder);
     await copyFile(await build("1.1.0"), join(folder, deb));
-    // The real control, read from the deb by dpkg-deb.
     await apt.buildAptRepository({ folder, deb, key: keys.own, gpg, gnupgHome: "../own" });
 
     const server = createServer((request, response) => {
@@ -280,7 +266,6 @@ describe.runIf(linuxApt)("with apt", () => {
         ["Debug::NoLocking", "1"],
         ["APT::Sandbox::User", userInfo().username],
       ].flatMap(([key, value]) => ["-o", `${key}=${value}`]);
-      // Asynchronous: this process also serves the repository.
       const aptGet = (args: string[], cwd = state) =>
         new Promise<{ status: number | null; output: string }>((resolve, reject) => {
           const child = spawn("apt-get", [...options, ...args], { cwd });
@@ -297,7 +282,6 @@ describe.runIf(linuxApt)("with apt", () => {
       const ok = async (args: string[], cwd = state) => {
         const result = await aptGet(args, cwd);
         expect(result.status, result.output).toBe(0);
-        // apt-get update exits 0 after failed fetches; warnings and errors fail the probe.
         expect(result.output).not.toMatch(/^(?:W|E|Err):/m);
         return result.output;
       };
@@ -307,7 +291,6 @@ describe.runIf(linuxApt)("with apt", () => {
       const fetched = await readFile(join(state, "download", "vera-apt-probe_1.1.0_amd64.deb"));
       expect(fetched.equals(await readFile(join(folder, deb)))).toBe(true);
 
-      // A Release signed by another key is refused.
       const foreign = await part("foreign-apt", "../other", keys.other);
       for (const name of ["InRelease", "Release.gpg"])
         await copyFile(join(foreign.folder, name), join(folder, name));

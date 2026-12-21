@@ -75,7 +75,6 @@ export function parseHuggingFaceCatalog(body: unknown) {
     const available = providers?.filter(({ status }) => status !== "error") ?? [];
     if (providers?.length && !available.length) return [];
 
-    // A route with unknown status can change which tool and context guarantees apply.
     const live = available.every(({ status }) => status === "live") ? available : [];
     const supportsTools = live[0]?.supports_tools;
     const contextLimits = live.flatMap(({ context_length }) => context_length ?? []);
@@ -103,7 +102,6 @@ export function parseNvidiaCatalog(body: unknown) {
       if (model_type !== undefined ? !["llm", "vlm"].includes(model_type) : !known) return [];
       const contextWindow = context_window ?? known?.contextWindow;
       const reasoning = supports_thinking ?? known?.reasoning;
-      // The NIM API reference lists tool calls for this exact hosted ID.
       const supportsTools = supports_tools ?? (id === "meta/muse-glimmer-30b" ? true : undefined);
       return [
         {

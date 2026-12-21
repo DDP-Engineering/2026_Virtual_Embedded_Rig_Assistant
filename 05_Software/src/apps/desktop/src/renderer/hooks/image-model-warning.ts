@@ -1,4 +1,3 @@
-// REQ-UX-9427b929
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../api/index.js";
 

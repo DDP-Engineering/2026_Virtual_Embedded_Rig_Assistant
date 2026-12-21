@@ -122,7 +122,6 @@ function axis(value: number | string | null) {
   return value === null ? "—" : String(value);
 }
 
-/** Render precisely the same bounded evidence and references carried by the structured view. */
 function comparisonReport(view: View) {
   const [
     title,

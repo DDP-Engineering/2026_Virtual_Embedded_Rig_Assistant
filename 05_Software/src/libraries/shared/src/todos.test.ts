@@ -1,4 +1,3 @@
-// REQ-FUNC-2e8a54c7 REQ-DATA-d968385c
 import { expect, it } from "vitest";
 import { sessionEventSchema } from "./events.js";
 import { todoItemSchema } from "./session.js";

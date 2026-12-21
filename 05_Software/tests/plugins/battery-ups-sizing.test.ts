@@ -1,10 +1,3 @@
-// battery-ups-sizing (REN-02, spec REQ-DATA-1f9962ef): the helper runs as a real process on VERA_UPS_PYTHON (any
-// Python >= 3.12: the script needs only the standard library). The expected autonomies are computed here with an
-// independent log-log reading of the tables and an independent sectional sum. Without VERA_UPS_PYTHON the helper
-// tests report a skip.
-// REQ-DATA-1f9962ef REQ-FUNC-d533a114 REQ-FUNC-983c5eaf REQ-FUNC-6ced7b63 REQ-FUNC-5aa9e798 REQ-FUNC-4c52cde5
-// REQ-FUNC-b7779ab7 REQ-FUNC-506bad75 REQ-FUNC-6cca84d2 REQ-FUNC-62dc72b0 REQ-FUNC-e2469d08 REQ-FUNC-bf8cf7d4
-// REQ-FUNC-97d3c0b2 REQ-SEC-22327136 REQ-REL-6d7fb78a REQ-PLAT-1b06cea4
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -93,10 +86,7 @@ describe("battery-ups-sizing package", () => {
 
 reportSkip(!python, "battery-ups-sizing helper", "set VERA_UPS_PYTHON to a Python 3.12 or later");
 
-// ---- Independent references -------------------------------------------------------------------------------------
-
 const at = (points: Points, index: number): [number, number] => points[index] as [number, number];
-/** What a table delivers per block for `minutes`, log-log between points (the first point below the table). */
 const capability = (points: Points, minutes: number): number => {
   if (minutes <= at(points, 0)[0]) return at(points, 0)[1];
   for (let index = 1; index < points.length; index += 1) {
@@ -109,7 +99,6 @@ const capability = (points: Points, minutes: number): number => {
   }
   return Number.NaN;
 };
-/** The duration a constant load per block lasts, log-log between points. */
 const runtimeAt = (points: Points, load: number): number => {
   for (let index = 1; index < points.length; index += 1) {
     const [t1, v1] = at(points, index);
@@ -121,7 +110,6 @@ const runtimeAt = (points: Points, load: number): number => {
   }
   return Number.NaN;
 };
-/** Largest section sum of steps [(minutes, load per block)] cut at tau, the last step extended. */
 const sectional = (steps: Points, tau: number, points: Points, k: number): number => {
   const cut: Points = [];
   const starts: number[] = [];
@@ -159,8 +147,6 @@ const sectionalAutonomy = (steps: Points, points: Points, k = 1): number => {
   }
   return (low + high) / 2;
 };
-
-// ---- Fixtures ----------------------------------------------------------------------------------------------------
 
 const SRC = { id: "src-ds" };
 const q = (value: number, unit: string, sourced = false): Json => ({
@@ -458,7 +444,6 @@ describe.skipIf(!python)("battery-ups-sizing helper", () => {
     const checked = ups(["validate-profile", "--project", await write(modelled())]);
     expect(checked.code, checked.stdout).toBe(0);
     const [start, servers] = checked.json.steps;
-    // 2 kW + 1.5 kW + 0.5 kW / 0.8 + 500 W; apparent 2.2 kVA + 1.5/0.9 kVA + 625/0.8 VA + 600 VA.
     expect(start.power).toBeCloseTo(4625, 6);
     expect(start.apparentPower).toBeCloseTo(2200 + 1500 / 0.9 + 625 / 0.8 + 600, 2);
     expect(servers.power).toBeCloseTo(3500, 6);
@@ -564,7 +549,6 @@ describe.skipIf(!python)("battery-ups-sizing helper", () => {
     expect(criterion(result(strict.id), "autonomy", "sys-a").verdict).toBe("fail");
     expect(criterion(result(strict.id), "autonomy", "sys-b").verdict).toBe("pass");
 
-    // A 1 min peak, then a lower load: the sectional sum, computed here independently.
     const stepped = reference();
     stepped.profile.steps = [
       { duration: q(1, "min"), power: q(9000, "W") },
@@ -581,7 +565,6 @@ describe.skipIf(!python)("battery-ups-sizing helper", () => {
     );
     near(value(result(twoSteps.id), "Autonomy", "sys-a"), expected);
 
-    // Temperature factor 0.9 at 10 °C, state of health 80 % and margin 1.25: k = 0.576.
     const derated = reference();
     derated.conditions = {
       ambientTemperature: q(10, "°C"),
@@ -592,7 +575,6 @@ describe.skipIf(!python)("battery-ups-sizing helper", () => {
     near(value(result(factors.id), "Autonomy", "sys-a"), runtimeAt(T175, 5000 / 0.9 / 32 / 0.576));
     expect(result(factors.id).preliminary).toBe(false);
 
-    // The spec example: 15 min 300 W and 30 min 180 W per block, 1 kW at 90 % on 4 blocks: 16.6 min.
     const small = reference();
     small.batteries = [
       {
@@ -810,7 +792,6 @@ describe.skipIf(!python)("battery-ups-sizing helper", () => {
       .split("\n");
     expect(head).toBe("duration_min,power_w,label");
     const steps = rows.map((row) => row.split(","));
-    // 32 blocks x 6 cells x 2 strings = 384 cells; efficiency 90 %.
     expect(steps.map((cells) => Number(cells[0]))).toEqual([1, 19]);
     expect(Number(steps[0]?.[1])).toBeCloseTo(9000 / 0.9 / 384, 6);
     expect(Number(steps[1]?.[1])).toBeCloseTo(3000 / 0.9 / 384, 6);
@@ -868,12 +849,9 @@ describe.skipIf(!python)("battery-ups-sizing helper", () => {
     const by = Object.fromEntries(sized.json.subjects.map((entry: Json) => [entry.id, entry]));
     expect(by["bat-odd"]).toMatchObject({ outcome: "eliminated" });
     expect(by["bat-odd"].reason).toMatch(/^series-voltage/);
-    // Energy basis: 5555.6 W x 30 min / (32 x 1200 Wh) = 0.072 -> 1 string, conditional.
     expect(by["bat-energy"]).toMatchObject({ outcome: "conditional", strings: 1, basis: "energy" });
-    // 30 min lies beyond a 20 min table: sized for 20 min, ceil(173.6 / 120) = 2 strings, conditional.
     expect(by["bat-short"]).toMatchObject({ outcome: "conditional", strings: 2 });
     expect(by["bat-short"].reason).toMatch(/beyond the tabulated durations/);
-    // A parameter citing a source the catalog does not hold is set aside, as VERA's catalog reader does.
     const loose = structuredClone(CATALOG);
     loose.id = "cat-loose";
     loose.items = [structuredClone(CATALOG.items[0])];
@@ -892,7 +870,6 @@ describe.skipIf(!python)("battery-ups-sizing helper", () => {
       /1 parameter\(s\) without a source of the catalog/,
     );
 
-    // The UPS takes 2 strings although candidates allow 4: a battery needing 3 is eliminated.
     const weak = reference();
     const half = structuredClone(BAT_A);
     half.id = "bat-half";
@@ -1059,14 +1036,12 @@ describe.skipIf(!python)("battery-ups-sizing helper", () => {
 
   it("chooses the table by cut-off and ambient and reads every table form (REQ-FUNC-6ced7b63)", async () => {
     const load = 5000 / 0.9 / 32;
-    // Cut-off 307.2 V on 192 cells = 1.60 V/cell: the 1.60 V table applies (spec example 2), ns = 32.
     const deep = reference();
     deep.ups[0].dcVoltageMin = q(307.2, "V", true);
     const deepRun = await run("estimate-autonomy", deep, ["--system", "sys-a"]);
     near(value(result(deepRun.id), "Autonomy", "sys-a"), runtimeAt(T160, load));
     expect(result(deepRun.id).preliminary).toBe(false);
 
-    // A rising profile: 10 min at 2 kW, then 6 kW.
     const rising = reference();
     rising.profile.steps = [
       { duration: q(10, "min"), power: q(2000, "W") },
@@ -1084,7 +1059,6 @@ describe.skipIf(!python)("battery-ups-sizing helper", () => {
       ),
     );
 
-    // The same table per cell, and the ambient in kelvin: the same autonomy.
     const perCell = reference();
     perCell.batteries[0].discharge = [
       { ...table(1.75, T175.map(([d, w]) => [d, w / 6]) as Points), per: "cell" },
@@ -1093,7 +1067,6 @@ describe.skipIf(!python)("battery-ups-sizing helper", () => {
     const cellRun = await run("estimate-autonomy", perCell, ["--system", "sys-a"]);
     near(value(result(cellRun.id), "Autonomy", "sys-a"), runtimeAt(T175, load));
 
-    // A current table: string current = battery power / (192 cells x 1.9 V average).
     const current: Points = [
       [5, 120],
       [15, 60],
@@ -1107,7 +1080,6 @@ describe.skipIf(!python)("battery-ups-sizing helper", () => {
     const ampRun = await run("estimate-autonomy", amps, ["--system", "sys-a"]);
     near(value(result(ampRun.id), "Autonomy", "sys-a"), runtimeAt(current, 5000 / 0.9 / (192 * 1.9)));
 
-    // Tables at 25 and 10 °C, ambient 15 °C: the 10 °C table with kT = f(15) / f(10) = 0.9333 / 0.9.
     const cold = reference();
     const cooler = T175.map(([d, w]) => [d, w * 0.85]) as Points;
     cold.batteries[0].discharge = [table(1.75, T175), table(1.75, cooler, 10)];
@@ -1115,7 +1087,6 @@ describe.skipIf(!python)("battery-ups-sizing helper", () => {
     const coldRun = await run("estimate-autonomy", cold, ["--system", "sys-a"]);
     near(value(result(coldRun.id), "Autonomy", "sys-a"), runtimeAt(cooler, load / ((0.9 + 0.1 / 3) / 0.9)));
 
-    // Peukert with k = 1.25 on 100 Ah at 10 h: T = 10 h x (100 / (I x 10))^1.25 at I = P / (192 x 1.75 V).
     const peukert = reference();
     delete peukert.batteries[0].discharge;
     peukert.batteries[0].peukertExponent = q(1.25, "1", true);
@@ -1225,7 +1196,6 @@ describe.skipIf(!python)("battery-ups-sizing helper", () => {
       ups(["size-candidates", "--project", project, "--catalog", "cat-big", "--run-id", finished]).code,
     ).toBe(0);
     expect(existsSync(join(root, RESULTS, finished, "result.json"))).toBe(true);
-    // 4001 candidates: the summary keeps 500 rows and says so, and VERA accepts the result.
     valid(finished);
     expect(result(finished).summary.rows).toHaveLength(500);
     expect(result(finished).messages.join("\n")).toMatch(/first 500 of 4001 rows/);

@@ -5,7 +5,6 @@ import { detectTextEncoding } from "./text-encoding.js";
 
 const TEXT_LIMIT = 5 * 1024 * 1024;
 
-/** Ordinary text uses bounded assembly for small files and a transient window source for large ones. */
 export async function readTextFile(
   workbenchId: string,
   path: string,
@@ -57,7 +56,6 @@ export async function readTextFile(
     return { workbenchId, content, textBytes: undefined, largeText };
   }
   const bytes = new Uint8Array(properties.size);
-  // Even an empty file is read so a change after stat cannot silently produce an empty view.
   for (let offset = 0; offset < Math.max(1, bytes.length); offset += DOCS_BYTE_WINDOW_LIMIT) {
     const length = Math.min(DOCS_BYTE_WINDOW_LIMIT, Math.max(1, bytes.length - offset));
     const reply = await api.invoke("docs.readBytes", { workbenchId, path: properties.path, offset, length });

@@ -20,10 +20,6 @@ const browserLabels = {
   fr: ["Annuler", "Ouvrir dans le navigateur"],
 } as const;
 
-/**
- * Supplies the resolved path for an explicit Open action (REQ-UX-5c3a76db). The user activated the
- * link to open the report, so Enter opens it; Escape and closing the dialog still cancel.
- */
 export function chatHtmlConfirmation(language: HelpLanguage, path: string) {
   const [cancel, open] = browserLabels[language];
   return {
@@ -37,7 +33,6 @@ export function chatHtmlConfirmation(language: HelpLanguage, path: string) {
   };
 }
 
-/** Opens a chat file using the owning session's live ordinary-path authority. */
 export async function openChatFile(
   input: string,
   host: {
@@ -66,7 +61,6 @@ export async function openChatFile(
     )
       throw veraError("CONFLICT");
   };
-  // The host can list a drive root as a grant, but share and device roots are outside this action.
   const localRoot = (value: string) => !value.replaceAll("\\", "/").startsWith("//");
   if (!localRoot(root)) throw veraError("DENIED");
   const localGrants = grantList.filter(localRoot).map((grant) => ({ lexical: grant, canonical: grant }));

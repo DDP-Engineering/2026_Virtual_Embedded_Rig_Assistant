@@ -4,7 +4,6 @@ import { CHAT } from "./viewer-context.js";
 
 export const ChatBesideTab = createContext(false);
 
-/** The transcript is visible as the active tab or as the left pane beside the active document. */
 export function useChatVisible(active = CHAT) {
   return useContext(ChatBesideTab) || active === CHAT;
 }
@@ -13,7 +12,6 @@ const minPaneWidth = 280;
 const separatorWidth = 8;
 const minSplitWidth = 640;
 
-/** Split intent belongs to the shown session, and actual visibility follows the center width. */
 export function useDocumentSplit(
   root: RefObject<HTMLDivElement | null>,
   scope: string | undefined,
@@ -58,7 +56,6 @@ export function useDocumentSplit(
   };
 }
 
-/** A focusable divider controlling the primary (Chat) pane width in CSS pixels. */
 export function DocumentSplitSeparator({
   chatId,
   width,

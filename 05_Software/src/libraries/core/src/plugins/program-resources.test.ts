@@ -182,7 +182,6 @@ describe("declared resources in run_program", () => {
     const result = prepared.apply(signal());
     const process = await spawned(1);
     expect(process.options.env.VERA_RUN_CONTROL).toContain("leases");
-    // REQ-SEC-80fa1675: the helper checks the registry against the approved hash.
     expect(process.options.env.VERA_REGISTRY_SHA256).toBe(sha256);
     process.finish({ code: 0, signal: null });
     expect(await result).toMatchObject({ exitCode: 0, risk: "device-read", physical: "unchanged" });
@@ -301,10 +300,8 @@ describe("declared resources in run_program", () => {
       ),
     );
     expect(lease).toMatchObject({ actuates: true, alias: "psu", runId: started.handle });
-    // The helper crashes; the runner runs `close --instrument psu` with the same prefix.
     helper.finish({ code: 1, signal: null });
     const cleanup = await spawned(2);
-    // REQ-SEC-80fa1675: the cleanup run checks the same approved registry.
     const { createHash } = await import("node:crypto");
     const approvedHash = createHash("sha256")
       .update(await readFile(join(root, "lab", "resources.json")))

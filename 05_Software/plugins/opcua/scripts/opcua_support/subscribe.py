@@ -1,10 +1,3 @@
-"""subscribe: one subscription for the named points for a bounded time and notification count, restored after a lost
-connection a bounded number of times (spec REQ-DATA-cc17ab09 sections 5 and 7, REQ-FUNC-dc968ec9, REQ-REL-21ddff71).
-
-Notifications beyond --max-notifications are dropped and counted, never queued without bound. When the connection
-drops, every point's last value is marked stale until a fresh notification arrives, and the run never ends as pass.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -143,7 +136,7 @@ async def subscribe(session: Any) -> None:
             raise Ended("incomplete", "timeout", "The server did not answer the creation of the subscription.") from error
         except Ended:
             raise
-        except Exception as error:  # noqa: BLE001 - a refused subscription is one result
+        except Exception as error:  # noqa: BLE001
             raise Ended("fail", "subscription-refused", f"The server refused the subscription ({type(error).__name__}).") from error
         end = recorder.started + args.duration
         while time.monotonic() < end:
@@ -162,12 +155,11 @@ async def subscribe(session: Any) -> None:
                     if session.lifecycle.stop_requested():
                         raise Stopped()
                     try:
-                        # Node ids are built again from the new session's namespace array.
                         await link.session(renumbered=True)
-                        session._resolve_namespaces()  # noqa: SLF001 - the URIs again, on the new session
+                        session._resolve_namespaces()  # noqa: SLF001
                         subscription = await _subscribe(session, recorder)
                         restored = True
-                    except Exception as error:  # noqa: BLE001 - every failed restore leaves the gap open
+                    except Exception as error:  # noqa: BLE001
                         if isinstance(error, Ended):
                             lost = error.problem["message"]
                         elif isinstance(error, Refused):
@@ -184,7 +176,7 @@ async def subscribe(session: Any) -> None:
             link.requests["DeleteSubscriptions"] += 1
             try:
                 await asyncio.wait_for(subscription.delete(), link.timeout)
-            except Exception:  # noqa: BLE001 - deleting never decides a result
+            except Exception:  # noqa: BLE001
                 pass
         handle.close()
         session.document["subscription"] = {

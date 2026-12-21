@@ -2,7 +2,6 @@ import { expect, it, vi } from "vitest";
 import type { LoadedPlugin } from "./store.js";
 import { loadPluginToolModule, loadPluginTools, UntrustedToolModuleError } from "./tool-modules.js";
 
-/** A plugin that declares tools but whose package is not an authenticated official catalog package. */
 function unverified(id: string, tier = "community"): LoadedPlugin {
   return {
     manifest: { id, requires: [], tools: { entry: "dist/tools.mjs", names: [`${id}_tool`] } },

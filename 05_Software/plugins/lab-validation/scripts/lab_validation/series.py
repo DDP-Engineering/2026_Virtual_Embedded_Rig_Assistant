@@ -1,9 +1,3 @@
-"""A normalized series: time in seconds, values in V, A or W, clipped samples and gaps (spec sections 3 and 4).
-
-A gap is an interval between two kept samples with no data: a missing sample, or on a uniform series a step longer
-than 1.5 x the median step. Nothing is ever interpolated across a gap.
-"""
-
 from __future__ import annotations
 
 import bisect
@@ -19,8 +13,8 @@ class Series:
     clipped: list[bool]
     unit: str
     uniform: bool
-    gap_after: set[int] = field(default_factory=set)  # i: the interval (t[i], t[i+1]) is a gap
-    rate: float | None = None  # 1 / median step
+    gap_after: set[int] = field(default_factory=set)
+    rate: float | None = None
 
     @property
     def gaps(self) -> list[tuple[float, float]]:
@@ -31,12 +25,10 @@ class Series:
         return 1.0 / self.rate if self.rate else None
 
     def tolerance(self) -> float:
-        """How far a window edge may lie outside the first or last sample and still mean that sample."""
         return 1e-6 * (self.step or 0.0) + 1e-15 * max(abs(self.t[0]), abs(self.t[-1]), 1e-300) if self.t else 0.0
 
 
 def build(t: list[float], v: list[float], clipped: list[bool], unit: str, uniform: bool, missing_after: set[int]) -> Series:
-    """A series from kept samples; `missing_after` holds i where samples were removed between i and i + 1."""
     series = Series(t, v, clipped, unit, uniform)
     steps = [t[i + 1] - t[i] for i in range(len(t) - 1)]
     median = statistics.median(steps) if steps else 0.0
@@ -49,19 +41,16 @@ def build(t: list[float], v: list[float], clipped: list[bool], unit: str, unifor
 
 @dataclass
 class Window:
-    """The points of a series in [a, b]: its samples, plus the edges interpolated from neighbours outside a gap."""
-
     a: float
     b: float
     t: list[float]
     v: list[float]
     clipped: list[bool]
-    breaks: set[int]  # k: the interval between point k and k + 1 is a gap
-    gap_time: float  # length of the gaps inside [a, b]
-    samples: int  # real samples inside the window
+    breaks: set[int]
+    gap_time: float
+    samples: int
 
     def segments(self) -> list[tuple[int, int]]:
-        """Index ranges [start, end] of the gap-free runs of points."""
         out, start = [], 0
         for k in sorted(self.breaks):
             out.append((start, k))
@@ -71,7 +60,6 @@ class Window:
 
 
 def window(series: Series, a: float, b: float) -> Window | None:
-    """The window, or None when it reaches outside the series."""
     t = series.t
     if len(t) < 2:
         return None
@@ -80,7 +68,7 @@ def window(series: Series, a: float, b: float) -> Window | None:
         return None
     a, b = max(a, t[0]), min(b, t[-1])
     i0 = bisect.bisect_left(t, a)
-    i1 = bisect.bisect_right(t, b)  # samples i0 .. i1 - 1 lie in [a, b]
+    i1 = bisect.bisect_right(t, b)
     pts_t: list[float] = []
     pts_v: list[float] = []
     pts_c: list[bool] = []
@@ -119,7 +107,6 @@ def _between(series: Series, i: int, at: float) -> tuple[float, bool]:
 
 
 def value_at(series: Series, at: float) -> tuple[float, bool] | None:
-    """Linear interpolation at a time; None outside the series or inside a gap."""
     t = series.t
     if not t or at < t[0] - series.tolerance() or at > t[-1] + series.tolerance():
         return None
@@ -136,7 +123,6 @@ def value_at(series: Series, at: float) -> tuple[float, bool] | None:
 
 
 def integrate(win: Window, square: bool = False) -> tuple[float, float]:
-    """Trapezoid integral of v (or v^2) over the gap-free intervals, and the time they cover."""
     pieces: list[float] = []
     spans: list[float] = []
     for k in range(len(win.t) - 1):
@@ -152,7 +138,6 @@ def integrate(win: Window, square: bool = False) -> tuple[float, float]:
 
 
 def crossing(t0: float, v0: float, t1: float, v1: float, level: float) -> float:
-    """The time a straight line from (t0, v0) to (t1, v1) reaches `level`."""
     if v1 == v0:
         return t0
     return t0 + (level - v0) * (t1 - t0) / (v1 - v0)

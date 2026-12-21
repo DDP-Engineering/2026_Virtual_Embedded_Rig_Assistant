@@ -30,7 +30,6 @@ test("native UI skill creation/edit/disable changes the NEXT turn system prompt"
       const request: (typeof requests)[number] = JSON.parse(raw);
       requests.push(request);
       const lastMessage = request.messages.at(-1);
-      // A user message starts with its recorded local time line (REQ-FUNC-ccb22310).
       const discover = lastMessage?.role === "user" && lastMessage.content.endsWith("\nAfter creation");
       const discoveryCall = {
         tool_calls: [
@@ -127,7 +126,6 @@ test("native UI skill creation/edit/disable changes the NEXT turn system prompt"
       await expect(page.locator(".workbench-editor")).toHaveCount(0);
     };
     await openSkillsEditor();
-    // The Skills section shows the skills panel inline in the workbench editor.
     const panel = page.locator(".workbench-editor [data-skills-panel]");
     await expect(panel).toBeVisible();
     await expect(panel.getByRole("button", { name: "Retry", exact: true })).toHaveCount(0);
@@ -365,7 +363,6 @@ test("browser skills editor fits en/ro/de/fr, light/dark and every text scale wi
     await page.locator("[data-workbench-entry] .workbench-group-name").click();
     await page.locator('[data-action="edit-workbench-overview"]').click();
     await page.locator('[data-project-section="skills"]').click();
-    // The Skills section shows the skills panel inline in the workbench editor.
     const panel = page.locator(".workbench-editor [data-skills-panel]");
     await panel.locator('[data-action="new-skill"]').click();
     await panel.locator("[data-skill-name]").fill("browser-reader");

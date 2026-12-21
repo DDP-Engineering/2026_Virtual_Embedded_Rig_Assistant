@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-b5edf930 REQ-UX-f8ec3a43 REQ-FUNC-47287974
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -65,7 +64,6 @@ async function expand(path: string) {
     await settle();
   }
 }
-/** Chooses Attach as context in a row's menu and returns that menu item as it was. */
 async function attach(path: string) {
   await act(async () => {
     row(path)?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
@@ -74,7 +72,6 @@ async function attach(path: string) {
   const disabled = item?.getAttribute("aria-disabled");
   await act(async () => item?.click());
   await settle();
-  // A disabled item leaves the menu open; close it like a press outside.
   await act(async () => {
     document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
   });
@@ -97,7 +94,6 @@ test("attaches Docs tree entries to the active chat from the workbench page and 
   await openDocs();
   await expand("docs");
   expect(await attach("docs/a.pdf")).toBeNull();
-  // The chat of the active session opens with the entry as a chip.
   expect(message()).not.toBeNull();
   expect(chips()).toEqual(["docs/a.pdf"]);
   const chip = container.querySelector<HTMLElement>('[data-attachment="docs/a.pdf"]');
@@ -110,7 +106,6 @@ test("attaches Docs tree entries to the active chat from the workbench page and 
   const second = container.querySelector<HTMLElement>('[data-attachment="board.txt"]');
   expect(second?.textContent).toContain("board.txt");
   expect(second?.getAttribute("title")).toBe("board.txt");
-  // Entries VERA ignores cannot be attached.
   await expand("node_modules");
   await expand("node_modules/pkg");
   expect(await attach("node_modules/pkg/README.md")).toBe("true");
@@ -119,9 +114,7 @@ test("attaches Docs tree entries to the active chat from the workbench page and 
     container.querySelector<HTMLButtonElement>('[aria-label="Remove attachment: docs/a.pdf"]')?.click(),
   );
   expect(chips()).toEqual(["board.txt"]);
-  // Focus stays in the composer when its chip goes away.
   expect(document.activeElement).toBe(message());
-  // A failed send keeps the text and the chips; polls in between still reach the mock.
   const original = api.invoke.bind(api);
   let failSend = true;
   const invoke = vi.spyOn(api, "invoke").mockImplementation((async (channel: string, request: unknown) => {
@@ -136,7 +129,6 @@ test("attaches Docs tree entries to the active chat from the workbench page and 
   await settle();
   expect(chips()).toEqual(["board.txt"]);
   expect(message()?.value).toBe("Summarize this");
-  // An accepted send carries the mentions after the text and clears the chips.
   await send();
   await settle();
   expect(invoke).toHaveBeenCalledWith("session.send", {
@@ -144,7 +136,6 @@ test("attaches Docs tree entries to the active chat from the workbench page and 
     text: "Summarize this\n@board.txt",
   });
   expect(chips()).toEqual([]);
-  // With only an attachment, the message is the mention alone.
   await openDocs();
   await attach("docs/a.pdf");
   await send();
@@ -152,7 +143,6 @@ test("attaches Docs tree entries to the active chat from the workbench page and 
   expect(invoke).toHaveBeenCalledWith("session.send", { sessionId: expect.any(String), text: "@docs/a.pdf" });
 }, 15000);
 
-// TASK-79f6ffd3: the conversation hidden behind a document tab
 test("attaching while a document tab is shown brings back the Chat tab, and hidden chat ignores window keys", async () => {
   await api.invoke("workbench.open", { folder: "/mock/demo-board" });
   await mount();
@@ -164,7 +154,6 @@ test("attaching while a document tab is shown brings back the Chat tab, and hidd
     container.querySelector<HTMLElement>('[data-document-tabs] [role="tab"][aria-selected="true"]')
       ?.textContent;
   expect(selected()).toBe("a.md");
-  // Ctrl+F outside the document belongs to no hidden conversation search.
   await act(async () => {
     document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "f", ctrlKey: true, bubbles: true }));
   });
@@ -186,9 +175,7 @@ test("a taken composer focus request never pulls a later document tab back to Ch
   await expand("docs");
   await attach("board.txt");
   expect(document.activeElement).toBe(message());
-  // Leave the chat area and come back through a document: the old request is gone.
   await act(async () => container.querySelector<HTMLButtonElement>('[data-action="plugins-nav"]')?.click());
-  // Plugins hides the chat area, which stays mounted (F9).
   expect(container.querySelector<HTMLElement>(".document-tabs")?.style.display).toBe("none");
   await openDocs();
   await expand("docs");
@@ -228,7 +215,6 @@ test("attaching during an approval shows Chat once and lets documents stay selec
   expect(selected()).toBe("a.md");
 });
 
-// REQ-UX-f261c988: the document tab menu attaches its file like the Files tree.
 test("attaches a document from its tab menu and brings back the Chat tab", async () => {
   await api.invoke("workbench.open", { folder: "/mock/demo-board" });
   await mount();
@@ -271,7 +257,6 @@ test("keeps the attachments of each session apart", async () => {
   await open(second?.id);
   await settle();
   expect(chips()).toEqual([]);
-  // The second session gets its own chip.
   await openDocs();
   await expand("docs");
   await attach("docs/a.md");

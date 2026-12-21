@@ -6,7 +6,6 @@ import { rendererUrlFromOutput } from "./fixtures.js";
 import { changeSetting } from "./settings-navigation.js";
 
 test("browser mock displays the same metadata screen through dev:renderer", async ({ page, context }) => {
-  // This scenario covers the complete Settings, workbench and Chat layout matrices.
   test.setTimeout(300_000);
   const manifest = JSON.parse(readFileSync("package.json", "utf8"));
   expect(manifest.scripts["dev:renderer"], "renderer-only dev entrypoint").toBe(
@@ -79,8 +78,6 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
     expect(errors).toEqual([]);
     expect(outbound).toEqual([]);
     await page.locator('[data-i18n="nav.settings"]').click({ timeout: 2000 });
-    // Settings reopens on About, chosen above; select Appearance so each changeSetting below returns there and
-    // its typography previews stay mounted.
     await page.locator('[data-section="appearance"]').click();
     const appearance = {
       ro: "Aspect și limbă",
@@ -90,7 +87,6 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
     };
     for (const language of ["ro", "de", "fr", "en"] as const) {
       await changeSetting(page, "appearance", () => page.locator("#language").selectOption(language));
-      // Only the selected Settings page is mounted; the Appearance tab carries the same localized title.
       await expect(page.locator('[data-section="appearance"]')).toContainText(appearance[language]);
     }
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
@@ -186,7 +182,6 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
       }
     }
     await changeSetting(page, "appearance", () => page.locator("#language").selectOption("en"));
-    // Provider editors participate in the localized minimum-size and keyboard contracts.
     await page.locator('[data-section="providers"]').click();
     const providerSection = page.locator('[data-settings-section="providers"]');
     const providerDialog = providerSection.locator("[data-provider-dialog]");
@@ -201,7 +196,6 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
     await expect(providerSection.getByLabel("OpenAI API key", { exact: true })).toHaveCount(0);
     await expect(providerSection.locator("[data-provider-hint]")).toHaveText("fak…8Zx4");
     expect(await page.locator("body").innerText()).not.toContain("browser-only-private-middle");
-    // The editor is a modal dialog, so Settings changes happen with it closed and it is reopened per state.
     const localizedNames = { en: "Endpoint name", ro: "Numele endpoint-ului", de: "Name des Endpunkts" };
     for (const language of ["en", "ro", "de"] as const) {
       await changeSetting(page, "appearance", () => page.locator("#language").selectOption(language));
@@ -226,8 +220,6 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
       }
     }
     await changeSetting(page, "appearance", () => page.locator("#language").selectOption("en"));
-    // Real keyboard traversal of every enabled control, including off-screen controls scrolled by focus:
-    // first the page, then the open provider dialog, which keeps focus inside it.
     async function traverse(scope: Locator) {
       const controls = await scope
         .locator(
@@ -304,7 +296,6 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
     await page.locator("[data-confirmation-accept]").click();
     await expect(providerSection.locator('[data-provider="custom:browser-fixture"]')).toHaveCount(0);
     await page.screenshot({ path: test.info().outputPath("keyboard-focus.png") });
-    // Every section is reachable, with future capabilities represented explicitly as placeholders.
     for (const section of ["providers", "updates", "data", "about", "appearance"]) {
       await page.locator(`[data-section="${section}"]`).click();
       await expect(page.locator(`[data-settings-section="${section}"]`)).toBeInViewport();
@@ -336,7 +327,6 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
       await page.keyboard.press("Home");
       await expect(page.locator('[data-resize="right"]')).toHaveAttribute("aria-valuenow", "14");
       await page.keyboard.press("End");
-      // The right panel can grow to half the window (in rem, rounded down).
       const half = await page.evaluate(() =>
         String(
           Math.floor(innerWidth / 2 / Number.parseFloat(getComputedStyle(document.documentElement).fontSize)),
@@ -359,7 +349,6 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
     await expect(page.locator('[data-action="open-workbench-nav"]')).not.toBeVisible();
     await page.locator('[data-action="leave-settings"]').click();
     await expect(page.locator('[data-workbench="active"]')).toContainText("Browser board");
-    // Below 1280 px the right panel overlays page content; the editor is a page, so close it first.
     if ((await page.locator('[data-toggle="right"]').getAttribute("aria-expanded")) === "true")
       await page.locator('[data-toggle="right"]').click();
     await page.locator('[data-action="edit-workbench-overview"]').click();
@@ -371,7 +360,6 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
     await page.locator('[data-action="edit-workbench-overview"]').click();
     await page.locator('[data-project-section="instructions"]').click();
     await page.locator("#pinned-content").fill("ă".repeat(9000));
-    // "Unsaved changes" is a status too; the oversize warning is the one this checks.
     await expect(
       page.locator(".workbench-editor").getByRole("status").filter({ hasText: "Context exceeds 16 KiB" }),
     ).toBeVisible();
@@ -379,7 +367,6 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
     await expect(page.locator(".workbench-editor")).not.toBeVisible();
     await page.locator("[data-workbench-entry] .workbench-menu summary").first().click();
     await page.locator('[data-action="close-workbench"]').click();
-    // Control the second load to expose stale cached editor data and draft replacement.
     await context.route("**/api/index.*", (route) =>
       route.fulfill({
         contentType: "application/javascript",
@@ -443,7 +430,6 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
     await expect(page.locator("#pinned-content")).toHaveValue("unsaved draft");
     await page.keyboard.press("Escape");
     await context.unroute("**/api/index.*");
-    // Seed mock-only fixture states at the established browser module seam.
     await context.route("**/api/index.*", (route) =>
       route.fulfill({
         contentType: "application/javascript",
@@ -478,7 +464,6 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
     await missing.getByRole("button", { name: "Remove from list", exact: true }).click();
     await expect(missing).toHaveCount(0);
     await context.unroute("**/api/index.*");
-    // Replace the API module at the browser network seam; UI must translate a structured failure.
     await context.route("**/api/index.*", (route) =>
       route.fulfill({
         contentType: "application/javascript",
@@ -510,13 +495,11 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
     await page.locator('[data-section="appearance"]').click();
     await page.locator("#appearance-theme").selectOption("dark");
     await page.locator("[data-settings-save]").click();
-    // A failed save keeps the draft and its preview, with the error shown (REQ-UX-032aab57, REQ-UX-58a693f3).
     await expect(page.getByRole("alert")).toHaveText("Operația solicitată probe nu a fost găsită.");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await expect(page.locator("#appearance-theme")).toHaveValue("dark");
     await expect(page.locator("[data-settings-save]")).toBeEnabled();
     expect(errors).toEqual([]);
-    // Chat fixtures use the ordinary browser bridge, across localized minimum-size presentation.
     await context.unroute("**/api/index.*");
     for (const language of ["en", "ro", "de"] as const) {
       for (const theme of ["light", "dark"] as const) {
@@ -544,12 +527,10 @@ test("browser mock displays the same metadata screen through dev:renderer", asyn
         await expect(page.locator('[data-citation="valid"]')).toHaveCount(1);
         await expect(page.locator("html")).toHaveAttribute("lang", language);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-        // Normal chat detail keeps successful tool rows inside a closed activity group.
         const group = page.locator("[data-tool-group] > section > .disclosure-toggle");
         await group.focus();
         await page.keyboard.press("Space");
         await expect(group).toHaveAttribute("aria-expanded", "true");
-        // The group's tool rows mount only once it is open.
         await expect(page.locator("[data-tool-row]")).toHaveCount(2);
         const detail = page.locator("[data-tool-row]").first();
         const activity = detail.locator(":scope > button.disclosure-toggle");

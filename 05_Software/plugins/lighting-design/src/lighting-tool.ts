@@ -1,9 +1,3 @@
-// The lighting_design write tool (spec REQ-DATA-affb2e6b): reads the electrical model when there is one, one lighting
-// project (the named one, else the only or first of the folder), the photometry files its types name, a catalog (named,
-// or the only one when a type has an order code or candidates are asked for), a requirement table, and at level
-// verification a report record or the text of an engine report; runs the engine and prepares ONE new result file
-// through the write flow, or with export layout one CSV of the luminaire positions. Missing or unreadable inputs are
-// warnings and defaults, never refusals, except a workbench without any lighting project. No engine is started.
 import { createHash } from "node:crypto";
 import { lstat, readFile } from "node:fs/promises";
 import {
@@ -55,7 +49,6 @@ import type { Photometry } from "./photometry.js";
 const hash = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 const TEXT_FILE = /\.(txt|md|csv|text)$/i;
 
-/** Runs the engine and prepares the new result (or layout CSV) file; nothing is written before the change is applied. */
 export async function prepareLightingDesign(
   ctx: ToolContext,
   raw: unknown,
@@ -75,7 +68,6 @@ export async function prepareLightingDesign(
   const files: { path: string; sha256: string }[] = [];
   const file = await readModelFile(ctx.root, excluded);
 
-  // The project: named (loosely), else the only or first project of the folder.
   const documents = await listLightingDocuments(ctx.root, excluded, inputGuard);
   let projectId = request.project;
   if (projectId === undefined) {
@@ -97,7 +89,6 @@ export async function prepareLightingDesign(
   warnings.push(...projectRead.warnings);
   files.push({ path: projectStamp.path, sha256: projectStamp.sha256 });
 
-  // Photometry per type: a missing or unreadable file is a warning; a type without one may take the only file.
   const available = await listPhotometryFiles(ctx.root, excluded, inputGuard);
   const photometry = new Map<string, Awaited<ReturnType<typeof readPhotometryFile>>>();
   const problems = new Map<string, string>();
@@ -127,7 +118,6 @@ export async function prepareLightingDesign(
     }
   }
 
-  // Catalog: named, else the only one when a type has an order code or candidates are asked for.
   let catalogFile: CatalogFile | null = null;
   const selecting = request.select !== undefined && request.select !== false;
   const wantsCatalog = selecting || project.types.some((type) => type.orderCode !== undefined);
@@ -161,7 +151,6 @@ export async function prepareLightingDesign(
     if (warning) notes.push(warning);
   }
 
-  // Requirement table (N12): named, else the project's, else the only one when a requirement names a row.
   let requirementTable: {
     table: Awaited<ReturnType<typeof readRequirementTable>>["value"];
     stamp: LightingFileStamp;
@@ -185,7 +174,6 @@ export async function prepareLightingDesign(
     }
   }
 
-  // Report: a record, or the text of an engine report (N11); the level follows what is given.
   let report: {
     report: LightingReport;
     stamp: LightingFileStamp | null;
@@ -271,7 +259,6 @@ export async function prepareLightingDesign(
       `No report record of ${project.id} and no report text: the result stays at the preliminary level.`,
     );
 
-  // Luminaire candidates from the catalog (N8), through the catalog's own services.
   const candidates: LightingCandidate[] = [];
   if (selecting && request.select !== undefined) {
     if (!catalogFile) notes.push("No catalog with luminaires: there are no candidates to rank.");
@@ -381,7 +368,6 @@ export async function prepareLightingDesign(
   });
 }
 
-/** Prepares the layout CSV through the write flow (approval; an existing file is replaced only after approval). */
 async function prepareLayoutExport(
   ctx: ToolContext,
   signal: AbortSignal,

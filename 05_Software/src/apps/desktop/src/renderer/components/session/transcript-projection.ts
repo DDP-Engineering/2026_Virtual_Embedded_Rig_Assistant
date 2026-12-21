@@ -1,4 +1,3 @@
-// REQ-UX-0165dafe REQ-UX-84087df1
 import type { ChatDetail, SessionState } from "@vera/shared";
 
 type Item = SessionState["items"][number];
@@ -8,7 +7,6 @@ const record = (value: unknown) =>
   value !== null && typeof value === "object" && !Array.isArray(value)
     ? (value as Record<string, unknown>)
     : undefined;
-/** Presentation hints are optional: excerpts and unfamiliar results stay available in technical details. */
 export function resultRecord(item: ToolItem) {
   for (const text of [item.preview, item.summary]) {
     if (!text || text.length > 64 * 1024) continue;
@@ -21,7 +19,6 @@ export function resultRecord(item: ToolItem) {
 }
 export const PROGRAM_TOOLS = ["run_command", "run_program", "program_output", "program_stop"];
 const failures = new WeakMap<ToolItem, boolean>();
-/** A program call that completed as a tool but whose run timed out, did not start or exited nonzero. */
 export function programFailed(item: ToolItem): boolean {
   if (item.status !== "ok" || !PROGRAM_TOOLS.includes(item.name)) return false;
   let failed = failures.get(item);
@@ -37,9 +34,7 @@ export function programFailed(item: ToolItem): boolean {
   return failed;
 }
 
-/** Lower-cased message text per item object; an unchanged item keeps its identity (PERF-02). */
 const lowered = new WeakMap<Item, string>();
-/** Whether a user or assistant message contains `needle`, which the caller has lower-cased. */
 export function searchMatch(item: Item, needle: string): boolean {
   if (!needle || (item.kind !== "user" && item.kind !== "assistant")) return false;
   let text = lowered.get(item);
@@ -70,12 +65,8 @@ type Row =
   | { kind: "external-group"; id: string; tools: ToolItem[] }
   | NoticeRow;
 
-/** A presentation projection only. Essential interactions split groups and never disappear. */
 export function transcriptRows(state: SessionState, detail: ChatDetail): Row[] {
   const rows: Row[] = [];
-  // A call stays essential while its approval is pending, refused, aborted or answered by the user.
-  // One the session mode approved automatically (auto-edit, bypass) is routine only when it is low risk:
-  // a device-write or irreversible program, a plugin install or an applied candidate stays visible.
   const routineByMode = (a: SessionState["approvals"][number]) =>
     a.by === "mode" &&
     a.decision === "approved" &&
@@ -95,7 +86,6 @@ export function transcriptRows(state: SessionState, detail: ChatDetail): Row[] {
   let group: Extract<Row, { kind: "group" }> | undefined;
   let turnNotices: Map<string, NoticeRow> | undefined;
   for (const item of state.items) {
-    // Tool-only model steps can persist an empty final assistant message. It has no text to present.
     if (
       detail !== "verbose" &&
       item.kind === "assistant" &&
@@ -104,8 +94,6 @@ export function transcriptRows(state: SessionState, detail: ChatDetail): Row[] {
       !item.citations.length
     )
       continue;
-    // Verbose keeps every call as its own row. A device-write or irreversible plugin program the mode
-    // approved stays visible; shell commands always carry device-write risk and still group.
     const decided = item.kind === "tool" ? externalApprovals.get(item.id) : undefined;
     const external =
       detail !== "verbose" &&
@@ -142,7 +130,6 @@ export function transcriptRows(state: SessionState, detail: ChatDetail): Row[] {
       rows.push({ kind: "item", item });
       group = undefined;
     } else if (detail === "normal" && item.kind === "tool") {
-      // A null turn has no reliable grouping identity. Do not merge unrelated historical calls.
       if (group && item.turnId !== null && group.tools[0]?.turnId === item.turnId) group.tools.push(item);
       else {
         group = { kind: "group", id: item.id, tools: [item] };
@@ -172,10 +159,6 @@ export function transcriptRows(state: SessionState, detail: ChatDetail): Row[] {
 
 const LIST_ITEM = /^ {0,3}(?:[-*+]|\d{1,9}[.)])\s/;
 const INDENTED = /^(?: {2,}|\t)\S/;
-/**
- * Streaming text split at blank lines outside code fences (PERF-04). A completed block keeps its
- * string, so its memoized Markdown is not parsed again while the last block grows.
- */
 export function streamingBlocks(text: string): string[] {
   const blocks: string[] = [];
   let current: string[] = [];
@@ -189,8 +172,6 @@ export function streamingBlocks(text: string): string[] {
       continue;
     }
     if (gap) {
-      // A list goes on past a blank line; split there and it renders as several lists, then
-      // reflows into one when the message completes.
       if (list && (LIST_ITEM.test(line) || INDENTED.test(line))) current.push("");
       else {
         blocks.push(current.join("\n"));

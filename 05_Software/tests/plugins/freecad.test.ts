@@ -1,7 +1,3 @@
-// The freecad plugin. Default tests check the package, catalog, rules and every refusal of freecad-tool that comes
-// before FreeCAD runs (requests, template rules, hostile documents). Where FreeCAD 1.1 is available - VERA_TEST_FREECAD
-// names freecadcmd, else the helper's own search - the real tests generate, inspect, validate, modify, export and
-// compare the fixtures of tests/fixtures/freecad and check the geometry against the hand values of its README.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -28,7 +24,6 @@ const python = (() => {
   if (found.status !== 0) throw new Error(`These tests need Python 3.11 or newer as ${name}.`);
   return found.stdout.trim();
 })();
-/** FreeCAD for the real tests: VERA_TEST_FREECAD, else what the helper finds itself. */
 const freecad = (() => {
   if (process.env.VERA_TEST_FREECAD) return process.env.VERA_TEST_FREECAD;
   const found = spawnSync(python, ["-I", script, "--version"], { encoding: "utf8" });
@@ -44,7 +39,6 @@ const freecad = (() => {
   );
   return found.status === 0 && located.status === 0 ? located.stdout.trim() : undefined;
 })();
-/** A FreeCAD install folder without a program: the document rules run, the engine is then not found. */
 let fakeInstall = "";
 const env = (extra: Record<string, string> = {}) => ({
   ...process.env,
@@ -98,7 +92,6 @@ async function folder(dir: string, doc: Result): Promise<Result> {
 }
 const check = (result: Result, id: string) => (result.checks ?? []).find((c) => c.id === id) as Check;
 const area = (l: number, w: number, r: number) => l * w - (r > 0 ? (4 - Math.PI) * r * r : 0);
-/** A variant of an FCStd: Document.xml passed through `edit`, every other entry unchanged. */
 async function variant(dir: string, from: string, to: string, edit: (xml: string) => string) {
   const entries = unzipSync(new Uint8Array(await readFile(join(dir, from))));
   entries["Document.xml"] = strToU8(edit(strFromU8(entries["Document.xml"] as Uint8Array)));
@@ -209,7 +202,6 @@ describe("refusals before FreeCAD runs (REQ-DATA-10208140, REQ-FUNC-b76fb22a)", 
         [{ ...request, template: "gearbox" }, "template"],
         [{ ...request, wall: "2 mm" }, "wall"],
         [{ ...request, holes: [{ x: 3.5 }] }, "holes[0].y"],
-        // A lid cutout is placed by board x and y; a wall cutout by position along the wall and elevation.
         [
           {
             ...request,
@@ -273,8 +265,6 @@ describe("refusals before FreeCAD runs (REQ-DATA-10208140, REQ-FUNC-b76fb22a)", 
       await variant(dir, "draft-wire.FCStd", "evil-module.FCStd", (x) =>
         x.replace('module="draftobjects.wire"', 'module="evil"'),
       );
-      // FreeCAD's loader imports and calls `(i<module>\n<name>\n` values before any JSON handling, whatever the
-      // attributes say; a module without a class falls through to that path too.
       const header = Buffer.from("(ipdb\nset_trace\n").toString("base64");
       await variant(dir, "draft-wire.FCStd", "pickle.FCStd", (x) =>
         x.replace(
@@ -317,14 +307,12 @@ describe("refusals before FreeCAD runs (REQ-DATA-10208140, REQ-FUNC-b76fb22a)", 
         const r = run(dir, ["inspect", "--model", file], offline);
         expect(r.code, file).toBe(2);
         expect(r.doc.errors?.[0]?.code, file).toBe(code);
-        // Each refusal names where it sits: the Python value of the Wire object, the document's own XLink.
         if (code !== "xml") {
           const owner = code === "external-link" ? "Document" : "Wire";
           expect(r.doc.errors?.[0]?.path, file).toBe(owner);
           expect(r.doc.errors?.[0]?.message, file).toContain(`Object ${owner}`);
         }
       }
-      // The accepted document passes the rules; only the missing engine stops it.
       const ok = run(dir, ["inspect", "--model", "draft-wire.FCStd"], offline);
       expect(ok.code).toBe(2);
       expect(ok.doc.errors?.[0]?.code).toBe("engine");
@@ -370,7 +358,6 @@ describe.runIf(freecad)("with FreeCAD", () => {
       "cutout-led",
     ])
       expect(check(enclosure, id), id).toBeDefined();
-    // The lid LED hole sits at board (50, 30): enclosure (53, 33), in the middle of the 2 mm lid.
     expect(check(enclosure, "cutout-led")?.detail).toContain("centred at [53.0, 33.0, 21.6]");
     const objects = enclosure.objects as { name: string; volume: number; bbox: number[] }[];
     const base = objects.find((o) => o.name === "Base");
@@ -547,7 +534,6 @@ describe.runIf(freecad)("with FreeCAD", () => {
     expect(stl.code, stl.stdout).toBe(0);
     const printed = await folder(dir, stl.doc);
     expect((printed.export as { triangles: number }).triangles).toBeGreaterThan(10);
-    // A printable mesh: named after its object, closed, manifold, consistently oriented, enclosing the solid's volume.
     expect(stl.doc.verdict).toBe("pass");
     expect(String((stl.doc.files as string[])[0])).toMatch(/-Lid\.stl$/);
     for (const id of ["stl-closed", "stl-manifold", "stl-oriented", "stl-volume"])
@@ -573,7 +559,6 @@ describe.runIf(freecad)("with FreeCAD", () => {
     expect(comparison.parameters).toContainEqual(
       expect.objectContaining({ target: "Parameters.componentHeight", first: "12 mm", second: "14 mm" }),
     );
-    // 2 mm more wall: outer ring area A(66,46,3) - A(62,42,1) over 2 mm.
     const ring = (area(66, 46, 3) - area(62, 42, 1)) * 2;
     expect(comparison.objects.find((o) => o.name === "Base")?.volumeDelta).toBeCloseTo(ring, 3);
     expect(comparison.objects.find((o) => o.name === "Lid")?.volumeDelta).toBeCloseTo(0, 6);
@@ -607,8 +592,6 @@ describe.runIf(freecad)("with FreeCAD", () => {
   }, 300_000);
 });
 
-// MEC-02: a KiCad board (tests/fixtures/freecad/fit-board, kicad-tool 0.4.0 runs made with KiCad 10.0.8) in the
-// enclosure fixture. The passing enclosure moves the USB-C cutout to cover the receptacle (elevation 1.7, height 4).
 describe.runIf(freecad)("fit with FreeCAD", () => {
   let dir = "";
   const runs = ["--board-run", "fit-board/runs/fit-inspect", "--step-run", "fit-board/runs/fit-step"];
@@ -664,7 +647,6 @@ describe.runIf(freecad)("fit with FreeCAD", () => {
       expect(check(passing, `hole-${ref}`)?.status, ref).toBe("pass");
       expect(Number(check(passing, `hole-${ref}`)?.measured)).toBeLessThan(0.001);
     }
-    // Only mounting holes are aligned with the enclosure's screw axes, never a part left out of the BOM.
     const holes = (passing.checks as { id: string }[])
       .filter((c) => c.id.startsWith("hole-"))
       .map((c) => c.id);
@@ -778,7 +760,6 @@ describe.runIf(freecad)("fit with FreeCAD", () => {
     const extraKey = fitRun(good, "bad-key", JSON.stringify({ flip: true }));
     expect(extraKey.code).toBe(2);
     expect(extraKey.doc.errors?.[0]).toMatchObject({ code: "request", path: "flip" });
-    // A board changed after both kicad-tool runs: the facts no longer describe it.
     const board = join(dir, "fit-board/fit-board.kicad_pcb");
     const text = await readFile(board, "utf8");
     await writeFile(board, `${text}\n`);
@@ -886,10 +867,6 @@ describe.runIf(freecad)("fit with FreeCAD", () => {
   );
 });
 
-// MEC-03: a steel bar 100 x 10 x 10 mm (tests/fixtures/freecad/beam.FCStd). Static: fixed at x = 0, 100 N towards -z
-// at x = 100; Euler-Bernoulli tip deflection F L^3 / (3 E I) = 100 * 100^3 / (3 * 210000 * 10^4 / 12) = 0.19048 mm.
-// Thermal: 100 degC at x = 0, 0 degC at x = 100, k = 50 W/m/K: q = k A dT / L = 50 * 1e-4 * 100 / 0.1 = 5 W, 50 degC in
-// the middle.
 describe.runIf(freecad)("fea with FreeCAD", () => {
   let dir = "";
   const steel = { name: "Steel", source: "generic structural steel, E 210 GPa, nu 0.3 (test value)" };
@@ -971,7 +948,6 @@ describe.runIf(freecad)("fea with FreeCAD", () => {
     for (const level of levels(heatRun)) {
       expect(Math.abs((level.heatFlow?.[0]?.value ?? 0) - 5)).toBeLessThan(0.05);
       expect(level.heatFlow?.[1]?.value).toBeCloseTo(-(level.heatFlow?.[0]?.value ?? 0), 6);
-      // The probe reads the node nearest to the middle; the exact field there is 100 - x degC.
       const probe = level.probes?.[0];
       expect(Math.abs((probe?.node[0] ?? 0) - 50)).toBeLessThan(2);
       expect(Math.abs((probe?.temperature ?? 0) - (100 - (probe?.node[0] ?? 0)))).toBeLessThan(0.05);
@@ -1062,7 +1038,6 @@ describe.runIf(freecad)("fea with FreeCAD", () => {
   }, 300_000);
 
   it("balances a pressure load with the right sign; a load touching a support or a curved pressure face is unknown (REQ-FUNC-71bc1f46)", async () => {
-    // 0.1 MPa on the free end (x = 100, 100 mm^2) pushes 10 N towards -x: the support takes +10 N in x.
     const end = await folder(
       dir,
       fea(
@@ -1072,7 +1047,6 @@ describe.runIf(freecad)("fea with FreeCAD", () => {
     );
     expect(check(end, "force-balance")?.status).toBe("pass");
     expect(levels(end)[0]?.reaction?.value[0]).toBeCloseTo(10, 3);
-    // On the top face the load reaches the clamped edge: part of it never shows in the reaction total.
     const top = await folder(
       dir,
       fea(
@@ -1106,7 +1080,6 @@ describe.runIf(freecad)("fea with FreeCAD", () => {
   }, 300_000);
 
   it("analyses the generated bracket under a tip load: balanced, displacement converged (category scenario)", async () => {
-    // Leg B fixed at its outer face (x = 0), 50 N downwards on the end of leg A (x = 40).
     const loaded = run(dir, [
       "fea",
       "--model",
@@ -1146,7 +1119,6 @@ describe.runIf(freecad)("fea with FreeCAD", () => {
     expect(convergence?.detail).toContain("temperature range");
     expect(["pass", "unknown"]).toContain(convergence?.status);
     expect(Number(convergence?.measured)).toBeGreaterThanOrEqual(0);
-    // 1 W into the end face, conducted to x = 0 (and a little to the air): the far end is above 20 degC.
     expect((levels(driven).at(-1) as unknown as { maxTemperature?: unknown }).maxTemperature).toBeDefined();
   }, 300_000);
 

@@ -1,14 +1,8 @@
 import { z } from "zod";
 
-/**
- * A hardware-in-the-loop test plan, format 1 (spec REQ-DATA-5f714098 §2): declarative data that VERA core compiles into
- * finite operations of enabled plugins. Step parameters (`with`) are checked by the step's adapter in core.
- */
 export const HIL_PLAN_BYTES = 256 * 1024;
-/** The total of `repeat x (1 + retries)` over a plan's steps. */
 export const HIL_MAX_ATTEMPTS = 256;
 
-/** No C0 control character and no DEL. */
 export const noControlCharacters = (value: string) =>
   ![...value].some((char) => char < " " || char === "\u007f");
 const text = (max: number) =>
@@ -65,7 +59,6 @@ export const hilPlanSchema = z
         message: "A bin image needs its address; elf and hex images carry their own.",
         path: ["address"],
       })
-      // A plan whose steps never flash or read an image (a MicroPython script, serial or instrument checks) names none.
       .optional(),
     budget: z.strictObject({ seconds }),
     steps: z.array(hilStepSchema).min(1).max(64),
@@ -98,11 +91,9 @@ export const hilPlanSchema = z
 export type HilPlan = z.infer<typeof hilPlanSchema>;
 
 export interface HilProblem {
-  /** Dotted path into the plan, `""` for the document itself. */
   readonly path: string;
   readonly message: string;
 }
-/** Every schema problem of a plan document with the dotted path it concerns; unknown keys name the key itself. */
 export function hilPlanProblems(value: unknown): HilProblem[] {
   const parsed = hilPlanSchema.safeParse(value);
   if (parsed.success) return [];

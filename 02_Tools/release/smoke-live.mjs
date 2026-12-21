@@ -17,7 +17,6 @@ if (!allowed) {
   process.exit(2);
 }
 const vite = join(dirname(require.resolve("electron-vite/package.json")), "bin/electron-vite.js");
-// Smoke uses an ordinary release build and the same main-process safeStorage/provider host.
 const environment = { ...process.env, VERA_TEST: "0" };
 delete environment.ELECTRON_RUN_AS_NODE;
 delete environment.VERA_REPLAY_DIR;

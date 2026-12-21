@@ -1,10 +1,6 @@
 import { decodeRegisterArgsSchema, decodeRegisterResultSchema } from "@vera/shared";
 import { type ToolDefinition, toolExcludedRoots, toolPathGuard, toolSignal } from "./context.js";
 
-/**
- * The value as bench tools and datasheets write it: a JSON number, binary (0b1011), a hex suffix (0Bh),
- * digit separators or stray spaces. The schema keeps one exact form, decimal or 0x hexadecimal text.
- */
 function repairDecodeCall(raw: unknown): unknown {
   if (typeof raw !== "object" || raw === null) return raw;
   const { value } = raw as { value?: unknown };

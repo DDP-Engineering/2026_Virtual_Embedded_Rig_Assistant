@@ -1,11 +1,3 @@
-"""test-build through Twister (build-only) and test-run from a real execution record (spec REQ-DATA-d8ecee6a
-sections 3 and 7, REQ-FUNC-889949fc, REQ-FUNC-36e3ecdd, REQ-FUNC-ba432613).
-
-Twister only builds here. Whatever status Twister gives a build-only suite, its cases are `not-run` and the run is
-`incomplete` with evidence `build-only`. A verdict exists only through test-run, from a renode-sim run (virtual) or a
-HIL run (hardware) of exactly the ELF the test build made.
-"""
-
 from __future__ import annotations
 
 import json
@@ -130,7 +122,6 @@ def _config_value(config: Path, name: str) -> str | None:
 
 
 def differences(board: dict[str, Any] | None, elf_path: Path | None, folder: Path, document: dict[str, Any]) -> list[dict[str, Any]]:
-    """What differs between the build's target and the execution's model or setup (REQ-FUNC-ba432613)."""
     found: list[dict[str, Any]] = []
     target = (board or {}).get("target")
     if document.get("kind") == "renode-result":
@@ -161,7 +152,6 @@ def differences(board: dict[str, Any] | None, elf_path: Path | None, folder: Pat
 
 
 def _setup(document: dict[str, Any]) -> dict[str, Any]:
-    """The profile and engine of a virtual run, or the setup of a HIL run."""
     if document.get("kind") == "renode-result":
         profile = document.get("profile") or {}
         return {"profile": profile.get("id") if isinstance(profile, dict) else profile, "engine": document.get("engine")}
@@ -169,7 +159,6 @@ def _setup(document: dict[str, Any]) -> dict[str, Any]:
 
 
 def _coverage(build_doc: dict[str, Any], evidence: str, setup: dict[str, Any]) -> dict[str, Any]:
-    """What an execution covers: its evidence class, the built board and, for virtual evidence, what it does not cover."""
     return {"evidence": evidence, "board": (build_doc.get("board") or {}).get("target"), **setup,
             "notCovered": NOT_COVERED_VIRTUAL if evidence == "virtual" else [],
             "statement": "Virtual evidence: the firmware ran on a simulated model, not on the board."
@@ -177,7 +166,6 @@ def _coverage(build_doc: dict[str, Any], evidence: str, setup: dict[str, Any]) -
 
 
 def _uart_text(folder: Path, document: dict[str, Any]) -> tuple[str, str, dict[str, Any]]:
-    """The console text of an execution record, its evidence class and its setup."""
     if document.get("kind") == "renode-result":
         uart = document.get("uart") or {}
         lines = [str(line.get("text", "")) for line in uart.get("lines") or [] if isinstance(line, dict)]
@@ -218,7 +206,6 @@ def test_run(cwd: Path, spelled: Path, build_raw: str, scenario: str, evidence_r
     parsed = ztest.parse(text)
     expected = [case["name"] for case in suite.get("cases") or []]
     status, code, cases = ztest.verdict(parsed, expected)
-    # An unmodeled register makes a virtual run incomplete; that is a declared difference, not a test outcome.
     if document.get("status") in ("stopped", "error", "blocked", "timeout") and status == "pass":
         status, code = "incomplete", "execution-" + str(document.get("status"))
     run.set_status(status, code, None if status == "pass" else f"ztest outcome {code}; end marker {parsed.end or 'missing'}.")
@@ -232,7 +219,6 @@ def test_run(cwd: Path, spelled: Path, build_raw: str, scenario: str, evidence_r
 
 
 def differences_op(cwd: Path, spelled: Path, build_raw: str, evidence_raw: str, results: str | None) -> int:
-    """Declares the differences between a build's target and a virtual or HIL execution of its ELF."""
     _, build_doc = evidence_run(cwd, build_raw)
     if build_doc.get("kind") != "zephyr-result" or build_doc.get("operation") != "build":
         raise Refused("evidence", "--build must name a zephyr build run.")
@@ -251,7 +237,6 @@ def differences_op(cwd: Path, spelled: Path, build_raw: str, evidence_raw: str, 
     run.create_folder(cwd, spelled, results)
     source = Path(str(elf_entry.get("source", "")))
     run["differences"] = differences(build_doc.get("board"), source if source.is_file() else None, folder, document)
-    # Like test-run, the result names what a virtual execution does not cover.
     run["coverage"] = _coverage(build_doc, evidence, _setup(document))
     run.set_status("pass" if document.get("status") == "pass" else "incomplete", None if document.get("status") == "pass"
                    else "execution-" + str(document.get("status")), None)

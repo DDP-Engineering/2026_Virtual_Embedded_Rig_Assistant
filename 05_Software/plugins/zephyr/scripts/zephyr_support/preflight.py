@@ -1,11 +1,3 @@
-"""Preflight of a workspace, application and test folder (spec REQ-DATA-d8ecee6a section 4, REQ-SEC-8c4432cd).
-
-Everything that would let a build run code VERA was not asked to run, or take inputs the request does not name, is a
-finding. A refusing finding on a file stops every process-starting operation unless the request's `hooks` approve
-that file by its current SHA-256. Findings without a file (projects, west configuration) and extensions that shadow
-build, flash or twister are never approvable.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -207,7 +199,6 @@ def application(report: Report, request: Request, folder: Path) -> None:
         base = folder / sub
         if base.is_dir():
             implicit.extend(path for path in base.rglob("*") if path.is_file())
-    # Zephyr's own picks in the application folder: app.overlay and <board>[_<qualifiers>].overlay/.conf.
     implicit.extend(path for path in folder.iterdir() if path.is_file() and (
         path.name == "app.overlay" or (path.name.startswith(request.board_name) and path.suffix in (".overlay", ".conf"))))
     for path in sorted(implicit):
@@ -216,7 +207,6 @@ def application(report: Report, request: Request, folder: Path) -> None:
 
 
 def testcases(report: Report, request: Request) -> list[str]:
-    """Checks testcase.yaml and returns the scenarios it declares."""
     assert request.tests_root is not None
     path = request.tests_root / "testcase.yaml"
     data = _yaml(path)
@@ -234,7 +224,6 @@ def testcases(report: Report, request: Request) -> list[str]:
                 report.add("testcase", f"Scenario {name} sets {key}.", path)
         if merged.get("sysbuild"):
             report.add("testcase", f"Scenario {name} enables sysbuild.", path)
-    # Twister builds every suite below -T whose scenario name matches, and a sample.yaml wins over testcase.yaml.
     for other in sorted(request.tests_root.rglob("*")):
         if other.name in ("testcase.yaml", "sample.yaml") and other != path:
             report.add("testcase-nested", f"{other.relative_to(request.tests_root).as_posix()} is another Twister suite "

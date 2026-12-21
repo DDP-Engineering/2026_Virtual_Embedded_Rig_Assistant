@@ -125,7 +125,6 @@ async function setup(overrides: Partial<SessionHost> = {}) {
   };
 }
 
-/** Inspection reports the turn identity; the launch result also carries the mode. */
 const turnIdentity = <T extends { mode: unknown }>({ mode: _mode, ...identity }: T) => identity;
 
 it("publishes initial durable events in order during reentrant delivery", async () => {
@@ -139,7 +138,6 @@ it("publishes initial durable events in order during reentrant delivery", async 
   h.service.send(parent.id, "Inspect the note.");
   await h.service.waitIdle(parent.id);
   off();
-  // The prompt profile is recorded before the first request (REQ-FUNC-396279ff).
   expect(events.slice(0, 5)).toEqual([
     "session.updated",
     "message.user",
@@ -354,7 +352,6 @@ it("deduplicates concurrent retries and admits three active children across the 
   expect(await h.service.waitIdle(next.sessionId)).toEqual({ stopReason: "end" });
 });
 
-// REQ-FUNC-261cdc27
 it("admits only the resolved Delegated sessions at once", async () => {
   const h = await setup({ advanced: { app: () => ({ delegations: 1 }), workbench: () => ({}) } });
   const release = h.hold("replay/child");
@@ -366,7 +363,6 @@ it("admits only the resolved Delegated sessions at once", async () => {
   ).rejects.toMatchObject(failure("BUSY"));
   release();
   expect(await h.service.waitIdle(first.sessionId)).toEqual({ stopReason: "end" });
-  // A slot freed by a finished delegation admits the next one.
   const third = await h.service.launchDelegated(parent.id, { ...request, requestId: "third" });
   expect(await h.service.waitIdle(third.sessionId)).toEqual({ stopReason: "end" });
 });
@@ -713,7 +709,6 @@ it("copies permission modes and starts Bypass children in Auto-edit unless the l
   h.service.setMode(first.sessionId, "bypass", true);
   expect(h.service.get(parent.id).snapshot.mode).toBe("ask");
   h.service.setMode(parent.id, "bypass", true);
-  // With the setting off a Bypass parent still delegates; its child starts in Auto-edit.
   const limited = await start("unauthorized");
   expect(limited.mode).toBe("auto-edit");
   await h.service.waitIdle(limited.sessionId);
@@ -751,7 +746,6 @@ it("copies permission modes and starts Bypass children in Auto-edit unless the l
   const raced = await pending;
   expect(raced.mode).toBe("auto-edit");
   await h.service.waitIdle(raced.sessionId);
-  // Revocation keeps existing children; a retry reports the child's current mode.
   await expect(start("authorized")).resolves.toEqual(second);
   h.service.setMode(limited.sessionId, "bypass", true);
   await expect(start("unauthorized")).resolves.toEqual({ ...limited, mode: "bypass" });

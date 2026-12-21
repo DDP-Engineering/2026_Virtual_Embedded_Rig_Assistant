@@ -35,7 +35,6 @@ export const expect = z.discriminatedUnion("kind", [
   }),
 ]);
 
-/** Checks synthetic fixture data without loading or executing edited files. */
 export function fixtureMatches(root, files) {
   return files.every((file) => fileMatches(root, file));
 }

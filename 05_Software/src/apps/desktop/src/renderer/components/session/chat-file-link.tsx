@@ -5,11 +5,6 @@ import { api } from "../../api/index.js";
 import { useDocumentViewer } from "../documents/viewer-context.js";
 import { FileLinkMenu } from "./file-link-menu.js";
 
-/**
- * Opens a workbench file a message links to: in VERA's viewer when it can show the file, else the way the Files
- * tree does: a document in its default application, any other file (a mesh, a CAD model) shown selected in the
- * system's file manager.
- */
 export function WorkbenchFileLink({
   path,
   workbenchId,
@@ -17,7 +12,6 @@ export function WorkbenchFileLink({
   children,
 }: {
   path: string;
-  /** With the workbench, a right click offers the Files tree's actions on the file. */
   workbenchId?: string | undefined;
   sessionId?: string | undefined;
   children: ReactNode;
@@ -32,7 +26,6 @@ export function WorkbenchFileLink({
   const html = !!sessionId && !!workbenchId && chatHtmlReport(path);
   const menuEnabled = workbenchId && !absoluteChatFilePath(path);
   const external = opensExternally(path);
-  // A workbench file VERA's viewer shows opens there, like the citation chip beside it (F2).
   const openDocument = useDocumentViewer();
   const extension = /\.[^./]+$/.exec(path)?.[0]?.toLowerCase() ?? "";
   const viewer =
@@ -80,7 +73,6 @@ export function WorkbenchFileLink({
         onContextMenu={(event) => {
           if (!menuEnabled) return;
           event.preventDefault();
-          // The context-menu key and Shift+F10 report no pointer: open below the link then.
           const box = event.currentTarget.getBoundingClientRect();
           setMenu(
             event.clientX || event.clientY

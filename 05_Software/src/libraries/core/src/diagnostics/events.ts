@@ -1,9 +1,7 @@
-// REQ-FUNC-bc5072f7 REQ-DATA-c4be21a4 REQ-DATA-aa230106
 import type { DiagnosticEntry, SessionEvent } from "@vera/shared";
 import type { RunObservation } from "../plugins/runner.js";
 
 type Scalar = string | number | boolean | null;
-/** A timeline entry before the capture gives it a time and a sequence number. */
 export type DiagnosticEvent = Omit<DiagnosticEntry, "t" | "seq" | "scope" | "data"> & {
   scope?: DiagnosticEntry["scope"];
   data?: Record<string, Scalar | undefined>;
@@ -12,13 +10,8 @@ export type DiagnosticEvent = Omit<DiagnosticEntry, "t" | "seq" | "scope" | "dat
 const RUN_LOG = /\.vera\/runs\/([0-9A-HJKMNP-TV-Z]{26})\.log/;
 const OMITTED =
   /\[(\d+) characters omitted here; the log (?:has all of them|of this successful run was not kept)\]/;
-/** The runtime's last cut: a marker between the kept start and end, or at the end in older results. */
 const RESULT_LIMIT = /\n\[truncated: tool result limit(?:; \d+ characters omitted here\]\n|\]$)/;
 
-/**
- * What a tool result told the model, measured on the text the model received: its length, the cuts in it,
- * and the run id and exit code a program result reported. Never the text itself.
- */
 export function modelView(summary: string): Record<string, Scalar | undefined> & { runId?: string } {
   const view: Record<string, Scalar | undefined> & { runId?: string } = { modelChars: summary.length };
   if (RESULT_LIMIT.test(summary)) view.modelResultLimitCut = true;
@@ -42,25 +35,18 @@ export function modelView(summary: string): Record<string, Scalar | undefined> &
     else if (typeof reported.handle === "string" && /^[0-9A-HJKMNP-TV-Z]{26}$/.test(reported.handle))
       view.runId = reported.handle;
   } else {
-    // A cut result is no longer JSON; its run log path is still the first one it names.
     const log = RUN_LOG.exec(summary.slice(0, 4000));
     if (log?.[1]) view.runId = log[1];
   }
   return view;
 }
 
-/**
- * Turns the published session events of one workbench into metadata-only diagnostic events. It keeps each
- * session's current turn (so tool and approval events carry it) and turn start times (so a turn's end
- * carries its duration); a turn's state is dropped when it ends.
- */
 export class DiagnosticProjector {
   private readonly turns = new Map<string, { turnId: string; started: number }>();
   private readonly approvals = new Map<string, { sessionId: string; callId: string }>();
 
   constructor(private readonly now: () => number = Date.now) {}
 
-  /** The turn a session is running, for events that do not name one (model requests). */
   activeTurn(sessionId: string): string | undefined {
     return this.turns.get(sessionId)?.turnId;
   }
@@ -160,7 +146,6 @@ export class DiagnosticProjector {
           data: { questionId: event.questionId, outcome: event.outcome.kind },
         };
       case "session.updated": {
-        // Titles are derived from what the user wrote: only status, mode and model are recorded.
         if (event.status === undefined && event.mode === undefined && event.modelRef === undefined)
           return undefined;
         return {
@@ -209,18 +194,15 @@ export class DiagnosticProjector {
           data: { code: event.code, messageKey: event.messageKey, retryable: event.retryable },
         };
       default:
-        // Live text, bookmarks, plan and todo edits carry nothing a diagnosis needs.
         return undefined;
     }
   }
 
-  /** A session's turn state ends with its workbench. */
   forget(sessionId: string): void {
     this.turns.delete(sessionId);
   }
 }
 
-/** A run's start or end as a diagnostic event. */
 export function runDiagnostic(run: RunObservation): DiagnosticEvent {
   return {
     type: run.kind === "start" ? "run.started" : "run.ended",

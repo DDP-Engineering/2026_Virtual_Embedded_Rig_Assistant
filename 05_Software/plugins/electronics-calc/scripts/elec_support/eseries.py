@@ -1,5 +1,3 @@
-"""IEC 60063 preferred values (E series) and the rounding of a computed part value to them."""
-
 from __future__ import annotations
 
 import math
@@ -15,7 +13,6 @@ _E96 = (
     487, 499, 511, 523, 536, 549, 562, 576, 590, 604, 619, 634, 649, 665, 681, 698, 715, 732, 750, 768, 787, 806,
     825, 845, 866, 887, 909, 931, 953, 976,
 )  # fmt: skip
-# Mantissas from 1 up to (not including) 10 of each series.
 SERIES: dict[str, tuple[float, ...]] = {
     "E6": tuple(value / 10 for value in _E24[::4]),
     "E12": tuple(value / 10 for value in _E24[::2]),
@@ -27,8 +24,6 @@ NAMES = tuple(SERIES)
 
 
 def neighbours(value: float, series: str) -> tuple[float, float, float]:
-    """The standard values at or below and at or above `value`, and the nearer of the two on a logarithmic scale.
-    Any positive value is scaled by decades; a value on a standard value is all three."""
     decade = math.floor(math.log10(value))
     mantissa = value / 10.0**decade
     table = SERIES[series]
@@ -41,12 +36,10 @@ def neighbours(value: float, series: str) -> tuple[float, float, float]:
 
 
 def read(reader: Reader) -> str | None:
-    """The optional `eSeries` of a request."""
     return reader.choice("eSeries", NAMES, required=False)
 
 
 def add(result: Result, name: str, value: float, series: str, kind: str = "resistance") -> float:
-    """Adds `<name>StandardBelow`, `<name>StandardAbove` and `<name>Standard` (the nearest) and returns the nearest."""
     low, high, nearest = neighbours(value, series)
     result.add(f"{name}StandardBelow", low, kind)
     result.add(f"{name}StandardAbove", high, kind)

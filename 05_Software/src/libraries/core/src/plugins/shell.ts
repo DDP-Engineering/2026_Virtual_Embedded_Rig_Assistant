@@ -14,15 +14,7 @@ export interface CommandShellHost {
   environment(): Record<string, string>;
 }
 
-/**
- * VERA's and Electron's own state, never part of a command's environment. NODE_EXTRA_CA_CERTS is not
- * one: VERA never sets it, and removing it broke TLS behind a corporate certificate (S11).
- */
 const internalVariable = /^(?:VERA(?:_|$)|ELECTRON_|NODE_OPTIONS$)/i;
-/**
- * The user's own environment without VERA's state: a command or terminal in VERA finds the same tokens,
- * proxies and tool settings as the user's other terminals.
- */
 export function commandEnvironment(
   env: Readonly<Record<string, string | undefined>>,
 ): Record<string, string> {
@@ -65,7 +57,6 @@ function shellFinder(host: ShellPlatform, exists: Exists) {
     if (!candidates.length && /[\\/]/.test(name) && !paths.isAbsolute(name))
       throw Error("The shell must be an executable name or an absolute path.");
     for (const path of candidates) {
-      // System32/bash.exe is a WSL launcher, not a native Bash with the current Windows cwd/environment.
       if (windows && win32.normalize(path).toLowerCase() === wslBash) continue;
       if (await exists(path)) return path;
     }
@@ -119,7 +110,6 @@ async function firstShell(
   return undefined;
 }
 
-/** Detects supported installed shells without starting them or changing the machine. */
 export async function detectCommandShells(
   host: ShellPlatform,
   exists: Exists = (path) => executable(path, host.platform === "win32"),
@@ -133,7 +123,6 @@ export async function detectCommandShells(
   );
 }
 
-/** An explicit unavailable selection never falls back to a different shell. */
 export async function resolveCommandShell(
   host: ShellPlatform,
   configured = "",
@@ -183,7 +172,6 @@ export async function resolveCommandShell(
   };
 }
 
-/** Startup arguments for a user-owned interactive terminal. */
 export function interactiveShellArguments(shell: CommandShell): string[] {
   return shell.kind === "powershell"
     ? ["-NoLogo"]
@@ -195,28 +183,10 @@ export function interactiveShellArguments(shell: CommandShell): string[] {
 }
 
 const powershellOptions = ["-NoLogo", "-NoProfile", "-NonInteractive", "-Command"];
-/**
- * Formats objects for a wide page, not for the 120 columns of a console that is not there: Out-Default
- * dropped table columns and cut values with "..." without a sign in the result. Lines longer than the
- * width are not wrapped, and the padding of table rows is removed. Used where PowerShell starts without
- * a console it can widen (pwsh on Linux and macOS).
- */
 const wideOutput = "| Out-String -Stream -Width 4096 | ForEach-Object { $_.TrimEnd() }";
-/**
- * On Windows the console is widened to CONSOLE_COLUMNS before PowerShell starts, so Out-Default formats
- * whole tables itself. A native program at the end of the command then writes straight to VERA's pipe.
- * Behind Out-String, PowerShell relayed its output line by line: a line without a final newline (a
- * password prompt) was lost at a timeout, a bare CR became a new line, stdout and stderr written together
- * arrived reversed, and a helper the command left running held the command until it ended. Formatted
- * lines come padded to the console width; the runner trims line ends (RunRequest.trimLineEnds).
- */
 const consoleOutput = "| Out-Default";
 const CONSOLE_COLUMNS = 4096;
 
-/**
- * Pass literal shell syntax as one argv item; PowerShell's wrapper preserves native exit status.
- * `wideConsole`: the PowerShell process runs in a console widened to CONSOLE_COLUMNS.
- */
 export function shellArguments(shell: CommandShell, command: string, wideConsole = false): string[] {
   const formattedOutput = wideConsole ? consoleOutput : wideOutput;
   if (shell.kind === "cmd") {
@@ -226,15 +196,6 @@ export function shellArguments(shell: CommandShell, command: string, wideConsole
   }
   if (shell.kind !== "powershell") return [shell.kind === "bash" ? "-lc" : "-c", command];
   const literal = `${command}\n$global:veraOk = $?`.replaceAll("'", "''");
-  // Constrained Language Mode (WDAC, AppLocker) refuses the .NET calls. There the command still runs
-  // with its exit status, and on Windows `commandInvocation` sets the UTF-8 code page before PowerShell
-  // starts. The command's objects are formatted before the exit: an exit inside the evaluated text
-  // would end the process while a table is still being formatted, and its output would be lost.
-  // A command that does not parse never sets veraOk; the status of the statement that ran it decides.
-  // The no-BOM input encoding keeps Windows PowerShell from starting a pipe into a native program with
-  // a byte-order mark; Constrained Language cannot set it.
-  // Write-Error at the top of the command names the script it runs in, which is this wrapper (S10);
-  // without $MyInvocation it names itself and quotes the command's own line, as a cmdlet error does.
   return [
     ...powershellOptions,
     `$veraCommand = '${literal}'; $MyInvocation = $null; $global:veraOk = $null; $global:LASTEXITCODE = $null; if ($ExecutionContext.SessionState.LanguageMode -eq 'FullLanguage') { $OutputEncoding = [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); try { [Console]::InputEncoding = $OutputEncoding } catch { }; . ([scriptblock]::Create($veraCommand)) ${formattedOutput} } else { Invoke-Expression $veraCommand ${formattedOutput} }; $veraRan = $?; if ($null -eq $global:veraOk) { $global:veraOk = $veraRan }; if ($global:veraOk) { exit 0 }; if ($null -eq $LASTEXITCODE) { exit 1 }; exit $LASTEXITCODE`,
@@ -244,41 +205,15 @@ export function shellArguments(shell: CommandShell, command: string, wideConsole
 export interface CommandInvocation {
   executable: string;
   args: string[];
-  /** Added to the command's environment. */
   env: Record<string, string>;
   windowsVerbatimArguments: boolean;
-  /** Where the process starts when it cannot start in the command's own directory. */
   cwd?: string;
-  /** PowerShell pads formatted lines to the widened console: the spaces at line ends are removed. */
   trimLineEnds?: true;
 }
 
-/**
- * Carries the PowerShell wrapper or the Cmd command past the launching Cmd, which would otherwise
- * parse the command's own syntax.
- */
 const SCRIPT_VARIABLE = "VERA_COMMAND_SCRIPT";
-/** Carries a network working directory past Cmd, which refuses to start in one. */
 const CWD_VARIABLE = "VERA_COMMAND_CWD";
 
-/**
- * The process that runs a built-in command. On Windows every shell runs under the UTF-8 console code
- * page, the one encoding the output is read in. PowerShell starts under Cmd that sets it: PowerShell
- * reads the code page once at startup, and Constrained Language Mode cannot change it afterwards, so
- * cmdlet text such as `Get-Content` would lose every character outside the OEM code page. The wrapper
- * travels in an environment variable, which keeps the command free of Cmd quoting and of Cmd's
- * 8,191-character line limit. Cmd falls back to the Windows folder when its directory is a network
- * path (`cwd`, a share or a mapped drive resolved to one): it then starts beside itself and
- * PowerShell enters the directory, or ends without running the command.
- *
- * Cmd also reads the code page once at startup, so built-ins such as `echo` and `dir` would write in
- * the OEM code page: a first Cmd sets the code page and starts the Cmd that runs the command. The
- * command travels in the same variable and reaches the second Cmd through delayed expansion, which
- * the first Cmd does not parse again; the second Cmd parses it once, as before, clears the variable,
- * and its exit status is the command's. Git Bash writes UTF-8 itself (its profile sets a UTF-8
- * locale unless the user chose one), but native programs it starts follow the console code page: the
- * Bash command sets it first, on the command's own first line, with the command's status unchanged.
- */
 export function commandInvocation(
   shell: CommandShell,
   command: string,
@@ -339,7 +274,6 @@ export function commandInvocation(
   };
 }
 
-/** Host-owned shell configuration, read afresh for each command. */
 export function createCommandShellHost(
   host: ProcessHost,
   setting: () => string | undefined,

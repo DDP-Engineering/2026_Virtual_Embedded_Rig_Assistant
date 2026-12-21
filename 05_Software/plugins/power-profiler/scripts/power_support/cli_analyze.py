@@ -1,9 +1,3 @@
-"""power-analyze: offline acquisition checks, import and analysis (spec REQ-DATA-dd3e4fe1 sections 2 and 7).
-
-Every number is computed here from the run folders' files (hash-checked); nothing opens a device, a network
-connection or another process. Criteria and verdicts belong to lab-validate.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -153,7 +147,6 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _capture_info(capture: capfile.Capture) -> dict[str, Any]:
-    """The setup a capture ran with: the meter's readback (settings.applied) where it exists, never only the request."""
     document = capture.document
     acq = document.get("acquisition") or {}
     meter = document.get("meter") or {}
@@ -168,9 +161,6 @@ def _capture_info(capture: capfile.Capture) -> dict[str, Any]:
     return {"meterModel": meter.get("model"), "meterSerial": meter.get("serial"), "rate": rate, "currentRange": current,
             "voltageRange": voltage, "board": document.get("board"), "conditions": document.get("conditions") or {},
             "firmware": document.get("firmware")}
-
-
-# ---- operations ----
 
 
 def do_acquisition(args: Any) -> int:
@@ -285,7 +275,6 @@ def do_segment(args: Any, cwd: Path, spelled: Path) -> int:
     elif args.threshold is not None:
         events, partial, sync, found = segment.by_threshold(signals, args.threshold, args.min_gap, args.min_duration, a, b)
     else:
-        # --states alone: the breakdown over the window, no events asked for.
         events, partial, sync = [], 0, {"method": "none"}
     metrics, problems, notes = measure.measure(signals, a, b)
     rows = segment.per_event(signals, events)
@@ -342,7 +331,6 @@ def do_compare(args: Any, cwd: Path, spelled: Path) -> int:
 
 
 def _load(args: Any, cwd: Path, spelled: Path) -> tuple[dict[str, Any], dict[str, Any], list[tuple[str, str]]]:
-    """The load a battery estimate rests on: a segment run's periods, or else the run's mean current as a steady load."""
     try:
         folder = confined(cwd, args.profile, "--profile", spelled)
     except PathRefused as error:
@@ -421,7 +409,7 @@ def do_report(args: Any, cwd: Path, spelled: Path) -> int:
         folders.append((folder, Path(raw).as_posix()))
     runs = render.runs_of(folders)
     captures = {number: capfile.read(cwd, spelled, raw, "--run") for number, (_folder, raw, document) in enumerate(runs)
-                if document.get("operation") in ("capture", "import")}  # every refusal before the run folder exists
+                if document.get("operation") in ("capture", "import")}
     result = Result("report", args.run_id, "power-analyze")
     result.create_folder(cwd, spelled, args.results_dir)
     assert result.folder is not None

@@ -276,7 +276,6 @@ it("says why a live turn failed, in the chat's language, and forgets it on the n
     await vi.waitFor(() => expect(ui.output()).toContain(session.id));
     ui.type("A");
     ui.type("\r");
-    // send() prepares the first request before the turn starts, so waitIdle follows it.
     await vi.waitFor(() => expect(session.waitIdle).toHaveBeenCalledTimes(1));
     notify({ type: "turn.started", turnId: "turn1" } as SessionEvent);
     notify({
@@ -288,7 +287,6 @@ it("says why a live turn failed, in the chat's language, and forgets it on the n
     });
     finish({ stopReason: "error" });
     await vi.waitFor(() => expect(ui.output()).toContain("Tura a eșuat: Modelul nu a răspuns în 90 s."));
-    // The next turn starts without the old reason; an unknown key falls back to the code.
     ui.type("B");
     ui.type("\r");
     await vi.waitFor(() => expect(session.waitIdle).toHaveBeenCalledTimes(2));
@@ -719,10 +717,8 @@ it("asks for the status once at a time through a burst of parallel tool calls", 
     publish({ type: "turn.started", turnId: "turn" } as SessionEvent);
     for (let i = 0; i < 40; i++)
       publish({ type: "tool.started", callId: `call-${i}`, name: "read", args: {} });
-    // The host allows 32 pending requests per terminal; the burst stays at the one in flight.
     expect(statusCalls()).toBe(1);
     answer(0);
-    // Events arrived meanwhile, so the answer is stale: exactly one follow-up.
     await vi.waitFor(() => expect(statusCalls()).toBe(2));
     answer(1);
     await new Promise((done) => setTimeout(done, 20));
@@ -747,7 +743,6 @@ it("keeps a prompt typed before a model is selected and sends it once one is", a
     ui.terminal.write.mockClear();
     ui.terminal.columns = 80;
     ui.resize();
-    // The composer still holds the prompt and the status line says what to do first.
     await vi.waitFor(() => expect(ui.output()).toContain("keep me"));
     expect(ui.output().split("Choose /providers").length).toBe(3);
     expect(session.send).not.toHaveBeenCalled();

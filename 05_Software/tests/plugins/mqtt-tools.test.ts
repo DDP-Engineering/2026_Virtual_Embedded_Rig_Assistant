@@ -1,13 +1,3 @@
-// The mqtt-tools plugin against a local test broker. tests/support/mqtt-test-broker.py is a small MQTT 3.1.1 and 5
-// broker started by these tests on 127.0.0.1 (one plaintext port, TLS ports with a CA generated in the test's temp
-// folder by tests/support/make-mqtt-certs.py); tests/support/mqtt-fixture-device.py is a paho client standing in for
-// a device. Topics live under vera-test/. No public or external broker is contacted and no real device is involved:
-// this is evidence for the helper and VERA's credential hand-off, not for a product broker or a board.
-// The toolchain Python needs paho-mqtt 2.1.0 and cryptography (environment.md).
-// REQ-SEC-5423bb1e REQ-FUNC-e2c363d9 REQ-DATA-96d18686 REQ-SEC-bc6dcac7 REQ-SEC-7eef441d REQ-FUNC-3b81d7a2
-// REQ-FUNC-100f4e27 REQ-DATA-9aa4693c REQ-FUNC-7f48936c REQ-SEC-5307cbfe REQ-FUNC-cce1c4b7 REQ-SEC-7d3dfd19
-// REQ-FUNC-0717f721 REQ-REL-b1ff1dd3 REQ-REL-0687f2f7 REQ-REL-023ba532 REQ-FUNC-1bc7512d REQ-REL-0ce1ae9a
-// REQ-DATA-214f3a7f REQ-TEST-a0450ac6 REQ-SEC-3f57f781
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -31,7 +21,6 @@ const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 // biome-ignore lint/suspicious/noExplicitAny: printed JSON documents, checked field by field.
 type Json = Record<string, any>;
 
-/** The toolchain's Python, which runs mqtt-tool, the broker and the fixture device; it needs paho-mqtt 2.1.0. */
 const python = (() => {
   const name = process.env.VERA_TEST_PYTHON ?? (windows ? "python" : "python3");
   const found = spawnSync(name, ["-c", "import sys, paho.mqtt, cryptography; print(sys.executable)"], {
@@ -64,7 +53,6 @@ const brokerLog = (): Json[] =>
         .filter(Boolean)
         .map((line) => JSON.parse(line))
     : [];
-/** Broker events of this test's helper runs (their client ids start with the test's prefix). */
 const ours = (event?: string) =>
   brokerLog().filter(
     (entry) => String(entry.clientId ?? "").startsWith(prefix) && (!event || entry.event === event),
@@ -120,7 +108,6 @@ beforeEach(async () => {
   };
 });
 
-/** A TLS profile for this test's namespace on the test broker; fields override parts of it. */
 function profile(fields: Json = {}): Json {
   return {
     format: 1,
@@ -165,7 +152,6 @@ const line = (ref = "bench", password = PASSWORD, extra: Json = {}) =>
   `${JSON.stringify({ format: 1, scope: "mqtt", ref, username: USER, password, ...extra })}\n`;
 
 type Run = { code: number | null; stdout: string; stderr: string; json: Json };
-/** Runs mqtt-tool in the workbench with `input` on stdin (what VERA writes for --credential) or a closed stdin. */
 function mt(args: string[], input?: string, until?: (child: ChildProcess) => void): Promise<Run> {
   return new Promise((resolve) => {
     const child = spawn(python, [script, ...args], {
@@ -187,14 +173,11 @@ function mt(args: string[], input?: string, until?: (child: ChildProcess) => voi
       let json: Json = {};
       try {
         json = JSON.parse(stdout);
-      } catch {
-        /* checked by the caller */
-      }
+      } catch {}
       resolve({ code, stdout, stderr, json });
     });
   });
 }
-/** Every file of the run folders, as text. */
 function runFiles(): string {
   const results = join(root, "arduino-iot-results");
   if (!existsSync(results)) return "";
@@ -214,7 +197,6 @@ const messages = (run: Run): Json[] =>
     .filter(Boolean)
     .map((value) => JSON.parse(value));
 
-/** Publishes [{topic, payload (text or Buffer), qos, retain}] from the fixture publisher on the plaintext port. */
 async function publish(items: { topic: string; payload: string | Buffer; qos?: number; retain?: boolean }[]) {
   const file = join(root, `messages-${Date.now()}.json`);
   await writeFile(
@@ -243,7 +225,6 @@ async function publish(items: { topic: string; payload: string | Buffer; qos?: n
   );
   expect(done.stdout, done.stderr).toContain("PUBLISHED");
 }
-/** Starts the fixture device answering commands on this test's command topic; resolves once it subscribed. */
 async function device(protocol: "5" | "3.1.1", flags: string[] = []): Promise<ChildProcess> {
   const child = spawn(
     python,
@@ -268,7 +249,6 @@ async function device(protocol: "5" | "3.1.1", flags: string[] = []): Promise<Ch
   });
   return child;
 }
-/** Starts a capture and publishes once its subscription is granted at the broker. */
 async function captureWhile(
   args: string[],
   during: () => Promise<void>,
@@ -384,7 +364,6 @@ describe("package and risk rules", () => {
       "irreversible",
     );
     expect(risk(["publish", "--retain", "--profile", "p.json"])).toBe("irreversible");
-    // An operation no rule names falls back to VERA's default, device-write with no note: it needs an approval.
     expect(classifyCommand(manifest().rules, "mqtt-tool", ["bridge", "--profile", "p.json"])).toMatchObject({
       risk: "device-write",
       notes: [],
@@ -443,7 +422,6 @@ describe("TLS and the credential (T05-A)", { timeout: 60_000 }, () => {
     expect(run.code, run.stdout).toBe(0);
     expect(run.json.broker.tls).toMatchObject({ enabled: true, verified: true });
     expect(run.json.credential).toEqual({ ref: "bench", supplied: true });
-    // The profile picks the broker, so the result names where the stored credential went.
     expect(run.json.warnings).toEqual([
       expect.objectContaining({
         code: "credential-sent",
@@ -757,7 +735,6 @@ describe("publish and request (T05-C)", { timeout: 60_000 }, () => {
         expect(run.json.request.response.text).toContain('"ok": true');
         expect(run.json.request.uncorrelated).toHaveLength(1);
         expect(run.json.request.uncorrelated[0].text).toContain("false");
-        // The response topic was subscribed before the command was published.
         const order = ours().map((entry) => entry.event);
         expect(order.indexOf("subscribe")).toBeGreaterThanOrEqual(0);
         expect(order.indexOf("subscribe")).toBeLessThan(order.indexOf("publish"));
@@ -1069,7 +1046,6 @@ describe("session, Will and Stop (T05-E)", { timeout: 60_000 }, () => {
       .split("\n");
     expect(lines).toHaveLength(1);
     if (windows) {
-      // A Windows Stop is a tree kill: the result stays as last written, with every message already flushed.
       expect(result.status).toBe("incomplete");
       expect(result.capture.endReason).toBe("running");
     } else {
@@ -1155,7 +1131,6 @@ describe("VERA's runner hands the credential over on stdin (T05-F)", { timeout: 
     await mkdir(join(root, ".vera"), { recursive: true });
     const path = await writeProfile(profile());
     const runner = new core.ProgramRunner({ host: new core.NodeProcessHost(spawn), clock: { sleep } });
-    // The test's Python may not find paho on its own (a user install); a provisioned helper has paho in its own venv.
     const site = spawnSync(
       python,
       ["-c", "import os, paho; print(os.path.dirname(os.path.dirname(paho.__file__)))"],

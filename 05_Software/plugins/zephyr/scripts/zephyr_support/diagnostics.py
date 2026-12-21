@@ -1,9 +1,3 @@
-"""Error analysis of step logs (spec REQ-DATA-d8ecee6a section 8, REQ-REL-4d0db53e).
-
-Each diagnostic cites the log file and its 1-based line. Nothing here edits a configuration or overlay: the build's
-inputs are hashed before and after, and a change is reported, never made.
-"""
-
 from __future__ import annotations
 
 import re

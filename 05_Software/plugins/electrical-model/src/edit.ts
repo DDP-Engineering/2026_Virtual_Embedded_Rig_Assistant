@@ -1,5 +1,3 @@
-// Model change operations and the explicit-mapping import (spec REQ-DATA-06c0bd54 "Tools"), applied to an
-// in-memory model. The caller validates the result with checkModel before anything is written.
 import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import {
@@ -48,9 +46,7 @@ export const electricalOperationSchema = z.discriminatedUnion("op", [
 ]);
 export type ElectricalOperation = z.infer<typeof electricalOperationSchema>;
 export interface EditHost {
-  /** Reads a workbench file for an import; confined to the workbench and bounded by the caller. */
   readImport(path: string): Promise<string>;
-  /** A fresh ID with the prefix; tests inject a deterministic one. */
   newId?(prefix: string): string;
 }
 
@@ -58,7 +54,6 @@ const editError = (index: number, message: string) =>
   Error(`Invalid electrical model change: operations[${index}]: ${message}`);
 const randomId = (prefix: string) => `${prefix}-${randomBytes(4).toString("hex")}`;
 
-/** Replaces source citations through the mapping; properties keep their order. */
 function remapSources(object: ElectricalObject, mapping: Record<string, string>): ElectricalObject {
   if (!object.properties) return object;
   const properties: Record<string, ElectricalQuantity> = {};
@@ -69,11 +64,6 @@ function remapSources(object: ElectricalObject, mapping: Record<string, string>)
   return { ...object, properties };
 }
 
-/**
- * Applies the operations in order to a copy of the model (null when the workbench has none yet) and returns the
- * new model with the IDs generated on the way. Throws `Invalid electrical model change:` on an operation that
- * cannot apply; the returned model still has to pass checkModel.
- */
 export async function applyOperations(
   current: ElectricalModel | null,
   operations: readonly ElectricalOperation[],
@@ -171,7 +161,6 @@ export async function applyOperations(
     }
   }
   if (!model) throw Error("Invalid electrical model change: no operation.");
-  // A unit written another way ("degC", "mm2", "kVAr") is stored in the unit table's spelling.
   const spell = <T extends { unit: string }>(entry: T): T => ({
     ...entry,
     unit: normalizeUnit(entry.unit) ?? entry.unit,

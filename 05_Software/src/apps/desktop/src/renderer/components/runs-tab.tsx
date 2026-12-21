@@ -7,9 +7,7 @@ import { api } from "../api/index.js";
 import { useDocumentViewer } from "./documents/viewer-context.js";
 import { ErrorMessage } from "./error-message.js";
 
-/** The Runs list refreshes this often while the tab is shown. */
 const REFRESH_MS = 1000;
-/** Live output this close to its end (fractional scroll positions, zoom) still counts as at the end. */
 const FOLLOW_SLACK_PX = 4;
 
 function useStateLabels() {
@@ -44,7 +42,6 @@ function LogDialog({
     refetchInterval: (query) => (query.state.data?.running === false ? false : REFRESH_MS),
   });
   useEffect(() => {
-    // Focus can return only once the modal is closed: everything behind an open modal is inert.
     const origin = document.activeElement as HTMLElement | null;
     const node = dialog.current;
     node?.showModal();
@@ -105,7 +102,6 @@ function RunRow({
     const timer = setInterval(() => setNow(Date.now()), REFRESH_MS);
     return () => clearInterval(timer);
   }, [run.state]);
-  // A row shows a short tail: it reads only that much, and a finished run's log is read once, not on each focus.
   const running = run.state === "running";
   const log = useQuery({
     queryKey: ["run-log", workbenchId, run.id, run.state, "preview"],
@@ -115,10 +111,7 @@ function RunRow({
     refetchInterval: running ? REFRESH_MS : false,
   });
   const output = useRef<HTMLPreElement>(null);
-  // Live output follows its end only while the view is at the end: reading back stops it until the user
-  // scrolls down again.
   const following = useRef(true);
-  // The tail starts at a whole line, like every cut output.
   const text = log.data && lineTail(log.data.text, 12000);
   useEffect(() => {
     if (text !== undefined && output.current && following.current)
@@ -237,10 +230,6 @@ type DateFilter = "any" | "today" | "week";
 type SortOrder = "newest" | "oldest" | "plugin" | "session" | "state";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/**
- * Commands and plugin program runs of the open workbench, with their logs and Stop.
- * Filters by session (the current one by default), plugin, state and date, and sorts by any of them.
- */
 export function RunsTab({
   workbenchId,
   sessions = [],
@@ -277,7 +266,6 @@ export function RunsTab({
         .filter((plugin) => plugin !== undefined),
     ),
   ].sort();
-  // "Current session" falls back to all sessions when no conversation is open.
   const session =
     sessionFilter === "current" ? currentSessionId : sessionFilter === "all" ? undefined : sessionFilter;
   const since =

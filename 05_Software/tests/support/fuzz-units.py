@@ -1,8 +1,3 @@
-"""Unit checks of the firmware-fuzzing classifier on recorded outputs, run by tests/plugins/firmware-fuzzing.test.ts.
-
-Usage: python -I fuzz-units.py <plugin scripts folder>. Prints the classification of each recorded output as JSON.
-"""
-
 import json
 import sys
 

@@ -8,7 +8,6 @@ import { TextViewer } from "./text-viewer.js";
 
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 
-// REQ-FUNC-c5def0c3 REQ-UX-5a886e34
 it("decodes BOM text, re-decodes Latin bytes and explicitly replaces invalid UTF8", async () => {
   const container = document.createElement("div");
   document.body.append(container);
@@ -60,7 +59,6 @@ it("decodes BOM text, re-decodes Latin bytes and explicitly replaces invalid UTF
   }
 });
 
-// REQ-UX-77baabba
 it("measures unequal wrapped rows and settles distant Find and Go to line", async () => {
   const container = document.createElement("div");
   document.body.append(container);

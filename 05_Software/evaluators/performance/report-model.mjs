@@ -3,7 +3,6 @@ import { formatValue } from "../shared/report-html.mjs";
 
 const SHOWN = ["loadMs", "firstScreenMs"];
 
-/** Report model (see shared/report-html.mjs) of a saved session-loading measurement. */
 export function toReportModel(report, path = "run.json") {
   const source = `${basename(dirname(path))}/${basename(path)}`;
   if (!Array.isArray(report.samples) || !report.summary)
@@ -52,7 +51,6 @@ export function toReportModel(report, path = "run.json") {
           .join(", ") || "–",
       ],
     ],
-    // Measurements compare only on the same host, fixture, harness and build mode (as `compare`).
     compatibility: report.identity,
     thresholds: [],
     metrics,

@@ -1,5 +1,3 @@
-"""Units, SI prefixes and quantities (spec REQ-DATA-3d15fdfc §3). Every model computes in SI."""
-
 from __future__ import annotations
 
 import functools
@@ -14,17 +12,16 @@ PREFIXES = {
     "p": 1e-12,
     "n": 1e-9,
     "u": 1e-6,
-    "µ": 1e-6,  # micro sign
-    "μ": 1e-6,  # Greek small letter mu
+    "µ": 1e-6,
+    "μ": 1e-6,
     "m": 1e-3,
     "k": 1e3,
     "M": 1e6,
     "G": 1e9,
 }
-OHM = "Ω"  # Greek capital omega; the ohm sign U+2126 is accepted on input.
+OHM = "Ω"
 DEGREE_C = "°C"
 
-# base spelling -> (dimension, scale to SI, a prefix is allowed, Celsius scale)
 BASES: dict[str, tuple[str, float, bool, bool]] = {
     "V": ("voltage", 1.0, True, False),
     "A": ("current", 1.0, True, False),
@@ -57,7 +54,6 @@ BASES: dict[str, tuple[str, float, bool, bool]] = {
     "1": ("ratio", 1.0, False, False),
     "": ("ratio", 1.0, False, False),
 }
-# Spelled-out and plural names engineers write; a prefix applies as to the symbol ("kOhms", "mA").
 ALIASES: dict[str, str] = {
     "Ohms": OHM,
     "ohms": OHM,
@@ -75,13 +71,11 @@ ALIASES: dict[str, str] = {
     "henry": "H",
     "henries": "H",
 }
-# RKM code of a resistance: 4k7, 2R2, 1M5, R47, 10k; also 4.7k. Only read where the field is a resistance.
 _RKM = re.compile(
     r"(?:(\d+)([RkMG])(\d*)|([RkMG])(\d+)|(\d+\.\d+|\.\d+)([RkMG]))(?:\s*(?:Ω|Ω|Ohms?|ohms?))?"
 )
 _RKM_SCALE = {"R": 1.0, "k": 1e3, "M": 1e6, "G": 1e9}
 
-# Result unit of each dimension, and of the two result-only kinds.
 RESULT_UNITS = {
     "voltage": "V",
     "current": "A",
@@ -101,7 +95,6 @@ RESULT_UNITS = {
     "angle": "deg",
     "decibel": "dB",
 }
-# What a refusal names: the dimension and every spelling its field accepts.
 NAMES = {
     "voltage": "a voltage (V or volts, with a prefix such as mV or kV)",
     "current": "a current (A, amps or amperes, with a prefix such as mA or µA)",
@@ -121,7 +114,7 @@ NAMES = {
 PREFIX_RULE = "Prefixes f, p, n, u (µ), m, k, M and G are case-sensitive: m is milli, M is mega."
 ZERO_CELSIUS = 273.15
 TEXT_LIMIT = 500
-QUANTITY_LIMIT = 100  # Characters of a quantity written as text; it is echoed in inputs and messages.
+QUANTITY_LIMIT = 100
 _NUMBER = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?")
 _NUMERIC_CHARS = frozenset("0123456789+-.,eE")
 _NONZERO_DIGIT = re.compile(r"[1-9]")
@@ -130,8 +123,6 @@ _ENGINEERING = {-15: "f", -12: "p", -9: "n", -6: "µ", -3: "m", 0: "", 3: "k", 6
 
 
 class QuantityError(Exception):
-    """A quantity that cannot be read: `code` is `unit`, `number` or `schema`; `sub` extends the field path."""
-
     def __init__(self, code: str, message: str, sub: str = "") -> None:
         super().__init__(message)
         self.code = code
@@ -141,8 +132,6 @@ class QuantityError(Exception):
 
 @dataclass(frozen=True)
 class Quantity:
-    """A parsed quantity. `scaled` is the value in the SI base unit, without the Celsius offset."""
-
     scaled: float
     dimension: str
     given: str
@@ -151,7 +140,7 @@ class Quantity:
     source: str | None = None
     conditions: str | None = None
     note: str | None = None
-    si: float = 0.0  # Set by the reader: SI value for the field's role (kelvin for absolute temperatures).
+    si: float = 0.0
 
     def metadata(self) -> dict[str, str]:
         pairs = (("source", self.source), ("conditions", self.conditions), ("note", self.note))
@@ -159,12 +148,10 @@ class Quantity:
 
 
 def nonzero_literal(literal: str) -> bool:
-    """Whether a number literal names a value other than zero (its mantissa has a non-zero digit)."""
     return _NONZERO_DIGIT.search(re.split("[eE]", literal)[0]) is not None
 
 
 def valid_text(value: object) -> bool:
-    """Free text of the contracts: 1..500 characters on one line, without control characters."""
     return isinstance(value, str) and 1 <= len(value) <= TEXT_LIMIT and control_free(value)
 
 
@@ -172,9 +159,6 @@ TEXT_RULE = f"Use a text of 1..{TEXT_LIMIT} characters on one line, without cont
 
 
 def parse_unit(unit: str, dims: tuple[str, ...] | None = None) -> tuple[str, float, bool]:
-    """Returns (dimension, scale to SI, Celsius scale) of a unit spelling. `dims` are the dimensions the field
-    takes: they admit the spellings that would be ambiguous elsewhere ("C" is °C only in a temperature field,
-    "R" an ohm only in a resistance field)."""
     if dims and "temperature" in dims and "charge" not in dims and unit == "C":
         return "temperature", 1.0, True
     if dims and "resistance" in dims and unit == "R":
@@ -200,7 +184,6 @@ def parse_unit(unit: str, dims: tuple[str, ...] | None = None) -> tuple[str, flo
 
 
 def _scaled(value: object, shown: str, scale: float, nonzero: bool) -> float:
-    """The SI value: finite after scaling, and not rounded to zero from a non-zero number."""
     try:
         number = float(value)  # type: ignore[arg-type]
         scaled = number * scale
@@ -243,8 +226,6 @@ def _parse_text(raw: str, dims: tuple[str, ...] | None = None) -> Quantity:
 
 
 def parse_quantity(raw: object, dims: tuple[str, ...] | None = None) -> Quantity:
-    """Reads a quantity given as `"<number> <unit>"`, as `{value, unit, ...}` or as a bare ratio number; `dims`
-    are the dimensions of the field that reads it (see parse_unit)."""
     if isinstance(raw, bool):
         raise QuantityError("number", "Give a number with a unit, such as '12 V'; true and false are not numbers.")
     if isinstance(raw, (int, float)):
@@ -290,13 +271,11 @@ def parse_quantity(raw: object, dims: tuple[str, ...] | None = None) -> Quantity
 
 
 def round_significant(value: float, digits: int = 12) -> float:
-    """Rounds away floating-point noise; -0.0 becomes 0.0."""
     rounded = float(f"{value:.{digits}g}")
     return 0.0 if rounded == 0 else rounded
 
 
 def _four(value: float) -> str:
-    """Four significant digits: fixed notation from 1e-4 up to 1e6, scientific outside."""
     rounded = float(f"{value:.4g}")
     if rounded == 0:
         return "0"
@@ -307,18 +286,16 @@ def _four(value: float) -> str:
 
 
 def engineering_text(value: float, unit: str) -> str:
-    """`2.610 W`, `1.000 ms`, `90.00 °C`: four significant digits with an SI prefix where the unit takes one."""
     suffix = "" if unit == "1" else f" {unit}"
     rounded = float(f"{value:.4g}")
     if rounded == 0:
         return f"0{suffix}"
-    if not math.isfinite(rounded):  # A value next to the largest float rounds up past it.
+    if not math.isfinite(rounded):
         return f"{value:.3e}{suffix}"
     if unit in _NO_PREFIX_TEXT:
         return f"{_four(rounded)}{suffix}"
     exponent = 3 * math.floor(math.log10(abs(rounded)) / 3)
     mantissa = rounded / 10.0**exponent if exponent in _ENGINEERING else 0.0
-    # The logarithm of a value next to a power of 1000 may land one step off.
     if abs(mantissa) >= 1000:
         exponent += 3
     elif exponent in _ENGINEERING and abs(mantissa) < 1:
@@ -329,7 +306,6 @@ def engineering_text(value: float, unit: str) -> str:
 
 
 def display(si: float, kind: str) -> tuple[float, str]:
-    """The value and unit a result or input shows for an SI value of `kind` (absolute temperatures in °C)."""
     unit = RESULT_UNITS[kind]
     return (si - ZERO_CELSIUS if kind == "temperature" else si), unit
 

@@ -335,7 +335,6 @@ describe("validated invoke router", () => {
     expect(log).toHaveBeenCalledWith(
       expect.objectContaining({ channel: "app.settings.update", reason: "response" }),
     );
-    // A handler that cannot reach the model provider answers offline, so the page does not call it internal.
     update.mockRejectedValueOnce(
       Error("OAuth refresh failed for openai", { cause: new TypeError("fetch failed") }),
     );
@@ -503,7 +502,6 @@ describe("validated invoke router", () => {
     handler.mockRejectedValueOnce(new Error("unknown"));
     expect(await router()(event, "app.info", {})).toMatchObject({ ok: false, error: { code: "INTERNAL" } });
   });
-  // REQ-FUNC-2b462360 (PERF-05: stored rows are folded without per-event parsing)
   it("answers session.get with INTERNAL when a corrupt stored row breaks the folded snapshot", async () => {
     const rows = ['{"type":"session.updated","title":42}', "{"];
     const invoke = createInvokeRouter({

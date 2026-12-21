@@ -189,7 +189,6 @@ it("passes canonical sources to the real helper after the original alias is repl
   await symlink(join(outside, "capture"), alias, process.platform === "win32" ? "junction" : "dir");
   await plan("alias/data.csv");
   const change = await prepare();
-  // Replacement after initial approval forces recompilation refusal before any process.
   await rm(alias);
   await symlink(managed, alias, process.platform === "win32" ? "junction" : "dir");
   await expect(change.apply(signal())).rejects.toThrow();

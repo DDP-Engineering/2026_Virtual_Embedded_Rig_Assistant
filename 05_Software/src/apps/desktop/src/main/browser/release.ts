@@ -1,4 +1,3 @@
-/** Playwright 1.66.1 is tested against the Chrome 159 stable channel. */
 const chromiumVersion = "159.0.8154.107";
 const releaseRoot = `https://storage.googleapis.com/chrome-for-testing-public/${chromiumVersion}`;
 
@@ -12,7 +11,6 @@ export interface BrowserRelease {
   executables: string[];
 }
 
-/** ZIP hashes identify the official Chrome for Testing archives for the pinned stable build. */
 export function browserRelease(platform = process.platform, arch = process.arch): BrowserRelease | undefined {
   if (arch !== "x64") return undefined;
   if (platform === "win32") {

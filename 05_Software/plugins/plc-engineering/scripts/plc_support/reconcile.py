@@ -1,9 +1,3 @@
-"""Reconciliation of the requested signals with the model (spec REQ-DATA-24a47b35 3.1; REQ-FUNC-cbabee56).
-
-One criterion per signal and aspect: pass when the model agrees, fail when it holds another value, unknown when it
-holds none. The model's answer also fills the I/O list (terminal, field device) where the request names none.
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -20,7 +14,6 @@ def _criterion(aspect: str, subject: str, verdict: str, title: str, note: str) -
 
 
 def reconcile(model: Model, request: Any) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], list[dict[str, str]]]:
-    """(criteria, per-tag links {terminal, device, io}, unused model io)."""
     criteria: list[dict[str, Any]] = []
     links: dict[str, dict[str, Any]] = {}
     plc = model.get(request.plc)
@@ -47,7 +40,6 @@ def reconcile(model: Model, request: Any) -> tuple[list[dict[str, Any]], dict[st
         link["io"] = model.label(io_id)
         attributes = io.get("attributes") or {}
 
-        # class
         stated = attributes.get("signal")
         if stated is None:
             criteria.append(_criterion("class", io_id, "unknown", f"{tag} signal class", f"The model io {model.ref(io_id)} states no signal attribute."))
@@ -55,7 +47,6 @@ def reconcile(model: Model, request: Any) -> tuple[list[dict[str, Any]], dict[st
             verdict = "pass" if _norm(stated) == _norm(sig["class"]) else "fail"
             criteria.append(_criterion("class", io_id, verdict, f"{tag} signal class", f"Model {stated}, request {sig['class']}."))
 
-        # plc
         owners = [relation["from"] for relation in model.related("contains", target=io_id)]
         if not owners:
             criteria.append(_criterion("plc", io_id, "unknown", f"{tag} belongs to the PLC", f"No object contains {model.ref(io_id)} in the model."))
@@ -63,7 +54,6 @@ def reconcile(model: Model, request: Any) -> tuple[list[dict[str, Any]], dict[st
             verdict = "pass" if owners[0] == request.plc else "fail"
             criteria.append(_criterion("plc", io_id, verdict, f"{tag} belongs to the PLC", f"Contained by {model.ref(owners[0])}; the request names {model.ref(request.plc)}."))
 
-        # field device: inputs are signalled by it, outputs control it
         if sig["class"] in ("DI", "AI"):
             linked = [relation["from"] for relation in model.related("signals", target=io_id)]
         else:
@@ -82,7 +72,6 @@ def reconcile(model: Model, request: Any) -> tuple[list[dict[str, Any]], dict[st
         else:
             criteria.append(_criterion("device", io_id, "unknown", f"{tag} field device", "Neither the request nor exactly one model relation names the field device."))
 
-        # terminal
         wired = [relation["from"] for relation in model.related("connects", target=io_id) if (model.objects.get(relation["from"]) or {}).get("type") == "terminal"]
         for entity_id in wired:
             model.get(entity_id)
@@ -105,7 +94,6 @@ def reconcile(model: Model, request: Any) -> tuple[list[dict[str, Any]], dict[st
         else:
             criteria.append(_criterion("terminal", io_id, "unknown", f"{tag} terminal", "Neither the request nor exactly one model terminal names the terminal."))
 
-        # tag name
         tag_objects = [relation["from"] for relation in model.related("tag-of", target=io_id)]
         if not tag_objects:
             criteria.append(_criterion("tag", io_id, "unknown", f"{tag} tag name", f"The model holds no tag object for {model.ref(io_id)}."))
@@ -115,7 +103,6 @@ def reconcile(model: Model, request: Any) -> tuple[list[dict[str, Any]], dict[st
             verdict = "pass" if str(shown).casefold() == tag.casefold() else "fail"
             criteria.append(_criterion("tag", io_id, verdict, f"{tag} tag name", f"Model tag {shown or '(no name)'}, request {tag}."))
 
-        # analog range against the field device's output
         if sig["class"] in ("AI", "AO"):
             device_id = sig.get("device") or (linked[0] if len(linked) == 1 else None)
             output = ((model.objects.get(device_id) or {}).get("attributes") or {}).get("output") if device_id else None

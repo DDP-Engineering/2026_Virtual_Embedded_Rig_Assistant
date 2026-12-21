@@ -1,11 +1,3 @@
-"""pi-tool operations (spec REQ-DATA-44547a17 sections 2-6).
-
-Every board operation connects as `ssh` does (a trusted host key, a key of the agent or of ~/.ssh), then asks the
-board's helper for finite operations. Refusals that come before anything changed on the board are `blocked`; once the
-board was changed the result says what is known about its state (`remote.state`), and an unconfirmed state is
-`unknown`, never success.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -163,16 +155,12 @@ def inspect_project(args: Any, document: dict[str, Any], cwd: Path, spelled: Pat
 
 
 def _line_end_warning(document: dict[str, Any], loaded: project.Project, only: list[str] | None = None) -> None:
-    """Said when the project is inspected and when such a file is sent, not at every run."""
     converted = [item.path for item in loaded.files if item.unix_line_ends and (only is None or item.path in only)]
     if converted:
         document["warnings"].append({"code": "line-ends", "message": f"Scripts with a #! line and Windows line ends are deployed with Unix line ends, or they would not start: {', '.join(converted[:8])}."})
 
 
 async def _deploy(session: ssh.Session, loaded: project.Project, document: dict[str, Any], lifecycle: Lifecycle, overwrite: list[str], dry: bool = False) -> dict[str, Any]:
-    """Brings the board's copy up to date: sends only new and changed files and replaces them. A file edited on
-    the board since VERA last applied it (a conflict) stays unless `overwrite` names it. Returns the state of the
-    project's virtual environment."""
     entries = [item.entry() for item in loaded.files]
     planned = await session.call("plan", project={"name": loaded.name}, files=entries)
     plan = {step["path"]: step for step in planned["plan"]}
@@ -210,11 +198,9 @@ async def _deploy(session: ssh.Session, loaded: project.Project, document: dict[
 
 
 async def _venv(session: ssh.Session, loaded: project.Project, venv: dict[str, Any], document: dict[str, Any], lifecycle: Lifecycle, folder: Path) -> None:
-    """Creates the project's virtual environment and installs its requirements when they are new or changed."""
     wanted = loaded.requirements
     if wanted is None or (venv.get("exists") and venv.get("requirements") == wanted.sha256):
         return
-    # --system-site-packages: on a Raspberry Pi the camera and GPIO libraries come from apt, not from pip.
     command = (
         "{ [ -x .venv/bin/python ] || python3 -m venv --system-site-packages .venv; } && "
         f".venv/bin/python -m pip install --disable-pip-version-check -r {shlex.quote(wanted.path)} && "
@@ -368,7 +354,6 @@ async def _logs(session: ssh.Session, handle: str, folder: Path, prefix: str, li
 
 
 def _shown(log: dict[str, Any], file: str) -> str:
-    """What the result prints of a log: all of a short one, else its beginning and its end."""
     text = log["text"]
     if not log["truncated"] and len(text) <= SHOWN_CHARS:
         return text
@@ -377,7 +362,6 @@ def _shown(log: dict[str, Any], file: str) -> str:
 
 
 def _live(output: dict[str, Any] | None, offsets: dict[str, int]) -> bool:
-    """Passes on what the task wrote since the last look (to stderr: stdout carries the one result document)."""
     wrote = False
     for stream in ("stdout", "stderr"):
         part = (output or {}).get(stream) or {}
@@ -403,8 +387,6 @@ def _ending(status: dict[str, Any], spec: dict[str, Any]) -> str:
 
 
 async def _supervise(session: ssh.Session, document: dict[str, Any], lifecycle: Lifecycle, folder: Path, key: str, spec: dict[str, Any], project_name: str | None, declared: dict[str, Any], prefix: str = "") -> dict[str, Any]:
-    """Starts `spec` (a declared argv or a shell command) under the board's supervisor, passes its output on while
-    it runs and waits for its end; VERA's Stop ends it and confirms that. Returns the final status."""
     status: dict[str, Any] = {}
     offsets = {"stdout": 0, "stderr": 0}
     try:
@@ -417,7 +399,6 @@ async def _supervise(session: ssh.Session, document: dict[str, Any], lifecycle: 
         document["remote"] = {"state": "running"}
         deadline = time.monotonic() + spec["budgetS"] + 30
         while status.get("state") not in FINAL:
-            # A lost supervisor no longer enforces the budget on the board: VERA ends the owned group itself.
             lost = bool(status.get("supervisorLost"))
             if lost or lifecycle.stop_requested() or time.monotonic() > deadline:
                 stopped = await session.call("task-stop", handle=handle, timeout=30)
@@ -479,7 +460,6 @@ async def run_task(args: Any, document: dict[str, Any], lifecycle: Lifecycle, fo
     document["hardware"] = loaded.hardware
     session = await _session(board, document, lifecycle)
     try:
-        # The task runs what this computer holds: changed files go to the board first.
         venv = await _deploy(session, loaded, document, lifecycle, [])
         await _venv(session, loaded, venv, document, lifecycle, folder)
         status = await _supervise(session, document, lifecycle, folder, "task", spec, loaded.name, task)
@@ -489,8 +469,6 @@ async def run_task(args: Any, document: dict[str, Any], lifecycle: Lifecycle, fo
 
 
 async def exec_command(args: Any, document: dict[str, Any], lifecycle: Lifecycle, folder: Path, cwd: Path, spelled: Path) -> None:
-    """One command line on the board, in a shell: in the project's folder with its virtual environment when
-    --project is given, else in the home folder."""
     if not 1 <= args.budget <= project.BUDGET_S:
         raise refused("usage", f"--budget is 1 to {project.BUDGET_S} seconds.")
     if not args.command.strip() or len(args.command) > 8192 or "\x00" in args.command:
@@ -510,7 +488,6 @@ async def exec_command(args: Any, document: dict[str, Any], lifecycle: Lifecycle
 
 
 async def fetch(args: Any, document: dict[str, Any], lifecycle: Lifecycle, folder: Path, cwd: Path, spelled: Path) -> None:
-    """Copies one file of the board into the run folder."""
     loaded = project.load(cwd, spelled, args.project) if args.project else None
     board = _board(args)
     _board_doc(document, board)
@@ -552,7 +529,6 @@ async def stop_owned(args: Any, document: dict[str, Any], lifecycle: Lifecycle) 
     _board_doc(document, board)
     if lifecycle.unknown(args.board):
         document["warnings"].append({"code": "resource-unknown", "message": "VERA recorded this board's state as unknown after an earlier run; stop-owned settles it."})
-    # The cleanup after a lost connection: the board may need a moment to be reachable again.
     for attempt in range(4):
         try:
             session = await _session(board, document, lifecycle)
@@ -606,13 +582,11 @@ async def service(args: Any, document: dict[str, Any], lifecycle: Lifecycle, fol
     session = await _session(board, document, lifecycle)
 
     def exited(reply: dict[str, Any]) -> bool:
-        """A oneshot unit that ran and ended well is not active afterwards."""
         values = reply.get("properties") or {}
         return action == "start" and (reply.get("command") or {}).get("exit") == 0 and values.get("ActiveState") == "inactive" and values.get("Result") == "success"
 
     try:
         if action == "start" and folder is not None:
-            # The service runs what this computer holds, its unit file included.
             venv = await _deploy(session, loaded, document, lifecycle, [])
             await _venv(session, loaded, venv, document, lifecycle, folder)
         if action != "status":

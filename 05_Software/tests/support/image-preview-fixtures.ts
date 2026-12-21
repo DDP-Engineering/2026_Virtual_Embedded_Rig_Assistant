@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
 
-/** Code-generated encoded fixtures; no image library, network or checked-in binary asset. */
 export async function imagePreviewFixtures(page: Page): Promise<Record<string, string>> {
   const raster = await page.evaluate(() => {
     const canvas = document.createElement("canvas");

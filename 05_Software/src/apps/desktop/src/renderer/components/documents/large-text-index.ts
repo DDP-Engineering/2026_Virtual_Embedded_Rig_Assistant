@@ -13,7 +13,6 @@ interface Checkpoint {
   lineStart: number;
 }
 
-/** Sparse physical checkpoints and one progressive cursor, bounded independently of line count. */
 export class LargeTextIndex {
   readonly checkpoints: Checkpoint[] = [{ offset: 0, line: 1, lineStart: 0 }];
   cursor: Checkpoint = { offset: 0, line: 1, lineStart: 0 };

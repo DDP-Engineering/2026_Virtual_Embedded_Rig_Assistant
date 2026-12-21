@@ -1,4 +1,3 @@
-// REQ-FUNC-52bd38ff REQ-SEC-788f3385 REQ-REL-6b7f009b
 import {
   GIT_HISTORY_PAGE_SIZE,
   type GitHistoryCommit,
@@ -94,7 +93,6 @@ async function tracking(
   return { ...selected, tracked: fileMode.test(match[1]), revision };
 }
 
-/** Checks current index membership or an exact deleted file in HEAD without loading the workbench index inventory. */
 export async function historyEligibility(
   repo: GitRepository,
   path: string,
@@ -161,7 +159,6 @@ function selectCandidates(groups: ChangeGroup[], literal: string, prefix: string
       stopped = true;
       break;
     }
-    // Git's path-specific follow may skip rename detection when a file replaces a directory.
     const checkRename = change.status === "D" || (change.status === "A" && changes.length > 1);
     candidates.push({ hash, change, checkRename });
     if (change.status === "R") {
@@ -254,7 +251,6 @@ function commitMetadata(bytes: Buffer, hashes: string[]): GitHistoryCommit[] {
   });
 }
 
-/** Admits path events before reading the corresponding commit authors and subjects. */
 export async function readPathHistory(
   repo: GitRepository,
   path: string,
@@ -302,7 +298,6 @@ export async function readPathHistory(
       capped = true;
       break;
     }
-    // Resume from the actual parent of the verified in-scope rename.
     const parent = (await run(["rev-parse", "--verify", `${admitted.resume.hash}^1`], 64)).toString().trim();
     if (!oid.test(parent)) throw new MalformedHistory();
     revision = parent;

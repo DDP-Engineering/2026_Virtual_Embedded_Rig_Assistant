@@ -18,7 +18,6 @@ import { DocumentKnowledge } from "./search.js";
 
 const software = fileURLToPath(new URL("../../../../../", import.meta.url));
 const manifest = JSON.parse(await readFile(embeddingModelManifestPath(join(software, "src/models")), "utf8"));
-// REQ-SEC-b4170ade
 it("disables native telemetry in the parent before a worker initializes", async () => {
   const temporary = await mkdtemp(join(tmpdir(), "vera-embedding-privacy-"));
   const entry = join(temporary, "worker.mjs");
@@ -149,7 +148,6 @@ it("runs local CPU batches32, enforces full query budget and caches deterministi
   }
 }, 30000);
 it("lets a busy worker finish its native call before terminating it after abort or release", async () => {
-  // ONNX Runtime aborts the whole process (0xE06D7363) when its worker is terminated mid-call.
   const temporary = await mkdtemp(join(tmpdir(), "vera-embedding-retire-")),
     entry = join(temporary, "worker.mjs"),
     marker = join(temporary, "replied.txt");
@@ -167,11 +165,9 @@ parentPort.on('message',()=>setTimeout(()=>{appendFileSync(${JSON.stringify(mark
     const aborted = performance.now();
     controller.abort();
     await expect(pending).rejects.toThrow(/abort/);
-    // The caller is released at once; the worker keeps running until its reply.
     expect(performance.now() - aborted).toBeLessThan(250);
     await host.release(temporary);
     expect(await readFile(marker, "utf8")).toBe("x");
-    // Release of a busy workbench also waits for the reply instead of terminating mid-call.
     const second = host.embed(temporary, ["a"], new AbortController().signal);
     await new Promise((resolve) => setTimeout(resolve, 150));
     await host.release(temporary);
@@ -197,7 +193,6 @@ parentPort.on('message',()=>setTimeout(()=>{appendFileSync(${JSON.stringify(mark
     await new Promise((resolve) => setTimeout(resolve, 300));
     const released = performance.now();
     await host.release(temporary);
-    // The switch or close goes on; the worker was not terminated inside its call.
     expect(performance.now() - released).toBeLessThan(600);
     await expect(readFile(marker, "utf8")).rejects.toThrow();
     expect(await pending).toHaveLength(1);
@@ -210,7 +205,6 @@ parentPort.on('message',()=>setTimeout(()=>{appendFileSync(${JSON.stringify(mark
 it("terminates deadline, abort, crash and premature exit jobs and replaces workers", async () => {
   const temporary = await mkdtemp(join(tmpdir(), "vera-embedding-failure-")),
     entry = join(temporary, "worker.mjs");
-  // Allow Windows worker startup; the nonresponding worker still verifies the deadline.
   const host = new EmbeddingHost(pathToFileURL(entry), "unused", manifest, 1000);
   try {
     await mkdir(join(temporary, "bench"));
@@ -302,7 +296,6 @@ parentPort.on('message', ({rows, query}) => {
   }
 });
 
-// REQ-FUNC-bfbd70b6
 it("retires an idle worker after the host's current Embedding worker idle time", async () => {
   const temporary = await mkdtemp(join(tmpdir(), "vera-embedding-idle-live-"));
   const entry = join(temporary, "worker.mjs");
@@ -320,11 +313,9 @@ parentPort.on('message', ({rows}) => parentPort.postMessage({ok:true,result:[{id
     const vector = new Float32Array(384);
     vector[0] = 1;
     await host.rank("bench", "1", [{ id: 1, vector }], "term", signal);
-    // The first idle period started with 60 s: the worker stays.
     await new Promise((resolve) => setTimeout(resolve, 150));
     await host.rank("bench", "1", [{ id: 1, vector }], "term", signal);
     expect(await readFile(marker, "utf8")).toBe("x");
-    // A shorter value applies from the next idle period, and a later call starts a new worker.
     idle = 50;
     await host.rank("bench", "1", [{ id: 1, vector }], "term", signal);
     await expect.poll(() => host.cached("bench", "1")).toBe(false);
@@ -411,7 +402,6 @@ it("reports missing or altered model files as an unavailable model, with the rea
       target: "node24",
     });
     const signal = new AbortController().signal;
-    // The real worker against an empty model folder: the first manifest file is missing.
     await expect(host.embed(temporary, ["text"], signal)).rejects.toMatchObject({
       code: embeddingModelUnavailableCode,
       message: expect.stringContaining("missing"),

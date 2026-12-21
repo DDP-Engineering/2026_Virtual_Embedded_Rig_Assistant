@@ -1,20 +1,11 @@
 import type { SessionEvent } from "./events.js";
 import type { SessionState } from "./session-state.js";
 
-/** A field `session.item.detail` returns in full: a tool's preview or args, or an approval's diff. */
 export type SessionItemDetailField = "preview" | "args" | "diff";
 
-/** Inline limit for a tool preview or an approval diff sent to the renderer, in UTF-8 bytes. */
 export const PREVIEW_INLINE_BYTES = 8 * 1024;
-/** Inline limit for a tool's compact JSON arguments sent to the renderer, in UTF-8 bytes. */
 export const ARGS_INLINE_BYTES = 4 * 1024;
 
-/**
- * The last `length` characters of `text`, starting at a whole line when the window cuts one: a line shown
- * without its start reads as different output ("2265 : …" for "row 2265 : …"). A window inside one long
- * line (a progress bar, minified JSON) keeps its end instead. `clipped` says `text` itself starts inside a
- * line. The tail never starts with half a surrogate pair.
- */
 export function lineTail(text: string, length: number, clipped = false): string {
   const start = Math.max(0, text.length - length);
   let tail = text.slice(start);
@@ -26,10 +17,6 @@ export function lineTail(text: string, length: number, clipped = false): string 
   return first >= 0xdc00 && first <= 0xdfff ? tail.slice(1) : tail;
 }
 
-/**
- * The longest prefix of `text` that fits `limit` UTF-8 bytes without splitting a character, and the
- * full UTF-8 size; undefined when the whole text fits. A lone surrogate counts 3 bytes (U+FFFD).
- */
 export function cutUtf8(text: string, limit: number): { text: string; totalBytes: number } | undefined {
   if (text.length * 3 <= limit) return undefined;
   let bytes = 0;
@@ -83,19 +70,12 @@ function boundList<T>(list: T[], bound: (value: T) => T): T[] {
   return result;
 }
 
-/**
- * The renderer's view of a session (PERF-06): tool previews and approval diffs over 8 KiB and tool
- * arguments over 4 KiB of compact JSON hold their prefix, and `truncated` records each full size. A
- * cut argument value becomes the prefix string of its JSON. Only cut items are copied; the input is
- * not written to. The full text stays in the stored events (`session.item.detail`).
- */
 export function boundSessionState(state: SessionState): SessionState {
   const items = boundList(state.items, boundItem);
   const approvals = boundList(state.approvals, boundApproval);
   return items === state.items && approvals === state.approvals ? state : { ...state, items, approvals };
 }
 
-/** The live counterpart of `boundSessionState`: folding bounded events gives the bounded snapshot. */
 export function boundSessionEvent(event: SessionEvent): SessionEvent {
   if (event.type === "tool.started") {
     const args = cutArgs(event.args);

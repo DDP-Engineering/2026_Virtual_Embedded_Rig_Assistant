@@ -1,4 +1,3 @@
-/** Normalize ordinary local paths without interpreting them as URLs or resolving dot segments. */
 export function normalizeChatFilePath(input: string): string | undefined {
   if (!input || input.length > 1024 || [...input].some((char) => char.charCodeAt(0) < 32)) return undefined;
   const path = input.replaceAll("\\", "/").replace(/^(\.\/)+/, "");

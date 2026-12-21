@@ -1,4 +1,3 @@
-// REQ-FUNC-3b3bc8bd
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -21,7 +20,6 @@ test("the shortcuts help page lists every registry command with its default keys
       expect(page).toContain(`| ${catalog.keyboard[command]} | ${keys || catalog.keyboard.unassigned} |`);
     }
     expect(page).toContain("| F1 |");
-    // The committed page is the generated one.
     expect(await readFile(join("help", language, "shortcuts.md"), "utf8")).toBe(page);
   }
 });

@@ -16,12 +16,10 @@ const starterTools = new Set([
 const discoveryArgs = z.strictObject({});
 export const discoveryName = "discover_tools";
 
-/** A tool the session may offer now: available, and given images only by a model that reads them. */
 export function eligibleTool(tool: ToolDef, capabilities: ModelCapabilities): boolean {
   return (tool.available?.() ?? true) && (!tool.requiresImages || acceptsImages(capabilities));
 }
 
-/** Rebuild the eligible offer as capabilities and availability change during one turn. */
 export function turnToolOffers(tools: ToolDef[], compact: boolean) {
   let expanded = false;
   const catalog = compact ? tools.filter((tool) => tool.name !== discoveryName) : tools;
@@ -42,7 +40,6 @@ export function turnToolOffers(tools: ToolDef[], compact: boolean) {
         execute: async (_args, signal) => {
           signal.throwIfAborted();
           return {
-            // Told only the names, a model may conclude a listed tool is still not callable and give up.
             text: JSON.stringify({
               availableTools: available().map((tool) => tool.name),
               note: "Each of these tools can be called from your next step. Call the one you need then.",

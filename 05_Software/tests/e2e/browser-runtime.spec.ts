@@ -28,7 +28,6 @@ function splitCommandLine(commandLine: string): string[] {
 async function processArguments(pid: number): Promise<string[]> {
   if (process.platform === "linux") {
     const args = (await readFile(`/proc/${pid}/cmdline`, "utf8")).split("\0").filter(Boolean);
-    // A Chromium process can replace argv with a single, space-delimited process title.
     return args.length > 1 ? args : splitCommandLine(args[0] ?? "");
   }
   const { stdout } = await promisify(execFile)(
@@ -100,7 +99,6 @@ test("verified visible Chromium keeps session state isolated and releases its pr
     try {
       process.kill(pid, 0);
       if (process.platform === "linux") {
-        // WSL can defer reaping children after the browser process is terminated.
         const state = await readFile(`/proc/${pid}/stat`, "utf8");
         return state.slice(state.lastIndexOf(")") + 2, state.lastIndexOf(")") + 3) !== "Z";
       }

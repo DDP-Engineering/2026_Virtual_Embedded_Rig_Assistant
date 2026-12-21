@@ -1,11 +1,9 @@
-// REQ-UX-fcd1ad10 REQ-UX-9ea9184f
 import { advancedKeys, advancedSettings, resolveAdvanced, type WorkbenchConfig } from "@vera/shared";
 import type { Dispatch, SetStateAction } from "react";
 import { useSettingsSnapshot } from "../hooks/use-preferences.js";
 import { AdvancedField, advancedFieldValue } from "./advanced-field.js";
 import { DiagnosticCapture } from "./diagnostic-capture.js";
 
-/** Edit workbench > Advanced: workbench values over the application ones, saved with the workbench. */
 export function WorkbenchAdvanced({
   config,
   setConfig,
@@ -15,7 +13,6 @@ export function WorkbenchAdvanced({
   config: WorkbenchConfig;
   setConfig: Dispatch<SetStateAction<WorkbenchConfig>>;
   disabled: boolean;
-  /** The saved workbench, whose diagnostic capture this section controls; absent while creating one. */
   saved?: { workbenchId: string; readOnly: boolean } | undefined;
 }) {
   const app = useSettingsSnapshot().data?.settings.advanced;

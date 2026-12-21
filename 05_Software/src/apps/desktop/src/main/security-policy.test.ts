@@ -1,4 +1,3 @@
-// REQ-SEC-d0da9a4e
 import type { Session } from "electron";
 import { expect, it, vi } from "vitest";
 

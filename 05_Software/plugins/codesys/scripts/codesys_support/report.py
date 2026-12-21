@@ -1,5 +1,3 @@
-"""Result documents, run folders, stdout output and Markdown reports of codesys-tool (spec REQ-DATA-8443e166 section 1)."""
-
 from __future__ import annotations
 
 import hashlib
@@ -15,13 +13,10 @@ from . import FORMAT, KIND, TOOL, VERSION, workspace
 
 OUTPUT_LIMIT = 11000
 DEFAULT_RESULTS = "electrical-automation-results"
-# executed: codesys-tool test ran the whole plan; its verdict is plc-test-tool evaluate's.
 EXIT = {"pass": 0, "executed": 0, "fail": 1, "blocked": 2, "incomplete": 3, "error": 3}
 
 
 class Refused(Exception):
-    """Blocked before any effect (before CODESYS ran, or CODESYS refused before acting): `{code, message}` problems."""
-
     def __init__(self, problems: list[dict[str, Any]], **fields: Any) -> None:
         super().__init__(problems[0]["message"] if problems else "refused")
         self.problems = problems
@@ -29,8 +24,6 @@ class Refused(Exception):
 
 
 class Ended(Exception):
-    """An operation that ended with `status` (fail, incomplete or error) after CODESYS ran."""
-
     def __init__(self, status: str, code: str, message: str, **fields: Any) -> None:
         super().__init__(message)
         self.status = status
@@ -78,7 +71,6 @@ def sha256_file(path: Path) -> str:
 
 
 def run_folder(cwd: Path, spelled: Path, results_dir: str, run_id: str) -> Path:
-    """Creates `<results-dir>/<run-id>` exclusively inside the working directory and outside `.vera`."""
     try:
         results = workspace.results_directory(cwd, results_dir, spelled)
     except workspace.PathRefused as error:
@@ -98,7 +90,6 @@ def run_folder(cwd: Path, spelled: Path, results_dir: str, run_id: str) -> Path:
 
 
 def write_json(path: Path, document: dict[str, Any]) -> None:
-    """Written aside and renamed, so a killed helper never leaves half a document."""
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     os.replace(temporary, path)
@@ -155,8 +146,6 @@ def write(folder: Path, document: dict[str, Any]) -> None:
 
 
 def emit(document: dict[str, Any]) -> None:
-    """One JSON document on stdout, long lists cut from the end until it fits OUTPUT_LIMIT UTF-16 units; result.json
-    keeps them whole."""
     shown = json.loads(json.dumps(document))
 
     def render() -> str:

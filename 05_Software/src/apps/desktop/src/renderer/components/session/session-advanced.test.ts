@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-8663749f REQ-UX-91d7a481 REQ-UX-692b8471
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { act, createElement } from "react";

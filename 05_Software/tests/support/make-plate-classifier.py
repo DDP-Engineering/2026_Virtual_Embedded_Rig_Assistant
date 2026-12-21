@@ -1,17 +1,3 @@
-"""A small real ONNX classifier for the edge-inference tests, trained here on rendered plates.
-
-Uses render-inspection-parts.py (same camera, pose and plate) to render a training set of good and defective plates,
-trains a softmax regression in numpy on the plate crop (64 x 48 grey, scaled 1/255, mean 0.5, std 0.25) and exports
-it with onnx.helper: input `image` [N, 1, 48, 64] float32 (N dynamic) -> Flatten -> MatMul -> Add -> Softmax ->
-`probs` [N, 2] (good, defect). Training is test tooling, not a plugin operation.
-
-Writes into --parts (a folder render-inspection-parts.py filled): model.onnx, model-spec.json, examples.json (outputs of
-a numpy forward pass of the same weights on the dataset's own preprocessing written out independently), predictions.json
-(the numpy prediction of every dataset image), custom-op.onnx, external.onnx (+ weights.bin), fixed-batch.onnx.
-
-Usage: python make-plate-classifier.py --parts <dir>
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -37,7 +23,6 @@ def renderer():
 
 
 def features(image: np.ndarray, crop: list[int]) -> np.ndarray:
-    """The preprocessing written out on its own (not the plugin's code): crop, grey, area resize, scale, normalise."""
     x, y, w, h = crop
     grey = cv2.cvtColor(image[y:y + h, x:x + w], cv2.COLOR_BGR2GRAY)
     small = cv2.resize(grey, (WIDTH, HEIGHT), interpolation=cv2.INTER_AREA).astype(np.float64)
@@ -103,7 +88,7 @@ def main() -> None:
     x, y = np.array(xs), np.array(ys)
     weights, bias = np.zeros((x.shape[1], 2)), np.zeros(2)
     target = np.eye(2)[y]
-    for _ in range(600):  # plain gradient descent with L2: deterministic and dependency-free
+    for _ in range(600):
         probs = forward(weights, bias, x)
         gradient = (probs - target) / len(x)
         weights -= 0.05 * (x.T @ gradient + 1e-3 * weights)
@@ -141,7 +126,6 @@ def main() -> None:
         probs = forward(weights, bias, features(cv2.imread(str(parts / entry["file"])), crop)[None])[0]
         predictions[entry["file"]] = [float(v) for v in probs]
     (parts / "predictions.json").write_text(json.dumps(predictions, indent=1), encoding="utf-8")
-    # Reference examples come from the tune split only: the test split stays for the final evaluation.
     tune = {entry["file"] for entry in dataset["images"] if entry["split"] == "tune"}
     picked = [name for name in ("images/good-01.png", "images/good-03.png", "images/small-hole-1.png",
                                 "images/rotated-1.png", "images/empty-1.png") if name in tune]

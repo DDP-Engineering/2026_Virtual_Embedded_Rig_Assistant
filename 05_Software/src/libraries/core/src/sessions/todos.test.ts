@@ -1,4 +1,3 @@
-// REQ-FUNC-2e8a54c7 REQ-DATA-d968385c
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -149,7 +148,6 @@ it("validates registry and repository boundaries, clears, and rolls back failed 
   const old = [{ text: "Old", status: "pending" as const }];
   expect((await registry.execute(ctx, "todo", { items: old }, signal)).isError).toBe(false);
   const before = repository.get(s.id);
-  // Duplicate event seq forces rollback after upsert, before publication.
   expect((await registry.execute(ctx, "todo", { items: [] }, signal)).isError).toBe(true);
   expect(repository.get(s.id)).toEqual(before);
   expect(published).toBe(1);
@@ -170,7 +168,6 @@ it("validates registry and repository boundaries, clears, and rolls back failed 
     totalItems: 0,
   });
   expect(JSON.parse(repository.get(s.id)?.items_json ?? "null")).toEqual([]);
-  // The repository still holds the exact limits; the tool repairs what the model plainly meant.
   expect(() => repository.replace(s.id, [{ text: "a".repeat(201), status: "done" }], "now")).toThrow();
   handle.db.prepare("DELETE FROM events WHERE session_id=? AND seq=999").run(s.id);
   const repaired = await registry.execute(

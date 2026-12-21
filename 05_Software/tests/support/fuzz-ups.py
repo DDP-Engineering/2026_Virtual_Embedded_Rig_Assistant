@@ -1,11 +1,3 @@
-"""Mutation probe for the battery-ups-sizing helper: replaces every value of a JSON file (the project or a catalog),
-one at a time, with values of the wrong type or range, runs one ups-sizing operation in-process and reports the
-mutations that ended with exit 4 (an error instead of a refusal or a result).
-
-Usage: fuzz-ups.py <scripts dir> <working dir> <file to mutate> <operation> [args...]
-Prints one JSON line: {"runs": n, "crashes": [{"path", "value", "problems"}]}.
-"""
-
 from __future__ import annotations
 
 import contextlib
@@ -24,7 +16,7 @@ def paths(node, prefix=()):
         for key, value in node.items():
             yield from paths(value, (*prefix, key))
     elif isinstance(node, list):
-        for index, value in enumerate(node[:3]):  # the first entries of a list stand for the rest
+        for index, value in enumerate(node[:3]):
             yield from paths(value, (*prefix, index))
 
 

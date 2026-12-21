@@ -1,4 +1,3 @@
-// REQ-UX-9c6aa149 REQ-UX-482d2ced REQ-UX-16e08c34
 import type { Response } from "@vera/shared";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -81,7 +80,7 @@ function TranscriptImage({
   useEffect(() => () => releaseThumbnail(resource), []);
 
   useEffect(() => {
-    void refresh; // Window focus deliberately reads the thumbnail again.
+    void refresh;
     if (!visible) {
       releaseThumbnail(resource);
       setResult((previous) => (previous?.image ? undefined : previous));

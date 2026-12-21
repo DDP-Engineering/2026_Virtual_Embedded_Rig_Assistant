@@ -1,4 +1,3 @@
-// REQ-UX-a60c458a REQ-UX-8ef037df REQ-REL-78538fb0 REQ-FUNC-a5da3f15
 import {
   type GitComparison,
   type GitStatusEntry,
@@ -56,7 +55,6 @@ function LocalGroup({
   const open = useDocumentViewer();
   const tabs = useDocumentTabs();
   const active = tabs?.tabs.find((tab) => tab.key === tabs.active);
-  // A new, untracked file is an unstaged change: it opens as a comparison where every line is added.
   const items = entries.filter((entry) => entry.conflict || entry[comparison] !== null);
   const { rows, pager } = usePaged(items);
   return (

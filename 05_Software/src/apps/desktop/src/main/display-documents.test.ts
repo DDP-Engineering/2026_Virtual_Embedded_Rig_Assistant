@@ -15,7 +15,6 @@ const id = "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C";
 const otherId = "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0D";
 const secrets = ["mqtt-password-one", "mqtt-password-two"];
 const rawPaths = secrets.map((secret) => `docs/${secret}.txt`);
-/** A path part shaped like an identity is always encoded, so this path crosses as an opaque identity. */
 const markedPath = "docs/__vera_display_note.";
 function fixture() {
   let config = workbenchSchema.parse({ format: 1, id, name: "Display" });
@@ -329,7 +328,6 @@ it("refuses forged, foreign, mismatched and stale byte identities", async () => 
   }
 });
 
-// REQ-FUNC-0dfa01fd: releasing a background workbench leaves the shown workbench's identities valid.
 it("ends identities only when their own workbench closes", async () => {
   const f = fixture();
   const token = f.display.path(id, rawPaths[0] as string);
@@ -349,27 +347,21 @@ it("ends identities only when their own workbench closes", async () => {
   await expect(result).rejects.toMatchObject({ code: "CONFLICT" });
 });
 
-// REQ-SEC-a4fbf2c9
 it("encodes a background workbench's session image identities that resolve only once it is shown", async () => {
   const f = fixture();
   const owner = { config: { id: otherId }, folder: "/owned" };
   const plain = `docs/${secrets[0]}.png`;
   const alias = `./docs//../${secrets[0]}.png`;
   const tokens = [plain, alias].map((path) => f.display.sessionImagePath(owner, path));
-  // A plain path crosses as it is; an alias crosses as an identity of the other workbench.
   expect(tokens[0]).toBe(plain);
   expect(tokens[1]).not.toContain(secrets[0]);
-  // Neither resolves while the other workbench is in the background.
   for (const token of tokens)
     expect(() => f.display.resolveSessionImagePath(otherId, token)).toThrow(
       expect.objectContaining({ code: "CONFLICT" }),
     );
-  // The shown workbench (id) cannot resolve the alias: that identity belongs to the other workbench.
   expect(() => f.display.resolveSessionImagePath(id, tokens[1] as string)).toThrow();
-  // The foreground's own identities are the ones it issued before.
   const shown = f.display.sessionImagePath({ config: { id }, folder: "/owned" }, plain);
   expect(shown).toBe(f.display.path(id, plain));
-  // Once the other workbench is shown, its identities resolve to the saved spelling.
   f.switch();
   expect(tokens.map((token) => f.display.resolveSessionImagePath(otherId, token))).toEqual([plain, alias]);
 });
@@ -451,7 +443,6 @@ it("seals verified text revisions to owner and path and reports original newline
   });
 });
 
-// REQ-UX-9c6aa149 REQ-UX-16e08c34
 it.each(["utf-16le", "utf-16be"] as const)(
   "uses aligned %s newline code units for verified byte windows",
   async (encoding) => {

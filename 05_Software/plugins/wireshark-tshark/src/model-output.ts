@@ -145,11 +145,6 @@ function fitAutomotive(
   return fitted.length <= limit ? fitted : JSON.stringify({ isError: true, reason: "result_limit" });
 }
 
-/**
- * Packets as the model reads them: the column names once, then one row per frame. A field's value is its text,
- * a list when the frame holds several, null when the frame has none. The retained tool record keeps every
- * packet whole, so a cited ref resolves against it.
- */
 function compactPackets(result: z.infer<typeof modelResult>) {
   const { packets, packet, fields, ...rest } = result;
   const shown = packets ?? (packet ? [packet] : undefined);
@@ -158,7 +153,6 @@ function compactPackets(result: z.infer<typeof modelResult>) {
     Array.isArray(fields) && fields.every((name): name is string => typeof name === "string")
       ? fields
       : Object.keys(shown[0]?.fields ?? {});
-  // Left out only when every frame is on interface 0, so a row still names its frame exactly.
   const interfaces = shown.some(({ frame }) => frame.interfaceId !== 0);
   const clipped = shown.some((item) => item.capturedBytes < item.wireBytes);
   const cut = shown.some((item) => item.truncated);
@@ -199,17 +193,12 @@ function boundPacket(packet: CapturePacket) {
   }
 }
 
-/** A member that tells the model nothing: false, null, or an empty list or object. */
 const vacant = (value: unknown) =>
   value === false ||
   value === null ||
   (Array.isArray(value) && value.length === 0) ||
   (typeof value === "object" && value !== null && Object.keys(value).length === 0);
 
-/**
- * Compact evidence is a size mode: the rows reach the model without their vacant members, with every address,
- * name and field value kept. The retained tool record keeps every row whole.
- */
 function compactNetworking(result: CaptureNetworkingResult) {
   const { networking } = result;
   const rows = networking.rows.map((row) =>
@@ -246,7 +235,6 @@ function fitNetworking(decoded: unknown, limit: number) {
   return fitted.length <= limit ? fitted : JSON.stringify({ isError: true, reason: "result_limit" });
 }
 
-/** Render a capture result in its compact model-facing form, fitted to the model-facing result budget. */
 export function fitCaptureOutput(text: string, limit: number): string {
   let decoded: unknown;
   try {

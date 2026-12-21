@@ -1,4 +1,3 @@
-// REQ-UX-fe31a037
 import { useQuery } from "@tanstack/react-query";
 import type { ModelProfile } from "@vera/shared";
 import { SlidersHorizontal } from "lucide-react";
@@ -10,10 +9,6 @@ import { Pager, usePaged } from "./pager.js";
 
 export type ProviderId = "chatgpt" | "openai" | `custom:${string}`;
 
-/**
- * A provider's catalog as checkboxes. `enabled` is the saved list and `ticked` the page draft; with neither, the
- * whole catalog is offered and shown ticked. Long catalogs are filtered and paged.
- */
 export function ProviderModels({
   id,
   enabled,
@@ -32,7 +27,6 @@ export function ProviderModels({
   defaultModel: string | null;
   setDefault: (model: string | null) => void;
   profiles: readonly ModelProfile[] | undefined;
-  /** Every ticked model has settings (a curated connection's limits), not only saved profiles. */
   editTicked?: boolean;
   editModel: (model: string, name: string) => void;
   change: (models: string[]) => void;
@@ -65,7 +59,6 @@ export function ProviderModels({
       current.delete(model.id);
       if (defaultModel === model.reference) setDefault(null);
     }
-    // Catalog order first; ticks the provider no longer lists are kept as saved.
     const listed = new Set(ids);
     change([...ids.filter((item) => current.has(item)), ...[...current].filter((item) => !listed.has(item))]);
   };

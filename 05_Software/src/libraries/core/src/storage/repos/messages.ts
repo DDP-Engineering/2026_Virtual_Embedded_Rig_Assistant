@@ -7,9 +7,7 @@ export interface MessageRow {
   content_json: string;
   created_at: string | null;
 }
-/** The insert of each connection, compiled once: repositories are created per use. */
 const inserts = new WeakMap<Database.Database, Database.Statement>();
-/** Verbatim message JSON and caller-assigned sequence, without model/runtime coupling. */
 export class MessagesRepository {
   constructor(private readonly db: Database.Database) {}
   create(row: MessageRow): MessageRow {
@@ -23,7 +21,6 @@ export class MessagesRepository {
       inserts.set(this.db, insert);
     }
     insert.run(row);
-    // Every column was given, so the stored row is this one: no read back.
     const { session_id, seq, role, content_json, created_at } = row;
     return { session_id, seq, role, content_json, created_at };
   }
@@ -32,7 +29,6 @@ export class MessagesRepository {
       | MessageRow
       | undefined;
   }
-  /** The number of stored messages, without reading them: callers that need only the count run per event. */
   count(sessionId: string): number {
     return (
       this.db.prepare("SELECT COUNT(*) AS n FROM messages WHERE session_id=?").get(sessionId) as { n: number }
@@ -43,7 +39,6 @@ export class MessagesRepository {
       .prepare("SELECT * FROM messages WHERE session_id=? ORDER BY seq")
       .all(sessionId) as MessageRow[];
   }
-  /** Keep rejected attachment references for the transcript while omitting their pixels from model history. */
   omitRejectedImages(sessionId: string, afterSeq: number): void {
     this.db
       .prepare(
@@ -52,7 +47,6 @@ export class MessagesRepository {
       )
       .run(sessionId, afterSeq);
   }
-  /** A user row exists only after its message is admitted to the runtime transcript. */
   hasUserImage(sessionId: string, path: string): boolean {
     return (
       this.db

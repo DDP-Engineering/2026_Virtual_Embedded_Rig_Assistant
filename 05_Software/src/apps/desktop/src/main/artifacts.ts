@@ -36,7 +36,6 @@ export function exportDestination(root: string, path: string): string {
     throw veraError("DENIED");
   return target;
 }
-/** The verified artifact name a save dialog offers. */
 export async function exportName(service: SessionService, id: string): Promise<string> {
   const {
     artifact: { name },

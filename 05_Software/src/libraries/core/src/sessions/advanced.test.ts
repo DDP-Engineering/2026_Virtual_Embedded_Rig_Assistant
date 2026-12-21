@@ -1,4 +1,3 @@
-// REQ-FUNC-902313e0 REQ-DATA-96ef3dd6 REQ-DATA-33a90ef2 REQ-FUNC-2e124a88
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,7 +13,6 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-/** A model that asks to read the board file on every step, so only the tool-call cap ends a turn. */
 const gateway: LlmGateway = {
   selectedModel: () => "model",
   models: async () => ({ reachability: "pass", models: [] }),
@@ -108,7 +106,6 @@ it("caps a turn at the resolved Tool calls per turn: session over workbench over
   env.service.setAdvanced(id, "toolCallsPerTurn", 12);
   env.service.send(id, "Read repeatedly");
   expect((await env.service.waitIdle(id))?.stopReason).toBe("limit");
-  // Twelve calls run; the next one gets the limit result and the turn ends.
   expect(toolCalls(env, id)).toBe(12);
   env.service.setAdvanced(id, "toolCallsPerTurn", null);
   const before = toolCalls(env, id);
@@ -155,7 +152,6 @@ it("ignores invalid stored values, uses the next scope and logs only the key", a
   expect(env.logs.some((line) => line.includes("9999"))).toBe(false);
 });
 
-// REQ-FUNC-181db660
 it("applies run-level values over the session value without recording them", async () => {
   const env = await setup({ run: { toolCallsPerTurn: 11 } });
   const id = env.service.create().id;
@@ -174,7 +170,6 @@ it("applies run-level values over the session value without recording them", asy
   ).toHaveLength(0);
 });
 
-// REQ-DATA-33a90ef2
 it("ignores an out-of-range stored session value and an invalid app value, logging each key once", async () => {
   const env = await setup({ app: { toolCallsPerTurn: "many" }, workbench: { toolCallsPerTurn: 14 } });
   const id = env.service.create().id;

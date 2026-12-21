@@ -1,5 +1,3 @@
-"""The format 1 result document `power-result` and its run folder (spec REQ-DATA-dd3e4fe1 section 8)."""
-
 from __future__ import annotations
 
 import hashlib
@@ -28,7 +26,6 @@ def now() -> str:
 
 
 def ulid() -> str:
-    """A ULID-like run id: 48-bit milliseconds and 80 random bits in Crockford base 32."""
     value = (int(time.time() * 1000) << 80) | secrets.randbits(80)
     return "".join(ALPHABET[(value >> shift) & 31] for shift in range(125, -1, -5))
 
@@ -81,7 +78,6 @@ class Result:
             self.raise_status(status)
 
     def note(self, code: str, message: str) -> None:
-        """A default, an assumption or a detection the result rests on: it never changes the status."""
         entry = {"code": code, "message": message[:400]}
         if entry not in self.document["notes"]:
             self.document["notes"].append(entry)
@@ -94,7 +90,6 @@ class Result:
         self.problem(problem.code, problem.message, problem.status)
 
     def create_folder(self, cwd: Path, spelled: Path, raw: str | None) -> Path:
-        """A new run folder `<results-dir>/<run-id>/`, never inside .vera, never an existing one."""
         base = self.results_base(cwd, spelled, raw)
         folder = base / str(self.document["runId"])
         try:
@@ -109,7 +104,6 @@ class Result:
 
     @staticmethod
     def results_base(cwd: Path, spelled: Path, raw: str | None) -> Path:
-        """The checked results directory, created when missing (checked again before the run folder is made)."""
         try:
             base = results_directory(cwd, raw or DEFAULT_RESULTS, spelled)
         except PathRefused as error:
@@ -147,7 +141,6 @@ class Result:
         return EXIT[self.document["status"]]
 
     def summary(self) -> dict[str, Any]:
-        """The printed document: bulky entries stay in result.json."""
         shown = {key: value for key, value in self.document.items() if key not in ("artifacts", "events", "gaps")}
         if self.folder is not None and self.cwd is not None:
             shown["result"] = Path(os.path.relpath(self.folder / "result.json", self.cwd)).as_posix()

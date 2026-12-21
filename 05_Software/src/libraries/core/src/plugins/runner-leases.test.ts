@@ -52,7 +52,6 @@ function make(options: Partial<ConstructorParameters<typeof ProgramRunner>[0]> =
   runners.push(created);
   return created;
 }
-/** What the scpi helper writes to its control folder. */
 async function report(process: FakeProcess, phase: string, physical: string) {
   const folder = process.options.env.VERA_RUN_CONTROL as string;
   await writeFile(join(folder, "state.json"), JSON.stringify({ format: 1, phase, physical }));
@@ -160,7 +159,6 @@ describe("resource leases across runners", () => {
 });
 
 describe("serial-port leases across runners", () => {
-  // REQ-FUNC-b9a25608: a port named in argv is claimed as kind serial, key serial:<port>, in every VERA process.
   const leaseFiles = async () =>
     existsSync(leaseFolder) ? (await readdir(leaseFolder)).filter((name) => name.endsWith(".lease")) : [];
   const portRun = (args: string[], overrides: Partial<RunRequest> = {}) =>
@@ -243,7 +241,6 @@ describe("serial-port leases across runners", () => {
 });
 
 describe("volume leases", () => {
-  // REQ-FUNC-96c2f1de: a volume named with --volume is claimed as kind volume, key volume:<volume>, in every process.
   const leaseFiles = async () =>
     existsSync(leaseFolder) ? (await readdir(leaseFolder)).filter((name) => name.endsWith(".lease")) : [];
   const volumeRun = (args: string[], overrides: Partial<RunRequest> = {}) =>
@@ -374,7 +371,6 @@ describe("supervised stop and cleanup", () => {
     expect(run.read()).toMatchObject({ running: false, exitCode: 0, physical: "confirmed", cleanup: "none" });
   });
 
-  // C15: a descendant that still held the pipes kept running after the run ended and its leases were released.
   it("stops the process group a program left running before releasing its leases", async () => {
     const run = await runner.start(request());
     await report(program(), "released", "confirmed");
@@ -412,7 +408,6 @@ describe("supervised stop and cleanup", () => {
     const run = await runner.start(request());
     program().finish({ code: 3, signal: null });
     await until(() => host.programs.length === 2);
-    // The cleanup hangs: it is killed at its timeout.
     const result = await run.done;
     expect(result).toMatchObject({ exitCode: 3, physical: "unknown", cleanup: "failed" });
     expect(host.signals.some(([pid]) => pid === -(program(1).pid as number))).toBe(true);
@@ -477,12 +472,10 @@ describe("plan holds and their child runs", () => {
     const plan = await hold();
     const leaseFiles = (await readdir(leaseFolder)).filter((name) => name.endsWith(".lease"));
     expect(leaseFiles).toHaveLength(3);
-    // A child naming the instrument and the port starts: its claim borrows the plan's lease files.
     const child = await runner.start(
       request({ parent: plan.id, args: ["run", "scpi.py", "output", "--instrument", "psu", "COM5"] }),
     );
     expect(host.programs).toHaveLength(1);
-    // The same resources outside the plan: another session, a run without the parent, a second plan.
     await expect(runner.start(request({ sessionId: "s2" }))).rejects.toMatchObject({ code: "BUSY" });
     await expect(
       runner.start({
@@ -493,7 +486,6 @@ describe("plan holds and their child runs", () => {
       }),
     ).rejects.toMatchObject({ code: "BUSY", params: { port: "COM5" } });
     await expect(hold(runner, { sessionId: "s2" })).rejects.toMatchObject({ code: "BUSY" });
-    // Another VERA process (second runner, same lease folder) gets BUSY from the lease files.
     const other = make({
       leases: new ResourceLeases({ root: leaseFolder, app: "cli", pid: 777, alive: () => true }),
     });
@@ -505,7 +497,6 @@ describe("plan holds and their child runs", () => {
     program().finish({ code: 0, signal: null });
     await report(program(), "released", "confirmed");
     await child.done;
-    // The child's end never releases the plan's leases.
     expect((await readdir(leaseFolder)).filter((name) => name.endsWith(".lease"))).toHaveLength(3);
     const result = await plan.finish({ exitCode: 0 });
     expect(result.exitCode).toBe(0);
@@ -650,12 +641,9 @@ describe("debug probe reservations of gdb-debug (REQ-SEC-ad412ce8)", () => {
     ).rejects.toMatchObject({ code: "BUSY" });
     await expect(runner.start(debug({ sessionId: "s2" }))).rejects.toMatchObject({ code: "BUSY" });
     await expect(plan("0483:374b:066DFF4851")).rejects.toMatchObject({ code: "BUSY" });
-    // Another runner (another VERA process) sees the lease file.
     await expect(make().start(debug({ sessionId: "s3" }))).rejects.toMatchObject({ code: "BUSY" });
-    // A probe of another model is free.
     await runner.start(flash("1366:0105:000123456789"));
     expect(host.programs).toHaveLength(2);
-    // A second probe of the same model is reserved too: a VID:PID selector cannot tell the two apart (documented).
     const twin = labResourceKeys(
       labRegistrySchema.parse({
         format: 1,
@@ -697,12 +685,10 @@ describe("debug probe reservations of gdb-debug (REQ-SEC-ad412ce8)", () => {
         code: "BUSY",
         params: { handle: first.id },
       });
-    // A second probe of that model, named in full, and another model are free.
     await runner.start(flash("0483:374b:OTHERSERIAL"));
     await runner.start(flash("0483:3748:066DFF4851"));
     expect(host.programs).toHaveLength(3);
     await runner.stopAll();
-    // A background run that names only the model holds every probe of it: the selector cannot tell them apart.
     await runner.start(attach("0403:6010"));
     for (const selector of ["0403:6010:FT123", "0403:6010-1"])
       await expect(runner.start(flash(selector)), selector).rejects.toMatchObject({ code: "BUSY" });

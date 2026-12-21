@@ -1,12 +1,3 @@
-"""One session with a MicroPython board through mpremote's serial transport (spec REQ-DATA-cb0ccbea).
-
-The session opens the identified port, enters the raw REPL (Ctrl-C interrupts the running program; `soft_reset`
-asks for a clean interpreter), refuses firmware other than MicroPython 1.22 or newer before anything else
-(REQ-REL-2eaebfec), sends only the fixed snippets below, and on the way out leaves the raw REPL, restarts the program
-when asked and closes the port, so no REPL session stays open. A lost connection becomes `disconnected`, `device-reset`
-or `no-response` (REQ-REL-8d35cfbd).
-"""
-
 from __future__ import annotations
 
 import ast
@@ -106,7 +97,7 @@ class BoardOSError(Exception):
 
 
 class BoardError(Exception):
-    """The board raised an exception other than OSError while running a snippet."""
+    pass
 
 
 def _errno(text: str) -> int | None:
@@ -126,10 +117,6 @@ def version_text(version: tuple) -> str:
 
 
 class Recorder:
-    """The transport's serial port, keeping the bytes read since the current exchange began (at most 4 KiB): a reboot
-    banner that mpremote reads and drops while it waits for an end marker is still there when a failure is classified,
-    and nothing read before the exchange is."""
-
     KEEP = 4096
 
     def __init__(self, port: Any) -> None:
@@ -137,7 +124,6 @@ class Recorder:
         self.recent = bytearray()
 
     def clear(self) -> None:
-        """Starts a new exchange: only bytes read from now on can show a reboot."""
         self.recent.clear()
 
     def read(self, size: int = 1) -> bytes:
@@ -168,16 +154,14 @@ class Session:
         self.broken = False
         document["port"] = {"address": self.address, "identity": entry["identity"], "stable": entry["stable"]}
 
-    # -- connection ----------------------------------------------------------------------------------------
     def open(self, repl: bool = True, soft_reset: bool = False) -> None:
         from mpremote.transport_serial import SerialTransport
 
         try:
             with contextlib.redirect_stdout(io.StringIO()):
-                # A read timeout bounds mpremote's blocking reads (the "OK" and raw-paste answers) on a silent board.
                 self.transport = SerialTransport(self.address, baudrate=self.baud, timeout=10)
             self.transport.serial = Recorder(self.transport.serial)
-        except Exception as error:  # noqa: BLE001 - TransportError, SerialException, OSError
+        except Exception as error:  # noqa: BLE001
             raise Refused([problem("port-open-failed", f"{self.address} cannot be opened: {str(error)[:200]}. Close other programs that use it.")]) from error
         if not repl:
             return
@@ -202,12 +186,10 @@ class Session:
             )
 
     def finish(self, restart: bool = False) -> None:
-        """Leaves the raw REPL, restarts the program when asked and closes the port; never raises."""
         transport, self.transport = self.transport, None
         if transport is None:
             return
         if self.broken:
-            # The board stopped answering: try once to interrupt a snippet and leave the raw REPL.
             with contextlib.suppress(Exception):
                 transport.serial.write(b"\r\x03\x03\x02")
             with contextlib.suppress(Exception):
@@ -231,7 +213,6 @@ class Session:
         return transport.read_until(1, b"soft reboot", timeout=5, timeout_overall=5).endswith(b"soft reboot")
 
     def restart_now(self) -> bool:
-        """Leaves the raw REPL and soft-resets so boot.py and main.py run again (capture-output --restart)."""
         transport = self.transport
         try:
             with contextlib.redirect_stdout(io.StringIO()):
@@ -245,7 +226,6 @@ class Session:
             raise self.lost(error) from error
 
     def lost(self, error: BaseException, no_answer: str = "no-response") -> Ended:
-        """What a failed exchange means: the port left, the board restarted, or it stopped answering."""
         seen = str(error).encode("utf-8", "replace")
         with contextlib.suppress(Exception):
             seen += bytes(self.transport.serial.recent)
@@ -268,14 +248,12 @@ class Session:
             return Ended("error", "no-repl", "The board did not answer with MicroPython's raw REPL.")
         return Ended("error", "no-response", f"The board stopped answering: {str(error)[:200]}")
 
-    # -- snippets ------------------------------------------------------------------------------------------
     def run(self, code: str, timeout: float = 10) -> str:
-        """Runs one snippet; BoardOSError/BoardError for an exception on the board, Ended when the link fails."""
         try:
             self.transport.serial.clear()
             with contextlib.redirect_stdout(io.StringIO()):
                 out, err = self.transport.exec_raw(code, timeout=timeout)
-        except Exception as error:  # noqa: BLE001 - serial and transport failures
+        except Exception as error:  # noqa: BLE001
             raise self.lost(error) from error
         if err:
             text = err.decode("utf-8", "replace")
@@ -286,7 +264,6 @@ class Session:
         return out.decode("utf-8", "replace")
 
     def value(self, code: str, timeout: float = 10) -> Any:
-        """The snippet's answer: its last output line that is a Python literal (a timer callback may print too)."""
         for line in reversed(self.run(code, timeout).strip().splitlines()):
             try:
                 return ast.literal_eval(line.strip())
@@ -295,7 +272,6 @@ class Session:
         raise BoardError("The board gave no answer to a micropython-tool snippet.")
 
     def send(self, code: str) -> None:
-        """Starts code without waiting for its end (run-file, hard reset)."""
         try:
             self.transport.serial.clear()
             with contextlib.redirect_stdout(io.StringIO()):
@@ -319,7 +295,6 @@ class Session:
         return {"size": size, "free": free, "blockSize": block}
 
     def sha256(self, path: str) -> str | None:
-        """The board's SHA-256 of a file, or None when it has no hashlib."""
         return self.value(HASH % path, timeout=30)
 
     def read(self, path: str) -> bytes:

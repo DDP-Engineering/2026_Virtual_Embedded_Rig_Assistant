@@ -1,5 +1,3 @@
-// industrial_catalog on a temporary workbench (spec REQ-DATA-d7e27def "Tool"): catalogs listed from
-// electrical-automation-catalogs, broken files reported without stopping the others, selections from files only.
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -16,7 +14,6 @@ const FIXTURE = new URL(
 const DIR = "electrical-automation-catalogs";
 let root: string;
 const signal = () => new AbortController().signal;
-// The tool context carries no web, parts or credential host: everything comes from the workbench files.
 const run = (args: unknown) =>
   api.industrialCatalogTool.execute(api.createToolContext(root), args, signal()) as Promise<
     Record<string, any>

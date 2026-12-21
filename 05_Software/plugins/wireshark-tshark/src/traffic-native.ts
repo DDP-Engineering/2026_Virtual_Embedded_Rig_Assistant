@@ -57,7 +57,6 @@ export function nativeUint(value: string | undefined) {
   return parsed.data;
 }
 
-/** Parse a native decimal in picoseconds to keep millisecond boundaries exact. */
 export function nativeTime(value: string) {
   if (!decimal.test(value)) throw invalidOutput();
   const [seconds, fraction = ""] = value.replace(/^-/, "").split(".");
@@ -92,7 +91,6 @@ export async function readTrafficFacts(
   if (lines.length > maxFrames) throw invalidOutput();
   return lines.map((line, index): TrafficFact => {
     const cells = line.split("\t");
-    // Only the last record can have its trailing empty cells removed by trimEnd().
     if (cells.length > names.length || (index < lines.length - 1 && cells.length !== names.length))
       throw invalidOutput();
     const [frameNo, section, interfaceId, timestamp, relative, wire, captured] = cells;
@@ -211,7 +209,6 @@ export async function readNativeFollow(
       payloadBytes += (line.length / 4) * 3 - (line.endsWith("==") ? 2 : line.endsWith("=") ? 1 : 0);
     }
     if (!payloadBytes || frame < 1 || frame > maxFrames || !peers[peer]) throw invalidOutput();
-    // Wireshark timestamps its synthetic TCP gap record at zero and terminates it with NUL.
     const gap =
       transport === "tcp" && timestamp === 0n && dataLines === 1
         ? /^\[(-?\d+) bytes missing in capture file\]\0$/.exec(

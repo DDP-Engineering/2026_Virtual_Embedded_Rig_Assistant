@@ -10,7 +10,6 @@ import { MiniMaxQuota } from "./minimax-quota.js";
 import { OpenAiRateLimits } from "./openai-rate-limits.js";
 import { UsageMeter } from "./usage-meter.js";
 
-/** The context indicator opens independent context, recorded token and provider sections. */
 export function SessionInspector({
   state,
   sessionId,
@@ -18,7 +17,6 @@ export function SessionInspector({
   close,
 }: {
   state: SessionState;
-  /** Lets the Breakdown view read the latest request's prompt text. */
   sessionId?: string | undefined;
   defaultModelRef?: string | null | undefined;
   close: () => void;

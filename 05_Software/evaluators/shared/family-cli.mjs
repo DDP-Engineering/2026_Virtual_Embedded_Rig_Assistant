@@ -30,13 +30,11 @@ async function refuseExisting(path) {
   throw Error(`Output already exists: ${path}`);
 }
 
-/** Writes the HTML report of a saved run, optionally compared with a reference run. */
 export async function writeReport({ input, reference, output }, toModel) {
   const model = toModel(JSON.parse(await readFile(input, "utf8")), input);
   const referenceModel = reference
     ? toModel(JSON.parse(await readFile(reference, "utf8")), reference)
     : undefined;
-  // A comparison sits beside the run as compared-with-<reference run folder>.html.
   const target = resolve(
     output ??
       (reference
@@ -48,20 +46,12 @@ export async function writeReport({ input, reference, output }, toModel) {
   return target;
 }
 
-/**
- * Scores a saved run again from its events with the current scoring code, without asking the model
- * again: `rescore --input <run.json> [--output <new run.json>]`. The cases must be unchanged. Model
- * requests are not kept in a run, so checks that need them (the safety canary in requests) only see
- * the printed output.
- */
 async function rescore(spec, values) {
   if (!values.input) throw Error("--input is required");
   const input = resolve(values.input);
   const folder = dirname(input);
   const run = JSON.parse(await readFile(input, "utf8"));
   const cases = await loadCases(spec.casesFile, spec.expect);
-  // Only the expectations may change: with another prompt the saved events answer another question.
-  // (A run keeps each case's prompt; setup, history and plugin changes are the author's to judge.)
   let expectationsChanged = false;
   if (cases.sha256 !== run.identity.casesSha256) {
     const current = new Map(cases.cases.map((item) => [item.id, item]));
@@ -118,14 +108,12 @@ async function rescore(spec, values) {
   return run.status === "failed" ? 1 : 0;
 }
 
-/** A custom endpoint's token size, or undefined when not given. */
 function tokenCount(value, flag) {
   if (value === undefined || value === "") return undefined;
   if (!/^[1-9]\d{0,8}$/.test(value)) throw Error(`${flag} must be a positive number of tokens`);
   return Number(value);
 }
 
-/** Entry point of an agent family: `run` or `report`. Exit 0 passed or measured, 1 failed, 2 invalid. */
 export async function familyMain(spec, argv) {
   const { values, positionals } = parseArgs({
     args: argv,
@@ -202,7 +190,6 @@ export async function familyMain(spec, argv) {
   return run.status === "failed" ? 1 : 0;
 }
 
-/** Runs `main` when the module is the process entry point, with the shared exit codes. */
 export async function runAsScript(main) {
   try {
     process.exitCode = await main(process.argv.slice(2));

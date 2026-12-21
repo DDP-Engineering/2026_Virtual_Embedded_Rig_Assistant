@@ -24,7 +24,6 @@ function originalOffset(text: string, offset: number): number | undefined {
   return displayed === offset ? original : undefined;
 }
 
-/** Textareas normalize line endings; map their view offsets without altering stored source or quote. */
 export function textareaPlanTarget(
   target: PlanTarget,
   value: string,
@@ -46,7 +45,6 @@ export function textareaPlanTarget(
   return validPlanTarget(captured) ? captured : undefined;
 }
 
-/** Capture before button focus changes selection; endpoints must both belong to one exact text span. */
 export function selectedPlanTarget(
   element: Element | null | undefined,
   target: PlanTarget,

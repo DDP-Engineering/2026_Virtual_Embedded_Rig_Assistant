@@ -3,7 +3,6 @@ import { open } from "node:fs/promises";
 export const LARGE_TEXT_BYTES = 200 * 1024 * 1024;
 export const LARGE_TEXT_SECRET = "view03-synthetic-password";
 
-/** Writes a genuine 200MiB variable-row log without constructing it in memory. */
 export async function makeLargeTextFixture(path: string) {
   const handle = await open(path, "wx");
   let size = 0,

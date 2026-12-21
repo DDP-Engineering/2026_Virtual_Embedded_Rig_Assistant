@@ -34,7 +34,6 @@ export const defaultShortcuts: Record<ShortcutCommand, readonly string[]> = {
   previousBookmark: ["Mod+Alt+P"],
 };
 export type ShortcutOverrides = Partial<Record<ShortcutCommand, string[]>>;
-// Preserve native editing, window and reload commands. Other aliases are app-local.
 const reserved = new Set([
   "Mod+A",
   "Mod+C",

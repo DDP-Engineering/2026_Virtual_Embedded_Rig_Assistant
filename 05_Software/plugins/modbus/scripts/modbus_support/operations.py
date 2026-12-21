@@ -1,11 +1,3 @@
-"""identify, read, capture and write on a declared device (spec REQ-DATA-50e0a9b5 sections 5-7).
-
-`prepare` decides everything that can be decided without the device - registry entry, profile, points, the value to
-write and its words, the effect acknowledgement - so every refusal comes before a connection is opened
-(REQ-REL-121dadfd, REQ-SEC-951e177c, REQ-SEC-8f1607a3). `Session.run` then opens the link, checks a declared identity
-(REQ-SEC-b6c37755) and runs the operation.
-"""
-
 from __future__ import annotations
 
 import csv
@@ -25,15 +17,12 @@ from .report import Ended, Refused, problem, refused
 
 OPERATIONS = ("identify", "read", "capture", "write")
 SILENT_CYCLES = 3
-# Seconds the worst case of a call may take: under the program timeout (120 s) and the capture rule's (3600 s).
 CALL_BUDGET = 110
 CAPTURE_BUDGET = 3590
 IDENTITY_OBJECTS = {"vendor": 0, "product": 1, "revision": 2}
 
 
 class Plan:
-    """What `prepare` settled before any device contact."""
-
     def __init__(self) -> None:
         self.device: registries.Device | None = None
         self.registry_sha256 = ""
@@ -89,13 +78,11 @@ def prepare(args: Any, document: dict[str, Any], cwd: Path, spelled: Path) -> Pl
 
 
 def _budget(args: Any, device: registries.Device, points: list[profiles.Point]) -> None:
-    """Refuses a call whose worst case - every request waiting its full timeout and every allowed retry - could outlast
-    the time VERA gives it, so a run is never killed without its result (spec section 6)."""
     timeout = args.timeout / 1000
     attempts = 1 + args.retries
     identity = attempts if device.identity else 0
     if args.operation == "write":
-        requests = identity + 2  # the write and its readback, each sent once
+        requests = identity + 2
         worst, limit = timeout * (1 + requests), CALL_BUDGET
     elif args.operation == "capture":
         cycle = timeout * sum(1 if point.read_clears else attempts for point in points)
@@ -136,7 +123,7 @@ class Session:
         self.link: Link | None = None
 
     def run(self) -> None:
-        import pymodbus  # noqa: PLC0415 - imported once a device operation runs
+        import pymodbus  # noqa: PLC0415
 
         self.document["backend"] = {"pymodbus": pymodbus.__version__, "pyserial": pyserial_version()}
         assert self.device is not None
@@ -159,7 +146,6 @@ class Session:
             self.document["frames"] = self.link.frames
             self.link.close()
 
-    # -- identity -------------------------------------------------------------------------------------------------
 
     def _identity(self) -> None:
         assert self.device is not None and self.link is not None
@@ -200,10 +186,8 @@ class Session:
                 raise Ended("fail", "identity-mismatch", message)
             raise refused("identity-mismatch", message)
 
-    # -- reads ----------------------------------------------------------------------------------------------------
 
     def _value(self, point: profiles.Point, once: bool | None = None) -> tuple[list[int], Any]:
-        """One read of a point: its words (bits for a coil or input) and engineering value."""
         assert self.link is not None
         raw = self.link.read(point.read_function, point.pdu, point.count, point.read_clears if once is None else once)
         if len(raw) != point.count:
@@ -253,8 +237,6 @@ class Session:
         try:
             slot = 0
             while slot < cycles:
-                # One cycle per slot of the interval until the duration ends; a slow cycle skips the slots it
-                # overran instead of sending them in a burst.
                 due = started + slot * interval
                 if due >= end:
                     break
@@ -291,7 +273,6 @@ class Session:
         if any(missing.values()):
             raise Ended("incomplete", "missing-samples", f"{sum(missing.values())} samples got no answer; see capture.missing per point.")
 
-    # -- write ----------------------------------------------------------------------------------------------------
 
     def _write(self) -> None:
         assert self.link is not None
@@ -352,7 +333,6 @@ def _stats(values: list[Any], missing: int) -> dict[str, Any]:
     if not values:
         return stats
     if all(isinstance(value, bool) for value in values):
-        # A bit counts as 1 when true: mean is the share of samples that were true.
         numbers = [1 if value else 0 for value in values]
         stats.update({"min": min(numbers), "max": max(numbers), "mean": round(sum(numbers) / len(numbers), 9), "last": values[-1]})
         return stats
@@ -365,7 +345,7 @@ def pyserial_version() -> str:
         from importlib.metadata import version  # noqa: PLC0415
 
         return version("pyserial")
-    except Exception:  # noqa: BLE001 - a missing distribution record only hides the version
+    except Exception:  # noqa: BLE001
         return "unknown"
 
 

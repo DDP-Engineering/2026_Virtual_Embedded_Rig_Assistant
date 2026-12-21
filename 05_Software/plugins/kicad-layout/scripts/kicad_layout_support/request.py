@@ -1,6 +1,3 @@
-"""Problems, and the static checks of an edit request (spec REQ-DATA-891d5b5d §6, §7): everything that needs no
-board. Units are millimetres and degrees."""
-
 from __future__ import annotations
 
 import json
@@ -9,7 +6,7 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-MAX_OPERATIONS = 1024  # a routed request (freerouting) holds one track per wire path
+MAX_OPERATIONS = 1024
 MAX_POINTS = 64
 MAX_LAYERS = 32
 COORDINATE = 1000.0
@@ -41,16 +38,12 @@ class Problem:
 
 
 class Refused(Exception):
-    """Nothing changed (exit 2)."""
-
     def __init__(self, problems: list[Problem]):
         super().__init__("; ".join(problem.message for problem in problems))
         self.problems = problems
 
 
 class Failed(Exception):
-    """Nothing saved (exit 3)."""
-
     def __init__(self, problems: list[Problem]):
         super().__init__("; ".join(problem.message for problem in problems))
         self.problems = problems
@@ -183,7 +176,6 @@ class _Checker:
 
 
 def parse(text: str) -> tuple[str, list[dict[str, Any]]]:
-    """The request's candidate hash and its checked operations; Refused with every problem otherwise."""
     if len(text.encode("utf-8", "surrogatepass")) > REQUEST_LIMIT:
         raise refuse("request", "request", f"The request is larger than {REQUEST_LIMIT} bytes.")
     try:
@@ -213,7 +205,6 @@ def parse(text: str) -> tuple[str, list[dict[str, Any]]]:
             op = checker.operation(index, raw)
             if op is not None:
                 checked.append(op)
-        # KiCad's API duplicates a footprint updated twice in one commit: one operation per footprint.
         placed: dict[str, int] = {}
         for op in checked:
             for ref in [op["footprint"]] if op["op"] == "place" else op["footprints"] if op["op"] == "align" else []:

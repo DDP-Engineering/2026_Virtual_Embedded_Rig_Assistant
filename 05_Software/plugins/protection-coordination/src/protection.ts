@@ -1,10 +1,3 @@
-// The LV protection engine "vera-lv-protection-1" (spec REQ-DATA-a5673202 "Method"): candidate fuses and breakers
-// per circuit against a stored electrical-network result - breaking capacity, overload, automatic disconnection
-// (overcurrent band or RCD), let-through energy, RCD type and sensitivity - and selectivity, cascading and starter
-// coordination from the catalog's manufacturer tables. Where the catalog or the request is silent the engine uses
-// the standard's own value and records it as an assumption. Pure: it reads the model, the network result and one
-// catalog and returns one format-1 electrical result; it never changes the model or a device.
-
 import { z } from "zod";
 import {
   type ElectricalModel,
@@ -34,9 +27,6 @@ export const PROTECTION_METHOD = {
     "LV protection: breaking capacity, overload, disconnection, let-through energy and manufacturer-table coordination",
 } as const;
 
-// The request is a tool schema in every electrical session, so it is kept small: names are checked against the
-// model and the catalog, numbers carry fixed units (setting A, times s, residualCurrentMax mA) and bounds are
-// refinements. Whatever can be derived is optional.
 const id = z.string();
 const within = (low: number, high: number, name: string) =>
   z.number().refine((value) => value > low && value <= high, `${name} must be > ${low} and <= ${high}`);
@@ -45,32 +35,23 @@ const list = <T extends z.ZodType>(item: T, max: number, name: string) =>
 const MAX_CANDIDATES = 16;
 const setting = within(0, 1e6, "setting (A)");
 export const protectionRequestSchema = z.strictObject({
-  /** Run ID; without it the newest usable electrical-network result. */
   network: z
     .string()
     .regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/)
     .optional(),
-  /** Without it the only catalog of the workbench. */
   catalog: id.optional(),
-  /** Without it Icn for IEC 60898-1 devices and Icu for IEC 60947-2 devices. */
   breakingCapacity: z.enum(["Icu", "Ics", "Icn"]).optional(),
-  /** s; stands in for a missing magneticTripTimeMax instead of the standard's value. */
   assumedInstantaneousTripTime: within(0, 1, "assumedInstantaneousTripTime (s)").optional(),
   circuits: list(
     z.strictObject({
-      /** Circuit id or reference. */
       circuit: id,
       protection: id.optional(),
-      /** Catalog item ids or order codes. */
       candidates: list(id, 8, "candidates per circuit").refine(
         (entries) => entries.length >= 1 && new Set(entries).size === entries.length,
         "candidates must be 1..8 unique items",
       ),
-      /** A; for every adjustable candidate of the circuit that has no own setting. */
       setting: setting.optional(),
-      /** A per candidate (item id or order code). */
       settings: z.record(z.string(), setting).optional(),
-      /** s; without it the time of IEC 60364-4-41 for the earthing system and the circuit. */
       disconnectionTime: within(0, 60, "disconnectionTime (s)").optional(),
       rcd: id.optional(),
       residualCurrentMax: within(0, 1e4, "residualCurrentMax (mA)").optional(),
@@ -115,19 +96,14 @@ export interface ProtectionInput {
   model: ElectricalModel;
   modelPath: string;
   modelSha256: string;
-  /** The stored electrical-network result; the caller has checked that it is usable. */
   network: ElectricalResult;
   catalog: IndustrialCatalog;
   catalogStamp: CatalogStamp;
-  /** k of the cable table the network result names (null when unknown) and its description or the reason. */
   cable: { k: number | null; text: string };
   request: ProtectionRequest;
-  /** Defaults the caller took (network result, catalog); recorded as assumptions. */
   assumed?: readonly string[];
-  /** Warnings of the caller; recorded as messages. */
   notes?: readonly string[];
   runId: string;
-  /** ISO time of the run. */
   now: string;
 }
 
@@ -145,7 +121,6 @@ const atLeast = (value: number, limit: number) => value >= limit - EPSILON * Mat
 const label = (object: ElectricalObject) => (object.ref ? `${object.ref} (${object.id})` : object.id);
 const base = (entry: { value: number; unit: string }) => toBaseUnit(entry.value, entry.unit);
 
-// Family categories are free text: an RCBO and a moulded-case breaker are breakers, an RCCB is not.
 const slug = (category: string) => foldText(category).replace(/[\s_]+/g, "-");
 const isRcbo = (category: string) => /^rcbo$|^residual-current.*overcurrent/.test(slug(category));
 const isMini = (category: string) =>
@@ -158,7 +133,6 @@ function kindOf(category: string): Kind | undefined {
   return /(^|-)circuit-breaker$|^mccb$|^mcb$/.test(name) ? "breaker" : undefined;
 }
 
-// Line voltages whose phase voltage is a standard value of its own, not Un/sqrt(3).
 const VOLTAGE_PAIRS: readonly (readonly [number, number])[] = [
   [230, 400],
   [400, 690],
@@ -166,11 +140,9 @@ const VOLTAGE_PAIRS: readonly (readonly [number, number])[] = [
 ];
 const phaseVoltage = (un: number) =>
   VOLTAGE_PAIRS.find(([, line]) => near(line, un))?.[0] ?? un / Math.sqrt(3);
-/** `at 230 V`, or that the value is cited at a higher voltage. */
 const heldAt = (cited: number, u: number) =>
   near(cited, u) ? `at ${sig(u)} V` : `cited at ${sig(cited)} V, which also holds at ${sig(u)} V`;
 
-// An RCD type also detects what the types below it detect (IEC 60755): B covers F, A and AC.
 const RCD_COVERS: Readonly<Record<string, readonly string[]>> = {
   B: ["B", "F", "A", "AC"],
   F: ["F", "A", "AC"],
@@ -179,9 +151,7 @@ const RCD_COVERS: Readonly<Record<string, readonly string[]>> = {
 };
 const rcdCovers = (type: string, allowed: string) =>
   (RCD_COVERS[type.replace(/\+$/, "")] ?? [type]).includes(allowed);
-/** Upper edge of the instantaneous band of IEC 60898-1 curves, as a multiple of In. */
 const CURVE_BANDS: Readonly<Record<string, number>> = { b: 5, c: 10, d: 20 };
-/** s within which an RCD operates at 5 x IΔn, selective types included (IEC 61008-1, IEC 61009-1). */
 const RCD_TIME = 0.15;
 
 export function analyzeProtection(input: ProtectionInput): ElectricalResult {
@@ -194,11 +164,9 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
   const messages: string[] = [...(input.notes ?? [])];
   const assumed = new Set<string>(input.assumed ?? []);
 
-  // ---- request names (thrown before anything is evaluated) --------------------------------------------------
   const fail = (message: string): never => {
     throw Error(message);
   };
-  /** A catalog item by id or by its exact order code. */
   const itemOf = (name: string): CatalogItem => {
     const direct = items.get(name);
     if (direct) return direct;
@@ -212,7 +180,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
       fail(`${name} is not an item of catalog ${catalog.id} (item id or order code)`)
     );
   };
-  /** A model object by id or by its reference. */
   const objectOf = (name: string, type: "circuit" | "protection"): ElectricalObject => {
     const direct = objects.get(name);
     if (direct?.type === type) return direct;
@@ -275,7 +242,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
     type: starter.type,
   }));
 
-  // ---- inputs, conditions and the result frame ----------------------------------------------------------------
   const read = new Map<string, unknown>();
   for (const entry of network.inputs) read.set(entry.id, entry.snapshot);
   const touch = (entity: { id: string } | undefined) => {
@@ -339,7 +305,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
     return ` Source: ${source.title}${where ? `, ${where}` : ""}.`;
   };
 
-  // ---- network values ---------------------------------------------------------------------------------------
   const stored = (name: string, subject: string): Num => {
     const entry = network.intermediate.find((item) => item.name === name && item.subject === subject);
     return entry && entry.value !== null ? base({ value: entry.value, unit: entry.unit }) : null;
@@ -371,7 +336,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
     if (list.length && list.every((child) => loadPhases(child) === 1)) return 1;
     return null;
   };
-  // One cable, or equal cables in parallel: the network writes Iz (of all together) on one of them.
   const cablesOf = (circuit: string) =>
     relations("routes")
       .filter((relation) => relation.to === circuit)
@@ -387,11 +351,9 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
       messages.push(`${label(circuit)}: phases unknown; voltage-dependent criteria are unknown.`);
   }
 
-  // ---- catalog look-ups through the PWR-01 selection rules -----------------------------------------------------
   const one = (item: CatalogItem, requirement: Parameters<typeof selectItems>[2]["requirements"][number]) =>
     selectItems({ ...catalog, items: [item] }, stamp, { requirements: [requirement] }).items[0]
       ?.criteria[0] as CatalogCriterion;
-  /** The most conservative cited value: the smallest (`low`) or the largest (`high`) covering the conditions. */
   const pick = (
     item: CatalogItem,
     name: string,
@@ -409,7 +371,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
     const measured = criterion.measured && "value" in criterion.measured ? criterion.measured : undefined;
     return { criterion, value: measured ? base(measured) : null, measured };
   };
-  /** The circuit voltage, then the higher voltages these parameters are cited at: a value cited there holds below. */
   const voltagesFor = voltagesAbove;
   const why = (criterion: CatalogCriterion, name: string) =>
     criterion.reason === "absent"
@@ -432,7 +393,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
           : `only extracted (unconfirmed) ${name}`;
   const sentence = (text: string) => `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 
-  // ---- coordination tables (before the candidates: a passing cascading pair lifts a breaking capacity) ----------
   const kindOfTable = new Map(catalog.coordination.map((table) => [table.id, textKey(table.kind)]));
   const lookup = (
     itemIds: string[],
@@ -449,7 +409,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
   const notEvaluated = (what: string, reasons: string[]) =>
     `No ${what} table of catalog ${catalog.id} applies${reasons.length ? ` (${[...new Set(reasons)].slice(0, 8).join("; ")})` : ""}; coordination is never derived from curves.`;
   const pairCriteria: Criterion[] = [];
-  /** Passing cascading pairs by `<downstream circuit>|<downstream item>`. */
   const lifts = new Map<string, { amps: number; text: string }>();
   for (const pair of pairs) {
     const up = pair.up.item;
@@ -468,12 +427,10 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
       pairCriteria.push({ ...head, verdict: "unknown", note: "Downstream circuit voltage unknown." });
       continue;
     }
-    // A table stated at the line voltage also covers the single-phase circuits of that network.
     let found = lookup([up.id, down.id], { voltage: { value: sig(u), unit: "V" } }, pair.kind);
     if (!found.applicable.length && !near(u, un))
       found = lookup([up.id, down.id], { voltage: { value: sig(un), unit: "V" } }, pair.kind);
     const { applicable, reasons } = found;
-    // Selectivity and cascading tables are directional: an entry applies only as [upstream, downstream].
     const directed = applicable.flatMap((entry) => {
       const rows = (catalog.coordination.find((table) => table.id === entry.table)?.entries ?? []).filter(
         (row) => row.items.length === 2 && row.items[0] === up.id && row.items[1] === down.id,
@@ -546,7 +503,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
     });
   }
 
-  // ---- per circuit and candidate ------------------------------------------------------------------------------
   for (const own of circuits) {
     const { entry, circuit } = own;
     touch(circuit);
@@ -564,7 +520,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
     const ik3 = stored("ik3MaxStart", circuit.id);
     const ik1 = stored("ik1MinEnd", circuit.id);
     const iz = cables.map((each) => stored("currentCapacity", each.id)).find((each) => each !== null) ?? null;
-    // n parallel conductors share the fault current: (I/n)²t <= k²S² is I²t <= k²(nS)².
     const parallel = stored("parallelCables", circuit.id) ?? 1;
     const single = cable ? stored("crossSection", cable.id) : null;
     const section = single === null ? null : single * parallel;
@@ -608,7 +563,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
         continue;
       }
 
-      // Rated voltage.
       if (u === null)
         push("rated-voltage", "Rated voltage", { verdict: "unknown", note: "Circuit voltage unknown." });
       else {
@@ -632,7 +586,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
         });
       }
 
-      // Poles (breakers).
       if (kind === "breaker") {
         const text = item.attributes?.poles;
         const poles =
@@ -650,7 +603,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
         });
       }
 
-      // Breaking capacity: the kind the request names, else the kind of the device's standard.
       const basis =
         request.breakingCapacity ??
         (mini
@@ -766,13 +718,11 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
         "kA",
       );
 
-      // Rated current or setting.
       const adjustable = cites("settingCurrentMax");
       let inValue: Num = null;
       let inTop: Num = null;
       let inNote = "";
       let rangeFail = false;
-      /** The largest current the device can be set to; a magnetic threshold may refer to it. */
       let frame: Num = null;
       if (adjustable) {
         const low = pick(item, "settingCurrentMin", "A", "high");
@@ -794,7 +744,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
             inValue = inTop = wanted;
             inNote = `Setting ${sig(wanted)} A inside the cited range ${range}.${cite(high.criterion)}`;
           } else if (ib !== null) {
-            // No usable setting: the design current, moved into the range.
             inValue = inTop = Math.min(Math.max(ib, low.value), high.value);
             assumed.add(
               "Adjustable devices without a setting in the request are checked at Ib moved into their cited setting range.",
@@ -803,7 +752,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
           } else inNote = `Adjustable device (${range}): no setting given and Ib unknown.`;
         }
       } else {
-        // The rated current at the reference condition; derated rows for other ambient temperatures do not decide.
         const rows = item.parameters.filter(
           (parameter) => parameter.name === "ratedCurrent" && parameter.value !== null,
         );
@@ -838,7 +786,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
       value(`ratedCurrent:${code}`, circuit.id, inTop, "A");
       const fuseClass =
         typeof item.attributes?.fuseClass === "string" ? textKey(item.attributes.fuseClass) : "";
-      // An aM fuse link only breaks short circuits: another device (an overload relay) protects against overload.
       const backup = kind === "fuse" && fuseClass === "am";
       let overload = false;
       if (backup)
@@ -865,7 +812,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
             note,
           }) === "pass";
 
-        // Conventional tripping current: I2 <= 1.45 Iz, with the standard's ratio when none is cited.
         const cited = pick(item, "conventionalTrippingCurrentRatio", "1", "high");
         let ratio = cited.value;
         let origin = cite(cited.criterion);
@@ -911,12 +857,10 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
         overload = carries && trips;
       }
 
-      // Automatic disconnection: the required time, the overcurrent band, then a named RCD.
       {
         let t = entry.disconnectionTime ?? null;
         let timeNote = "";
         if (t === null) {
-          // IEC 60364-4-41 Table 41.1 and 411.3.2: final circuits up to 32 A, else the distribution time.
           const tt = earthing === "TT";
           const high = u0 !== null && u0 > 250;
           const short = tt ? (high ? 0.07 : 0.2) : high ? 0.2 : 0.4;
@@ -940,7 +884,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
           const time = parameter.conditions?.tripTime;
           if (!time || !("unit" in time) || unitDimension(time.unit) !== "time") continue;
           if (Object.keys(parameter.conditions ?? {}).some((key) => key !== "tripTime")) {
-            // A point stated for other conditions (another curve, ambient, DC) does not cover this circuit.
             offCondition += 1;
             continue;
           }
@@ -965,7 +908,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
           let edge: Num = null;
           let imNote = "";
           if (im === null && multiple.value !== null) {
-            // A multiple of an adjustable device refers to the setting only when the catalog says so.
             const follows =
               typeof item.attributes?.magneticTripBasis === "string" &&
               textKey(item.attributes.magneticTripBasis) === "setting";
@@ -1048,7 +990,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
               ...reasons,
             ].join("; ") || "no band point"
           }.`;
-        // A residual-current device disconnects an earth fault the overcurrent device is too slow for.
         const rcd = isRcbo(category(item)) ? item : own.rcd;
         if (verdict !== "pass" && rcd) {
           const residual = pick(rcd, "residualOperatingCurrent", "A", "high");
@@ -1090,7 +1031,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
         });
       }
 
-      // Let-through energy against k²S²; without a cited I²t the rule of IEC 60364-4-43 §435.1.
       {
         let verdict: Verdict = "unknown";
         let measured: { value: number; unit: string } | undefined;
@@ -1148,7 +1088,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
         });
       }
 
-      // Selection summary.
       const failed = done
         .filter((criterion) => criterion.verdict === "fail")
         .map((criterion) => criterion.id.split(":")[0]);
@@ -1168,7 +1107,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
       });
     }
 
-    // RCD per circuit.
     const equipment = fed.filter((object) => object.type === "load" || object.type === "motor");
     for (const object of equipment) touch(object);
     for (const relation of relations("feeds").filter((r) => r.from === circuit.id)) touch(relation);
@@ -1187,7 +1125,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
     ];
     const rcd = own.rcd;
     if (allowed.length && !rcd)
-      // The equipment says which types it tolerates, not that an RCD is required.
       messages.push(
         `${label(circuit)}: the fed equipment allows RCD types ${allowed.join(", ")} and no RCD is named; an RCD fitted here must be one of them or a type that covers them.`,
       );
@@ -1244,7 +1181,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
     }
   }
 
-  // ---- coordination pairs and starters ----------------------------------------------------------------------------
   for (const criterion of pairCriteria) add(criterion);
   for (const starter of starters) {
     const protection = starter.item;
@@ -1345,7 +1281,6 @@ export function analyzeProtection(input: ProtectionInput): ElectricalResult {
     });
   }
 
-  // ---- finish ---------------------------------------------------------------------------------------------------
   let status: ElectricalResult["status"] = "completed";
   for (const [list, name] of [
     [intermediate, "intermediate values"],

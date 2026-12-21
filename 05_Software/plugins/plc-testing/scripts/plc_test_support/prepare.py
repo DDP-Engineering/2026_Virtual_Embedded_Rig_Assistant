@@ -1,6 +1,3 @@
-"""Binding a plan to one application, and the staleness check before every run (spec REQ-DATA-1c345177 sections 3
-and 4; REQ-FUNC-7076c09d, REQ-SEC-8b1b06a1, REQ-FUNC-2677eee0, REQ-REL-e5841024)."""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -15,7 +12,6 @@ PREPARED_LIMIT = 8 * 1024 * 1024
 
 
 def _tag_info(app: application.Application, tag: str, writes: bool, where: str) -> dict[str, Any]:
-    """The prepared plan's record of one named tag; refuses unknown tags, outputs and other non-stimulus writes."""
     declared = app.tags.get(tag.upper())
     type_ = app.resolve(tag)
     root = tag.split(".")[0]
@@ -48,12 +44,10 @@ def _tag_info(app: application.Application, tag: str, writes: bool, where: str) 
 
 
 def derive(cwd: Path, plan_data: dict[str, Any], plan_raw: bytes, plan_shown: str, app_folder: Path) -> tuple[dict[str, Any], list[dict[str, str]]]:
-    """The prepared plan of a plan for an application: deterministic, so a later re-derivation compares equal."""
     parsed = plan.parse(plan_data)
     app_shown = workspace.relative(cwd, app_folder)
     app = application.load(app_folder, app_shown)
     if app.handwritten:
-        # No design request: the plan's own requirement ids, in order of first use.
         ids = dict.fromkeys(requirement for scenario in parsed.scenarios for requirement in scenario["requirements"])
         app.requirements = [{"id": requirement, "text": ""} for requirement in ids]
     known = {item["id"] for item in app.requirements}
@@ -126,8 +120,6 @@ def _parts(recorded: dict[str, Any], current: dict[str, Any] | None) -> list[str
 
 
 def fresh(cwd: Path, spelled: Path, raw_path: str) -> tuple[Path, dict[str, Any], bytes]:
-    """The prepared run folder, its prepared plan and bytes; refused plan-stale unless re-deriving it from the plan
-    copy and the application now gives exactly the same document."""
     folder = confined_folder(cwd, spelled, raw_path, "--prepared", "prepared-format")
     shown = workspace.relative(cwd, folder)
     recorded, raw = load_json(folder / "prepared-plan.json", f"{shown}/prepared-plan.json", PREPARED_LIMIT, "prepared-format", "plc-test-prepared")
@@ -146,7 +138,6 @@ def fresh(cwd: Path, spelled: Path, raw_path: str) -> tuple[Path, dict[str, Any]
         current, _ = derive(cwd, plan_data, plan_raw, plan_path, app_folder)
     except Refused as refusal:
         reason = refusal.problems[0]["message"]
-    # Compared byte for byte: JSON true and 1 are different values even where Python's == calls them equal.
     if current is not None and dumps(current) == raw:
         return folder, recorded, raw
     changed = _parts(recorded, current) if current is not None else [f"the application or plan no longer prepares: {reason[:300]}"]

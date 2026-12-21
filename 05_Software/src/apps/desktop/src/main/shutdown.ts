@@ -1,13 +1,5 @@
 export type ShutdownStep = readonly [name: string, run: () => unknown];
 
-/**
- * Runs the concurrent steps together, then the ordered steps one by one. A failed step is reported
- * and never skips the steps after it, so pending writes are still persisted; resolves to whether
- * every step succeeded. A step still running after `stepMs` is reported as timed out and left behind,
- * so one hung step (a process that will not die) cannot keep a windowless VERA holding the
- * single-instance lock. All steps share `totalMs`: once it is spent, each remaining step still gets
- * `floorMs`, so pending writes are attempted without one slow step per stage adding a minute to the quit.
- */
 export async function drainShutdown(
   concurrent: readonly ShutdownStep[],
   ordered: readonly ShutdownStep[],

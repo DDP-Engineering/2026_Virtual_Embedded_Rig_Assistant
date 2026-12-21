@@ -16,13 +16,11 @@ import { utf16Bom } from "./binary.js";
 
 import { LogFailure } from "./log-failure.js";
 
-/** What is kept of one line; a longer line is analysed by this much. */
 const LINE_BYTES = 16384;
 
 function patternFor(pattern: string): RegExp {
   try {
     const regex = new RegExp(pattern);
-    // Inspect syntax without matching even an empty input: lookaheads can themselves stall.
     const names = new Set<string>();
     let inClass = false;
     for (let i = 0; i < pattern.length; i++) {
@@ -53,7 +51,6 @@ function patternFor(pattern: string): RegExp {
     );
   }
 }
-/** Streaming scanner called exclusively by the independently bundled task worker. */
 export async function scanLog(
   root: string,
   raw: unknown,
@@ -63,7 +60,6 @@ export async function scanLog(
 ): Promise<ParseLogResult> {
   const args = parseLogArgsSchema.parse(raw);
   const regex = args.profile ? logProfiles[args.profile] : patternFor(args.pattern ?? "");
-  // Keep the requested, normalized spelling bounded even when it aliases a longer canonical path.
   let sourcePath = posix.normalize(args.path.replaceAll("\\", "/"));
   let local = true;
   let guard: PathGuard;
@@ -108,8 +104,6 @@ export async function scanLog(
     const result = emptyLogResult({ ...args, path: sourcePath });
     const ref = (line: number) =>
       local ? formatLineRef({ path: sourcePath, start: line, end: line }) : null;
-    // A serial capture holds stray bytes (boot output at another baud rate, a reset glitch): they become
-    // replacement characters in their line, which then counts as unparsed, and the rest is analysed.
     const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
     const hash = createHash("sha256");
     let eligible = 0;
@@ -130,7 +124,6 @@ export async function scanLog(
     };
     emit();
     if (args.expectedSha256) {
-      // Refuse the previous version before any agent regex can stall and publish its data.
       const expectedHash = createHash("sha256");
       const chunk = Buffer.alloc(65536);
       let position = 0;
@@ -153,7 +146,6 @@ export async function scanLog(
     const line = (bytes: Buffer, consumed: number, clipped = false) => {
       if (result.scan.lines === 0 && bytes.subarray(0, 3).equals(Buffer.from([0xef, 0xbb, 0xbf])))
         bytes = bytes.subarray(3);
-      // One overlong line (a hex dump, a blob) is analysed by its first 16 KiB; the log is not refused.
       if (bytes.length > LINE_BYTES) {
         bytes = bytes.subarray(0, LINE_BYTES);
         clipped = true;
@@ -199,13 +191,8 @@ export async function scanLog(
       if (number % 1000 === 0) emit();
     };
     const buffer = Buffer.alloc(65536);
-    // Bytes of the current line beyond what is kept of an overlong line.
     let dropped = 0;
-    // A capture saved by Windows PowerShell is UTF-16: it is read as the same text, line by line.
     let utf16: InstanceType<typeof TextDecoder> | undefined;
-    // A line ends at LF, CR or CR LF, as `read` and the viewer count lines: a line number reported here
-    // is the line a citation opens. A capture with CR CR LF endings or a progress line rewritten with a
-    // bare CR would otherwise be numbered differently in the two places.
     let afterCR = false;
     const split = (chunk: Buffer) => {
       let start = 0;
@@ -214,7 +201,6 @@ export async function scanLog(
         if (afterCR) {
           afterCR = false;
           if (byte === 10) {
-            // The LF of a CR LF pair belongs to the line the CR ended.
             result.scan.bytes++;
             start = i + 1;
             continue;
@@ -238,7 +224,6 @@ export async function scanLog(
       }
     };
     while (offset < before.size) {
-      // Only the bytes the log had when it was opened: one that is still written is read as a snapshot.
       const read = await handle.read(buffer, 0, Math.min(buffer.length, before.size - offset), offset);
       if (!read.bytesRead) break;
       const chunk = buffer.subarray(0, read.bytesRead);
@@ -258,7 +243,6 @@ export async function scanLog(
     if (result.scan.lines === 0 && pending.equals(Buffer.from([0xef, 0xbb, 0xbf])))
       result.scan.bytes = pending.length;
     else if (pending.length) line(pending, pending.length + dropped, dropped > 0);
-    // The count is of the source's bytes, whatever its encoding.
     if (utf16) result.scan.bytes = offset;
     const after = await handle.stat();
     let current: Awaited<ReturnType<PathGuard["resolve"]>>;
@@ -270,11 +254,8 @@ export async function scanLog(
       throw new LogFailure("CONFLICT", "source_changed", "Log changed during analysis. Parse it again.");
     }
     const sha256 = hash.digest("hex");
-    // A log that only grew (a device still logging into its capture) is accepted as the snapshot read;
-    // a caller that pinned a version, or a file rewritten in place, is still refused.
     const growing =
       !args.expectedSha256 &&
-      // The growth may land between the two looks at the file.
       after.size >= before.size &&
       info.size >= after.size &&
       info.size > before.size &&

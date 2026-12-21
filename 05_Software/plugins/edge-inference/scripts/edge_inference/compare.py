@@ -1,6 +1,3 @@
-"""compare: two dataset runs of the vision plugins over the same images (a byte-identical copy in vision-inspection
-and edge-inference): which verdicts differ and how the rates moved."""
-
 from __future__ import annotations
 
 import argparse

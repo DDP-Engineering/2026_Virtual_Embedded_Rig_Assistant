@@ -1,4 +1,3 @@
-// REQ-UX-9ea9184f REQ-UX-032aab57 REQ-UX-8663749f REQ-UX-91d7a481
 import { type AdvancedKey, type AdvancedScope, type AdvancedValue, advancedSettings } from "@vera/shared";
 import { Zap } from "lucide-react";
 import { useEffect, useId, useState } from "react";
@@ -9,17 +8,11 @@ export interface InheritedValue {
   source: AdvancedScope | "default";
 }
 
-/** A stored value of the setting's own type, or undefined (inherit) for anything else. */
 export function advancedFieldValue(setting: AdvancedKey, stored: unknown): AdvancedValue | undefined {
   const wanted = advancedSettings[setting].kind === "switch" ? "boolean" : "number";
   return typeof stored === wanted ? (stored as AdvancedValue) : undefined;
 }
 
-/**
- * One Advanced setting at one scope, edited in a draft that the page or dialog Save writes (REQ-UX-032aab57).
- * Empty means "inherit" and shows the inherited value and its source; every entry is reported, valid or not,
- * so Save can wait for a valid value. A switch is a choice of inherit, on or off (REQ-UX-91d7a481).
- */
 export function AdvancedField({
   setting,
   value,
@@ -55,7 +48,6 @@ export function AdvancedField({
     restart: t("advanced.timing.restart"),
   };
   const timing = timings[spec.applies];
-  // One literal key per registered setting, so the translation check sees every one.
   const labels: Record<AdvancedKey, { name: string; about: string }> = {
     toolCallsPerTurn: {
       name: t("advanced.settings.toolCallsPerTurn"),

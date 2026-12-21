@@ -22,7 +22,6 @@ const dissectionIssues = [
 
 type TcpSegment = { frame: number; bytes: number };
 
-/** Native provenance is internal until the analysis binds every frame number to a citation. */
 export type NativeAutomotivePdu = {
   profile: AutomotiveProfile;
   frame: number;
@@ -177,8 +176,6 @@ function projectPdu(
 
 export function parseAutomotiveTree(input: string, profile: AutomotiveProfile, scanLimit: number) {
   if (/<!\s*(?:DOCTYPE|ENTITY)\b/i.test(input)) throw invalidOutput();
-  // Any warning or error makes the output invalid. xmldom rethrows what onError throws as its own
-  // ParseError, so the parse is wrapped to report the plugin's error.
   let documentElement: XmlElement | null | undefined;
   try {
     documentElement = new DOMParser({

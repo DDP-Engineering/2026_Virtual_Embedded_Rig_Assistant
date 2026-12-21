@@ -1,5 +1,3 @@
-"""Run-folder artefacts (spec REQ-DATA-29b9a988 §6): series.csv, plot.svg, result.json and report.md."""
-
 from __future__ import annotations
 
 import csv
@@ -29,7 +27,6 @@ def series_csv(columns: list[str], rows: list[list[float]]) -> str:
 
 
 def plot_svg(columns: list[str], rows: list[list[float]], log_x: bool, title: str) -> str:
-    """One panel per vector, linear axes (logarithmic x for frequency sweeps), at most 2 000 points per panel."""
     width, panel, margin = 720, 160, 50
     vectors = columns[1:]
     height = margin + panel * max(len(vectors), 1) + 20

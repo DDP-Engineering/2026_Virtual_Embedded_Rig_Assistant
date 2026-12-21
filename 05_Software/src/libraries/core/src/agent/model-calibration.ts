@@ -13,7 +13,6 @@ export interface ModelCalibration {
   save(ratio: number): Promise<void>;
 }
 
-/** Optional persistent context estimates shared by sessions of one application data folder. */
 export class ModelCalibrationStore {
   constructor(
     private readonly userData: string,
@@ -59,9 +58,7 @@ export class ModelCalibrationStore {
         if (!isCurrent() || !ratioSchema.safeParse(ratio).success) return;
         try {
           await this.files.writeAtomic(path, JSON.stringify({ format: 1, ratio }));
-        } catch {
-          // Failure to update an estimate must not fail the already completed request.
-        }
+        } catch {}
       },
     };
   }

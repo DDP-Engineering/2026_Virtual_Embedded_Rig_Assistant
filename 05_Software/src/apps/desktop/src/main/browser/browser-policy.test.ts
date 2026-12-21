@@ -266,7 +266,6 @@ it("cancels the upstream at the request deadline and reports a timeout", async (
 describe("body that arrives slowly", () => {
   const gap = browserNetworkLimits.requestMs - 5_000;
 
-  // Like the real upstream (`http.request` with `signal`), the body fails once the request is aborted.
   function slowBody(signal: AbortSignal, parts: string[], stallAfter?: number) {
     const state = { waiting: 0 };
     const aborted = new Promise<never>((_resolve, reject) =>
@@ -308,7 +307,6 @@ describe("body that arrives slowly", () => {
         await vi.waitFor(() => expect(state.waiting).toBe(step));
         await vi.advanceTimersByTimeAsync(gap);
       }
-      // 3 x 10 s in total: the old whole-request deadline of 15 s cut this response.
       expect(await response).toEqual({ status: 200, text: "abcd" });
     } finally {
       vi.useRealTimers();

@@ -11,7 +11,6 @@ export interface PriceBreak {
   unitPrice: number | null;
   text: string | null;
 }
-/** An offer priced at the quantity the search named (parts-compare reads the same rules). */
 export interface OfferPricing {
   quantity: number;
   orderQuantity: number;
@@ -35,7 +34,6 @@ export interface PartsOffer {
   retrievedAt: string;
   pricing?: OfferPricing;
 }
-/** One supplier part as an adapter reads it; values the supplier did not state are null. */
 export interface PartsItem {
   manufacturer: string | null;
   mpn: string;
@@ -51,15 +49,12 @@ export interface PartsDevice {
   mpn: string;
   package: string | null;
   description: string | null;
-  /** Every supplier's lifecycle text, distinct, joined with " / ". */
   lifecycle: string | null;
-  /** The worst of the suppliers' lifecycles. */
   lifecycleStatus: PartsLifecycleStatus;
   datasheetUrl: string | null;
   parameters: { supplier: PartsSupplierId; name: string; value: string }[];
   offers: PartsOffer[];
 }
-/** A substitute a supplier names for the searched part number (DigiKey). */
 export interface PartsAlternate {
   supplier: PartsSupplierId;
   of: string;
@@ -83,22 +78,18 @@ export interface SupplierRequest {
   manufacturer?: string;
   alternates?: boolean;
 }
-/** `errors`: supplier error codes; with no item the supplier is `failed`, otherwise `partial`. */
 export interface SupplierAnswer {
   items: PartsItem[];
   partial: boolean;
   errors: string[];
-  /** What the adapter changed or could not read, added to the supplier's message. */
   note?: string;
   alternates?: PartsAlternate[];
 }
-/** `expiresIn` in seconds, as the supplier stated it (300 when it did not). */
 export interface AccessToken {
   value: string;
   expiresIn: number;
 }
 export interface SupplierAdapter {
-  /** Present for suppliers that exchange the credential for a short-lived access token. */
   token?(credential: PartsCredential, signal: AbortSignal, http: PartsHttpOptions): Promise<AccessToken>;
   search(
     request: SupplierRequest,
@@ -130,7 +121,6 @@ export interface PartsSearchResult {
   suppliers: SupplierReport[];
   devices: PartsDevice[];
   alternates?: PartsAlternate[];
-  /** True when supplier parameters, price breaks, alternates or devices were left out to fit the tool output. */
   truncated: boolean;
   notes: string[];
 }
@@ -142,19 +132,16 @@ export const partsResultNotes = [
 
 // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are what this removes.
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/g;
-/** Trimmed one-line text cut to `max` characters, or null when absent or empty. */
 export function text(value: unknown, max = 300): string | null {
   if (typeof value !== "string" && typeof value !== "number") return null;
   const cleaned = String(value).replace(CONTROL, " ").replace(/\s+/g, " ").trim();
   return cleaned ? cleaned.slice(0, max) : null;
 }
-/** A non-negative whole number from a number or a digit-only string, else null. */
 export function count(value: unknown): number | null {
   if (typeof value === "number") return Number.isSafeInteger(value) && value >= 0 ? value : null;
   if (typeof value === "string" && /^\s*\d{1,15}\s*$/.test(value)) return Number(value.trim());
   return null;
 }
-/** An absolute http(s) URL as written, user name and password included; a protocol-relative URL is read as https. */
 export function link(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim() || value.length > 2048) return null;
   try {
@@ -168,7 +155,6 @@ export function link(value: unknown): string | null {
 export function currency(value: unknown): string | null {
   return typeof value === "string" && /^[A-Z]{3}$/.test(value.trim()) ? value.trim() : null;
 }
-/** Currencies whose prices are written with a decimal point and a thousands comma. */
 const POINT_CURRENCIES = new Set([
   "USD",
   "GBP",
@@ -182,11 +168,6 @@ const POINT_CURRENCIES = new Set([
   "INR",
   "MXN",
 ]);
-/**
- * A unit price from a number or a supplier's price text ("$0.10", "0,42 €", "1.234,56"): one decimal separator,
- * or both kinds with the last one as the decimal separator. A lone comma before three digits is a thousands comma
- * when the text has $ or £ or the price's currency writes a decimal point ("$1,234" is 1234); anything else is null.
- */
 export function price(value: unknown, currencyHint?: string | null): number | null {
   if (typeof value === "number") return Number.isFinite(value) && value >= 0 ? value : null;
   if (typeof value !== "string") return null;
@@ -222,7 +203,6 @@ export function priceBreak(
   if (amount === null || amount < 1) return null;
   return { quantity: amount, unitPrice: price(unit, currencyHint), text: text(shown ?? unit, 40) };
 }
-/** Readable parameters, at most 30, values cut to 120 characters. */
 export function parameters(entries: Iterable<[unknown, unknown]>): { name: string; value: string }[] {
   const list: { name: string; value: string }[] = [];
   for (const [name, value] of entries) {
@@ -250,7 +230,6 @@ const LIFECYCLE_TIER: Record<PartsLifecycleStatus, number> = {
   obsolete: 4,
 };
 const plain = (value: string) => value.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase();
-/** A supplier's lifecycle text as active, nrnd, eol, obsolete or unknown (plugin parts-search reads it alike). */
 export function lifecycleStatus(value: string | null): PartsLifecycleStatus {
   if (!value) return "unknown";
   const words = plain(value).replace(/_/g, " ");
@@ -288,7 +267,6 @@ const CORPORATE = new Set([
   "ab",
   "as",
 ]);
-/** Whole normalised name or first word -> the canonical first word (the plugin keeps the same table). */
 const MANUFACTURER_ALIASES: Record<string, string> = {
   ti: "texas",
   texasinstruments: "texas",
@@ -316,7 +294,6 @@ const MANUFACTURER_ALIASES: Record<string, string> = {
   idt: "renesas",
   integrateddevicetechnology: "renesas",
 };
-/** One key for the spellings of one manufacturer: Würth and Wurth, TI and Texas Instruments, ON Semiconductor and onsemi. */
 export function manufacturerKey(name: string | null): string {
   if (!name) return "";
   const words = (plain(name.replace(/&/g, " and ")).match(/[a-z0-9]+/g) ?? []).filter(
@@ -327,11 +304,6 @@ export function manufacturerKey(name: string | null): string {
   return MANUFACTURER_ALIASES[words.join("")] ?? MANUFACTURER_ALIASES[first] ?? first;
 }
 
-/**
- * Offers of one MPN whose manufacturers name one maker (see manufacturerKey) form one device; nothing else is
- * merged. Items are taken in turn from each supplier, so trimming the end of the list to fit the output keeps every
- * supplier's best. The device's lifecycle lists every supplier's text and takes the worst state.
- */
 export function groupDevices(
   found: { supplier: PartsSupplierId; retrievedAt: string; items: PartsItem[] }[],
 ) {
@@ -387,10 +359,6 @@ export function groupDevices(
 
 const roundUp = (amount: number, multiple: number | null) =>
   !multiple || amount % multiple === 0 ? amount : amount + multiple - (amount % multiple);
-/**
- * One offer at `quantity`: the order is raised to the first priced break, the MOQ and the multiple; a larger break
- * is bought when it costs less in total and the stated stock allows it. The same rule as parts-compare.
- */
 export function offerPricing(offer: PartsOffer, quantity: number): OfferPricing {
   const priced = offer.priceBreaks
     .filter((entry): entry is PriceBreak & { unitPrice: number } => entry.unitPrice !== null)
@@ -427,20 +395,13 @@ export function offerPricing(offer: PartsOffer, quantity: number): OfferPricing 
   };
 }
 
-/** The registry caps a tool result at 32 000 characters; the parts result is fitted below that by itself. */
 export const PARTS_RESULT_LIMIT = 30000;
-/** The price breaks around `quantity` (the one that applies, the one below and the next above), else the first three. */
 function nearBreaks(breaks: PriceBreak[], quantity?: number): PriceBreak[] {
   if (!quantity || breaks.length <= 3) return breaks.slice(0, 3);
   const applies = breaks.reduce((found, entry, index) => (entry.quantity <= quantity ? index : found), 0);
   const start = Math.max(0, Math.min(applies - 1, breaks.length - 3));
   return breaks.slice(start, start + 3);
 }
-/**
- * Fits a result into `limit` JSON characters: first supplier parameters (10 per device, then none), then price
- * breaks (the 3 around the searched quantity per offer), then alternates (5), then devices from the end. Sets
- * `truncated` and says so in the notes.
- */
 export function fitResult(result: PartsSearchResult, limit = PARTS_RESULT_LIMIT): PartsSearchResult {
   const size = () => JSON.stringify(result).length;
   if (size() <= limit) return result;
@@ -460,7 +421,6 @@ export function fitResult(result: PartsSearchResult, limit = PARTS_RESULT_LIMIT)
   while (size() > limit && result.devices.length > 0) result.devices.pop();
   return result;
 }
-/** Error codes a supplier sent, reduced to safe tokens (at most 5). */
 export function errorCodes(values: unknown[]): string[] {
   const codes: string[] = [];
   for (const value of values) {

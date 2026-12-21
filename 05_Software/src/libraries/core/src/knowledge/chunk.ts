@@ -30,7 +30,6 @@ export const chunkSchema = z
   .strict();
 export type Chunk = z.infer<typeof chunkSchema>;
 
-/** Prefer paragraphs, then lines, then spaces. Preserve every character, even in long unbroken strings. */
 function split(
   text: string,
   limit: number,
@@ -64,9 +63,7 @@ function split(
         }
       }
     }
-    // Do not split a UTF16 surrogate pair.
     if (end > 0 && /[\uD800-\uDBFF]/.test(text[end - 1] ?? "")) end--;
-    // WordPiece boundaries are not monotonic (long words can become UNK).
     while (end > 0 && !fits(prefix + text.slice(0, end))) {
       end = Math.floor(end / 2);
       if (end > 0 && /[\uD800-\uDBFF]/.test(text[end - 1] ?? "")) end--;
@@ -82,7 +79,6 @@ function split(
   }
   return result;
 }
-/** Fewer characters than this on a PDF page: a scanned image without a text layer, or nearly so. */
 export const SCANNED_PAGE_CHARS = 20;
 export function needsOcr(extraction: Extraction): boolean {
   return (
@@ -119,7 +115,6 @@ export function chunkDocument(
     const { lines } = extraction;
     const first = csv ? 1 : 0;
     const prefix = csv && lines.length ? `${lines[0]}\n` : "";
-    // A header is repeated verbatim; a header wider than the budget is an extraction failure.
     if (prefix.length > maxChars - 2) throw Error("CSV header exceeds chunk budget.");
     if (!fits(csv && lines.length === 1 ? (lines[0] ?? "") : prefix))
       throw Error("CSV header exceeds token budget.");
@@ -137,7 +132,6 @@ export function chunkDocument(
       if (end === lines.length) break;
     }
   } else if (extraction.kind === "presentation") {
-    // A slide is the presentation's page: citations and reads address slides by number.
     extraction.slides.forEach((text, index) => {
       for (const { part } of split(text, maxChars, fits, "", overlap))
         if (part.trim()) result.push({ text: part, locator: { type: "page", page: index + 1 } });

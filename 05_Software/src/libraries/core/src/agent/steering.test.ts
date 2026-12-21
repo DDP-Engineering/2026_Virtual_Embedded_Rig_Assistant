@@ -1,4 +1,3 @@
-// REQ-FUNC-63733e2c. Authored for deferred runtime verification; do not imply execution.
 import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
 import { expect, it } from "vitest";
 import type { LlmGateway, LlmRequest } from "../llm/gateway.js";

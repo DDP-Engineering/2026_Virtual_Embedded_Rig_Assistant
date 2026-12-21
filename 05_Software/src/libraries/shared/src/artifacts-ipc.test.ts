@@ -1,4 +1,3 @@
-// REQ-FUNC-b3d37df6 REQ-FUNC-997412a4
 import { expect, it } from "vitest";
 import * as shared from "./index.js";
 

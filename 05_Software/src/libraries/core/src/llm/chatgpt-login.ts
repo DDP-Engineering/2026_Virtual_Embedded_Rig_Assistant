@@ -1,7 +1,6 @@
 import { veraError } from "@vera/shared";
 import type { AuthInteraction, MutableModels } from "./providers.js";
 
-/** The browser may open only the authorization page used by the subscription provider. */
 export function isChatgptAuthorizationUrl(url: URL) {
   return (
     url.origin === "https://auth.openai.com" &&
@@ -11,7 +10,6 @@ export function isChatgptAuthorizationUrl(url: URL) {
   );
 }
 
-/** Drain the provider's callback listener even when the SDK returns early on cancellation. */
 export async function loginChatgpt(
   collection: MutableModels,
   interaction: AuthInteraction,

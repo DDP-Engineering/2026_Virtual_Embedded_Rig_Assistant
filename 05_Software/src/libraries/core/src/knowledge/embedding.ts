@@ -16,7 +16,6 @@ export { defaultEmbeddingModelId, type EmbeddingModelId, embeddingModelIds } fro
 export const modelSchema = embeddingModelDescriptorSchema;
 export type EmbeddingModel = z.infer<typeof modelSchema>;
 
-/** The manifest sits beside its assets within either a development or an installed model root. */
 export function embeddingModelManifestPath(
   models: string,
   modelId: EmbeddingModelId = defaultEmbeddingModelId,
@@ -24,7 +23,6 @@ export function embeddingModelManifestPath(
   return join(models, modelId, "model-manifest.json");
 }
 
-/** Read the registered descriptor and bind its identity to the model directory. */
 export function readEmbeddingModel(
   models: string,
   modelId: EmbeddingModelId = defaultEmbeddingModelId,
@@ -34,7 +32,6 @@ export function readEmbeddingModel(
   try {
     contents = readFileSync(path, "utf8");
   } catch (cause) {
-    // Only source file errors should trigger the ingest rescan.
     throw Error(`Local embedding model manifest unavailable for ${modelId}.`, { cause });
   }
   const manifest = embeddingModelManifestSchema.parse(JSON.parse(contents));
@@ -73,22 +70,14 @@ interface Slot {
   tail: Promise<void>;
   idle?: ReturnType<typeof setTimeout> | undefined;
   epoch?: { owner: number; key: string } | undefined;
-  /** Workers detached from this slot that are still finishing a native call. */
   retiring: Set<Promise<void>>;
 }
 
-/** The stored model identity of a local embedding model: id, revision and a hash of its files. */
 export function embeddingModelId(model: EmbeddingModel): string {
   return `${model.modelId}@${model.revision}:${createHash("sha256")
     .update(JSON.stringify({ dtype: model.dtype, embedding: model.embedding, files: model.files }))
     .digest("hex")}`;
 }
-/**
- * REQ-SEC-b4170ade: turns ONNX Runtime's telemetry off in `env`, over inherited values. macOS and Linux read the
- * documented ORT_DISABLE_TELEMETRY. Windows' DLL does not: it registers an ETW provider in Microsoft's telemetry
- * group unless ORT_RUNNING_UNIT_TESTS is set, an internal ORT switch, used on Windows only. The desktop main
- * process applies it in its first module, `main/inference-telemetry.ts`; command environments drop the switch.
- */
 export function disableOnnxRuntimeTelemetry(
   env: NodeJS.ProcessEnv = process.env,
   platform = process.platform,
@@ -98,15 +87,10 @@ export function disableOnnxRuntimeTelemetry(
 }
 export const embeddingDeadlineCode = "EMBEDDING_DEADLINE";
 const embeddingDeadline = (message: string) => Object.assign(Error(message), { code: embeddingDeadlineCode });
-/**
- * The local model's files are missing or do not match their manifest: an installation problem, not a
- * problem of the text being embedded. The code survives the indexer process boundary.
- */
 export const embeddingModelUnavailableCode = "EMBEDDING_MODEL_UNAVAILABLE";
 export function embeddingModelUnavailable(error: unknown): boolean {
   return (error as { code?: unknown } | null)?.code === embeddingModelUnavailableCode;
 }
-/** The error for a worker's failure reason; the worker sends a reason, never a path or text. */
 function workerFailure(reason: unknown): Error {
   if (reason === "model-missing")
     return Object.assign(
@@ -124,23 +108,19 @@ function workerFailure(reason: unknown): Error {
   return Error("Local embedding failed. Check model assets and input token budget.");
 }
 
-/** Host-selected local resources; serial worker per model with a workbench-scoped cache, including queue deadlines. */
 export class EmbeddingHost implements EmbeddingPort {
   readonly modelId: string;
   readonly model: EmbeddingModel;
   private readonly slot: Slot = { tail: Promise.resolve(), retiring: new Set() };
   private readonly roots = new Map<string, WorkbenchLease>();
   private nextRoot = 0;
-  /** Workers inside a request, from postMessage until their reply or exit. */
   private readonly busy = new Set<Worker>();
   constructor(
     private readonly entry: URL,
     private readonly models: string,
     model: unknown,
     private readonly deadlineMs = 120000,
-    /** How long release waits for a busy worker before returning to its caller. */
     private readonly releaseWaitMs = 5000,
-    /** A fixed idle time, or the host's Embedding worker idle time read as each idle period starts. */
     private readonly idleTimeoutMs: number | (() => number) = 60000,
   ) {
     this.model = modelSchema.parse(model);
@@ -151,12 +131,9 @@ export class EmbeddingHost implements EmbeddingPort {
       )
     )
       throw Error("Invalid local model path.");
-    // ORT 1.30's native telemetry starts at initialization, before its API can opt out.
-    // Set the real parent process environment before any inference worker is created.
     disableOnnxRuntimeTelemetry();
     this.modelId = embeddingModelId(this.model);
   }
-  /** The idle time of the period starting now (REQ-FUNC-bfbd70b6); an invalid host value keeps 60 s. */
   private idleMs(): number {
     let value: number;
     try {
@@ -198,7 +175,6 @@ export class EmbeddingHost implements EmbeddingPort {
                   : args.rows,
           }
         : args;
-      // A released workbench's in-flight rank can replace the worker cache before replying.
       if (epoch && owned.epoch?.key !== epoch.key) owned.epoch = undefined;
       const worker =
         owned.worker ?? new Worker(this.entry, { workerData: { models: this.models, model: this.model } });
@@ -225,7 +201,6 @@ export class EmbeddingHost implements EmbeddingPort {
           worker.removeListener("error", crash);
           worker.removeListener("exit", exited);
           if (error) {
-            // The caller is released now; a worker still inside its native call stops after it.
             if (owned.worker === worker) this.retireWorker();
             reject(error);
           } else {
@@ -268,7 +243,6 @@ export class EmbeddingHost implements EmbeddingPort {
         this.retireWorker();
       }, this.idleMs()).unref();
     });
-    // Queued requests settle at their own deadline; active requests settle when aborted or answered.
     return new Promise((resolve, reject) => {
       const cancel = (error: Error) => {
         if (started) return;
@@ -315,11 +289,6 @@ export class EmbeddingHost implements EmbeddingPort {
       .parse(await this.call(root, { type: "rank", epoch, rows, query }, signal));
     return result;
   }
-  /**
-   * Terminates an idle worker now and a busy one once its current call replies (or after the
-   * deadline; release stops waiting for it sooner): ONNX Runtime brings the whole process down (0xE06D7363) when its worker thread is
-   * terminated inside a native call, for example while switching workbenches during indexing.
-   */
   private retireWorker(): void {
     const slot = this.slot;
     const worker = slot.worker;
@@ -358,8 +327,6 @@ export class EmbeddingHost implements EmbeddingPort {
     const last = this.roots.size === 0;
     if (last) this.retireWorker();
     const draining = last ? Promise.all([...slot.retiring, owner.tail]) : owner.tail;
-    // A workbench switch or close does not wait out a long native call. The worker is not
-    // terminated early (see retire): it still stops after its reply, without a caller waiting.
     let timer: ReturnType<typeof setTimeout> | undefined;
     await Promise.race([
       draining,

@@ -1,5 +1,3 @@
-"""vision-inspect: the operations of the vision-inspection plugin (spec REQ-DATA-945323e2 section 1)."""
-
 from __future__ import annotations
 
 import argparse
@@ -98,7 +96,7 @@ def main(argv: list[str] | None = None) -> int:
         return refusal(error)
     except Problem as problem:
         return _unexpected(problem.code, problem.message)
-    except Exception as error:  # noqa: BLE001 - never a traceback without a result: exit 4
+    except Exception as error:  # noqa: BLE001
         return _unexpected("error", f"{type(error).__name__}: {error}")
 
 

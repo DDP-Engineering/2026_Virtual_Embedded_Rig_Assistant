@@ -1,10 +1,3 @@
-"""A stand-in for cppcheck in the firmware-static-analysis tests (STATIC_ANALYSIS_CPPCHECK as a JSON argv).
-
-It answers --version, copies the project file it was given to <run>/cppcheck-project.seen.json, writes a checkers report
-and prints XML version 2 on stderr: parser.c gets a deallocret (with a second location) and a missingIncludeSystem note;
-board.c gets missingInclude when no -I of its entry ends with boards/a. Standard library only.
-"""
-
 import json
 import os
 import sys

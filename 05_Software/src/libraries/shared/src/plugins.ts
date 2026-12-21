@@ -4,10 +4,6 @@ import { pluginCredentialScopeSchema } from "./plugin-credentials.js";
 import { pluginParametersSchema } from "./plugin-settings.js";
 import { workbenchIdSchema } from "./workbench.js";
 
-/**
- * Import limits of one plugin package (folder or zip). The inflated sizes guard a zip against archive bombs only:
- * far above any real plugin, which is scripts and text.
- */
 export const PLUGIN_LIMITS = {
   files: 4096,
   manifestBytes: 256 * 1024,
@@ -26,24 +22,17 @@ export type PluginRisk = z.infer<typeof pluginRiskSchema>;
 const semver =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
 export type PluginMaturity = "pre-release" | "stable";
-/**
- * A plugin's maturity, derived from its version alone: `0.x.y` or a semver pre-release tag is `pre-release`,
- * any other valid version `stable`. A missing or invalid version is never `stable`.
- */
 export function pluginMaturity(version: string | undefined): PluginMaturity {
   const match = version === undefined ? null : semver.exec(version);
   return match && match[1] !== "0" && match[4] === undefined ? "stable" : "pre-release";
 }
-/** The plugin platform of a host (Node `platform` and `arch`), or undefined where VERA has no build. */
 export function pluginPlatform(platform: string, arch: string): PluginPlatform | undefined {
   if (platform === "win32") return arch === "x64" ? "windows-x64" : undefined;
   if (platform === "linux")
     return arch === "x64" ? "linux-x64" : arch === "arm64" ? "linux-arm64" : undefined;
   return undefined;
 }
-/** A risk a rule can let run: every risk except `blocked`, whose commands are refused. */
 export type PluginRunRisk = Exclude<PluginRisk, "blocked">;
-/** The highest risk among the rules below `blocked`, or `safe` without such a rule. */
 export function pluginHighestRisk(rules: readonly { risk: PluginRisk }[]): PluginRunRisk {
   const order = pluginRiskSchema.options;
   let highest: PluginRunRisk = "safe";
@@ -51,15 +40,10 @@ export function pluginHighestRisk(rules: readonly { risk: PluginRisk }[]): Plugi
     if (risk !== "blocked" && order.indexOf(risk) > order.indexOf(highest)) highest = risk;
   return highest;
 }
-/** The rules of one risk, in manifest order, as the plugin page lists them as operations. */
 export interface PluginOperationGroup<Rule extends { risk: PluginRisk }> {
   risk: PluginRisk;
   rules: Rule[];
 }
-/**
- * The manifest rules grouped by risk for the plugin page: one group per risk that has rules, in the order safe,
- * device-read, device-write, irreversible, blocked. The rules are the same objects approvals classify with.
- */
 export function pluginOperations<Rule extends { risk: PluginRisk }>(
   rules: readonly Rule[],
 ): PluginOperationGroup<Rule>[] {
@@ -67,7 +51,6 @@ export function pluginOperations<Rule extends { risk: PluginRisk }>(
     .map((risk) => ({ risk, rules: rules.filter((rule) => rule.risk === risk) }))
     .filter((group) => group.rules.length > 0);
 }
-/** A package-relative path: `/` separated, no empty, `.` or `..` segment, no drive, device or trailing dot. */
 export function isPluginRelativePath(path: string): boolean {
   if (!path || path.length > 1024 || /[\p{Cc}\\:*?"<>|]/u.test(path) || path.startsWith("/")) return false;
   return path
@@ -83,7 +66,6 @@ export function isPluginRelativePath(path: string): boolean {
 }
 const relativePath = z.string().refine(isPluginRelativePath, "Use a plugin-relative path.");
 const unique = <T>(items: readonly T[]) => new Set(items).size === items.length;
-/** One command-line argument: no NUL or line break. */
 const arg = z
   .string()
   .min(1)
@@ -92,11 +74,6 @@ const arg = z
 const args = z.array(arg).max(64);
 const placeholders = (allowed: readonly string[]) => (value: string) =>
   !value.replace(new RegExp(`\\$\\{(?:${allowed.join("|")})\\}`, "g"), "").includes("${");
-/**
- * find patterns: PATH (`%PATH%`, `$PATH`), or an absolute local path, possibly starting with `~` or a
- * variable; `*` within one segment only and in at most two segments (more, or `**`, would walk whole
- * drives). Relative and share paths have no place to search from, or would reach the network.
- */
 const findAnchor =
   /^(?:%PATH%|\$PATH|~(?:[\\/].*)?|%[A-Za-z_][A-Za-z0-9_]*%.*|\$\{?[A-Za-z_][A-Za-z0-9_]*\}?.*|\/(?!\/).*|[A-Za-z]:[\\/].*)$/;
 const globs = z
@@ -116,7 +93,6 @@ const globs = z
   )
   .min(1)
   .max(64);
-/** VERA expands `%NAME%` only on Windows and `$NAME` only on Linux: the other style would never match. */
 const windowsGlobs = globs.refine(
   (list) => list.every((value) => !value.startsWith("$")),
   "On Windows use %PATH% and %NAME%; $PATH and $NAME are never expanded there.",
@@ -126,24 +102,17 @@ const linuxGlobs = globs.refine(
   "On Linux use $PATH and $NAME; %PATH% and %NAME% are never expanded there.",
 );
 const comparator = String.raw`\s*(?:>=|<=|>|<|==|!=)\s*\d+(?:\.\d+)*\s*`;
-/** A supported version range: comma-separated comparators with dotted decimal numbers (`>=5,<6`). */
 const versionRange = new RegExp(`^${comparator}(?:,${comparator})*$`);
-/** Authority and path of an absolute URL (shared code has no URL class); undefined for anything else. */
 export function urlParts(url: string): { authority: string; path: string } | undefined {
   const match = /^[A-Za-z][A-Za-z0-9+.-]*:\/\/([^/?#]*)([^?#]*)/.exec(url);
   return match ? { authority: match[1] ?? "", path: match[2] ?? "" } : undefined;
 }
-/**
- * Archive downloads by the file name of their URL path; anything else is stored as a single file. A `.7z` archive is
- * extracted by Windows' own bsdtar, so it is declared for windows-x64 only.
- */
 export function downloadForm(url: string): "zip" | "tar" | "7z" | "file" {
   const path = urlParts(url)?.path.toLowerCase() ?? "";
   if (path.endsWith(".zip")) return "zip";
   if (path.endsWith(".7z")) return "7z";
   return /\.(?:tar\.gz|tgz|tar\.xz)$/.test(path) ? "tar" : "file";
 }
-/** The package-relative name a download installs: `path`, else the URL's last path segment, if valid. */
 export function downloadName(entry: { url: string; path?: string | undefined }): string | undefined {
   if (entry.path !== undefined) return entry.path;
   let name: string;
@@ -154,7 +123,6 @@ export function downloadName(entry: { url: string; path?: string | undefined }):
   }
   return isPluginRelativePath(name) ? name : undefined;
 }
-/** Leading dotted decimal numbers of a version (`2.44.0` of `2.44.0rc1`), compared component-wise. */
 function versionNumbers(version: string): number[] | undefined {
   return /^\d+(?:\.\d+)*/.exec(version)?.[0].split(".").map(Number);
 }
@@ -165,7 +133,6 @@ function compareVersions(left: readonly number[], right: readonly number[]): num
   }
   return 0;
 }
-/** Whether a version satisfies every comparator of a supported range; a non-numeric version never does. */
 export function versionInRange(version: string, range: string): boolean {
   const numbers = versionNumbers(version);
   if (!numbers) return false;
@@ -205,7 +172,6 @@ const downloadSchema = z
         sha256: z.string().regex(/^[0-9a-f]{64}$/),
         path: relativePath.optional(),
         prefix: args.optional(),
-        /** The file's size in bytes, for the catalog card; a longer transfer is a hash mismatch. */
         bytes: z.number().int().min(1).optional(),
       })
       .superRefine((entry, ctx) => {
@@ -225,7 +191,6 @@ const downloadSchema = z
         });
   });
 const installSchema = z.union([
-  // A requirement, never an option such as `-e` or `--index-url=`.
   z.strictObject({
     pip: z
       .string()
@@ -277,17 +242,12 @@ export const programSchema = z
           .refine(unique, "List each subcommand once."),
       })
       .optional(),
-    /**
-     * Options whose value is a path on the connected device (a MicroPython board's `/` or `/lib`), never on this
-     * computer: VERA neither reads nor binds that value, so a board path that also exists here is not refused.
-     */
     deviceOptions: z
       .array(z.string().regex(/^--[a-z][a-z0-9-]{0,63}$/))
       .min(1)
       .max(16)
       .refine(unique, "List each option once.")
       .optional(),
-    /** `hil`: VERA core compiles and runs this program's `check` and `run` operations (spec REQ-DATA-5f714098 §1). */
     plan: z.literal("hil").optional(),
     prefix: z
       .array(arg.refine(placeholders(["pluginDir"]), "Only the pluginDir placeholder is substituted."))
@@ -307,17 +267,8 @@ export const programSchema = z
       )
       .optional(),
     timeout: z.number().int().min(1).max(3600).optional(),
-    /** Find or download programs of the same plugin whose paths the run receives as VERA_PROGRAM_<NAME>. */
     uses: z.array(pluginProgramNameSchema).min(1).max(8).refine(unique, "List each program once.").optional(),
-    /**
-     * Needed only for some boards or tasks (a toolchain of another chip family): when it is missing the plugin
-     * still counts as ready, and a program that `uses` it runs without its VERA_PROGRAM_<NAME>.
-     */
     optional: z.literal(true).optional(),
-    /**
-     * Calls naming a `lab/resources.json` alias with `option` reserve that resource for the run; a stop request,
-     * `grace` seconds and the authorized `cleanup` run supervise it (spec REQ-DATA-f2cbfc23 §3).
-     */
     resources: z
       .strictObject({
         option: z.string().regex(/^--[a-z][a-z0-9-]{0,31}$/),
@@ -330,30 +281,14 @@ export const programSchema = z
         cleanupTimeout: z.number().int().min(1).max(300),
       })
       .optional(),
-    /**
-     * Calls naming `option` with a credential reference receive the stored credential `<scope>:<ref>` as one JSON
-     * line on stdin, for a plugin of any tier enabled at run start (spec REQ-DATA-96d18686 section 1).
-     */
     credentials: z
       .strictObject({
         option: z.string().regex(/^--[a-z][a-z0-9-]{0,31}$/),
         scope: pluginCredentialScopeSchema,
       })
       .optional(),
-    /**
-     * The program authenticates through the system SSH agent. A declaration only: every run receives the user's
-     * environment, SSH_AUTH_SOCK included (REQ-SEC-f5c114de).
-     */
     sshAgent: z.literal(true).optional(),
-    /**
-     * The program opens windows on the user's desktop. A declaration only: every run receives the user's
-     * environment, the display variables included (REQ-SEC-f5c114de).
-     */
     gui: z.literal(true).optional(),
-    /**
-     * A downloaded file that is never run (a Java archive, a data set): VERA verifies its hash, reads its version
-     * from the file name with `version.match`, and passes its path to the programs that use it.
-     */
     file: z.literal(true).optional(),
   })
   .superRefine((program, ctx) => {
@@ -396,24 +331,19 @@ export const ruleSchema = z.strictObject({
   note: z.string().trim().min(1).max(512).optional(),
   timeout: z.number().int().min(1).max(3600).optional(),
 });
-/** The languages a plugin may translate its catalog texts into; English is the manifest's own text. */
 export const pluginTextLanguages = ["ro", "de", "fr"] as const;
 const pluginTextsSchema = z.strictObject({
   summary: z.string().trim().min(1).max(160),
   description: z.string().trim().min(1).max(1024),
 });
-/** plugin.yaml format 1. */
 export const pluginManifestSchema = z.strictObject({
   format: z.literal(1),
   id: pluginIdSchema,
   version: z.string().max(128).regex(semver),
   name: z.string().trim().min(1).max(80),
-  /** One line for the catalog card; `description` holds the details for the review. */
   summary: z.string().trim().min(1).max(160),
   description: z.string().trim().min(1).max(1024),
-  /** The catalog summary and description in other interface languages. */
   translations: z.partialRecord(z.enum(pluginTextLanguages), pluginTextsSchema).optional(),
-  /** The plugin's license as an SPDX identifier or `LicenseRef-…`. */
   license: z
     .string()
     .regex(/^[A-Za-z0-9.+-]{1,128}$/)
@@ -426,7 +356,6 @@ export const pluginManifestSchema = z.strictObject({
     .refine((value) => Object.keys(value).length <= 64, "Declare at most 64 programs.")
     .superRefine((programs, ctx) => {
       for (const [name, program] of Object.entries(programs)) {
-        // Each used program becomes VERA_PROGRAM_<NAME>; two names must not share one variable.
         const variables = (program.uses ?? []).map((used) => used.toUpperCase().replace(/[-.]/g, "_"));
         if (new Set(variables).size !== variables.length)
           ctx.addIssue({
@@ -465,7 +394,6 @@ export const pluginManifestSchema = z.strictObject({
     )
     .max(64)
     .default([]),
-  /** Declared parameters: secrets, workbench files and values the plugin needs (REQ-DATA-af8807e1). */
   settings: pluginParametersSchema.optional(),
   tools: z
     .strictObject({
@@ -498,7 +426,6 @@ export const pluginIssueSchema = z.strictObject({
   line: z.number().int().positive().optional(),
 });
 export type PluginIssue = z.infer<typeof pluginIssueSchema>;
-/** Field-level issues of a manifest candidate; the manifest only when there is none. */
 export function validatePluginManifest(data: unknown): { manifest?: PluginManifest; issues: PluginIssue[] } {
   const parsed = pluginManifestSchema.safeParse(data);
   if (parsed.success) return { manifest: parsed.data, issues: [] };
@@ -516,11 +443,6 @@ export function validatePluginManifest(data: unknown): { manifest?: PluginManife
   return { issues: issues.slice(0, PLUGIN_LIMITS.issues) };
 }
 
-/**
- * What a package ships beside its programs, as the plugin page lists it: each `skills/<name>/SKILL.md` with its
- * front-matter description (none when the front matter does not parse), and the data files (profiles and other
- * files outside `plugin.yaml`, `skills/`, `scripts/` and the package-relative documents), in path order.
- */
 export const pluginCompositionSchema = z.strictObject({
   skills: z
     .array(
@@ -531,7 +453,6 @@ export const pluginCompositionSchema = z.strictObject({
     )
     .max(PLUGIN_LIMITS.files),
   files: z.array(z.string().min(1).max(1024)).max(PLUGIN_LIMITS.files),
-  /** The languages of the package's help/<language>.md pages, when it has any. */
   help: z
     .array(z.enum(["en", "ro", "de", "fr"]))
     .min(1)
@@ -539,7 +460,6 @@ export const pluginCompositionSchema = z.strictObject({
     .optional(),
 });
 export type PluginComposition = z.infer<typeof pluginCompositionSchema>;
-/** An installed plugin as the store lists it: manifest and record metadata where they are valid. */
 export const pluginInstalledSchema = z.strictObject({
   id: z.string().min(1).max(255),
   issues: z.array(pluginIssueSchema).max(PLUGIN_LIMITS.issues),
@@ -555,33 +475,24 @@ export const pluginInstalledSchema = z.strictObject({
     .regex(/^[0-9a-f]{64}$/)
     .optional(),
   installedAt: z.iso.datetime().optional(),
-  /** Irreversible rules of a plugin without issues, in manifest order (the bypass warning lists them). */
   irreversible: z
     .array(
       z.strictObject({ match: z.string().min(1).max(1024), note: z.string().min(1).max(512).optional() }),
     )
     .max(512)
     .optional(),
-  /** The manifest and composition of a plugin without issues, for its Composition and Operations sections. */
   manifest: pluginManifestSchema.optional(),
   composition: pluginCompositionSchema.optional(),
 });
 export type PluginInstalled = z.infer<typeof pluginInstalledSchema>;
-/**
- * A package the user reviews before installing it: what install would record (its integrity hash), the
- * manifest whenever it parses, every issue and the version of an installed plugin with the same id.
- */
 export const pluginReviewSchema = z.strictObject({
   path: z.string().min(1).max(4096),
   kind: z.enum(["folder", "zip"]),
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   issues: z.array(pluginIssueSchema).max(PLUGIN_LIMITS.issues),
   manifest: pluginManifestSchema.optional(),
-  /** Present whenever the manifest parses. */
   composition: pluginCompositionSchema.optional(),
-  /** A verified archive containing only the manifest, skill Markdown and documentation. */
   skillsAndDocumentationOnly: z.literal(true).optional(),
-  /** The package's help pages (`help/<language>.md`) by language, when it has any. */
   help: z.partialRecord(z.enum(["en", "ro", "de", "fr"]), z.string().max(256 * 1024)).optional(),
   installed: z.strictObject({ version: z.string().max(128).optional() }).optional(),
 });
@@ -592,14 +503,12 @@ export const pluginListRequestSchema = z.strictObject({
   workbenchId: workbenchIdSchema.optional(),
   refresh: z.boolean().optional(),
 });
-/** The renderer names a folder or zip the user chose; main reads it, as workbench.open does. */
 export const pluginPathRequestSchema = z.strictObject({
   path: z
     .string()
     .max(4096)
     .regex(/^(?:[A-Za-z]:[\\/]|\\\\|\/)/, "Use an absolute path."),
 });
-/** An install names the integrity hash the user reviewed; a package that changed since is CONFLICT. */
 export const pluginInstallRequestSchema = pluginPathRequestSchema.extend({
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
 });
@@ -624,12 +533,10 @@ export const pluginScopedTrustRequestSchema = pluginScopedRequestSchema.extend({
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
 });
 export const pluginProgramKindSchema = z.enum(["pip", "script", "download", "find"]);
-/** Why a program is not ready (provisioning spec). */
 export const pluginProgramProblemSchema = z.enum([
   "notFound",
   "install",
   "download",
-  /** The download server answered, but not with the file: the plugin's link may be outdated. */
   "server",
   "sha256",
   "archive",
@@ -639,7 +546,6 @@ export const pluginProgramProblemSchema = z.enum([
   "range",
 ]);
 export type PluginProgramProblem = z.infer<typeof pluginProgramProblemSchema>;
-/** One declared program as provisioning sees it: ready to run, installable or found later, or unavailable. */
 export const pluginProgramStatusSchema = z.strictObject({
   name: pluginProgramNameSchema,
   kind: pluginProgramKindSchema,
@@ -650,34 +556,26 @@ export const pluginProgramStatusSchema = z.strictObject({
   link: z.string().min(1).max(1024).optional(),
   problem: pluginProgramProblemSchema.optional(),
   detail: z.string().max(2000).optional(),
-  /** This platform has a preferred managed download while a discovered CLI is selected. */
   downloadAvailable: z.literal(true).optional(),
-  /** A combined find/download declaration is currently using a discovered external executable. */
   external: z.literal(true).optional(),
-  /** Where a ready program was found on this computer; VERA's own copies carry none. */
   path: z.string().min(1).max(4096).optional(),
-  /** The manifest marks the program optional: missing, it does not make the plugin not ready. */
   optional: z.literal(true).optional(),
 });
 export type PluginProgramStatus = z.infer<typeof pluginProgramStatusSchema>;
-/** The statuses that decide readiness: every program except an optional one that is not ready. */
 export function requiredPrograms<T extends PluginProgramStatus>(statuses: readonly T[]): T[] {
   return statuses.filter((status) => !(status.optional && status.state !== "ready"));
 }
 export type PluginProgramKind = z.infer<typeof pluginProgramKindSchema>;
 
-/** How a program installs: a find declaration with a managed download counts as a download. */
 export function pluginProgramKind(program: PluginProgram): PluginProgramKind {
   const { install } = program;
   if ("pip" in install) return "pip";
   if ("script" in install) return "script";
   return install.download !== undefined ? "download" : "find";
 }
-/** The first http(s) link of a hint, without trailing sentence punctuation (the vendor guide). */
 export function pluginHintLink(hint: string): string | undefined {
   return /https?:\/\/[^\s<>"'()[\]]+/.exec(hint)?.[0].replace(/[.,;:!?]+$/, "");
 }
-/** A hint without the link it names, shown with the link beside it ("rustup (URL), then" reads "rustup, then"). */
 export function pluginHintWithoutLink(hint: string, link: string): string {
   return hint
     .replace(link, "")
@@ -686,11 +584,6 @@ export function pluginHintWithoutLink(hint: string, link: string): string {
     .replace(/\s{2,}/g, " ")
     .trim();
 }
-/**
- * One program dependency as the catalog index and the plugin page list it, derived from the manifest alone:
- * VERA installs pip, script and download programs into its program folder (`automatic`); a find program is the
- * user's to install, with its supported range and vendor guide.
- */
 export const pluginDependencySchema = z.strictObject({
   name: pluginProgramNameSchema,
   kind: pluginProgramKindSchema,
@@ -708,31 +601,23 @@ export const pluginDependencySchema = z.strictObject({
     .min(1)
     .max(3)
     .optional(),
-  /** The systems whose installation VERA searches for the program. */
   find: z
     .array(z.enum(["windows", "linux"]))
     .min(1)
     .max(2)
     .optional(),
   range: z.string().min(1).max(128).optional(),
-  /** The manifest's hint: how to install the program yourself. */
   guide: z.string().min(1).max(1024).optional(),
 });
 export type PluginDependency = z.infer<typeof pluginDependencySchema>;
-/** What a plugin needs to run, for the library filter and card badges (REQ-UX-97df79a8). */
 export const PLUGIN_REQUIREMENTS = ["skills", "python", "download", "install", "settings"] as const;
 export type PluginRequirement = (typeof PLUGIN_REQUIREMENTS)[number];
-/** A plugin that declares settings, or a program that receives credentials, needs configuration. */
 export function pluginConfigurable(manifest: PluginManifest): boolean {
   return (
     Object.keys(manifest.settings ?? {}).length > 0 ||
     Object.values(manifest.programs).some((program) => program.credentials !== undefined)
   );
 }
-/**
- * Skills only without programs; Python for a pip or script program; download for a program VERA
- * downloads; install for a program the user installs; settings when configurable. In list order.
- */
 export function pluginRequirements(
   dependencies: readonly Pick<PluginDependency, "kind">[],
   configurable: boolean,
@@ -747,7 +632,6 @@ export function pluginRequirements(
   };
   return PLUGIN_REQUIREMENTS.filter((requirement) => has[requirement]);
 }
-/** The program dependencies of a manifest in name order (the catalog index's `dependencies`). */
 export function pluginDependencies(manifest: PluginManifest): PluginDependency[] {
   return Object.keys(manifest.programs)
     .sort()
@@ -781,18 +665,14 @@ export function pluginDependencies(manifest: PluginManifest): PluginDependency[]
     });
 }
 
-/** Run ids are ULIDs, so their order is their start order. */
 export const programRunIdSchema = z.string().regex(/^[0-9A-HJKMNP-TV-Z]{26}$/);
-/** `.vera/runs/<run id>.json` format 1: a plugin program run beside its log (spec REQ-DATA-f563074f). */
 export const programRunRecordSchema = z.strictObject({
   format: z.literal(1),
   id: programRunIdSchema,
   sessionId: z.string().min(1).max(255),
   plugin: pluginIdSchema.optional(),
   program: pluginProgramNameSchema.optional(),
-  /** The agent's arguments, never the executable or prefixes. */
   args: z.array(z.string().max(4096)).max(64),
-  /** Built-in commands have explicit identity; plugin/program names never classify a shell run. */
   command: z
     .strictObject({
       text: z
@@ -808,7 +688,6 @@ export const programRunRecordSchema = z.strictObject({
     })
     .optional(),
   background: z.boolean(),
-  /** The agent tool call and turn that started the run (REQ-DATA-a539f49a); absent for runs without one. */
   toolCallId: z.string().min(1).max(256).optional(),
   turnId: z.string().min(1).max(256).optional(),
   startedAt: z.iso.datetime(),
@@ -816,13 +695,10 @@ export const programRunRecordSchema = z.strictObject({
   exitCode: z.number().int().nullable().optional(),
   error: z.string().min(1).max(256).optional(),
   durationMs: z.number().int().min(0).optional(),
-  /** The log reached Run log size and stopped growing. */
   logTruncated: z.boolean().optional(),
-  /** This successful run's log was reduced to one line (Keep output of successful runs off, REQ-DATA-4b201b44). */
   logKept: z.literal(false).optional(),
 });
 export type ProgramRunRecord = z.infer<typeof programRunRecordSchema>;
-/** A run as the Runs tab lists it: running, ended, or interrupted (a record the app never finished). */
 export const programRunSchema = programRunRecordSchema.omit({ format: true }).extend({
   state: z.enum(["running", "exited", "stopped", "timedOut", "interrupted"]),
   log: z.string().min(1).max(64),
@@ -836,7 +712,6 @@ export const programRunLogSchema = z.strictObject({
 });
 export type ProgramRunLog = z.infer<typeof programRunLogSchema>;
 
-/** The catalog summary and description in `language` where the plugin translates them, else in English. */
 export function pluginText(
   entry: Pick<PluginManifest, "summary" | "description" | "translations">,
   language: string | undefined,

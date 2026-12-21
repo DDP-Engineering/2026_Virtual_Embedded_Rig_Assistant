@@ -228,7 +228,6 @@ it("shows returned search counts, change counts and readable errors without inve
 });
 
 it("marks a result snippet it cuts with the characters left out", async () => {
-  // H4: a snippet was cut at 2,000 characters with no marker.
   const long = `${"a".repeat(2000)}${"b".repeat(345)}`;
   const matches = [
     { path: "boot.log", line: 1, text: long },

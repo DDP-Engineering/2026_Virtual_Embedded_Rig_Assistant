@@ -1,5 +1,3 @@
-"""The worker's operations (spec REQ-DATA-10208140): inspect, validate, generate, modify, export, compare and reopen.
-Each takes the request freecad-tool wrote and returns the facts it turns into result.json."""
 import os
 import re
 
@@ -87,7 +85,6 @@ def _base(req, doc):
 
 
 def _outputs(req, doc, stem, checks):
-    """Saves the candidate FCStd and its STEP, writes the drawing; returns (files, expected summary, scale)."""
     out = req["out"]
     os.makedirs(os.path.join(out, "candidate"), exist_ok=True)
     fcstd = os.path.join(out, "candidate", f"{stem}.FCStd")
@@ -128,7 +125,7 @@ def reopen(req):
         try:
             doc = open_model(path)
             got = summary(facts.results(doc))
-        except Exception as error:  # noqa: BLE001 - a file that does not open fails its check
+        except Exception as error:  # noqa: BLE001
             checks.append({"id": cid, "status": "fail", "detail": f"{os.path.basename(path)} did not open: {error}"[:400]})
             continue
         ok = (got["solids"] == expected["solids"] and abs(got["volume"] - expected["volume"]) <= 1e-6 * max(expected["volume"], 1.0)
@@ -167,11 +164,7 @@ def validate(req):
     return {**_base(req, doc), "diagnostics": diagnostics, "checks": checks}
 
 
-# ---------------------------------------------------------------------------------------------------------- modify
-
-
 def _resolve(doc, target):
-    """(object, kind, key, current text, current unit, expression or None) of a change target, or a diagnostic."""
     name, rest = target.split(".", 1)
     obj = doc.getObject(name)
     if obj is None:
@@ -209,7 +202,6 @@ def _resolve(doc, target):
 
 
 def _value(change, unit):
-    """(FreeCAD value, number in the target's unit) of a change, or a diagnostic."""
     value = change["value"]
     if unit in ("mm", "deg"):
         bare = isinstance(value, str) and _BARE.fullmatch(value) is not None
@@ -217,7 +209,7 @@ def _value(change, unit):
             return _diag("unit-required", "error", f"{change['target']} is a {'length' if unit == 'mm' else 'angle'}: give the value with its unit, such as \"{value} {unit}\".")
         try:
             q = FreeCAD.Units.Quantity(value)
-        except Exception:  # noqa: BLE001 - FreeCAD's parser reports the reason
+        except Exception:  # noqa: BLE001
             return _diag("unit-required", "error", f"{change['target']}: '{value}' is not a quantity FreeCAD reads.")
         wanted = "Length" if unit == "mm" else "Angle"
         if q.Unit.Type != wanted:
@@ -333,9 +325,6 @@ def modify(req):
     return result
 
 
-# ------------------------------------------------------------------------------------------------ export, compare
-
-
 def export(req):
     doc = open_model(req["model"])
     if req.get("objects"):
@@ -360,7 +349,6 @@ def export(req):
         drawn, scale = vera_drawing.write(doc, objs, out, {"name": req["name"], "run": req["runId"], "freecad": facts.version(),
                                                            "tool": req["tool"], "template": "", "bbox": facts.bbox(compound)})
         return {**_base(req, doc), "export": {**info, "scale": scale}, "files": drawn, "diagnostics": diagnostics}
-    # One file per object set: an export of --object Base and one of --object Lid do not share a name.
     stem = "-".join([req["name"], *req["objects"]]) if req.get("objects") else req["name"]
     path = os.path.join(out, "export", f"{stem}.{fmt}")
     checks = []
@@ -374,7 +362,6 @@ def export(req):
         mesh = MeshPart.meshFromShape(Shape=compound, LinearDeflection=0.05, AngularDeflection=0.3, Relative=False)
         mesh.write(path)
         info.update(triangles=mesh.CountFacets, linearDeflection=0.05, angularDeflection=0.3)
-        # What a slicer needs: a closed, manifold mesh with consistently oriented facets enclosing the solid's volume.
         import Mesh
 
         printed = Mesh.Mesh(path)

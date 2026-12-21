@@ -1,7 +1,3 @@
-"""Weather data (spec REQ-DATA-0bd14a9e "Weather data"): EPW, PVGIS TMY JSON or CSV with UTC offsets, placed on a
-regular UTC grid. Intervals without data stay gaps (NaN): nothing is interpolated. The timing checks compare the
-irradiance with the sun position computed by pvlib at the interval centers."""
-
 from __future__ import annotations
 
 import csv
@@ -26,11 +22,11 @@ MIN_INTERVALS = 24
 MAX_INTERVALS = 600_000
 COLUMNS = ("ghi", "dni", "dhi", "temp_air", "wind_speed")
 TYPICAL_YEAR = 2001
-LOCATION_TOLERANCE = 0.5  # degrees
-TIMING_LIMIT = 0.75  # hours
-NIGHT_LIMIT = 2.0  # % of GHI energy
-RANGE_LIMIT = 1.0  # % of intervals
-NIGHT_ELEVATION = -2.0  # degrees
+LOCATION_TOLERANCE = 0.5
+TIMING_LIMIT = 0.75
+NIGHT_LIMIT = 2.0
+RANGE_LIMIT = 1.0
+NIGHT_ELEVATION = -2.0
 
 
 @dataclass
@@ -40,7 +36,7 @@ class Weather:
     format: str
     label: str
     step_minutes: int
-    frame: pd.DataFrame  # index: UTC stamps of a regular grid; gap rows hold NaN
+    frame: pd.DataFrame
     out_of_range: int
     assumptions: list[str] = field(default_factory=list)
     scenario: str | None = None
@@ -58,7 +54,6 @@ class Weather:
         return self.frame.index + pd.Timedelta(minutes=shift)
 
     def gaps(self) -> list[tuple[pd.Timestamp, int]]:
-        """Runs of gap intervals: (first stamp, count)."""
         runs: list[tuple[pd.Timestamp, int]] = []
         mask = self.gap_mask
         index = self.frame.index
@@ -80,9 +75,6 @@ def stamp(moment: pd.Timestamp) -> str:
 
 
 def zone_offsets(zone: str) -> list[float]:
-    """Every UTC offset of the zone, in hours, in January and July of 2001 and of the current year, with and without
-    daylight saving: an EPW header states one of them (zones with negative DST, such as Europe/Dublin, and zones that
-    changed their offset, such as Pacific/Apia, have more than one candidate)."""
     tz = ZoneInfo(zone)
     offsets: set[float] = set()
     for year in (TYPICAL_YEAR, datetime.now(timezone.utc).year):
@@ -193,7 +185,7 @@ def _read_epw(path: Path, site: dict[str, Any]) -> pd.DataFrame:
 
     try:
         data, meta = read_epw(str(path), coerce_year=TYPICAL_YEAR)
-    except Exception as error:  # noqa: BLE001 - any parser failure is an unreadable file
+    except Exception as error:  # noqa: BLE001
         raise Refused(f"The EPW file cannot be read: {type(error).__name__}: {str(error)[:200]}.",
                       path="weather.path") from error
     _check_location("EPW", meta.get("latitude"), meta.get("longitude"), site)
@@ -213,13 +205,12 @@ def _read_pvgis(path: Path, site: dict[str, Any]) -> pd.DataFrame:
 
     try:
         data, meta = read_pvgis_tmy(str(path), pvgis_format="json")
-    except Exception as error:  # noqa: BLE001 - any parser failure is an unreadable file
+    except Exception as error:  # noqa: BLE001
         raise Refused(f"The PVGIS TMY JSON cannot be read: {type(error).__name__}: {str(error)[:200]}.",
                       path="weather.path") from error
     location = (meta.get("inputs") or {}).get("location") or {}
     _check_location("PVGIS", location.get("latitude"), location.get("longitude"), site)
     frame = data[[name for name in COLUMNS if name in data]].astype(float)
-    # A typical year mixes months of several years; 29 February of a leap year has no place in 2001 and is dropped.
     frame = frame[~((frame.index.month == 2) & (frame.index.day == 29))]
     frame.index = pd.DatetimeIndex([moment.replace(year=TYPICAL_YEAR) for moment in frame.index])
     return frame.sort_index()
@@ -251,7 +242,6 @@ def _grid(frame: pd.DataFrame) -> tuple[pd.DataFrame, int]:
 
 
 def _ranges(frame: pd.DataFrame) -> tuple[pd.DataFrame, int]:
-    """Values out of range become gaps; small negative irradiance (sensor offset) counts as zero."""
     frame = frame.copy()
     before = frame[list(COLUMNS)].isna().any(axis=1)
     for name in ("ghi", "dni", "dhi"):
@@ -266,7 +256,6 @@ def _ranges(frame: pd.DataFrame) -> tuple[pd.DataFrame, int]:
 
 
 def checks(weather: Weather, site: dict[str, Any]) -> list[dict[str, Any]]:
-    """value-ranges, sun-timing and night-irradiance (verdict pass or fail, unknown without daylight data)."""
     from pvlib.solarposition import get_solarposition
 
     frame = weather.frame
@@ -282,7 +271,6 @@ def checks(weather: Weather, site: dict[str, Any]) -> list[dict[str, Any]]:
     cosz = np.clip(np.cos(np.radians(sun["apparent_zenith"].to_numpy())), 0, None)
     ghi = frame["ghi"].to_numpy()
     valid = ~weather.gap_mask
-    # Days of local mean solar time, so that a day's daylight is never split at UTC midnight.
     solar = centers + pd.Timedelta(hours=site["longitude"] / 15)
     hours = ((solar - solar.normalize()).total_seconds() / 3600).to_numpy()
     days = solar.normalize().asi8

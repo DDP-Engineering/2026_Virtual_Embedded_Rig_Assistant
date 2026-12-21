@@ -44,7 +44,6 @@ const tool = z.strictObject({
   documentSearch: documentSearchMetadataSchema.optional(),
   preview: z.string().optional(),
   durationMs: z.number().optional(),
-  /** Full UTF-8 sizes of the fields cut for the renderer (PERF-06); `args` then holds a JSON prefix. */
   truncated: z
     .strictObject({
       preview: z.number().int().nonnegative().optional(),
@@ -60,7 +59,6 @@ export const sessionStateSchema = z.strictObject({
   modelRef: z.string().nullable(),
   reasoning: reasoningOptionSchema.nullable().optional(),
   suggestNextSteps: z.literal(true).optional(),
-  /** Session-scope Advanced values; validated when resolved (REQ-DATA-33a90ef2). */
   advanced: z.record(z.string(), z.union([z.number(), z.boolean()])).optional(),
   mode: permissionModeSchema,
   activeTurnId: z.string().nullable(),
@@ -168,7 +166,6 @@ export const sessionStateSchema = z.strictObject({
   planComments: z.array(planCommentViewSchema),
   planReviews: z.array(planReviewSchema),
   usage: usageEventSchema.omit({ type: true }),
-  /** The retained measurement describes the prior request while fresh context is pending. */
   contextPending: z.literal(true).optional(),
   recordedCompactionUsage: recordedUsageSchema.optional(),
   compactionUsageBaseline: recordedUsageSchema.extend({ superseded: z.literal(true).optional() }).optional(),
@@ -211,11 +208,6 @@ type Collection =
   | "planReviews";
 type Records = "items" | "turns" | "approvals" | "questions" | "planComments" | "planReviews";
 
-/**
- * Write access to one state for the shared reducer. A fold owns the whole state and mutates it in
- * place, with an id index over `items`; a live update (`copyOnWrite`) copies a collection and an
- * element the first time it writes to them, so everything the event does not touch keeps its identity.
- */
 class Draft {
   private readonly fresh = new Set<unknown>();
   private ids: Map<string, number> | undefined;
@@ -225,7 +217,6 @@ class Draft {
     readonly s: SessionState,
     private readonly copyOnWrite: boolean,
   ) {}
-  /** The collection, safe to push to and to replace elements of. */
   list<K extends Collection>(key: K): SessionState[K] {
     if (this.copyOnWrite && !this.fresh.has(this.s[key])) {
       this.s[key] = [...this.s[key]] as SessionState[K];
@@ -233,7 +224,6 @@ class Draft {
     }
     return this.s[key];
   }
-  /** Element `index` of the collection, safe to mutate. */
   at<K extends Records>(key: K, index: number): SessionState[K][number] {
     const list = this.list(key) as SessionState[K][number][];
     let value = list[index] as SessionState[K][number];
@@ -244,7 +234,6 @@ class Draft {
     }
     return value;
   }
-  /** Index of the first item with this id (and kind), or -1. */
   find(id: string, kind?: SessionItem["kind"]): number {
     const items = this.s.items;
     if (!this.copyOnWrite) {
@@ -272,7 +261,6 @@ class Draft {
   admit(index: number): void {
     if (this.admitted !== undefined) this.admitted = Math.max(this.admitted, index);
   }
-  /** Cached across a fold so usage-absent request ownership keeps linear replay cost. */
   admittedUser(): string | null {
     if (this.admitted === undefined)
       this.admitted = this.s.items.findLastIndex((item) => item.kind === "user" && !item.pending);
@@ -284,7 +272,6 @@ class Draft {
     this.fresh.add(items);
     this.ids = undefined;
   }
-  /** Number of error items, counted once per fold and kept current by `push`. */
   errorCount(): number {
     const count = this.errors ?? this.s.items.filter((i) => i.kind === "error").length;
     if (!this.copyOnWrite) this.errors = count;
@@ -292,7 +279,6 @@ class Draft {
   }
 }
 
-/** Request ownership is frozen when a reply starts, before later queued messages are admitted. */
 function replyOwners(d: Draft): string[] {
   if (d.s.usage.promptIds)
     return d.s.usage.promptIds.filter((id) => {
@@ -305,10 +291,6 @@ function replyOwners(d: Draft): string[] {
 
 type Usage = SessionState["usage"];
 
-/**
- * A new turn restarts its consumption counters, owners and compaction status, but keeps the latest
- * request's context figures: they describe the conversation until the turn prepares its own request.
- */
 function nextTurnUsage(usage: Usage): Usage {
   const {
     inputTokens: _input,
@@ -320,17 +302,12 @@ function nextTurnUsage(usage: Usage): Usage {
   return { inputTokens: 0, outputTokens: 0, ...context };
 }
 
-/** A turn that stops while the historical summary runs leaves no running status behind. */
 function settledUsage(usage: Usage): Usage {
   if (usage.compactionStatus !== "running") return usage;
   const { compactionStatus: _, ...rest } = usage;
   return rest;
 }
 
-/**
- * The historical summary is a separate request, not the chat request: while it runs only consumption
- * and the status change, and the context figures stay those of the last chat request until the next.
- */
 function foldUsage(usage: Usage, event: z.infer<typeof usageEventSchema>, pending: boolean): Usage {
   if (event.compactionStatus === "running")
     return {
@@ -349,8 +326,6 @@ function projectRecordedUsage(d: Draft, event: z.infer<typeof usageEventSchema>)
   const { compactionStatus, promptIds, inputTokens, outputTokens } = event;
   const baseline = s.compactionUsageBaseline;
   if (compactionStatus === "running") {
-    // Each pass may announce its own cumulative counters. Keep the operation's initial
-    // baseline across a turn start; a lower counter means an interrupted operation reset.
     if (!baseline || inputTokens < baseline.inputTokens || outputTokens < baseline.outputTokens)
       s.compactionUsageBaseline = {
         inputTokens,
@@ -360,8 +335,6 @@ function projectRecordedUsage(d: Draft, event: z.infer<typeof usageEventSchema>)
     return;
   }
   delete s.compactionUsageBaseline;
-  // Standalone compaction ends with a status but no prompt owners. Inline compaction is
-  // included in the conducting turn's next owned usage event, not counted separately.
   if (compactionStatus && compactionStatus !== "none" && !promptIds) {
     if (!baseline) return;
     const input = Math.max(0, inputTokens - baseline.inputTokens);
@@ -375,7 +348,6 @@ function projectRecordedUsage(d: Draft, event: z.infer<typeof usageEventSchema>)
   }
   const index = s.turns.length - 1;
   const turn = s.turns[index];
-  // The SDK can emit all-zero defaults even after a successful unmetered response.
   if (!s.activeTurnId || turn?.turnId !== s.activeTurnId || (!inputTokens && !outputTokens)) return;
   const previous = turn.recordedUsage;
   const input = Math.max(previous?.inputTokens ?? 0, inputTokens);
@@ -384,14 +356,11 @@ function projectRecordedUsage(d: Draft, event: z.infer<typeof usageEventSchema>)
     d.at("turns", index).recordedUsage = { inputTokens: input, outputTokens: output };
 }
 
-/** The single event switch shared by the fold and the live update. It never writes to `event`. */
 function reduce(d: Draft, event: SessionEvent): void {
   const s = d.s;
   const turnId = s.activeTurnId;
   switch (event.type) {
     case "session.updated": {
-      // The prompt choices recorded before the first request are read from the events by the session
-      // service (REQ-FUNC-396279ff); they are not part of the session's state.
       const {
         type: _,
         advanced,
@@ -437,8 +406,6 @@ function reduce(d: Draft, event: SessionEvent): void {
       break;
     case "turn.done": {
       s.activeTurnId = null;
-      // The proposal belongs to its turn: the tool result in the transcript keeps the outcome, and a
-      // card left in place covered the transcript for every later turn (F4 of the 2026-12-18 review).
       if (s.memoryReview?.turnId === event.turnId) delete s.memoryReview;
       const lastQuestion = s.questions.at(-1);
       if (lastQuestion?.turnId === event.turnId && lastQuestion.outcome === null)
@@ -452,7 +419,6 @@ function reduce(d: Draft, event: SessionEvent): void {
         }
       for (let i = 0; i < s.planReviews.length; i++)
         if (s.planReviews[i]?.turnId === event.turnId) d.at("planReviews", i).stopReason = event.stopReason;
-      // Unfinalized live text is dropped; every remaining assistant item is therefore finalized.
       const kept = s.items.filter((i) => i.kind !== "assistant" || !i.streaming);
       if (kept.length !== s.items.length) d.replaceItems(kept);
       for (let i = 0; i < s.items.length; i++) {
@@ -479,7 +445,6 @@ function reduce(d: Draft, event: SessionEvent): void {
       break;
     }
     case "context.compacted":
-      // Agent-side derived context; the transcript projection has nothing to show.
       break;
     case "message.bookmarked": {
       if (d.find(event.messageId, "user") < 0) break;
@@ -518,7 +483,7 @@ function reduce(d: Draft, event: SessionEvent): void {
       break;
     }
     case "reasoning.delta":
-      break; // ephemeral reasoning has no durable projection
+      break;
     case "message.delta": {
       const index = d.find(event.messageId, "assistant");
       if (index < 0)
@@ -565,7 +530,7 @@ function reduce(d: Draft, event: SessionEvent): void {
       break;
     case "tool.update":
     case "tool.input":
-      break; // live previews have no durable projection
+      break;
     case "tool.done": {
       const index = d.find(event.callId, "tool");
       if (index < 0) break;
@@ -648,8 +613,6 @@ function reduce(d: Draft, event: SessionEvent): void {
       break;
     }
     case "usage.updated": {
-      // A standalone summary can finish after the operator switches models. Its consumption
-      // still belongs to the session, while its context measurement belongs to the old model.
       const superseded =
         s.compactionUsageBaseline?.superseded &&
         !event.promptIds &&
@@ -696,25 +659,12 @@ function reduce(d: Draft, event: SessionEvent): void {
   }
 }
 
-/**
- * Folds stored events into one snapshot in linear time, mutating a single fresh state in place.
- * The fold never writes to the events, but the snapshot keeps references to their nested data
- * (tool args, citations, todos, approval details): pass events the caller owns, such as freshly
- * parsed rows (JSON-derived, so no field is explicitly `undefined`), and treat the snapshot as
- * read-only while the events are still in use.
- * Terminal messages are authoritative even when deltas were missed.
- */
 export function foldSessionEvents(events: Iterable<SessionEvent>): SessionState {
   const draft = new Draft(emptySessionState(), false);
   for (const event of events) reduce(draft, event);
   return draft.s;
 }
 
-/**
- * Pure live projection for the renderer: returns a new state that shares every collection and item
- * the event does not change with `state`, and never mutates `state`. The event is detached first,
- * so the result does not alias the caller's event objects.
- */
 export function applySessionEvent(state: SessionState, input: SessionEvent): SessionState {
   const draft = new Draft({ ...state }, true);
   reduce(draft, JSON.parse(JSON.stringify(input)));

@@ -7,7 +7,6 @@ import Database from "better-sqlite3";
 import { afterEach, expect, it, vi } from "vitest";
 import { openDb, type WorkbenchDatabase } from "./db.js";
 
-// Observe private copies: a temporary vera-storage-* folder, and a hook run before each file copy.
 const copies = vi.hoisted(() => ({
   folders: [] as string[],
   before: undefined as undefined | ((source: string) => Promise<void>),
@@ -74,7 +73,6 @@ async function bytes(file: string) {
   }
   return result;
 }
-/** An owned database's DB and WAL bytes; the SHM index is SQLite's shared memory for live readers. */
 async function content(file: string) {
   const { [`${basename(file)}-shm`]: _shm, ...rest } = await bytes(file);
   return rest;
@@ -174,7 +172,6 @@ it("reopens current data and metadata unchanged, including committed WAL rows", 
   (await opened(file)).close();
   expect(await bytes(file)).toEqual(disk);
 });
-// Version 1 is the only database format during development (AGENTS.md).
 it.each(["0", "2", "99", "not-a-version"])(
   "refuses a schema version other than the current one (%s) without changing DB/WAL",
   async (version) => {
@@ -182,7 +179,6 @@ it.each(["0", "2", "99", "not-a-version"])(
     const { db } = await opened(file);
     db.prepare("UPDATE meta SET value=? WHERE key='schema_version'").run(version);
     const before = await content(file);
-    // Its own message, not "The request is invalid." (U10).
     await expect(openDb(file, options)).rejects.toMatchObject({
       code: "INVALID",
       messageKey: "workbench.databaseIncompatible",
@@ -203,7 +199,6 @@ it.each(["TABLE document_extractions", "INDEX idx_chunks_doc", "TRIGGER chunks_k
     expect(await bytes(file)).toEqual(before);
   },
 );
-// C5: three indexes repeated their table's primary key, so every insert wrote each key twice.
 it("creates no index that repeats a primary key, and opens a database that still has them", async () => {
   const file = await path();
   const h = await opened(file);
@@ -216,7 +211,6 @@ it("creates no index that repeats a primary key, and opens a database that still
   expect(
     h.db.prepare("EXPLAIN QUERY PLAN SELECT * FROM events WHERE session_id=? ORDER BY seq").all("s"),
   ).toEqual([expect.objectContaining({ detail: expect.stringContaining("sqlite_autoindex_events") })]);
-  // A database created before the change keeps the old indexes and still opens.
   h.db.exec(
     "CREATE INDEX idx_messages_session_seq ON messages(session_id, seq); CREATE INDEX idx_todos_session ON todos(session_id)",
   );
@@ -264,7 +258,6 @@ it("initializes an empty writable database but never initializes a read-only one
   expect(await bytes(file)).toEqual(before);
   expect((await opened(file)).db.prepare("SELECT COUNT(*) FROM sessions").pluck().get()).toBe(0);
 });
-// REQ-REL-c12f79d2
 it("opens an owned database in place, without a private copy", async () => {
   const file = await path();
   const h = await opened(file);
@@ -276,7 +269,6 @@ it("opens an owned database in place, without a private copy", async () => {
   expect(next.db.prepare("SELECT x FROM keep").pluck().get()).toBe(7);
   next.db.exec("INSERT INTO keep VALUES (8)");
 });
-// REQ-REL-e939f88a
 it("refuses an owned database in another schema before any write, with a live WAL", async () => {
   const file = await path();
   const h = await opened(file);
@@ -287,7 +279,6 @@ it("refuses an owned database in another schema before any write, with a live WA
   expect(await content(file)).toEqual(before);
   expect(h.db.prepare("SELECT value FROM meta WHERE key='schema_version'").pluck().get()).toBe("99");
 });
-// REQ-REL-93a4a5e0
 it("read-only opens query an asynchronous private copy that close removes", async () => {
   const file = await path();
   const h = await opened(file);
@@ -357,12 +348,10 @@ it("a new snapshot removes private copies older than a day and keeps recent ones
   expect(existsSync(recent)).toBe(true);
 });
 
-// U10 of the 2026-12-19 review: a database another program holds locked showed the internal error.
 it("says the database is in use when another connection holds its lock", async () => {
   const file = await path();
   const first = await opened(file);
   first.close();
-  // Exclusive locking mode keeps the lock after the first write, as a program holding the file does.
   const blocker = new Database(file);
   blocker.pragma("locking_mode=EXCLUSIVE");
   blocker.exec("BEGIN IMMEDIATE; UPDATE meta SET value=value WHERE key='created_by'; COMMIT");

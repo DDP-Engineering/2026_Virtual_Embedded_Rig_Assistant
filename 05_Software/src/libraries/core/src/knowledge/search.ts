@@ -31,7 +31,6 @@ export {
   type SearchResult,
 } from "./search-ranking.js";
 
-// Field descriptions steer models that otherwise fill every optional argument with a guess.
 export const searchDocsSchema = z
   .object({
     query: z
@@ -40,7 +39,6 @@ export const searchDocsSchema = z
       .min(1)
       .max(1000)
       .describe("What to look for. A multilingual model can also match passages in other languages."),
-    // Omitted k or mode follow the workbench retrieval settings (8 results, hybrid by default).
     k: z
       .number()
       .int()
@@ -114,29 +112,20 @@ export const readDocSchema = z
 export type SearchArgs = z.input<typeof searchDocsSchema>;
 export type ReadDocArgs = z.input<typeof readDocSchema>;
 type CitationBounds = { pages: number } | { markdown: boolean; slugs: ReadonlySet<string> };
-/** Verified locator bounds shared by the citations in one finished message. */
 export type DocumentCitationCache = Map<string, Promise<CitationBounds | undefined>>;
 const READ_CHARS = 12000;
 const READ_JSON = 28000;
-/** At most this many pages without text are named in one read. */
 const SCANNED_PAGES_LISTED = 50;
 const SCANNED_PAGES_NOTE =
   "These pages have no text layer, or almost none: they are probably scanned images. Their content is not in the index or in this text and needs OCR; tell the user if it matters.";
 const fits = (text: string, jsonChars: number) =>
   text.length <= READ_CHARS && JSON.stringify({ text }).length <= jsonChars;
-/** Whether the line starting at `from`, with its newline, fits a part by itself. */
 function lineFits(text: string, from: number, jsonChars: number): boolean {
   const window = text.slice(from, from + READ_CHARS + 1);
   const newline = window.indexOf("\n");
   if (newline === -1) return from + window.length === text.length && fits(window, jsonChars);
   return fits(window.slice(0, newline + 1), jsonChars);
 }
-/**
- * Consecutive substrings of a section, each within the read budget, that concatenate to the
- * section. A part ends after its last fitting newline unless the next line cannot fit a part by
- * itself; only such an over-budget line is cut, at the largest fitting length and never inside a
- * surrogate pair, so a heading line stays with the start of its long paragraph.
- */
 export function sectionParts(text: string, jsonChars = READ_JSON): string[] {
   if (!text) return [""];
   const parts: string[] = [];
@@ -150,7 +139,6 @@ export function sectionParts(text: string, jsonChars = READ_JSON): string[] {
     }
     let end = low;
     if (end < text.length) {
-      // Search only this window, so a long section without newlines stays linear.
       const newline = text.slice(start, end).lastIndexOf("\n");
       if (newline >= 0 && lineFits(text, start + newline + 1, jsonChars)) end = start + newline + 1;
       else if (/[\uD800-\uDBFF]/.test(text[end - 1] ?? "") && end - 1 > start) end--;
@@ -160,10 +148,6 @@ export function sectionParts(text: string, jsonChars = READ_JSON): string[] {
   }
   return parts;
 }
-/**
- * Why read_doc cannot read a document, by its index state: each state has a different next step, and one
- * message for all of them sent the user to add a folder that was already added.
- */
 function unreadable(doc: { status: string; kind: string; error: string | null } | undefined): Error {
   const text = " For a text file use read or grep.";
   if (!doc)
@@ -189,22 +173,16 @@ function unreadable(doc: { status: string; kind: string; error: string | null } 
   return Error(`Document not indexed.${text}`);
 }
 
-/** Section slugs listed by a read without a heading; a longer list is cut and marked. */
 const HEADINGS_LISTED = 200;
 
-/** Agent citation syntax uses a closing bracket as its delimiter. */
 export function copyableDocumentCitation(ref: string): { citation?: string } {
   return ref.includes("]") ? {} : { citation: `[[${ref}]]` };
 }
 
-/** Read-only persisted search and full-extraction reads over one owned workbench connection. */
-/** Verified source identities kept, oldest dropped first. */
 const VERIFIED_KEPT = 64;
 
 export class DocumentKnowledge {
-  /** Document id and hash to the file identity its last full hash matched. */
   private readonly verified = new Map<string, string>();
-  /** The last extraction read, by document id and hash. */
   private parsed: { key: string; extraction: z.infer<typeof extractionSchema> } | undefined;
   constructor(
     private readonly root: string,
@@ -265,7 +243,6 @@ export class DocumentKnowledge {
           .pluck()
           .get(doc.id);
     if (!kept && typeof stored !== "string") throw Error("Full extraction unavailable. Reindex documents.");
-    // A source hashed earlier is hashed again only when its file identity has changed since.
     const identity = await documentSourceIdentity(this.root, target.relative);
     if (this.verified.get(key) !== identity) {
       this.verified.delete(key);
@@ -288,13 +265,11 @@ export class DocumentKnowledge {
     }
     await guard.resolve(args.path);
     const extraction = kept ?? extractionSchema.parse(JSON.parse(stored as string));
-    // Kept for the next part: a model reads one document part by part.
     this.parsed = { key, extraction };
     const pages = args.page !== undefined || args.pageEnd !== undefined;
     const lines = args.lineStart !== undefined || args.lineEnd !== undefined;
     const heading = args.heading !== undefined;
     if (Number(pages) + Number(lines) + Number(heading) > 1) {
-      // Each kind has exactly one locator family, so name it and the arguments to drop.
       const [label, family, keep] =
         extraction.kind === "pdf"
           ? ["a PDF", "page", ["page", "pageEnd"]]
@@ -319,7 +294,6 @@ export class DocumentKnowledge {
       ref,
       ...(output.copyableCitation && copyableDocumentCitation(ref)),
     });
-    // Reserve the response envelope before cutting text, with the same room for every part.
     const textBudget = (ref: string, extra: Record<string, unknown> = {}) => {
       const envelope = JSON.stringify({
         path,
@@ -348,7 +322,6 @@ export class DocumentKnowledge {
       }
       return { text, count, truncated: count < units.length };
     };
-    // A long section, or one page, slide or line over the read budget, is read in parts.
     const inParts = (text: string, unit: string, jsonChars: number) => {
       const parts = sectionParts(text, jsonChars);
       const part = args.part ?? 1;
@@ -357,7 +330,6 @@ export class DocumentKnowledge {
       return { text: parts[part - 1], truncated: part < parts.length, part, parts: parts.length };
     };
     if (extraction.kind === "pdf" || extraction.kind === "presentation") {
-      // Presentation slides use the page locator family, numbered from 1 in deck order.
       const units = extraction.kind === "pdf" ? extraction.pages : extraction.slides;
       if (lines || heading || (args.pageEnd !== undefined && args.page === undefined))
         throw Error("PDF and presentation reads require page and optional pageEnd.");
@@ -365,7 +337,6 @@ export class DocumentKnowledge {
         end = args.pageEnd ?? start;
       if (end < start || end > units.length)
         throw Error(`Page or slide range is outside the document, which has ${units.length}.`);
-      // A mostly text PDF is indexed whole, so its scanned pages would be missing without a word: name them.
       const blank =
         extraction.kind === "pdf"
           ? units
@@ -377,14 +348,11 @@ export class DocumentKnowledge {
         const listed = blank.filter((page) => page <= last);
         return listed.length ? { pagesWithoutText: listed, pagesWithoutTextNote: SCANNED_PAGES_NOTE } : {};
       };
-      // The total lets the model plan the next range instead of probing for the end.
       const pages = { pages: units.length };
       const budgetRef = `${path}#p=${units.length}-${units.length}`;
       const jsonChars = textBudget(budgetRef, { ...pages, ...scanned(end) });
       const first = units[start - 1] ?? "";
       if (args.part !== undefined || !fits(first, jsonChars)) {
-        // Parts cover the first page of the range only; the ref names that page. Every part of a page
-        // has the same room, whatever range first asked for it.
         const result = inParts(
           first,
           extraction.kind === "pdf" ? "page" : "slide",
@@ -457,16 +425,12 @@ export class DocumentKnowledge {
       throw Error(
         "Heading not found. Use a heading slug from search_docs, or read without heading to list this document's headings.",
       );
-    // Every part cites the whole section.
     const ref =
       !section.slug && extraction.kind === "markdown"
         ? formatRef({ kind: "lines", path, start: section.start, end: section.end })
         : formatRef({ kind: "heading", path, slug: section.slug });
-    // A document read by heading is walked with these: the section after this one, and, on a read without
-    // a heading, every slug. Without them a Word file or a workbook could only be reached through search.
     const following = extraction.sections[extraction.sections.indexOf(section) + 1];
     const slugs = extraction.sections.map((item) => item.slug);
-    // The list takes at most a quarter of the result, so the section text keeps its room at any limit.
     const listed: string[] = [];
     let room = Math.floor((output.limit ?? advancedSettings.toolResultChars.default) / 4);
     for (const slug of slugs) {
@@ -487,7 +451,6 @@ export class DocumentKnowledge {
       ...reference(ref),
     };
   }
-  /** Issuance is checked by citations; validate the source and locator bounds independently of output caps. */
   async validDocumentRef(ref: string, verified?: DocumentCitationCache): Promise<boolean> {
     const parsed = parseRef(ref);
     if (

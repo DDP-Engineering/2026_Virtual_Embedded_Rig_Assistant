@@ -1,5 +1,3 @@
-"""Build the offline Automotive Ethernet test capture using Python's wire encoders."""
-
 import struct
 import sys
 from importlib import import_module
@@ -56,7 +54,6 @@ def saved_traffic() -> bytes:
     add(17, wire.udp(wire.HOST_IP, wire.BOARD_IP, 41000, 13400, doip(1, b"")), missing=4)
 
     main = wire.pcapng(records, 2)
-    # Add packet observation direction and drop count to frame 1.
     headers = 68
     first_bytes = records[0][1]
     first_block_length = 32 + ((len(first_bytes) + 3) // 4) * 4

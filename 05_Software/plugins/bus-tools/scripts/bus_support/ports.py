@@ -1,10 +1,3 @@
-"""Serial ports from pyserial and their identity keys (REQ-FUNC-0163b91b, REQ-SEC-1c72e308).
-
-Identity: `usb:<vid>:<pid>:<serial number>` when the port reports a USB serial number (stable), else `usb:<vid>:<pid>`
-or `serial:<address>`, both unstable. Ports that share one stable identity are the interfaces of one USB device, as
-the two serial ports of a Bus Pirate are; no adapter model is ever named from a VID:PID.
-"""
-
 from __future__ import annotations
 
 import os
@@ -57,7 +50,6 @@ def listing() -> list[dict[str, Any]]:
 
 
 def devices() -> dict[str, Any]:
-    """The devices operation: every port, and the groups of ports that share one stable identity."""
     found = listing()
     groups: dict[str, list[str]] = {}
     for entry in found:
@@ -85,7 +77,6 @@ def same(left: str, right: str) -> bool:
 
 
 def check(resource: str, terminal: str, identity: str) -> dict[str, Any]:
-    """Both ports of a bus adapter, listed with the declared identity; Refused before any port is opened."""
     found = listing()
     result: dict[str, Any] = {}
     for role, address in (("resource", resource), ("terminal", terminal)):

@@ -1,5 +1,3 @@
-"""identify, files, read-file, run-file, capture-output and reset (spec REQ-DATA-cb0ccbea)."""
-
 from __future__ import annotations
 
 import hashlib
@@ -19,8 +17,6 @@ CAPTURE_LIMIT = 1024 * 1024
 
 
 def _local_name(path: str) -> str:
-    """The board file's name for the host copy. A name Windows cannot hold as a file (a device such as COM1 or
-    NUL.txt, a trailing dot) becomes `file-<hash of the board path>`, so the read still succeeds."""
     name = re.sub(r"[^A-Za-z0-9._-]", "_", remote.name(path))[:100]
     if not name or name.endswith(".") or workspace.is_device(name):
         return f"file-{hashlib.sha256(path.encode('utf-8', 'surrogatepass')).hexdigest()[:12]}"
@@ -28,9 +24,6 @@ def _local_name(path: str) -> str:
 
 
 class Echo:
-    """The board's console as it arrives, on stderr line by line, so a background run shows it in program_output;
-    stdout keeps the one JSON document."""
-
     def __init__(self) -> None:
         self.pending = bytearray()
 
@@ -60,8 +53,6 @@ def identify(session: Session, document: dict[str, Any]) -> None:
     document["firmware"].update({"machine": machine, "platform": platform, "release": release, "mpy": mpy})
     document["uniqueId"] = unique
     document["memFree"] = free
-    # A heap far above the chip's internal RAM (about 300 KB on an ESP32) means PSRAM; flash size and CPU frequency
-    # choose the firmware variant and explain memory errors. Boards without them report null.
     document["heapTotal"] = heap
     document["cpuFrequency"] = frequency
     document["flashSize"] = flash
@@ -128,7 +119,7 @@ def run_file(session: Session, cwd: Path, folder: Path, document: dict[str, Any]
             error = transport.read_until(1, b"\x04", timeout=None, timeout_overall=remaining)
             finished = error.endswith(b"\x04")
             error = error[:-1] if finished else error
-    except Exception as failure:  # noqa: BLE001 - the link failed while the script ran
+    except Exception as failure:  # noqa: BLE001
         echo.close()
         raise session.lost(failure) from failure
     echo.close()
@@ -185,7 +176,6 @@ def capture(session: Session, cwd: Path, folder: Path, document: dict[str, Any],
 
 
 def remove_file(session: Session, document: dict[str, Any], path: str, expect: str | None) -> None:
-    """Removes one file, or an empty folder, from the board."""
     found = session.stat(path)
     if found is None:
         raise Refused([problem("remote-missing", f"{path} does not exist on the board.")])
@@ -207,7 +197,6 @@ def remove_file(session: Session, document: dict[str, Any], path: str, expect: s
 
 
 def hard_reset(session: Session, document: dict[str, Any]) -> None:
-    """machine.reset(), then the port with the same identity (a soft reset is the session's restart on finish)."""
     session.send(HARD_RESET)
     session.raw = False
     session.finish()

@@ -1,12 +1,3 @@
-"""Unity output and PlatformIO test reports into case results (spec REQ-DATA-865c8fbd section 7, REQ-FUNC-427ebd28,
-REQ-FUNC-a98ab34c).
-
-Unity prints one line per case, `<file>:<line>:<case>:PASS`, `...:FAIL: <message>` or `...:IGNORE: <message>`, then a
-summary `<n> Tests <f> Failures <i> Ignored` and `OK` or `FAIL`. A failure stays a failure whatever a later line says;
-output without the summary, a summary that disagrees with the cases, an ignored case or a second summary (a reboot)
-is incomplete, never a pass.
-"""
-
 from __future__ import annotations
 
 import json
@@ -72,7 +63,6 @@ def verdict(parsed: Parsed) -> tuple[str, str | None]:
 
 
 def report(path: Path, environment: str) -> list[dict[str, Any]]:
-    """The suites of PlatformIO's JSON test report (`--json-output-path`) for one environment."""
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):

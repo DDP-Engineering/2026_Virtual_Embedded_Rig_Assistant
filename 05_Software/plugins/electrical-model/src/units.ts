@@ -1,6 +1,3 @@
-// The one unit table of the electrical model (spec REQ-DATA-06c0bd54 "Units"). Spellings follow electronics-calc
-// (Ω U+03A9, µ U+00B5, °C); each unit has exactly one spelling and no alias.
-
 export const unitDimensions: Readonly<Record<string, readonly string[]>> = {
   voltage: ["V", "kV", "mV"],
   current: ["A", "kA", "mA"],
@@ -33,7 +30,6 @@ export const unitDimensions: Readonly<Record<string, readonly string[]>> = {
   memory: ["B", "kB", "MB"],
 };
 
-/** Property names whose unit must belong to one dimension; any other name takes any unit of the table. */
 export const knownProperties: Readonly<Record<string, string>> = {
   ratedVoltage: "voltage",
   voltage: "voltage",
@@ -127,7 +123,6 @@ export const knownProperties: Readonly<Record<string, string>> = {
   harmonicOrder: "ratio",
   harmonicVoltageMax: "ratio",
   thdVoltageMax: "ratio",
-  // Industrial catalog device classes (REQ-DATA-d7e27def "Vocabulary"): SPD, RCD, drives, enclosures, terminals, I/O.
   protectionLevel: "voltage",
   maxContinuousVoltage: "voltage",
   nominalDischargeCurrent: "current",
@@ -145,7 +140,6 @@ export const knownProperties: Readonly<Record<string, string>> = {
   inputVoltage: "voltage",
   outputVoltage: "voltage",
   operatingRateMax: "rate",
-  // Batteries (catalog category battery, read by the battery-ups-sizing plugin).
   nominalVoltage: "voltage",
   ratedCapacity: "charge",
   ratedEnergy: "energy",
@@ -164,7 +158,6 @@ export const knownProperties: Readonly<Record<string, string>> = {
   dischargeTemperatureMax: "temperature",
 };
 
-/** Spellings a person or a spreadsheet uses for a unit of the table (compared after removing spaces). */
 const unitWords: Readonly<Record<string, string>> = {
   amp: "A",
   amps: "A",
@@ -225,10 +218,6 @@ const unitWords: Readonly<Record<string, string>> = {
 };
 const tableUnits = Object.values(unitDimensions).flat();
 
-/**
- * The table's spelling of a unit written another way ("a", "KA", "kVAr", "μF" with a Greek mu, "degC", "volts"),
- * or undefined. A prefix m/M is never re-cased: "mW" is not "MW" and "MA" is not "mA".
- */
 export function normalizeUnit(unit: string): string | undefined {
   if (unitScales[unit]) return unit;
   const spaced = unit
@@ -237,7 +226,6 @@ export function normalizeUnit(unit: string): string | undefined {
     .replace(/Ω/g, "Ω")
     .replace(/[\s_]+/g, "")
     .trim();
-  // NFKC turns µ into Greek mu and ² into 2: put the table's spellings back.
   const written = spaced.replace(/μ/g, "µ");
   if (unitScales[written]) return written;
   const word = unitWords[written.toLowerCase()];
@@ -251,7 +239,6 @@ export function normalizeUnit(unit: string): string | undefined {
   return prefix(only) === prefix(written) ? only : undefined;
 }
 
-/** Factor (and offset, for °C) to the base unit of each unit's dimension: value * factor + offset. */
 const unitScales: Readonly<Record<string, readonly [number, number?]>> = {
   V: [1],
   kV: [1e3],
@@ -315,7 +302,6 @@ const unitScales: Readonly<Record<string, readonly [number, number?]>> = {
   MB: [1e6],
 };
 
-/** A value of a unit of the table expressed in its dimension's base unit (A, V, W, K, ...). */
 export function toBaseUnit(value: number, unit: string): number {
   const scale = unitScales[unit];
   if (!scale) throw Error(`unit ${unit} is not in the electrical unit table`);
@@ -328,12 +314,10 @@ const dimensionOf = new Map(
   ),
 );
 
-/** The dimension of a unit of the table, or undefined for any other text. */
 export function unitDimension(unit: string): string | undefined {
   return dimensionOf.get(unit);
 }
 
-/** Why a unit does not fit: unknown, or of another dimension than the property's; undefined when it fits. */
 export function unitProblem(unit: string, property?: string): string | undefined {
   const dimension = dimensionOf.get(unit);
   const wanted = property === undefined ? undefined : knownProperties[property];

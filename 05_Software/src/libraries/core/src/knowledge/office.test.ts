@@ -26,7 +26,6 @@ it("maps modern office extensions to formats and leaves legacy and RTF unmapped"
   expect(OFFICE_LIMITS).toEqual({ entries: 10000, bytes: 500 * 1024 * 1024 });
 });
 
-// REQ-FUNC-58cba7fd
 it("extracts Word and OpenDocument text as heading sections with a leading untitled section", async () => {
   for (const [name, format, lead, headings] of [
     ["review.docx", "docx", "Board review notes", [["Power"], ["Power", "Reset"]]],
@@ -48,7 +47,6 @@ it("extracts Word and OpenDocument text as heading sections with a leading untit
   expect(docx.sections[2]?.text).toContain("100 nF");
 });
 
-// REQ-FUNC-bc730650
 it("extracts presentation slides in deck order with tables and without speaker notes", async () => {
   const pptx = await extractOffice("pptx", await fixture("bringup.pptx"));
   expect(pptx).toEqual({
@@ -60,7 +58,6 @@ it("extracts presentation slides in deck order with tables and without speaker n
   expect(JSON.stringify([pptx, odp])).not.toContain("SPEAKER NOTE");
 });
 
-// REQ-FUNC-81dbc6fc
 it("extracts spreadsheets as one section per sheet with tab-separated non-empty rows", async () => {
   const xlsx = await extractOffice("xlsx", await fixture("test-report.xlsx"));
   expect(xlsx).toEqual({
@@ -79,7 +76,6 @@ it("extracts spreadsheets as one section per sheet with tab-separated non-empty 
   });
 });
 
-// REQ-SEC-58c879e8
 it("refuses archives beyond the entry or uncompressed-size limits before extracting", async () => {
   const many = zipSync({ a: strToU8("1"), b: strToU8("2"), c: strToU8("3") });
   await expect(extractOffice("docx", many, { entries: 2, bytes: 1000 })).rejects.toBeInstanceOf(
@@ -89,7 +85,6 @@ it("refuses archives beyond the entry or uncompressed-size limits before extract
   await expect(extractOffice("docx", big, { entries: 10, bytes: 1000 })).rejects.toBeInstanceOf(
     OfficeLimitError,
   );
-  // A stored entry is copied by its stored size, so a directory claiming 0 bytes must not pass.
   const hidden = zipSync({ "word/document.xml": strToU8("x".repeat(5000)) }, { level: 0 });
   const view = new DataView(hidden.buffer, hidden.byteOffset, hidden.byteLength);
   for (let i = 0; i + 4 <= hidden.length; i++) {
@@ -101,7 +96,6 @@ it("refuses archives beyond the entry or uncompressed-size limits before extract
   );
 });
 
-// REQ-REL-7a48f161
 it("rejects corrupt, incomplete and encrypted office files as processing failures", async () => {
   const valid = await fixture("review.docx");
   const failures = [
@@ -142,11 +136,9 @@ const odf = (kind: string, body: string) =>
     ),
   });
 
-// REQ-SEC-58c879e8
 it("refuses a declared oversized archive before inflating its corrupt data", async () => {
   const name = "word/document.xml";
   const archive = zipSync({ [name]: strToU8("x".repeat(5000)) });
-  // The deflate stream follows the 30-byte local header and the name; 0xff bytes are an invalid block.
   archive.fill(0xff, 30 + name.length, 30 + name.length + 8);
   await expect(extractOffice("docx", archive, { entries: 10, bytes: 1000 })).rejects.toBeInstanceOf(
     OfficeLimitError,
@@ -154,7 +146,6 @@ it("refuses a declared oversized archive before inflating its corrupt data", asy
   await expect(extractOffice("docx", archive)).rejects.not.toBeInstanceOf(OfficeLimitError);
 });
 
-// REQ-REL-7a48f161
 it("rejects cells beyond the last sheet column and sheet text beyond the extraction budget", async () => {
   await expect(
     extractOffice("xlsx", xlsx('<row r="1"><c r="XFD1"><v>1</v></c></row>')),
@@ -174,7 +165,6 @@ it("rejects cells beyond the last sheet column and sheet text beyond the extract
   await expect(result).rejects.not.toBeInstanceOf(OfficeLimitError);
 });
 
-// REQ-FUNC-58cba7fd REQ-FUNC-bc730650 REQ-FUNC-81dbc6fc
 it("keeps inline tabs, line breaks and spaces and skips annotations and tracked deletions", async () => {
   const odt = await extractOffice(
     "odt",

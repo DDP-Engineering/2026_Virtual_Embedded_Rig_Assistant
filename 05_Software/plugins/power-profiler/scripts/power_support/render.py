@@ -1,5 +1,3 @@
-"""report: Markdown and HTML over power-profiler runs (spec REQ-DATA-dd3e4fe1 section 7, REQ-FUNC-93ac5faa)."""
-
 from __future__ import annotations
 
 import html
@@ -13,7 +11,6 @@ COLUMNS = 1000
 
 
 def svg(capture: capfile.Capture, title: str) -> str:
-    """Current versus time as a min/max envelope over at most 1000 columns; gaps stay empty."""
     t, current = capture.t, capture.current
     t0, t1 = t[0], t[-1]
     width, height, pad = 800, 240, 30
@@ -51,7 +48,6 @@ PREFIXES = ((1.0, ""), (1e-3, "m"), (1e-6, "u"), (1e-9, "n"))
 
 
 def value(entry: Any, unit: str) -> str:
-    """A quantity with the prefix an engineer reads it in (12.5 mA, not 0.0125 A)."""
     if isinstance(entry, dict):
         entry = entry.get("value", entry.get("mean"))
     if entry is None:
@@ -143,7 +139,6 @@ def page(title: str, runs: list[tuple[str, dict[str, Any], str | None]]) -> str:
 
 
 def runs_of(folders: list[tuple[Path, str]]) -> list[tuple[Path, str, dict[str, Any]]]:
-    """Each run's result.json with every artifact checked against its recorded SHA-256."""
     out = []
     for folder, shown in folders:
         document, _ = capfile.read_result(folder, f"--run {shown}")

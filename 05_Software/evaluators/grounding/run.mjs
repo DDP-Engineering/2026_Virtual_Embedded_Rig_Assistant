@@ -44,15 +44,12 @@ const expect = z.discriminatedUnion("answerable", [
 
 const WEB = new Set(["web_search", "web_read"]);
 const context = new Map();
-/** WORKBENCH.md is in the system prompt: a value from it counts as seen by the model. */
 function workbenchContext(item) {
   if (!context.has(item.workbenchPath)) {
     let text = "";
     try {
       text = readFileSync(join(item.workbenchPath, ".vera", "WORKBENCH.md"), "utf8");
-    } catch {
-      /* no fixed context */
-    }
+    } catch {}
     context.set(item.workbenchPath, text);
   }
   return context.get(item.workbenchPath);
@@ -156,7 +153,6 @@ function aggregate(cases) {
   const value = (key) => metrics.find((m) => m.key === key).value;
   return {
     metrics,
-    // Proposed from the first two local runs (see README.md); revisit with every new reference model.
     thresholds: [
       threshold("Fact accuracy (answerable)", value("factCorrect"), ">=", 0.85),
       threshold("Citation on the expected page (answerable)", value("onTarget"), ">=", 0.6),

@@ -17,7 +17,6 @@ import { CaptureError } from "./native.js";
 import { inspectWireshark } from "./service.js";
 
 const available = (ctx: ToolContext) => !!ctx.programs && !!ctx.wiresharkPackage;
-/** The compact model-facing form of a capture result, fitted to the session's tool result size. */
 const publish = (ctx: ToolContext, _args: unknown, output: string) =>
   fitCaptureOutput(output, toolLimit(ctx, "toolResultChars"));
 

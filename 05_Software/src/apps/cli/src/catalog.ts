@@ -12,7 +12,6 @@ import { cliKitTools } from "./kit-tools.js";
 import { cliUv } from "./provisioning.js";
 
 const line = (issue: CatalogIssue) => `${issue.where}: ${issue.code}: ${issue.detail}\n`;
-/** The reason only: a key file's content never reaches the output. */
 const failed = (error: unknown) => {
   const code = (error as NodeJS.ErrnoException).code;
   process.stderr.write(
@@ -21,12 +20,6 @@ const failed = (error: unknown) => {
   return 1;
 };
 
-/**
- * `vera catalog check` prints one line per issue of a catalog source; `vera catalog build` writes its
- * release (zips and index.json) only when there is none; `keygen` writes a new signing key pair,
- * `sign` the channel index signatures of a release and `kit` the offline dependency kit of one platform, whose
- * size it prints. Exit 0 on success, 1 otherwise.
- */
 export async function runCatalog(options: CatalogOptions): Promise<number> {
   if (options.kind === "catalog-check") {
     const issues = await checkCatalogSource(options.source);
@@ -52,7 +45,6 @@ export async function runCatalog(options: CatalogOptions): Promise<number> {
         options.publicKey === undefined ? undefined : await readFile(options.publicKey, "utf8"),
       );
       process.stdout.write(`signed ${signed.length} indexes in ${options.release}\n`);
-      // Signing with a development key stays possible, but a wrong key must not go unnoticed.
       if (options.publicKey === undefined)
         process.stderr.write(
           "vera: warning: the signing key was not checked; pass --public <file> with the catalog public key that VERA pins\n",

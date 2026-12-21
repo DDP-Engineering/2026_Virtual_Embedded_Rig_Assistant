@@ -1,4 +1,3 @@
-// REQ-FUNC-5ece91b7 REQ-FUNC-8c00fdea
 import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

@@ -1,4 +1,3 @@
-// Derived from BenchPilot's gateway loop: contiguous parallel reads, ordered writes and source-order results.
 import type {
   AssistantMessage,
   ImageContent,
@@ -40,7 +39,6 @@ function providerErrorEvent(error: VeraError, limit = false): Extract<RuntimeEve
       ? providerRetryAfterSchema.safeParse(error.params?.retryAfter).data
       : undefined;
   const seconds = error.params?.reason === "timeout" ? error.params.seconds : undefined;
-  // The provider's own reason, so "Provider error:" says what failed.
   const message =
     error.messageKey === "provider.failure" && typeof error.params?.message === "string"
       ? error.params.message.trim().slice(0, 600)
@@ -49,7 +47,6 @@ function providerErrorEvent(error: VeraError, limit = false): Extract<RuntimeEve
     type: "error",
     code: limit ? "CONTEXT_LIMIT" : error.code,
     messageKey: limit ? "context.budget_exceeded" : error.messageKey,
-    // Authentication and setup need a settings change before the request can be sent again.
     retryable:
       !limit &&
       !["provider.auth", "provider.noModel", "provider.modelUnavailable", "provider.signedOut"].includes(
@@ -70,25 +67,17 @@ export function zeroUsage(): AssistantMessage["usage"] {
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
   };
 }
-/** The instruction of the final request after a turn reaches its tool-call limit (REQ-FUNC-0a886b84). */
 const TOOL_LIMIT_SUMMARY =
   "This turn reached its tool-call limit, so no tools are available now. Do not call tools. In two or three sentences, tell the user what you completed and what remains, so they can continue in their next message.";
 
-/** Sent with a view_image result whose pixels are no longer attached to the request. */
 export const IMAGE_NOT_ATTACHED = "[The image is no longer attached. Call view_image again to see it.]";
 
-/**
- * A caught value as a log line: an Error's stack, otherwise the value's JSON. A VERA error is a plain
- * object, which String() turned into "[object Object]" and so hid its code.
- */
 export function errorText(error: unknown): string {
   if (error instanceof Error) return error.stack ?? error.message;
   if (typeof error === "object" && error !== null)
     try {
       return JSON.stringify(error);
-    } catch {
-      /* A value JSON cannot hold falls back to its string form. */
-    }
+    } catch {}
   return String(error);
 }
 
@@ -107,10 +96,6 @@ export function toolResult(
     timestamp,
   };
 }
-/**
- * Interrupted calls are repaired only in the request view; persisted messages remain verbatim. `clone`
- * off shares the stored messages, for a caller that only reads them (V1: the copy cost grew per step).
- */
 export function buildContext(
   stored: Message[],
   _now: number,
@@ -146,15 +131,10 @@ export function buildContext(
     }
     for (const call of calls)
       if (!answered.has(call.id))
-        // Stable derived repairs keep unchanged history reusable by the compaction cache.
         out.push(toolResult(call, "Interrupted: call outcome unresolved.", true, m.timestamp));
   }
   return out;
 }
-/**
- * The model's copy of a user message. With `localTime` (Environment context on, REQ-FUNC-ccb22310) it starts
- * with the local time of its send timestamp; the stored transcript keeps that text, the event keeps the user's.
- */
 function userMessage(message: RuntimeInput, localTime?: (timestamp: number) => string): UserImageMessage {
   const content = message.parentSessionId
     ? `Parent agent instruction (${message.parentSessionId}):\n${message.text}`
@@ -167,13 +147,8 @@ function userMessage(message: RuntimeInput, localTime?: (timestamp: number) => s
   };
 }
 
-/** How long a tool that does not change anything may keep running after Stop before the turn ends without it. */
 export const TOOL_ABORT_GRACE_MS = 2000;
 
-/**
- * Settles with `work`, or rejects `graceMs` after `signal` aborts when `work` ignores it. The abandoned
- * work keeps running unobserved; its late outcome is discarded.
- */
 export function untilAbandoned<T>(work: Promise<T>, signal: AbortSignal, graceMs: number): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -189,14 +164,9 @@ export function untilAbandoned<T>(work: Promise<T>, signal: AbortSignal, graceMs
   });
 }
 
-/**
- * The last cut of a result no tool shaped (plugin and external tools): its start and its end around a
- * marker, within `limit` characters, because a build or test log reports its errors and summary last.
- */
 export function cutMiddle(text: string, limit: number): string {
   const marker = (omitted: number) =>
     `\n[truncated: tool result limit; ${omitted} characters omitted here]\n`;
-  // The longest marker this text can need, so the result never exceeds the limit.
   const room = Math.max(0, limit - marker(text.length).length);
   const head = text.slice(0, Math.ceil(room / 2)).replace(/[\uD800-\uDBFF]$/, "");
   const tail = text.slice(text.length - Math.floor(room / 2)).replace(/^[\uDC00-\uDFFF]/, "");
@@ -208,17 +178,14 @@ export class ReferenceRuntime implements AgentRuntime {
   private transcript: Message[] = [];
   private controller: AbortController | undefined;
   private compactor = new ContextCompactor();
-  /** Consumption reported during the latest turn, continued by a background compaction. */
   private lastTotals = { inputTokens: 0, outputTokens: 0 };
-  /** Set when the current turn stopped at its tool-call limit (REQ-FUNC-0a886b84). */
   private toolCallLimit = false;
-  /** The model stopped at its output-length limit, so the answer is cut short. */
   private outputLimit = false;
   private readonly listeners = new Set<(event: RuntimeEvent) => void>();
   constructor(private readonly host: RuntimeHost) {}
   start(init: RuntimeInit): void {
     if (this.controller) throw veraError("BUSY");
-    toolSpecs(init.tools); // Fail unsupported schemas before accepting state.
+    toolSpecs(init.tools);
     if (
       init.maxToolCallsPerTurn !== undefined &&
       (!Number.isSafeInteger(init.maxToolCallsPerTurn) || init.maxToolCallsPerTurn <= 0)
@@ -239,17 +206,9 @@ export class ReferenceRuntime implements AgentRuntime {
     for (const listener of this.listeners) {
       try {
         listener(structuredClone(event));
-      } catch {
-        /* An observer cannot strand a running turn. */
-      }
+      } catch {}
     }
   }
-  /**
-   * Gives every tool call of a reply an identity of its own before anything uses it. Some servers number
-   * calls per reply (`functions.read:0`), repeat one or send none; the identity keys the stored call, its
-   * events and its run, so a repeat ended the turn with an internal error and Retry failed the same way.
-   * A provider's unique identity is never changed: ChatGPT pairs it with the reply's reasoning.
-   */
   private uniqueCallIds(reply: AssistantMessage): void {
     const seen = new Set<string>();
     for (const part of reply.content) {
@@ -262,13 +221,10 @@ export class ReferenceRuntime implements AgentRuntime {
       seen.add(part.id);
     }
   }
-  /** The host log is the only place a swallowed exception is kept; a failing logger cannot change the turn. */
   private report(where: string, error: unknown): void {
     try {
       this.host.log?.(`${where}: ${errorText(error)}`);
-    } catch {
-      /* Logging is best effort. */
-    }
+    } catch {}
   }
   abort(): void {
     this.controller?.abort();
@@ -315,8 +271,7 @@ export class ReferenceRuntime implements AgentRuntime {
             (providerError.data.messageKey.startsWith("provider.") || providerError.data.code === "PROVIDER")
             ? providerErrorEvent(providerError.data)
             : providerError.success && providerError.data.code === "NOT_FOUND"
-              ? // The session's provider or model was removed from Settings.
-                {
+              ? {
                   type: "error",
                   code: "NOT_FOUND",
                   messageKey: "provider.modelUnavailable",
@@ -342,7 +297,6 @@ export class ReferenceRuntime implements AgentRuntime {
     }
     return { stopReason };
   }
-  /** One summary model call: no tools, the summary budget, usage reported as running. */
   private summarizer(
     init: RuntimeInit,
     signal: AbortSignal,
@@ -381,17 +335,11 @@ export class ReferenceRuntime implements AgentRuntime {
       }
     };
   }
-  /** Hand an adopted summary to the session owner for its durable record (REQ-DATA-d9ca38e5). */
   private recordCompaction(): boolean {
     const record = this.compactor.takeRecord();
     if (record) this.emit({ type: "context.compacted", ...record });
     return !!record;
   }
-  /**
-   * After a turn, compact the finished conversation in the background when it is above the trigger;
-   * the next request waits for it (REQ-FUNC-99acfc19). Below the trigger it makes no model call.
-   * `force` makes one summary pass regardless of the trigger (Compact now, REQ-FUNC-eeaf29bd).
-   */
   async compact(
     transcript?: Message[],
     force = false,
@@ -402,7 +350,6 @@ export class ReferenceRuntime implements AgentRuntime {
     const totals = { ...this.lastTotals };
     let outcome: CompactionOutcome = "none";
     await this.compactor.background(async (signal) => {
-      // A provider failure before the summary leaves this outcome; `background` swallows the error itself.
       outcome = "failed";
       await this.host.gateway.prepareModel?.(init.model, signal);
       signal.throwIfAborted();
@@ -439,7 +386,6 @@ export class ReferenceRuntime implements AgentRuntime {
         outcome = view.compactionStatus === "unavailable" ? "unavailable" : "none";
         return;
       }
-      // A completed summary is recorded only when the compaction was not stopped.
       if (!signal.aborted) this.recordCompaction();
       else this.compactor.takeRecord();
       const { messages: _messages, fits: _fits, rawTokens: _raw, ...budget } = view;
@@ -457,11 +403,9 @@ export class ReferenceRuntime implements AgentRuntime {
     initialPromptId: string,
   ): Promise<StopReason> {
     let callsUsed = 0;
-    // Whether this turn has shown the user any text or tool work; a turn that ends with neither says so.
     let answered = false;
     const maxCalls = init.maxToolCallsPerTurn ?? advancedSettings.toolCallsPerTurn.default;
     const maxImages = init.maxImagesPerStep ?? advancedSettings.imagesPerMessage.default;
-    // After the tool-call limit, one last request without tools lets the model say what is done and what remains.
     let summarizing = false;
     const baseSystem = init.suggestNextSteps
       ? `${init.systemPrompt}\n\n${nextStepsInstruction}`
@@ -478,14 +422,11 @@ export class ReferenceRuntime implements AgentRuntime {
       outputTokens += message.usage.output;
       this.lastTotals = { inputTokens, outputTokens };
     };
-    // Keep pixels for model continuations in this turn, outside replay and persistence.
     const resultImages = new Map<ToolResultMessage, ImageContent>();
     const withResultImages = (message: Message): Message => {
       if (message.role !== "toolResult") return message;
       const image = resultImages.get(message);
       if (image) return { ...message, content: [...message.content, image] };
-      // A viewed image whose pixels are no longer sent (an earlier turn, or more images since) says so:
-      // with only its path, a model answered that it could no longer see it instead of viewing it again.
       return message.toolName === "view_image" && !message.isError
         ? { ...message, content: [...message.content, { type: "text", text: IMAGE_NOT_ATTACHED }] }
         : message;
@@ -502,10 +443,7 @@ export class ReferenceRuntime implements AgentRuntime {
       await this.host.gateway.prepareModel?.(init.model, signal);
       signal.throwIfAborted();
       const capabilities = this.host.gateway.capabilities(init.model);
-      // The summary request admits no queued messages; they start the next turn.
       let queued = summarizing ? [] : pending();
-      // Recovered queue precedes the new instruction in the provider view. The full
-      // durable transcript retains its original event/message arrival records.
       const prior = queued.filter((message) => recovered.has(message.messageId));
       const requestMessages = [
         ...this.transcript.slice(0, currentStart),
@@ -514,8 +452,6 @@ export class ReferenceRuntime implements AgentRuntime {
         ...this.transcript.filter((_, index) => index >= currentStart && !recoveredPositions.has(index)),
         ...queued.filter((message) => !recovered.has(message.messageId)).map(toUser),
       ];
-      // The views below only read the messages, and every count copies what it keeps, so the history is
-      // not copied here (V1).
       const historicalEnd = buildContext(
         this.transcript.slice(0, currentStart),
         this.host.now(),
@@ -540,12 +476,9 @@ export class ReferenceRuntime implements AgentRuntime {
       );
       summaryFailed ||= compacted.compactionStatus === "failed";
       this.recordCompaction();
-      // Messages admitted during an awaited historical summary join the next normal
-      // request too. Recheck M1 once, without another compaction attempt.
       const included = new Set(queued.map((message) => message.messageId));
       const arrivals = summarizing ? [] : pending().filter((message) => !included.has(message.messageId));
       queued = [...queued, ...arrivals];
-      // The summary is itself a model dispatch; resolve capabilities again for the normal call.
       const currentCapabilities = this.host.gateway.capabilities(init.model);
       const offered = toolsFor(currentCapabilities);
       const tools = toolSpecs(offered);
@@ -560,8 +493,6 @@ export class ReferenceRuntime implements AgentRuntime {
         }
         return true;
       };
-      // The compaction view already measured this request when nothing arrived and the offer and the
-      // capabilities are unchanged; measuring it again cost a copy and a count of the whole history (V1).
       const unchanged =
         compacted.fits &&
         !arrivals.length &&
@@ -586,7 +517,6 @@ export class ReferenceRuntime implements AgentRuntime {
           };
       view.requestViewTokens = view.contextTokens;
       const { messages, fits, rawTokens, ...measured } = view;
-      // Measured once per chat request, on the view actually prepared (REQ-FUNC-d1ba52d3).
       const budget = {
         ...measured,
         breakdown: contextBreakdown(
@@ -599,9 +529,7 @@ export class ReferenceRuntime implements AgentRuntime {
       if (signal.aborted || !fits)
         this.emit({ type: "usage.updated", inputTokens, outputTokens, ...budget, promptIds });
       if (signal.aborted) return "aborted";
-      // The prompt viewer shows the request the breakdown describes, sent or refused (REQ-FUNC-66feb27c).
       this.host.requestPrepared?.({ system: system(), sections: init.systemSections, tools });
-      // A summary that no longer fits ends the turn at its tool-call limit, without a context error.
       if (!fits && summarizing) return "limit";
       if (!fits) {
         if (firstRequest) this.transcript.splice(currentStart, 1);
@@ -619,7 +547,6 @@ export class ReferenceRuntime implements AgentRuntime {
           if (recovered.has(message.messageId)) recoveredPositions.add(this.transcript.length + index);
         this.transcript.push(...queued.map(toUser));
         for (const message of queued) delivered.add(message.messageId);
-        // One durable transition persists the entire admitted batch and its markers.
         this.emit({ type: "message.delivered", messageIds: queued.map((message) => message.messageId) });
         promptIds = [
           ...(firstRequest ? [initialPromptId] : []),
@@ -665,8 +592,6 @@ export class ReferenceRuntime implements AgentRuntime {
                 stopReason: signal.aborted ? "aborted" : "error",
               }),
           content: [{ type: "text", text: streamed }],
-          // The gateway leaves aborted and failed replies out of later requests; the text the user saw
-          // must stay, or "continue" starts over.
           stopReason: "stop",
         };
         this.transcript.push(message);
@@ -699,7 +624,6 @@ export class ReferenceRuntime implements AgentRuntime {
             retainPartial(event.partial);
             reportUsage(event.partial ?? final);
             if (signal.aborted || event.aborted) return "aborted";
-            // A failed summary leaves the turn at its tool-call limit, not in error.
             if (summarizing) return "limit";
             const limit =
               event.error.code === "CONTEXT_LIMIT" ||
@@ -714,7 +638,6 @@ export class ReferenceRuntime implements AgentRuntime {
         if (signal.aborted) return "aborted";
         if (summarizing) return "limit";
         this.report("Model stream failed", error);
-        // A provider that cannot be reached (an OAuth refresh before the stream) says so instead of failing vaguely.
         this.emit(
           networkFailure(error)
             ? { type: "error", code: "OFFLINE", messageKey: providerOffline.messageKey, retryable: true }
@@ -766,14 +689,10 @@ export class ReferenceRuntime implements AgentRuntime {
         return "limit";
       }
       if (final.stopReason === "length" || final.stopReason === "error" || final.stopReason === "aborted") {
-        // A call cut by the output limit says so: told only "incomplete", the model writes the same
-        // oversized call again when the user continues.
         const reason =
           final.stopReason === "length"
             ? `Not executed: your reply reached the output limit of ${view.reservedOutputTokens} tokens before this tool call was complete. Split large content into several smaller calls (for example, write the first part, then append the rest with edit).`
             : "Not executed: incomplete model response.";
-        // Only the call still being written when the limit hit (the reply's last block) was cut; an
-        // earlier call is complete and is told why it did not run instead of being called cut (H4).
         const cut = final.content.at(-1);
         const complete = `Not executed: this tool call was complete, but your reply reached the output limit of ${view.reservedOutputTokens} tokens later on, so the turn stopped before running any tool call. Call it again when you continue.`;
         for (const call of calls)
@@ -790,7 +709,6 @@ export class ReferenceRuntime implements AgentRuntime {
       }
       if (!calls.length) {
         if (pending().length) continue;
-        // A model that ends the turn without a word (only reasoning, or nothing) left the user no answer.
         if (!answered) {
           this.emit({ type: "error", code: "PROVIDER", messageKey: "provider.emptyReply", retryable: true });
           return "error";
@@ -798,7 +716,6 @@ export class ReferenceRuntime implements AgentRuntime {
         return "end";
       }
       const results = new Map<string, ToolResultMessage>();
-      // The arguments of these calls were parsed from text that was not whole JSON: a cut `write` would pass.
       const unparsed = new Set(invalidArguments.map((index) => final?.content[index]));
       let imagesInStep = 0;
       const runOne = async (call: ToolCall) => {
@@ -816,7 +733,6 @@ export class ReferenceRuntime implements AgentRuntime {
           const tool = offeredByName.get(call.name);
           if (!tool)
             throw Error(
-              // An eligible tool held back by the compact offer is one discovery step away.
               offeredByName.has(discoveryName) &&
                 init.tools.some(
                   (entry) =>
@@ -832,12 +748,10 @@ export class ReferenceRuntime implements AgentRuntime {
             throw Error(
               `At most ${maxImages} images can be inspected in one step. Try the remaining files in a later step.`,
             );
-          // The runtime validates before the registry runs, so a tool's repair is applied here too.
           const parsed = tool.params.safeParse(tool.repair ? tool.repair(call.arguments) : call.arguments);
           if (!parsed.success)
             throw Error(tool.invalidArguments?.(parsed.error.issues) ?? parsed.error.message);
           const args = parsed.data;
-          // Program commands ask the gate per command line, like file changes.
           if (tool.class === "write" || tool.class === "program") {
             const prepared = structuredClone({ ...call, arguments: args as ToolCall["arguments"] });
             this.emit({ type: "approval.requested", call: prepared });
@@ -852,15 +766,12 @@ export class ReferenceRuntime implements AgentRuntime {
           }
           signal.throwIfAborted();
           const execution = tool.execute(args, signal, call.id);
-          // A write or program must finish to report what it changed; any other tool that ignores Stop is
-          // left behind after a short grace, so the turn still ends.
           const result = await (tool.class === "write" || tool.class === "program"
             ? execution
             : untilAbandoned(execution, signal, TOOL_ABORT_GRACE_MS));
           output = typeof result === "string" ? result : result.text;
           if (typeof result !== "string") image = result.image;
           const committed = typeof result !== "string" && result.committed === true;
-          // A completed mutation stays applied after a stop and must retain its result.
           if (signal.aborted && !committed && tool.class !== "write" && tool.class !== "program")
             throw Error("Aborted.");
           if (tool.publish) output = tool.publish(args, output);
@@ -869,11 +780,9 @@ export class ReferenceRuntime implements AgentRuntime {
           failed = true;
           output = signal.aborted ? "Aborted." : error instanceof Error ? error.message : "Tool failed.";
         }
-        // The final cut follows the session's Tool result size, so a raised size reaches the model.
         const resultLimit = init.maxToolResultChars ?? 32000;
         if (output.length > resultLimit) {
           if (call.name === "read_doc" || call.name === "search_docs") {
-            // A live limit change can leave a larger result than the turn admitted.
             failed = true;
             output =
               '{"isError":true,"error":"Document result exceeds the turn output limit. Narrow the request."}';
@@ -910,7 +819,6 @@ export class ReferenceRuntime implements AgentRuntime {
         if (callsUsed >= maxCalls || signal.aborted) break;
         callsUsed++;
         const tool = offeredByName.get(call.name);
-        // A raster decode can expand a bounded input substantially.
         if (tool?.class === "read" && !tool.requiresImages) batch.push(call);
         else {
           await flush();

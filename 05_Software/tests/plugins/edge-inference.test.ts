@@ -1,10 +1,3 @@
-// edge-inference (VIS-03, spec REQ-DATA-b423f4c6): the helper runs as a real process on VERA_VISION_PYTHON (a Python
-// with the pinned onnxruntime, onnx, numpy and OpenCV). tests/support/render-inspection-parts.py renders the plate set
-// and tests/support/make-plate-classifier.py trains a small softmax classifier on rendered plates in numpy, exports it
-// to ONNX and writes its spec, examples and per-image predictions from a numpy forward pass - independent of ONNX
-// Runtime and of the plugin's preprocessing. Without VERA_VISION_PYTHON the helper tests report a skip.
-// REQ-DATA-b423f4c6 REQ-FUNC-01af5f7c REQ-SEC-1fce3c52 REQ-FUNC-329965f9 REQ-FUNC-ac309cca REQ-FUNC-8c467cb5
-// REQ-REL-021cc051 REQ-FUNC-58a50f3c REQ-FUNC-fce55c9f REQ-FUNC-be5169e2 REQ-SEC-415733ac REQ-PLAT-bf6685d6
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -411,7 +404,6 @@ describe.skipIf(!python)("edge-inference helper", () => {
       result("n").images.every((row: Json) => row.verdict === "unknown" && row.reason === "invalid-output"),
     ).toBe(true);
     expect(result("n").problems.map((problem: Json) => problem.code)).toContain("invalid-output");
-    // ONNX Runtime infers the real output width from the graph, so a mismatch is refused before any run.
     const wide = edge([
       "infer-dataset",
       "--model",
@@ -423,7 +415,6 @@ describe.skipIf(!python)("edge-inference helper", () => {
     ]);
     expect(wide.code).toBe(2);
     expect(wide.json.problems[0]).toMatchObject({ code: "io-mismatch" });
-    // A row of another length at run time (an output the runtime cannot size) is an error, a non-finite one unknown.
     const guard = [
       "import sys, json, numpy as np",
       "sys.path.insert(0, sys.argv[1])",
@@ -502,7 +493,6 @@ describe.skipIf(!python)("edge-inference helper", () => {
     });
     expect(done.status, done.stderr).toBe(0);
     const out = JSON.parse(done.stdout);
-    // RGB order is reversed from the BGR image, then (v * 0.5 - mean) / std per channel.
     expect(out.rgb_nchw).toEqual([30 * 0.5 - 1, 20 * 0.5 - 2, 10 * 0.5 - 3]);
     expect(out.bgr_nhwc).toEqual([1, 2, 3]);
     expect(out.gray_shape).toEqual([1, 1, 2, 3]);

@@ -4,7 +4,6 @@ type Progress = Extract<AppEvent, { type: "plugins.provision.progress" }>;
 type Target = Pick<Progress, "id" | "workbenchId">;
 type Report = (stage: Exclude<Progress["stage"], "queued">, program?: string) => void;
 
-/** Keeps one cancellable dependency operation per plugin and scope. */
 export class PluginProvisionJobs {
   private readonly jobs = new Map<string, AbortController>();
   private readonly pending = new Set<Promise<unknown>>();

@@ -105,7 +105,6 @@ for (const aboutPlan of [false, true])
           modelRef: "replay/question",
         });
         const get = () => call("session.get", { sessionId: session.id });
-        // Under load the OS can drop or delay a minimize request; ask again until it holds.
         await expect
           .poll(
             () =>
@@ -117,7 +116,6 @@ for (const aboutPlan of [false, true])
             { timeout: 15_000 },
           )
           .toBe(true);
-        // Driving a minimized renderer can restore its OS focus before the pending event arrives.
         await app.evaluate(({ BrowserWindow }) => {
           const window = BrowserWindow.getAllWindows()[0];
           if (window) window.isFocused = () => false;

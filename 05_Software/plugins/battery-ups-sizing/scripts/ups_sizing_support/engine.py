@@ -1,10 +1,3 @@
-"""Autonomy and required strings of one UPS with one battery configuration (spec REQ-DATA-1f9962ef "Engine").
-
-Table basis: the sectional method on the manufacturer's constant-power (or constant-current) table - section s of the
-profile needs sum_j (L_j - L_j-1) / c(T_js) <= 1 per block (or string) and capacity factor k. The loads scale with
-1/strings, so the strings a requirement needs follow from one evaluation. Peukert and energy bases are preliminary
-fallbacks; every optimistic bound adds a cause and makes the estimate conditional."""
-
 from __future__ import annotations
 
 import bisect
@@ -17,22 +10,22 @@ from .profile import Resolved, energy, known
 from .project import Battery, Project, Table, Ups
 
 SCAN_POINTS = 64
-RESOLUTION = 0.01  # min
+RESOLUTION = 0.01
 
 
 @dataclass
 class Estimate:
     subject: str
-    basis: str  # table | peukert | energy | none | unknown-load
+    basis: str
     strings: int
     blocks_per_string: int
-    autonomy: float | None = None  # min
+    autonomy: float | None = None
     lower_bound: bool = False
     causes: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
-    use: float | None = None  # capacity use at the requirement, fraction
+    use: float | None = None
     strings_required: int | None = None
-    sized_to_horizon: bool = False  # strings for the longest tabulated duration, the requirement lies beyond
+    sized_to_horizon: bool = False
     k: float = 1.0
     table: Table | None = None
     vcut: float | None = None
@@ -53,9 +46,6 @@ class Estimate:
 
 
 class Sections:
-    """The sectional sums of one profile for one string and k = 1: sections that end at a step boundary are computed
-    once, so a time `tau` costs only its open section (spec "Engine" step 5)."""
-
     def __init__(self, steps: list[Resolved], per_unit: Callable[[float], float],
                  cap: Callable[[float], float | None]) -> None:
         self.cap = cap
@@ -63,7 +53,7 @@ class Sections:
         self.ends = [step.start + step.duration for step in steps[:-1]]
         loads = [per_unit(step.watts or 0.0) for step in steps]
         self.deltas = [load - (loads[index - 1] if index else 0.0) for index, load in enumerate(loads)]
-        self.closed: list[float | None] = []  # running maximum over sections ending at step s, s < len(steps) - 1
+        self.closed: list[float | None] = []
         best: float | None = 0.0
         for s, end in enumerate(self.ends):
             value = self._open(end, s) if best is not None else None
@@ -81,8 +71,7 @@ class Sections:
         return total
 
     def value(self, tau: float) -> float | None:
-        """Largest section sum of the profile cut at `tau` (the last step extended); None beyond the data."""
-        m = bisect.bisect_left(self.ends, tau)  # the step containing tau
+        m = bisect.bisect_left(self.ends, tau)
         before = self.closed[m - 1] if m > 0 else 0.0
         if before is None:
             return None
@@ -91,9 +80,7 @@ class Sections:
 
 
 def _first_exceed(g: Callable[[float], float | None], boundaries: list[float], horizon: float) -> float | None:
-    """The first time g exceeds 1 within the horizon (scan, then bisection), or None when it never does."""
     taus = {horizon, *(value for value in boundaries if 0 < value < horizon)}
-    # The grid catches a crossing inside a step that falls back below 1 by the step's end.
     taus |= {RESOLUTION * (horizon / RESOLUTION) ** (index / SCAN_POINTS) for index in range(SCAN_POINTS)}
     previous = 0.0
     for tau in sorted(value for value in taus if value > 0):
@@ -149,7 +136,6 @@ def block_energy(battery: Battery) -> float | None:
 
 def estimate(project: Project, ups: Ups, battery: Battery, ns: int, np: int, steps: list[Resolved], *,
              subject: str, autonomy: bool = True) -> Estimate:
-    """Everything the result reports for one configuration; `strings_required` is the count for the requirement."""
     required = project.required
     result = Estimate(subject, "unknown-load", np, ns)
     cells = ns * battery.cells_per_block
@@ -267,7 +253,6 @@ def _manufacturer(result: Estimate, ups: Ups, battery: Battery, steps: list[Reso
 
 
 def autonomy_verdict(result: Estimate, required: float) -> tuple[str, str]:
-    """(verdict, note) of the autonomy criterion (spec "Engine", verdict rules)."""
     if result.basis in ("none", "unknown-load") or result.autonomy is None:
         reason = "a load power is unknown" if result.basis == "unknown-load" else \
             "the battery has no discharge table, Peukert data or rated capacity"

@@ -32,7 +32,6 @@ const now = () => new Date("2026-11-13T10:00:00.000Z");
 type Route = (url: URL, init: RequestInit) => Response | Promise<Response>;
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
-/** A fake supplier network: every request is recorded, unknown endpoints fail the test. */
 function network(routes: Record<string, Route | Route[]>) {
   const calls: { url: URL; init: RequestInit }[] = [];
   const used = new Map<string, number>();
@@ -225,7 +224,6 @@ describe("parts search transport", () => {
       price(0.5),
       price(-1),
     ]).toEqual([0.1, 0.42, 1234.56, 1234.56, null, null, 0.5, null]);
-    // R18: a lone comma before three digits is a thousands comma with $ or £ or a decimal-point currency.
     expect([
       price("$1,234"),
       price("£2,500"),
@@ -306,7 +304,6 @@ describe("parts search suppliers", () => {
     });
     const result = await alone.provider.search({ query: "mosfet" }, signal());
     expect(result.suppliers[0]).toMatchObject({ status: "failed", items: 0 });
-    // The code keeps its letters, digits and `_.-` only; an echoed key in it is not redacted.
     expect(result.suppliers[0]?.message).toContain(`Codes: Invalid${KEY}.`);
   });
   it("maps DigiKey variations to offers in the locale's currency with a token from the client credentials", async () => {
@@ -467,8 +464,6 @@ describe("parts search suppliers", () => {
       { query: "N-channel logic level MOSFET 30 V 5 A SOT-23 package" },
       signal(),
     );
-    // "N-channel logic level MOSFET 30 V 5 A SOT-23 package" is 52 characters; the last word that ends within 40
-    // characters is "A" (characters 1..37): the phrase sent is "N-channel logic level MOSFET 30 V 5 A".
     expect(long.suppliers[0]).toMatchObject({
       status: "partial",
       items: 1,
@@ -981,7 +976,6 @@ describe("parts search review cases", () => {
       http: { sleep: async (ms) => void waits.push(ms) },
       adapters: { mouser: { search: async () => ({ items: [], partial: false, errors: [] }) } },
     });
-    // The first of the three starts at once; the other two queue 250 ms apart.
     await Promise.all([1, 2, 3].map(() => parts.search({ query: "fs" }, signal())));
     expect(waits).toHaveLength(2);
     expect(Math.max(...waits)).toBeLessThanOrEqual(500);
@@ -1136,7 +1130,6 @@ describe("parts search 0.4.0 review", () => {
     ...extra,
   });
   it("prices an offer at a quantity: first break, MOQ, multiple and a cheaper larger break (N4, R6)", () => {
-    // 90 pieces: 90 x 0.50 = 45.00, but the 100 break costs 100 x 0.20 = 20.00, so 100 are ordered.
     expect(
       offerPricing(
         offer(
@@ -1156,7 +1149,6 @@ describe("parts search 0.4.0 review", () => {
       stockCovers: true,
       note: "ordering 100 instead of 90 costs less",
     });
-    // Stock 95 cannot cover the larger break: 90 x 0.50 = 45.00 stays.
     expect(
       offerPricing(
         offer(
@@ -1173,15 +1165,12 @@ describe("parts search 0.4.0 review", () => {
       extendedPrice: 45,
       stockCovers: true,
     });
-    // No MOQ and a first break of 10: 5 pieces become an order of 10 x 0.10 = 1.00.
     expect(offerPricing(offer([[10, 0.1]]), 5)).toMatchObject({ orderQuantity: 10, extendedPrice: 1 });
-    // MOQ and multiple 3000: 100 pieces become 3000 x 0.071 = 213.00; stock 0 does not cover.
     expect(offerPricing(offer([[3000, 0.071]], { moq: 3000, multiple: 3000, stock: 0 }), 100)).toMatchObject({
       orderQuantity: 3000,
       extendedPrice: 213,
       stockCovers: false,
     });
-    // A null price at the applicable break leaves the lower known one: 100 x 0.50 = 50.00.
     expect(
       offerPricing(
         offer([
@@ -1195,7 +1184,6 @@ describe("parts search 0.4.0 review", () => {
   it("prices every offer of a search at its quantity", async () => {
     const { provider: parts } = provider({ [MOUSER_KEYWORD]: () => json(mouserParts) });
     const result = await parts.search({ query: "mosfet", quantity: 100 }, signal());
-    // Break 100 at 0,21 € applies: 100 x 0.21 = 21.00 EUR; stock 12000 covers.
     expect(result.search).toEqual({ by: "keyword", text: "mosfet", limit: 5, quantity: 100 });
     expect(result.devices[0]!.offers[0]!.pricing).toEqual({
       quantity: 100,
@@ -1295,7 +1283,6 @@ describe("parts search 0.4.0 review", () => {
       Offset: 0,
       FilterOptionsRequest: { SearchOptions: ["InStock"] },
     });
-    // limit 1 counts the product LM317/NOPB; both its variations stay as offers.
     expect(result.devices.map((device) => [device.mpn, device.offers.length])).toEqual([["LM317/NOPB", 2]]);
     expect(result.notes).toContain(
       "DigiKey Digi-Reel offers add a reeling fee that is not in their price breaks.",
@@ -1461,7 +1448,6 @@ describe("parts search 0.4.0 review", () => {
         truncated: false,
         notes: [],
       });
-    // 1000 applies at the 1000 break (index 3): the break below (100), it and the next above (10000) stay.
     expect(fitted(1000).devices[0]!.offers[0]!.priceBreaks.map((entry) => entry.quantity)).toEqual([
       100, 1000, 10000,
     ]);

@@ -1,7 +1,6 @@
 import type { PluginStore, Provisioner } from "@vera/core";
 import { veraError } from "@vera/shared";
 
-/** Request-bound stores share application shutdown ownership; no host can outlive quit. */
 export class ProvisionerHosts {
   private readonly active = new Set<Provisioner>();
   private readonly shared = new Map<string, { host: Provisioner; users: number }>();

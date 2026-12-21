@@ -1,27 +1,3 @@
-"""A CODESYS Development System stand-in for tests/plugins/codesys.test.ts.
-
-make_exe.py packs this file into a real CODESYS.exe (pip's distlib launcher with an appended zip), placed in a fake
-`CODESYS <version>/CODESYS/Common/` folder. Like CODESYS with `--noUI --runscript=<file>`, it runs the given script
-with the scripting names (`projects`, `online`, `system`, `device_repository`, `OnlineChangeOption`,
-`ConflictResolve`, `ImportReporter`) as builtins and as a `scriptengine` module. The API follows the shapes the
-plugin's spec describes (the engineering part as CODESYS 3.5.22.50 showed them on 2026-12-01: build messages from
-`system.get_message_objects` with severity Text for progress lines and an integer position, gateways selected by
-GUID); it is written here from that description and imports nothing from the plugin.
-
-A project file is JSON (`fake-codesys-project`): objects with guid, name, type GUID, parent guid and, for a device,
-its identification. The runtime is a JSON state file. VERA_FAKE_CODESYS names a scenario:
-`{"repository": [{type, id, version}], "runtime": "<state file>", "faults": [...]}`. Faults: `api-missing:<dotted
-name>`, `hang`, `licence-missing`, `access-denied`, `runtime-unavailable`, `lose-object`, `export-skip:<name>`,
-`build-error`, `incomplete-install`, `download-error`, `duplicate-device`, `read-error`, `read-latency:<ms>`, `first-connection` (connect blocks like the real 3.5.22.50
-before the GUI setup), `no-gateway`, `scan-error` (the gateway's network scan raises, as on 3.5.22.50 when no
-gateway answers). The runtime state may hold `users` {name: sha256(password)}: login then needs
-`online.set_specific_credentials` with a matching device user. For codesys-tool test the state's `variables`
-{expression: text} hold what write_prepared_values wrote, and `rules` [{when: {expression: text}, values:
-{expression: text}}] give read_value derived values, standing in for the PLC program; reset(Cold) clears the
-variables. force_prepared_values exists but must never be called. Every launch appends `{"launch": {...}}` and every API effect `{"call": ...}` to
-`<scenario>.calls.jsonl`.
-"""
-
 import builtins
 import hashlib
 import json
@@ -162,7 +138,6 @@ class FakeObject:
         record({"call": "set_gateway_and_address", "gateway": gateway, "address": address})
         self._project._target = (gateway, address)
 
-    # application
     def build(self):
         record({"call": "build"})
         self._project._built = True
@@ -171,7 +146,6 @@ class FakeObject:
         record({"call": "generate_code"})
 
     def create_boot_application(self, path):
-        # Like CODESYS 3.5.22.50: the boot application and its .crc beside it.
         record({"call": "create_boot_application"})
         boot = self._project._boot_bytes()
         with open(path, "wb") as handle:
@@ -235,8 +209,6 @@ class FakeProject:
         root = ET.parse(path).getroot()
         names = [(element.get("name"), POU) for element in root.iter("{%s}pou" % TC6)]
         names += [(element.get("name"), DUT) for element in root.iter("{%s}dataType" % TC6)]
-        # As CODESYS 3.5.22.50: an application's global variable lists come from CODESYS's own addData entry, and a
-        # PLCopen configuration is not accepted under an application.
         for data in root.iter("{%s}data" % TC6):
             if data.get("name") == "http://www.3s-software.com/plcopenxml/globalvars":
                 names += [(element.get("name"), GVL) for element in data.findall("{%s}globalVars" % TC6)]
@@ -265,7 +237,7 @@ class FakeProject:
     def export_xml(self, objects, path, recursive=False):
         record({"call": "export_xml"})
         skip = set(fault_value("export-skip:"))
-        TC6 = EXPORT_TC6  # CODESYS 3.5.22.50 exports PLCopen TC6 2.00
+        TC6 = EXPORT_TC6
         ET.register_namespace("", TC6)
         project = ET.Element("{%s}project" % TC6)
         types_ = ET.SubElement(project, "{%s}types" % TC6)
@@ -360,8 +332,6 @@ def reach():
 
 
 class Gateway:
-    """IScriptGateway: name, guid, find_address_by_ip and perform_network_scan."""
-
     def __init__(self, name, guid):
         self.name = name
         self.guid = guid
@@ -387,8 +357,6 @@ class Gateway:
 
 
 class Gateways:
-    """IScriptGateways: iteration and find_with_name; add_new_gateway exists but the adapter must never call it."""
-
     def __init__(self):
         self.items = [] if "no-gateway" in faults() else [Gateway("Gateway-1", GATEWAY_GUID)]
 
@@ -408,8 +376,6 @@ class Gateways:
 
 
 class OnlineDevice:
-    """IScriptOnlineDevice of 3.5.22.50: connect, disconnect, connected, upload_file; no device name."""
-
     def __init__(self, device):
         self.device = device
         self.connected = False
@@ -418,7 +384,6 @@ class OnlineDevice:
         record({"call": "device.connect"})
         reach()
         if "first-connection" in faults():
-            # The real 3.5.22.50 blocks here under --noUI until the certificate is trusted and a device user exists.
             while True:
                 time.sleep(0.2)
         self.connected = True
@@ -448,8 +413,6 @@ def check_user(device):
 
 
 class OnlineApplication:
-    """IScriptOnlineApplication of 3.5.22.50: login, logout, start, stop, application_state; no identity."""
-
     def __init__(self, application):
         self.application = application
         self.logged_in = False
@@ -495,7 +458,6 @@ class OnlineApplication:
         record({"call": "logout"})
         self.logged_in = False
 
-    # codesys-tool test: prepared values, reads and a cold reset, as the ScriptEngine names them.
     def set_prepared_value(self, expression, value):
         record({"call": "set_prepared_value", "expression": expression, "value": value})
         self.prepared = getattr(self, "prepared", {})
@@ -522,7 +484,7 @@ class OnlineApplication:
                 variables.update(rule["values"])
         record({"call": "read_value", "expression": expression})
         for latency in fault_value("read-latency:"):
-            time.sleep(int(latency) / 1000.0)  # a networked runtime answers after a delay
+            time.sleep(int(latency) / 1000.0)
         return variables.get(expression, "FALSE")
 
     def reset(self, option):
@@ -545,7 +507,6 @@ class Online:
         return OnlineDevice(device)
 
     def set_specific_credentials(self, device, user, password):
-        # Recorded without the password: the test checks it never reaches a log.
         record({"call": "set_specific_credentials", "user": user})
         CREDENTIALS[device.guid] = (user, password)
 
@@ -625,7 +586,6 @@ def main():
         sys.stderr.write("The stand-in only runs scripts without UI.\n")
         return 1
     if "incomplete-install" in faults():
-        # What CODESYS 3.5.22.50 printed on 2026-12-01 before its first start with administrator rights.
         sys.stdout.write("Found incomplete deferred plug-in installations. Restart with admin rights to complete these.\n")
         return 1
     if "hang" in faults():

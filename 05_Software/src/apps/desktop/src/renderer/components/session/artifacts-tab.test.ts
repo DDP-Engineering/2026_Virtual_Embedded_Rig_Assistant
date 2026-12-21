@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-76d958ce REQ-REL-da260a86 REQ-UX-b93197aa
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ArtifactContent, Channel, Request, SessionEvent, WebDownload } from "@vera/shared";
 import { act, createElement } from "react";
@@ -76,7 +75,6 @@ function reads(rows: ArtifactContent[]) {
       return rows.find((a) => a.artifactId === (raw as Request<"artifacts.open">).artifactId);
     if (channel === "artifacts.reveal") return {};
     if (channel === "artifacts.export") return { exported: true };
-    // The tab also lists the workbench downloads; these fixtures use workbench ids the mock does not know.
     if (channel === "downloads.list")
       return { workbenchId: (raw as Request<"downloads.list">).workbenchId, downloads: [] };
     return original(channel, raw);
@@ -129,7 +127,6 @@ it("lists the workbench downloads below the session artifacts, also when the ses
   }) as typeof api.invoke);
   await mount(createElement(ArtifactsTab, { workbenchId: "wb", sessionId: s.id }));
   await settle();
-  // A failed download list keeps the artifact history and retries on its own.
   expect(container.textContent).toContain("No artifacts in this session.");
   failList = false;
   await act(async () => button("Retry").click());
@@ -140,7 +137,6 @@ it("lists the workbench downloads below the session artifacts, also when the ses
     (p) => p.textContent === "No artifacts in this session.",
   );
   expect(empty?.compareDocumentPosition(heading as Node)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-  // A download made in another session of the workbench is listed too.
   expect(container.querySelector("[data-download] strong")?.textContent).toBe("firmware.uf2");
   expect(button("Show in Explorer: firmware.uf2")).toBeTruthy();
 });

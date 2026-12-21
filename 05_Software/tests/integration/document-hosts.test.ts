@@ -54,7 +54,6 @@ beforeAll(async () => {
       },
       target: "node24",
     });
-    // Compile and import each host once; every case still starts its own real worker services.
     await writeFile(join(outdir, "package.json"), '{"type":"module"}');
     await writeFile(join(outdir, "pdf-worker.js"), await readFile(join(outdir, "pdf-worker.mjs")));
     await writeFile(join(outdir, `${worker}.js`), await readFile(join(outdir, `${worker}.mjs`)));
@@ -86,7 +85,6 @@ it.each(cases)(
     try {
       const fixture = fixtures.get(`${host}:${layout}`);
       if (!fixture) throw Error(`Document host fixture missing: ${host}:${layout}`);
-      // Let the bundled CLI discover the installed model directory beside its own resources.
       services = fixture.createDocumentServices(
         host === "cli" && layout === "packaged" ? undefined : fixture.models,
       );

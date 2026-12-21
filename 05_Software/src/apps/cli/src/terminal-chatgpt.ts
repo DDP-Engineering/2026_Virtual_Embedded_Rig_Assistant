@@ -2,7 +2,6 @@ import type { Readable } from "node:stream";
 import type { ReadStream } from "node:tty";
 import { veraError } from "@vera/shared";
 
-/** Consume cancellation keys while the browser is open and restore the shell's input mode. */
 export function takeSignInKeys(input: ReadStream, cancel: () => void) {
   const raw = !!input.isRaw;
   const flowing = input.readableFlowing;
@@ -22,7 +21,6 @@ export function takeSignInKeys(input: ReadStream, cancel: () => void) {
   };
 }
 
-/** Read a bounded callback URL without echo while the terminal is in sign-in mode. */
 export function readHiddenRedirect(input: Readable, signal: AbortSignal): Promise<string> {
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
@@ -40,7 +38,6 @@ export function readHiddenRedirect(input: Readable, signal: AbortSignal): Promis
       const line = chunk.toString();
       const end = line.search(/[\r\n]/);
       text += end < 0 ? line : line.slice(0, end);
-      // Desktop permits 16 KiB plus the terminal's optional bracketed-paste delimiters.
       if (text.length > 16_384 + 12) {
         clear();
         reject(veraError("INVALID"));

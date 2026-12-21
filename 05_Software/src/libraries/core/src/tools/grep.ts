@@ -19,7 +19,6 @@ export const grepParams = z.strictObject({
     .describe(
       "content: matching lines (default); files: matching paths; count: complete matching-line totals per file.",
     ),
-  // Up to the setting's largest value; the session's Grep results caps it (REQ-FUNC-0df8e905).
   maxResults: z
     .number()
     .int()
@@ -62,7 +61,6 @@ export const grepTool: ToolDefinition = {
       truncated: result.truncated,
       ...(result.reason ? { reason: result.reason } : {}),
       ...(result.skipped ? { skippedFiles: result.skipped } : {}),
-      // A retry stops at the same place: only a narrower search reaches the files after it.
       ...(result.reason === "timeout"
         ? {
             note: `Stopped at the time limit${result.searchedThrough ? ` after searching up to ${result.searchedThrough}` : ""}; files are searched in path order. Narrow path or glob to search the rest.`,
@@ -76,11 +74,6 @@ export const grepTool: ToolDefinition = {
   },
 };
 
-/**
- * Keeps the leading matches that fit the tool result size, and says how many were found and how many
- * are returned, so the model narrows the search instead of reading a silently shortened list (H4).
- * The first match is always kept; the result bound shortens its text if it alone is too long.
- */
 function fitMatches(
   matches: readonly GrepMatch[],
   metadata: { truncated: boolean | undefined } & Record<string, unknown>,
@@ -93,11 +86,9 @@ function fitMatches(
     limited
       ? `Returned ${returned} of the first ${found} matches; the search stopped at ${maxResults} matches, so more may exist. Narrow pattern, path or glob, or use output "count" for totals per file.`
       : `Returned ${returned} of ${found} matches; the rest did not fit the tool result size. Narrow pattern, path or glob, or use output "count" for totals per file.`;
-  // A search stopped at the time limit keeps saying so beside the count.
   const notes = (returned: number) =>
     typeof metadata.note === "string" ? `${note(returned)} ${metadata.note}` : note(returned);
   if (!limited && JSON.stringify({ matches, ...metadata }).length <= limit) return { matches, ...metadata };
-  // Measured with the largest counts, so the final note and numbers are never longer than reserved.
   let remaining =
     limit - JSON.stringify({ matches: [], ...metadata, found, returned: found, note: notes(found) }).length;
   let returned = 0;

@@ -1,6 +1,3 @@
-// The report of a stored electrical result (spec REQ-DATA-42ce122f "Report"): what decides the next step comes
-// first, because the agent may see only the beginning of a long report.
-
 import { describe, expect, it } from "vitest";
 import type { ElectricalResult } from "./electrical-model-schema.js";
 import { renderResultReport } from "./report.js";
@@ -61,7 +58,6 @@ describe("electrical result report", () => {
     );
     const at = (text: string) => report.indexOf(text);
     expect(report).toContain("Criteria: 1 pass, 1 not-evaluated, 1 fail, 1 unknown.");
-    // Failures first, then unknowns, then what was not evaluated.
     expect(at("- fail: cir-f1 breaking-capacity:B10 - 6 kA < 7.2 kA")).toBeGreaterThan(0);
     expect(at("- fail:")).toBeLessThan(at("- unknown:"));
     expect(at("- unknown:")).toBeLessThan(at("- not-evaluated:"));

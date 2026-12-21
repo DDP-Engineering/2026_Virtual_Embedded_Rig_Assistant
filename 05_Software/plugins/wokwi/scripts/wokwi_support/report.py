@@ -1,5 +1,3 @@
-"""Result documents, run folders, stdout output and the report operation of wokwi-tool (spec REQ-DATA-d985bb3d)."""
-
 from __future__ import annotations
 
 import html
@@ -20,8 +18,6 @@ EXIT = {"pass": 0, "fail": 1, "blocked": 2, "incomplete": 3, "error": 3}
 
 
 class Refused(Exception):
-    """Blocked before anything was sent: `{code, message}` problems."""
-
     def __init__(self, problems: list[dict[str, Any]], **fields: Any) -> None:
         super().__init__(problems[0]["message"] if problems else "refused")
         self.problems = problems
@@ -29,8 +25,6 @@ class Refused(Exception):
 
 
 class Ended(Exception):
-    """An operation that ended with `status` (fail or error) after its checks."""
-
     def __init__(self, status: str, code: str, message: str, **fields: Any) -> None:
         super().__init__(message)
         self.status = status
@@ -75,7 +69,6 @@ def check_run_id(value: str | None) -> None:
 
 
 def run_folder(cwd: Path, spelled: Path, results_dir: str, run_id: str) -> Path:
-    """Creates `<results-dir>/<run-id>` exclusively inside the working directory and outside `.vera`."""
     try:
         results = workspace.results_directory(cwd, results_dir, spelled)
     except workspace.PathRefused as error:
@@ -95,7 +88,6 @@ def run_folder(cwd: Path, spelled: Path, results_dir: str, run_id: str) -> Path:
 
 
 def write_json(path: Path, document: dict[str, Any]) -> None:
-    """Written aside and renamed, so a killed helper never leaves half a document."""
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     os.replace(temporary, path)
@@ -112,7 +104,6 @@ def cell(value: Any) -> str:
 
 
 def emit(document: dict[str, Any]) -> None:
-    """One JSON document on stdout, long lists cut until it fits OUTPUT_LIMIT UTF-16 units."""
     shown = json.loads(json.dumps(document))
 
     def render() -> str:
@@ -137,9 +128,6 @@ def emit(document: dict[str, Any]) -> None:
             items.pop()
     sys.stdout.write(render())
     sys.stdout.flush()
-
-
-# The report operation (REQ-FUNC-1b2f02bd).
 
 
 def _load_run(cwd: Path, spelled: Path, raw: str) -> tuple[Path, dict[str, Any]]:

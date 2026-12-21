@@ -1,8 +1,3 @@
-"""Builds the adaptor's templates as parametric FreeCAD documents (runs inside FreeCAD).
-
-Every dimension is an expression on the `Parameters` spreadsheet; the geometry is Part primitives and booleans, and
-rounded corners are unions of boxes and cylinders, so no feature refers to an edge whose number could change on a
-recompute."""
 import json
 
 from FreeCAD import Placement, Rotation, Vector
@@ -10,8 +5,8 @@ from FreeCAD import Placement, Rotation, Vector
 import vera_templates as templates
 
 P = "Parameters."
-TO_Y = Rotation(Vector(1, 0, 0), -90)  # cylinder axis Z -> +Y
-TO_X = Rotation(Vector(0, 1, 0), 90)   # cylinder axis Z -> +X
+TO_Y = Rotation(Vector(1, 0, 0), -90)
+TO_X = Rotation(Vector(0, 1, 0), 90)
 
 
 class Builder:
@@ -58,13 +53,11 @@ class Builder:
         return obj
 
     def refine(self, name, source):
-        """A refined copy of `source` under the result name a template promises."""
         obj = self.doc.addObject("Part::Refine", name)
         obj.Source = source
         return obj
 
     def prism(self, name, length, width, height, x, y, z, radius):
-        """A box whose vertical edges are rounded with `radius` (an expression), or a plain box for radius None."""
         if radius is None:
             return self.box(name, length, width, height, x, y, z)
         r = f"({radius})"
@@ -81,7 +74,6 @@ def spreadsheet(doc, template, params, shape):
     row = 1
     for alias, value in templates.aliases(template, params):
         sheet.set(f"A{row}", alias)
-        # A leading minus makes the spreadsheet read text; a numeric formula keeps it a length.
         sheet.set(f"B{row}", f"{value:.12g} mm" if value >= 0 else f"={value:.12g} mm")
         sheet.setAlias(f"B{row}", alias)
         row += 1

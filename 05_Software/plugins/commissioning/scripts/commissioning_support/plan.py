@@ -1,6 +1,3 @@
-"""The commissioning plan, its references and the loaded inputs it pins (spec REQ-DATA-dbe88ed7 sections 2.1-2.4;
-REQ-FUNC-ec62b68c, REQ-SEC-65ee5b7e)."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -38,8 +35,6 @@ class Plan:
 
 @dataclass
 class Context:
-    """A plan with everything it names, loaded and checked."""
-
     plan: Plan
     io: inputs.IoList
     application: inputs.Identity
@@ -232,7 +227,6 @@ def load_plan(file: Path, shown: str) -> Plan:
 
 
 def pinned(plan: Plan, io: inputs.IoList, application: inputs.Identity, hmi: inputs.Identity | None) -> None:
-    """The inputs on disk carry the versions the plan pins (REQ-SEC-65ee5b7e)."""
     pin = plan.pins["application"]
     if application.version != pin["version"] or application.sha256 != pin["sha256"]:
         raise refused(
@@ -248,7 +242,6 @@ def pinned(plan: Plan, io: inputs.IoList, application: inputs.Identity, hmi: inp
 
 
 def context(cwd: Path, spelled: Path, raw_plan: str) -> Context:
-    """Loads and checks the plan and everything it names; refuses before anything is written."""
     file, shown = inputs.resolve(cwd, spelled, raw_plan, "--plan")
     plan = load_plan(file, shown)
     io_file, io_shown = inputs.resolve(cwd, spelled, plan.paths["ioList"], "inputs.ioList")

@@ -1,9 +1,3 @@
-"""Corrected current, voltage and power of a capture as series of the lab-validation engine (spec REQ-DATA-dd3e4fe1
-section 7). `series.py` is a byte-identical copy of lab_validation/series.py: one numeric core, never a second one.
-
-Missing samples are removed and kept as gaps (`series.build`), never interpolated across and never zero.
-"""
-
 from __future__ import annotations
 
 import bisect
@@ -24,7 +18,7 @@ class Signals:
     capture: Capture
     sign: int
     offset: float
-    current: list[float | None]  # corrected, per row
+    current: list[float | None]
     power: list[float | None]
     energy_source: str
     series_i: Series
@@ -32,11 +26,10 @@ class Signals:
     series_v: Series | None
     over_i: list[bool]
     over_v: list[bool]
-    gap_rows: set[int]  # row k: the interval (t[k], t[k+1]) has no data for current
+    gap_rows: set[int]
     _prefix: tuple[list[int], list[int]] | None = None
 
     def rows(self, a: float, b: float) -> tuple[int, int]:
-        """Row indexes [i0, i1) with a <= t <= b (bisect: per-event lookups never rescan the capture)."""
         return bisect.bisect_left(self.capture.t, a), bisect.bisect_right(self.capture.t, b)
 
     def overflow_in(self, a: float, b: float) -> dict[str, int]:
@@ -100,8 +93,6 @@ def prepare(capture: Capture, sign: int, offset: float) -> Signals:
 
 
 def gaps(t: list[float], values: list[float | None], uniform: bool) -> set[int]:
-    """Row intervals without data, by the series rule: a missing end sample, or on a uniform capture a step longer
-    than 1.5 x the median step."""
     steps = [t[k + 1] - t[k] for k in range(len(t) - 1)]
     median = statistics.median(steps) if steps else 0.0
     found: set[int] = set()
@@ -112,7 +103,6 @@ def gaps(t: list[float], values: list[float | None], uniform: bool) -> set[int]:
 
 
 def span(series: Series, a: float, b: float) -> Window | None:
-    """The series window over [a, b] clamped to the series' own first and last sample."""
     lo, hi = max(a, series.t[0]), min(b, series.t[-1])
     if not hi > lo:
         return None
@@ -120,8 +110,6 @@ def span(series: Series, a: float, b: float) -> Window | None:
 
 
 def integral(series: Series | None, a: float, b: float) -> dict[str, Any]:
-    """The trapezoid integral over [a, b] and how much of the window it covers. `value` is null when any part of the
-    window has no data: a gap is never counted as zero (REQ-REL-d02aa9e4)."""
     length = b - a
     win = span(series, a, b) if series is not None else None
     if win is None:

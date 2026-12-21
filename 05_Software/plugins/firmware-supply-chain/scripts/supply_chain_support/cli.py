@@ -1,6 +1,3 @@
-"""Command line of supply-chain (spec REQ-DATA-fdc4b47f): inspect, generate, validate, db-status, db-update, db-import,
-scan, compare, report."""
-
 from __future__ import annotations
 
 import argparse
@@ -203,7 +200,7 @@ def _generate(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str) -
     _write_json(folder / "manifest.json", manifest)
     try:
         return _generate_run(cwd, args, run_id, source, kind_, excludes, results, found, syft, syft_version, folder, manifest)
-    except Exception as error:  # noqa: BLE001 - the run folder ends with a manifest that says what happened
+    except Exception as error:  # noqa: BLE001
         return _failed(folder, manifest, run_id, error, report.generate_markdown)
 
 
@@ -214,7 +211,7 @@ def _failed(folder: Path, record: dict[str, Any], run_id: str, error: Exception,
     try:
         _write_json(folder / "manifest.json", record)
         (folder / "report.md").write_text(render(record), encoding="utf-8", newline="\n")
-    except Exception:  # noqa: BLE001 - the error document below still reaches the caller
+    except Exception:  # noqa: BLE001
         pass
     _emit({"format": FORMAT, "kind": "vera-supply-chain-summary", "runId": run_id, "state": "error", "error": record["error"]})
     return 3
@@ -357,7 +354,7 @@ def _scan(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str) -> in
     _write_json(folder / "manifest.json", record)
     try:
         return _scan_run(cwd, args, run_id, path, document, form, spec_version, home, env, grype, grype_version, database, stale, folder, copy, record)
-    except Exception as error:  # noqa: BLE001 - the run folder ends with a manifest that says what happened
+    except Exception as error:  # noqa: BLE001
         return _failed(folder, record, run_id, error, lambda r: f"# Vulnerability scan {run_id}\n\n- State: **error**\n- {r.get('error')}\n")
 
 
@@ -493,7 +490,7 @@ def main(argv: list[str]) -> int:
         _emit({"format": FORMAT, "kind": "vera-supply-chain-error", "operation": operation,
                "errors": [Problem("output", f"The run could not be written: {error.strerror or error}.").json()]})
         return 3
-    except Exception as error:  # noqa: BLE001 - unexpected input shapes end in an error document, never a traceback
+    except Exception as error:  # noqa: BLE001
         _emit({"format": FORMAT, "kind": "vera-supply-chain-error", "operation": operation,
                "errors": [Problem("internal", f"{type(error).__name__}: {error}").json()]})
         return 3

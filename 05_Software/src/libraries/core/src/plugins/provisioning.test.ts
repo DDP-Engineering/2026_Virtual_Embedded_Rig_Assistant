@@ -65,7 +65,6 @@ it("supersedes checked authority on a fresh check and same-hash installation ide
   expect((await reinstalled.load("tools")).record.sha256).toBe(original.record.sha256);
   expect((await reinstalled.load("tools")).record.installedAt).not.toBe(original.record.installedAt);
   expect((await s.provisioner.statuses("tools"))[0]?.state).toBe("missing");
-  // Current provisioning metadata with the same version still belongs to a distinct installation.
   await reinstalled.recordPrograms("tools", original.record.sha256, { esptool: "5.6.0" });
   expect((await s.provisioner.resolve(await reinstalled.load("tools"), "esptool"))?.version).toBe("5.6.0");
   const passive = s.create(reinstalled);
@@ -235,7 +234,6 @@ it("propagates a scoped negative fresh check to the singleton runtime resolver a
   await oldCheck.drain();
 });
 
-// REQ-REL-21eeae69
 it("does not repair an alias reached through a redirected nested Python directory", async () => {
   const s = await setup({ hostPlatform: "win32", programs: { esptool: pip("esptool") } });
   const outside = join(s.root, "outside"),
@@ -258,7 +256,6 @@ it("does not repair an alias reached through a redirected nested Python director
   expect(await readFile(join(target, "python.exe"), "utf8")).toBe("outside");
 });
 
-// REQ-FUNC-ed2e8564
 it("freshly probes every recorded program even when passive reads interleave", async () => {
   const s = await setup({ programs: { a: pip("a-tool"), b: pip("b-tool") } });
   s.host.handle = (p) => {
@@ -298,7 +295,6 @@ it("freshly probes every recorded program even when passive reads interleave", a
   expect((await passive).map((status) => status.version)).toEqual(["2.0.0", "2.0.0"]);
 });
 
-// REQ-REL-21eeae69
 it("retries a failed managed Python install after unlinking only its validated minor alias", async () => {
   const s = await setup({ hostPlatform: "win32", programs: { esptool: pip("esptool") } });
   const python = join(s.root, "plugins/runtime/python");
@@ -328,7 +324,6 @@ it("retries a failed managed Python install after unlinking only its validated m
   expect(await readFile(join(target, "python.exe"), "utf8")).toBe("python");
 });
 
-// REQ-FUNC-ed2e8564
 it("explicitly rechecks cached external programs without installing and shares concurrent checks", async () => {
   const base = await mkdtemp(join(tmpdir(), "vera-recheck-"));
   roots.push(base);
@@ -355,7 +350,6 @@ it("explicitly rechecks cached external programs without installing and shares c
   expect(s.fetches).toEqual([]);
 });
 
-// REQ-SEC-7a5afebb, REQ-REL-22ef3dca
 it("installs exact local dependency bytes without network and rejects wrong selected bytes before cache reuse", async () => {
   const bytes = zipSync({ "bin/tool": strToU8("tool") });
   const s = await setup({
@@ -398,7 +392,6 @@ it("installs exact local dependency bytes without network and rejects wrong sele
   });
 });
 
-// REQ-SEC-7a5afebb, REQ-REL-22ef3dca
 it("refuses package changes after local bytes are staged and before any tree publication or probe", async () => {
   const bytes = zipSync({ "bin/tool": strToU8("tool") });
   const s = await setup({
@@ -434,7 +427,6 @@ it("refuses package changes after local bytes are staged and before any tree pub
   }
 });
 
-// REQ-FUNC-20b10001, REQ-FUNC-20b10002
 it("prefers a found tool and installs one shared fallback archive only after find misses", async () => {
   const base = await mkdtemp(join(tmpdir(), "vera-find-fallback-"));
   roots.push(base);
@@ -483,7 +475,6 @@ it("prefers a found tool and installs one shared fallback archive only after fin
   expect(s.fetches).toEqual([]);
   const plugin = await s.store.load("tools");
   expect((await s.provisioner.resolve(plugin, "size"))?.executable).toBe(join(base, "bin", name("size")));
-  // The explicit action downloads only nm; size is still taken from PATH.
   expect((await s.provisioner.install("tools")).every((p) => p.state === "ready")).toBe(true);
   expect(s.fetches).toEqual(["https://h.test/tools.zip"]);
   expect(s.host.programs.every((p) => p.args.join(" ") === "--version")).toBe(true);
@@ -527,7 +518,6 @@ it("does not replace a discovered tool whose probe is unsupported or unreadable"
   expect(s.fetches).toEqual([]);
 });
 
-// REQ-FUNC-20b10002
 it("verifies the fallback hash and permits a fallback without a find list for this host", async () => {
   const bytes = strToU8("tool");
   const s = await setup({
@@ -554,7 +544,6 @@ it("verifies the fallback hash and permits a fallback without a find list for th
   expect(s.fetches).toHaveLength(2);
 });
 
-/** A FakeHost whose processes act on their own: `handle` decides what each spawned program does. */
 class ScriptedHost extends FakeHost {
   running = 0;
   maxRunning = 0;
@@ -643,7 +632,6 @@ const pip = (requirement: string, version: Record<string, unknown> = {}) => ({
   install: { pip: requirement },
   version: { args: ["version"], match: "v(\\d+\\.\\d+\\.\\d+)", ...version },
 });
-/** uv tool install creates the entry point; every other program prints `text`. */
 function uvActs(host: ScriptedHost, uv: string, entry: string, text = "esptool v5.6.0\n5.6.0\n") {
   host.handle = (process) => {
     if (process.executable === uv && process.args[0] === "tool") {
@@ -656,7 +644,6 @@ function uvActs(host: ScriptedHost, uv: string, entry: string, text = "esptool v
   };
 }
 
-// REQ-FUNC-714e26bc, REQ-SEC-e0567486
 it("installs a pip program with uv inside the runtime and records its version", async () => {
   const env = {
     PATH: "/usr/bin",
@@ -700,7 +687,6 @@ it("installs a pip program with uv inside the runtime and records its version", 
   expect(await s.provisioner.statuses("tools")).toEqual(statuses);
 });
 
-// REQ-FUNC-714e26bc
 it("takes the .exe entry point of a pip program on Windows", async () => {
   const s = await setup({ programs: { esptool: pip("esptool>=5,<6") }, hostPlatform: "win32" });
   uvActs(s.host, s.uv, "esptool.exe");
@@ -710,7 +696,6 @@ it("takes the .exe entry point of a pip program on Windows", async () => {
   );
 });
 
-// REQ-FUNC-c12941f3
 it("passes the package index and proxy settings to uv", async () => {
   const s = await setup({
     programs: { esptool: pip("esptool") },
@@ -725,7 +710,6 @@ it("passes the package index and proxy settings to uv", async () => {
   });
 });
 
-// REQ-REL-e27cda96
 it("reports a failed uv install with its output and records nothing", async () => {
   const s = await setup({ programs: { esptool: pip("esptool") } });
   s.host.handle = (process) => {
@@ -746,7 +730,6 @@ it("reports a failed uv install with its output and records nothing", async () =
   expect((await s.record()).programs).toEqual({});
 });
 
-// REQ-FUNC-e7cb0626, REQ-FUNC-edbe037c, REQ-SEC-e0567486
 it("installs a PEP 723 script with uv sync and runs it offline through uv", async () => {
   const s = await setup({
     programs: {
@@ -784,7 +767,6 @@ it("installs a PEP 723 script with uv sync and runs it offline through uv", asyn
     UV_NO_CONFIG: "1",
     UV_NO_PROGRESS: "1",
   };
-  // REQ-SEC-e0567486: the sync, the probe and the resolved run carry exactly these uv variables.
   const uvOnly = (env: Record<string, string> | undefined) =>
     Object.fromEntries(Object.entries(env ?? {}).filter(([name]) => name.startsWith("UV_")));
   expect(uvOnly(sync?.options.env)).toEqual(uvVariables);
@@ -843,7 +825,6 @@ it("collects an uninstalled plugin's environment after CLI use and keeps archive
   expect(existsSync(cached(shared))).toBe(true);
 });
 
-// REQ-FUNC-aa09d82e
 it("installs a zip download into downloads/<sha256> and reuses it", async () => {
   const zip = zipSync({ "tool-1.0/bin/tool": strToU8("#!/bin/sh\n"), "tool-1.0/README": strToU8("r") });
   const url = "https://h.test/tool-1.0.zip";
@@ -860,13 +841,11 @@ it("installs a zip download into downloads/<sha256> and reuses it", async () => 
   expect(await readFile(join(folder, "tool-1.0", "bin", "tool"), "utf8")).toBe("#!/bin/sh\n");
   expect(s.host.programs[0]?.executable).toBe(join(folder, "tool-1.0", "bin", "tool"));
   expect(await readdir(join(s.root, "plugins", "runtime", "downloads", ".staging"))).toEqual([]);
-  // A reinstall resets the record; the verified folder is reused without downloading again.
   await s.store.install(s.source);
   expect((await s.provisioner.install("tools"))[0]).toMatchObject({ state: "ready" });
   expect(s.fetches).toEqual([url]);
 });
 
-// REQ-FUNC-d30d568c
 it("stores a single-file download as is, executable, with its prefix", async () => {
   const image = strToU8("\x7fELF appimage");
   const url = "https://h.test/r/PulseView-x86_64.AppImage";
@@ -884,11 +863,9 @@ it("stores a single-file download as is, executable, with its prefix", async () 
     prefix: ["--cli"],
     version: "0.6.0",
   });
-  // Execute bits exist only where the file system keeps POSIX modes.
   if (process.platform !== "win32") expect((await stat(file)).mode & 0o777).toBe(0o755);
 });
 
-// REQ-FUNC-file-program: a file program is downloaded and verified but never run.
 it("stores a file program without running it and reads its version from the file name", async () => {
   const jar = strToU8("PK jar");
   const url = "https://h.test/r/router-2.5.0.jar";
@@ -909,7 +886,6 @@ it("stores a file program without running it and reads its version from the file
   );
 });
 
-// REQ-SEC-cde8b481
 it("refuses a download with another hash and keeps nothing", async () => {
   const url = "https://h.test/tool.AppImage";
   const s = await setup({ programs: { tool: download(url, strToU8("expected")) } });
@@ -924,7 +900,6 @@ it("refuses a download with another hash and keeps nothing", async () => {
   expect(s.host.programs).toEqual([]);
 });
 
-// REQ-DATA-dbeebbbe
 it("treats a transfer longer than the declared size as a hash mismatch and keeps nothing", async () => {
   const url = "https://h.test/tool.AppImage";
   const bytes = strToU8("expected");
@@ -938,7 +913,6 @@ it("treats a transfer longer than the declared size as a hash mismatch and keeps
   expect(await readdir(join(downloads, ".staging"))).toEqual([]);
 });
 
-/** A dependency kit folder holding `bytes` as the kit file of `url`'s pinned entry. */
 async function kitWith(root: string, url: string, bytes: Uint8Array, pinned = bytes) {
   const kit = join(root, "kit");
   const file = join(kit, "files", sha(pinned), url.split("/").at(-1) as string);
@@ -947,7 +921,6 @@ async function kitWith(root: string, url: string, bytes: Uint8Array, pinned = by
   return { kit, file };
 }
 
-// REQ-FUNC-b1afbd8c
 it("installs and re-installs a download program from the dependency kit without the network", async () => {
   const image = strToU8("\x7fELF kit");
   const url = "https://h.test/r/tool.AppImage";
@@ -969,7 +942,6 @@ it("installs and re-installs a download program from the dependency kit without 
   expect(s.fetches).toEqual([]);
 });
 
-// REQ-FUNC-b1afbd8c
 it("fetches the pinned URL when the dependency kit has no file for the entry", async () => {
   const image = strToU8("\x7fELF url");
   const url = "https://h.test/r/tool.AppImage";
@@ -985,7 +957,6 @@ it("fetches the pinned URL when the dependency kit has no file for the entry", a
   expect(s.fetches).toEqual([url]);
 });
 
-// REQ-SEC-51f93776
 it("refuses a changed dependency kit file, names it and falls back to nothing", async () => {
   const image = strToU8("\x7fELF good");
   const url = "https://h.test/r/tool.AppImage";
@@ -1002,7 +973,6 @@ it("refuses a changed dependency kit file, names it and falls back to nothing", 
   expect((await s.record()).programs).toEqual({});
 });
 
-// REQ-FUNC-41582b95
 it("points uv at the dependency kit's wheels and Python only", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-kit-"));
   roots.push(root);
@@ -1020,7 +990,6 @@ it("points uv at the dependency kit's wheels and Python only", async () => {
     UV_PYTHON_INSTALL_MIRROR: pathToFileURL(join(kit, "python")).href,
   });
   expect(env).not.toHaveProperty("UV_DEFAULT_INDEX");
-  // Offline uv never downloads CPython on its own: the kit's archive is installed explicitly first.
   expect(s.host.programs.map((p) => p.args.slice(0, 2))).toEqual([
     ["python", "install"],
     ["tool", "install"],
@@ -1060,7 +1029,6 @@ it("refuses a kit wheel that differs from its kit.json hash, names it and runs n
   expect((await s.provisioner.install("tools"))[0]).toMatchObject({ state: "ready" });
 });
 
-// REQ-FUNC-b1afbd8c, REQ-FUNC-41582b95
 it("uses several dependency kits: a download from the kit that holds it, every kit's wheels, Python from the kit that has it", async () => {
   const image = strToU8("\x7fELF second kit");
   const url = "https://h.test/r/tool.AppImage";
@@ -1090,13 +1058,11 @@ it("uses several dependency kits: a download from the kit that holds it, every k
   });
 });
 
-// REQ-FUNC-b1afbd8c, REQ-FUNC-41582b95
 it("takes a download and Python from the first listed kit that holds them", async () => {
   const image = strToU8("\x7fELF both kits");
   const url = "https://h.test/r/tool.AppImage";
   const root = await mkdtemp(join(tmpdir(), "vera-kits-"));
   roots.push(root);
-  // The first kit holds a changed copy: it is the one taken, refused and named, and the good second copy is unused.
   const { kit: first, file } = await kitWith(join(root, "one"), url, strToU8("\x7fELF changed"), image);
   const { kit: second } = await kitWith(join(root, "two"), url, image);
   for (const kit of [first, second]) await mkdir(join(kit, "python"), { recursive: true });
@@ -1115,7 +1081,6 @@ it("takes a download and Python from the first listed kit that holds them", asyn
   });
 });
 
-// REQ-FUNC-41582b95
 it("checks the wheels of every dependency kit before a pip install", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-kits-"));
   roots.push(root);
@@ -1140,7 +1105,6 @@ it("checks the wheels of every dependency kit before a pip install", async () =>
   expect(s.host.programs).toEqual([]);
 });
 
-// REQ-FUNC-41582b95
 it("reports a failed CPython install from the dependency kit and runs no uv install", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-kit-"));
   roots.push(root);
@@ -1155,7 +1119,6 @@ it("reports a failed CPython install from the dependency kit and runs no uv inst
   expect(s.host.programs.map((p) => p.args.slice(0, 2))).toEqual([["python", "install"]]);
 });
 
-// REQ-FUNC-751e430e, REQ-REL-4cef9c7b
 it("reports a damaged single-file download on check and re-install replaces only VERA's copy", async () => {
   const image = strToU8("\x7fELF good");
   const url = "https://h.test/r/tool.AppImage";
@@ -1169,7 +1132,6 @@ it("reports a damaged single-file download on check and re-install replaces only
   const downloads = join(s.root, "plugins", "runtime", "downloads");
   const file = join(downloads, sha(image), "tool.AppImage");
   await writeFile(file, "damaged");
-  // A passive read never hashes; an explicit check does.
   expect((await s.provisioner.statuses("tools"))[0]).toMatchObject({ state: "ready" });
   expect(await s.provisioner.check("tools")).toEqual([
     { name: "tool", kind: "download", state: "unavailable", problem: "sha256" },
@@ -1183,7 +1145,6 @@ it("reports a damaged single-file download on check and re-install replaces only
   expect(await s.record()).toEqual(before);
   expect(await readdir(downloads)).toEqual([".staging", sha(image)]);
   expect(await readdir(join(downloads, ".staging"))).toEqual([]);
-  // Offline, a re-install reports the failure and keeps VERA's working copy in use.
   s.served.set(url, () => Promise.reject(new TypeError("fetch failed")));
   expect(await s.provisioner.reinstall("tools")).toEqual([
     { name: "tool", kind: "download", state: "missing", problem: "download" },
@@ -1204,14 +1165,12 @@ it("repairs on Install a kept download folder whose program was deleted", async 
   expect((await s.provisioner.install("tools"))[0]).toMatchObject({ state: "ready" });
   const downloads = join(s.root, "plugins", "runtime", "downloads");
   await rm(join(downloads, sha(zip), "bin", "tool"));
-  // Install, not only Reinstall, replaces the broken folder.
   expect((await s.provisioner.install("tools"))[0]).toMatchObject({ state: "ready", version: "1.0" });
   expect(await readFile(join(downloads, sha(zip), "bin", "tool"), "utf8")).toBe("x");
   expect(s.fetches).toEqual([url, url]);
   expect(await readdir(join(downloads, ".staging"))).toEqual([]);
 });
 
-// REQ-FUNC-751e430e
 it("re-installs programs that share one pinned archive with a single download", async () => {
   const zip = zipSync({ "bin/a": strToU8("a"), "bin/b": strToU8("b") });
   const url = "https://h.test/tools.zip";
@@ -1229,7 +1188,6 @@ it("re-installs programs that share one pinned archive with a single download", 
   expect(s.fetches).toEqual([url, url]);
 });
 
-// REQ-FUNC-751e430e
 it("re-installs pip programs with uv --reinstall and never installs a find program", async () => {
   const hint = "Install Wireshark from https://www.wireshark.org/download.html.";
   const s = await setup({
@@ -1260,7 +1218,6 @@ it("re-installs pip programs with uv --reinstall and never installs a find progr
   ).toEqual([["tool", "install", "--reinstall", "esptool>=5,<6"]]);
 });
 
-// REQ-SEC-e51bc0d8
 it("refuses a zip that writes outside its folder and keeps nothing", async () => {
   const zip = zipSync({ "bin/tool": strToU8("x"), "../escape": strToU8("evil") });
   const url = "https://h.test/tool.zip";
@@ -1273,7 +1230,6 @@ it("refuses a zip that writes outside its folder and keeps nothing", async () =>
   expect(existsSync(join(downloads, ".staging", "escape"))).toBe(false);
 });
 
-// REQ-REL-e068dcd7
 it("reports failed transfers and archives without the declared path", async () => {
   const zip = zipSync({ "bin/other": strToU8("x") });
   const s = await setup({
@@ -1292,7 +1248,6 @@ it("reports failed transfers and archives without the declared path", async () =
   s.served.set("https://h.test/d.zip", () => new Response(zip));
   const statuses = await s.provisioner.install("tools");
   expect(statuses.map((status) => [status.name, status.state, status.problem])).toEqual([
-    // No answer is a connection problem; an answer without the file (b is a 404) is the server's.
     ["a", "missing", "download"],
     ["b", "missing", "server"],
     ["c", "missing", "download"],
@@ -1303,7 +1258,6 @@ it("reports failed transfers and archives without the declared path", async () =
   expect(await readdir(join(downloads, ".staging"))).toEqual([]);
 });
 
-/** A newer modification time: the found program changed. */
 async function touch(path: string) {
   const later = new Date(Date.now() + 60_000);
   await utimes(path, later, later);
@@ -1317,9 +1271,7 @@ const find = (lists: Record<string, string[]>, extra: Record<string, unknown> = 
   version: { args: ["--version"], match: "git version (\\d+\\.\\d+\\.\\d+)" },
 });
 
-// REQ-FUNC-c9dde429
 it("finds programs on PATH and through globs, highest name first", async () => {
-  // PATH separators and executable names follow the running system, so this case runs natively.
   const windows = process.platform === "win32";
   const exe = (name: string) => (windows ? `${name}.exe` : name);
   const base = await mkdtemp(join(tmpdir(), "vera-find-"));
@@ -1352,7 +1304,6 @@ it("finds programs on PATH and through globs, highest name first", async () => {
     join(base, "home", "tools", "tool-1.10", "bin", exe("tool")),
   );
   expect((await s.provisioner.resolve(plugin, "exact"))?.executable).toBe(join(base, "opt", exe("exact")));
-  // Resolutions are cached until an install or an invalidation; a found file is probed again once it changed.
   const spawned = s.host.programs.length;
   await s.provisioner.resolve(plugin, "git");
   expect(s.host.programs.length).toBe(spawned);
@@ -1365,7 +1316,6 @@ it("finds programs on PATH and through globs, highest name first", async () => {
   expect(s.host.programs.length).toBe(spawned + 1);
 });
 
-// REQ-FUNC-c9dde429
 it("expands %NAME% and accepts only .exe files on Windows", async () => {
   const base = await mkdtemp(join(tmpdir(), "vera-find-"));
   roots.push(base);
@@ -1382,7 +1332,6 @@ it("expands %NAME% and accepts only .exe files on Windows", async () => {
     process.print("git version 2.47.1.windows.1\n");
     process.finish(ok);
   };
-  // REQ-UX-b3fb479b: a program found on this computer reports where it was found.
   expect(await s.provisioner.statuses("tools")).toEqual([
     {
       name: "git",
@@ -1395,7 +1344,6 @@ it("expands %NAME% and accepts only .exe files on Windows", async () => {
   expect(s.host.programs[0]?.executable).toBe(join(base, "local", "Programs", "Git2", "cmd", "git.exe"));
 });
 
-// REQ-UX-46085ddf
 it("reports a missing find program with its hint and link", async () => {
   const s = await setup({
     programs: {
@@ -1418,7 +1366,6 @@ it("reports a missing find program with its hint and link", async () => {
   expect(s.host.programs).toEqual([]);
 });
 
-// REQ-FUNC-514708b5, REQ-SEC-ba78d876
 it("checks the probed version against the supported range", async () => {
   const base = await mkdtemp(join(tmpdir(), "vera-find-"));
   roots.push(base);
@@ -1460,11 +1407,9 @@ it("checks the probed version against the supported range", async () => {
     range: ">=2.40",
   });
   expect(await s.provisioner.resolve(plugin, "ranged")).toBeUndefined();
-  // A matching probe counts whatever its exit code.
   expect(await s.provisioner.resolve(plugin, "plain")).toMatchObject({ version: "2.39.1" });
 });
 
-// REQ-SEC-ba78d876
 it("makes programs with unreadable versions unavailable", async () => {
   const base = await mkdtemp(join(tmpdir(), "vera-find-"));
   roots.push(base);
@@ -1487,7 +1432,6 @@ it("makes programs with unreadable versions unavailable", async () => {
   expect(await s.provisioner.statuses("tools")).toMatchObject([unavailable]);
 });
 
-// REQ-SEC-49ff111b, REQ-FUNC-13ef1c0c
 it("resolves and lists programs without installing anything", async () => {
   const s = await setup({
     programs: {
@@ -1508,7 +1452,6 @@ it("resolves and lists programs without installing anything", async () => {
   expect(s.fetches).toEqual([]);
 });
 
-// REQ-FUNC-5491d410
 it("reports programs this platform cannot run and missing launchers", async () => {
   const s = await setup({
     programs: {
@@ -1539,7 +1482,6 @@ it("reports programs this platform cannot run and missing launchers", async () =
   }
 });
 
-// REQ-FUNC-10e10002
 it.each(["linux", "win32"] as const)(
   "finds EIM and probes idf.py through its %s string launcher",
   async (platform) => {
@@ -1581,7 +1523,6 @@ it.each(["linux", "win32"] as const)(
   },
 );
 
-// REQ-FUNC-86daf060
 it("installs one program at a time and refuses unknown or changed plugins", async () => {
   const s = await setup({ programs: { b: pip("b-tool"), a: pip("a-tool") } });
   s.host.handle = (process) => {
@@ -1615,7 +1556,6 @@ it("names the platform of a host", () => {
   expect(pluginPlatform("win32", "arm64")).toBeUndefined();
 });
 
-/** A response body that sends one chunk and then never ends. */
 const stalled = () =>
   new Response(
     new ReadableStream<Uint8Array>({
@@ -1747,13 +1687,11 @@ it.each(["resumed", "full response", "bad range", "stale prefix", "cancelled"] a
   },
 );
 
-// REQ-REL-e068dcd7
 it("ends a stalled download at the install deadline and keeps nothing", async () => {
   const url = "https://h.test/slow.AppImage";
   const s = await setup({ programs: { tool: download(url, strToU8("x")) }, installMs: 50 });
   s.served.set(url, stalled);
   const staging = join(s.root, "plugins", "runtime", "downloads", ".staging");
-  // A folder older than the deadline was left by a crash; a younger one may belong to another process.
   await mkdir(join(staging, "crashed-before"), { recursive: true });
   const hourAgo = new Date(Date.now() - 3_600_000);
   await utimes(join(staging, "crashed-before"), hourAgo, hourAgo);
@@ -1767,7 +1705,6 @@ it("ends a stalled download at the install deadline and keeps nothing", async ()
   await mkdir(join(staging, "other-process"));
   const inAnHour = new Date(Date.now() + 3_600_000);
   await utimes(join(staging, "other-process"), inAnHour, inAnHour);
-  // The deadline, not the connection, is named.
   expect((await s.provisioner.install("tools"))[0]).toMatchObject({
     state: "missing",
     problem: "download",
@@ -1776,11 +1713,10 @@ it("ends a stalled download at the install deadline and keeps nothing", async ()
   expect((await readdir(staging)).sort()).toEqual(["other-process", freshPartial]);
 });
 
-// REQ-FUNC-86daf060
 it("stops running installs when it closes and records versions installed before a failure", async () => {
   const s = await setup({ programs: { a: pip("a-tool"), b: pip("b-tool") } });
   s.host.handle = (process) => {
-    if (process.args[2] === "b-tool") return; // b's install hangs until it is stopped
+    if (process.args[2] === "b-tool") return;
     if (process.args[0] === "tool") {
       const bin = process.options.env.UV_TOOL_BIN_DIR as string;
       mkdirSync(bin, { recursive: true });
@@ -1798,7 +1734,6 @@ it("stops running installs when it closes and records versions installed before 
   await expect(s.provisioner.install("tools")).rejects.toMatchObject({ name: "AbortError" });
 });
 
-// REQ-FUNC-13ef1c0c
 it("keeps a shared resolution for other callers when one caller aborts", async () => {
   const base = await mkdtemp(join(tmpdir(), "vera-find-"));
   roots.push(base);
@@ -1815,7 +1750,6 @@ it("keeps a shared resolution for other callers when one caller aborts", async (
   const controller = new AbortController();
   const first = s.provisioner.resolve(plugin, "git", controller.signal);
   const second = s.provisioner.statuses("tools");
-  // Abort only once the shared probe is running, so the abort meets work in progress.
   for (let i = 0; i < 400 && !release; i++) await new Promise((done) => setTimeout(done, 5));
   controller.abort();
   await expect(first).rejects.toMatchObject({ name: "AbortError" });
@@ -1825,7 +1759,6 @@ it("keeps a shared resolution for other callers when one caller aborts", async (
   ]);
 });
 
-// REQ-FUNC-c9dde429: execute bits exist only where the file system keeps POSIX modes.
 it.skipIf(process.platform === "win32")("skips found files that are not executable on Linux", async () => {
   const base = await mkdtemp(join(tmpdir(), "vera-find-"));
   roots.push(base);
@@ -1842,7 +1775,6 @@ it.skipIf(process.platform === "win32")("skips found files that are not executab
 });
 
 it("starts probes and uv in their own process group only off Windows, like program runs", async () => {
-  // REQ-REL-380ee422: a console program started detached on Windows (KiCad's kicad-cli) prints nothing.
   for (const hostPlatform of ["win32", "linux"] as const) {
     const s = await setup({ programs: { esptool: pip("esptool>=5,<6") }, hostPlatform });
     uvActs(s.host, s.uv, hostPlatform === "win32" ? "esptool.exe" : "esptool");
@@ -1853,7 +1785,6 @@ it("starts probes and uv in their own process group only off Windows, like progr
   }
 });
 
-// REQ-FUNC-12ee8b64: a Windows .7z goes through System32 bsdtar; exit 1 passes only with its skip notices.
 it("extracts a Windows .7z with bsdtar and accepts exit 1 only for skipped unreadable names", async () => {
   const bytes = strToU8("7z archive bytes");
   const skip = "tar.exe: Archive entry has empty or unreadable filename ... skipping\n";
@@ -1911,7 +1842,6 @@ it("extracts a Windows .7z with bsdtar and accepts exit 1 only for skipped unrea
   }
 });
 
-// REQ-FUNC-38f964da: a script program receives the resolved path of each program it uses.
 it("gives a script program the resolved path of the programs it uses, and resolves nothing without them", async () => {
   const windows = process.platform === "win32";
   const base = await mkdtemp(join(tmpdir(), "vera-uses-"));
@@ -1945,8 +1875,6 @@ it("gives a script program the resolved path of the programs it uses, and resolv
   expect(await s.provisioner.resolve(await s.store.load("tools"), "ngspice-tool")).toBeUndefined();
 });
 
-// An optional program (another chip family's toolchain) that is missing is marked optional and does not stop a
-// program that uses it.
 it("marks a missing optional program and resolves a program that uses it without its path", async () => {
   const windows = process.platform === "win32";
   const base = await mkdtemp(join(tmpdir(), "vera-optional-"));
@@ -1988,7 +1916,6 @@ it("marks a missing optional program and resolves a program that uses it without
   expect(resolved?.env?.VERA_PROGRAM_RISCV_TOOL).toBeUndefined();
 });
 
-// REQ-FUNC-12ee8b64: the skip tolerance belongs to .7z only; a tar archive that exits 1 is still an archive failure.
 it("refuses a .tar.gz whose bsdtar exits 1 even with only skip notices", async () => {
   const bytes = strToU8("tar bytes");
   const s = await setup({
@@ -2018,7 +1945,6 @@ it("refuses a .tar.gz whose bsdtar exits 1 even with only skip notices", async (
   expect([status?.state, status?.problem]).toEqual(["missing", "archive"]);
 });
 
-/** Found programs `names` under the test root; each prints `git version 2.<n>.0` after `ms`. */
 async function foundPrograms(root: string, names: string[]) {
   const programs: Record<string, unknown> = {};
   for (const name of names) {
@@ -2034,7 +1960,6 @@ const answerAfter = (ms: number) => (p: FakeProcess) =>
     p.finish(ok);
   }, ms);
 
-// REQ-NFR-d5ad7a48
 it("probes a plugin's programs concurrently, at most four at a time, sorted by name", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-concurrent-"));
   roots.push(root);
@@ -2053,7 +1978,6 @@ it("probes a plugin's programs concurrently, at most four at a time, sorted by n
   expect(wide.host.maxRunning).toBe(4);
 });
 
-// REQ-FUNC-295dafd1
 it("reuses a found program's version across provisioners until its file changes", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-probe-cache-"));
   roots.push(root);
@@ -2070,7 +1994,6 @@ it("reuses a found program's version across provisioners until its file changes"
   const restarted = s.create(s.store);
   expect((await restarted.statuses("tools"))[0]).toMatchObject({ state: "ready", version: "2.44.0" });
   expect(s.host.programs).toHaveLength(1);
-  // An explicit check always probes.
   await restarted.check("tools");
   expect(s.host.programs).toHaveLength(2);
   await touch(join(root, "found", "git"));
@@ -2083,7 +2006,6 @@ it("reuses a found program's version across provisioners until its file changes"
   await restarted.drain();
 });
 
-// REQ-FUNC-b34243de
 it("invalidates only the named plugin's resolutions", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-invalidate-"));
   roots.push(root);
@@ -2109,7 +2031,6 @@ it("invalidates only the named plugin's resolutions", async () => {
   await s.provisioner.statuses("tools");
   await s.provisioner.statuses("other");
   expect(s.host.programs).toHaveLength(2);
-  // New file stamps defeat the persisted cache, so only in-memory resolutions avoid a probe.
   for (const name of ["git", "make"]) await touch(join(root, "found", name));
   s.provisioner.invalidate("tools");
   await s.provisioner.statuses("tools");
@@ -2117,7 +2038,6 @@ it("invalidates only the named plugin's resolutions", async () => {
   expect(s.host.programs.map((p) => p.executable.endsWith("git"))).toEqual([true, false, true]);
 });
 
-// REQ-REL-3691e000
 it("times out a hanging found probe after 8 s while the other programs complete", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-probe-timeout-"));
   roots.push(root);
@@ -2146,7 +2066,6 @@ it("times out a hanging found probe after 8 s while the other programs complete"
   }
 });
 
-// REQ-FUNC-295dafd1: a scoped check's stored version is not written back over by another provisioner.
 it("keeps a scoped check's stored version when another provisioner writes later", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-probe-shared-"));
   roots.push(root);
@@ -2161,7 +2080,6 @@ it("keeps a scoped check's stored version when another provisioner writes later"
   const scoped = s.create(s.store);
   await scoped.check("tools", undefined, s.provisioner);
   await scoped.drain();
-  // The main provisioner probes another program and so writes the file again.
   await touch(join(root, "found", "make"));
   s.provisioner.invalidate("tools");
   const statuses = await s.provisioner.statuses("tools");

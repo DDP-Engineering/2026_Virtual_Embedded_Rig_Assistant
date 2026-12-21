@@ -99,9 +99,7 @@ export function DictationStatus({
 }: {
   dictation: ReturnType<typeof useComposerDictation>;
   running: boolean;
-  /** The turn waits for the user's decision on an approval card. */
   awaitingApproval: boolean;
-  /** The turn waits for Save note or Reject on a memory proposal. */
   awaitingMemory?: boolean;
   waitingTurnId?: string | null;
 }) {

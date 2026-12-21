@@ -1,7 +1,3 @@
-"""Loads of the electrical model (spec REQ-DATA-06c0bd54) and their reconciliation with the UPS supply (spec
-REQ-DATA-1f9962ef "Model loads and reconciliation"). The model is only read; every load, the supply and each `feeds`
-relation followed is copied into the result's inputs so that a later change makes the result stale."""
-
 from __future__ import annotations
 
 import hashlib
@@ -17,7 +13,7 @@ from .workspace import PathRefused, regular_file, relative
 
 DEFAULT_MODEL = "electrical-automation-model.json"
 MAX_MODEL = 8 * 1024 * 1024
-MAX_INPUTS = 1000  # electricalLimits.resultInputs
+MAX_INPUTS = 1000
 
 
 @dataclass
@@ -31,7 +27,7 @@ class Model:
 @dataclass
 class Load:
     id: str
-    watts: float | None  # None: unknown
+    watts: float | None
     va: float | None
     note: str
     assumption: str | None = None
@@ -42,7 +38,7 @@ class Reading:
     model: Model | None
     loads: dict[str, Load] = field(default_factory=dict)
     inputs: list[dict[str, Any]] = field(default_factory=list)
-    messages: list[str] = field(default_factory=list)  # reconciliation findings: each makes the run incomplete
+    messages: list[str] = field(default_factory=list)
     assumptions: list[str] = field(default_factory=list)
 
 
@@ -68,7 +64,6 @@ def read_model(project: Project, cwd: Path, spelled: Path) -> Model:
 
 
 def _quantity(entity: dict[str, Any], name: str, dimension: str) -> tuple[bool, float | None]:
-    """(present, value in the engine unit or None when unknown)."""
     quantity = (entity.get("properties") or {}).get(name)
     if not isinstance(quantity, dict):
         return False, None
@@ -107,7 +102,6 @@ def _load(ident: str, entity: dict[str, Any]) -> Load:
 
 
 def _fed(model: Model, supply: str) -> tuple[set[str], list[dict[str, Any]]]:
-    """Objects reached from the supply over feeds relations, and the relations followed."""
     reached, followed, frontier = {supply}, [], [supply]
     feeds = [entry for entry in model.relations if entry.get("type") == "feeds"]
     while frontier:

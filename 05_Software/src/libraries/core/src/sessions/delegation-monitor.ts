@@ -9,7 +9,6 @@ interface DelegatedTurnView {
   seq: number;
 }
 
-/** Keep the Desktop link and agent monitoring labels tied to the same turn outcome. */
 export function delegatedTurnStatus(
   outcome: StopReason | "interrupted" | null,
   awaitingApproval: boolean,
@@ -25,12 +24,10 @@ interface DelegatedTurnResult {
   status: DelegatedTurnStatus;
   toolSteps: number;
   reply?: string;
-  /** Why the turn failed or met a limit: the code the child recorded and whether trying again can help. */
   error?: { code: string; retryable: boolean };
   timedOut?: true;
 }
 
-/** Project the addressed turn and disclose only the final assistant text of a completed turn. */
 export function projectDelegatedTurn({
   launch: { sessionId, turnId },
   snapshot,
@@ -50,7 +47,6 @@ export function projectDelegatedTurn({
     };
   }
   if (turn.stopReason) {
-    // The view holds this turn's events only, so its last error is the one that ended it.
     const failure =
       turn.stopReason === "aborted" ? undefined : snapshot.items.findLast((item) => item.kind === "error");
     return {
@@ -63,7 +59,6 @@ export function projectDelegatedTurn({
   return { ...progress, status: delegatedTurnStatus(null, pendingApproval(snapshot, turnId) !== undefined) };
 }
 
-/** The approval the addressed turn is waiting on, if any. */
 function pendingApproval(snapshot: SessionState, turnId: string): string | undefined {
   if (snapshot.activeTurnId !== turnId) return undefined;
   return snapshot.approvals.find(
@@ -75,13 +70,6 @@ function pendingApproval(snapshot: SessionState, turnId: string): string | undef
   )?.approvalId;
 }
 
-/**
- * Bridge a snapshot revision to the sequenced stream, including synchronous replay. The wait ends with the
- * turn, with an approval request the caller has not been told of, or at the deadline. `reported` holds the
- * approvals already returned to the caller: such an approval is the user's to decide, so a further wait
- * lasts until the turn moves on instead of returning at once on every call. Without it every pending
- * approval is news.
- */
 export async function waitForDelegatedTurn(
   inspect: () => DelegatedTurnView,
   subscribe: (sinceSeq: number, listener: SessionListener) => () => void,
@@ -90,7 +78,6 @@ export async function waitForDelegatedTurn(
   reported?: Set<string>,
 ): Promise<DelegatedTurnResult> {
   signal.throwIfAborted();
-  /** The view's result, and whether the wait goes on: the turn runs, or waits on a reported approval. */
   const read = () => {
     const view = inspect();
     const result = projectDelegatedTurn(view);
@@ -130,7 +117,6 @@ export async function waitForDelegatedTurn(
       timer = setTimeout(() => refresh(true), waitMs);
       unsubscribe = subscribe(first.view.seq, (seq, event) => {
         if (seq === undefined) return;
-        // Mode decisions can settle in the same stack that first publishes the request.
         if (event.type === "approval.requested" || event.type === "approval.decided")
           queueMicrotask(() => refresh(false));
         if (event.type === "turn.done" && event.turnId === first.result.turnId) refresh(false);

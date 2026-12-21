@@ -1,4 +1,3 @@
-// REQ-DATA-c4be21a4 REQ-SEC-e7d03547 REQ-SEC-c828aa3b
 import {
   type DiagnosticCapture,
   type DiagnosticEntry,
@@ -18,7 +17,6 @@ import {
 } from "./bundle.js";
 import { createSanitizer } from "./sanitize.js";
 
-// Synthetic data only. The secret is fictive.
 const SECRET = "fictive-plugin-token-ABCDEF123456";
 const WB = "wb_01JDWB0000000000000000000A";
 const OTHER = "wb_01JDWB0000000000000000000B";
@@ -167,7 +165,6 @@ const appLog = [
     message: "agent.turn.failed",
     data: { workbenchId: OTHER, workbenchKey: "key-of-folder-b0", message: "other bench" },
   },
-  // A copy of the same workbench shares its id but not its folder key.
   {
     timestamp: at(4),
     level: "warn",
@@ -236,7 +233,6 @@ it("joins each tool call to its run by the recorded call id and keeps the three 
       "model.chars": 120,
     },
   });
-  // The orphan call has neither a run record nor a model view: both are unknown, never guessed.
   const orphan = entries.find((entry) => entry.type === "call.result" && entry.callId === "c_orphan");
   expect(orphan?.data).toMatchObject({
     runLink: "unknown",
@@ -248,7 +244,6 @@ it("joins each tool call to its run by the recorded call id and keeps the three 
   const failed = entries.find((entry) => entry.type === "call.result" && entry.callId === "c_failed");
   expect(failed?.data).toMatchObject({ tool: "read", runLink: "none", "recorded.status": "error" });
   expect(String(failed?.data?.["recorded.failure"])).toContain("<workbench>\\secret.txt");
-  // Sequence numbers follow time order.
   expect(entries.map((entry) => entry.seq)).toEqual(entries.map((_, index) => index + 1));
 });
 
@@ -388,7 +383,6 @@ it("keeps this workbench's warnings and global events from the app log and nothi
   expect(all).not.toContain("other bench");
   expect(all).not.toContain("ses_copy");
   const log = manifest.sources.find((source) => source.id === "app.log");
-  // The secret in this workbench's own failure line was masked, and that is counted for the log source.
   expect(log).toMatchObject({ included: 2, omitted: 3, masked: 1 });
   expect(manifest.sources.find((source) => source.id === "session.history")).toMatchObject({ masked: 1 });
   const global = files["timeline.jsonl"]

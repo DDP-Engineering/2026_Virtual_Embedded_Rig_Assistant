@@ -1,5 +1,3 @@
-# Writes the FCStd fixtures of tests/fixtures/freecad with FreeCAD 1.1:
-#   VERA_FIXTURE_DIR=<folder> freecadcmd --safe-mode make-freecad-fixtures.py
 import os
 
 import FreeCAD

@@ -1,11 +1,3 @@
-"""The bus profile (format 1, kind bus-tools-profile): bus settings, supply, limits, final state, devices and
-registers (spec REQ-DATA-634d35da section 4).
-
-Only `bus.mode` is required; everything else has the usual default, and a call that names no profile gets the same
-document built from its options (`from_options`). Every field given is checked before any port is opened
-(REQ-SEC-2ec2103d), and the helper's caps bound every limit a profile may declare.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -72,7 +64,6 @@ class Profile:
         return MODES[self.mode]
 
     def settings(self) -> dict[str, Any]:
-        """The ModeConfiguration fields of the bus (spec section 5)."""
         bus = self.bus
         if self.mode == "i2c":
             return {"speed": bus["speedHz"], "clock_stretch": bus["clockStretch"]}
@@ -155,7 +146,6 @@ def _note(holder: dict[str, Any], where: str) -> None:
 
 
 def address(text: Any) -> int | None:
-    """A 7-bit I2C address written 0x08 to 0x77, else None."""
     if not isinstance(text, str) or not ADDRESS.fullmatch(text) or not ADDRESSES[0] <= int(text, 16) <= ADDRESSES[1]:
         return None
     return int(text, 16)
@@ -277,7 +267,6 @@ def load(file: Path, shown: str) -> Profile:
 
 
 def from_options(mode: str, device_address: str | None, speed: int | None, spi_mode: int | None, pullups: str | None) -> Profile:
-    """The profile of a call that names no file: the mode's defaults with the options given on the command line."""
     bus: dict[str, Any] = {"mode": mode}
     if speed is not None:
         bus["baud" if mode == "uart" else "speedHz"] = speed

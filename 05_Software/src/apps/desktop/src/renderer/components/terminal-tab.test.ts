@@ -157,7 +157,6 @@ it("takes keyboard focus only for a terminal the user creates or selects, not on
       button.textContent?.startsWith(i18n.t("terminal.name", { number })),
     );
   try {
-    // Opening the panel (or restoring it) mounts the view without moving focus.
     await act(async () => root.render(createElement(TerminalTab, { workbenchId: owner })));
     expect(container.querySelector("[data-terminal-id]")).not.toBeNull();
     expect(native.focus).not.toHaveBeenCalled();
@@ -171,7 +170,6 @@ it("takes keyboard focus only for a terminal the user creates or selects, not on
     await act(async () => tab(1)?.click());
     expect(container.querySelector("[data-terminal-id]")?.getAttribute("data-terminal-id")).toBe(first.id);
     expect(native.focus).toHaveBeenCalledTimes(2);
-    // Clicking the tab that is already shown remounts nothing and focuses nothing.
     await act(async () => tab(1)?.click());
     expect(native.focus).toHaveBeenCalledTimes(2);
     await act(async () => root.unmount());
@@ -738,7 +736,6 @@ it.each([true, false])(
     }
   },
 );
-// REQ-UX-996ae06e REQ-FUNC-7509bd1e
 it("opens a view with the resolved scrollback and disables New at the resolved count", async () => {
   const owner = "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C";
   const row: TerminalSummary = {

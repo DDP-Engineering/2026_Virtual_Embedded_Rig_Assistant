@@ -1,12 +1,3 @@
-"""Calibration from chessboard views, independent validation and undistortion (spec REQ-DATA-2be517ef section 4).
-
-calibrate: corners by OpenCV's sector-based detector (findChessboardCornersSB, falling back to the classic detector
-with sub-pixel refinement), then calibrateCameraExtended with the intrinsics' standard deviations and per-view errors.
-validate: on images that were not used for the calibration, each view's pose is solved with the calibration fixed
-(reprojection RMS), and a plane homography fitted on every other corner (after undistortion), judged in millimetres on the corners it was not fitted on. A calibration applies
-only to images of its resolution and, when both sides name one, of its camera and its manual focus.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -167,7 +158,6 @@ def validate(args: argparse.Namespace, cwd: Path, spelled: Path) -> int:
     matrix = np.array(calibration["cameraMatrix"], dtype=np.float64)
     distortion = np.array(calibration["distortion"], dtype=np.float64)
     grid = object_points(cols, rows, size)
-    # The plane homography is fitted on every other corner and judged on the others, which it has not seen.
     parity = (np.arange(cols * rows) % cols + np.arange(cols * rows) // cols) % 2
     fit, held = parity == 0, parity == 1
     views: list[dict[str, Any]] = []

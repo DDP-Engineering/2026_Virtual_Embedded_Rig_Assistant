@@ -65,7 +65,6 @@ const builtinDefinitions: Record<BuiltinToolName, ToolDefinition> = {
   help: helpTool,
   credential_get: credentialGetTool,
 };
-// Identity also excludes host-provided definitions reusing a built-in name.
 const delegatedTools: ReadonlySet<ToolDefinition> = new Set([
   readTool,
   listTool,
@@ -87,10 +86,6 @@ const delegationNames = new Set<string>(delegatedSessionToolNames);
 
 type ArgumentIssues = readonly { path: readonly PropertyKey[]; message: string }[];
 
-/**
- * Why a tool call's arguments were rejected, naming each field. The runtime used zod's raw JSON dump
- * for every tool but parse_log and decode_register (E6); a model repairs a call faster from this.
- */
 function invalidArgumentsText(name: string, issues: ArgumentIssues): string {
   return `Invalid arguments for ${name}: ${issues.map((issue) => `${issue.path.map(String).join(".") || "arguments"}: ${issue.message}`).join("; ")}`;
 }
@@ -224,7 +219,6 @@ export class ToolRegistry {
         if (text) return { text, isError: true, truncated: false };
         throw Error(invalidArgumentsText(name, parsed.error.issues));
       }
-      // The clarification wait belongs to the turn even if its filesystem permissions change.
       effectiveSignal = tool === askUserTool ? signal : toolSignal(ctx, signal);
       memorySave = tool === memorySaveTool;
       result = await tool.execute(ctx, parsed.data, effectiveSignal, callId, true);
@@ -269,7 +263,6 @@ export class ToolRegistry {
       };
     }
   }
-  /** Existing WP10 runtime owns the error-result flag; its catch consumes this bounded JSON. */
   bind(ctx: ToolContext, disabled: readonly string[] = []): ToolDef[] {
     const blocked = [...disabled, ...(ctx.permissionMode?.() === "read-only" ? ["run_command"] : [])];
     return this.availableFor(ctx, blocked).map((tool) => ({

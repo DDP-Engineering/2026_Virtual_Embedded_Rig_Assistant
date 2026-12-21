@@ -1,6 +1,3 @@
-// The serial-monitor plugin (plugins/serial-monitor) without a board: its installed script runs under the
-// toolchain's Python with a fake pyserial (tests/fixtures/serial-monitor/fake-pyserial). The real Provisioner
-// installs and resolves it through a fake uv that runs the script the way `uv run --script` does.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
@@ -23,7 +20,6 @@ const source = join(software, "plugins/serial-monitor");
 const fixtures = join(software, "tests/fixtures/serial-monitor");
 const fakePyserial = join(fixtures, "fake-pyserial");
 const windows = process.platform === "win32";
-/** The toolchain's Python (02_Tools requires 3.11+); VERA_TEST_PYTHON names another one. */
 const python = (() => {
   const name = process.env.VERA_TEST_PYTHON ?? (windows ? "python" : "python3");
   const found = spawnSync(name, ["-c", "import sys; print(sys.executable)"], { encoding: "utf8" });
@@ -42,11 +38,8 @@ interface Scenario {
   ports?: Port[];
   open_error?: { errno?: number; message: string };
   chunks?: (string | { error: string } | { os_error: string } | { hex: string })[];
-  /** A port without DTR and RTS, as a simulator's pseudo-terminal is. */
   no_lines?: boolean;
-  /** What the device prints at each baud rate; "other" is every rate not named. */
   chunks_by_baud?: Record<string, Scenario["chunks"]>;
-  /** What the device prints after it was written the key. */
   replies?: Record<string, string>;
 }
 const S3: Port = {
@@ -90,7 +83,6 @@ async function records(dir: string): Promise<Record<string, unknown>[]> {
     .filter(Boolean)
     .map((line) => JSON.parse(line));
 }
-/** Runs the installed script directly, as `uv run --script` would, against the fake pyserial. */
 async function serial(args: string[], scenario: Scenario = {}, harness?: string[], cwd?: string) {
   const dir = await scenarioDir(scenario);
   const started = Date.now();
@@ -99,7 +91,6 @@ async function serial(args: string[], scenario: Scenario = {}, harness?: string[
     env: { ...process.env, ...env(dir), PYTHONUTF8: "1" },
     encoding: "utf8",
   });
-  // Text streams end lines with CR LF on Windows; console bytes on stdout stay exactly as read.
   return {
     code: result.status,
     stdout: result.stdout,
@@ -108,7 +99,6 @@ async function serial(args: string[], scenario: Scenario = {}, harness?: string[
     records: await records(dir),
   };
 }
-/** A uv stand-in: `sync --script` succeeds and `run --quiet --offline --script <file> …` runs the file. */
 async function fakeUv(dir: string) {
   const file = join(dir, "fake_uv.py");
   await writeFile(
@@ -139,7 +129,6 @@ async function provisioner(store: core.PluginStore, dir: string) {
       host: new core.NodeProcessHost(spawn),
       clock: { sleep: (ms) => new Promise((done) => setTimeout(done, ms)) },
       platform: core.pluginPlatform(process.platform, process.arch),
-      // Local only: no test reaches the network.
       fetch: async () => new Response("offline", { status: 404 }),
       settings: () => undefined,
     }),
@@ -201,7 +190,6 @@ describe("risk rules", () => {
     for (const args of [["list"], ["list", "--verbose"], ["--version"], ["--help"], ["-h"]])
       expect(classify(...args).risk, args.join(" ")).toBe("safe");
     expect(classify("--version", "capture", "--port", "COM3").risk).toBe("device-write");
-    // Asking a command for its options opens nothing.
     const help = manifest.programs.serial?.subcommandHelp;
     for (const command of ["list", "capture", "send"])
       expect(classifyCommand(manifest.rules ?? [], "serial", [command, "--help"], undefined, help).risk).toBe(
@@ -289,14 +277,12 @@ describe("list", () => {
       [0x0403, 0x6014, "FTDI FT232H"],
       [0x0403, 0x6015, "FTDI FT231X"],
       [0x10c4, 0xea70, "Silicon Labs CP2105"],
-      // Boards and debug probes other than ESP32 ones.
       [0x2341, 0x0043, "Arduino"],
       [0x2e8a, 0x000a, "Raspberry Pi Pico"],
       [0x0483, 0x374b, "ST-Link V2-1 virtual COM port"],
       [0x0483, 0x374e, "ST-Link V3 virtual COM port"],
       [0x1366, 0x0105, "SEGGER J-Link virtual COM port"],
       [0x0d28, 0x0204, "CMSIS-DAP (DAPLink) virtual COM port"],
-      // Seen on real hardware: a generic CMSIS-DAP probe, a WCH-Link and WCH's BLE and high-speed bridges.
       [0xc251, 0xf001, "CMSIS-DAP virtual COM port"],
       [0x1a86, 0x8010, "WCH-Link virtual COM port (RISC-V mode)"],
       [0x1a86, 0x55d6, "WCH CH9143 (USB/BLE serial)"],
@@ -316,10 +302,8 @@ describe("list", () => {
   });
   it("tells the ports of one adapter apart and reports no serial number the system made up", async () => {
     const ports = [
-      // A CH347 in its two-port mode: one device, two interfaces, one serial number.
       { device: "COM11", vid: 0x1a86, pid: 0x55da, serial_number: "0123456789", location: "1-7:x.0" },
       { device: "COM12", vid: 0x1a86, pid: 0x55da, serial_number: "0123456789", location: "1-7:x.2" },
-      // Linux writes the interface the same way, after the configuration.
       {
         device: "/dev/ttyACM1",
         vid: 0x1a86,
@@ -327,7 +311,6 @@ describe("list", () => {
         serial_number: "0123456789",
         location: "1-1.2:1.2",
       },
-      // An FT232H without a serial number: Windows names it by its socket and pyserial reads "5" out of that.
       { device: "COM9", vid: 0x0403, pid: 0x6014, serial_number: "5" },
       { device: "COM8", vid: 0x0403, pid: 0x6014, serial_number: "FT4XYZ12" },
       { device: "COM14", vid: 0x1a86, pid: 0x7523, location: "1-7" },
@@ -376,7 +359,6 @@ describe("list", () => {
 describe("list on Linux", () => {
   it("leaves out legacy ports the kernel lists without hardware behind them", async () => {
     const folder = await mkdtemp(join(base, "sys-tty-"));
-    // /sys/class/tty/<name>/type: 0 is an unknown UART (nothing there), 4 a 16550A.
     for (const [name, type] of [
       ["ttyS0", "0"],
       ["ttyS1", "0"],
@@ -454,11 +436,9 @@ describe("capture", () => {
     expect(await readFile(join(workbench, "logs", "crash.log"), "utf8")).toBe(saved.stdout);
     expect(saved.stdout).toBe(chunks.join(""));
     expect(saved.stderr).toContain("saved to logs/crash.log");
-    // A port that does not open leaves the earlier log as it was.
     const failed = await capture("logs/crash.log", { open_error: { message: "could not open port 'COM7'" } });
     expect(failed.code).toBe(3);
     expect(await readFile(join(workbench, "logs", "crash.log"), "utf8")).toBe(chunks.join(""));
-    // Outside the working directory, under .vera or a folder: refused before the port opens.
     for (const path of ["../crash.log", ".vera/runs/crash.log", "logs"]) {
       const refused = await capture(path);
       expect(refused.code, path).toBe(2);
@@ -466,7 +446,6 @@ describe("capture", () => {
     }
   });
   it("finishes the line an expression matched before it was complete", async () => {
-    // The value arrives in two USB packets: the match is in the first, the address ends in the second.
     const chunks = ["I (2532) esp_netif: sta ip: 192.1", "68.1.57, mask: 255.255.255.0\r\n", "later\r\n"];
     const result = await serial(["capture", "--port", "COM7", "--until", "sta ip: \\d+"], { chunks });
     expect(result).toMatchObject({ code: 0, stdout: `${chunks[0]}${chunks[1]}` });
@@ -479,9 +458,7 @@ describe("capture", () => {
     });
     expect(result).toMatchObject({ code: 0, stdout: chunks.join("") });
     expect(result.stderr).toContain("stopped by until");
-    // Silence ends the wait long before the duration.
     expect(result.ms).toBeLessThan(4000);
-    // A match the duration cuts short is still a match.
     const cut = await serial(["capture", "--port", "COM7", "--until", ">>> $", "--duration", "0.05"], {
       chunks,
     });
@@ -496,7 +473,6 @@ describe("capture", () => {
     expect(result.stdout).toMatch(
       /^\[ {4}\d\.\d{3}\] boot\r\n\[ {4}\d\.\d{3}\] wifi up\r\n\[ {4}\d\.\d{3}\] ready$/,
     );
-    // The count is of the board's bytes, not of the stamps.
     expect(result.stderr).toContain("COM7: 20 bytes");
     const both = await serial(["capture", "--port", "COM7", "--timestamps", "--hex"]);
     expect(both.code).toBe(2);
@@ -520,14 +496,12 @@ describe("capture", () => {
     expect(result.stderr).not.toContain("0x00");
   });
   it("says when every byte was zero, which a console shows as nothing", async () => {
-    // What a floating RX line reads as: a zero byte for every pulse of mains hum.
     const floating = await serial(["capture", "--port", "COM5", "--duration", "0.3"], {
       chunks: [{ hex: "00".repeat(40) }, { hex: "00".repeat(12) }],
     });
     expect(floating.code).toBe(0);
     expect(floating.stderr).toContain("COM5: 52 bytes, stopped by duration; every byte was 0x00");
     expect(floating.stderr).toContain("RX line is probably unconnected");
-    // A few zero bytes among others, or too few to tell, are not remarked on.
     const mixed = await serial(["capture", "--port", "COM5", "--duration", "0.3"], {
       chunks: [{ hex: "00004f4b0d0a0000" }],
     });
@@ -578,7 +552,6 @@ describe("capture", () => {
       chunks,
     });
     expect(socket).toMatchObject({ code: 0, stdout: chunks[0] });
-    // A network port is not locked like a device file.
     expect(socket.records[0]).toMatchObject({ op: "open", port: "socket://127.0.0.1:5555", exclusive: null });
     expect((await serial(["capture", "--port", "socket://127.0.0.1:5555", "--reset"], { chunks })).code).toBe(
       3,
@@ -600,11 +573,9 @@ describe("capture", () => {
     expect(found.code).toBe(0);
     expect(found.stdout).toBe(text.join(""));
     expect(found.stderr).toContain("[serial-monitor] baud rate 74880 detected (100% readable text)");
-    // The usual rates are tried in order, and the port keeps the one that read as text.
     const rates = found.records.filter((r) => r.op === "baudrate").map((r) => r.value);
     expect(rates.slice(0, 4)).toEqual([115200, 9600, 57600, 74880]);
     expect(rates.at(-1)).toBe(74880);
-    // The port is opened once: no extra reset of the board between rates.
     expect(found.records.filter((r) => r.op === "open")).toHaveLength(1);
     const binary = await serial(args, { chunks_by_baud: { other: [garbage] } });
     expect(binary.code).toBe(0);
@@ -615,12 +586,10 @@ describe("capture", () => {
     expect(silent.stderr).toContain("No bytes arrived at any baud rate");
     expect(silent.stderr).toContain("add --reset");
     expect(silent.records.at(-1)).toEqual({ op: "close" });
-    // With --reset already given, the advice is the wiring, not the option.
     const restarted = await serial([...args, "--reset"], {});
     expect(restarted.code).toBe(3);
     expect(restarted.stderr).toContain("also right after the board was restarted");
     expect(restarted.stderr).not.toContain("add --reset");
-    // A send speaks first, so its rate cannot be listened for.
     const send = await serial(["send", "--port", "COM7", "--baud", "auto", "--text", "x"]);
     expect(send.code).toBe(2);
   }, 60_000);
@@ -671,7 +640,6 @@ describe("capture", () => {
     ]);
   });
   it("holds DTR for a native-USB board, which sends only while the host holds it", async () => {
-    // An Arduino Leonardo (ATmega32U4, USB CDC in the sketch) printed nothing with DTR released (observed).
     const leonardo: Port = {
       device: "COM19",
       vid: 0x2341,
@@ -690,15 +658,12 @@ describe("capture", () => {
       { op: "dtr", value: true },
       { op: "close" },
     ]);
-    // A reset (RTS pulse with DTR released) ends with DTR held again.
     const reset = await serial(["capture", "--port", "COM19", "--reset", "--duration", "0.1"], { ports });
     expect(reset.records.at(-2)).toEqual({ op: "dtr", value: true });
-    // ESP32 native USB and bridges keep DTR released: there it drives IO0 or a reset circuit.
     for (const port of ["COM7", "COM4"]) {
       const released = await serial(["capture", "--port", port, "--duration", "0.1"], { ports });
       expect(released.records[1]).toEqual({ op: "dtr", value: false });
     }
-    // --dtr overrides the choice both ways.
     const off = await serial(["capture", "--port", "COM19", "--duration", "0.1", "--dtr", "off"], { ports });
     expect(off.records[1]).toEqual({ op: "dtr", value: false });
     const on = await serial(["send", "--port", "COM4", "--text", "x", "--duration", "0.1", "--dtr", "on"], {
@@ -744,7 +709,6 @@ describe("send", () => {
       { chunks: [{ hex: "010304002afffe9b80" }] },
     );
     expect(result.code).toBe(0);
-    // No line end is added to bytes.
     expect(result.records).toContainEqual({ op: "write", hex: "01030000000ac5cd" });
     expect(result.stdout.replaceAll("\r\n", "\n")).toBe(
       "00000000  01 03 04 00 2a ff fe 9b 80                       |....*....|\n",
@@ -774,7 +738,6 @@ describe("send", () => {
       "\\x03\\r\\t\\\\n\\q",
     ];
     const escaped = await serial([...args, "--escape"]);
-    // Ctrl-C, carriage return, tab, a backslash followed by n, and an unknown escape left as written.
     expect(escaped.records).toContainEqual({ op: "write", data: "\u0003\r\t\\n\\q" });
     const literal = await serial(args);
     expect(literal.records).toContainEqual({ op: "write", data: "\\x03\\r\\t\\\\n\\q" });
@@ -785,7 +748,6 @@ describe("send", () => {
       chunks: ["I (300) app: ready\r\n"],
       replies: { "help\r\n": "Commands: help, version\r\n" },
     });
-    // Both runs see the same temporary directory, where a capture leaves its address.
     const shared = { ...process.env, ...env(dir), PYTHONUTF8: "1", TEMP: temp, TMP: temp, TMPDIR: temp };
     const run = (args: string[]) => spawnSync(python, [script, ...args], { env: shared, encoding: "utf8" });
     const nobody = run(["send", "--text", "help"]);
@@ -820,11 +782,9 @@ describe("send", () => {
     } finally {
       capture.kill();
     }
-    // The capture wrote the line itself and its own output holds the whole console.
     expect(await records(dir)).toContainEqual({ op: "write", data: "help\r\n" });
     expect(output).toBe("I (300) app: ready\r\nCommands: help, version\r\n");
     expect(notes).toContain("[serial-monitor] sent 6 bytes: b'help\\r\\n'");
-    // The capture ended: nothing is left to send through.
     expect(run(["send", "--text", "help"]).status).toBe(3);
     for (const bad of [
       ["send", "--port", "COM7", "--capture", "bench", "--text", "x"],
@@ -876,7 +836,6 @@ describe("failures", () => {
     });
     expect(unplugged).toMatchObject({ code: 3, stdout: "first\r\nsecond\r\n" });
     expect(unplugged.stderr).toContain("device disconnected");
-    // pyserial's in_waiting is a bare ioctl on Linux: an unplugged device raises OSError, not SerialException.
     const gone = await serial(["capture", "--port", "/dev/ttyACM0"], {
       chunks: ["first\r\n", { os_error: "Input/output error" }],
     });
@@ -963,11 +922,9 @@ describe("in VERA", () => {
       expect(sent.exitCode).toBe(0);
       expect(sent.output).toContain("fw 1.4.2");
       expect(sent.output).toContain("COM7 through its running capture");
-      // The capture wrote the line; its own output keeps the whole console and what was sent.
       await expect.poll(() => capture.read(false).output, { timeout: 15_000 }).toContain("fw 1.4.2");
       expect(capture.read(false).output).toContain("[serial-monitor] sent 9 bytes");
       expect(await records(dir)).toContainEqual({ op: "write", data: "version\r\n" });
-      // Naming the port is still a second run on it.
       await expect(runner.start(request(["send", "--port", "COM7", "--text", "x"]))).rejects.toMatchObject({
         code: "BUSY",
       });
@@ -1154,7 +1111,6 @@ describe("in VERA", () => {
     const boards = await readFile(join(source, "skills/board-identify/SKILL.md"), "utf8");
     for (const word of ["serial list", "ST-Link", "Raspberry Pi Pico", "Arduino", "J-Link", "esp32-identify"])
       expect(boards).toContain(word);
-    // The console skill says where a capture goes next: analysis of the run log and crash decoding.
     for (const word of [
       "parse_log",
       "esp32-panic",

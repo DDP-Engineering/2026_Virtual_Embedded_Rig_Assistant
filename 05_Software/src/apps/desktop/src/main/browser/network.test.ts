@@ -1,4 +1,3 @@
-// REQ-FUNC-8eb72418
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { expect, it } from "vitest";

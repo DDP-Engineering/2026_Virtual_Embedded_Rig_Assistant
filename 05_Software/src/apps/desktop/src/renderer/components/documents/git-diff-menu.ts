@@ -1,10 +1,8 @@
-// REQ-UX-ca8791b8 REQ-UX-9fc1fb7c
 import type { GitComparison, GitStatusEntry } from "@vera/shared";
 import type { TFunction } from "i18next";
 import type { TreeMenuItem } from "./tree-menu.js";
 import type { ViewerTarget } from "./viewer-context.js";
 
-/** The applicable actions in the single Git submenu for a Files row. */
 export function gitMenu(
   entry: GitStatusEntry | undefined,
   lease: number | undefined,

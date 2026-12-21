@@ -1,12 +1,3 @@
-"""Owned PlatformIO build folders (spec REQ-DATA-865c8fbd section 6, REQ-REL-7dde63c1, REQ-SEC-4a902240).
-
-A build folder belongs to VERA only while it carries the marker `.vera-platformio-build.json`. The marker binds it to
-one project, environment and core folder (the request fingerprint). PlatformIO's workspace of each operation family
-(build, test-host, test-device) is a subfolder; `libdeps/` is shared and written only by prepare-packages. Deletion
-re-checks marker and placement and walks the tree without following links or junctions: a link is removed, its
-target stays.
-"""
-
 from __future__ import annotations
 
 import json
@@ -54,7 +45,6 @@ def _owned(request: Request) -> dict[str, Any]:
 
 
 def remove_tree(folder: Path) -> int:
-    """Deletes a folder without following links or junctions; returns the number of entries removed."""
     if _is_link(folder):
         try:
             os.rmdir(folder) if os.name == "nt" else os.unlink(folder)
@@ -78,7 +68,7 @@ def remove_tree(folder: Path) -> int:
         for name in files:
             child = root_path / name
             if os.name == "nt" and not child.is_symlink():
-                try:  # Clears the read-only attribute; never touches a link's target.
+                try:
                     os.chmod(child, stat.S_IWRITE | stat.S_IREAD)
                 except OSError:
                     pass
@@ -98,7 +88,6 @@ def _write(request: Request, marker: dict[str, Any]) -> None:
 
 
 def precheck(request: Request, pristine: bool) -> None:
-    """The refusals of `claim`, without changing anything (run before the run folder exists)."""
     folder = request.build_dir
     if folder.exists() or _is_link(folder):
         marker = _owned(request)
@@ -109,7 +98,6 @@ def precheck(request: Request, pristine: bool) -> None:
 
 
 def claim(request: Request, family: str, pristine: bool, run_id: str) -> str:
-    """Prepares the build folder for a family: `created`, `reused` or `pristine`."""
     folder = request.build_dir
     wanted = fingerprint(request)
     if folder.exists() or _is_link(folder):
@@ -140,7 +128,6 @@ def claim(request: Request, family: str, pristine: bool, run_id: str) -> str:
 
 
 def record(request: Request, family: str, run_id: str, status: str, extra: dict[str, Any] | None = None) -> None:
-    """Notes a family's last run and outcome in the marker (read by `artifacts` and upload)."""
     marker = read_marker(request.build_dir)
     if marker is None:
         return

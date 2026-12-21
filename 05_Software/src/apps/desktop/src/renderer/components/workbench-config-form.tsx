@@ -45,10 +45,6 @@ export const configSections = [
 ] as const;
 export type ConfigSection = (typeof configSections)[number];
 
-/**
- * The workbench configuration sections shared by New Workbench (an unsaved draft) and the
- * workbench editor (the open workbench). Callers own the draft and how it is saved.
- */
 export function WorkbenchConfigForm({
   label,
   config,
@@ -78,7 +74,6 @@ export function WorkbenchConfigForm({
   removeCommandPrefix,
   advanced = false,
 }: {
-  /** Shows the Advanced section (Show advanced settings is on; Edit workbench only). */
   advanced?: boolean;
   label: string;
   config: WorkbenchConfig;
@@ -98,11 +93,8 @@ export function WorkbenchConfigForm({
   indexLease?: number | undefined;
   openMemorySource?: ((id: string) => void) | undefined;
   shown?: boolean;
-  /** Fields shown first in General (New workbench: folder and name). */
   general?: ReactNode;
-  /** Only General is available, e.g. until New workbench has a folder. */
   locked?: boolean;
-  /** Shows this section; a new request object switches to it again (Docs tab "Edit exclusions"). */
   request?: { section: ConfigSection } | undefined;
   addedFolders?: readonly CommandPrefixDisplay[];
   removedFolders?: readonly string[];
@@ -117,7 +109,6 @@ export function WorkbenchConfigForm({
   const invalidOverlap = config.embeddings.overlap >= config.embeddings.chunkSize;
   const questionToggleId = useId();
   const questionTimeout = config.agent.question_timeout_minutes;
-  // The draft's Document volume warning over the application one (REQ-UX-d64e808a).
   const appSettings = useSettingsSnapshot().data?.settings;
   const appAdvanced = appSettings?.advanced;
   const volumeLimit = documentVolumeLimitFor({ workbench: config.advanced, app: appAdvanced });
@@ -413,7 +404,6 @@ export function WorkbenchConfigForm({
                     ))}
                   </select>
                 </label>
-                {/* Chunk size and overlap share a row, level with Results per search. */}
                 <div className="index-number-row">
                   <label>
                     {t("projects.chunkSize")}

@@ -73,7 +73,6 @@ function finish(result: CaptureMediaResult, byFrame: Map<number, TrafficFact>, m
   }
 }
 
-/** Project only fixed dissector metadata from the verified capture and bounded scan. */
 export async function analyzeMedia(
   args: Args,
   capture: CaptureReference,

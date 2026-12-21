@@ -1,10 +1,3 @@
-"""The Zephyr SDK folder a request names (spec REQ-DATA-d8ecee6a sections 1 and 4, REQ-REL-cb83210f).
-
-The SDK is never guessed for a build: the request names one folder. `candidates` only lists the usual install places
-for `tools`. A valid folder holds `sdk_version`, the CMake package `cmake/Zephyr-sdkConfig.cmake` and, for the board's
-architecture, the GNU toolchain `gnu/<triple>/bin/<triple>-gcc`.
-"""
-
 from __future__ import annotations
 
 import os
@@ -53,7 +46,6 @@ def check(sdk: Path, triple: str | None, required: str | None) -> Sdk:
 
 
 def candidates() -> list[dict[str, str | None]]:
-    """Folders where a Zephyr SDK is usually unpacked; reported, never selected."""
     home = Path.home()
     patterns = [home / "zephyr-sdk-*", home / ".local" / "zephyr-sdk-*", home / ".local" / "opt" / "zephyr-sdk-*",
                 Path("/opt") / "zephyr-sdk-*", Path("/usr/local") / "zephyr-sdk-*"]

@@ -1,13 +1,3 @@
-"""Labelled image sets, their error rates and the comparison of two runs - shared by the vision plugins.
-
-A byte-identical copy lives in vision-inspection and edge-inference (a test compares them). A dataset file lists images
-labelled good or defect in a tune or a test split (spec REQ-DATA-945323e2 section 3). Positive is defect: a false
-accept is a defect judged pass, a false reject a good part judged fail; unknown is its own column and never an accept.
-Each rate carries its Wilson score 95 % interval, which stays honest for small samples and zero counts. A run that
-evaluates the test split notes `test-reused` when the results folder holds a completed run of the same test images
-with another method (recipe or model) of the same kind: its test numbers no longer come from images unseen while tuning.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -22,7 +12,6 @@ from .workspace import PathRefused, confined, regular_file
 
 LIMIT_IMAGES = 2000
 LIMIT_BYTES = 4 * 1024 * 1024
-# The dataset runs of the vision plugins: (kind, operation).
 DATASET_RUNS = {("inspection-result", "evaluate-dataset"), ("inference-result", "infer-dataset")}
 RATES_NOTE = ("False accept: defect judged pass; false reject: good judged fail; unknown is never an accept. "
               "Intervals: Wilson 95 %. A classifier's confidence is not a measurement uncertainty.")
@@ -33,7 +22,6 @@ def _invalid(message: str) -> Refused:
 
 
 def load(cwd: Path, spelled: Path, raw: str) -> tuple[list[dict[str, Any]], imageset.ImageSet, str]:
-    """The entries (with resolved item), the image set and the dataset file's SHA-256."""
     try:
         path = regular_file(cwd, raw, "--dataset", spelled)
     except PathRefused as error:
@@ -96,7 +84,6 @@ def chosen(entries: list[dict[str, Any]], split: str) -> list[dict[str, Any]]:
 
 
 def earlier_test_runs(base: Path, own: str, test: str, kind: str, method: str) -> list[str]:
-    """Run ids of completed dataset runs in `base` on the same test images with another method of the same kind."""
     found = []
     for path in sorted(base.glob("*/result.json")):
         if path.parent.name == own:
@@ -115,7 +102,6 @@ def earlier_test_runs(base: Path, own: str, test: str, kind: str, method: str) -
 
 
 def conclude(result: Any, rows: list[dict[str, Any]], test: str | None, kind: str, method: str) -> None:
-    """Metrics per split, the test-reuse note and the rates note of a dataset run."""
     result["images"] = rows
     result["metrics"] = {split: metrics([r for r in rows if r["split"] == split])
                          for split in ("tune", "test") if any(r["split"] == split for r in rows)}
@@ -147,7 +133,6 @@ def rate(count: int, total: int) -> dict[str, Any]:
 
 
 def metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
-    """Confusion and rates over rows `{label, verdict}`."""
     confusion = {label: {"pass": 0, "fail": 0, "unknown": 0} for label in ("good", "defect")}
     for row in rows:
         confusion[row["label"]][row["verdict"]] += 1
@@ -164,7 +149,6 @@ def metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def dataset_run(cwd: Path, spelled: Path, raw: str, option: str) -> dict[str, Any]:
-    """The result.json of a dataset run of either vision plugin."""
     try:
         folder = confined(cwd, raw, option, spelled)
     except PathRefused as error:
@@ -181,7 +165,6 @@ def dataset_run(cwd: Path, spelled: Path, raw: str, option: str) -> dict[str, An
 
 
 def comparison(a: dict[str, Any], b: dict[str, Any]) -> dict[str, Any]:
-    """Common images with both verdicts, the differing ones and the rate differences per split."""
     rows_a = {row["sha256"]: row for row in a["images"]}
     rows_b = {row["sha256"]: row for row in b["images"]}
     common = [sha for sha in rows_a if sha in rows_b]

@@ -1,4 +1,3 @@
-// REQ-FUNC-a8ca0721
 import { describe, expect, it } from "vitest";
 import {
   ARGS_INLINE_BYTES,
@@ -28,7 +27,7 @@ describe("cutUtf8", () => {
   it("leaves text at or below the limit unchanged", () => {
     expect(cutUtf8("a".repeat(8192), 8192)).toBeUndefined();
     expect(cutUtf8("board ready", 8192)).toBeUndefined();
-    expect(cutUtf8("€".repeat(2730), 8192)).toBeUndefined(); // 8,190 bytes
+    expect(cutUtf8("€".repeat(2730), 8192)).toBeUndefined();
   });
   it("never splits a multi-byte character at the boundary", () => {
     const euro = `${"a".repeat(8191)}€tail`;
@@ -88,7 +87,6 @@ describe("boundSessionState", () => {
     expect(small).toEqual(state.items[1]);
     expect(small).not.toHaveProperty("truncated");
     expect(bounded.approvals[0]).toMatchObject({ diff: "+".repeat(8192), truncated: { diff: 9000 } });
-    // Small items keep their identity; the input is not written to.
     expect(boundSessionState(state).items[1]).toBe(state.items[1]);
     expect(state.items[0]).toMatchObject({ preview: "y".repeat(65536) });
     expect(state.items[0]).not.toHaveProperty("truncated");
@@ -112,7 +110,6 @@ describe("boundSessionEvent", () => {
   });
 });
 
-// REQ-FUNC-acaeb296 REQ-SEC-bde59b0b
 it("validates session.item.detail requests and responses", () => {
   const { request, response } = channels["session.item.detail"];
   const sessionId = "ses_01JB8Z6Q4M7N2K5R9T3V8X1Y0C";

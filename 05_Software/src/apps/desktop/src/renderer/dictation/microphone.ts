@@ -14,7 +14,6 @@ export type Microphone = (
   onFailure: () => void,
 ) => Promise<MicrophoneInput>;
 
-/** The input never reaches the speakers. The output connection only keeps the worklet scheduled. */
 export const openMicrophone: Microphone = async (signal, onPcm, onDisconnected, onFailure) => {
   if (!navigator.mediaDevices) throw new DOMException("Microphone unavailable", "NotFoundError");
   const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });

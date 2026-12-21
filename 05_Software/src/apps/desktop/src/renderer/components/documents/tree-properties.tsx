@@ -1,4 +1,3 @@
-// REQ-UX-4d1b3324
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type DocumentRecord, veraError } from "@vera/shared";
 import { useEffect, useId, useRef } from "react";
@@ -7,11 +6,6 @@ import { api } from "../../api/index.js";
 import { useBytes } from "../../lib/bytes.js";
 import { ErrorMessage } from "../error-message.js";
 
-/**
- * Properties of a Docs tree entry in a modal dialog (TASK-66b7d4aa): path, type, size and modified
- * time read from the workbench, and what the index knows - a document's status, reason and pages,
- * or the number of indexed documents beneath a folder. Focus returns to the row on close.
- */
 export function TreeProperties({
   workbenchId,
   path,
@@ -25,10 +19,8 @@ export function TreeProperties({
   workbenchId: string;
   path: string;
   type: "folder" | "file";
-  /** Hidden from the agent and the index by VERA's ignore rules. */
   ignored: boolean;
   doc: DocumentRecord | undefined;
-  /** Indexed documents beneath a folder. */
   count: number;
   describe: (doc: DocumentRecord) => string;
   close: () => void;

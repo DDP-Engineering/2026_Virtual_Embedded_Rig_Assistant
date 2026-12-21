@@ -1,10 +1,3 @@
-"""run, capture-uart and test on the engine (spec REQ-DATA-8a943977 sections 5-7).
-
-Virtual time advances in the profile's fixed slices, so every line time, stimulus and observation falls on the same
-virtual instant on every run of the same inputs (REQ-REL-a663fd2d). The run's real budget is the helper's own wall-clock
-deadline (REQ-REL-884979c1); the virtual budgets bound the run, each case and each step (REQ-FUNC-9431b520).
-"""
-
 from __future__ import annotations
 
 import re
@@ -24,8 +17,6 @@ from .testsets import TestSet
 
 @dataclass
 class Plan:
-    """What one engine operation runs: the virtual budget, the real deadline and the UART it records."""
-
     profile: Profile
     firmware: Path
     validation: dict[str, Any]
@@ -38,12 +29,10 @@ class Plan:
 
 
 class PathUnsafe(Exception):
-    """The run folder's path holds characters a monitor @path token cannot carry."""
+    pass
 
 
 class Simulation:
-    """One engine session over the run folder, advanced slice by slice."""
-
     def __init__(self, run: Run, plan: Plan, executable: Path) -> None:
         self.run = run
         self.plan = plan
@@ -74,7 +63,6 @@ class Simulation:
         return round(self.slices * self.slice, 9)
 
     def start(self) -> None:
-        """Starts the engine and sends the session's commands: log file, approved profile commands, firmware, UART file."""
         base = self.base
         self.session.start()
         send = self.session.command
@@ -100,7 +88,6 @@ class Simulation:
         self.session.command(f"{self.target} CreateFileBackend @{self.base}/{self.uart.part.name} true")
 
     def _collect(self, final: bool = False) -> None:
-        """Closes a grown UART segment, reads it and opens the next one (the final call opens none)."""
         if not self.uart.grown() and not final:
             return
         self.session.command(f"{self.target} CloseFileBackend @{self.base}/{self.uart.part.name}")
@@ -109,7 +96,6 @@ class Simulation:
             self._open_segment()
 
     def advance(self) -> None:
-        """One virtual slice, then the new UART lines and engine-log findings; the heartbeat keeps result.json current."""
         if time.monotonic() >= self.plan.real_deadline:
             raise RealTimeout()
         remaining = self.plan.real_deadline - time.monotonic()
@@ -150,7 +136,6 @@ class Simulation:
         return f"{step['name']} wrote {len(step['text'])} characters"
 
     def stop(self) -> None:
-        """Reads the engine's own virtual time and quits it; the final UART bytes and log lines are read after."""
         self._collect(final=True)
         try:
             answer = self.session.command("emulation GetTimeSourceInfo", seconds=10, answer=True)
@@ -167,7 +152,6 @@ class Simulation:
         self.session.kill()
         process = self.session.process
         if process is None or process.poll() is not None:
-            # The engine is gone, so its open segment can be read now.
             try:
                 self.uart.take(self.virtual, final=True)
             except EngineError as error:
@@ -187,8 +171,6 @@ class Simulation:
 
 
 class Steps:
-    """The step interpreter of test sets, also used by capture-uart (one uart step)."""
-
     def __init__(self, sim: Simulation, run_end: float) -> None:
         self.sim = sim
         self.cursor = 0
@@ -263,7 +245,6 @@ class Steps:
 
 
 def _prepare_folder(run: Run, plan: Plan) -> Path:
-    """Copies the firmware and the profile files into the run folder; the engine reads only these copies."""
     folder = run.folder
     assert folder is not None
     copy = folder / "firmware.elf"
@@ -289,7 +270,6 @@ def _not_run(plan: Plan, cases: list[dict[str, Any]], reason: str) -> None:
 
 
 def _check_start(run: Run, plan: Plan, sim: Simulation) -> None:
-    """The engine must have started the firmware from the validated vector table (a silent setup failure is an error)."""
     if sim.slices == 0 or run["status"] in ("error", "blocked"):
         return
     vector = plan.validation["vectorTable"]
@@ -307,7 +287,6 @@ def _check_start(run: Run, plan: Plan, sim: Simulation) -> None:
 
 
 def execute(run: Run, plan: Plan, executable: Path, operation: str) -> None:
-    """Runs one engine operation into the run folder; sets the statuses and leaves no engine process."""
     copy = _prepare_folder(run, plan)
     plan.firmware = copy
     try:

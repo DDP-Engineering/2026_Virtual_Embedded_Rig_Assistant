@@ -7,7 +7,6 @@ import {
   type SessionState,
 } from "@vera/shared";
 
-/** The count guard with each folder path passed through `path`, for the guard event and docs.volume. */
 export function publicGuard(
   guard: DocumentGuard | null,
   path: (text: string) => string,
@@ -20,10 +19,6 @@ type SessionItem = SessionState["items"][number];
 function mapItemImages(item: SessionItem, imagePath: (path: string) => string): SessionItem {
   return item.kind === "user" && item.images ? { ...item, images: item.images.map(imagePath) } : item;
 }
-/**
- * The session snapshot as the renderer receives it, built in one pass (PERF-05): message images carry
- * identities; only objects that change are copied.
- */
 export function mapSessionImages(
   snapshot: SessionState,
   imagePath: (path: string) => string = (path) => path,
@@ -31,7 +26,6 @@ export function mapSessionImages(
   return { ...snapshot, items: snapshot.items.map((item) => mapItemImages(item, imagePath)) };
 }
 
-/** The snapshot main sends to the renderer, bounded (PERF-06). */
 export function rendererSessionSnapshot(
   snapshot: SessionState,
   imagePath?: (path: string) => string,
@@ -39,7 +33,6 @@ export function rendererSessionSnapshot(
   return boundSessionState(mapSessionImages(snapshot, imagePath));
 }
 
-/** An event as the renderer receives it: session message images carry identities; other events pass as they are. */
 export function rendererEvent(
   envelope: EventEnvelope,
   imagePath: (path: string) => string = (path) => path,
@@ -65,7 +58,6 @@ export function createEventEmitter(
     const parsed = eventEnvelopeSchema.parse(project ? project(input) : input);
     const contents = target();
     if (!contents || contents.isDestroyed()) return false;
-    // Session events reach the renderer bounded like its snapshot; stored events keep full content.
     let value = parsed;
     if (parsed.topic === "session") {
       const event = boundSessionEvent(parsed.event);
@@ -76,11 +68,6 @@ export function createEventEmitter(
   };
 }
 
-/**
- * Call flush before emitting a terminal event; dispose cancels undelivered deltas. A delta that cannot
- * be delivered (validation or a closing window) is reported to `failed` and never stops the others,
- * nor escapes the timer as an uncaught exception.
- */
 export function createDeltaCoalescer<T>(options: {
   key: (value: T) => string;
   merge: (previous: T, next: T) => T;

@@ -1,12 +1,3 @@
-"""battery: a battery-life estimate from a measured load (spec REQ-DATA-dd3e4fe1 section 7, REQ-FUNC-9d7b62ea,
-REQ-REL-a2fa28e4).
-
-Charge (mAh) and energy (Wh) are never mixed: `direct` and `linear` conversions work in charge (input current = rail
-current + quiescent current), `switching` works in energy (input power = rail power / efficiency + battery voltage x
-quiescent current); a conversion between the two needs the battery's own voltage. The estimate is the central value
-with the range its inputs span beside it; every value taken by default is listed as an assumption.
-"""
-
 from __future__ import annotations
 
 import json
@@ -19,8 +10,8 @@ from .workspace import PathRefused, regular_file
 
 MONTH_SECONDS = 30.44 * 86400
 YEAR_SECONDS = 365.25 * 86400
-CAPACITY_UNITS = {"mAh": 3.6, "Ah": 3600.0}  # -> C
-ENERGY_UNITS = {"Wh": 3600.0, "mWh": 3.6, "J": 1.0}  # -> J
+CAPACITY_UNITS = {"mAh": 3.6, "Ah": 3600.0}
+ENERGY_UNITS = {"Wh": 3600.0, "mWh": 3.6, "J": 1.0}
 CURRENT_UNITS = {"A": 1.0, "mA": 1e-3, "uA": 1e-6}
 FIELDS = {"format", "capacity", "energy", "voltage", "usable", "conversion", "selfDischarge", "note"}
 SHAPE = """The battery file is JSON; every field but capacity (or energy) may be left out:
@@ -40,8 +31,6 @@ def refuse(message: str) -> Refused:
 
 def _range(document: dict[str, Any], key: str, units: dict[str, float] | None, default: str, assumptions: list[str],
            low: float = 0.0, high: float = math.inf, low_open: bool = True, scaled: bool = False) -> dict[str, Any] | None:
-    """A quantity as `{min, max, unit}` in the unit it was given, with `base` = (min, max) in SI. A plain number is
-    min = max; a missing unit is the default one, said in the assumptions."""
     item = document.get(key)
     if item is None:
         return None
@@ -71,8 +60,6 @@ def _range(document: dict[str, Any], key: str, units: dict[str, float] | None, d
 
 
 def _echo(quantity: dict[str, Any] | None, base: str | None = None) -> dict[str, Any] | None:
-    """The quantity in the unit it was given; its SI value beside it under its own name (`minCoulombs`), never under
-    the given unit's label."""
     if quantity is None:
         return None
     shown = {"min": quantity["min"], "max": quantity["max"], **({"unit": quantity["unit"]} if quantity["unit"] else {})}
@@ -82,7 +69,6 @@ def _echo(quantity: dict[str, Any] | None, base: str | None = None) -> dict[str,
 
 
 def read(cwd: Path, spelled: Path, raw: str | None, flags: dict[str, float | None]) -> tuple[dict[str, Any], dict[str, Any]]:
-    """The battery document: the file when one is named, with the command line's values over it."""
     document: dict[str, Any] = {}
     info: dict[str, Any] = {"path": raw}
     if raw is not None:
@@ -110,7 +96,6 @@ def read(cwd: Path, spelled: Path, raw: str | None, flags: dict[str, float | Non
 
 
 def estimate(load: dict[str, Any], battery: dict[str, Any]) -> dict[str, Any]:
-    """`load` is `{source, current {min, mean, max}, power {min, mean, max} | None, railVoltage, text}`."""
     assumptions: list[str] = [load["text"]]
     capacity = _range(battery, "capacity", CAPACITY_UNITS, "mAh", assumptions)
     energy = _range(battery, "energy", ENERGY_UNITS, "Wh", assumptions)
@@ -146,13 +131,12 @@ def estimate(load: dict[str, Any], battery: dict[str, Any]) -> dict[str, Any]:
     if sd is None:
         assumptions.append("no self-discharge was declared: taken as 0")
     q_lo, q_hi = quiescent["base"] if quiescent else (0.0, 0.0)
-    sd_lo, sd_hi = sd["base"] if sd else (0.0, 0.0)  # fraction of the full battery lost per second
+    sd_lo, sd_hi = sd["base"] if sd else (0.0, 0.0)
     u_lo, u_hi = usable["base"]
     v_lo, v_hi = voltage["base"] if voltage else (0.0, 0.0)
     current, power = load["current"], load["power"]
 
     def life(store: tuple[float, float], drain: dict[str, float], extra: tuple[float, float]) -> tuple[float, float, float]:
-        """(low, central, high): every input at its pessimistic end, at its middle, at its optimistic end."""
         lo, hi = store
         middle = (lo + hi) / 2
         if drain["min"] + extra[0] <= 0:
@@ -162,7 +146,6 @@ def estimate(load: dict[str, Any], battery: dict[str, Any]) -> dict[str, Any]:
                 u_hi * hi / (drain["min"] + extra[0] + hi * sd_lo))
 
     if kind in ("direct", "linear"):
-        # Charge domain: input current = rail current + quiescent current.
         if capacity is not None:
             store = capacity["base"]
         else:

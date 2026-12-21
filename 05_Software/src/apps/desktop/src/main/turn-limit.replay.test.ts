@@ -12,7 +12,6 @@ import { SessionRouter } from "./session-router.js";
 import { SessionsHost } from "./sessions.js";
 import { WorkbenchRuntimes } from "./workbench-runtimes.js";
 
-/** A replay delay that holds every stream of its runtime until released. */
 function gate() {
   let reach = () => {};
   let release = () => {};
@@ -36,10 +35,6 @@ afterEach(async () => {
   for (const step of cleanup.splice(0).reverse()) await step();
 });
 
-/**
- * Two workbench runtimes as Desktop main composes them, sharing one TurnLimit read from the saved
- * Concurrent turns setting; every capacity announcement is recorded.
- */
 async function harness(delays: ((signal: AbortSignal) => Promise<void>)[]) {
   const root = await mkdtemp(join(tmpdir(), "vera-turn-limit-main-"));
   const folders = { a: join(root, "a"), b: join(root, "b") };
@@ -100,7 +95,6 @@ async function harness(delays: ((signal: AbortSignal) => Promise<void>)[]) {
     await runtimes.closeWorkbenches();
     await rm(root, { recursive: true, force: true, maxRetries: 5 });
   });
-  /** Creates a session in the foreground workbench and sends to it; the session ID, or the refusal. */
   const start = (text: string) =>
     router.inWorkbench(undefined, (service) => {
       const id = service.create("replay/ui-slow").id;
@@ -112,7 +106,6 @@ async function harness(delays: ((signal: AbortSignal) => Promise<void>)[]) {
   return { root, paths, files, folders, settings, limit, announced, runtimes, router, start, done };
 }
 
-// REQ-FUNC-52e97b95 REQ-FUNC-33cd5f9f REQ-REL-11f00fcd REQ-DATA-84718b36
 it("bounds turns across a background and a foreground workbench by the saved limit", async () => {
   const heldA = gate();
   const heldB = gate();
@@ -134,7 +127,6 @@ it("bounds turns across a background and a foreground workbench by the saved lim
   );
   expect(h.limit.state()).toEqual({ active: 2, limit: 2 });
 
-  // Closing the foreground workbench ends its turn and frees its slot; the background turn runs on.
   const doneA = h.done(sessionA);
   const doneB = h.done(sessionB);
   await h.runtimes.close();
@@ -145,7 +137,6 @@ it("bounds turns across a background and a foreground workbench by the saved lim
   expect(h.limit.state()).toEqual({ active: 0, limit: 2 });
   expect(h.announced.map(({ active }) => active)).toEqual([0, 1, 2, 1, 0]);
 
-  // The saved limit is read again after a restart, in the version 1 settings file.
   const saved = JSON.parse(await readFile(h.paths.settings, "utf8"));
   expect(saved.schemaVersion).toBe(1);
   expect(saved.advanced).toEqual({ concurrentTurns: 2 });

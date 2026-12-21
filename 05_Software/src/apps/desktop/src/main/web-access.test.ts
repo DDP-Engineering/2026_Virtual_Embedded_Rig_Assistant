@@ -1,4 +1,3 @@
-// REQ-FUNC-5e129df5
 import { existsSync } from "node:fs";
 import { SettingsService } from "@vera/core";
 import { webAccessSnapshotSchema } from "@vera/shared";
@@ -81,7 +80,6 @@ it("saves preferences/key separately, masks metadata and anonymous never sends t
   expect((await h.service.get()).keys.exa.keyConfigured).toBe(true);
 });
 it("saves a key unprotected without a storage prompt and rolls back a failed preferences write", async () => {
-  // REQ-SEC-ef8590c6
   const h = await harness(false);
   expect(await h.service.save({ ...preferences, authentication: "api-key", apiKey: key })).toEqual({
     status: "saved",

@@ -28,7 +28,6 @@ async function launch(userData: string): Promise<ElectronApplication> {
   await installNetworkGuard(app);
   return app;
 }
-/** Launch to a visible window, and to the rendered home heading. */
 async function timedLaunch(userData: string) {
   const start = performance.now();
   const app = await launch(userData);
@@ -74,7 +73,6 @@ test("a credential file that fails to load still opens the window in the saved d
     const text = readdirSync(logs)
       .map((file) => readFileSync(join(logs, file), "utf8"))
       .join("\n");
-    // A damaged file is reported and startup continues with no stored keys.
     expect(text).toContain("credentials.file.damaged");
   } finally {
     await app?.close();
@@ -82,7 +80,6 @@ test("a credential file that fails to load still opens the window in the saved d
   }
 });
 
-// Opt-in timing: VERA_STARTUP_TIMING=1 npmw.py run test:e2e -- tests/e2e/startup.spec.ts
 test("startup timing", async () => {
   test.skip(process.env.VERA_STARTUP_TIMING !== "1", "opt-in timing");
   test.setTimeout(180_000);

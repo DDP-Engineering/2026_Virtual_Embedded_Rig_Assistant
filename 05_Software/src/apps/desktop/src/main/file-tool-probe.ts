@@ -1,6 +1,5 @@
 import type { WorkerResult, WorkerTask } from "@vera/core";
 import { createDesktopWorkerPool } from "./worker-pool.js";
-/** Instrumented acceptance uses production host capacity with an injected test deadline. */
 export function createFileToolProbe() {
   let pool = createDesktopWorkerPool();
   let controller: AbortController | undefined;

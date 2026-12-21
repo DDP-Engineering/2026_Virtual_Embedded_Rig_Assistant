@@ -1,6 +1,3 @@
-"""Reading cargo's JSON messages of a clippy run (spec REQ-DATA-47799708 section 4): findings per lint, packages as
-units, compile errors, and machine-applicable suggestions as fix candidates."""
-
 from __future__ import annotations
 
 import json
@@ -30,14 +27,12 @@ def lint_arguments(profile: str, lints: list[str]) -> list[str]:
         out += ["-W", "clippy::pedantic"]
     for spec in lints:
         found = LINT.fullmatch(spec)
-        assert found is not None  # checked by the command line
+        assert found is not None
         out += [LEVEL_FLAG[found.group(1)], found.group(2)]
     return out
 
 
 def package_name(package_id: str) -> str:
-    """The package name of a cargo package id: `path+file:///p/name#0.1.0`, `path+file:///p#name@0.1.0` or the older
-    `name 0.1.0 (path+file:///p)`."""
     if " " in package_id:
         return package_id.split(" ", 1)[0]
     url, _, fragment = package_id.partition("#")
@@ -110,7 +105,7 @@ class Reader:
         package_id = str(message.get("package_id") or "")
         name = package_name(package_id) if package_id else ""
         if reason == "compiler-artifact" and local(package_id) and "custom-build" not in ((message.get("target") or {}).get("kind") or []):
-            self.result.built.add(name)  # a build script's artifact is not the package's analysis
+            self.result.built.add(name)
         elif reason == "build-finished":
             self.result.success = bool(message.get("success"))
         elif reason == "compiler-message" and local(package_id):
@@ -130,7 +125,7 @@ class Reader:
                                        **({"file": where[0], "line": where[1], "column": where[2]} if where else {})})
             return
         if not code or span is None:
-            return  # summaries such as "3 warnings emitted"
+            return
         self.result.linted.add(package)
         path = self._path(span.get("file_name"))
         if path is None or not self._inside(path):

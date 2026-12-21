@@ -8,7 +8,6 @@ import "./image-viewer.css";
 type Size = { width: number; height: number };
 const zooms = [25, 50, 75, 100, 125, 150, 200, 300, 400];
 
-/** A Blob-backed img keeps SVG in the browser's inert image context, never the live document. */
 export function ImageViewer({ file, retry }: { file: ImageFile; retry?: (() => void) | undefined }) {
   const { t } = useTranslation();
   const [natural, setNatural] = useState<Size>();

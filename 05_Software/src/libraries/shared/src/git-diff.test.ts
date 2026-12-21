@@ -1,4 +1,3 @@
-// REQ-SEC-aacbd514 REQ-SEC-0634fcfa
 import { expect, it } from "vitest";
 import { GIT_DIFF_LINE_LIMIT, GIT_DIFF_PATCH_LIMIT } from "./git-diff.js";
 import { channels } from "./ipc.js";

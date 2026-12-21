@@ -1,5 +1,3 @@
-// Replay-provider sessions that run the echo-tools fixture plugin end to end through the approval gate,
-// the program tools and the runner; a scripted ProcessHost stands in for real processes.
 import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -63,7 +61,6 @@ async function setup(
     id: () => (ids++ === 0 ? HANDLE : `01JB8Z6Q4M7N2K5R9T3V8X1Y${String(ids).padStart(2, "0")}`),
   });
   closes.push(() => runner.stopAll());
-  // Each program_output poll runs the scripted step, so output timing never races real time.
   const hooks: { sleep?: () => void } = {};
   const programs: ProgramHost = {
     runner,
@@ -719,7 +716,6 @@ it("leaving Bypass on a child stops its background run and rechecks queued comma
   const process = await spawned(rig);
   await rig.service.waitIdle(child.sessionId);
   expect(process.exited).toBe(false);
-  // A device-write program in a Full Access child is approved by mode, like direct Bypass.
   expect(approvals(rig)).toMatchObject([{ decision: "approved", decided_by: "mode" }]);
   const started = rig.service.sendDelegated(rig.session.id, child.sessionId, {
     requestId: "before-downgrade",

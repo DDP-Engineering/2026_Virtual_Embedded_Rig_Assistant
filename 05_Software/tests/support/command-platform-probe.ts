@@ -28,7 +28,6 @@ const quote = (value: string) =>
 const nodeCommand = (source: string) =>
   `${process.platform === "win32" ? "& " : ""}${quote(process.execPath)} -e ${quote(source)}`;
 
-/** Execute the TERM-01 acceptance against actual shell processes; scratch stays inside the supplied root. */
 export async function commandPlatformProbe(root: string) {
   await mkdir(root, { recursive: true });
   await mkdir(join(root, ".vera"), { recursive: true });

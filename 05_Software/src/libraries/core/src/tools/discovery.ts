@@ -6,10 +6,6 @@ import { readGitignores } from "../knowledge/selection.js";
 import { permanentIgnoreDirectories } from "../workbench/ignore.js";
 import { type GuardedPath, type PathGuard, validateRelativePath } from "../workbench/path-guard.js";
 
-/**
- * Windows file names ignore letter case, so a pattern does too: `agents.md` finds `AGENTS.md` and
- * `**\/*.MD` finds `notes.md`, as `read` of the same path would.
- */
 const caseInsensitive = process.platform === "win32";
 
 export function validateGlob(pattern: string): void {
@@ -18,13 +14,11 @@ export function validateGlob(pattern: string): void {
     throw Error("Glob must stay inside the workbench.");
 }
 
-/** An entry can disappear or lose its directory parent while search is in progress. */
 export function entryDisappeared(error: unknown): boolean {
   const code = (error as NodeJS.ErrnoException | null | undefined)?.code;
   return code === "ENOENT" || code === "ENOTDIR";
 }
 
-/** Explicit base paths must exist, even when the search would return no results. */
 export async function resolveDiscoveryPath(guard: PathGuard, path: string, signal: AbortSignal) {
   signal.throwIfAborted();
   try {
@@ -39,7 +33,6 @@ export async function resolveDiscoveryPath(guard: PathGuard, path: string, signa
   }
 }
 
-/** Enumerate candidate names first so searches can inspect only the files they visit. */
 export async function discoverFilePaths(
   guard: PathGuard,
   path: string,
@@ -48,7 +41,6 @@ export async function discoverFilePaths(
 ) {
   validateGlob(pattern);
   const { target: base, info: own } = await resolveDiscoveryPath(guard, path, signal);
-  // A bare name pattern such as *.log means any depth, as in ripgrep and .gitignore.
   const anywhere = /[\\/]/.test(pattern) ? pattern : `**/${pattern}`;
   if (own.isFile()) {
     const name = isAbsolute(base.relative) ? basename(base.relative) : base.relative;
@@ -58,9 +50,6 @@ export async function discoverFilePaths(
     return [base.relative];
   }
   if (!own.isDirectory()) throw Error("Search path must be an ordinary file or directory.");
-  // Runtime, VCS and dependency folders are not walked by a search of everything. In Bypass they stay
-  // reachable when asked for, as the search path or by name in the pattern; walked by default they held
-  // the whole result (they sort before the sources) and the whole deadline.
   const named = anywhere.toLowerCase().split(/[\\/]/);
   const skipped = permanentIgnoreDirectories.filter(
     (folder) => guard.scope !== "filesystem" || !named.includes(folder),
@@ -77,9 +66,6 @@ export async function discoverFilePaths(
   signal.throwIfAborted();
   guard.assertAuthorized();
   const found = base.relative === "." ? paths : paths.map((item) => `${base.relative}/${item}`);
-  // Build output and vendored trees (build/, .pio/, managed_components/) sort before the sources and
-  // would take the whole result. What Git ignores is left out of a workbench search, unless the search
-  // names such a folder itself or runs with filesystem scope.
   if (guard.scope === "filesystem" || isAbsolute(base.relative)) return found;
   const gitignored = readGitignores(guard.root);
   const hidden = (path: string) => {
@@ -92,7 +78,6 @@ export async function discoverFilePaths(
   return found.filter((path) => !hidden(path));
 }
 
-/** Inspect the actual entry before reporting it or attempting to read it. */
 export async function inspectDiscoveredFile(guard: PathGuard, path: string, signal: AbortSignal) {
   signal.throwIfAborted();
   let target: GuardedPath;
@@ -109,7 +94,6 @@ export async function inspectDiscoveredFile(guard: PathGuard, path: string, sign
   return { path: target.relative, absolute: target.absolute, mtimeMs: info.mtimeMs, size: info.size };
 }
 
-/** Validate candidates in small batches while preserving the examined-file limit and order. */
 export async function discoverFiles(
   guard: PathGuard,
   path: string,

@@ -1,40 +1,21 @@
-// Photometry files (spec REQ-DATA-affb2e6b "Photometry"): IES LM-63 (type C; TILT=NONE, INCLUDE or a tilt file) and
-// EULUMDAT (symmetry 0..4, any number of lamp sets) read into one table of absolute candela over C planes and gamma
-// angles, with the luminaire flux integrated over the sphere. Files are read tolerantly: CR, LF or CRLF line ends,
-// horizontal ranges that stop short of 360 or start at 90, and each reading choice is named in `messages`. Only a
-// file that is not usable photometry (type A or B, missing numbers, no light) is refused with the reason.
-
-/** `bilateral-90`: symmetric about the C90-C270 plane, stored C90..C270. */
 export type PhotometrySymmetry = "rotational" | "quadrant" | "bilateral" | "bilateral-90" | "full";
 export interface Photometry {
   format: "ies" | "ldt";
-  /** `LM-63-1986|1991|1995|2002|2019` or `EULUMDAT`. */
   standard: string;
   identity: { manufacturer?: string; name?: string; catalogNumber?: string };
   symmetry: PhotometrySymmetry;
-  /** Stored C angles (degrees, ascending; a full distribution ends with 360 = 0). */
   cAngles: number[];
-  /** Gamma angles (degrees from nadir, ascending). */
   gammas: number[];
-  /** Absolute candela, `candela[c][g]`. */
   candela: number[][];
-  /** Absolute photometry: no lamp flux, the candela belong to the luminaire as measured. */
   absolute: boolean;
   lampFlux: number | null;
-  /** Integrated over the sphere, lm. */
   luminaireFlux: number;
-  /** luminaireFlux / lampFlux for relative photometry. */
   lightOutputRatio: number | null;
-  /** EULUMDAT LORL as a share. */
   declaredLightOutputRatio: number | null;
   inputWatts: number | null;
-  /** Luminaire (IES: luminous opening) dimensions in metres. */
   dimensions: { length: number; width: number; height: number };
-  /** The luminous area seen from below (m; round: length is the diameter), for luminance and UGR. */
   luminous: { length: number; width: number; round: boolean };
-  /** Colour rendering index Ra of lamp set 1 when the file gives it (EULUMDAT; a CIE group as its lower bound). */
   ra: number | null;
-  /** Correlated colour temperature (K) of lamp set 1 when the file gives it. */
   cct: number | null;
   messages: string[];
 }
@@ -44,7 +25,6 @@ const fail = (name: string, reason: string): never => {
   throw Error(`Invalid photometry file ${name}: ${reason}.`);
 };
 const deg = Math.PI / 180;
-/** A UTF-8 byte order mark, decoded or read byte by byte as Latin-1. */
 const BYTE_ORDER_MARK = new RegExp(
   `^(?:${String.fromCharCode(0xfeff)}|${String.fromCharCode(0xef, 0xbb, 0xbf)})`,
 );
@@ -71,7 +51,6 @@ function checkGammas(name: string, gammas: number[]) {
 
 const lineBreak = /\r\n|\r|\n/;
 
-/** The full horizontal range of a distribution: start 0 (or 90 with end 270), end at 0, 90, 180 or 360. */
 function horizontalRange(
   name: string,
   horizontal: number[],
@@ -158,7 +137,6 @@ function parseIes(name: string, text: string): Photometry {
   const messages: string[] = [];
   let tiltFactor = 1;
   if (tilt.toUpperCase() === "INCLUDE") {
-    // Lamp-to-luminaire geometry, the number of tilt angles, the angles, then their multiplying factors.
     const count = values[1] ?? 0;
     if (!Number.isInteger(count) || count < 1 || values.length < 2 + 2 * count)
       fail(name, "the TILT=INCLUDE block is incomplete");
@@ -238,7 +216,6 @@ function parseIes(name: string, text: string): Photometry {
       length: Math.abs(length) * feet,
       height: Math.abs(height) * feet,
     },
-    // LM-63: a negative width is a round opening of that diameter.
     luminous: {
       length: Math.abs(length || width) * feet,
       width: Math.abs(width || length) * feet,
@@ -250,7 +227,6 @@ function parseIes(name: string, text: string): Photometry {
   });
 }
 
-/** A CIE colour rendering group (1A, 1B, 2A, 2B, 3, 4) as the lower bound of its Ra range, or a plain number. */
 function renderingIndex(text: string): number | null {
   const groups: Record<string, number> = { "1A": 90, "1B": 80, "2A": 70, "2B": 60, "3": 40, "4": 20 };
   const group = groups[text.trim().toUpperCase()];
@@ -281,10 +257,7 @@ function parseLdt(name: string, text: string): Photometry {
   const sets = at(25, "number of lamp sets");
   if (!Number.isInteger(sets) || sets < 1 || sets > 20) fail(name, "the number of lamp sets is not valid");
   const messages: string[] = [];
-  // EULUMDAT stores each lamp-set field once per set: n lamp counts, then n lamp types, n fluxes, n colour
-  // temperatures, n colour rendering values and n wattages. Some writers put one block of six lines per set instead.
   let field = (offset: number) => 26 + offset * sets;
-  // Grouped, line 28 is the lamp count of set 2; per set, it is the lamp type of set 1 (text).
   if (sets > 1 && !Number.isFinite(number(27)) && Number.isFinite(number(28))) {
     field = (offset: number) => 26 + offset;
     messages.push(`${name}: the ${sets} lamp sets are written as one block per set; read as such.`);
@@ -391,27 +364,22 @@ function parseLdt(name: string, text: string): Photometry {
   });
 }
 
-/** Reads an `.ies` or `.ldt` file (Latin-1 text); throws `Invalid photometry file <name>: <reason>.` */
 export function parsePhotometry(name: string, text: string): Photometry {
   const kind = FILE_NAME.exec(name)?.[1]?.toLowerCase();
   if (!kind) fail(name, "the name must end in .ies or .ldt");
-  // A UTF-8 byte order mark (EF BB BF, read as Latin-1) would hide the IES header line.
   const body = text.replace(BYTE_ORDER_MARK, "");
   return kind === "ies" ? parseIes(name, body) : parseLdt(name, body);
 }
 
-/** The stored C angle that carries the intensity of direction C (degrees) under the symmetry. */
 function storedC(symmetry: PhotometrySymmetry, c: number): number {
   const angle = ((c % 360) + 360) % 360;
   if (symmetry === "rotational") return 0;
   if (symmetry === "bilateral") return angle <= 180 ? angle : 360 - angle;
-  // Mirrored about the C90-C270 plane: I(C) = I(180 - C).
   if (symmetry === "bilateral-90") return angle >= 90 && angle <= 270 ? angle : (540 - angle) % 360;
   if (symmetry === "quadrant")
     return angle <= 90 ? angle : angle <= 180 ? 180 - angle : angle <= 270 ? angle - 180 : 360 - angle;
   return angle;
 }
-/** Index i with values[i] <= x <= values[i + 1] and the weight of values[i + 1]. */
 function bracket(values: readonly number[], x: number): [number, number] {
   if (values.length === 1) return [0, 0];
   let low = 0;
@@ -426,7 +394,6 @@ function bracket(values: readonly number[], x: number): [number, number] {
   return [low, b > a ? Math.min(1, Math.max(0, (x - a) / (b - a))) : 0];
 }
 
-/** Candela towards C (degrees, counter-clockwise from C0 seen from above) and gamma (degrees from nadir). */
 export function intensityAt(photometry: Photometry, c: number, gamma: number): number {
   const { gammas, cAngles, candela } = photometry;
   const first = gammas[0] ?? 0;
@@ -439,7 +406,6 @@ export function intensityAt(photometry: Photometry, c: number, gamma: number): n
   return cw === 0 ? a : a * (1 - cw) + along(candela[i + 1] ?? []) * cw;
 }
 
-/** The flux in lm: 1-degree C steps and 0.5-degree gamma zones over the interpolated distribution. */
 export function integrateFlux(photometry: Photometry): number {
   const zones = 360;
   const zone = 0.5;
@@ -458,10 +424,6 @@ export function integrateFlux(photometry: Photometry): number {
   return flux;
 }
 
-/**
- * A stand-in distribution when a luminaire type has no photometry file: Lambertian downlight I(g) = (flux / pi) cos g
- * over the lower hemisphere, so it emits `flux` lumens. Used only with a stated assumption.
- */
 export function lambertianPhotometry(
   name: string,
   flux: number,

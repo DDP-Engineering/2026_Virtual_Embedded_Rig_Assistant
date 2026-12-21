@@ -28,7 +28,6 @@ function processAlive(pid: number) {
   }
 }
 
-/** A private verified capture and its profile belong to VERA and the detached viewer. */
 export class WiresharkFrameSnapshots {
   constructor(private readonly userData: string) {}
 
@@ -58,7 +57,6 @@ export class WiresharkFrameSnapshots {
     };
   }
 
-  /** Reclaims only VERA-owned directories with no live application or native viewer process. */
   async reclaim(alive = processAlive) {
     const root = await this.root(false).catch((error: unknown) => {
       if (!missing(error)) throw error;

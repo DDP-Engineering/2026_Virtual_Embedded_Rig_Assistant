@@ -42,11 +42,9 @@ it("hashes an unchanged kit wheel once, and again after any write, even one that
   expect(await changedKitWheel(kit)).toBeUndefined();
   expect(await changedKitWheel(kit)).toBeUndefined();
   expect(reads.paths).toEqual([wheel]);
-  // A changed kit.json is compared with the remembered hash, without reading the wheel again.
   await index("other");
   expect(await changedKitWheel(kit)).toBe(wheel);
   expect(reads.paths).toHaveLength(1);
-  // Same size and modification time, different bytes: the change time still moves, so it is read again.
   await index("wheel");
   const before = await stat(wheel);
   await new Promise((done) => setTimeout(done, 20));

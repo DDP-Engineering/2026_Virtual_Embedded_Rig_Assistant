@@ -459,12 +459,10 @@ it("reports an approval request once, then stays with the child until the user d
   const signal = new AbortController().signal;
   const args = { sessionId: child.sessionId, waitMs: 5000 };
   expect(JSON.parse(await wait.execute(args, signal))).toMatchObject({ status: "awaiting_approval" });
-  // The same request is not news: a short wait runs out instead of returning at once.
   expect(JSON.parse(await wait.execute({ ...args, waitMs: 50 }, signal))).toMatchObject({
     status: "awaiting_approval",
     timedOut: true,
   });
-  // Reading the state never waits.
   expect(JSON.parse(await wait.execute({ ...args, waitMs: 0 }, signal))).toMatchObject({
     status: "awaiting_approval",
   });

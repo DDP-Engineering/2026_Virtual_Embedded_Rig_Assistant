@@ -1,12 +1,3 @@
-"""The one way modbus-tool reaches a device (spec REQ-DATA-50e0a9b5 sections 1 and 6).
-
-pymodbus' own retries are off (`retries=0`): a request is sent once by pymodbus, and only this module decides on a
-repeat. A plain read without an answer may be sent again up to --retries times; a read of a readClears point and every
-write go out exactly once (REQ-REL-663160ca, REQ-REL-1e178e18). An exception response ends the operation and is never
-repeated (REQ-REL-b1d51edb). Only the methods below exist: function codes 1, 2, 3, 4, 5, 6, 16 and 43/14 to the
-registry's unit (REQ-SEC-a7f6a654).
-"""
-
 from __future__ import annotations
 
 import logging
@@ -16,7 +7,6 @@ from .lifecycle import Lifecycle
 from .registry import Device
 from .report import Ended
 
-# pymodbus logs a missing answer itself; stdout carries one JSON document only.
 logging.getLogger("pymodbus").disabled = True
 logging.getLogger("pymodbus.logging").disabled = True
 
@@ -42,15 +32,13 @@ READS = {1: "read_coils", 2: "read_discrete_inputs", 3: "read_holding_registers"
 
 
 class NoResponse(Exception):
-    """No answer within the timeout after every allowed attempt."""
-
     def __init__(self, attempts: int) -> None:
         super().__init__(f"no answer after {attempts} attempt(s)")
         self.attempts = attempts
 
 
 class Stopped(Exception):
-    """VERA asked the run to stop before the next request."""
+    pass
 
 
 class Link:
@@ -96,7 +84,7 @@ class Link:
     def close(self) -> None:
         try:
             self.client.close()
-        except Exception:  # noqa: BLE001 - closing never decides a result
+        except Exception:  # noqa: BLE001
             pass
 
     def _call(self, function: int, method: str, once: bool, *args: Any, **kwargs: Any) -> Any:
@@ -116,8 +104,6 @@ class Link:
             if response is None or (response.isError() and not isinstance(response, ExceptionResponse)):
                 continue
             if not isinstance(response, ExceptionResponse) and getattr(response, "function_code", function) != function:
-                # An answer for another function (a late reply to an earlier request on an RTU line, which has no
-                # transaction id) is no answer to this one.
                 continue
             if isinstance(response, ExceptionResponse):
                 code = int(response.exception_code)
@@ -134,7 +120,6 @@ class Link:
         raise NoResponse(attempts)
 
     def read(self, function: int, address: int, count: int, once: bool) -> list[int]:
-        """Bits (FC 1, 2) or registers (FC 3, 4); exactly `count` of them."""
         response = self._call(function, READS[function], once, address, count=count)
         if function in (1, 2):
             return [1 if bit else 0 for bit in response.bits[:count]] if len(response.bits) >= count else list(response.bits)
@@ -150,6 +135,5 @@ class Link:
         return self._call(16, "write_registers", True, address, words)
 
     def identification(self) -> dict[int, str]:
-        """FC 43/14, read device id code 1 (basic objects 0-2); a plain read, so a timeout may be retried."""
         response = self._call(43, "read_device_information", False, read_code=1, object_id=0)
         return {int(key): bytes(value).decode("latin-1") for key, value in (response.information or {}).items()}

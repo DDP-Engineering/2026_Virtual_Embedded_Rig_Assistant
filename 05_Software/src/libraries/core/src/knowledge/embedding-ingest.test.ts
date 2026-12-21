@@ -399,7 +399,6 @@ it("keeps extraction and keyword results during a model switch, including a fail
     ingest.request();
     await ingest.waitIdle();
     expect(vectorIds.all()).toEqual([next]);
-    // A queued watcher pass can keep the rebuild marker after vectors are published.
     await expect.poll(() => rebuildingEmbeddings(db), { timeout: 5000 }).toBe(false);
     await expect(
       search.search({ query: "coolant", mode: "semantic" }, new AbortController().signal),
@@ -451,7 +450,6 @@ it("does not embed an unchanged keyword-only document again on every pass, only 
     await mkdir(join(root, "docs"));
     await mkdir(join(root, ".vera"));
     await writeFile(join(root, "docs/a.txt"), "I2C control register.");
-    // Old enough that the unchanged file takes the fast path, which also asks whether it needs vectors.
     await utimes(join(root, "docs/a.txt"), new Date(time - 60_000), new Date(time - 60_000));
     const config = workbenchSchema.parse({
       format: 1,
@@ -494,7 +492,6 @@ it("does not embed an unchanged keyword-only document again on every pass, only 
     ingest.request();
     await ingest.waitIdle();
     expect(calls).toBe(2);
-    // Its keyword index stays.
     expect(db.prepare("SELECT count(*) FROM chunks").pluck().get()).toBeGreaterThan(0);
   } finally {
     await ingest?.close();

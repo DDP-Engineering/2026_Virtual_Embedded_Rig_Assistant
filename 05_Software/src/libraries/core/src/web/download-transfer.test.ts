@@ -1,4 +1,3 @@
-// REQ-FUNC-933f607c, REQ-SEC-740f01ff, REQ-REL-45112294, REQ-FUNC-17f34e4b
 import { once } from "node:events";
 import { createServer } from "node:http";
 import { describe, expect, it, vi } from "vitest";
@@ -154,7 +153,6 @@ it.each([
   expect(Buffer.concat(f.chunks)).toEqual(bytes);
 });
 it("stores a reply that carries a Content-Encoding as it was sent", async () => {
-  // Identity was asked for; a server that marks its .tar.gz files as gzip-encoded still sends the archive.
   const archive = Buffer.from([0x1f, 0x8b, 8, 0, 0, 0, 0, 0]);
   const f = fixture([
     reply(200, [archive], { "content-type": "application/x-tar", "content-encoding": "x-gzip" }),

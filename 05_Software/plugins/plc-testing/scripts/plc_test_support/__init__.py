@@ -1,5 +1,3 @@
-"""Support package of plc-test-tool (plc-testing plugin); standard library only, no device access."""
-
 FORMAT = 1
 KIND = "plc-test-tool-result"
 TOOL = "plc-test-tool"

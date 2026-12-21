@@ -1,6 +1,3 @@
-"""BOM import and export (spec REQ-DATA-6b26f2a5 §6): a KiCad BOM CSV becomes a worklist of lines, each with a
-search and a draft comparison request; the bom.csv files of several comparison runs merge into one project BOM."""
-
 from __future__ import annotations
 
 import csv
@@ -75,7 +72,6 @@ def _dnp(text: str | None) -> bool:
 
 
 def import_bom(data: bytes, boards: int, attrition: float, notes: list[str]) -> list[dict[str, Any]]:
-    """Lines of a KiCad (or similar) BOM CSV: one per value, footprint, MPN and fitting, with its references."""
     rows = _rows(decode(data))
     if not rows:
         notes.append("The BOM holds no rows under a header line.")
@@ -151,7 +147,6 @@ def lines_markdown(lines: list[dict[str, Any]], boards: int, attrition: float, n
 
 
 def merge_boms(sources: list[tuple[str, bytes]], notes: list[str]) -> tuple[list[str], list[list[str]], dict[str, float]]:
-    """The proposed rows of several bom.csv files, with the total extended price per currency."""
     header: list[str] = []
     merged: list[list[str]] = []
     totals: dict[str, float] = {}

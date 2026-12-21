@@ -2,7 +2,6 @@ import { parentPort, workerData } from "node:worker_threads";
 import { PluginStore } from "@vera/core";
 import { veraError } from "@vera/shared";
 
-// Main supplies these paths, after current-workbench authorization; package code is never executed.
 const { root, workbench } = workerData as { root: string; workbench?: string };
 try {
   const plugins = await new PluginStore({ root, ...(workbench ? { workbench } : {}) }).list();

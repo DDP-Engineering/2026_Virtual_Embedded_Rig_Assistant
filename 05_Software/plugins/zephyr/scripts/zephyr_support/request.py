@@ -1,10 +1,3 @@
-"""The zephyr-request document (spec REQ-DATA-d8ecee6a section 2).
-
-A request names everything a build depends on: the west workspace and its projects at exact revisions, the SDK
-folder, the application, the exact board, the configuration and overlay files and the owned build folder. Nothing is
-taken from the caller's environment or from defaults Zephyr would apply on its own.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -72,7 +65,6 @@ def _text(document: dict[str, Any], key: str, limit: int = 1024) -> str:
 
 
 def _folder(cwd: Path, raw: str, key: str) -> Path:
-    """An existing folder named absolutely or relative to the workbench; never a network or device path."""
     if raw.startswith(("\\\\", "//")) or (os.name == "nt" and PureWindowsPath(raw).drive and not PureWindowsPath(raw).is_absolute()):
         raise Refused("request", f"The request field {key} must be a local absolute or workbench-relative path.")
     path = Path(raw) if Path(raw).is_absolute() else cwd / raw
@@ -132,7 +124,6 @@ def load(cwd: Path, spelled: Path, raw: str, needs_tests: bool = False) -> Reque
     if Path(manifest).is_absolute() or ".." in Path(manifest).parts:
         raise Refused("request", "manifest is the manifest folder relative to the workspace, without '..'.")
     if manifest.startswith("-"):
-        # It reaches `west init -l <manifest>` as an argument of its own, where a leading dash reads as an option.
         raise Refused("request", "manifest must not start with '-'; write ./<folder> for a folder with such a name.")
     projects_raw = document.get("projects")
     if not isinstance(projects_raw, list) or not projects_raw or len(projects_raw) > 64:
@@ -212,7 +203,6 @@ def load(cwd: Path, spelled: Path, raw: str, needs_tests: bool = False) -> Reque
 
 
 def fingerprint(request: Request, family: str) -> str:
-    """The build folder's identity: everything that changes the build's output (spec section 6)."""
     data = {
         "family": family,
         "workspace": str(request.workspace),

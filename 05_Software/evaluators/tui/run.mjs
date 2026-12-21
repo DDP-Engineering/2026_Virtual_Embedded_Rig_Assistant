@@ -105,7 +105,6 @@ export async function main([command, ...args]) {
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
-  // ConPTY can keep its native reader alive after all child exits and evidence writes.
   try {
     process.exit(await main(process.argv.slice(2)));
   } catch (error) {

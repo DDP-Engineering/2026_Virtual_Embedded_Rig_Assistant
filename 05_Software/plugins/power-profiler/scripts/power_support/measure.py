@@ -1,5 +1,3 @@
-"""measure-energy (spec REQ-DATA-dd3e4fe1 section 7, REQ-FUNC-4995f945, REQ-REL-d02aa9e4, REQ-FUNC-02cea0ef)."""
-
 from __future__ import annotations
 
 import dataclasses
@@ -24,7 +22,6 @@ DEFINITIONS = {
 
 
 def window_of(signals: Signals, start: float | None, end: float | None) -> tuple[float, float, list[tuple[str, str]]]:
-    """The window inside the capture; an edge outside it is moved to the capture's own edge and noted."""
     t = signals.capture.t
     a = t[0] if start is None else start
     b = t[-1] if end is None else end
@@ -44,7 +41,6 @@ def window_of(signals: Signals, start: float | None, end: float | None) -> tuple
 
 
 def scaled(entry: dict[str, Any], name: str) -> dict[str, Any]:
-    """Charge with mAh, energy with mWh beside the SI value (1 mAh = 3.6 C, 1 mWh = 3.6 J)."""
     value, covered = entry["value"], entry["covered"]
     return {**entry, name: None if value is None else value / 3.6, f"{name}Covered": None if covered is None else covered / 3.6}
 
@@ -58,7 +54,6 @@ def rms(signals: Signals, a: float, b: float) -> float | None:
 
 
 def measure(signals: Signals, a: float, b: float) -> tuple[dict[str, Any], list[tuple[str, str]], list[tuple[str, str]]]:
-    """The metrics, the problems that make the result incomplete, and the notes."""
     problems: list[tuple[str, str]] = []
     notes: list[tuple[str, str]] = []
     energy = integral(signals.series_p, a, b)
@@ -71,7 +66,6 @@ def measure(signals: Signals, a: float, b: float) -> tuple[dict[str, Any], list[
                          "window lie beyond their range limit; energy and charge are withheld."))
     if charge["gapSeconds"] > 0 or (signals.series_p is not None and energy["gapSeconds"] > 0):
         document = signals.capture.document
-        # An import read as uniform turns a logger's late samples into gaps: say how to read it as it is.
         hint = (" If the samples are simply unevenly spaced (a logger), import the file again with --uniform false."
                 if document.get("operation") == "import" and signals.capture.uniform
                 and any(gap.get("cause") == "step" for gap in document.get("gaps") or []) else "")
@@ -100,7 +94,6 @@ def measure(signals: Signals, a: float, b: float) -> tuple[dict[str, Any], list[
 
 
 def negative(signals: Signals, a: float, b: float) -> dict[str, Any]:
-    """Reverse current is reported as it is, never clamped."""
     win = span(signals.series_i, a, b)
     samples = sum(1 for time, value in zip(signals.capture.t, signals.current)
                   if value is not None and value < 0 and a <= time <= b)
@@ -112,7 +105,6 @@ def negative(signals: Signals, a: float, b: float) -> dict[str, Any]:
 
 
 def ranges(signals: Signals, a: float, b: float) -> dict[str, Any] | None:
-    """Time per current range code (by the interval's left sample) and the switches between codes in the window."""
     codes = signals.capture.ranges
     if codes is None:
         return None

@@ -1,9 +1,3 @@
-"""benchmark: engine and end-to-end latency of a model on this computer (spec section 4).
-
-Engine time is `session.run` alone; end-to-end adds decoding the image and the preprocessing. The numbers describe
-the host they ran on - its CPU, threads and load - and say nothing about a target device.
-"""
-
 from __future__ import annotations
 
 import argparse

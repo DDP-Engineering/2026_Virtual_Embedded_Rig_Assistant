@@ -1,15 +1,3 @@
-"""A stand-in for Syft and Grype in the firmware-supply-chain tests (VERA_PROGRAM_SYFT / VERA_PROGRAM_GRYPE as a JSON
-argv: [python, -I, this file, syft|grype]).
-
-It appends its argv, working directory and the relevant environment to FAKE_TOOL_LOG (one JSON line per run).
-syft: `version`; `scan <dir:|file:path> ... -o <format>=<file>` writes syft-json, cyclonedx-json and spdx-json with zlib
-1.2.11 for a conan.lock and PyYAML 5.3 for a requirements.txt; a source holding `slow.marker` sleeps for a minute after
-writing its PID to <source>/slow.pid; FAKE_SYFT_FAIL makes it exit 1.
-grype: `version`; `db status -o json` reads `status.json` in GRYPE_DB_CACHE_DIR (exit 1 without it); `db update` and
-`db import <file>` write it (import copies the archive's JSON); `sbom:<file> -o json --file <out>` matches PyYAML 5.3 by
-package, zlib 1.2.11 and esp-idf 4.4.0 by CPE; FAKE_GRYPE_GARBAGE writes truncated JSON. Standard library only.
-"""
-
 import json
 import os
 import sys

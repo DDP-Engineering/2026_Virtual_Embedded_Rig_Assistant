@@ -1,10 +1,3 @@
-"""The two constant remote commands of the bundled helper version (spec REQ-DATA-44547a17 section 4).
-
-Both are `/usr/bin/python3 -I -c '<stub>'` with a stub built only from the helper's version and SHA-256: no value from
-the agent, a manifest or the registry ever becomes part of a command the board's shell parses. Requests and file
-contents travel on stdin.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -28,7 +21,7 @@ def installed_path() -> str:
 
 
 def _command(stub: str) -> str:
-    if "'" in stub:  # pragma: no cover - the stubs below are constants
+    if "'" in stub:  # pragma:
         raise ValueError("A remote stub must not contain a single quotation mark.")
     return f"{PYTHON} -I -c '{stub}'"
 

@@ -60,7 +60,6 @@ it.each([
     });
   }
 });
-/** The list's secureStorage; a test of the unencrypted-storage notice sets it to false. */
 let secure = true;
 async function mount(language = "en", exaUnreadable = false) {
   await i18n.changeLanguage(language);
@@ -150,7 +149,6 @@ it.each(["en", "ro", "de"])(
 it("saves explicit API-key mode and clears the password draft without echoing a stored key", async () => {
   const user = await mount();
   const save = () => container!.querySelector<HTMLButtonElement>("[data-settings-save]")!;
-  // Save sits in the page header and stays disabled until the page has a change; Cancel drops the draft.
   expect(save().disabled).toBe(true);
   await act(async () => user.click(container!.querySelector("#web-enabled")!));
   expect(save().disabled).toBe(false);
@@ -204,7 +202,6 @@ it.each(["en", "ro", "de"])(
   },
 );
 
-// REQ-UX-99837616
 it("says keys are saved without encryption only when the system offers none", async () => {
   secure = false;
   try {

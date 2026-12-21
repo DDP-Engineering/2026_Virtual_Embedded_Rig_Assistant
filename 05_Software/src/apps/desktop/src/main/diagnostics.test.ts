@@ -1,5 +1,3 @@
-// REQ-FUNC-3d74b52d REQ-FUNC-bc5072f7 REQ-FUNC-c3ab7fe5 REQ-REL-219254cd REQ-SEC-c828aa3b REQ-NFR-935d7356
-// REQ-DATA-c4be21a4 REQ-SEC-e7d03547 REQ-REL-d657bb2b REQ-DATA-4b201b44
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -11,7 +9,6 @@ import { afterEach, beforeEach, expect, it } from "vitest";
 import { type DiagnosticOwner, DiagnosticsHub, type DiagnosticsHubOptions } from "./diagnostics.js";
 import { createLogger, logFailureDetails } from "./logger.js";
 
-// Synthetic identifiers and a fictive secret only.
 const SECRET = "fictive-stored-key-7f3a9c2e11";
 const FIRST = "wb_01JDWB0000000000000000000A";
 const SECOND = "wb_01JDWB0000000000000000000B";
@@ -202,7 +199,6 @@ it("stops at its deadline as expired and announces it", async () => {
 
 it("closes a capture found active after a restart as interrupted and incomplete", async () => {
   await hub().start(first, 60);
-  // A new process: the previous hub's recorder is gone.
   clock += 5 * 60_000;
   const restarted = hub();
   expect(restarted.active(first.folder)).toBe(false);
@@ -347,7 +343,6 @@ it("exports a stopped capture as a masked bundle that traces the call to its run
   }
 });
 
-// REQ-SEC-e7d03547 REQ-FUNC-85cdd296: the daily log keeps a failure as written; the bundle replaces its secrets.
 it("sanitizes in the bundle a daily log failure that the logger wrote with its credentials", async () => {
   const diagnostics = hub();
   const db = new Database(":memory:");
@@ -391,7 +386,6 @@ it("sanitizes in the bundle a daily log failure that the logger wrote with its c
   }
 });
 
-// REQ-DATA-aa230106
 it("exports timestamped context usage and compaction without transcript content", async () => {
   const diagnostics = hub();
   const db = new Database(":memory:");
@@ -515,7 +509,6 @@ it("lets only one of two simultaneous starts through and reads a capture being s
   const diagnostics = hub();
   const results = await Promise.allSettled([diagnostics.start(first, 15), diagnostics.start(first, 15)]);
   expect(results.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
-  // Stop first; the status read starts while the stop is still writing its final state.
   const stopping = diagnostics.stop(first);
   const [stopped, status] = await Promise.all([stopping, diagnostics.captureStatus(first)]);
   expect(stopped).toMatchObject({ stopReason: "user", incomplete: false });
@@ -566,7 +559,6 @@ it("logs model requests with their request id and duration only with Extended lo
     error: { code: "INTERNAL", messageKey: "aborted" },
     aborted: true,
   }).stream(request));
-  // A user stop is not a failure; a provider error is.
   expect(lines.map((line) => [line.level, line.message, line.data?.outcome])).toEqual([
     ["warn", "model.request.failed", "error"],
   ]);

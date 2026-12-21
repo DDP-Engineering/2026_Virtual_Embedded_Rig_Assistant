@@ -64,8 +64,6 @@ interface MicrophonePolicy {
 }
 
 export function secureSession(session: Session, microphone?: MicrophonePolicy): void {
-  // Chromium can initialize dictionaries even when spelling is disabled. Route
-  // that downloader to local application resources before it schedules work.
   session.setSpellCheckerDictionaryDownloadURL("vera://app/dictionaries/");
   session.setSpellCheckerEnabled(false);
   function permits(
@@ -101,7 +99,6 @@ export function secureSession(session: Session, microphone?: MicrophonePolicy): 
   );
 }
 
-/** Protect sessions at creation, before asynchronous startup or window access. */
 export function installSessionPolicy(app: {
   on(event: "session-created", listener: (session: Session) => void): unknown;
 }): void {

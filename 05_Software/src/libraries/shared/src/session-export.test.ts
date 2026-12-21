@@ -1,4 +1,3 @@
-// REQ-FUNC-70479d66 REQ-FUNC-1b882a4b REQ-SEC-17075aa1; execution deferred.
 import { expect, it } from "vitest";
 import { channels } from "./ipc.js";
 import { sessionExportSchema } from "./session-export.js";

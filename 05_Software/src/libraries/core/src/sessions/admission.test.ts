@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { TurnLimit, turnLimitError } from "./admission.js";
 
 describe("TurnLimit", () => {
-  // REQ-REL-1b33797f
   it("admits up to the limit and refuses the next start", () => {
     const limit = new TurnLimit({ limit: () => 2 });
     const first = limit.acquire();
@@ -13,7 +12,6 @@ describe("TurnLimit", () => {
     expect(limit.state()).toEqual({ active: 2, limit: 2 });
   });
 
-  // REQ-REL-11f00fcd
   it("releases a slot once, however often release is called", () => {
     const limit = new TurnLimit({ limit: () => 1 });
     const slot = limit.acquire();
@@ -27,7 +25,6 @@ describe("TurnLimit", () => {
     expect(limit.acquire()).toBeUndefined();
   });
 
-  // REQ-FUNC-56f63014
   it("applies a lowered limit to later admissions and keeps admitted slots", () => {
     let value = 3;
     const limit = new TurnLimit({ limit: () => value });
@@ -42,7 +39,6 @@ describe("TurnLimit", () => {
     expect(limit.acquire()).toBeDefined();
   });
 
-  // REQ-FUNC-33cd5f9f
   it("notifies every acquire, release and changed limit with both values", () => {
     let value = 3;
     const changed = vi.fn();
@@ -64,7 +60,6 @@ describe("TurnLimit", () => {
     expect(changed).toHaveBeenCalledTimes(4);
   });
 
-  // REQ-REL-11f00fcd
   it("keeps counting when an observer throws", () => {
     const limit = new TurnLimit({
       limit: () => 1,
@@ -78,7 +73,6 @@ describe("TurnLimit", () => {
     expect(limit.state().active).toBe(0);
   });
 
-  // REQ-REL-11f00fcd
   it("releases without throwing when the limit cannot be read", () => {
     let unreadable = false;
     const limit = new TurnLimit({
@@ -96,7 +90,6 @@ describe("TurnLimit", () => {
     expect(limit.state()).toEqual({ active: 0, limit: 1 });
   });
 
-  // REQ-FUNC-52e97b95
   it("describes the refusal as TURN_LIMIT with the limit", () => {
     expect(turnLimitError(3)).toEqual({
       code: "TURN_LIMIT",

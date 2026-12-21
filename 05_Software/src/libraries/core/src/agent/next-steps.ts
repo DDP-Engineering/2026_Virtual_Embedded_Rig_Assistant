@@ -7,7 +7,6 @@ export const nextStepsInstruction =
   `At the end of your final reply, if there are useful follow-ups, append a separate block on a new line in this exact form: ${start}["Run the missing tests","Verify the result on Linux"]${end}. ` +
   "Use one to three short, distinct requests the user could send next, in the user's language. Base them on the actual turn, such as unfinished work or checks you could not run. Omit the block if there are no useful follow-ups. Finish the normal reply before the block. Never add it before a tool call or use it to imply that follow-up work already happened.";
 
-/** Hold a possible delimiter across chunks and omit the auxiliary block from live chat text. */
 export function nextStepsStream(): (delta: string) => string {
   let tail = "";
   let sealed = false;
@@ -26,7 +25,6 @@ export function nextStepsStream(): (delta: string) => string {
   };
 }
 
-/** Separate the final chat text from a bounded, validated list of suggestions. */
 export function readNextSteps(reply: string): { text: string; nextSteps?: string[] } {
   const at = reply.indexOf(start);
   if (at < 0) return { text: reply };

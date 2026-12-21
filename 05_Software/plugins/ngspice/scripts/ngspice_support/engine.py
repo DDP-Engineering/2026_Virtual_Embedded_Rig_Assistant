@@ -1,6 +1,3 @@
-"""Running ngspice (spec REQ-DATA-29b9a988 §2, §5, §6): locating the engine, the effective netlist with the helper's
-own control block, the batch run under a deadline and an output-size watchdog, the log classification and the series."""
-
 from __future__ import annotations
 
 import math
@@ -17,8 +14,6 @@ from typing import Any
 from .request import Problem, Refused, Request
 
 MINIMUM = 42
-# Bytes the log and the series of one run may reach together: above the largest series the profiles admit
-# (5 000 000 rows of 33 columns, about 3 GiB), so only a runaway engine meets it.
 OUTPUT_LIMIT = 4 * 1024 ** 3
 _VERSION = re.compile(r"ngspice-(\d+)")
 _PROBLEMS = (
@@ -38,17 +33,16 @@ class Engine:
 
 @dataclass
 class Outcome:
-    status: str  # ok | failed | timeout
+    status: str
     exit: int | None
     seconds: float
     problems: list[dict[str, str]] = field(default_factory=list)
     columns: list[str] = field(default_factory=list)
     rows: list[list[float]] = field(default_factory=list)
-    dropped: int = 0  # series rows left out: unparseable, not finite or of another width
+    dropped: int = 0
 
 
 def locate() -> Engine:
-    """The engine VERA resolved (VERA_PROGRAM_NGSPICE), else the usual places; version 42 or newer."""
     windows = sys.platform == "win32"
     candidates: list[str] = []
     given = os.environ.get("VERA_PROGRAM_NGSPICE")
@@ -98,7 +92,6 @@ def analysis_line(analysis: dict[str, Any]) -> str:
 
 
 def control_block(request: Request, series: str, parameters: dict[str, float], temperature: float | None) -> str:
-    """The only control block of the effective netlist; it sets no solver option."""
     lines = [".control", "set wr_singlescale", "set wr_vecnames", "set numdgt=10"]
     for name, value in parameters.items():
         lines.append(f"alterparam {name}={_number(value)}")
@@ -123,8 +116,6 @@ def _size(path: Path) -> int:
 
 
 def run(engine: Engine, cwd: Path, effective: str, series: str, log: str, time_limit: float) -> Outcome:
-    """Runs `ngspice -b -n effective` in `cwd`; on the deadline the engine is killed and the run is `timeout`, and
-    when its log and series outgrow OUTPUT_LIMIT it is killed and the run is `failed`."""
     started = time.monotonic()
     with open(cwd / log, "wb") as handle:
         flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0  # type: ignore[attr-defined]
@@ -151,7 +142,6 @@ def run(engine: Engine, cwd: Path, effective: str, series: str, log: str, time_l
     text = (cwd / log).read_text(encoding="utf-8", errors="replace")
     problems: list[dict[str, str]] = []
     for line in text.splitlines():
-        # The circuit's own name is echoed as "Circuit: ..."; its words are not engine messages.
         if line.lstrip().lower().startswith("circuit:"):
             continue
         for kind, pattern in _PROBLEMS:
@@ -173,9 +163,6 @@ def run(engine: Engine, cwd: Path, effective: str, series: str, log: str, time_l
 
 
 def parse_series(path: Path) -> tuple[list[str], list[list[float]], int]:
-    """wrdata with wr_singlescale and wr_vecnames: a header of names (scale first) and rows of numbers. A complex
-    vector takes two columns under one name; they become `<name> re` and `<name> im`. A row that is not one finite
-    number per column is left out and counted."""
     lines = [line for line in path.read_text(encoding="utf-8", errors="replace").splitlines() if line.strip()]
     if not lines:
         return [], [], 0

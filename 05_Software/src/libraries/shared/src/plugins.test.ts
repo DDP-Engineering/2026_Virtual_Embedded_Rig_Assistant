@@ -45,7 +45,6 @@ const canonical = {
   docs: ["https://docs.espressif.com/projects/esptool/en/latest/"],
 };
 const program = canonical.programs.esptool;
-/** A placeholder such as ${workbench}, built so no string literal looks like a template. */
 const ph = (name: string) => `\${${name}}`;
 const paths = (data: unknown) => validatePluginManifest(data).issues.map((issue) => issue.path);
 
@@ -84,7 +83,6 @@ it("accepts only literal subcommand help on direct programs (REQ-DATA-c80ab568)"
     expect(paths(manifest(extra))).toContain("programs.esptool.subcommandHelp");
 });
 
-// REQ-DATA-4d4471f9
 it("accepts the canonical manifest, a skills-only plugin and every install kind", () => {
   const valid = validatePluginManifest(canonical);
   expect(valid.issues).toEqual([]);
@@ -131,7 +129,6 @@ it("accepts the canonical manifest, a skills-only plugin and every install kind"
     ).toEqual([]);
 });
 
-// REQ-DATA-10e10001
 it("requires an explicit transport for find launchers and refuses orphan modes", () => {
   const found = { ...program, install: { find: { linux: ["$PATH"] } } };
   const check = (p: object) => paths({ ...canonical, programs: { idf: p } });
@@ -143,7 +140,6 @@ it("requires an explicit transport for find launchers and refuses orphan modes",
   expect(check({ ...program, launcher: ["eim"], launcherMode: "argv" })).toContain("programs.idf.install");
 });
 
-// REQ-DATA-4d4471f9
 it("reports the field path of each invalid manifest field", () => {
   const cases: [Record<string, unknown>, string][] = [
     [{ format: 2 }, "format"],
@@ -179,9 +175,7 @@ it("reports the field path of each invalid manifest field", () => {
       "programs.esptool.version.match",
     ],
     [{ programs: { esptool: { ...program, env: { HOME: ph("home") } } } }, "programs.esptool.env.HOME"],
-    // Spec REQ-DATA-4d4471f9: gui is only ever `true` (a program that opens windows).
     [{ programs: { esptool: { ...program, gui: false } } }, "programs.esptool.gui"],
-    // A file program (never run) installs only by download.
     [{ programs: { esptool: { ...program, file: true } } }, "programs.esptool.file"],
     [{ programs: { esptool: { ...program, prefix: [ph("workbench")] } } }, "programs.esptool.prefix.0"],
     [{ programs: { esptool: { ...program, launcher: [] } } }, "programs.esptool.launcher"],
@@ -209,7 +203,6 @@ it("reports the field path of each invalid manifest field", () => {
   expect(paths({ ...canonical, id: "Bad_ID", name: "" })).toEqual(["id", "name"]);
 });
 
-// Spec REQ-DATA-4d4471f9
 it("accepts sshAgent: true on a program and nothing else", () => {
   const withAgent = (sshAgent: unknown) => ({
     ...canonical,
@@ -221,7 +214,6 @@ it("accepts sshAgent: true on a program and nothing else", () => {
   expect(paths(withAgent("/run/agent.sock"))).toEqual(["programs.esptool.sshAgent"]);
 });
 
-// REQ-DATA-e6b1fa1a
 it("accepts a credentials declaration with the mqtt, wokwi or codesys scope only", () => {
   const withCredentials = (credentials: unknown) => ({
     ...canonical,
@@ -245,7 +237,6 @@ it("accepts a credentials declaration with the mqtt, wokwi or codesys scope only
   ]);
 });
 
-// REQ-DATA-2b59c9cc
 it("derives pre-release maturity from a 0.x version or a pre-release tag, never stable for an invalid version", () => {
   for (const version of ["0.4.0", "0.0.1", "1.0.0-beta.1", "2.0.0-rc.1+build.7"])
     expect(pluginMaturity(version), version).toBe("pre-release");
@@ -255,7 +246,6 @@ it("derives pre-release maturity from a 0.x version or a pre-release tag, never 
     expect(pluginMaturity(version), String(version)).toBe("pre-release");
 });
 
-// REQ-DATA-c4afc07b
 it("shows a vendor hint without its link, the brackets and the space it leaves", () => {
   const hint = "Install Rust with rustup (https://rustup.rs), then run rustup component add clippy.";
   const link = pluginHintLink(hint) as string;
@@ -276,7 +266,6 @@ it("requires a summary of 1 to 160 characters", () => {
   expect(paths({ ...canonical, summary: "s".repeat(161) })).toEqual(["summary"]);
 });
 
-// REQ-DATA-9cdaa766
 it("takes the highest rule risk below blocked, safe without rules", () => {
   const rules = (...risks: string[]) => risks.map((risk) => ({ match: "x", risk }) as never);
   expect(pluginHighestRisk(canonical.rules as never)).toBe("device-write");
@@ -285,7 +274,6 @@ it("takes the highest rule risk below blocked, safe without rules", () => {
   expect(pluginHighestRisk([])).toBe("safe");
 });
 
-// REQ-FUNC-8af265ac
 it("groups the rules by risk in risk order, keeping manifest order and every rule field", () => {
   const rules = [
     { match: "t write *", risk: "device-write", note: "Writes." },
@@ -303,7 +291,6 @@ it("groups the rules by risk in risk order, keeping manifest order and every rul
   expect(pluginOperations([])).toEqual([]);
 });
 
-// REQ-DATA-defb1bf4, REQ-DATA-dbeebbbe
 it("summarises each program's dependency in name order and accepts a declared download size", () => {
   const sha = "a".repeat(64);
   const version = { args: ["--version"], match: "(\\d+\\.\\d+)", range: ">=1,<2" };
@@ -360,7 +347,6 @@ it("summarises each program's dependency in name order and accepts a declared do
   expect(paths(sized(7))).toEqual([]);
 });
 
-// REQ-DATA-b8d0a387
 it("accepts ro, de and fr catalog texts and refuses other languages, fields and lengths", () => {
   const translations = {
     fr: {
@@ -379,7 +365,6 @@ it("accepts ro, de and fr catalog texts and refuses other languages, fields and 
     expect(validatePluginManifest({ ...canonical, translations: bad }).issues.length).toBeGreaterThan(0);
 });
 
-// REQ-UX-2cfd762a
 it("picks the catalog texts of the interface language, else the English ones", () => {
   const fr = { summary: "Résumé.", description: "Description en français." };
   const manifest = { ...canonical, translations: { fr } };
@@ -402,7 +387,6 @@ it("accepts an SPDX license identifier and refuses free text", () => {
   expect(paths({ ...canonical, license: "All rights reserved" })).toContain("license");
 });
 
-// REQ-UX-97df79a8 REQ-DATA-d10bb593
 it("derives library requirements from program install kinds, settings and credentials", () => {
   const manifest = (extra: Record<string, unknown>) =>
     validatePluginManifest({ ...canonical, ...extra }).manifest;

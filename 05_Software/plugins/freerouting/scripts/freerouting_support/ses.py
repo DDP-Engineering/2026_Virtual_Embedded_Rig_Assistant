@@ -1,21 +1,18 @@
-"""Specctra DSN/SES text (spec REQ-FUNC-2a80da7f §4): protect existing wiring, read the routes Freerouting added."""
-
 from __future__ import annotations
 
 import re
 from typing import Any
 
-MAX_POINTS = 64  # kicad-layout's points per track operation
+MAX_POINTS = 64
 _TOKEN = re.compile(r'\s*(?:(\()|(\))|"((?:[^"]|"")*)"|([^\s()"]+))')
 _VIA = re.compile(r"_(\d+):(\d+)_um$")
 
 
 class SesError(ValueError):
-    """The SES is not what Freerouting writes."""
+    pass
 
 
 def parse(text: str) -> list[Any]:
-    """S-expressions with `"` as string quote (KiCad's DSN header and Freerouting's SES both use it)."""
     stack: list[list[Any]] = [[]]
     position = 0
     while position < len(text):
@@ -42,7 +39,6 @@ def parse(text: str) -> list[Any]:
 
 
 def protect_wiring(dsn: str) -> tuple[str, int]:
-    """Every existing wire and via of the DSN's wiring section becomes `(type protect)`: Freerouting keeps it."""
     start = dsn.find("(wiring")
     if start < 0:
         return dsn, 0
@@ -64,8 +60,6 @@ _LAYER = re.compile(r'^\s*\(\s*\d+\s+"([^"]+)"\s+\w+\s+"([^"]+)"\s*\)\s*$')
 
 
 def layer_names(board_text: str) -> dict[str, str]:
-    """A board's own names of its layers (`(0 "F.Cu" signal "top_copper")`) to KiCad's: KiCad's DSN export and
-    Freerouting's session use the board's names, kicad-layout takes KiCad's."""
     names: dict[str, str] = {}
     lines = board_text.splitlines()
     start = next((i for i, line in enumerate(lines[:400]) if line.strip() == "(layers"), None)
@@ -81,7 +75,6 @@ def layer_names(board_text: str) -> dict[str, str]:
 
 
 def routes(ses_text: str, nets: set[str] | None) -> tuple[list[dict[str, Any]], list[str]]:
-    """kicad-layout track and via operations (mm, KiCad's Y axis) for the wires and vias Freerouting added."""
     try:
         session = parse(ses_text)
         if session[0] != "session":
@@ -111,7 +104,6 @@ def routes(ses_text: str, nets: set[str] | None) -> tuple[list[dict[str, Any]], 
                     layer, width = str(path[1]), float(path[2]) / per_mm
                     numbers = [float(v) for v in path[3:]]
                     points = [[round(numbers[i] / per_mm, 6), round(-numbers[i + 1] / per_mm, 6)] for i in range(0, len(numbers) - 1, 2)]
-                    # A long path becomes several tracks that share their end points.
                     for first in range(0, max(len(points) - 1, 1), MAX_POINTS - 1):
                         chunk = points[first:first + MAX_POINTS]
                         if len(chunk) >= 2:

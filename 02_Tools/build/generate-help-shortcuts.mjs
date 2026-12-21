@@ -3,7 +3,6 @@ import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { software } from "../environment/software.mjs";
 
-/** The words of the generated page that the interface catalogs do not hold. */
 const words = {
   en: {
     terminal:
@@ -77,7 +76,6 @@ const words = {
 
 const cell = (text) => text.replaceAll("|", "\\|");
 
-/** `help/<language>/shortcuts.md` for every help language, from the shared shortcut registry and the UI catalogs. */
 export async function shortcutPages() {
   const registry = await import(
     pathToFileURL(join(software, "src/libraries/shared/src/keyboard-shortcuts.ts")).href

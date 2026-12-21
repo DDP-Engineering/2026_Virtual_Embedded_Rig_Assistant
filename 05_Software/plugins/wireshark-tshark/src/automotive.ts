@@ -159,7 +159,6 @@ function projectRow(
 }
 
 function decodedTcpBytes(tree: Map<number, NativeAutomotivePdu[]>, scanned: AutomotiveFrame[]) {
-  // A decoded PDU does not account for any pending TCP bytes after its end.
   const totals = new Map<number, number>();
   for (const [frame, pdus] of tree) {
     const completion = scanned[frame - 1];

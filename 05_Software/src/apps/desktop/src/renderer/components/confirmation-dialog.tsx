@@ -54,7 +54,6 @@ function ConfirmationDialog({
   );
 }
 
-/** Allows one pending decision per owner and cancels it when that owner goes away. */
 export function useConfirmation() {
   const [dialog, setDialog] = useState<Confirmation>();
   const pending = useRef<((accepted: boolean) => void) | undefined>(undefined);

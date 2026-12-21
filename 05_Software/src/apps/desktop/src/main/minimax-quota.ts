@@ -33,7 +33,6 @@ function windowQuota(status: unknown, used: unknown, reset: unknown): QuotaWindo
   };
 }
 
-/** Read only the normalized general-pool windows; never surface authenticated response text. */
 export async function fetchMiniMaxQuota(key: string): Promise<MiniMaxQuotaResult> {
   const deadline = new AbortController();
   const timer = setTimeout(() => deadline.abort(), quotaTimeoutMs);

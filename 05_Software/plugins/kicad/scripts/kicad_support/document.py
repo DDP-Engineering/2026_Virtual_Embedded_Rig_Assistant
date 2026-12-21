@@ -1,10 +1,3 @@
-"""Result documents and the printed brief (spec REQ-DATA-c32834e3 §5 and §7).
-
-`result.json` holds the complete document. The printed document is a brief that starts with the counts and the
-top items by type, names the sections `kicad-tool query` pages through, and stays within BRIEF_LIMIT UTF-16
-units, well under the 12 000 characters VERA's runner returns. File hashes appear only in result.json.
-"""
-
 from __future__ import annotations
 
 import json
@@ -16,8 +9,8 @@ from . import FORMAT, TOOL, VERSION
 from .workspace import utf16_length
 
 BRIEF_LIMIT = 8_000
-MESSAGE_LIMIT = 400  # UTF-16 units of one message, warning or assumption in the brief.
-TEXT_LIMIT = 120  # Of a description in the brief.
+MESSAGE_LIMIT = 400
+TEXT_LIMIT = 120
 
 
 def now() -> datetime:
@@ -51,7 +44,6 @@ def base(operation: str, run_id: str, started: datetime | None = None) -> dict[s
 
 
 def clipped(text: str, limit: int = MESSAGE_LIMIT) -> str:
-    """A text of at most `limit` UTF-16 units, cut with an ellipsis."""
     if utf16_length(text) <= limit:
         return text
     kept = []
@@ -76,9 +68,6 @@ def dumps(document: dict[str, Any], indent: int | None = None) -> str:
     return json.dumps(document, ensure_ascii=False, indent=indent, allow_nan=False)
 
 
-# ---------------------------------------------------------------- brief
-
-
 def _violation(entry: dict[str, Any]) -> dict[str, Any]:
     item: dict[str, Any] = {"severity": entry["severity"], "type": entry["type"], "description": clipped(entry.get("description", ""), TEXT_LIMIT)}
     if entry.get("sheet"):
@@ -93,7 +82,6 @@ def _violation(entry: dict[str, Any]) -> dict[str, Any]:
 
 
 def _top_by_type(entries: list[dict[str, Any]], count: int) -> list[dict[str, Any]]:
-    """Up to `count` entries, severest first, at most three of one type before others get a turn."""
     chosen: list[dict[str, Any]] = []
     taken: Counter[str] = Counter()
     for rounds in (3, count):
@@ -177,7 +165,6 @@ def _export(summary: dict[str, Any]) -> dict[str, Any]:
 
 
 def brief_summary(operation: str, summary: dict[str, Any]) -> dict[str, Any]:
-    """The printed summary of an operation: counts first, then the top items."""
     if operation in ("erc", "drc"):
         found = _check(summary) or {}
         if summary.get("missingSheets"):
@@ -225,7 +212,6 @@ def brief_summary(operation: str, summary: dict[str, Any]) -> dict[str, Any]:
 
 
 def sections(summary: dict[str, Any], prefix: str = "summary") -> dict[str, int]:
-    """Every list a query can page through: dotted path -> length."""
     found: dict[str, int] = {}
     for key, value in summary.items():
         path = f"{prefix}.{key}"
@@ -237,7 +223,6 @@ def sections(summary: dict[str, Any], prefix: str = "summary") -> dict[str, int]
 
 
 def _shrink(node: Any) -> bool:
-    """Halves the longest list inside `node`; False when no list longer than one is left."""
     best: tuple[int, Any, Any] | None = None
 
     def walk(item: Any) -> None:
@@ -260,7 +245,6 @@ def _shrink(node: Any) -> bool:
 
 
 def printed(document: dict[str, Any], limit: int = BRIEF_LIMIT) -> str:
-    """The brief of a completed run: counts and top items first, the sections to query, the notes; within `limit`."""
     summary = document.get("summary") or {}
     brief: dict[str, Any] = {
         "format": FORMAT,
@@ -294,7 +278,6 @@ def printed(document: dict[str, Any], limit: int = BRIEF_LIMIT) -> str:
 
 
 def fitted(document: dict[str, Any], limit: int = BRIEF_LIMIT) -> str:
-    """Any other printed document (refusals, failures, query pages) within `limit`."""
     text = dumps(document)
     while utf16_length(text) > limit:
         if not _shrink(document):

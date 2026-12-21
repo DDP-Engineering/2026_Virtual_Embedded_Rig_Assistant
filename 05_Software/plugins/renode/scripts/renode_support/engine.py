@@ -1,12 +1,3 @@
-"""The Renode engine session (spec REQ-DATA-8a943977 sections 5 and 9, REQ-SEC-01fae096, REQ-REL-b66cb484).
-
-renode-sim starts the pinned engine headless with fixed options and drives its monitor through the console on
-stdin/stdout - no socket, no GUI, no Robot server. Every command it sends is composed here from fixed templates and
-the values of an approved profile; UARTs go to file backends in the run folder. The engine stays in the helper's
-process group (POSIX) or process tree (Windows), so VERA's Stop and timeout kills reach it, and the helper kills it
-itself when a session ends or a real budget runs out.
-"""
-
 from __future__ import annotations
 
 import os
@@ -21,22 +12,16 @@ from pathlib import Path
 
 from .errors import EngineError
 
-# Headless console session (Renode 1.17.0 options): no GUI, the monitor on stdio, no colours, log lines only in the
-# run's log file, the engine's configuration file in the run folder. No telnet port, no Robot server.
 OPTIONS = ["--disable-gui", "--console", "--plain", "--hide-log"]
-# The whole last line of the console is the prompt: `(monitor) ` or `(<machine>) `.
 PROMPT = re.compile(r"\((?:monitor|[A-Za-z0-9_-]{1,48})\) ?")
 VERSION = re.compile(r"Renode v?([0-9]+\.[0-9]+\.[0-9]+)")
 VIRTUAL = re.compile(r"Elapsed Virtual Time:\s*([0-9]+):([0-9]+):([0-9]+(?:\.[0-9]+)?)")
-# Renode 1.17.0: "WriteDoubleWord to non existing peripheral at 0x40007400, value 0x1." and, where an SVD file names
-# the register, "WriteDoubleWord of value 0x1 to an unimplemented register DAC:CR (0x40007400) generated from SVD".
 UNMODELED = re.compile(
     r"(Read|Write)(Byte|Word|DoubleWord|QuadWord)(?: of value 0x[0-9A-Fa-f]+)? (?:from|to) "
     r"(?:non existing peripheral at |an unimplemented register \S+ \()(0x[0-9A-Fa-f]+)"
 )
 INITIAL = re.compile(r"Setting initial values: PC = (0x[0-9A-Fa-f]+), SP = (0x[0-9A-Fa-f]+)")
 LOG_ERROR = re.compile(r"\[ERROR\]\s*(.*)")
-# Characters a monitor `@path` token carries unchanged: the tokenizer splits at whitespace and refuses quotes.
 SAFE_PATH = re.compile(r"[A-Za-z0-9_./:~+-]+")
 UNHANDLED = re.compile(r"(sysbus\.[A-Za-z0-9_.]+): Unhandled (read|write) (?:from|to) offset (0x[0-9A-Fa-f]+)")
 QUIT_SECONDS = 10
@@ -46,11 +31,10 @@ SAFE_ENV = ("PATH", "SYSTEMROOT", "SystemRoot", "WINDIR", "TEMP", "TMP", "TMPDIR
 
 
 class RealTimeout(Exception):
-    """The real-time budget of the run ended while the engine worked."""
+    pass
 
 
 def timespan(seconds: float) -> str:
-    """A virtual duration as the monitor's TimeInterval text, hh:mm:ss.ffffff."""
     micro = round(seconds * 1_000_000)
     hours, rest = divmod(micro, 3_600_000_000)
     minutes, rest = divmod(rest, 60_000_000)
@@ -59,16 +43,13 @@ def timespan(seconds: float) -> str:
 
 
 def environment() -> dict[str, str]:
-    """The engine's environment: the system variables it needs, nothing of VERA's (no tokens, no run control)."""
     env = {key: value for key, value in os.environ.items() if key in SAFE_ENV}
     env["DOTNET_CLI_TELEMETRY_OPTOUT"] = "1"
-    # No .NET diagnostics IPC endpoint (a named pipe on Windows, a Unix socket on Linux).
     env["DOTNET_EnableDiagnostics"] = "0"
     return env
 
 
 def _children(pid: int) -> list[int]:
-    """The descendants of a POSIX process, from /proc."""
     parents: dict[int, list[int]] = {}
     try:
         entries = os.listdir("/proc")
@@ -111,8 +92,6 @@ def kill_tree(process: subprocess.Popen[bytes]) -> None:
 
 
 def monitor_path(path: Path) -> str | None:
-    """An absolute path as a monitor `@` token can carry it, or None: Renode 1.17.0 resolves relative write paths
-    against its own folder and cannot quote a path. On Windows a path with spaces is retried in its 8.3 short form."""
     text = path.resolve().as_posix()
     if SAFE_PATH.fullmatch(text):
         return text
@@ -128,7 +107,6 @@ def monitor_path(path: Path) -> str | None:
 
 
 def probe_version(executable: Path, timeout: float = 30) -> tuple[str, str]:
-    """The engine's `--version` line and version (`tools`, and the check before every session)."""
     try:
         done = subprocess.run(
             [str(executable), "--version"], capture_output=True, timeout=timeout, env=environment(), stdin=subprocess.DEVNULL,
@@ -145,8 +123,6 @@ def probe_version(executable: Path, timeout: float = 30) -> tuple[str, str]:
 
 
 class Session:
-    """One headless engine process and its monitor console."""
-
     def __init__(self, executable: Path, folder: Path, deadline: float, transcript: Callable[[str], None],
                  config: str) -> None:
         self.executable = executable
@@ -186,7 +162,6 @@ class Session:
             self.output.put(chunk)
 
     def _until_prompt(self, seconds: float) -> str:
-        """Reads the console until a prompt ends the output; returns the text before it."""
         limit = min(time.monotonic() + seconds, self.deadline)
         while True:
             lines = self.buffer.replace("\r", "").split("\n")
@@ -210,11 +185,6 @@ class Session:
             self.buffer += text
 
     def command(self, text: str, seconds: float = 60, answer: bool = False) -> str:
-        """Sends one monitor command composed by renode-sim and returns its answer.
-
-        With --hide-log every setup, run and stimulus command of Renode 1.17.0 answers nothing: any text is an error
-        (wording varies: "There was an error ...", "Could not tokenize here", "No such command or device"). Queries
-        (`answer=True`) return their text for the caller to parse."""
         if self.process is None or self.process.stdin is None:
             raise EngineError("The engine is not running.")
         if "\n" in text or "\r" in text:
@@ -237,7 +207,6 @@ class Session:
         return reply
 
     def close(self) -> int | None:
-        """Quits the engine and kills its tree when it does not end within 10 s; returns the exit code."""
         process = self.process
         if process is None:
             return None
@@ -272,8 +241,6 @@ def virtual_seconds(answer: str) -> float | None:
 
 
 class LogWatch:
-    """Reads the engine log file incrementally and collects unmodeled accesses (REQ-REL-b66cb484)."""
-
     def __init__(self, path: Path) -> None:
         self.path = path
         self.offset = 0
@@ -326,13 +293,6 @@ class LogWatch:
 
 
 class UartWatch:
-    """The UART output of a run in closed segments (Renode 1.17.0 opens a file backend exclusively on Windows).
-
-    The engine writes each segment `uart-<name>.<n>.part`; when one has grown, renode-sim closes it with
-    CloseFileBackend (emulation is paused between slices, so no byte is lost), appends it to `uart-<name>.log` and
-    opens the next one. Every complete line gets the virtual time of the slice it ended in.
-    """
-
     LIMIT = 200_000
 
     def __init__(self, folder: Path, name: str) -> None:
@@ -357,10 +317,6 @@ class UartWatch:
             return False
 
     def take(self, virtual: float, final: bool = False) -> None:
-        """Appends the closed current segment to the run's UART log and splits it into lines.
-
-        A segment that exists but cannot be read (a scanner may hold a just-closed file for a moment) is retried and
-        then raises: UART bytes are never dropped silently. A missing segment holds no bytes."""
         part = self.part
         data = b""
         for attempt in range(10):
@@ -377,7 +333,7 @@ class UartWatch:
         try:
             part.unlink()
         except OSError:
-            pass  # The bytes are in uart-<name>.log; a leftover .part file is only clutter.
+            pass
         self.feed(data, virtual, final)
 
     def feed(self, data: bytes, virtual: float, final: bool = False) -> None:

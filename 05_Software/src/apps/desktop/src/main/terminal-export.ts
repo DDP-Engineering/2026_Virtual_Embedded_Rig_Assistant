@@ -18,7 +18,6 @@ export function local(path: string) {
   );
 }
 
-/** Publish a complete new file without replacing a destination created during review. */
 async function writeNew(path: string, content: string, validate: () => void) {
   const temp = join(dirname(path), `.vera-export-${randomUUID()}`);
   const file = await open(temp, "wx", 0o600);
@@ -64,7 +63,6 @@ export async function exportTerminalSession(
     root: options.root,
     choose: async () => target,
     write: async (dest, content) => {
-      // The Desktop guard resolves existing aliases. Never follow a final link when creating a file.
       if (dest !== target) throw veraError("DENIED");
       await writeNew(dest, content, validate);
     },

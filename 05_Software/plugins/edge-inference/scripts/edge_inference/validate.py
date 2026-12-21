@@ -1,9 +1,3 @@
-"""validate-io: the model on examples whose expected outputs come from outside VERA (spec §4).
-
-Matching outputs on independent examples is what proves the preprocessing - colour order, scale, mean, layout - is
-the one the model was trained with; a wrong mapping still runs, it just answers differently.
-"""
-
 from __future__ import annotations
 
 import argparse

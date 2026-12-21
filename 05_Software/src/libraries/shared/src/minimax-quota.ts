@@ -1,7 +1,6 @@
 import { z } from "zod";
 import type { PresetBinding } from "./provider-presets.js";
 
-/** This quota contract is specific to the international subscription binding. */
 export const isMiniMaxPlan = (preset: PresetBinding | undefined): boolean =>
   preset?.id === "minimax-m-plan" && preset.binding === "international";
 

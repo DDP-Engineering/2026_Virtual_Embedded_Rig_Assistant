@@ -1,11 +1,6 @@
-// REQ-UX-032aab57
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-/**
- * The title of an editable Settings page with Cancel and Save at the top right. Both buttons are disabled
- * once the page is clean, so focus moves to the title rather than being lost to the document.
- */
 export function SettingsPageHeader({
   title,
   i18n,
@@ -16,7 +11,6 @@ export function SettingsPageHeader({
   onSave,
 }: {
   title: string;
-  /** The title's catalog key, as its `data-i18n` hook. */
   i18n: string;
   dirty: boolean;
   valid?: boolean;
@@ -63,10 +57,6 @@ export function SettingsPageHeader({
   );
 }
 
-/**
- * A page draft over saved values: edits that equal the saved value are dropped, so the draft becomes
- * clean when a save is confirmed and stays when a save fails.
- */
 export function useSettingsDraft<T extends Record<string, unknown>>(
   saved: T,
   dirtyChanged?: (dirty: boolean) => void,

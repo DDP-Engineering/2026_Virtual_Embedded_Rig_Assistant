@@ -1,8 +1,3 @@
-// Lighting project files, report records, requirement tables and photometry files (spec REQ-DATA-affb2e6b "Files"):
-// tolerant reading and host-scoped input access. A document is read the way the engineer meant it: unknown keys are
-// ignored, aliases and loose spellings are read, missing values take stated defaults and loose references resolve;
-// every such choice is returned as an assumption or a warning. Only a document that is not the kind asked for, or a
-// project without a room or luminaires to infer one from, is refused. VERA only reads these files.
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { lstat, readdir, readFile } from "node:fs/promises";
@@ -38,7 +33,6 @@ export interface PhotometryStamp {
   path: string;
   sha256: string;
 }
-/** A document as read, with what the reading defaulted (assumptions) and what it ignored or read otherwise. */
 export interface Reading<T> {
   value: T;
   assumptions: string[];
@@ -46,12 +40,9 @@ export interface Reading<T> {
 }
 type Checked<T> = Reading<T> | { problems: ModelProblem[] };
 
-// ---- tolerant value reading -------------------------------------------------------------------------------------------
-
 type Raw = Record<string, unknown>;
 const isObject = (value: unknown): value is Raw =>
   typeof value === "object" && value !== null && !Array.isArray(value);
-/** A finite number from a number or a text such as "8,5", "3 m" or "80 %". */
 export function numberOf(value: unknown): number | undefined {
   if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
   if (typeof value !== "string") return undefined;
@@ -65,7 +56,6 @@ const textOf = (value: unknown, max = 200): string | undefined => {
   return clean ? clean.slice(0, max) : undefined;
 };
 
-/** Reads the keys of one object by their aliases (compared by textKey) and warns about the others. */
 class Fields {
   private readonly used = new Set<string>();
   constructor(
@@ -82,7 +72,6 @@ class Fields {
       }
     return undefined;
   }
-  /** Warns once about every key no alias read. */
   done(silent: readonly string[] = []): void {
     const quiet = new Set(silent.map(textKey));
     for (const key of Object.keys(this.raw))
@@ -94,7 +83,6 @@ function warn(list: string[], text: string) {
   if (list.length < WARNING_LIMIT) list.push(text);
 }
 
-/** IDs: kept when valid, otherwise a slug with the prefix; unique within `taken` (a suffix -2, -3 ...). */
 function idOf(value: unknown, prefix: string, fallback: string, taken: Set<string>): string {
   const text = textOf(value, 64);
   let id = text && electricalIdSchema.safeParse(text).success ? text : slugId(text ?? fallback, prefix);
@@ -102,7 +90,6 @@ function idOf(value: unknown, prefix: string, fallback: string, taken: Set<strin
   taken.add(id);
   return id;
 }
-/** A share from 0..1, or a percentage above 1 read as such. */
 function shareOf(value: unknown, path: string, warnings: string[]): number | undefined {
   const number = numberOf(value);
   if (number === undefined) return undefined;
@@ -116,15 +103,12 @@ const positiveOf = (value: unknown) => {
   const number = numberOf(value);
   return number !== undefined && number > 0 ? number : undefined;
 };
-/** A photometry file name as written in a project: the photometry folder prefix and backslashes are dropped. */
 export function photometryNameOf(value: unknown): string | undefined {
   const text = textOf(value, 260)
     ?.replace(/\\/g, "/")
     .replace(new RegExp(`^(?:\\./)?${photometryDir}/`, "i"), "");
   return text && photometryFileNamePattern.test(text) ? text : undefined;
 }
-
-// ---- lighting project -------------------------------------------------------------------------------------------------
 
 const PROJECT_KEYS_SILENT = ["$schema", "notes", "note", "description", "comment", "comments"];
 export const LIGHTING_DEFAULTS = {
@@ -135,7 +119,6 @@ export const LIGHTING_DEFAULTS = {
   roomHeight: 3,
 } as const;
 
-/** Reads a lighting project document tolerantly; `fileId` is the file name without .json. */
 export function readProjectDocument(raw: unknown, fileId?: string): Checked<LightingProject> {
   if (!isObject(raw)) return { problems: [{ path: "(document)", message: "is not a JSON object" }] };
   const assumptions: string[] = [];
@@ -149,12 +132,10 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
   const taken = new Set<string>();
   const statedId = top.get("id");
   const id = idOf(statedId ?? fileId, "lgt", fileId ?? "project", taken);
-  // Only a stated id that differs is worth a warning; without one the file name names the project anyway.
   if (fileId !== undefined && statedId !== undefined && id !== fileId)
     warn(warnings, `id ${id} differs from the file name ${fileId}; the file name names the project`);
   const projectId = fileId && electricalIdSchema.safeParse(fileId).success ? fileId : id;
 
-  // Luminaires first: they can give the room and the types.
   const rawLuminaires = top.get("luminaires", "positions", "luminairePositions");
   const luminaireList = Array.isArray(rawLuminaires) ? rawLuminaires.filter(isObject) : [];
   const xs = luminaireList.map((entry) => numberOf(entry.x)).filter((value) => value !== undefined);
@@ -163,7 +144,6 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
     .map((entry) => numberOf(entry.z ?? entry.height))
     .filter((value) => value !== undefined);
 
-  // Room.
   const rawRoom = top.get("room", "dimensions", "size");
   let room: { length?: number | undefined; width?: number | undefined; height?: number | undefined } = {};
   let roomReflect: unknown;
@@ -177,7 +157,6 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
       width: positiveOf(fields.get("width", "w", "y", "b", "depth")),
       height: positiveOf(fields.get("height", "h", "z", "ceilingHeight")),
     };
-    // Room data written inside the room object.
     roomReflect = fields.get("reflectances", "reflectance", "reflectionFactors");
     roomMounting = positiveOf(fields.get("mountingHeight", "luminaireHeight", "suspensionHeight"));
     fields.done(["name"]);
@@ -200,7 +179,6 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
     );
   }
 
-  // Length unit.
   const unitText = textOf(top.get("lengthUnit", "unit", "units"))?.toLowerCase();
   let lengthUnit: "m" | "mm" =
     unitText === undefined
@@ -215,7 +193,6 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
       `Lengths in ${lengthUnit === "mm" ? "millimetres (the room is longer than 100)" : "metres"}: no lengthUnit given.`,
     );
   else if (!/^(m|mm|met|millim)/.test(unitText)) warn(warnings, `lengthUnit ${unitText} read as m`);
-  // Every room length in the thousands with unit m: millimetres were meant (an 8000 x 6000 x 3000 m room).
   if (
     lengthUnit === "m" &&
     room.length > 500 &&
@@ -245,7 +222,6 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
     );
   }
 
-  // Reflectances.
   const rawReflect = top.get("reflectances", "reflectance", "reflectionFactors") ?? roomReflect;
   const reflect: Record<"ceiling" | "walls" | "floor", number | undefined> = {
     ceiling: undefined,
@@ -270,7 +246,6 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
       `Reflectances ${missingReflect.map((key) => `${key} ${LIGHTING_DEFAULTS.reflectances[key]}`).join(", ")} (common interior values; give the room's).`,
     );
 
-  // Calculation plane.
   const rawPlane = top.get("plane", "workPlane", "workingPlane", "calculationPlane", "grid");
   let planeHeight: number | undefined;
   let border: number | undefined;
@@ -294,7 +269,6 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
     );
   }
 
-  // Maintenance factor (CIE 97 components when given).
   const rawMf = top.get("maintenanceFactor", "mf", "maintenance");
   let mfValue: number | undefined;
   let mfSource: string | undefined;
@@ -335,7 +309,6 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
   }
   mfSource ??= components ? "CIE 97 factors entered by the user" : "user-entered (no source given)";
 
-  // Types.
   const typeIds = new Map<string, string>();
   const typeTaken = new Set<string>([projectId]);
   const types: LightingProject["types"] = [];
@@ -396,7 +369,6 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
     return typeIds.get(textKey(text)) ?? typeIds.get(textKey(slugId(text, "typ")));
   };
 
-  // Luminaires: without z at their type's (or the project's) mounting height, else at the ceiling.
   const projectMounting =
     positiveOf(top.get("mountingHeight", "luminaireHeight", "suspensionHeight")) ?? roomMounting;
   const mountingOf = (typeId: string) =>
@@ -464,7 +436,6 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
   }
   if (projectMounting !== undefined) for (const type of types) type.mountingHeight ??= projectMounting;
 
-  // Requirements.
   const requirements: LightingProject["requirements"] = [];
   const requirementIds = new Map<string, string>();
   const requirementTaken = new Set<string>([...luminaireTaken]);
@@ -527,7 +498,6 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
   });
   const requirementTable = textOf(top.get("requirementTable", "requirementsTable"), 64);
 
-  // Scenarios.
   const scenarios: LightingProject["scenarios"] = [];
   const rawScenarios = top.get("scenarios", "scenes", "lightScenes");
   const scenarioTaken = new Set<string>([...requirementTaken]);
@@ -590,7 +560,6 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
     assumptions.push("One scenario with every luminaire at full output (no scenarios given).");
   }
 
-  // Utilisation factors.
   const rawUf = top.get("utilisationFactors", "utilizationFactors", "uf");
   const utilisationFactors: NonNullable<LightingProject["utilisationFactors"]> = [];
   const ufKeys = new Set<string>();
@@ -634,7 +603,6 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
       });
     });
 
-  // Observers, points, energy and emergency inputs.
   const observers = listOf(
     top.get("observers"),
     "observers",
@@ -762,7 +730,6 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
       },
     );
     const scalar = (key: string, ...aliases: string[]) => positiveOf(fields.get(key, ...aliases));
-    // Routes were asked for but none could be read: no open-area check stands in for them.
     const openArea =
       fields.get("openArea", "antiPanic") ??
       (Array.isArray(rawRoutes) && rawRoutes.length && !routes?.length ? false : undefined);
@@ -787,7 +754,6 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
     fields.done();
   }
 
-  // Profile, title, origin.
   const profileText = textOf(top.get("profile"))?.toLowerCase();
   let profile: LightingProject["profile"] = profileText?.startsWith("emerg")
     ? "emergency"
@@ -843,7 +809,6 @@ export function readProjectDocument(raw: unknown, fileId?: string): Checked<Ligh
   return { value: parsed.data, assumptions, warnings };
 }
 
-/** A list of objects read entry by entry; entries the reader cannot use are ignored with a warning. */
 function listOf<T>(
   raw: unknown,
   path: string,
@@ -875,9 +840,6 @@ function listOf<T>(
   return out.length ? out : undefined;
 }
 
-// ---- report record ----------------------------------------------------------------------------------------------------
-
-/** Reads a report record tolerantly; values it does not hold are left out (report-match does not compare them). */
 export function readReportDocument(raw: unknown, fileId?: string): Checked<LightingReport> {
   if (!isObject(raw)) return { problems: [{ path: "(document)", message: "is not a JSON object" }] };
   const assumptions: string[] = [];
@@ -1035,9 +997,6 @@ export function readReportDocument(raw: unknown, fileId?: string): Checked<Light
   return { value: parsed.data, assumptions, warnings };
 }
 
-// ---- requirement table ------------------------------------------------------------------------------------------------
-
-/** Reads the engineer's requirement table tolerantly (rows without a reference or a value are ignored). */
 export function readRequirementTableDocument(
   raw: unknown,
   fileId?: string,
@@ -1132,8 +1091,6 @@ export const parseLightingReport = (text: string, fileId?: string) =>
 export const parseRequirementTable = (text: string, fileId?: string) =>
   parseJson(text, "lighting requirement table", (raw) => readRequirementTableDocument(raw, fileId));
 
-// ---- confined reads ---------------------------------------------------------------------------------------------------
-
 const guardOf = async (root: string, excludedRoots: readonly string[], inputGuard?: PathGuard) =>
   inputGuard ?? (await PathGuard.create(root, root, "workbench", undefined, excludedRoots));
 
@@ -1161,7 +1118,6 @@ async function confined(
 const sha256 = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 const FILE_ID = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 
-/** The documents of the lighting folder by id (file name without .json) and kind (a JSON without kind but with a room is a project). */
 export async function listLightingDocuments(
   root: string,
   excludedRoots: readonly string[] = [],
@@ -1204,9 +1160,7 @@ export async function listLightingDocuments(
         (kind === undefined && (raw.room !== undefined || raw.luminaires !== undefined))
       )
         out.push({ id, kind: "project" });
-    } catch {
-      // A file that cannot be read is simply not listed.
-    }
+    } catch {}
   }
   guard.assertAuthorized();
   return out;
@@ -1227,7 +1181,6 @@ async function readJsonFile(
     ? confined(root, path, label, lightingLimits.fileBytes, excludedRoots, inputGuard)
     : Promise.reject(Error(`The ${label} ${path} does not exist.`));
   let target = await direct.catch(async (error) => {
-    // A loose name: "Office A" finds lgt-office-a.json.
     const wanted = textKey(name);
     const found = (await listLightingDocuments(root, excludedRoots, inputGuard)).find(
       (entry) => textKey(entry.id) === wanted || textKey(entry.id).endsWith(wanted),
@@ -1247,7 +1200,6 @@ async function readJsonFile(
   return { bytes, stamp: { id: fileId, path: target.relative, sha256: sha256(bytes) } };
 }
 
-/** Reads `electrical-automation-lighting/<id>.json` as a lighting project (tolerantly; a loose id finds the file). */
 export async function readLightingProject(
   root: string,
   id: string,
@@ -1258,7 +1210,6 @@ export async function readLightingProject(
   return { ...parseLightingProject(bytes.toString("utf8"), stamp.id), stamp };
 }
 
-/** Reads `electrical-automation-lighting/<id>.json` as a lighting report record (tolerantly). */
 export async function readLightingReport(
   root: string,
   id: string,
@@ -1269,7 +1220,6 @@ export async function readLightingReport(
   return { ...parseLightingReport(bytes.toString("utf8"), stamp.id), stamp };
 }
 
-/** Reads `electrical-automation-lighting/<id>.json` as a requirement table (tolerantly). */
 export async function readRequirementTable(
   root: string,
   id: string,
@@ -1286,7 +1236,6 @@ export async function readRequirementTable(
   return { ...parseRequirementTable(bytes.toString("utf8"), stamp.id), stamp };
 }
 
-/** The photometry files of the folder and its sub-folders (relative names), at most 500. */
 export async function listPhotometryFiles(
   root: string,
   excludedRoots: readonly string[] = [],
@@ -1313,10 +1262,6 @@ export async function listPhotometryFiles(
   }
 }
 
-/**
- * Reads `electrical-automation-photometry/<name>` (.ies or .ldt, Latin-1). A name that differs only in case from a
- * file of the folder reads that file with a warning (Linux file names are case-sensitive, Windows names are not).
- */
 export async function readPhotometryFile(
   root: string,
   name: string,
@@ -1340,7 +1285,6 @@ export async function readPhotometryFile(
       (file) => file.toLowerCase() === clean.toLowerCase(),
     );
     if (!match) {
-      // A file the user keeps elsewhere in the workbench ("photometry/panel.ies") is read where it is.
       const elsewhere = await confined(
         root,
         clean,
@@ -1374,7 +1318,6 @@ export async function readPhotometryFile(
   };
 }
 
-/** The sha256 of an evidence file (an exported engine report) allowed by the host input guard, streamed. */
 export async function hashEvidenceFile(
   root: string,
   path: string,
@@ -1398,7 +1341,6 @@ export async function hashEvidenceFile(
   return hash.digest("hex");
 }
 
-/** Reads a workbench text file (a report exported as text), at most `reportTextChars` characters. */
 export async function readTextFile(
   root: string,
   path: string,

@@ -51,7 +51,6 @@ test("workbench tree, pinning, project editor and plugin section", { tag: "@para
   await expect(dialog).toBeVisible();
   await dialog.locator("[data-project-name]").fill("ESP32 revised");
   await dialog.locator('[data-project-section="tools"]').click();
-  // Ten rows per page by default; show every tool on one page to check them all.
   await dialog.locator(".workbench-tools [data-pager-size]").selectOption("50");
   const tools = dialog.locator("[data-tool-toggle]");
   await expect(tools).toHaveCount(coreToolNames.length - 1);
@@ -77,7 +76,6 @@ test("workbench tree, pinning, project editor and plugin section", { tag: "@para
   await dialog.locator('[data-tool-toggle="read"]').uncheck();
   await dialog.locator('[data-tool-toggle="read"]').check();
   await dialog.locator('[data-project-section="skills"]').click();
-  // The Skills section shows the skills panel inline in the workbench editor.
   const skillPanel = dialog.locator("[data-skills-panel]");
   await expect(skillPanel).toBeVisible();
   await skillPanel.locator('[data-action="new-skill"]').click();

@@ -82,7 +82,6 @@ function decide(
   decision: "approved" | "denied",
   switchToAutoEdit = false,
 ) {
-  // Access through a structural host type so the red test fails on behavior, not import resolution.
   return (
     service as core.SessionService & {
       decideApproval(request: {

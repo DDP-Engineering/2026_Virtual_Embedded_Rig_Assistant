@@ -1,16 +1,12 @@
 import { z } from "zod";
 
-/** Longest folder path kept in a machine snapshot; longer values are cut before parsing. */
 export const MACHINE_PATH_MAX = 4096;
-/** Longest descriptive value (OS, CPU, port description) kept in a machine snapshot. */
 export const MACHINE_TEXT_MAX = 200;
-/** Most folders or serial ports kept in a machine snapshot. */
 export const MACHINE_LIST_MAX = 64;
 
 const text = z.string().max(MACHINE_TEXT_MAX);
 const usbId = z.string().regex(/^[0-9a-f]{4}$/);
 
-/** One serial port of a machine snapshot (REQ-FUNC-4f6389c5). */
 export const machineSerialPortSchema = z.strictObject({
   name: text,
   description: text.optional(),
@@ -19,11 +15,6 @@ export const machineSerialPortSchema = z.strictObject({
 });
 export type MachineSerialPort = z.infer<typeof machineSerialPortSchema>;
 
-/**
- * The machine a session works on, recorded once at its first request when the workbench turns Environment
- * context on (REQ-FUNC-4f6389c5, `.agentic/specs/REQ-FUNC-4f6389c5.md`). A part that could not be read is
- * `unavailable`; nothing is masked.
- */
 export const machineSnapshotSchema = z.strictObject({
   system: z.discriminatedUnion("state", [
     z.strictObject({
@@ -47,7 +38,6 @@ export const machineSnapshotSchema = z.strictObject({
       state: z.literal("repository"),
       branch: z.string().max(250).optional(),
       commit: z.string().max(64).optional(),
-      /** Uncommitted changes to tracked files; absent when they could not be read. */
       changes: z.boolean().optional(),
     }),
     z.strictObject({ state: z.literal("none") }),

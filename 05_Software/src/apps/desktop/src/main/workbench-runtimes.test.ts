@@ -3,13 +3,10 @@ import { veraError, type WorkbenchSnapshot } from "@vera/shared";
 import { expect, it, vi } from "vitest";
 import { type WorkbenchRuntime, WorkbenchRuntimes } from "./workbench-runtimes.js";
 
-/** A scripted runtime: one workbench folder at most, owned work switched by the test. */
 class ScriptedRuntime implements WorkbenchRuntime {
   folder: string | undefined;
-  /** Owned work: queued operations, active turns, approvals or compaction. */
   work = false;
   failClose = false;
-  /** A session close that does not end until this settles. */
   sessionsHang: Promise<void> | undefined;
   constructor(
     readonly name: string,
@@ -24,7 +21,6 @@ class ScriptedRuntime implements WorkbenchRuntime {
   readonly workbench = {
     locate: async (input: string) => {
       if (input === "missing") throw veraError("NOT_FOUND");
-      // Canonical form: a trailing slash names the same folder.
       return input.replace(/\/$/, "");
     },
     open: async (input: string, guard?: WorkbenchOpenGuard) => {
@@ -105,7 +101,6 @@ function harness() {
   return { runtimes, events, failing, gates, made, logged, runtimeOf, changed };
 }
 
-/** Lets queued registry work run. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 it("validates a notification target before promoting it and releases a rejected new runtime", async () => {
@@ -128,7 +123,6 @@ it("validates a notification target before promoting it and releases a rejected 
   expect(runtimes.foreground.folder).toBe("B");
 });
 
-// REQ-FUNC-db6bacf7, REQ-FUNC-0dfa01fd
 it("keeps a busy workbench in the background and releases it once its work settles", async () => {
   const { runtimes, events, runtimeOf } = harness();
   await runtimes.open("A");
@@ -137,9 +131,7 @@ it("keeps a busy workbench in the background and releases it once its work settl
   await runtimes.open("B");
   expect(runtimes.foreground.folder).toBe("B");
   expect(runtimes.all().map((runtime) => runtime.folder)).toEqual(["B", "A"]);
-  // A keeps its sessions, subscriptions, programs and lock in the background.
   expect(events.filter((event) => event.startsWith("r0:") || event === "stop A")).toEqual(["r0:open A"]);
-  // A settled signal while work remains keeps the runtime.
   a.settled();
   await settle();
   expect(runtimes.all()).toContain(a);
@@ -150,7 +142,6 @@ it("keeps a busy workbench in the background and releases it once its work settl
   expect(events).toEqual(["r0:drain", "stop A", "r0:close"]);
 });
 
-// REQ-FUNC-0dfa01fd
 it("keeps a runtime that has work again or is back in the foreground when its queued release runs", async () => {
   const { runtimes, events, gates, runtimeOf } = harness();
   await runtimes.open("A");
@@ -167,7 +158,6 @@ it("keeps a runtime that has work again or is back in the foreground when its qu
     );
     return release;
   };
-  // The settled release queues behind a pending open; A has work again when it runs.
   const releaseC = hold("C");
   const openC = runtimes.open("C");
   a.work = false;
@@ -177,7 +167,6 @@ it("keeps a runtime that has work again or is back in the foreground when its qu
   await openC;
   await settle();
   expect(runtimes.all()).toContain(a);
-  // The settled release queues behind the open that brings A back to the foreground.
   const releaseA = hold("A");
   const openA = runtimes.open("A");
   a.work = false;
@@ -189,7 +178,6 @@ it("keeps a runtime that has work again or is back in the foreground when its qu
   expect(events.filter((event) => /^r0:(drain|close)$/.test(event) || event === "stop A")).toEqual([]);
 });
 
-// REQ-FUNC-0dfa01fd
 it("releases an idle workbench as soon as another workbench opens", async () => {
   const { runtimes, events } = harness();
   await runtimes.open("A");
@@ -199,7 +187,6 @@ it("releases an idle workbench as soon as another workbench opens", async () => 
   expect(runtimes.all().map((runtime) => runtime.folder)).toEqual(["B"]);
 });
 
-// REQ-FUNC-0278c7ba
 it("reopens the current workbench in place without draining its sessions", async () => {
   const { runtimes, events, made } = harness();
   await runtimes.open("A");
@@ -213,7 +200,6 @@ it("reopens the current workbench in place without draining its sessions", async
   expect(events).toEqual(["r0:open A"]);
 });
 
-// REQ-FUNC-0278c7ba, REQ-FUNC-db6bacf7
 it("reuses each retained runtime across repeated navigation", async () => {
   const { runtimes, events, made, runtimeOf } = harness();
   await runtimes.open("A");
@@ -227,14 +213,12 @@ it("reuses each retained runtime across repeated navigation", async () => {
   expect(made).toHaveLength(2);
   expect(runtimes.all().map((runtime) => runtime.folder)).toEqual(["B", "A"]);
   expect(events.filter((event) => /drain|close|stop/.test(event))).toEqual([]);
-  // The busy workbenches stay open until their work settles, whatever the order of navigation.
   const a = runtimeOf("A") as ScriptedRuntime;
   a.work = false;
   a.settled();
   await vi.waitFor(() => expect(runtimes.all().map((runtime) => runtime.folder)).toEqual(["B"]));
 });
 
-// REQ-REL-b10ee7aa
 it("keeps every open workbench unchanged when the target fails to open", async () => {
   const { runtimes, events, failing, made, runtimeOf } = harness();
   await runtimes.open("A");
@@ -251,14 +235,12 @@ it("keeps every open workbench unchanged when the target fails to open", async (
   expect(runtimes.foreground).toBe(b);
   expect(runtimes.all().map((runtime) => runtime.folder)).toEqual(["B", "A"]);
   expect(events.filter((event) => /drain|close|stop|unsubscribe/.test(event))).toEqual([]);
-  // A later attempt starts from a fresh runtime.
   failing.delete("C");
   await runtimes.open("C");
   expect(runtimes.foreground).toBe(made.at(-1));
   expect(runtimes.all().map((runtime) => runtime.folder)).toEqual(["C", "A", "B"]);
 });
 
-// REQ-FUNC-db6bacf7
 it("creates a workbench in a fresh runtime and keeps the busy previous one", async () => {
   const { runtimes, runtimeOf } = harness();
   await runtimes.open("A");
@@ -268,7 +250,6 @@ it("creates a workbench in a fresh runtime and keeps the busy previous one", asy
   expect(runtimes.all().map((runtime) => runtime.folder)).toEqual(["N", "A"]);
 });
 
-// REQ-FUNC-4af886f8
 it("closes only the current workbench while background workbenches keep running", async () => {
   const { runtimes, events, runtimeOf } = harness();
   await runtimes.open("A");
@@ -282,7 +263,6 @@ it("closes only the current workbench while background workbenches keep running"
   expect(runtimes.foreground).toBe(b);
   expect(b.folder).toBeUndefined();
   expect(runtimes.all()).toEqual([b, a]);
-  // The empty foreground opens the next workbench itself; A is still released when it settles.
   await runtimes.open("C");
   expect(runtimes.foreground).toBe(b);
   a.work = false;
@@ -290,7 +270,6 @@ it("closes only the current workbench while background workbenches keep running"
   await vi.waitFor(() => expect(runtimes.all()).toEqual([b]));
 });
 
-// REQ-FUNC-0dfa01fd
 it("logs a failed release and keeps that workbench for the exit drain", async () => {
   const { runtimes, logged, runtimeOf } = harness();
   await runtimes.open("A");
@@ -302,7 +281,6 @@ it("logs a failed release and keeps that workbench for the exit drain", async ()
   expect(logged).toEqual(["workbench.release.failed"]);
 });
 
-// REQ-REL-61e5471c
 it("refuses the safe update while any workbench or lifecycle operation is busy, then locks all", async () => {
   const { runtimes, events, gates, runtimeOf } = harness();
   await runtimes.open("A");
@@ -330,7 +308,6 @@ it("refuses the safe update while any workbench or lifecycle operation is busy, 
   await expect(runtimes.close()).rejects.toMatchObject({ code: "BUSY" });
 });
 
-// REQ-REL-436f00da
 it("closes the sessions and then the workbench of every runtime on exit, past a failure", async () => {
   const { runtimes, events, runtimeOf } = harness();
   await runtimes.open("A");
@@ -347,7 +324,6 @@ it("closes the sessions and then the workbench of every runtime on exit, past a 
   await expect(runtimes.open("C")).rejects.toMatchObject({ code: "BUSY" });
 });
 
-// REQ-FUNC-a6aa5e7c, REQ-FUNC-4f478637
 it("announces each lifecycle change and settled release, and keeps subscriptions across them", async () => {
   const { runtimes, events, failing, runtimeOf, changed } = harness();
   await runtimes.open("A");
@@ -384,7 +360,6 @@ it("retains a terminal workbench without switching the Desktop foreground", asyn
   expect(runtimes.all()).not.toContain(second.runtime);
 });
 
-// G10 of the 2026-12-19 review: the workbench close waited in the queue behind a hung session close.
 it("closes every workbench on exit even while a session close still hangs", async () => {
   const { runtimes, events, runtimeOf } = harness();
   await runtimes.open("A");

@@ -204,7 +204,6 @@ it("keeps failed checks/downloads recoverable and never ready after integrity fa
   await h.u.download();
   expect(h.u.get().phase).toBe("ready");
 });
-// REQ-FUNC-a16121c6
 it("checks every resolved interval and restarts the wait without a check when only the interval changes", async () => {
   vi.useFakeTimers();
   const hour = 60 * 60 * 1000;

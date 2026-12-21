@@ -1,11 +1,3 @@
-"""install-package: a micropython-lib package and its dependencies from the MicroPython package index.
-
-The lookup is mip's (mpremote 1.29.0 `mip.py`): `<index>/package/<mpy>/<name>/<version>.json` lists the package's
-files by short SHA-256 and its dependencies. Everything is downloaded on this computer first and each file is checked
-against its index hash, so a download failure refuses before the board is touched; then every file goes to the board
-through deploy-file's verified temporary copy, and a file the board already holds with the same bytes is left alone.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -31,7 +23,6 @@ MPY = "import sys\nprint(repr(getattr(sys.implementation,'_mpy',0)&0xFF))"
 
 
 def spec(value: str) -> tuple[str, str | None]:
-    """`name` or `name@version`, as mip takes them; nothing else (no URL, no github: or local file)."""
     name, _, version = value.partition("@")
     if not NAME.fullmatch(name) or (version and not VERSION.fullmatch(version)):
         raise Refused([problem("arguments", f"--package takes a micropython-lib package name such as aioble or umqtt.simple, optionally with @version; '{value[:80]}' is not one.")])
@@ -46,7 +37,7 @@ def index_url(value: str) -> str:
 
 def _fetch(url: str, limit: int) -> bytes:
     try:
-        with urllib.request.urlopen(url, timeout=30) as response:  # noqa: S310 - http(s) only, checked above
+        with urllib.request.urlopen(url, timeout=30) as response:  # noqa: S310
             data = response.read(limit + 1)
     except urllib.error.HTTPError as error:
         code = "package-not-found" if error.code == 404 else "download-failed"
@@ -59,7 +50,6 @@ def _fetch(url: str, limit: int) -> bytes:
 
 
 def _relative(path: Any) -> str:
-    """A package file's path below the target folder, judged like a board path."""
     if not isinstance(path, str) or not path or path.startswith("/"):
         raise Refused([problem("package-invalid", f"The package index names an invalid file path {str(path)[:80]!r}.")])
     remote.path("/" + path, "a package file")
@@ -67,7 +57,6 @@ def _relative(path: Any) -> str:
 
 
 def resolve(index: str, mpy: str, name: str, version: str | None) -> tuple[dict[str, bytes], list[str]]:
-    """Every file of the package and its dependencies (path below the target -> bytes) and the packages, in order."""
     files: dict[str, bytes] = {}
     packages: list[str] = []
     total = 0

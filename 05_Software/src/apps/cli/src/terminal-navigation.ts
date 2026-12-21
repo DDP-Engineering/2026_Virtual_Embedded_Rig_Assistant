@@ -17,7 +17,6 @@ export function rows(labels: string[], index: number) {
     .map((text, i) => (from + i === index ? "› " : "  ") + text)
     .join("\n");
 }
-/** Pasted control sequences must never drive an action in a panel. */
 export function editLine(data: string, current: string, limit = 2048) {
   if (matchesKey(data, "backspace")) return Array.from(current).slice(0, -1).join("");
   if (matchesKey(data, "ctrl+u")) return "";

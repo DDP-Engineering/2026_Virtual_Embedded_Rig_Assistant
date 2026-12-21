@@ -4,7 +4,6 @@ function splitPair(text: string, at: number): boolean {
   return /[\uD800-\uDBFF]/.test(text.charAt(at - 1)) && /[\uDC00-\uDFFF]/.test(text.charAt(at));
 }
 
-/** Page by one-based UTF-16 position, keeping Unicode pairs and accounting for JSON escapes. */
 export function textPage(ctx: ToolContext, metadata: Record<string, unknown>, text: string, offset = 1) {
   const start = offset - 1;
   if (start > text.length || splitPair(text, start))

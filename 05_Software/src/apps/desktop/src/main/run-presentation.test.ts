@@ -73,7 +73,6 @@ it("publishes args, command, cwd, error, tail and full logs and statuses as the 
     expect(channels["runs.log"].response.parse(await f.presentation.log(id, run.id, size)).text).toBe(secret);
   expect(await f.presentation.statuses(async () => statuses, id)).toEqual(statuses);
   expect(await f.presentation.statuses(async () => statuses)).toEqual(statuses);
-  // A full log is bounded: the runner returns its last 8 MiB and marks it truncated.
   expect(f.runner.log).toHaveBeenCalledWith("/owned", run.id, 8 * 1024 * 1024);
 });
 

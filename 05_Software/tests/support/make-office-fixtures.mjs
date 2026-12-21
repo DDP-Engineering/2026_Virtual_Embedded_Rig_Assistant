@@ -1,5 +1,3 @@
-// Generates the small, deterministic office fixtures under tests/fixtures/documents/office/.
-// Run from 05_Software: node tests/support/make-office-fixtures.mjs
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,7 +23,6 @@ const rels = (items) =>
     .join("")}</Relationships>`;
 const officeDoc = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument";
 
-// Word: a paragraph before the first heading, two headings and a table.
 const para = (text, style) =>
   `<w:p>${style ? `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>` : ""}<w:r><w:t xml:space="preserve">${text}</w:t></w:r></w:p>`;
 write("review.docx", {
@@ -38,14 +35,12 @@ write("review.docx", {
   "word/document.xml": `${xml}<w:document ${W} ${R}><w:body>${para("Board review notes for the STM32G474 bench.")}${para("Power", "Heading1")}${para("The board uses a 3.3 V rail from the LDO.")}<w:tbl><w:tr><w:tc>${para("Rail")}</w:tc><w:tc>${para("3V3")}</w:tc></w:tr></w:tbl>${para("Reset", "Heading2")}${para("NRST has a 100 nF capacitor to ground.")}</w:body></w:document>`,
 });
 
-// Word without heading styles: the whole document is the untitled leading section.
 write("plain.docx", {
   "[Content_Types].xml": `${xml}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`,
   "_rels/.rels": rels([["rId1", officeDoc, "word/document.xml"]]),
   "word/document.xml": `${xml}<w:document ${W} ${R}><w:body>${para("Bench log without headings.")}${para("The SWD clock runs at 4 MHz on the probe.")}</w:body></w:document>`,
 });
 
-// PowerPoint: two slides in sldIdLst order (reversed file names), a table, and a speaker note.
 const slide = (body) => `${xml}<p:sld ${A} ${P} ${R}><p:cSld><p:spTree>${body}</p:spTree></p:cSld></p:sld>`;
 const shape = (...lines) =>
   `<p:sp><p:txBody>${lines.map((l) => `<a:p><a:r><a:t>${l}</a:t></a:r></a:p>`).join("")}</p:txBody></p:sp>`;
@@ -72,7 +67,6 @@ write("bringup.pptx", {
   "ppt/notesSlides/notesSlide1.xml": slide(shape("SPEAKER NOTE must not be indexed")),
 });
 
-// Excel: shared, inline and numeric cells, a cached formula, an empty row and a gap column.
 const SS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
 write("test-report.xlsx", {
   "[Content_Types].xml": `${xml}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/></Types>`,
@@ -95,7 +89,6 @@ write("test-report.xlsx", {
   "xl/worksheets/sheet2.xml": `${xml}<worksheet ${SS}><sheetData><row r="1"><c r="A1" t="inlineStr"><is><t>Reset pulse</t></is></c><c r="B1"><f>B2*2</f><v>200</v></c></row></sheetData></worksheet>`,
 });
 
-// OpenDocument: mimetype first and stored, as the format requires.
 const ODF =
   'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:presentation="urn:oasis:names:tc:opendocument:xmlns:presentation:1.0"';
 const odf = (name, mime, body) =>

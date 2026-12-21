@@ -11,7 +11,6 @@ interface Snapshot {
   items: { kind: string; text?: string }[];
 }
 
-// REQ-FUNC-db6bacf7, REQ-FUNC-4747d310, REQ-FUNC-0dfa01fd, REQ-FUNC-0278c7ba, REQ-REL-b10ee7aa
 test("a replay turn in workbench A completes in A after B opens, while B runs its own turn", async () => {
   test.setTimeout(120000);
   const root = await mkdtemp(join(tmpdir(), "vera-runtimes-"));
@@ -27,7 +26,6 @@ test("a replay turn in workbench A completes in A after B opens, while B runs it
   );
   delete env.ELECTRON_RUN_AS_NODE;
   env.VERA_REPLAY_DIR = resolve("tests/fixtures/llm-scripts");
-  // Every streamed chunk waits: A's long answer (about 32 chunks) outlasts B's whole turn (5 chunks).
   env.VERA_REPLAY_DELAY_MS = "250";
   const app = await _electron.launch({
     executablePath: resolve(
@@ -41,7 +39,6 @@ test("a replay turn in workbench A completes in A after B opens, while B runs it
     await installNetworkGuard(app);
     const page = await app.firstWindow();
     await page.waitForFunction(() => !!(window as unknown as { vera?: unknown }).vera);
-    /** The IPC result, or the error object it rejected with. */
     const attempt = (channel: string, payload: unknown) =>
       page.evaluate(
         async ([channel, payload]) => {
@@ -70,11 +67,9 @@ test("a replay turn in workbench A completes in A after B opens, while B runs it
       return id;
     };
     const lock = (folder: string) => existsSync(join(folder, ".vera/lock"));
-    // B exists first; creating A releases idle B and leaves A in the foreground.
     await call("workbench.create", { folder: b, name: "B" });
     const workbenchA = await call<{ config: { id: string } }>("workbench.create", { folder: a, name: "A" });
     expect(lock(b)).toBe(false);
-    // A failed open and a reopen in place leave A, its terminal included, as it was.
     await call("terminal.create", { workbenchId: workbenchA.config.id, cols: 80, rows: 24 });
     expect(await attempt("workbench.open", { folder: plain })).toMatchObject({
       error: { code: "NOT_FOUND" },
@@ -86,22 +81,18 @@ test("a replay turn in workbench A completes in A after B opens, while B runs it
     expect((await snapshot(sessionA)).activeTurnId).not.toBeNull();
     const workbenchB = await call<{ config: { id: string } }>("workbench.open", { folder: b });
     expect(await call<unknown[]>("terminal.list", { workbenchId: workbenchB.config.id })).toEqual([]);
-    // A's turn keeps A open in the background while B runs a whole turn of its own.
     expect(lock(a)).toBe(true);
     const sessionB = await startTurn("replay/read-then-answer", "Read the board");
     await expect.poll(async () => (await snapshot(sessionB)).activeTurnId, { timeout: 60000 }).toBeNull();
     expect(answer(await snapshot(sessionB))).toContain("3.3 V");
     expect(lock(a)).toBe(true);
-    // A completes in A, which is then released.
     await expect.poll(() => lock(a), { timeout: 60000 }).toBe(false);
     await call("workbench.open", { folder: a });
     const finished = await snapshot(sessionA);
     expect(finished.activeTurnId).toBeNull();
     expect(answer(finished)).toContain("SLOW END");
     expect(lock(b)).toBe(false);
-    // A's terminal closed when B took the foreground.
     expect(await call<unknown[]>("terminal.list", { workbenchId: workbenchA.config.id })).toEqual([]);
-    // A clone of A's folder carries the same workbench ID; it is another workbench, so A's terminals close.
     await call("terminal.create", { workbenchId: workbenchA.config.id, cols: 80, rows: 24 });
     const clone = join(root, "clone");
     await mkdir(join(clone, ".vera"), { recursive: true });

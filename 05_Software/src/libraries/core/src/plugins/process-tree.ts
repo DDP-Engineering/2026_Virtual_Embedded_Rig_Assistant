@@ -1,7 +1,6 @@
 import { win32 } from "node:path";
 import type { Clock, ProcessHost, SpawnedProcess } from "../ports.js";
 
-/** Value of an environment variable, case-insensitively on Windows. */
 export function hostVariable(host: ProcessHost, name: string): string | undefined {
   if (host.platform !== "win32") return host.env[name];
   const key = Object.keys(host.env).find((candidate) => candidate.toUpperCase() === name.toUpperCase());
@@ -12,11 +11,6 @@ const WINDOWS_KILL_MS = 20_000;
 const TASKKILL_MS = 10_000;
 const START_QUERY_MS = 5_000;
 
-/**
- * When a running process started, in epoch milliseconds, to tell it from an earlier process with the same id;
- * undefined when it is gone or the system cannot say (no access, no `ps`, a hung query). Windows: PowerShell
- * `Get-Process` (ConstrainedLanguage allows the subtraction and the cast); elsewhere `ps -o etimes=`, in seconds.
- */
 export async function processStartTime(
   host: ProcessHost,
   pid: number,
@@ -65,12 +59,6 @@ export async function processStartTime(
   return now() - age * unit;
 }
 
-/**
- * Kills a program and every process it started (plugins architecture §3.2). Windows: System32 `taskkill /T /F /PID`, followed by reaping children
- * created during its enumeration, waiting at most 20 s for confirmation; when the PowerShell helper cannot start or
- * hangs, `taskkill /T /F` runs directly (at most 10 s more). Elsewhere the program leads its own process group: SIGTERM to the group, then
- * SIGKILL after `graceMs`, unless the group is already gone.
- */
 export async function killProcessTree(
   host: ProcessHost,
   pid: number,
@@ -97,7 +85,6 @@ export async function killProcessTree(
     const exit = await Promise.race([helper.exit, timeout]).finally(() => clearTimeout(timer));
     if (exit && exit.error === undefined) return exit.code === 0;
     if (!exit) helper.terminate?.();
-    // PowerShell could not start (blocked by policy) or hung: taskkill alone still ends the tree it sees.
     return directTaskkill(host, systemRoot, pid);
   }
   if (!host.signal(-pid, "SIGTERM")) return true;
@@ -126,8 +113,6 @@ async function directTaskkill(host: ProcessHost, systemRoot: string, pid: number
   return exit?.code === 0 && exit.error === undefined;
 }
 
-// taskkill snapshots the tree before terminating it: a starting shell can create a child after that snapshot.
-// Every CIM query has a deadline, so a hung WMI service ends in the catch below, which still runs taskkill.
 function windowsTreeKill(pid: number, systemRoot: string): string {
   if (!Number.isSafeInteger(pid) || pid <= 0) throw Error("Invalid process id.");
   const taskkill = win32.join(systemRoot, "System32/taskkill.exe").replaceAll("'", "''");

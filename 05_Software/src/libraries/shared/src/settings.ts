@@ -33,9 +33,7 @@ export const recentWorkbenchSchema = z.strictObject({
 export const recentWorkbenchStateSchema = recentWorkbenchSchema.extend({ missing: z.boolean() });
 export type RecentWorkbenchState = z.infer<typeof recentWorkbenchStateSchema>;
 
-/** An http(s) URL; a user name and password for the index or proxy may be part of it. */
 const httpUrl = z.url({ protocol: /^https?$/ }).max(2048);
-/** An absolute local folder of an offline dependency kit, without control characters or commas. */
 const kitFolder = z
   .string()
   .min(1)
@@ -44,17 +42,11 @@ const kitFolder = z
     (value) => !/[\p{Cc},]/u.test(value) && (/^[A-Za-z]:[\\/]/.test(value) || /^\/(?!\/)/.test(value)),
     "Use an absolute local folder path without commas.",
   );
-/** Package index, proxy and offline kits that uv uses to install plugin programs, and the plugin catalog folder. */
 export const pluginSettingsSchema = z.strictObject({
   index: httpUrl.optional(),
   proxy: httpUrl.optional(),
   catalog: catalogUrlSchema.optional(),
-  /** The remote catalog's release channel; readers use `stable` when unset. */
   channel: catalogChannelSchema.optional(),
-  /**
-   * One offline dependency kit folder or a list of them: download files and uv's wheels and Python come from the
-   * kits. A comma is refused because uv reads `UV_FIND_LINKS` as a comma-separated list.
-   */
   kit: z
     .union([
       kitFolder,
@@ -67,13 +59,11 @@ export const pluginSettingsSchema = z.strictObject({
     .optional(),
 });
 export type PluginSettings = z.infer<typeof pluginSettingsSchema>;
-/** The kit folders of the plugin settings, in their listed order; none when no kit is set. */
 export function kitFolders(settings: Pick<PluginSettings, "kit"> | undefined): string[] {
   const kit = settings?.kit;
   return kit === undefined ? [] : typeof kit === "string" ? [kit] : kit;
 }
 
-/** Optional font-size overrides select these built-in sizes when unset. */
 export const typographyDefaults = { chatFontSize: 14, codeFontSize: 14 } as const;
 const fontSizeSchema = z.union([
   z.literal(10),
@@ -104,7 +94,6 @@ export type NotificationPreferences = z.infer<typeof notificationPreferencesSche
 const mutable = {
   dictation: dictationPreferencesSchema.optional(),
   dictationRecordingMode: dictationRecordingModeSchema.optional(),
-  /** Empty selects the platform default; an explicit name/path must resolve on this machine. */
   shell: z
     .string()
     .trim()
@@ -113,7 +102,6 @@ const mutable = {
     .optional(),
   webAccess: webAccessSettingsSchema,
   interactiveBrowser: z.boolean().optional(),
-  /** Absent until the user first saves Settings > Parts search; readers apply partsSearchDefaults. */
   partsSearch: partsSearchSettingsSchema.optional(),
   keyboardShortcuts: shortcutOverridesSchema.optional(),
   language: z.enum(["system", "en", "ro", "de", "fr"]),
@@ -153,17 +141,13 @@ const mutable = {
   updates: z.strictObject({ mode: updateModeSchema, channel: updateChannelSchema }),
   notifications: notificationPreferencesSchema,
   recentWorkbenches: z.array(recentWorkbenchSchema),
-  /** Session ids per workbench in the order the user arranged them (TASK-c99ca08c). */
   sessionOrder: z.record(workbenchIdSchema, z.array(sessionIdSchema)).optional(),
   terminalStatus: terminalPreferencesSchema.optional(),
-  /** Application-scope Advanced values, validated when saved and when resolved (REQ-DATA-33a90ef2). */
   advanced: z.record(z.string(), z.unknown()).optional(),
-  /** Shows the Advanced sections of Settings, Edit workbench and the session menu (REQ-UX-fcd1ad10). */
   showAdvanced: z.boolean().optional(),
   plugins: pluginSettingsSchema.optional(),
 };
 
-/** The settings format; its version stays 1 during development (AGENTS.md). */
 export const settingsSchema = z.strictObject({
   schemaVersion: z.literal(1),
   installationId: z.uuid(),
@@ -200,7 +184,6 @@ export const settingsPatchSchema = z.strictObject({
 });
 export const settingsSnapshotSchema = z.strictObject({ settings: settingsSchema });
 export type Settings = z.infer<typeof settingsSchema>;
-/** Internal service patch; provider writes enter through their dedicated IPC boundary. */
 export const settingsServicePatchSchema = settingsPatchSchema.extend({
   dictation: dictationPreferencesSchema.partial().optional(),
   webAccess: webAccessSettingsSchema.optional(),
@@ -213,12 +196,10 @@ export type SettingsPatch = z.infer<typeof settingsPatchSchema>;
 export type SettingsServicePatch = z.infer<typeof settingsServicePatchSchema>;
 export type SettingsSnapshot = z.infer<typeof settingsSnapshotSchema>;
 
-/** Whether the desktop offers to hide its window in the system tray on close. */
 export function supportsMinimizeToTray(platform: string | undefined): boolean {
   return platform === "win32" || platform === "linux";
 }
 
-/** Patches contain only JSON settings values; undefined has omission semantics. */
 export function mergeSettings(current: Settings, patch: SettingsServicePatch): Settings {
   const clean: SettingsServicePatch = JSON.parse(JSON.stringify(settingsServicePatchSchema.parse(patch)));
   return settingsSchema.parse({

@@ -1,5 +1,3 @@
-// REQ-DATA-3b6664f9 REQ-REL-f19a4bc2 REQ-FUNC-d9d16533
-
 import { programRunIdSchema } from "@vera/shared";
 import { z } from "zod";
 
@@ -9,7 +7,6 @@ export interface TabStorageOwner {
   sessionId: string;
 }
 
-/** Copied workbenches can have identical stored IDs, so the opened folder identifies the record too. */
 export const tabStorageKey = ({ folder, workbenchId, sessionId }: TabStorageOwner) =>
   `vera.tabs.${workbenchId}.${sessionId}.${JSON.stringify(folder)}`;
 const text = z.string().min(1).max(4096);
@@ -38,13 +35,11 @@ const placeSchema = z.union([
   z.strictObject({ line: count }),
   z.strictObject({ scroll: z.number().min(0).max(Number.MAX_SAFE_INTEGER) }),
 ]);
-/** The stored format; its version stays 1 during development (AGENTS.md). */
 const tabSchema = z.strictObject({
   target: targetSchema,
   place: placeSchema.optional(),
   pinned: z.literal(true).optional(),
 });
-/** The most tabs one session keeps, giving open pins priority. */
 const MAX_TABS = 200;
 export const storedTabsSchema = z.strictObject({
   version: z.literal(1),
@@ -52,10 +47,8 @@ export const storedTabsSchema = z.strictObject({
   tabs: z.array(tabSchema).max(MAX_TABS),
 });
 export type StoredTabs = z.infer<typeof storedTabsSchema>;
-/** Records of sessions deleted in this run; a save still pending for one must not bring it back. */
 const deleted = new Set<string>();
 
-/** The session's stored tabs, or nothing for a missing, unreadable or invalid record. */
 export function readTabs(storage: Pick<Storage, "getItem">, owner: TabStorageOwner): StoredTabs | undefined {
   try {
     const result = storedTabsSchema.safeParse(JSON.parse(storage.getItem(tabStorageKey(owner)) ?? "null"));
@@ -70,7 +63,6 @@ export function writeTabs(
   value: StoredTabs,
 ): void {
   if (deleted.has(tabStorageKey(owner))) return;
-  // One tab that cannot be stored (an over-long path) is left out instead of losing the record.
   const valid = value.tabs.filter((tab) => tabSchema.safeParse(tab).success);
   const pinned = valid.filter((tab) => tab.pinned).slice(-MAX_TABS);
   const unpinned = valid.filter((tab) => !tab.pinned);
@@ -81,16 +73,11 @@ export function writeTabs(
       tabStorageKey(owner),
       JSON.stringify(storedTabsSchema.parse({ version: value.version, active, tabs })),
     );
-  } catch {
-    /* Unavailable storage keeps the tabs working for this run. */
-  }
+  } catch {}
 }
 export function removeTabs(storage: Pick<Storage, "removeItem">, owner: TabStorageOwner): void {
-  // Session ids are never reused, so the record stays deleted for the rest of the run.
   deleted.add(tabStorageKey(owner));
   try {
     storage.removeItem(tabStorageKey(owner));
-  } catch {
-    /* Unavailable storage has nothing to remove. */
-  }
+  } catch {}
 }

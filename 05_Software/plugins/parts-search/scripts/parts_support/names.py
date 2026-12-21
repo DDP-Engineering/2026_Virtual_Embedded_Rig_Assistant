@@ -1,9 +1,3 @@
-"""Names compared loosely: parameter and condition names, manufacturers and lifecycle states (spec §3).
-
-The manufacturer aliases and lifecycle words match VERA's parts_search (core/src/parts/provider.ts), so a device
-the search grouped stays one device here.
-"""
-
 from __future__ import annotations
 
 import re
@@ -20,7 +14,6 @@ _CORPORATE = frozenset(
     {"inc", "incorporated", "corp", "corporation", "co", "company", "ltd", "limited", "llc", "gmbh", "ag", "sa",
      "plc", "the", "kg", "bv", "nv", "srl", "spa", "oy", "ab", "as"}
 )
-# Normalised whole name or first word -> the canonical first word; the same table as provider.ts.
 MANUFACTURER_ALIASES = {
     "ti": "texas", "texasinstruments": "texas",
     "st": "stmicroelectronics", "stmicro": "stmicroelectronics",
@@ -36,8 +29,6 @@ MANUFACTURER_ALIASES = {
 
 
 def key(name: str) -> str:
-    """A parameter or condition name without case, spaces, underscores, hyphens, dots or brackets:
-    RDS(on), Rds_on and RDSon are one name; VGS(th) stays another."""
     return re.sub(r"[\s_\-()\[\]{}.,:/]", "", unicodedata.normalize("NFKC", name).casefold())
 
 
@@ -47,7 +38,6 @@ def _plain(text: str) -> str:
 
 
 def manufacturer_key(name: str | None) -> str:
-    """Würth and Wurth, TI and Texas Instruments, ON Semiconductor and onsemi give one key."""
     if not name:
         return ""
     words = [word for word in re.findall(r"[a-z0-9]+", _plain(name.replace("&", " and "))) if word not in _CORPORATE]
@@ -58,7 +48,6 @@ def manufacturer_key(name: str | None) -> str:
 
 
 def lifecycle_status(text: str | None) -> str:
-    """active, nrnd, eol, obsolete or unknown from a supplier's lifecycle text."""
     if not text:
         return "unknown"
     if text.strip().casefold() in LIFECYCLE_TIERS:

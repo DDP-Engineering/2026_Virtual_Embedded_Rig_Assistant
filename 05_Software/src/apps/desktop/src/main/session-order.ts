@@ -1,10 +1,6 @@
 import type { SettingsService } from "@vera/core";
 import { moveSession, orderSessions } from "@vera/shared";
 
-/**
- * The user's session order per workbench, kept in the user settings. Moves run one at a time so
- * each one starts from the order the previous one saved.
- */
 export function createSessionOrder(settings: Pick<SettingsService, "get" | "update">) {
   let queue: Promise<unknown> = Promise.resolve();
   return {

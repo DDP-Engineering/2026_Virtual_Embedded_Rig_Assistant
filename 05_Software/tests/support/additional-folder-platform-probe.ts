@@ -13,7 +13,6 @@ import { grepTool } from "../../src/libraries/core/src/tools/grep.js";
 import { readTool } from "../../src/libraries/core/src/tools/read.js";
 import { NodeWorkerPool } from "../../src/libraries/core/src/workers/node-host.js";
 
-/** Real file and shell access under live folder grants; no native database dependency. */
 export async function additionalFolderPlatformProbe(workerUrl?: URL) {
   const base = await mkdtemp(join(tmpdir(), "vera-term03-platform-"));
   const root = join(base, "bench");

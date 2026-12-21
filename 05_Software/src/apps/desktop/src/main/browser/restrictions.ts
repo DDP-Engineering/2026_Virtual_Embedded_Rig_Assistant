@@ -4,7 +4,6 @@ import { pathToFileURL } from "node:url";
 import type { Page } from "playwright-core";
 import { BrowserError } from "./failure.js";
 
-// Chrome for Testing reads these mandatory policies from its owned Local State at startup.
 const policies = {
   URLBlocklist: ["*", "chrome://*", "chrome-extension://*", "devtools://*", "file://*"],
   URLAllowlist: ["http://*", "https://*", "about:*", "chrome://sandbox"],
@@ -34,7 +33,6 @@ const policies = {
 };
 
 export async function prepareBrowserProfile(profile: string, proxyServer: string): Promise<string> {
-  // Chrome's policy test loader expects this tuple for a mandatory machine/platform policy.
   const effective = {
     ...policies,
     ProxySettings: { ProxyMode: "fixed_servers", ProxyServer: proxyServer, ProxyBypassList: "<-loopback>" },
@@ -62,7 +60,6 @@ export async function prepareBrowserProfile(profile: string, proxyServer: string
   return configuration;
 }
 
-/** A pinned browser ignoring its managed local-file rule must never expose a page. */
 export async function checkBrowserProfile(page: Page, profile: string, timeout: number): Promise<void> {
   try {
     await page.goto(pathToFileURL(join(profile, "policy-check.html")).href, { timeout });

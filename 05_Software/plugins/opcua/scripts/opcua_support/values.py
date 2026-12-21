@@ -1,10 +1,3 @@
-"""OPC UA built-in types, value conversion both ways and status codes (spec REQ-DATA-cc17ab09 sections 4-5).
-
-Pure functions without asyncua: `parse` turns the text of --value or --arg into a value of the declared type before any
-connection (REQ-SEC-f07302f8, REQ-SEC-899627bb); `show` turns a received value into JSON; `status` names a status code
-and its severity (REQ-FUNC-0495ebfe).
-"""
-
 from __future__ import annotations
 
 import base64
@@ -15,7 +8,6 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-# Built-in type name -> its id, which is both the Variant type and the DataType node id i=<id> of namespace 0.
 TYPES = {
     "Boolean": 1,
     "SByte": 2,
@@ -57,8 +49,6 @@ DATA_VALUE_INFO = 0x0400
 
 
 class Invalid(ValueError):
-    """Text that is no value of the type, or a value outside the declared limits (`code` names which)."""
-
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
         self.code = code
@@ -74,7 +64,6 @@ def in_range(kind: str, value: float) -> bool:
 
 
 def parse(kind: str, text: str, minimum: float | None, maximum: float | None, max_length: int | None, what: str) -> Any:
-    """The value of `text` for a declared writable type within its limits; raises Invalid."""
     if kind == "Boolean":
         lowered = text.strip().lower()
         if lowered in ("true", "1"):
@@ -108,12 +97,10 @@ def parse(kind: str, text: str, minimum: float | None, maximum: float | None, ma
 
 
 def single(value: float) -> float:
-    """A double rounded to single precision, as a Float node keeps it."""
     return struct.unpack("<f", struct.pack("<f", value))[0]
 
 
 def same(kind: str, written: Any, read: Any, tolerance: float) -> bool:
-    """Whether a readback equals the written value: Float/Double within the tolerance, a Float after rounding."""
     if kind in ("Float", "Double"):
         if isinstance(read, bool) or not isinstance(read, (int, float)) or not math.isfinite(read):
             return False
@@ -125,7 +112,6 @@ def same(kind: str, written: Any, read: Any, tolerance: float) -> bool:
 
 
 def show(value: Any) -> tuple[Any, dict[str, Any]]:
-    """A received scalar as JSON, and extra fields (`nonFinite`, `truncated`)."""
     extra: dict[str, Any] = {}
     if isinstance(value, float) and not math.isfinite(value):
         extra["nonFinite"] = "nan" if math.isnan(value) else ("inf" if value > 0 else "-inf")
@@ -159,13 +145,12 @@ def timestamp(value: datetime | None) -> str | None:
 
 
 def status(code: int) -> dict[str, Any]:
-    """`{code, name, severity}` of a status code; severity from its top two bits."""
-    from asyncua.ua.status_codes import get_name_and_doc  # noqa: PLC0415 - names only
+    from asyncua.ua.status_codes import get_name_and_doc  # noqa: PLC0415
 
     base = code & 0xFFFF0000
     try:
         name = get_name_and_doc(base)[0]
-    except Exception:  # noqa: BLE001 - an unknown code keeps its number
+    except Exception:  # noqa: BLE001
         name = f"0x{base:08X}"
     shown: dict[str, Any] = {"code": code, "name": name, "severity": SEVERITY[(code >> 30) & 3]}
     if code & DATA_VALUE_INFO and code & OVERFLOW_BIT:
@@ -174,7 +159,6 @@ def status(code: int) -> dict[str, Any]:
 
 
 def node_text(namespace_uri: str, kind: str, identifier: Any) -> str:
-    """A node id as `nsu=<uri>;<kind>=<identifier>`, or `<kind>=<identifier>` in namespace 0."""
     if kind == "b":
         identifier = base64.b64encode(identifier).decode("ascii")
     prefix = f"nsu={namespace_uri};" if namespace_uri and namespace_uri != "http://opcfoundation.org/UA/" else ""

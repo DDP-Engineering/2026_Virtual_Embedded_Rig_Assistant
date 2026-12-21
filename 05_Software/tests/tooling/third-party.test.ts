@@ -10,7 +10,6 @@ const tool = await import(pathToFileURL(join(root, "../02_Tools/release/third-pa
 it("lists the dependencies of the desktop, core and shared workspaces with version and license", () => {
   const components: { name: string; version: string; license: string }[] = tool.thirdPartyComponents(root);
   const names = components.map((item) => item.name);
-  // react: desktop only; mammoth: core only; zod: core and shared.
   for (const name of ["react", "mammoth", "zod", "@earendil-works/pi-tui"]) expect(names).toContain(name);
   expect(names.filter((name) => name === "zod")).toHaveLength(1);
   expect(names.some((name) => name.startsWith("@vera/"))).toBe(false);

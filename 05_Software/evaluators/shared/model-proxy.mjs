@@ -2,10 +2,6 @@ import { createServer, request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { StringDecoder } from "node:string_decoder";
 
-/**
- * What an LM Studio server reports about a model (architecture, quantization, loaded context), or
- * null for any other server. Read once at the start of a run, directly from the endpoint's origin.
- */
 export async function describeServerModel(baseUrl, model) {
   try {
     const signal = AbortSignal.timeout(3000);
@@ -34,12 +30,6 @@ export async function describeServerModel(baseUrl, model) {
   }
 }
 
-/**
- * A loopback proxy in front of an OpenAI-compatible endpoint, used as the `custom` base URL of a run.
- * It forwards every request to `target` and only to its origin. With `reasoning` it sets
- * `reasoning_effort` on chat completions the way VERA does for a custom endpoint ("off" becomes
- * "none"); the CLI has no reasoning option. With `record` it keeps each request body (EVAL-03).
- */
 export async function startModelProxy({
   target,
   reasoning,
@@ -104,7 +94,6 @@ export async function startModelProxy({
         if (!res.headersSent) res.writeHead(502, { "content-type": "application/json" });
         res.end(JSON.stringify({ error: { message: "evaluation proxy: model endpoint unreachable" } }));
       });
-      // A stopped run closes its connection; stop the generation behind it too.
       res.on("close", () => upstream.destroy());
       upstream.end(body);
     });
@@ -162,9 +151,7 @@ function observeResponse(reply, entry, observeUsage, observeToolCalls) {
           reply.off("data", inspect);
           return;
         }
-      } catch {
-        // SSE control records carry no model identifier.
-      }
+      } catch {}
     }
     if (remaining.length > 64_000) reply.off("data", inspect);
   };

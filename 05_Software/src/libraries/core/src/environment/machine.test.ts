@@ -59,7 +59,6 @@ const full: MachineSnapshot = {
   },
 };
 
-// REQ-FUNC-90aa3568
 describe("Machine block", () => {
   it("renders a full snapshot as the literal block of the spec", () => {
     expect(renderMachineBlock(full)).toBe(
@@ -118,7 +117,6 @@ describe("Machine block", () => {
   });
 });
 
-// REQ-FUNC-4f6389c5
 describe("machine snapshot parts", () => {
   it("reads the system part from the operating system", () => {
     const os = {
@@ -304,7 +302,6 @@ describe("machine snapshot parts", () => {
     await port("ttyACM0", acmInterface, "usb");
     await port("ttyS0", pnp, "pnp");
     await port("ttyS1", platform, "platform", "serial8250");
-    // A board UART (Raspberry Pi PL011) is a platform device with real hardware behind it.
     await port("ttyAMA0", uart, "platform", "uart-pl011");
     await port("tty1");
     expect(linuxSerialPorts(tty)).toEqual([
@@ -318,12 +315,10 @@ describe("machine snapshot parts", () => {
         usb: { vendorId: "0403", productId: "6001" },
       },
     ]);
-    // An unreadable tree is not an empty one: the collector writes the ports as unavailable.
     expect(linuxSerialPorts(join(root, "missing"))).toBeUndefined();
   });
 });
 
-// REQ-REL-88f80f78
 describe("bounded collection", () => {
   const plain = async () => folder("vera-machine-bound-");
   it("records a serial probe that never settles or throws as unavailable and keeps Git", async () => {
@@ -367,7 +362,6 @@ describe("bounded collection", () => {
     });
     expect(snapshot.git).toEqual({ state: "unavailable" });
     expect(snapshot.serial).toEqual({ state: "unavailable" });
-    // Git, and pnputil after half the limit; what remains is too little to start the PowerShell query.
     expect(terminate).toHaveBeenCalledTimes(2);
   });
   it("records a Git process that exits with another error or cannot start as unavailable", async () => {
@@ -395,7 +389,6 @@ describe("bounded collection", () => {
   });
 });
 
-// REQ-FUNC-23917ffb
 it("takes the immediate parts with Git changes unknown and serial ports unavailable", async () => {
   const repo = await folder("vera-machine-immediate-");
   git(repo, "init", "-q", "-b", "trunk");
@@ -405,14 +398,12 @@ it("takes the immediate parts with Git changes unknown and serial ports unavaila
   expect(snapshot.folders).toEqual({ workbench: repo, additional: ["D:\\Temp"] });
   expect(snapshot.system.state).toBe("known");
   expect(immediateMachineSnapshot(await folder("vera-machine-none-"), []).git).toEqual({ state: "none" });
-  // gitHead refuses a branch name over 120 characters, so the snapshot stays valid with Git unavailable.
   const long = await folder("vera-machine-long-");
   await mkdir(join(long, ".git"));
   await writeFile(join(long, ".git", "HEAD"), `ref: refs/heads/${"b".repeat(300)}\n`);
   expect(immediateMachineSnapshot(long, []).git).toEqual({ state: "unavailable" });
 });
 
-// REQ-FUNC-ccb22310
 it("writes the local time line with date, time, zone and UTC offset", () => {
   const instant = Date.UTC(2026, 11, 20, 13, 42, 30);
   expect(localTimeLine(instant, "Europe/Bucharest")).toBe(
@@ -424,7 +415,6 @@ it("writes the local time line with date, time, zone and UTC offset", () => {
   );
 });
 
-// REQ-PLAT-a5616a03, REQ-REL-ce814ccd
 describe("Windows serial ports", () => {
   const xml = [
     '<?xml version="1.0" encoding="utf-8"?>',
@@ -520,7 +510,6 @@ describe("Windows serial ports", () => {
 
   it("parses pnputil's device XML into COM ports in number order", () => {
     expect(parseWindowsDeviceXml(xml)).toEqual(listed);
-    // What pnputil prints, with exit code 0, for a class with no present device.
     const none = [
       '<?xml version="1.0" encoding="utf-8"?>',
       '<PnpUtil Version="10.0.26300" Command="/enum-devices /class Ports /connected /format xml">',
@@ -542,15 +531,12 @@ describe("Windows serial ports", () => {
     expect(
       parseWindowsDeviceXml(device('<Device Class="Ports" InstanceId="ACPI\\PNP0501\\0">', "Port (COM2)")),
     ).toEqual([{ name: "COM2", description: "Port", manufacturer: "Acme" }]);
-    // A device element in a shape this parser does not know is not "no ports".
     expect(parseWindowsDeviceXml(device("<Device>", "Port (COM2)"))).toBeUndefined();
-    // pnputil writes the ANSI code page under its UTF-8 declaration; such text decodes to U+FFFD.
     expect(parseWindowsDeviceXml(device('<Device InstanceId="X">', "Port\uFFFD (COM2)"))).toBeUndefined();
   });
   it("lists the ports from pnputil without starting Windows PowerShell", async () => {
     const host = windows({ pnputil: { stdout: xml } });
     expect(await serial(host)).toEqual({ state: "listed", ports: listed });
-    // Detached from the console it would share with VERA's terminal UI.
     expect(host.started).toEqual(["pnputil /enum-devices /class Ports /connected /format xml (own group)"]);
   });
   it.each([
@@ -578,11 +564,9 @@ describe("Windows serial ports", () => {
     expect(hung.started.at(-1)).toBe("powershell");
   });
   it("gives the PowerShell query only the time pnputil left, and skips it when too little is left", async () => {
-    // Both hang: pnputil is stopped at half the limit, the query at the limit, before the part's guard.
     const both = windows({ pnputil: { hang: true }, powershell: { hang: true } });
     expect(await serial(both, 400)).toEqual({ state: "unavailable" });
     expect(both.terminate).toHaveBeenCalledTimes(2);
-    // With a 60 ms limit pnputil takes 30 ms, which leaves the query less than it needs to start.
     const short = windows({ pnputil: { hang: true }, powershell: { stdout: query } });
     expect(await serial(short, 60)).toEqual({ state: "unavailable" });
     expect(short.started).toEqual(["pnputil /enum-devices /class Ports /connected /format xml (own group)"]);

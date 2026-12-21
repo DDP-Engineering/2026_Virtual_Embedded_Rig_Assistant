@@ -132,7 +132,6 @@ function caseReadiness(plan: string) {
   );
 }
 
-/** Scores the fixed two-run and two-case fixture from the actual model calls and persisted artifacts. */
 export function scoreAnalysisWorkflow({
   comparison,
   planning,

@@ -1,8 +1,3 @@
-// The Markdown report of a stored electrical result (spec REQ-DATA-42ce122f "Report"): one renderer for every
-// plugin's result, built only from the result document and its freshness against the current model.
-// The agent may see only the beginning of a long report, so what decides the next step comes first: the verdict
-// counts, the criteria that did not pass, the summary table and the messages; conditions, sources and provenance
-// come last.
 import type { ElectricalModel, ElectricalResult } from "./electrical-model-schema.js";
 import type { Freshness } from "./results.js";
 
@@ -16,7 +11,6 @@ const amount = (entry: { value: number | null; unit: string } | undefined) =>
 const shorten = (text: string, limit: number) =>
   text.length <= limit ? text : `${text.slice(0, limit - 1)}…`;
 
-/** Markdown for one result; `model` (the current one, if any) supplies the visible references of subjects. */
 export function renderResultReport(
   result: ElectricalResult,
   freshness: Freshness,

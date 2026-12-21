@@ -1,4 +1,3 @@
-// REQ-UX-28ad0003 REQ-UX-2504362b REQ-UX-d455531b REQ-UX-0c1aea14 REQ-UX-597b7c82
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { defaultFileOpenMode, type FileOpenMode, veraError } from "@vera/shared";
 import { ListCollapse, ListRestart } from "lucide-react";
@@ -26,7 +25,6 @@ export function DocsTab({
   gitEnabled?: boolean;
   fileOpenMode?: FileOpenMode;
   readOnly: boolean;
-  /** Opens Edit workbench > Documents & RAG, from the count guard's "Edit exclusions". */
   editExclusions?: () => void;
 }) {
   const describe = useDescribeDocument();
@@ -57,11 +55,9 @@ export function DocsTab({
   useEffect(() => {
     const refresh = () => {
       void client.invalidateQueries({ queryKey: ["docs.search", workbenchId] });
-      // Folder entries follow the disk; an index change is a good moment to read them again.
       void client.invalidateQueries({ queryKey: ["docs.tree", workbenchId] });
       void client.invalidateQueries({ queryKey: ["docs.find", workbenchId] });
     };
-    // Indexing reports every document; one refresh after a burst replaces a reload per event.
     let timer: ReturnType<typeof setTimeout> | undefined;
     const refreshSoon = () => {
       timer ??= setTimeout(() => {
@@ -82,7 +78,6 @@ export function DocsTab({
     });
     window.addEventListener("focus", refreshSoon);
     refresh();
-    // Nothing announces a file the agent or a command wrote, so the shown tree is read again regularly.
     const follow = window.setInterval(() => {
       if (document.hidden) return;
       void client.invalidateQueries({ queryKey: ["docs.tree", workbenchId] });
@@ -96,7 +91,6 @@ export function DocsTab({
     };
   }, [workbenchId, client]);
   useEffect(() => {
-    // One debounce feeds the tree's name filter and the document search (TASK-b34f2cc7).
     const timer = setTimeout(() => setSearch(query.trim()), 250);
     return () => clearTimeout(timer);
   }, [query]);
@@ -114,7 +108,6 @@ export function DocsTab({
               data-docs-search
               aria-label={t("documents.search")}
               placeholder={t("documents.search")}
-              // The name filter accepts 200 characters; document search would take more.
               maxLength={200}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -140,7 +133,6 @@ export function DocsTab({
             data-action="collapse-all"
             aria-label={t("documents.collapseAll")}
             title={t("documents.collapseAll")}
-            // A search shows its matches expanded; collapsing applies to the browsing tree only.
             disabled={!expansion.expanded.size || !!query.trim()}
             onClick={() => expansion.save(new Set())}
           >

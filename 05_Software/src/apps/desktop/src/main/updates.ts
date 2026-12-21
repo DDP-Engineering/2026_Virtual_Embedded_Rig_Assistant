@@ -8,7 +8,6 @@ import {
   veraError,
 } from "@vera/shared";
 
-/** The update choices; `intervalHours` is the resolved Update check interval (6 when absent). */
 export interface UpdatePreference {
   mode: UpdateMode;
   channel: UpdateChannel;
@@ -28,7 +27,6 @@ function failureCode(error: unknown): "INTEGRITY" | "NETWORK" {
   return /CHECKSUM|SIGNATURE|PUBLISHER|SHA512/.test(code) ? "INTEGRITY" : "NETWORK";
 }
 
-/** The main host owns admission and persistence; the updater never aborts user work. */
 export class Updates {
   private state: UpdateSnapshot;
   private working = false;
@@ -86,7 +84,6 @@ export class Updates {
         void this.check().catch(() => {});
       }, checkInterval(next));
       this.timer.unref?.();
-      // Only the interval changed: the new wait starts now, with no extra check (REQ-FUNC-a16121c6).
       if (sameChoice) return;
       if (!previous || previous.mode === "off" || previous.channel !== next.channel) {
         void this.check().catch(() => {});
@@ -95,13 +92,11 @@ export class Updates {
       }
     }
   }
-  /** A terminal can share a Desktop check or make one quiet lookup on a terminal-only host. */
   async terminalVersion(): Promise<string | null> {
     const enabled = () => this.host.configured && !this.closed && this.host.preferences().mode !== "off";
     if (!enabled()) return null;
     if (!this.preference && this.state.phase === "idle") {
       this.checking = this.lookup(false);
-      // A lookup refused before it reaches "checking" (BUSY, DENIED) is awaited by nobody below.
       this.checking.catch(() => {});
     }
     if (this.state.phase === "checking") await this.checking;
@@ -115,7 +110,6 @@ export class Updates {
   private async lookup(autoDownload: boolean): Promise<UpdateSnapshot> {
     if (this.closed || this.admitted) throw veraError("DENIED");
     if (this.working) throw veraError("BUSY");
-    // The verified download and its backend remain pinned through restart.
     if (this.state.phase === "ready" || this.state.phase === "deferred") return this.get();
     if (!this.host.configured) {
       this.change({ phase: "error", errorCode: "UNCONFIGURED" });
@@ -126,7 +120,6 @@ export class Updates {
     this.change({ phase: "checking", offer: null, progress: null, errorCode: null });
     try {
       const offer = await this.host.backend.check(channel);
-      // Preference changes during I/O cannot display/download a stale channel offer.
       if (channel !== this.host.preferences().channel) {
         this.change({ phase: "idle" });
       } else {
@@ -183,7 +176,6 @@ export class Updates {
   }
   quitWithoutInstalling(): UpdateSnapshot {
     if (this.closed || this.admitted || this.state.phase !== "deferred") throw veraError("CONFLICT");
-    // Let the normal shutdown drain run, with no pending installer.
     this.admitted = true;
     this.shutdown = undefined;
     this.stopTimers();
@@ -198,7 +190,6 @@ export class Updates {
       this.admitted = true;
       if (this.deferred) clearInterval(this.deferred);
       this.deferred = undefined;
-      // Leave the caller's before-quit/IPC stack before re-entering app.quit.
       setTimeout(() => this.host.quit(), 0);
     };
     attempt();
@@ -207,7 +198,6 @@ export class Updates {
       if (!this.deferred) this.deferred = setInterval(attempt, 100);
     }
   }
-  /** Called only after successful session, workbench, settings and log drains. */
   finishShutdown(): boolean {
     if (!this.admitted || this.installed || this.shutdown === undefined) return false;
     this.installed = true;
@@ -222,7 +212,6 @@ export class Updates {
   }
   async openRelease(version: string): Promise<UpdateSnapshot> {
     const offer = this.state.offer;
-    // Portable and deb builds never install an update themselves; the user downloads the package.
     if (this.host.distribution === "installed" || !offer?.link || offer.version !== version)
       throw veraError("DENIED");
     await this.host.openExternal(offer.link);

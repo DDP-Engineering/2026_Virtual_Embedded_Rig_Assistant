@@ -13,7 +13,6 @@ function run(deltas: string[]) {
   return { text, thinking };
 }
 
-// M16 of the 2026-12-19 review.
 it("separates think blocks anywhere in the text, with tags split at every position", () => {
   const whole = "Intro <think>step one</think>\nmiddle <think>step two</think> end";
   for (let cut = 0; cut <= whole.length; cut++)
@@ -21,7 +20,6 @@ it("separates think blocks anywhere in the text, with tags split at every positi
       text: "Intro middle end",
       thinking: "step onestep two",
     });
-  // One character at a time.
   expect(run([...whole])).toEqual({ text: "Intro middle end", thinking: "step onestep two" });
 });
 
@@ -52,7 +50,6 @@ it("moves think content of the final message before its text and maps content in
     { type: "toolCall", id: "c", name: "read", arguments: {} },
   ]);
   expect(index(1)).toBe(2);
-  // A message without tags is returned as it is.
   const plain = { ...message, content: [{ type: "text", text: "a < b" }] } as AssistantMessage;
   expect(splitInlineThinking(plain).message).toBe(plain);
 });

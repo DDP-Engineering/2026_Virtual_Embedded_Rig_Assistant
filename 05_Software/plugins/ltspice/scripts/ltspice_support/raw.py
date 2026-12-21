@@ -1,12 +1,3 @@
-"""LTspice binary raw files (spec REQ-DATA-0f9e36a3 §6), as LTspice 26 writes them.
-
-A UTF-16LE header of `Key: value` lines and a `Variables:` table ends at `Binary:`; the data follows. `real`: per point
-the first variable as float64 and the others as float32, or all float64 with the flag `double`; `complex`: float64
-pairs for every variable. `stepped`: the steps follow each other and the axis restarts at each step; an operating
-point has no axis and one point per step. A file whose data does not fill `points x record` exactly - a run that was
-stopped, or a header cut short - is `partial`; one whose header cannot be read or whose axis runs backwards is
-`corrupt`."""
-
 from __future__ import annotations
 
 import struct
@@ -22,7 +13,7 @@ VARIABLE_LIMIT = 4096
 class RawError(Exception):
     def __init__(self, kind: str, message: str) -> None:
         super().__init__(message)
-        self.kind = kind  # partial | corrupt
+        self.kind = kind
 
 
 @dataclass
@@ -33,8 +24,8 @@ class Raw:
     names: list[str]
     types: list[str]
     points: int
-    columns: list[array] | list[list[complex]]  # float64 arrays, or complex lists for AC
-    steps: list[tuple[int, int]] = field(default_factory=list)  # [start, end) point ranges
+    columns: list[array] | list[list[complex]]
+    steps: list[tuple[int, int]] = field(default_factory=list)
 
     @property
     def has_axis(self) -> bool:
@@ -98,7 +89,7 @@ def read(path: Path) -> Raw:
     points = _count(fields, "No. Points", 0, 2**40)
     if len(variables) != count:
         raise RawError("corrupt", f"The raw header declares {count} variables and lists {len(variables)}.")
-    if count == 0:  # LTspice saved nothing: every vector .save named is unknown to it
+    if count == 0:
         return Raw(fields.get("Title", ""), fields.get("Plotname", ""), flags, [], [], points, [])
     body = memoryview(data)[at + len(MARKER):]
     if "complex" in flags:
@@ -118,7 +109,6 @@ def read(path: Path) -> Raw:
         else:
             columns = [values[v::count] for v in range(count)]
     elif points:
-        # A record is the float64 axis and count - 1 float32 values: both runs are copied out without per-row tuples.
         axis, values32 = array("d"), array("f")
         axis.frombytes(b"".join(body[p * record: p * record + 8] for p in range(points)))
         values32.frombytes(b"".join(body[p * record + 8: (p + 1) * record] for p in range(points)))
@@ -132,8 +122,6 @@ def read(path: Path) -> Raw:
 
 
 def _steps(raw: Raw) -> list[tuple[int, int]]:
-    """Step boundaries: every point of a stepped operating point is a step; an axis that restarts below its previous
-    value starts the next step. Outside a stepped file the axis may not run backwards."""
     if raw.points == 0:
         return []
     if not raw.has_axis:

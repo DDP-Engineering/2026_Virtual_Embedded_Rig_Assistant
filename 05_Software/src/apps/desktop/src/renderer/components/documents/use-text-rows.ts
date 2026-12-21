@@ -4,7 +4,6 @@ const FALLBACK_LINE = 20;
 const OVERSCAN = 40;
 type Target = { line: number; align: "top" | "third" };
 
-/** Finds a source row in the measured/estimated prefix offsets. */
 function rowAt(offsets: readonly number[], top: number): number {
   let low = 0;
   let high = Math.max(0, offsets.length - 2);
@@ -16,7 +15,6 @@ function rowAt(offsets: readonly number[], top: number): number {
   return low;
 }
 
-/** Measures only mounted rows and settles navigation after their actual heights are known. */
 export function useTextRows(
   lines: readonly string[],
   wrap: boolean,
@@ -86,7 +84,6 @@ export function useTextRows(
     const old = previous.current;
     previous.current = offsets;
     if (old !== offsets && !pending.current) {
-      // The browser can clamp scrollTop as soon as a shorter spacer commits. Use the old viewport.
       const anchor = rowAt(old, viewport.top);
       node.scrollTop = Math.max(0, (offsets[anchor] ?? 0) + viewport.top - (old[anchor] ?? 0));
     }

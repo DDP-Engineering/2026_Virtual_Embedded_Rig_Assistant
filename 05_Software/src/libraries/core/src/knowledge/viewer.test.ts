@@ -1,4 +1,3 @@
-// REQ-FUNC-28ad0001
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -69,7 +68,6 @@ it("compacts verified large indexed and line citations before transport and bind
     expect((await stat(join(root, path))).mtimeMs).toBe(before.mtimeMs);
     expect((await readBytes(root, path, 0, 4)).revision).not.toBe(baseline.byteSource.revision);
     await expect(viewer.open(`${path}#L2-L3`)).rejects.toMatchObject({ code: "NOT_FOUND" });
-    // More than one NUL in a hundred bytes of the sample: binary to the file tools, a log to parse_log.
     const log = `${"\0".repeat(200)}${"x".repeat(6 * 1024 * 1024)}control\n`;
     await writeFile(join(root, "control.log"), log);
     await expect(viewer.open("control.log#L1-L1")).rejects.toMatchObject({ code: "NOT_FOUND" });
@@ -171,7 +169,6 @@ it("opens exact page ranges, duplicate heading anchors and unindexed file-tool l
       "missing#L1-L1",
     ])
       await expect(viewer.open(ref)).rejects.toMatchObject({ code: "NOT_FOUND" });
-    // A file whose indexing failed (or is still pending) has no index to be stale: its lines open as read.
     await writeFile(join(root, "README.md"), "# Project\nBuild with npm.\n");
     for (const status of ["failed", "pending"] as const) {
       rows.save({
@@ -192,7 +189,6 @@ it("opens exact page ranges, duplicate heading anchors and unindexed file-tool l
     }
     await writeFile(join(root, "docs/a.md"), "# Changed\n");
     await expect(viewer.open("docs/a.md#h=power")).rejects.toMatchObject({ code: "NOT_FOUND" });
-    // An indexed file changed since indexing is still refused.
     await expect(viewer.open("docs/a.md#L1-L1")).rejects.toMatchObject({ code: "NOT_FOUND" });
     await writeFile(join(root, "binary.log"), new Uint8Array([0, 1, 2]));
     await expect(viewer.open("binary.log#L1-L1")).rejects.toMatchObject({ code: "NOT_FOUND" });
@@ -204,7 +200,6 @@ it("opens exact page ranges, duplicate heading anchors and unindexed file-tool l
   }
 });
 
-// REQ-UX-64738341 REQ-FUNC-56b34eec
 it("opens office extractions as slides and sections and bounds Docs search refs by their structure", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-viewer-office-"));
   const db = new Database(":memory:");
@@ -287,7 +282,6 @@ it("opens office extractions as slides and sections and bounds Docs search refs 
   }
 });
 
-// REQ-UX-9be5fd96 REQ-FUNC-73136b97
 it("opens #h= at the untitled leading section and bounds Docs search by its empty slug", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-viewer-lead-"));
   const db = new Database(":memory:");

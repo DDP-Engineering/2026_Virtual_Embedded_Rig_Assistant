@@ -1,4 +1,3 @@
-// REQ-SEC-5ac0eca4
 import {
   type GitHistoryEligibility,
   type GitHistoryResult,
@@ -16,7 +15,6 @@ const matches = (scope: Scope, current: Scope | undefined) =>
   current.indexLease === scope.indexLease &&
   current.folder === scope.folder;
 
-/** Owns transient Files history and eligibility reads for the active workbench. */
 export class GitHistoryService {
   private readonly pending = new Set<Pending>();
 
@@ -69,7 +67,6 @@ export class GitHistoryService {
       const loaded = await load(scope.folder, path, signal);
       if (!signal.aborted) value = loaded;
     } catch {
-      // Git errors may include original paths and diagnostics.
     } finally {
       this.pending.delete(pending);
     }

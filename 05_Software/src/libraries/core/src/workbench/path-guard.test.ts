@@ -49,7 +49,6 @@ describe("file tool confinement", () => {
     ["hidden/new.txt", ignored],
     ["secret.secret", ignored],
   ])("rejects %s", async (path, message) => {
-    // The exact refusal: a path refused for another reason than its own would hide a lost check.
     await expect((await guard()).resolve(path)).rejects.toThrow(new Error(message));
   });
   it.skipIf(process.platform !== "win32").each([
@@ -65,7 +64,6 @@ describe("file tool confinement", () => {
   ])("refuses %s on Windows", async (path, message) => {
     await expect((await guard()).resolve(path)).rejects.toThrow(new Error(message));
   });
-  // U19 of the 2026-12-19 review: such a name reached the system and returned a long raw rename error.
   it.skipIf(process.platform !== "win32").each(["Docs/what?.txt", "a*b.log", "Docs/<x>.md", 'q"uote.txt'])(
     "names the characters Windows does not allow in %s",
     async (path) => {
@@ -139,7 +137,6 @@ describe("file tool confinement", () => {
   );
 });
 
-// REQ-SEC-3856567c
 it.each(["workbench", "filesystem"] as const)(
   "refuses application data and canonical aliases in %s scope",
   async (scope) => {
@@ -167,14 +164,12 @@ it.each(["workbench", "filesystem"] as const)(
       join(root, "data-alias"),
     ]);
     await expect(aliasedExclusion.resolve("app-data/new.txt")).rejects.toThrow(/VERA application data/);
-    // Internal host storage deliberately does not carry agent exclusions.
     expect(await (await guard()).resolve("app-data/settings.json")).toMatchObject({
       relative: "app-data/settings.json",
     });
   },
 );
 
-// E6: a path pasted with its shell quotes was refused as an invalid name. Windows names cannot hold `"`.
 it.runIf(process.platform === "win32")(
   "reads a quoted path on Windows as the path inside the quotes",
   async () => {
@@ -183,7 +178,6 @@ it.runIf(process.platform === "win32")(
     expect(await g.resolve(`"${join(root, "Docs", "Notes.md")}"`)).toMatchObject({
       relative: "Docs/Notes.md",
     });
-    // Only the path is unquoted; its checks still apply.
     await expect(g.resolve('"../escape.txt"')).rejects.toThrow();
     await expect(g.resolve('"hidden/a.txt"')).rejects.toThrow(/ignored/);
   },
@@ -197,7 +191,6 @@ it("refuses missing application-data descendants through existing parent aliases
   await expect(g.resolve(join(outside, "future-data/new.txt"))).rejects.toThrow(/VERA application data/);
 });
 
-// REQ-SEC-f0170302, REQ-SEC-f0170303, REQ-SEC-f0170304
 it("confines additional roots, retains absolute identities and revokes old guards", async () => {
   let folders = [outside];
   const ctx = Object.assign(api.createToolContext(root), { additionalFolders: () => folders });

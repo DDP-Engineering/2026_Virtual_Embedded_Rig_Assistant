@@ -6,8 +6,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-// Lints probe files placed at real workspace paths inside a temporary copy of biome.json,
-// so the import-boundary overrides apply exactly as they do to source files.
 const softwareRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const biomeCli = createRequire(import.meta.url).resolve("@biomejs/biome/bin/biome");
 let sandbox = "";

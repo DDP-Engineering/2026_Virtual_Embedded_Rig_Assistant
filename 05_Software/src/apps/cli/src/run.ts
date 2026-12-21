@@ -25,7 +25,6 @@ export async function runTurn(
       (event) => {
         void Promise.resolve()
           .then(async () => {
-            // Automatic mode may have decided synchronously after emitting requested.
             if (!session.isPending(event.approvalId)) return;
             const flagged = flagDecision(
               event,

@@ -1,4 +1,3 @@
-// REQ-UX-b2f6ffa8 REQ-UX-2bbfd052 REQ-UX-a3be2b11 REQ-UX-7b49305a REQ-UX-958b58c2 REQ-FUNC-1219a1e4 REQ-REL-c8ac2ecc
 import {
   type CSSProperties,
   type RefObject,
@@ -33,9 +32,7 @@ const sameLayout = (a: Layout, b: Layout) =>
   a.width === b.width &&
   a.ids.length === b.ids.length &&
   a.ids.every((id, index) => id === b.ids[index] && a.starts[index] === b.starts[index]);
-/** Appended to repeat an identical announcement, so live regions read it again. */
 const NO_BREAK_SPACE = "\u00a0";
-/** While a turn streams, anchors are measured at most this often; the turn's end measures at once. */
 const LIVE_MEASURE_MS = 250;
 const moves: Record<string, (index: number, last: number) => number> = {
   ArrowUp: (index) => Math.max(0, index - 1),
@@ -44,11 +41,6 @@ const moves: Record<string, (index: number, last: number) => number> = {
   End: (_, last) => last,
 };
 
-/**
- * Lane of user-message markers beside the scroll rail, never inside role="scrollbar". Anchors are
- * measured at most once per frame after layout changes (about 4 Hz while `live`); scrolling only
- * reads scrollTop.
- */
 export function TranscriptNavigator({
   viewport,
   content,
@@ -66,14 +58,12 @@ export function TranscriptNavigator({
   content: RefObject<HTMLDivElement | null>;
   anchors: ReadonlyMap<string, HTMLElement>;
   messages: readonly NavigatorMessage[];
-  /** A turn is streaming: content grows every frame, so measuring is throttled. */
   live?: boolean;
   controls: string;
   onNavigate: (id: string) => boolean;
   bookmarked?: (id: string) => boolean;
   bookmarkDisabled?: (id: string) => boolean;
   onBookmark?: (id: string, value: boolean) => void;
-  /** Latest jump request from the Bookmarks tab; a new `seq` starts one jump. */
   jump?: { id: string; seq: number } | null | undefined;
 }) {
   const { t } = useTranslation();
@@ -139,15 +129,12 @@ export function TranscriptNavigator({
         frame.current = requestAnimationFrame(measure);
       }, wait);
   }, [measure]);
-  // The turn's end measures on the next frame instead of waiting out the throttle.
   useEffect(() => {
     if (live) return;
     clearTimeout(delay.current);
     delay.current = undefined;
     schedule();
   }, [live, schedule]);
-  // Passive, so the article refs of the same commit are attached (the lane precedes the transcript);
-  // a new or removed message is measured on the next frame like every other invalidation.
   useEffect(() => {
     latest.current = messages;
     const key = messages.map((message) => message.id).join("\n");
@@ -171,7 +158,6 @@ export function TranscriptNavigator({
       mutation.observe(inner, {
         childList: true,
         subtree: true,
-        // No characterData: streamed text changes sizes, which the ResizeObserver reports.
         attributeFilter: ["hidden", "open"],
       });
     return () => {
@@ -179,7 +165,6 @@ export function TranscriptNavigator({
       frame.current = 0;
       clearTimeout(delay.current);
       delay.current = undefined;
-      // A remount (StrictMode) measures again instead of relying on an observer's first callback.
       measuredKey.current = null;
       resize?.disconnect();
       mutation.disconnect();
@@ -245,14 +230,11 @@ export function TranscriptNavigator({
       ]?.focus();
     } else if (focusWithin.current && (!document.activeElement || document.activeElement === document.body))
       if (tabStop) buttons.current.get(tabStop)?.focus();
-    // CSS sizes the popup from the frame width; one read, then one write.
     const node = popup.current;
     if (!node || !popupGroup) return;
     const height = node.offsetHeight;
     node.style.top = `${Math.max(4, Math.min(popupGroup.center - height / 2, layout.height - height - 4))}px`;
   });
-  // Attached in the same commit as a shown preview; consumed, so workspace Escape shortcuts (Stop)
-  // yield. An open dialog keeps its own Escape.
   const previewShown = previewGroup !== undefined;
   useLayoutEffect(() => {
     if (!previewShown) return;
@@ -300,7 +282,6 @@ export function TranscriptNavigator({
     },
   });
   const rememberDestination = bookmarkNavigation.remember;
-  // A Bookmarks tab request: jump without taking focus from the tab.
   const handledJump = useRef(jump?.seq);
   useEffect(() => {
     if (!jump || handledJump.current === jump.seq) return;
@@ -365,7 +346,6 @@ export function TranscriptNavigator({
       }}
       onWheel={(event) => {
         const node = viewport.current;
-        // The open selector scrolls its own list.
         if (openGroup && popup.current?.contains(event.target as Node)) return;
         if (node && !event.ctrlKey)
           node.scrollTop +=

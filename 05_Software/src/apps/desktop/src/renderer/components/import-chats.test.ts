@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-b429f75e REQ-REL-4565527c
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { act, createElement } from "react";
@@ -23,7 +22,6 @@ afterEach(() => {
   invoke.mockReset();
 });
 
-// F9: a chat still being written or a broken rewound Claude chat read only "Import failed".
 it("shows why each selected chat could not be imported", async () => {
   await i18n.changeLanguage("en");
   invoke.mockImplementation(async (channel: string) => {

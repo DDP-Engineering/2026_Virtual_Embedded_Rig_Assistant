@@ -26,7 +26,6 @@ async function digest(paths) {
   return hash.digest("hex");
 }
 
-/** Reuse only the exact source/environment build with unchanged output bytes. */
 export async function ensureDesktopTestBuild(root, env, build) {
   const output = env.VERA_BUILD_ROOT ? resolve(env.VERA_BUILD_ROOT) : join(root, "src/apps/desktop/out");
   const inputs = [
@@ -67,7 +66,6 @@ export async function ensureDesktopTestBuild(root, env, build) {
   }
   if (record?.input === input && record.output === (await digest([output]))) return "reused";
   await build();
-  // Do not certify a candidate edited while its build was running.
   if ((await digest(inputs)) !== sources) throw Error("Build inputs changed");
   for (const file of ["main/index.js", "preload/index.cjs", "renderer/index.html"])
     await readFile(join(output, file));

@@ -1,4 +1,3 @@
-// REQ-UX-d753f9fb
 import { expect, it } from "vitest";
 import { screenHelpPage } from "./help-pages.js";
 

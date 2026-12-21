@@ -1,11 +1,3 @@
-// The commissioning plugin without a plant. commissioning-tool never contacts a device: every call here runs under a
-// sitecustomize guard that makes opening a socket or starting a process fail. Its automatic steps are run with the real
-// modbus-tool against tests/support/modbus-test-sim.py, exactly as the commands commissioning-tool prints, and their
-// result.json files are recorded as evidence. The plan and the io-list, application and hmi contracts are the plugin's
-// examples (placeholder names only); they stand in for the outputs of CAD-03, PLC-05 and PLC-06. Offline evidence only.
-// REQ-DATA-dbe88ed7 REQ-FUNC-54c0d151 REQ-SEC-3a045171 REQ-FUNC-ec62b68c REQ-SEC-6e1681f1 REQ-SEC-65ee5b7e
-// REQ-REL-f828ff0e REQ-SEC-c658699b REQ-FUNC-cda7a140 REQ-FUNC-e9559aa4 REQ-FUNC-6fb9271f REQ-REL-7e2d3347
-// REQ-REL-8446497e REQ-FUNC-1e598d44 REQ-FUNC-f79988da REQ-SEC-5aff7776 REQ-TEST-60e581e8
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -31,7 +23,6 @@ const manifest = (id = "commissioning"): PluginManifest =>
 // biome-ignore lint/suspicious/noExplicitAny: printed JSON documents and fixture data, checked field by field.
 type Json = Record<string, any>;
 
-/** The test Python runs commissioning-tool (standard library) and modbus-tool (pymodbus 3.16.2, pyserial 3.5). */
 const python = (() => {
   const name = process.env.VERA_TEST_PYTHON ?? (windows ? "python" : "python3");
   const found = spawnSync(
@@ -81,7 +72,6 @@ async function sim(fields: Json = {}, level = 950) {
     JSON.stringify({ generation, units: [1], data: DATA(level), ...fields }),
   );
 }
-/** Changes faults without rebuilding the simulator's data store. */
 async function faults(list: Json[]) {
   const control = JSON.parse(await readFile(join(simFolder, "control.json"), "utf8"));
   await writeFile(join(simFolder, "control.json"), JSON.stringify({ ...control, faults: list }));
@@ -114,7 +104,6 @@ function parseRun(code: number | null, stdout: string, stderr: string): Run {
   return { code, json, stdout, stderr };
 }
 const registry = () => join(root, "lab", "resources.json");
-/** commissioning-tool, always under the socket and process guard. */
 function ct(args: string[], extra: Record<string, string> = {}): Run {
   const result = spawnSync(python, [script, ...args], {
     cwd: root,
@@ -131,7 +120,6 @@ function ct(args: string[], extra: Record<string, string> = {}): Run {
   });
   return parseRun(result.status, result.stdout ?? "", result.stderr ?? "");
 }
-/** modbus-tool, unguarded: it is the program that reaches the simulator. */
 function mt(args: string[]): Run {
   const result = spawnSync(python, [modbusScript, ...args], {
     cwd: root,
@@ -166,13 +154,11 @@ async function changeJson(relative: string, change: (document: Json) => void) {
 const stepOf = (document: Json, id: string): Json =>
   [...document.preconditions, ...document.steps, ...document.cleanup].find((step: Json) => step.id === id);
 
-/** Starts the example plan and returns the run folder (relative). */
 async function started(): Promise<string> {
   const start = ct(["start", "--plan", await plan()]);
   expect(start.code, start.stdout).toBe(0);
   return start.json.run.path;
 }
-/** prepare, run the printed modbus-tool command (with --acknowledge-effect when told), record. */
 function execute(run: string, step: string, options: { retest?: boolean; acknowledge?: boolean } = {}) {
   const prepared = ct(["prepare", "--run", run, "--step", step, ...(options.retest ? ["--retest"] : [])]);
   expect(prepared.code, prepared.stdout).toBe(0);
@@ -396,7 +382,6 @@ describe("validate and start refuse before any folder or device contact", { time
       expect(run.code, `${code}: ${run.stdout}`).toBe(2);
       expect(codes(run), code).toContain(code);
     }
-    // An unknown field in a contract, and a plan above its size limit.
     await changeJson("commissioning/io-list.json", (d) => (d.io[0].polarity = "NC"));
     const field = ct(["start", "--plan", await plan()]);
     expect([field.code, codes(field)]).toEqual([2, ["contract-field"]]);
@@ -539,7 +524,6 @@ describe("validate and start refuse before any folder or device contact", { time
     }, "wide.json");
     const validate = ct(["validate", "--plan", wide]);
     expect(validate.code).toBe(0);
-    // Windows text-mode stdout writes CRLF; the bound counts the document's own newlines.
     const printed = validate.stdout.replaceAll("\r\n", "\n");
     expect(Buffer.from(printed, "utf16le").length / 2).toBeLessThanOrEqual(11_000);
     expect(validate.json.omittedFromOutput.requirements).toBeGreaterThan(0);
@@ -550,7 +534,6 @@ describe("a FAT run with real modbus-tool evidence", { timeout: 180_000 }, () =>
   it("gates, records, retests and reports the fixture plan (IND-03-A, IND-03-B)", async () => {
     const run = await started();
 
-    // Nothing runs before the precondition passed; a dependency must pass first.
     expect(codes(ct(["prepare", "--run", run, "--step", "S-02"]))).toEqual(["precondition-open"]);
     expect(
       codes(ct(["confirm", "--run", run, "--step", "S-01", "--outcome", "pass", "--by", "FAT inspector"])),
@@ -575,7 +558,6 @@ describe("a FAT run with real modbus-tool evidence", { timeout: 180_000 }, () =>
     expect(codes(ct(["prepare", "--run", run, "--step", "S-04"]))).toEqual(["dependency-open"]);
     expect(codes(ct(["prepare", "--run", run, "--step", "S-01"]))).toEqual(["wrong-stage"]);
 
-    // A human stage is a user-stated record, never a signature.
     const inspection = ct([
       "confirm",
       "--run",
@@ -594,8 +576,6 @@ describe("a FAT run with real modbus-tool evidence", { timeout: 180_000 }, () =>
       source: "user-statement",
     });
 
-    // The write is handed out as the modbus-tool command, which the modbus rules classify device-write; its effect
-    // must be acknowledged by the user, so the printed command never carries the flag.
     const prepared = ct(["prepare", "--run", run, "--step", "S-02"]);
     expect(prepared.json.command).toMatchObject({
       program: "modbus-tool",
@@ -621,7 +601,6 @@ describe("a FAT run with real modbus-tool evidence", { timeout: 180_000 }, () =>
 
     expect(execute(run, "S-03").recorded.json.step.verdict).toBe("pass");
 
-    // An automatic step that needs a human confirmation waits for it.
     const s04 = execute(run, "S-04", { acknowledge: true });
     expect(s04.recorded.json.step.verdict).toBe("awaiting-confirmation");
     expect(stepState(ct(["status", "--run", run]), "S-04").verdict).toBe("awaiting-confirmation");
@@ -640,7 +619,6 @@ describe("a FAT run with real modbus-tool evidence", { timeout: 180_000 }, () =>
     expect(witnessed.json.step.verdict).toBe("pass");
     expect(execute(run, "S-05").recorded.json.step.verdict).toBe("pass");
 
-    // The planted defect: the level reads 95 % against 20-80 %; a nonconformity opens and only a retest closes it.
     const s06 = execute(run, "S-06");
     expect(s06.recorded.json.step).toMatchObject({ verdict: "fail", reason: "expectation-not-met" });
     expect(s06.recorded.json.nonconformities).toEqual([
@@ -661,7 +639,6 @@ describe("a FAT run with real modbus-tool evidence", { timeout: 180_000 }, () =>
       closedBy: { step: "S-06", attempt: 2 },
     });
 
-    // A measurement is judged against its limits and unit.
     expect(
       codes(
         ct([
@@ -717,7 +694,6 @@ describe("a FAT run with real modbus-tool evidence", { timeout: 180_000 }, () =>
         .verdict,
     ).toBe("skipped");
 
-    // Sign-off needs a current report; "accepted" needs everything passed.
     expect(
       codes(
         ct([
@@ -855,7 +831,6 @@ describe("a FAT run with real modbus-tool evidence", { timeout: 180_000 }, () =>
     expect(
       ct(["record", "--run", run, "--step", "PC-01", "--evidence", right.json.resultPath]).json.step.verdict,
     ).toBe("pass");
-    // An input edited after start is refused before the next command is handed out.
     await changeJson("modbus/pump-vfd.json", (p) => (p.points[4].note = "edited"));
     const profileChanged = ct(["prepare", "--run", run, "--step", "S-06"]);
     expect([codes(profileChanged), profileChanged.json.command]).toEqual([["profile-changed"], undefined]);
@@ -872,8 +847,6 @@ describe("a FAT run with real modbus-tool evidence", { timeout: 180_000 }, () =>
   });
 
   it("hands out opcua-tool commands and binds opcua-tool result documents the same way", async () => {
-    // No OPC UA server here: the result documents carry the fields opcua-tool writes (server.alias, profile.sha256,
-    // points[].status.severity); the live opcua-tool itself is proven in opcua.test.ts.
     await mkdir(join(root, "opcua"));
     const opcuaProfile = {
       format: 1,
@@ -965,7 +938,6 @@ describe("a FAT run with real modbus-tool evidence", { timeout: 180_000 }, () =>
     expect(good.json.step).toMatchObject({ verdict: "pass", reason: "expectation-met" });
     expect(good.json.step.attempts[1].value).toBe(51.5);
 
-    // A subscription is judged on its statistics.
     const subscribe = ct(["prepare", "--run", run, "--step", "S-10"]);
     expect(subscribe.json.command.args).toEqual([
       "subscribe",
@@ -1017,13 +989,11 @@ describe("interruptions, holds and stop (IND-03-C)", { timeout: 180_000 }, () =>
       expect.objectContaining({ step: "S-02", resource: "vfd", point: "speed_ref", reason: "response-lost" }),
     ]);
     const writes = simLog().filter((entry) => entry.function === 6).length;
-    // No write is handed out while the point is held: not the retest, not another write.
     expect(codes(ct(["prepare", "--run", run, "--step", "S-02", "--retest"]))).toEqual(["physical-unknown"]);
     const status = ct(["status", "--run", run]);
     expect(status.json.holds).toHaveLength(1);
     expect(status.json.next.map((entry: Json) => entry.id)).not.toContain("S-02");
 
-    // A read that times out is interrupted too, and leaves the hold in place.
     await faults([{ function: 3, action: "delay", ms: 3000, times: -1 }]);
     const slow = execute(run, "S-03");
     expect(slow.recorded.json.step).toMatchObject({ verdict: "blocked", reason: "timeout" });
@@ -1048,10 +1018,8 @@ describe("interruptions, holds and stop (IND-03-C)", { timeout: 180_000 }, () =>
     expect(codes(ct(["prepare", "--run", run, "--step", "S-06"]))).toEqual(["run-closed"]);
     expect(codes(ct(["skip", "--run", run, "--step", "S-07", "--reason", "x"]))).toEqual(["run-closed"]);
     expect(ct(["status", "--run", run]).json.next.map((entry: Json) => entry.id)).toEqual(["C-01", "C-02"]);
-    // Nothing was sent by itself after the lost write.
     expect(simLog().filter((entry) => entry.function === 6)).toHaveLength(writes);
 
-    // The declared cleanup writes are handed out while a point is held; the one writing that point clears the hold.
     const stopPump = execute(run, "C-01", { acknowledge: true });
     expect(stopPump.recorded.json.step.verdict).toBe("pass");
     expect(stopPump.recorded.json.holds).toHaveLength(1);
@@ -1074,7 +1042,6 @@ describe("interruptions, holds and stop (IND-03-C)", { timeout: 180_000 }, () =>
     await faults([{ function: 6, action: "drop", times: 1 }]);
     execute(run, "S-02", { acknowledge: true });
     await faults([]);
-    // The dropped write was applied by the device: the read shows it, and the state is known again.
     const read = execute(run, "S-03");
     expect(read.recorded.json.step.verdict).toBe("pass");
     expect(read.recorded.json.holds).toEqual([]);
@@ -1099,7 +1066,6 @@ describe("interruptions, holds and stop (IND-03-C)", { timeout: 180_000 }, () =>
       await writeFile(join(root, name), JSON.stringify(document));
       return name;
     };
-    // A known physical state: blocked, but nothing to hold.
     const known = ct([
       "record",
       "--run",
@@ -1111,7 +1077,6 @@ describe("interruptions, holds and stop (IND-03-C)", { timeout: 180_000 }, () =>
     ]);
     expect(known.json.step).toMatchObject({ verdict: "blocked", reason: "readback-not-evaluated" });
     expect(known.json.holds).toEqual([]);
-    // A pending physical state is not known either: the point is held and no write is handed out.
     expect(ct(["prepare", "--run", run, "--step", "S-02", "--retest"]).code).toBe(0);
     const pending = ct([
       "record",

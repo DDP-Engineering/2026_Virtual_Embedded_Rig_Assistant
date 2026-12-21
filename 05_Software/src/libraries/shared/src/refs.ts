@@ -1,4 +1,3 @@
-// REQ-FUNC-7cd31fe3
 import { type HelpLanguage, helpLanguageSchema } from "./help.js";
 import { pluginIdSchema } from "./plugins.js";
 export interface LineRef {
@@ -29,16 +28,11 @@ export function parseLineRef(text: string): LineRef | undefined {
   const value = { path: match[1] ?? "", start: Number(match[2]), end: Number(match[3]) };
   return valid(value) ? value : undefined;
 }
-/**
- * The canonical form of a reference as a model writes it in a reply: one cited line, `file.c#L17`, is the
- * range `file.c#L17-L17`. Tools issue only ranges, so a model shortens a one-line range by itself.
- */
 export function canonicalCitationRef(text: string): string {
   const match = /^(.*)#L([1-9]\d*)$/.exec(text);
   return match ? `${match[1]}#L${match[2]}-L${match[2]}` : text;
 }
 
-/** Portable ordinary file name for the application-managed artifact namespace. */
 export function validArtifactName(name: string): boolean {
   return (
     /^[A-Za-z0-9._-]{1,100}$/.exec(name)?.[0] === name &&
@@ -61,16 +55,6 @@ const plainLetters: Record<string, string> = {
   đ: "d",
   Đ: "D",
 };
-/**
- * The portable name an artifact is saved under when the name asked for only needs its accents removed
- * and its spaces, punctuation or folder separators replaced. A refused name costs the model the whole
- * content again, so only a name that is not a file name at all returns nothing: an empty one, a device
- * name, a traversal or a drive, and one with no letter or digit left.
- */
-/**
- * Text in the characters an artifact name is made of: accents removed, anything else a hyphen. A whole
- * name and a part of one typed to find it go through the same rule, so what was saved can be found.
- */
 export function portableArtifactText(text: string): string {
   return text
     .normalize("NFKD")
@@ -114,7 +98,6 @@ export type Reference =
   | { kind: "help"; page: string; language?: HelpLanguage }
   | { kind: "help"; plugin: string; language?: HelpLanguage };
 const helpName = /^[a-z0-9][a-z0-9-]{0,63}$/;
-/** Help references name a page or a plugin, and optionally the language served. */
 function parseHelpRef(text: string): Reference | undefined {
   const [target, code, ...rest] = text.slice(5).split("#lang=");
   if (!target || rest.length) return undefined;
@@ -128,7 +111,6 @@ function parseHelpRef(text: string): Reference | undefined {
   return helpName.test(target) ? { kind: "help", page: target, ...localized } : undefined;
 }
 
-/** Pure syntax only; source/provenance/session bounds belong to core. */
 export function parseRef(text: string): Reference | undefined {
   if (/[\r\n\u2028\u2029]/.test(text)) return undefined;
   if (text.startsWith("help:")) return parseHelpRef(text);
@@ -147,7 +129,6 @@ export function parseRef(text: string): Reference | undefined {
     if (!valid(value)) return undefined;
     return page[3] ? { kind: "page-range", ...value } : { kind: "page", path: value.path, page: value.start };
   }
-  // An empty slug names the untitled text before a document's first heading.
   const heading = /^(.*)#h=([\p{L}\p{N}_-]*)$/u.exec(text);
   if (heading && valid({ path: heading[1] ?? "", start: 1, end: 1 }))
     return { kind: "heading", path: heading[1] ?? "", slug: heading[2] ?? "" };
@@ -189,7 +170,6 @@ export function formatRef(value: Reference): string {
   return ref;
 }
 
-/** Compact chip label; retain the full reference in tooltip/accessibility. */
 export function referenceLabel(ref: string): string {
   const value = parseRef(ref);
   if (!value) return ref;

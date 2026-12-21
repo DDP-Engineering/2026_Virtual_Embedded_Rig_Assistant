@@ -56,7 +56,6 @@ function tcpSymptom({ fact, protocol }: NetworkFact) {
   );
 }
 
-/** Project typed observations from the verified local capture without exporting payload. */
 export async function analyzeNetworking(
   args: NetworkArgs,
   capture: CaptureReference,

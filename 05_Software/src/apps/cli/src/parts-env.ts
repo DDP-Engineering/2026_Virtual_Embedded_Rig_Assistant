@@ -1,7 +1,6 @@
 import type { CredentialStore, PartsProviderHost } from "@vera/core";
 import { type PartsSearchSettings, type PartsSupplierId, partsSecretSchema, veraError } from "@vera/shared";
 
-/** Environment variables per supplier: the secret, and the public part of a two-part credential. */
 export const partsEnvironment: readonly [PartsSupplierId, string, string?][] = [
   ["mouser", "MOUSER_API_KEY"],
   ["digikey", "DIGIKEY_CLIENT_SECRET", "DIGIKEY_CLIENT_ID"],
@@ -10,10 +9,6 @@ export const partsEnvironment: readonly [PartsSupplierId, string, string?][] = [
   ["rutronik", "RUTRONIK_API_KEY"],
 ];
 
-/**
- * Puts supplier credentials from the environment into memory-only slots and returns the run's parts settings:
- * a supplier is enabled exactly when all of its variables are present.
- */
 export async function partsFromEnvironment(
   env: Record<string, string | undefined>,
   base: PartsSearchSettings,

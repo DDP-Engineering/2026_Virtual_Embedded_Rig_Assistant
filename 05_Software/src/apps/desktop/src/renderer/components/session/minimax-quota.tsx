@@ -6,7 +6,6 @@ import { api } from "../../api/index.js";
 type ConnectionId = ProviderList["custom"][number]["id"];
 type QuotaWindow = Extract<MiniMaxQuotaResult, { status: "loaded" }>["fiveHour"];
 
-/** A dialog-local observation; never retain values across a request or credential change. */
 export function MiniMaxQuota({ id }: { id: ConnectionId }) {
   const { t, i18n } = useTranslation();
   const [quota, setQuota] = useState<MiniMaxQuotaResult>();

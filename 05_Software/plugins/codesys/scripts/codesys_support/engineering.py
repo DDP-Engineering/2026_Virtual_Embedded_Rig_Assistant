@@ -1,9 +1,3 @@
-"""inspect, import, export and build on a copy of a CODESYS project (spec REQ-DATA-8443e166 sections 4 and 5).
-
-The user's project file is copied into the run folder and only the copy is opened, so CODESYS's compile information
-and lock files never land beside the user's project. A build never logs in, downloads or starts anything.
-"""
-
 from __future__ import annotations
 
 import shutil
@@ -31,7 +25,6 @@ def project_file(cwd: Path, spelled: Path, raw: str) -> Path:
 
 
 def read_xml(cwd: Path, spelled: Path, raw: str) -> dict[str, Any]:
-    """The import file's names and unmapped entries, read before anything else exists."""
     try:
         path = workspace.regular_file(cwd, raw, "--xml", spelled)
     except workspace.PathRefused as error:
@@ -86,7 +79,6 @@ def do_import(environment: Environment, cwd: Path, folder: Path, copy: Path, xml
     if xml["bytes"] is None:
         shutil.copyfile(xml["path"], source)
     else:
-        # CODESYS's form of the file's configuration (plcopen.for_codesys); the run folder keeps what was sent.
         source.write_bytes(xml["bytes"])
         adapted = xml["adapted"]
         document["xml"]["adapted"] = {"sha256": sha256_file(source), **adapted}

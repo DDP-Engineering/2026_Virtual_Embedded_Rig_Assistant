@@ -88,15 +88,9 @@ export function providerSlug(text: string): string {
     .replace(/^-|-$/g, "");
 }
 export const providerTokenDefaults = { contextWindow: 32768, maxOutputTokens: 4096 } as const;
-/**
- * The output a new self-configured connection offers: 4,096 tokens cut a file write of a few hundred
- * lines, and a reasoning model spends part of it before the answer. A quarter of the context keeps room
- * for the input. Saved values and curated model limits stay as they are.
- */
 export function newConnectionOutputTokens(contextWindow: number): number {
   return Math.max(1, Math.min(16384, Math.floor(contextWindow / 4)));
 }
-/** Output plus the safety margin leave room for input in the context (the margin of `budget`). */
 export function tokenBudgetFits(limits: { contextWindow: number; maxOutputTokens: number }): boolean {
   return (
     limits.contextWindow - limits.maxOutputTokens - Math.max(1024, Math.ceil(limits.contextWindow * 0.05)) > 0
@@ -105,7 +99,6 @@ export function tokenBudgetFits(limits: { contextWindow: number; maxOutputTokens
 export const modelLimitSchema = z
   .strictObject({ id: curatedModelIdSchema, contextWindow: positive, maxOutputTokens: positive })
   .refine(tokenBudgetFits, { path: ["maxOutputTokens"] });
-/** Exact model IDs of one provider: unique, without whitespace, at most 10000. */
 const modelIdList = z
   .array(z.string().min(1).max(200).regex(/^\S+$/))
   .max(10000)
@@ -117,18 +110,12 @@ const configFields = {
   model,
   contextWindow: positive.default(providerTokenDefaults.contextWindow),
   maxOutputTokens: positive.default(providerTokenDefaults.maxOutputTokens),
-  /** How long VERA waits for the first response and between stream events; 300 s when unset. */
   responseTimeoutSeconds: z.number().int().min(10).max(3600).optional(),
   supportsTools: z.boolean().optional(),
   protocol: z.literal("lmstudio").optional(),
   models: z.array(modelProfileSchema).max(10000).optional(),
   imageModels: modelIdList.optional(),
-  /** The models this connection offers in VERA's model choices; absent offers its whole catalog. */
   enabledModels: modelIdList.optional(),
-  /**
-   * A curated connection's limits for its other models, set per model in Settings; the main model keeps
-   * the connection's own contextWindow and maxOutputTokens. The model's known limits still cap them.
-   */
   modelLimits: z.array(modelLimitSchema).max(10000).optional(),
 };
 function budget(value: {
@@ -156,7 +143,6 @@ function providerConfig(value: z.output<z.ZodObject<typeof configFields>>): bool
       (!value.modelLimits || new Set(value.modelLimits.map((m) => m.id)).size === value.modelLimits.length)
     );
   }
-  // Custom and local connections keep per-model limits in their model profiles.
   return baseUrl.safeParse(value.baseUrl).success && !value.modelLimits;
 }
 const curatedSlug = /^preset-[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/;
@@ -177,7 +163,6 @@ function noSecretFields(value: unknown): boolean {
 export const openaiSettingsSchema = z
   .strictObject({ model: model.optional(), enabledModels: modelIdList.optional() })
   .refine(noSecretFields);
-/** The ChatGPT subscription signs in elsewhere; settings keep only the models it offers. */
 export const chatgptSettingsSchema = z.strictObject({ enabledModels: modelIdList.optional() });
 export const customSettingsSchema = z
   .strictObject({
@@ -228,7 +213,6 @@ const metadata = {
     .regex(/^[\s\S]{3}…[\s\S]{4}$/u)
     .nullable(),
   storage: z.enum(["encrypted", "unprotected"]).nullable(),
-  /** A saved key exists but could not be decrypted on this computer; it must be entered again. */
   keyUnreadable: z.literal(true).optional(),
 };
 export const providerListSchema = z.strictObject({
@@ -246,7 +230,6 @@ export const providerListSchema = z.strictObject({
 });
 export const providerSaveResultSchema = z.strictObject({ status: z.literal("saved") });
 export const providerRemoveSchema = z.strictObject({ id: providerIdSchema });
-/** Updates the model ticks and application default together. A null list offers the whole catalog. */
 export const providerModelsEnableSchema = z
   .strictObject({
     providers: z
@@ -265,7 +248,6 @@ export type ProviderList = z.infer<typeof providerListSchema>;
 export type ProviderSave = z.input<typeof providerSaveSchema>;
 export type ProviderRemove = z.infer<typeof providerRemoveSchema>;
 
-/** Ticked models in catalog order. A connection without an explicit selection offers its full catalog. */
 export function offeredModels(
   models: readonly ProviderCatalog["models"][number][],
   enabled: readonly string[] | undefined,

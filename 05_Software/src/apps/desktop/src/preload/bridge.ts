@@ -26,7 +26,6 @@ export function createBridge(
   hasUserActivation: () => boolean = () => false,
 ): VeraBridge {
   let subscriptionNumber = 0;
-  // Every subscriber's listener receives the same payload object: validate it once per event, not per subscriber.
   let parsedPayload: unknown;
   let parsedEnvelope: ReturnType<typeof eventEnvelopeSchema.safeParse> | undefined;
   const parseEnvelope = (payload: unknown) => {
@@ -36,8 +35,6 @@ export function createBridge(
     }
     return parsedEnvelope;
   };
-  // One transport listener serves every subscription: a listener per subscription passed Node's
-  // limit of ten and made each event cross the bridge once per subscriber.
   type EventListener = (event: unknown, payload: unknown) => void;
   const listeners = new Set<EventListener>();
   const dispatch: EventListener = (event, payload) => {

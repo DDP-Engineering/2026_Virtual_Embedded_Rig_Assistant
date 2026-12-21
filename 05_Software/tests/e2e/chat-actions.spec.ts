@@ -15,7 +15,6 @@ const invoke = <C extends Channel>(page: Page, channel: C, request: Request<C>):
       (window as unknown as { vera: VeraBridge }).vera.invoke(channel as never, request as never),
     { channel, request },
   ) as Promise<Response<C>>;
-/** The page clipboard text; Chromium on Windows stores text with CRLF line ends, so they are read back as LF. */
 const clipboardText = (page: Page) =>
   page.evaluate(async () => (await navigator.clipboard.readText()).replaceAll("\r\n", "\n"));
 
@@ -200,7 +199,6 @@ test("native chat reuses the active compatible terminal, preserves input and cop
       alternate.id,
     ]);
     await invoke(page, "terminal.close", { workbenchId, id: alternate.id });
-    // Typing into the existing terminal makes it ineligible until the shell reports a fresh prompt.
     const pending = candidate;
     await expect
       .poll(
@@ -223,7 +221,6 @@ test("native chat reuses the active compatible terminal, preserves input and cop
     await page.locator(`#terminal-${pending.id}`).click();
     await page.locator(`[data-terminal-id="${pending.id}"] textarea`).focus();
     await page.keyboard.press("Enter");
-    // The first Add-Content in a fresh Windows PowerShell loads its module, which can take several seconds.
     await expect
       .poll(
         async () => {
@@ -237,7 +234,6 @@ test("native chat reuses the active compatible terminal, preserves input and cop
       )
       .toContain("pending");
 
-    // A foreground stdin reader must receive only the user's later input, never the dispatch wrapper.
     const reader = await invoke(page, "terminal.create", { workbenchId, cols: 80, rows: 24, shell });
     await expect(page.locator(`#terminal-${reader.id}`)).toBeVisible();
     await page.locator(`#terminal-${reader.id}`).click();

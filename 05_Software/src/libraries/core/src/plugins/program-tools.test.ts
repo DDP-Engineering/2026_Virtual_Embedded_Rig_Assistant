@@ -78,7 +78,6 @@ let approved: ProgramChangeRequest | undefined;
 let ctx: ToolContext;
 let onSleep: (() => void) | undefined;
 const signal = () => new AbortController().signal;
-/** Runs `step` on the `count`th poll sleep of program_output. */
 function onPoll(count: number, step: () => void) {
   let polls = 0;
   onSleep = () => {
@@ -120,7 +119,6 @@ beforeEach(async () => {
       sessionId: "ses_1",
       turnId: "turn_1",
       callId: "call_1",
-      // Mirrors the gate: only the request that was approved consumes.
       consume: (request) => {
         if (approved && requestSha256(request) !== requestSha256(approved)) throw veraError("CONFLICT");
         consumed.push(request);
@@ -156,7 +154,6 @@ describe("run_program foreground (REQ-FUNC-bce7d786)", () => {
     expect(value.log).toMatch(/^\.vera\/runs\/[0-9A-HJKMNP-TV-Z]{26}\.log$/);
     expect(typeof value.durationMs).toBe("number");
     expect(consumed).toHaveLength(1);
-    // REQ-DATA-a539f49a: the run record names the call and turn that started it.
     expect(
       JSON.parse(await readFile(join(root, String(value.log).replace(/\.log$/, ".json")), "utf8")),
     ).toMatchObject({
@@ -169,7 +166,6 @@ describe("run_program foreground (REQ-FUNC-bce7d786)", () => {
     const start = runner.start.bind(runner);
     vi.spyOn(runner, "start").mockImplementation(async (request) => {
       const run = await start(request);
-      // What the runner gives on Windows when a timed-out process tree does not die (runner.test.ts).
       run.waitForResult = async () => ({
         runId: run.id,
         exitCode: null,
@@ -187,7 +183,6 @@ describe("run_program foreground (REQ-FUNC-bce7d786)", () => {
     const prepared = await prepare({ program: "echo", args: ["version"] });
     const result = prepared.apply(signal());
     const process = await spawned(1);
-    // The process has not exited, so run.done is still pending.
     expect(await result).toMatchObject({ timedOut: true, error: "STOP_UNCONFIRMED", exitCode: null });
     process.finish({ code: 0, signal: null });
   });
@@ -234,7 +229,6 @@ describe("command line (REQ-FUNC-8e22989a)", () => {
       args: raw,
     });
   });
-  // REQ-SEC-f5c114de: the display variables are part of the user's environment, with or without gui: true.
   it("passes the desktop's display variables to every program", async () => {
     (host.env as Record<string, string>).DISPLAY = ":0";
     (host.env as Record<string, string>).XAUTHORITY = "/home/u/.Xauthority";
@@ -282,7 +276,6 @@ describe("command line (REQ-FUNC-8e22989a)", () => {
     expect(process.options.cwd).toBe(join(root, "build"));
     process.finish({ code: 0, signal: null });
     const { log } = (await result) as { log: string };
-    // REQ-DATA-f563074f: the run record names the plugin, program and only the agent's arguments.
     expect(JSON.parse(await readFile(join(root, log.replace(/\.log$/, ".json")), "utf8"))).toMatchObject({
       plugin: "echo-tools",
       program: "echo",
@@ -323,12 +316,10 @@ describe("timeout cap (REQ-FUNC-90a95bef)", () => {
     expect(programTimeout({ rule: null, program: 120, background: true })).toBeUndefined();
     expect(programTimeout({ rule: null, program: 120, requested: 5000, background: true })).toBe(120_000);
   });
-  // REQ-FUNC-e1d2f670
   it("uses the resolved Program timeout ceiling where neither a rule nor the program sets one", () => {
     expect(programTimeout({ rule: null, requested: 3600, background: false, ceiling: 1800 })).toBe(1_800_000);
     expect(programTimeout({ rule: null, requested: 100, background: false, ceiling: 1800 })).toBe(100_000);
     expect(programTimeout({ rule: null, background: false, ceiling: 1800 })).toBe(1_800_000);
-    // A plugin rule still wins.
     expect(programTimeout({ rule: 30, requested: 3600, background: false, ceiling: 1800 })).toBe(30_000);
   });
   it("stops a foreground run at its timeout and reports timedOut", async () => {
@@ -355,7 +346,6 @@ describe("timeout cap (REQ-FUNC-90a95bef)", () => {
     await result;
     expect(start.mock.calls[0]?.[0].timeoutMs).toBe(30_000);
   });
-  // REQ-FUNC-e1d2f670
   it("caps a run without a rule or program timeout at the session's Program timeout ceiling", async () => {
     ctx = { ...ctx, advanced: ((key: string) => (key === "programTimeout" ? 1800 : 0)) as never };
     const start = vi.spyOn(runner, "start");
@@ -424,7 +414,6 @@ describe("approval binding", () => {
     const programs = ctx.programs;
     if (!programs) throw Error("Programs must exist.");
     const consume = programs.consume;
-    // The file changes after the approval is consumed and before the process would start.
     programs.consume = (request) => {
       consume?.(request);
       writeFileSync(join(root, "build/app.bin"), "swapped");
@@ -542,7 +531,6 @@ describe("background runs", () => {
     expect(
       await programOutputTool.execute(ctx, { handle: value.handle, until: "NEVER", waitMs: 50 }, signal()),
     ).toMatchObject({ matched: false, running: true });
-    // One call may wait as long as a foreground run: ten minutes.
     expect(programOutputTool.params.safeParse({ handle: value.handle, waitMs: 600_000 }).success).toBe(true);
     expect(programOutputTool.params.safeParse({ handle: value.handle, waitMs: 600_001 }).success).toBe(false);
     onPoll(2, () => process.finish({ code: 2, signal: null }));
@@ -564,7 +552,6 @@ describe("background runs", () => {
       running: true,
       matched: true,
     });
-    // The partial state is not consumed: the finished line arrives in output once, as before.
     process.print("\r\nDone\n", "stderr");
     expect(await programOutputTool.execute(ctx, { handle: value.handle }, signal())).toEqual({
       output: "Flashing 100 %\nDone\n",
@@ -757,7 +744,6 @@ describe("prompt entries (REQ-FUNC-fa6222a5)", () => {
         { name: "mine", source: "workbench", description: "d", enabled: true },
       ]),
     ).toEqual([
-      // A program the resolver cannot find stays listed as missing, so the model can say how to install it.
       {
         name: "beta",
         version: null,
@@ -795,7 +781,6 @@ describe("prompt entries (REQ-FUNC-fa6222a5)", () => {
       resolve: async (_plugin, name) => {
         running++;
         most = Math.max(most, running);
-        // Each one waits until all three have started: a serial loop would never get past the first.
         await new Promise<void>((resolve) => {
           release.push(resolve);
           if (release.length === 3) for (const done of release) done();
@@ -942,7 +927,6 @@ describe("ProgramSession", () => {
   });
 });
 
-// REQ-SEC-13ab0003: actual scoped packages plus the normal prepare/apply/runner boundary.
 it("scoped trust invalidates pending approvals and rechecks after consumption immediately before spawn", async () => {
   const source = join(root, ".vera/plugins/echo-tools");
   await mkdir(join(root, ".vera/plugins"));
@@ -971,7 +955,6 @@ it("scoped trust invalidates pending approvals and rechecks after consumption im
     signal(),
   );
   if (!next) throw Error("missing prepare");
-  // The old request digest still has the previous whole-package hash.
   await expect(next.apply(signal())).rejects.toThrow(/changed after approval/);
   expect(host.programs).toHaveLength(0);
   programs.consume = (request) => {
@@ -983,7 +966,6 @@ it("scoped trust invalidates pending approvals and rechecks after consumption im
   expect(host.programs).toHaveLength(0);
 }, 30000);
 
-// REQ-SEC-3856567c
 it.each(["read-only", "ask", "auto-edit", "bypass"] as const)(
   "refuses nested application-data cwd and file arguments in %s",
   async (permission) => {
@@ -998,7 +980,6 @@ it.each(["read-only", "ask", "auto-edit", "bypass"] as const)(
   },
 );
 
-// REQ-SEC-3856567c
 it("refuses external application-data absolute arguments and canonical aliases before unbound fallback", async () => {
   const data = await mkdtemp(join(tmpdir(), "vera-external-data-"));
   try {

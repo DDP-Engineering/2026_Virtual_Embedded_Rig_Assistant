@@ -1,6 +1,3 @@
-"""The printed JSON document of every operation, its trimming, run ids and the Markdown report (spec
-REQ-DATA-24a47b35 sections 1 and 3)."""
-
 from __future__ import annotations
 
 import json
@@ -41,8 +38,6 @@ def header(operation: str, started: str) -> dict[str, Any]:
 
 
 def emit(document: dict[str, Any]) -> None:
-    """One JSON document on stdout, long lists cut from the end until it fits OUTPUT_LIMIT UTF-16 units; the run
-    folder keeps everything."""
     shown = json.loads(json.dumps(document))
 
     def render() -> str:
@@ -63,7 +58,6 @@ def emit(document: dict[str, Any]) -> None:
         return found
 
     if size() > OUTPUT_LIMIT:
-        # Longest lists first, so a long finding list gives way before a short summary does.
         for key, items in sorted(lists(shown, ""), key=lambda entry: -len(json.dumps(entry[1]))):
             while items and size() > OUTPUT_LIMIT:
                 omitted = shown.setdefault("omittedFromOutput", {})
@@ -80,7 +74,6 @@ def _cell(value: Any) -> str:
 
 
 def markdown(design: dict[str, Any]) -> str:
-    """report.md of a design run: the statement first, then the figures an engineer reads."""
     lines = [f"# PLC engineering candidate: {_cell(design['name'])}", "", STATEMENT, ""]
     lines.append(f"- Run: `{design['runId']}`, status {design['status']}")
     lines.append(f"- Model: `{_cell(design['model']['path'])}` sha256 `{design['model']['sha256']}`")

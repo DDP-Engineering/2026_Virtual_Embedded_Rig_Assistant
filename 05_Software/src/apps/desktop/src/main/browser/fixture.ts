@@ -30,7 +30,6 @@ const agentHtml = `<!doctype html>
   Element.prototype.checkVisibility = () => { throw Error("Page world override"); };
 </script>`;
 
-/** The instrumented app serves official archive bytes and deterministic upstream responses. */
 export function createBrowserFixture(archive: string) {
   let nextTransfer: "fail" | "hold" | undefined;
   const transfer: typeof fetch = async (input, options) => {

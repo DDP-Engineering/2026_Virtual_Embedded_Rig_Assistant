@@ -38,7 +38,6 @@ it("runs the smoke family end to end on replay and renders its report", async ()
   const page = await readFile(report, "utf8");
   expect(page).toContain("Evaluation smoke");
   expect(page).not.toMatch(/(?:href|src)="(?:[a-z][a-z0-9+.-]*:|\/\/)/i);
-  // A second report of the same run, compared with itself: compatible, every metric unchanged.
   const again = await writeReport(
     { input: output, reference: output, output: join(out, "again.html") },
     (data: unknown, path: string) => agentReportModel(data, spec, path),

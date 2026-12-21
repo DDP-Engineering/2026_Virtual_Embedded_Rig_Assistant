@@ -1,11 +1,3 @@
-"""The application a plan is tested against: a plc-engineering run folder, or a folder of hand-written Structured
-Text (`program/*.st` or `*.st`, no plc-tags.json): its files, hashes, tags, globals and requirements (spec
-REQ-DATA-1c345177 sections 3 and 4; REQ-FUNC-2677eee0).
-
-A hand-written application has no tag table and no design request. Its tags come from VAR_GLOBAL: an `AT %I` or
-`AT %M` global, or a global without an address that no POU assigns or calls, is a stimulus; an `AT %Q` global is an
-output; any other global is read only. Its requirements are the ids the plan's scenarios name."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -24,12 +16,12 @@ IO_FILES = ("plc-io-list.json", "plc-tags.json")
 class Application:
     folder: Path
     name: str
-    files: list[dict[str, str]]  # path, sha256, part (program | io)
-    texts: dict[str, str]  # program/*.st path -> text
-    tags: dict[str, dict[str, Any]]  # plc-tags.json name -> {type, class, address}
-    globals: dict[str, str]  # global name (upper) -> declared type, from program/*.st VAR_GLOBAL
-    names: dict[str, str]  # global name (upper) -> name as declared
-    structs: dict[str, dict[str, str]]  # struct type (upper) -> {field (upper): type}
+    files: list[dict[str, str]]
+    texts: dict[str, str]
+    tags: dict[str, dict[str, Any]]
+    globals: dict[str, str]
+    names: dict[str, str]
+    structs: dict[str, dict[str, str]]
     requirements: list[dict[str, str]]
     warnings: list[dict[str, str]] = field(default_factory=list)
     handwritten: bool = False
@@ -39,7 +31,6 @@ class Application:
         return sha256(lines.encode("utf-8"))
 
     def resolve(self, tag: str) -> str | None:
-        """The declared type of a global or a member of a global struct, or None."""
         parts = tag.upper().split(".")
         current = self.globals.get(parts[0])
         for member in parts[1:]:
@@ -55,7 +46,6 @@ def _bad(shown: str, what: str) -> Exception:
 
 
 def _sources(program: Path, shown: str) -> tuple[list[dict[str, str]], dict[str, str]]:
-    """The .st files of one folder (not recursive) as (files, texts), paths relative to the application folder."""
     prefix = "program/" if program.name == "program" else ""
     sources = sorted(path for path in program.iterdir() if path.suffix.lower() == ".st" and path.is_file())
     if not sources:
@@ -76,7 +66,6 @@ def _sources(program: Path, shown: str) -> tuple[list[dict[str, str]], dict[str,
 
 
 def _assigned(statements: list[Any], found: set[str]) -> None:
-    """The upper-case root names a body assigns or calls (an FB instance it updates)."""
     for statement in statements:
         kind = statement[0]
         if kind in ("assign", "call"):
@@ -195,7 +184,7 @@ def load(folder: Path, shown: str) -> Application:
         try:
             candidate, _ = load_json(candidate_file, f"{shown}/candidate.json", FILE_LIMIT, "application-format", "plc-candidate")
             recorded = {item.get("path"): item.get("sha256") for item in candidate.get("files") or [] if isinstance(item, dict)}
-        except Exception:  # noqa: BLE001 - an unreadable candidate only loses the warning's basis
+        except Exception:  # noqa: BLE001
             recorded = {}
         changed = [item["path"] for item in files if recorded.get(item["path"]) != item["sha256"]]
         if changed:

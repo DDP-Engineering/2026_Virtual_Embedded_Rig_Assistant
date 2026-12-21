@@ -1,6 +1,3 @@
-"""The helper side of fit and freshness (spec REQ-DATA-e160bb28): reading kicad-tool run folders, the fit request
-and the sources an earlier run recorded. Standard library only."""
-
 from __future__ import annotations
 
 import hashlib
@@ -26,7 +23,6 @@ def sha256(path: Path) -> str:
 
 
 def kicad_run(cwd: Path, spelled: Path, raw: str, option: str, operation: str) -> tuple[Path, dict[str, Any], str]:
-    """A kicad-tool run folder of `operation` and its result.json."""
     try:
         folder = workspace.confined(cwd, raw, option, spelled)
         result = workspace.regular_file(cwd, str(folder / "result.json"), option, spelled)
@@ -65,7 +61,6 @@ def board_facts(document: dict[str, Any], option: str) -> tuple[list[dict[str, A
 
 
 def step_file(cwd: Path, spelled: Path, folder: Path, document: dict[str, Any], option: str) -> Path:
-    """The STEP of an export run: its artifact path below the run folder (kicad-tool records it from its own cwd)."""
     summary = document.get("summary") or {}
     if summary.get("kind") != "step":
         raise Refused([Problem("kicad-run", option, "The export run is not a STEP export (kicad-tool export --kind step).")])
@@ -82,8 +77,6 @@ def step_file(cwd: Path, spelled: Path, folder: Path, document: dict[str, Any], 
 
 
 def board_file(cwd: Path, spelled: Path, document: dict[str, Any]) -> tuple[Path, str] | None:
-    """The KiCad board the inspect run read, when it still lies where kicad-tool found it (kicad-tool records project
-    files relative to the working directory it ran in, the workbench)."""
     for item in (document.get("project") or {}).get("files") or []:
         if isinstance(item, dict) and item.get("role") == "board" and isinstance(item.get("path"), str):
             try:
@@ -150,7 +143,6 @@ def request(document: dict[str, Any], footprints: list[dict[str, Any]]) -> dict[
 
 
 def freshness(cwd: Path, spelled: Path, raw: str) -> dict[str, Any]:
-    """Rehashes the sources an earlier run recorded; writes nothing."""
     try:
         folder = workspace.confined(cwd, raw, "--run", spelled)
         result = workspace.regular_file(cwd, str(folder / "result.json"), "--run", spelled)

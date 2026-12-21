@@ -1,4 +1,3 @@
-// REQ-FUNC-d1ba52d3, REQ-FUNC-66feb27c
 import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
@@ -57,7 +56,6 @@ function fixture(contextWindow = 60_000, messages: Message[] = []) {
       yield { type: "done", message: reply() };
     },
   };
-  // No summary request: these tests measure the chat request itself.
   const compactor = conservativeCompactor();
   compactor.settings = { ...compactor.settings, automatic: false };
   const runtime = new ReferenceRuntime({
@@ -98,7 +96,6 @@ describe("request breakdown in the runtime", () => {
     expect(breakdown.system).toBeGreaterThan(0);
     expect(breakdown.tools).toBeGreaterThan(0);
     expect(breakdown.user).toBeGreaterThan(0);
-    // Consumption-only updates after the reply carry no breakdown of their own.
     const consumption = f.events.filter((e) => e.type === "usage.updated" && e.contextTokens === undefined);
     expect(consumption.length).toBeGreaterThan(0);
     expect(consumption.some((e) => e.type === "usage.updated" && e.breakdown)).toBe(false);
@@ -110,7 +107,6 @@ describe("request breakdown in the runtime", () => {
     expect(f.requests).toHaveLength(0);
     const [usage] = preflight(f.events);
     expect(usage?.breakdown?.user).toBeGreaterThan(0);
-    // The viewer then shows this refused request, the one the breakdown describes (RULING-002).
     expect(f.prepared).toHaveLength(1);
     expect(f.prepared[0]?.system).toBe(system);
     expect(f.prepared[0]?.sections).toEqual(sections);
@@ -141,7 +137,6 @@ describe("request breakdown in the runtime", () => {
     const sent = JSON.stringify(f.requests[0]?.messages);
     expect(sent).toContain("[context truncated]");
     expect(sent).not.toContain(stored);
-    // Counted against the request as sent: the files share stays within the reduced request's total.
     const files = usage?.breakdown?.files ?? 0;
     expect(files).toBeGreaterThan(0);
     expect(files).toBeLessThan(stored.length / 4);

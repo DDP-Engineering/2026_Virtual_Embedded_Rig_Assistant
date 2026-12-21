@@ -4,7 +4,6 @@ import { catalogChannelIndex } from "./plugin-catalog.js";
 import { pluginSettingsSchema } from "./settings.js";
 
 const workbenchId = "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C";
-// REQ-FUNC-9dd7413b
 it("validates strict plugin list, install, uninstall and toggle requests and responses", () => {
   expect(channels["plugins.list"].request.parse({})).toEqual({});
   expect(channels["plugins.list"].request.parse({ workbenchId })).toEqual({ workbenchId });
@@ -41,7 +40,6 @@ it("validates strict plugin list, install, uninstall and toggle requests and res
     { path: "relative/folder", sha256 },
     { path: "", sha256 },
     { path: "/x", sha256, extra: 1 },
-    // REQ-SEC-8e281f52: an install names the hash the user reviewed.
     { path: "/x" },
     { path: "/x", sha256: "A".repeat(64) },
   ])
@@ -59,7 +57,6 @@ it("validates strict plugin list, install, uninstall and toggle requests and res
     expect(channels["plugins.toggle"].request.safeParse(request).success).toBe(false);
 });
 
-// REQ-FUNC-a5be5e53, REQ-FUNC-6c76f25a
 it("validates the plugin picker and review", () => {
   for (const kind of ["folder", "zip"])
     expect(channels["plugins.choose"].request.parse({ kind })).toEqual({ kind });
@@ -99,7 +96,6 @@ it("validates the plugin picker and review", () => {
   expect(channels["plugins.review"].response.safeParse({ ...review, sha256: "x" }).success).toBe(false);
 });
 
-// REQ-FUNC-39617f81, REQ-FUNC-f024d73c, REQ-FUNC-8c38d223
 it("validates the runs list, log and stop channels", () => {
   expect(
     channels["runs.log"].request.safeParse({
@@ -157,7 +153,6 @@ it("validates the runs list, log and stop channels", () => {
   expect(channels["runs.stop"].response.parse({})).toEqual({});
 });
 
-// REQ-FUNC-f244f8f6, REQ-FUNC-98ded47a
 it("validates the catalog view, review and install channels and the catalog app event", async () => {
   const { appEventSchema } = await import("./events.js");
   const sha256 = "c".repeat(64);
@@ -183,7 +178,6 @@ it("validates the catalog view, review and install channels and the catalog app 
         url: "serial-monitor-1.0.1.zip",
         sha256,
         bytes: 900,
-        // Discovery metadata defaults to empty lists (unknown, never inferred).
         activities: [],
         keywords: [],
         installed: { version: "1.0.0", tier: "official" },
@@ -196,13 +190,11 @@ it("validates the catalog view, review and install channels and the catalog app 
   };
   expect(channels["plugins.catalog"].response.parse(view)).toEqual(view);
   expect(channels["plugins.catalog"].response.safeParse({ ...view, source: "mirror" }).success).toBe(false);
-  // REQ-SEC-3e11ffe4 REQ-SEC-d96c5192
   for (const problem of ["unsigned", "untrusted"])
     expect(channels["plugins.catalog"].response.parse({ ...view, source: "bundled", problem }).problem).toBe(
       problem,
     );
   expect(channels["plugins.catalog"].response.safeParse({ ...view, problem: "forged" }).success).toBe(false);
-  // REQ-FUNC-b7ff35bf
   expect(pluginSettingsSchema.parse({ channel: "pre-release" })).toEqual({ channel: "pre-release" });
   expect(pluginSettingsSchema.safeParse({ channel: "beta" }).success).toBe(false);
   expect(catalogChannelIndex("stable")).toBe("index-stable.json");
@@ -238,7 +230,6 @@ it("validates the catalog view, review and install channels and the catalog app 
   expect(appEventSchema.parse({ type: "plugins.catalog" })).toEqual({ type: "plugins.catalog" });
 });
 
-// REQ-UX-13ab0006
 it("binds scoped review and trust to a workbench id and exact hash", () => {
   const review = channels["plugins.scopedReview"];
   const trust = channels["plugins.scopedTrust"];
@@ -250,7 +241,6 @@ it("binds scoped review and trust to a workbench id and exact hash", () => {
   );
 });
 
-// REQ-DATA-6cd3e1ec
 it("accepts the dependency kit setting only as an absolute local folder", () => {
   for (const kit of ["D:\\vera-kit", "C:/kits/windows-x64", "/opt/vera-kit"])
     expect(pluginSettingsSchema.parse({ kit })).toEqual({ kit });
@@ -264,7 +254,6 @@ it("accepts the dependency kit setting only as an absolute local folder", () => 
     `/${"a".repeat(1024)}`,
   ];
   for (const kit of refused) expect(pluginSettingsSchema.safeParse({ kit }).success).toBe(false);
-  // REQ-DATA-6cd3e1ec: several kits, at most 8, distinct, never a comma (uv's UV_FIND_LINKS separator).
   const both = ["D:/kit-arduino", "/opt/kit-esp32"];
   expect(pluginSettingsSchema.parse({ kit: both })).toEqual({ kit: both });
   for (const kit of [

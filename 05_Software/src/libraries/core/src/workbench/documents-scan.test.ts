@@ -24,7 +24,6 @@ async function bench() {
     ".git/config": "[core]",
     "build/out.txt": "ignored build log",
     "readme.txt": "root level",
-    // The preview reads the ignore rules from the folder, like indexing.
     ".vera/.veraignore": "build/\n",
   };
   for (const [path, content] of Object.entries(files)) {
@@ -34,7 +33,6 @@ async function bench() {
   return root;
 }
 const ignored = createIgnoreRules("build/\n");
-/** Documentation settings with the defaults the tests do not vary. */
 const docs = (
   include: string[],
   exclude: string[] = [],
@@ -47,7 +45,6 @@ const docs = (
   ...more,
 });
 
-// REQ-FUNC-4ee03ca8
 it("scans first-level documentation folders by kind and size, skipping code, ignored and VCS folders", async () => {
   const root = await bench();
   await mkdir(join(root, "pinouts"));
@@ -57,7 +54,6 @@ it("scans first-level documentation folders by kind and size, skipping code, ign
   const scan = await scanDocuments(root, ignored);
   expect(scan).toEqual({
     folders: [
-      // The folder's own documents are the row ".".
       { path: ".", bytes: 10, kinds: { text: 1 } },
       { path: "datasheets", bytes: 26, kinds: { pdf: 2 } },
       { path: "notes", bytes: 24, kinds: { markdown: 1, office: 2 } },
@@ -68,7 +64,6 @@ it("scans first-level documentation folders by kind and size, skipping code, ign
   expect(await readdir(root, { recursive: true })).toEqual(before);
 });
 
-// REQ-FUNC-4ee03ca8
 it("bounds the scan by entries and reports truncation", async () => {
   const root = await bench();
   const scan = await scanDocuments(root, ignored, { maxEntries: 3 });
@@ -78,7 +73,6 @@ it("bounds the scan by entries and reports truncation", async () => {
   expect(shallow.truncated).toBe(true);
 });
 
-// REQ-FUNC-4ee03ca8
 it("does not follow symbolic links while scanning", async () => {
   const root = await bench();
   const outside = await mkdtemp(join(tmpdir(), "vera-scan-outside-"));
@@ -87,12 +81,11 @@ it("does not follow symbolic links while scanning", async () => {
   try {
     await symlink(outside, join(root, "linked"), "junction");
   } catch {
-    return; // Links unavailable to this account; the walk still never follows them.
+    return;
   }
   expect((await scanDocuments(root, ignored)).folders.map((f) => f.path)).not.toContain("linked");
 });
 
-// REQ-FUNC-ad5868a2
 it("previews what the ingest selection admits, with modern office files indexed and legacy ones pending", async () => {
   const root = await bench();
   expect(await previewDocuments(root, docs(["datasheets/**"]))).toEqual({
@@ -116,29 +109,24 @@ it("previews what the ingest selection admits, with modern office files indexed 
     truncated: false,
     guard: null,
   });
-  // Source code is not a document type and is not indexed (TASK-e5310cdb); build/ is ignored.
   expect((await previewDocuments(root, docs(["src/**"]))).files).toBe(0);
   expect((await previewDocuments(root, docs(["build/**"]))).files).toBe(0);
   await expect(previewDocuments(root, docs(["../**"]))).rejects.toMatchObject({ code: "INVALID" });
 });
 
-// REQ-FUNC-ad5868a2
 it("previews documents at any depth, bounded only by its time limit", async () => {
   const root = await bench();
   const deep = "notes/1/2/3/4/5/6/7/8/9/10";
   await mkdir(join(root, deep), { recursive: true });
   await writeFile(join(root, deep, "deep.md"), "# Deep");
   expect(await previewDocuments(root, docs(["notes/**"]))).toMatchObject({ files: 3, truncated: false });
-  // A count stopped by its time limit is reported as truncated, never as complete.
   const stopped = await previewDocuments(root, docs(["**"]), { signal: AbortSignal.abort() });
   expect(stopped.truncated).toBe(true);
   expect(stopped.files).toBeLessThan(6);
 });
 
-// REQ-FUNC-817bbf83
 it("returns the indexer's count guard when the preview selects more than the file limit", async () => {
   const root = await bench();
-  // datasheets/ 2, notes/ 2 and readme.txt; the legacy .xls, code and ignored files are not counted.
   expect((await previewDocuments(root, docs(["**"], [], { maxFiles: 5 }))).guard).toBeNull();
   expect((await previewDocuments(root, docs(["**"], [], { maxFiles: 4 }))).guard).toEqual({
     files: 5,
@@ -148,7 +136,6 @@ it("returns the indexer's count guard when the preview selects more than the fil
       { path: "notes", files: 2 },
     ],
   });
-  // An approval raises the limit to 120 % of the approved count, as in indexing.
   expect((await previewDocuments(root, docs(["**"], [], { maxFiles: 3 }), { approved: 5 })).guard).toBeNull();
   expect(
     (await previewDocuments(root, docs(["**"], [], { maxFiles: 3 }), { approved: 3 })).guard,
@@ -158,7 +145,6 @@ it("returns the indexer's count guard when the preview selects more than the fil
   });
 });
 
-// REQ-FUNC-03b73d56
 it("relates picked folders inside the workbench and denies the root, outside and linked folders", async () => {
   const root = await bench();
   await mkdir(join(root, "manuals/st"), { recursive: true });
@@ -176,7 +162,6 @@ it("relates picked folders inside the workbench and denies the root, outside and
   await expect(relativeFolder(root, join(root, "linked"))).rejects.toMatchObject({ code: "DENIED" });
 });
 
-// REQ-FUNC-03b73d56
 it("relates folders when the workbench root is reached through an alias above it", async () => {
   const root = await bench();
   await mkdir(join(root, "manuals"), { recursive: true });
@@ -194,9 +179,8 @@ it("relates folders when the workbench root is reached through an alias above it
   expect(await relativeFolder(root, join(root, "..x"))).toBe("..x");
 });
 
-// REQ-FUNC-4ee03ca8 REQ-FUNC-ad5868a2
 it("skips unreadable folders as a partial scan instead of failing", async () => {
-  if (process.platform === "win32" || process.getuid?.() === 0) return; // POSIX permissions only.
+  if (process.platform === "win32" || process.getuid?.() === 0) return;
   const root = await bench();
   await mkdir(join(root, "locked"));
   await writeFile(join(root, "locked/hidden.pdf"), "%PDF");
@@ -205,14 +189,12 @@ it("skips unreadable folders as a partial scan instead of failing", async () => 
     const scan = await scanDocuments(root, ignored);
     expect(scan.truncated).toBe(true);
     expect(scan.folders.map((f) => f.path)).toEqual([".", "datasheets", "notes"]);
-    // Indexing skips an unreadable folder too, so the preview counts the rest and is complete.
     expect(await previewDocuments(root, docs(["**"]))).toMatchObject({ files: 5, truncated: false });
   } finally {
     await chmod(join(root, "locked"), 0o700);
   }
 });
 
-// REQ-FUNC-ad5868a2
 it("previews nothing for an empty selection and skips files over the ingest size limits", async () => {
   const root = await bench();
   expect(await previewDocuments(root, docs([]))).toEqual({
@@ -226,7 +208,6 @@ it("previews nothing for an empty selection and skips files over the ingest size
   await large.truncate(TEXT_LIMIT + 1);
   await large.close();
   expect((await previewDocuments(root, docs(["datasheets/**"]))).files).toBe(2);
-  // docs.maxFileMB lowers the limit: 1 byte above 1 MiB is skipped, as indexing skips it.
   const mib = await open(join(root, "datasheets/mib.pdf"), "w");
   await mib.truncate(1024 * 1024 + 1);
   await mib.close();
@@ -234,7 +215,6 @@ it("previews nothing for an empty selection and skips files over the ingest size
   expect((await previewDocuments(root, docs(["datasheets/**"], [], { maxFileMB: 1 }))).files).toBe(2);
 });
 
-// REQ-FUNC-03b73d56
 it("denies a folder reached through a link inside the workbench even when names match", async () => {
   const root = await bench();
   await mkdir(join(root, "a"));
@@ -246,7 +226,6 @@ it("denies a folder reached through a link inside the workbench even when names 
   await expect(relativeFolder(root, join(root, "a", "datasheets"))).rejects.toMatchObject({ code: "DENIED" });
 });
 
-// REQ-FUNC-03b73d56
 it("denies a folder reached through a link inside the workbench that points back at the root", async () => {
   const root = await bench();
   await mkdir(join(root, "manuals"));

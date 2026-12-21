@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-a6ba4f23 REQ-UX-f025500b REQ-UX-3ff00682 REQ-UX-2feba215 REQ-FUNC-573f5873 REQ-UX-ab0d5e61
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import type { SessionSummary } from "@vera/shared";
@@ -99,7 +98,6 @@ it("shows a failed session operation above the rows, not past a long list", asyn
   const first = view.querySelector("[data-session]");
   expect(alert).not.toBeNull();
   expect(first).not.toBeNull();
-  // DOCUMENT_POSITION_FOLLOWING: the first row comes after the alert.
   expect(
     (alert as Node).compareDocumentPosition(first as Node) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
@@ -126,7 +124,6 @@ it("nests delegated children under a listed parent and keeps other sessions top-
   ).toEqual([id(2), id(3)]);
   expect(group(view, 1)?.getAttribute("role")).toBe("group");
   expect(group(view, 1)?.getAttribute("aria-label")).toBe("Delegated sessions of Session 1");
-  // A missing or archived parent leaves its child visible as a top-level row.
   for (const n of [4, 5, 6]) expect(row(view, n)?.closest("[data-session-children]")).toBeNull();
   expect(row(view, 8)?.closest(".archived-sessions")).not.toBeNull();
   expect(toggle(view, 4)).toBeNull();
@@ -163,7 +160,6 @@ it("expands and collapses children by mouse and keyboard and remembers collapsed
   await user.keyboard(" ");
   expect(control?.getAttribute("aria-expanded")).toBe("false");
   expect(document.activeElement).toBe(control);
-  // Restart: a new sidebar for the same workbench keeps the parent collapsed.
   await act(async () => root?.unmount());
   root = createRoot(container as HTMLDivElement);
   view = await render(sessions);
@@ -179,7 +175,6 @@ it("expands a collapsed parent when one of its children becomes active", async (
   view = await render(sessions, { active: id(2) });
   expect(toggle(view, 1)?.getAttribute("aria-expanded")).toBe("true");
   expect(row(view, 2)?.getAttribute("aria-current")).toBe("page");
-  // The reveal happens once per opened session: the user can still collapse the open child's parent.
   await userEvent.setup().click(toggle(view, 1) as HTMLButtonElement);
   expect(toggle(view, 1)?.getAttribute("aria-expanded")).toBe("false");
   view = await render([...sessions], { active: id(2) });
@@ -203,13 +198,11 @@ it("shows the most urgent child state on a collapsed parent", async () => {
   const attention = row(view, 1)?.querySelector("[data-session-child-attention]");
   expect(attention?.getAttribute("data-session-child-attention")).toBe("awaiting_approval");
   expect(row(view, 1)?.textContent).toContain("Delegated session: Awaiting approval");
-  // Idle children need no attention.
   expect(row(view, 4)?.querySelector("[data-session-child-attention]")).toBeNull();
   const urgent = () =>
     row(view, 1)
       ?.querySelector("[data-session-child-attention]")
       ?.getAttribute("data-session-child-attention");
-  // A waiting question outranks an approval; a failure outranks a running child.
   view = await render([
     ...sessions.slice(0, 2),
     { ...sessions[2], pendingQuestionId: "qst_01ARZ3NDEKTSV4RRFFQ69G5FAV" } as SessionSummary,
@@ -217,7 +210,6 @@ it("shows the most urgent child state on a collapsed parent", async () => {
   expect(urgent()).toBe("awaiting_question");
   view = await render([...sessions.slice(0, 2), { ...sessions[2], status: "error" } as SessionSummary]);
   expect(urgent()).toBe("error");
-  // Expanded again, the parent no longer repeats its children's state.
   await user.click(toggle(view, 1) as HTMLButtonElement);
   expect(row(view, 1)?.querySelector("[data-session-child-attention]")).toBeNull();
 });
@@ -233,7 +225,6 @@ it("moves sessions among their siblings and disables Move at a sibling-group edg
   expect(action(2, "up")?.disabled).toBe(true);
   expect(action(2, "down")?.disabled).toBe(false);
   expect(action(3, "down")?.disabled).toBe(true);
-  // The parent's next top-level sibling is session 4, past its children.
   expect(action(1, "down")?.disabled).toBe(false);
   expect(action(4, "up")?.disabled).toBe(false);
   expect(action(4, "down")?.disabled).toBe(true);

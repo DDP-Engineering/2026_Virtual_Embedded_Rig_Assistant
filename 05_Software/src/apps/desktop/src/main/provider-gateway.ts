@@ -31,20 +31,13 @@ import type { CredentialFile } from "./credentials.js";
 import { discoverProvider } from "./provider-discovery.js";
 import type { ProviderSettings } from "./provider-settings.js";
 
-/** How long a background read of LM Studio's loaded models may take. */
 const LOADED_WINDOW_WAIT_MS = 5000;
 
-/** Main owns gateway lifetime, current settings and credentials. */
 export class ProviderGateway {
   readonly api: LlmGateway;
   private closed = false;
   private readonly lifetime = new AbortController();
   private readonly active = new Set<Promise<unknown>>();
-  /**
-   * The context length of each LM Studio model as the server last reported it loaded, by provider and
-   * model. A model set up while unloaded saved its maximum (1,048,576 for a model LM Studio then loaded
-   * with 96,000), and budgeting for the maximum let a conversation run into the server's limit.
-   */
   private readonly loadedWindows = new Map<string, number>();
   private readonly refreshing = new Set<string>();
   constructor(
@@ -66,7 +59,6 @@ export class ProviderGateway {
         presets: providers.presets,
         beginOpenAiRateLimitObservation: (modelRef) => providers.openAiRateLimits.begin(modelRef),
         ...(fetcher ? { fetch: fetcher } : {}),
-        // The application's header wait for hosted providers, read at each request (REQ-FUNC-73ca575e).
         headerWaitMs: () =>
           resolveAdvanced("headerWait", { app: settings.get().settings.advanced }).value * 1000,
         loadedContextWindow: (provider, id) => this.loadedWindows.get(`${provider}/${id}`),
@@ -90,10 +82,6 @@ export class ProviderGateway {
     );
     return task;
   }
-  /**
-   * Reads the loaded context lengths again after a request, in the background: nothing waits for it,
-   * and a failure keeps the last known values. The next request uses what it finds.
-   */
   private refreshLoadedWindows(provider: string): void {
     if (this.closed || this.refreshing.has(provider)) return;
     const custom = this.settings.get().settings.providers.custom.find((c) => `custom:${c.slug}` === provider);
@@ -225,8 +213,6 @@ export class ProviderGateway {
         tools?.error?.messageKey !== "provider.timeout"
       ) {
         if (!before.preset) await this.providers.recordToolSupport(before, tools?.status === "pass");
-        // A manual entry without a profile can receive a fallback model response.
-        // Hosted models report capabilities from catalog fields and exact documented profiles.
         else if (
           !hosted &&
           ((!resolved?.binding.keyScope && resolved?.binding.catalog.kind !== "manual") || profile) &&

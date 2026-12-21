@@ -25,18 +25,9 @@
 #   "pytest==9.2.0",
 # ]
 # ///
-"""Zephyr builds and tests for VERA (program `zephyr` of the zephyr plugin).
-
-Operations: tools, inspect, prepare-workspace, build, artifacts, test-build, test-run, clean. The pinned west, CMake
-and Ninja above are the host tools every operation uses. Exit codes: 0 pass (test-build: built), 1 fail, 2 refused
-(nothing written), 3 incomplete, blocked, error or stopped.
-"""
-
 import os
 import sys
 
-# VERA hashes every file of the installed plugin folder: Python must not write a bytecode cache next to the
-# support package. Set before the first import of it.
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 

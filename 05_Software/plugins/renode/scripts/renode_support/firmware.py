@@ -1,6 +1,3 @@
-"""Firmware checks against a profile before anything runs (spec REQ-DATA-8a943977 section 4, REQ-FUNC-ebfa3d95,
-REQ-REL-0423211e). Every check has its own refusal code; a refused firmware never reaches the engine."""
-
 from __future__ import annotations
 
 import re
@@ -26,7 +23,6 @@ def _region(profile: Profile, start: int, end: int) -> tuple[str, str] | None:
 
 
 def check(profile: Profile, path: Path, shown: str, arch: str, boot: str) -> dict[str, Any]:
-    """The validation document of a firmware that fits the profile; raises Refused with the first failed check."""
     try:
         size = path.stat().st_size
     except OSError as error:

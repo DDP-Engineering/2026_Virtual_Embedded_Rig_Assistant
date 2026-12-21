@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-4bea0002 REQ-UX-2bbfd052
-// PERF-07 (#255): the newest rows mount first, older rows are prepended in idle chunks.
 
 import { emptySessionState, type SessionState } from "@vera/shared";
 import { act, createElement } from "react";
@@ -20,7 +18,6 @@ vi.mock("./markdown.js", async () => {
 vi.mock("../../api/index.js", () => ({ api: { invoke: vi.fn().mockResolvedValue({}) } }));
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 
-/** Idle callbacks run only when a test drains them. */
 const idle = new Map<number, () => void>();
 let handles = 0;
 vi.stubGlobal("requestIdleCallback", (callback: () => void) => {
@@ -28,19 +25,16 @@ vi.stubGlobal("requestIdleCallback", (callback: () => void) => {
   return handles;
 });
 vi.stubGlobal("cancelIdleCallback", (handle: number) => idle.delete(handle));
-/** The oldest pending idle callback, removed from the queue. */
 function takeIdle() {
   const [handle, callback] = idle.entries().next().value ?? [];
   if (handle !== undefined) idle.delete(handle);
   return callback;
 }
 
-/** The viewport is 500 px high and every article 100 px, so scroll positions follow the mounted rows. */
 const ROW = 100;
 const VIEWPORT = 500;
 const positions = new WeakMap<Element, number>();
 const transcriptOf = (node: Element) => node.hasAttribute("data-transcript");
-/** Extra height from text that rewrapped when the transcript got narrower (the right panel opened). */
 let rewrapped = 0;
 const height = (node: Element) => node.querySelectorAll("article").length * ROW + rewrapped;
 const descriptors = {
@@ -87,7 +81,6 @@ afterEach(async () => {
     if (descriptor) Object.defineProperty(Element.prototype, name, descriptor);
 });
 
-/** `pairs` user/assistant exchanges, oldest first. */
 function conversation(pairs: number): SessionState {
   const state = emptySessionState();
   for (let i = 0; i < pairs; i++)
@@ -122,7 +115,6 @@ async function render(state: SessionState, search = "", revealQuestionId?: strin
 }
 const articles = () => container.querySelectorAll("article");
 const viewport = () => container.querySelector("[data-transcript]") as HTMLElement;
-/** Runs pending idle callbacks, and the ones their commits schedule, until none is left. */
 async function drainIdle() {
   for (let callback = takeIdle(); callback; callback = takeIdle()) await act(async () => callback());
 }
@@ -200,7 +192,6 @@ it("does not pull a reader who scrolled up to the end when a chunk is prepended"
   const node = viewport();
   node.scrollTop = 2000;
   await act(async () => node.dispatchEvent(new Event("scroll")));
-  // Chromium's scroll anchoring moves the position by the prepended height; jsdom does not.
   const first = takeIdle();
   await act(async () => first?.());
   expect(articles().length).toBeLessThan(2000);
@@ -261,7 +252,6 @@ it("mounts the rest chunk after chunk when the reader scrolls to the top", async
   const node = viewport();
   node.scrollTop = 0;
   await act(async () => node.dispatchEvent(new Event("scroll")));
-  // One chunk per task, so input is handled between them; no idle wait in between.
   expect(articles().length).toBeLessThan(2000);
   for (let i = 0; i < 30 && articles().length < 2000; i++)
     await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
@@ -293,7 +283,6 @@ it("keeps a reader at the end there when a width change rewraps the text, and le
     await render(conversation(3));
     const node = viewport();
     expect(node.scrollTop).toBe(6 * ROW - VIEWPORT);
-    /** The right panel opens: the text rewraps, taller, with no scroll event and no new content. */
     const narrow = async (extra: number) => {
       rewrapped += extra;
       await act(async () => {
@@ -314,12 +303,10 @@ it("keeps a following reader at the end when a rewrap scrolls before the resize 
   await render(conversation(3));
   const node = viewport();
   expect(node.scrollTop).toBe(6 * ROW - VIEWPORT);
-  // The right panel opened: the text rewrapped taller and a scroll event came first.
   rewrapped = 200;
   await act(async () => node.dispatchEvent(new Event("scroll")));
   expect(node.scrollTop).toBe(6 * ROW + 200 - VIEWPORT);
   expect(container.querySelector(".transcript-latest")).toBeNull();
-  // New content still follows.
   await render(conversation(4));
   expect(node.scrollTop).toBe(8 * ROW + 200 - VIEWPORT);
 });
@@ -336,24 +323,20 @@ it("resumes following when the reader scrolls back near the end, where Latest go
   const latest = () => container.querySelector(".transcript-latest");
   await scrollTo(end);
   await scrollTo(end - 30);
-  // A small scroll up already stops following.
   await render(conversation(11));
   expect(node.scrollTop).toBe(end - 30);
   await scrollTo(end - 300);
   expect(latest()).not.toBeNull();
-  // Back within the Latest threshold, though not at the very end: following resumes.
   await scrollTo(22 * ROW - VIEWPORT - 40);
   expect(latest()).toBeNull();
   await render(conversation(12));
   expect(node.scrollTop).toBe(24 * ROW - VIEWPORT);
 });
-// REQ-UX-a4cf0527
 it("mounts the resolved first rows and chunk size, read when the session is shown", async () => {
   setAppAdvanced({ transcriptRows: 20, transcriptChunkRows: 50 });
   try {
     await render(conversation(150));
     expect(articles()).toHaveLength(20);
-    // A change while the session is shown applies to the next session shown, not to this one.
     setAppAdvanced({ transcriptRows: 20, transcriptChunkRows: 500 });
     const first = takeIdle();
     await act(async () => first?.());

@@ -1,5 +1,3 @@
-"""The format 1 result document of gdb-debug and its run folder (spec REQ-DATA-d7da2a71 section 6)."""
-
 from __future__ import annotations
 
 import hashlib
@@ -27,7 +25,6 @@ def now() -> str:
 
 
 def ulid() -> str:
-    """A ULID-like run id: 48-bit milliseconds and 80 random bits in Crockford base 32."""
     value = (int(time.time() * 1000) << 80) | secrets.randbits(80)
     return "".join(ALPHABET[(value >> shift) & 31] for shift in range(125, -1, -5))
 
@@ -83,7 +80,6 @@ class Result:
         self.problem(problem.code, problem.message, problem.status)
 
     def create_folder(self, cwd: Path, spelled: Path, raw: str | None) -> Path:
-        """A new run folder `<results-dir>/<run-id>/`, never inside .vera, never an existing one."""
         try:
             base = results_directory(cwd, raw or DEFAULT_RESULTS, spelled)
         except PathRefused as error:
@@ -104,7 +100,6 @@ class Result:
         return folder
 
     def keep(self, path: Path) -> None:
-        """A file the run wrote into its folder; hashed into `artifacts` when the run finishes."""
         self.files.append(path)
 
     def finish(self, exit_code: int) -> int:
@@ -133,7 +128,6 @@ class Result:
         return exit_code
 
     def summary(self) -> dict[str, Any]:
-        """The printed document: bulky lists stay in result.json."""
         shown = {key: value for key, value in self.document.items() if key not in ("events", "artifacts")}
         if self.folder is not None and self.cwd is not None:
             shown["result"] = Path(os.path.relpath(self.folder / "result.json", self.cwd)).as_posix()

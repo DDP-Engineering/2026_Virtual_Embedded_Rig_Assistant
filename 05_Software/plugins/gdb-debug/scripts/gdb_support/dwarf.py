@@ -1,9 +1,3 @@
-"""A minimal DWARF 2-5 reader: compilation unit headers and the first DIE's name, producer and language.
-
-Only what `gdb-elf inspect` reports is decoded (spec REQ-DATA-d7da2a71 section 6). A form whose value needs a table
-this reader does not resolve (`strx`, supplementary files) leaves the attribute unknown; it is never guessed.
-"""
-
 from __future__ import annotations
 
 import re
@@ -42,7 +36,6 @@ class DebugInfo:
     unreadable: str | None = None
 
     def optimization(self) -> str:
-        """The -O level the producers record: one level, `mixed`, or `unknown` when none records it."""
         levels = set()
         for producer in self.producers:
             found = OPTIMIZATION.findall(producer)
@@ -106,8 +99,8 @@ def _abbreviation(abbrev: bytes, offset: int, code: int) -> list[tuple[int, int,
         found = reader.uleb()
         if found == 0:
             raise ElfError("A DWARF abbreviation code is missing.")
-        reader.uleb()  # tag
-        reader.take(1)  # children
+        reader.uleb()
+        reader.take(1)
         specs: list[tuple[int, int, int]] = []
         while True:
             name, form = reader.uleb(), reader.uleb()
@@ -124,8 +117,7 @@ _FIXED.update({0x25: 1, 0x26: 2, 0x27: 3, 0x28: 4, 0x29: 1, 0x2A: 2, 0x2B: 3, 0x
 
 
 def _value(reader: _Reader, form: int, version: int, address_size: int, offset_size: int, strings: dict[str, bytes]):
-    """Reads one attribute value; strings resolve through .debug_str/.debug_line_str, other forms are skipped."""
-    for _ in range(4):  # DW_FORM_indirect names the real form; a chain of them is refused, never recursed.
+    for _ in range(4):
         if form != 0x16:
             break
         form = reader.uleb()
@@ -134,9 +126,9 @@ def _value(reader: _Reader, form: int, version: int, address_size: int, offset_s
     if form in _FIXED:
         reader.take(_FIXED[form])
         return None
-    if form == 0x01:  # addr
+    if form == 0x01:
         reader.take(address_size)
-    elif form in (0x03, 0x04, 0x09, 0x0A, 0x18):  # blocks and exprloc
+    elif form in (0x03, 0x04, 0x09, 0x0A, 0x18):
         size = {0x03: lambda: reader.unsigned(2), 0x04: lambda: reader.unsigned(4), 0x0A: lambda: reader.unsigned(1)}
         reader.take(size[form]() if form in size else reader.uleb())
     elif form == 0x08:
@@ -145,7 +137,7 @@ def _value(reader: _Reader, form: int, version: int, address_size: int, offset_s
         reader.sleb()
     elif form in (0x0F, 0x15, 0x1A, 0x1B, 0x22, 0x23):
         reader.uleb()
-    elif form in (0x0E, 0x1F):  # strp, line_strp
+    elif form in (0x0E, 0x1F):
         offset = reader.unsigned(offset_size)
         table = strings["str" if form == 0x0E else "line_str"]
         stop = table.find(b"\0", offset)
@@ -194,7 +186,6 @@ def read(elf: Elf) -> DebugInfo:
 
 
 def _units(data: bytes, abbrev: bytes, order: str, strings: dict[str, bytes], info: DebugInfo) -> None:
-    """Walks the unit headers and reads the producer and language of each unit's first DIE."""
     producers: dict[str, None] = {}
     languages: dict[str, None] = {}
     offset = 0
@@ -218,9 +209,9 @@ def _units(data: bytes, abbrev: bytes, order: str, strings: dict[str, bytes], in
             unit_type = reader.unsigned(1)
             address_size = reader.unsigned(1)
             abbrev_offset = reader.unsigned(offset_size)
-            if unit_type in (2, 6):  # type and split-type units carry a signature and an offset
+            if unit_type in (2, 6):
                 reader.take(8 + offset_size)
-            elif unit_type in (4, 5):  # skeleton and split-compile units carry a DWO id
+            elif unit_type in (4, 5):
                 reader.take(8)
         else:
             abbrev_offset = reader.unsigned(offset_size)

@@ -1,9 +1,3 @@
-"""Inspection recipes: load, check every field, resolve the calibration and the plane (spec REQ-DATA-945323e2 §2).
-
-A recipe is data: a closed list of measures and rules, no expressions or code. Every problem is collected with its
-JSON path, so one refusal lists them all.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -76,7 +70,6 @@ class _Checker:
 
 
 def _relative(recipe_raw: str, raw: str) -> str:
-    """A path of the recipe, relative to the recipe's folder unless absolute."""
     return raw if Path(raw).is_absolute() else str(Path(recipe_raw).parent / raw)
 
 

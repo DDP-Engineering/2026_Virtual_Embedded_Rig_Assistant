@@ -5,11 +5,6 @@ import { systemClock } from "./host-ports.js";
 import { stopTerminalProcesses } from "./terminal-processes.js";
 import type { PtyFactory, UserPty } from "./terminals.js";
 
-/**
- * Native loading stays at the desktop edge; node-pty uses the platform N-API binding. It loads with the
- * first terminal, not at app start (D5): a start without terminals never pays for it, and a binding that
- * cannot load fails that terminal instead of the whole app.
- */
 export function createPtyFactory(processHost: ProcessHost, modulePath = "node-pty"): PtyFactory {
   let loaded: typeof NodePty | undefined;
   const native = () => {
@@ -27,9 +22,7 @@ export function createPtyFactory(processHost: ProcessHost, modulePath = "node-pt
         if (processHost.platform === "linux" || !running) return;
         try {
           (pty as NodePty.IPty).kill();
-        } catch {
-          /* Already exited. */
-        }
+        } catch {}
       })();
     }
     return state.stopped;
@@ -45,11 +38,7 @@ export function createPtyFactory(processHost: ProcessHost, modulePath = "node-pt
       states.set(pty, state);
       pty.onExit(() => {
         state.running = false;
-        // Retire numeric Linux session authority promptly, not when a finished tab is later closed.
-        if (processHost.platform === "linux")
-          void stop(pty).catch(() => {
-            /* The original rejected cleanup promise is observed again by user close/shutdown. */
-          });
+        if (processHost.platform === "linux") void stop(pty).catch(() => {});
       });
       return pty;
     },

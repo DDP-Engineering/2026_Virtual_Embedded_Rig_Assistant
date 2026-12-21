@@ -5,7 +5,6 @@ import { api } from "../api/index.js";
 import { ErrorMessage } from "./error-message.js";
 import { Pager, usePaged } from "./pager.js";
 
-/** Saved command grants remain a draft until the workbench editor saves. */
 export function WorkbenchCommandPrefixes({
   workbenchId,
   removed,

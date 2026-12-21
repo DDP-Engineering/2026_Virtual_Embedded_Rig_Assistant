@@ -56,10 +56,8 @@ export function PlanCommentEditor({
   const missing = initial.action !== "create" && !comment;
   const target = capture.projection === projection ? capture.target : undefined;
   const valid = !!state && !!target && currentPlanTarget(state, target);
-  // Re-anchoring keeps the saved text; creating or editing needs some non-space feedback.
   const blank = initial.action !== "reanchor" && !text.trim();
   useEffect(() => {
-    // Chromium disables caret navigation on HTML-readonly textareas; block edits without replacing native selection.
     const node = selector.current;
     const preventEdit = (event: InputEvent) => event.preventDefault();
     node?.addEventListener("beforeinput", preventEdit);

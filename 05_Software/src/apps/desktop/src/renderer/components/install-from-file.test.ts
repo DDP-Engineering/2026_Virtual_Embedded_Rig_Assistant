@@ -31,7 +31,6 @@ const mount = async (element: ReactElement) => {
 };
 const labels = (scope: ParentNode) => [...scope.querySelectorAll("button")].map((node) => node.textContent);
 
-// REQ-UX-f17b5648
 it.each<[BrowserRuntimeView, string[]]>([
   [{ phase: "missing" }, ["browser.install", "browser.installFile"]],
   [{ phase: "failed", failure: "integrity" }, ["browser.install", "browser.installFile", "browser.remove"]],
@@ -66,7 +65,6 @@ it.each<[BrowserRuntimeView, string[]]>([
   },
 );
 
-// REQ-UX-3c6ae462
 it("offers Install from file beside Download and labels an installation from a file", async () => {
   await i18n.changeLanguage("en");
   const base = { id: "whisper-base", bytes: 79_677_901 } as const;

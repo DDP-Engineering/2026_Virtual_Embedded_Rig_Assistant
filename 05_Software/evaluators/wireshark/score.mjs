@@ -47,11 +47,6 @@ function match(value, expected, fixtures) {
 }
 
 const ROW_COLUMNS = new Set(["frame", "time", "bytes", "captured", "cut", "ref"]);
-/**
- * A query or frame result lists one row per frame under `columns`; the oracle reads the frames as `packets`
- * (one `packet` for a single frame) with `frame`, `ref`, `truncated` and the requested `fields`, each a
- * list of values, so rows are read that way too.
- */
 export function withPackets(value) {
   if (!value || !Array.isArray(value.columns) || !Array.isArray(value.rows) || value.packets) return value;
   const sha = value.capture?.sha256;
@@ -72,7 +67,6 @@ export function withPackets(value) {
   return { ...value, packets, ...(single && { packet: packets[0] }) };
 }
 
-/** Index issued locators by source hash and original frame number. */
 export function frameEvidence(value, found = new Map()) {
   if (!value || typeof value !== "object") return found;
   if (typeof value.ref === "string" && typeof value.frame?.captureSha256 === "string") {

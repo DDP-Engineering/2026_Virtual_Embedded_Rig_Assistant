@@ -92,7 +92,6 @@ async function prepareCapture(ctx: ToolContext, input: LiveCaptureStart, signal:
   const limits = liveCapturePlan(input);
   const filter = input.filter ?? null;
   const promiscuous = input.promiscuous ?? true;
-  // A long capture without rotation returns its ID at once, so the turn goes on while it runs.
   const background =
     !!limits.rotation || input.background === true || limits.durationSeconds > liveCaptureLimits.waitSeconds;
   const call = { turnId, callId };

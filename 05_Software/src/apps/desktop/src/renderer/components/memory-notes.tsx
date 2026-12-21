@@ -89,7 +89,6 @@ export function MemoryNotes({
 
   return (
     <section className="memory-notes" aria-label={t("memory.notes")}>
-      {/* Search and Delete all share one row, Delete all at its end, to keep the list close to the search. */}
       <div className="memory-toolbar">
         <form
           className="memory-search workbench-setting-row"

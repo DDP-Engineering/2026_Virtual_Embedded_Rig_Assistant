@@ -1,4 +1,3 @@
-// REQ-UX-09ed27ff REQ-FUNC-6014ce37
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { SessionState } from "@vera/shared";
 import { Brain } from "lucide-react";

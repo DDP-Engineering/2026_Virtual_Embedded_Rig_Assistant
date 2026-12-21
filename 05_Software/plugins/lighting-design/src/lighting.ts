@@ -1,11 +1,3 @@
-// The lighting engine (spec REQ-DATA-affb2e6b): for an interior room, the direct component on the calculation grid from
-// IES/LDT photometry, the inter-reflected component by three-surface flux transfer, the lumen-method estimate (cited or
-// computed utilisation factor), estimated uniformity, UGR (CIE 117), cylindrical, wall and ceiling illuminance, calculation
-// points, LENI, a proposed layout, luminaire candidates from a catalog and the check of the model's lighting loads; for an
-// emergency room, the EN 1838 checks on the direct component at floor level; at level verification, the values of a
-// matched photometric engine report. Every default is a stated assumption; missing data gives unknown, never a refusal.
-// Pure: the tool reads the files.
-
 import { z } from "zod";
 import type {
   ElectricalModel,
@@ -44,13 +36,11 @@ import { lambertianPhotometry, type Photometry } from "./photometry.js";
 export const LIGHTING_ENGINE = { name: "vera-lighting", version: "2.0.0" } as const;
 const RESULT_LIST = 600;
 const PLACEMENT_CRITERIA = 20;
-/** Result texts stay within the result format's limits (sources 200, notes and messages 1000 characters). */
 const clip = (text: string, max: number) => (text.length <= max ? text : `${text.slice(0, max - 3)}...`);
 const round = (value: number, digits = 4) => Number(value.toPrecision(digits + 2));
 const fixed = (value: number | null | undefined, digits = 0) =>
   value === null || value === undefined || !Number.isFinite(value) ? "-" : value.toFixed(digits);
 
-/** Published scalar defaults the user can override in the project (each recorded as an assumption when taken). */
 export const LIGHTING_SCALARS = {
   eyeHeight: 1.2,
   shrMax: 1.5,
@@ -73,22 +63,16 @@ export const lightingRequestSchema = z.strictObject({
   project: z.string().min(1).max(100).optional(),
   level: z.enum(["preliminary", "verification"]).optional(),
   report: z.string().min(1).max(100).optional(),
-  /** Report text extracted from the engine's exported report (read_doc), or pasted. */
   reportText: z.string().min(1).max(lightingLimits.reportTextChars).optional(),
-  /** A workbench file of the engine report: a text file is read, any file is hashed as evidence. */
   reportFile: z.string().min(1).max(256).optional(),
   catalog: z.string().min(1).max(100).optional(),
   scenarios: z.array(z.string().min(1).max(64)).min(1).max(lightingLimits.scenarios).optional(),
-  /** Propose a regular layout (also taken when the project has no luminaires). */
   layout: z.boolean().optional(),
-  /** Rank luminaires of the catalog for the room: true for every luminaire item, or order codes. */
   select: z
     .union([z.boolean(), z.array(z.string().min(1).max(64)).min(1).max(lightingLimits.candidates)])
     .optional(),
   requirementTable: z.string().min(1).max(100).optional(),
-  /** Write the layout (positions and rotations) as a CSV file instead of a result. */
   export: z.enum(["layout"]).optional(),
-  /** Arguments VERA did not know, listed back as ignored. */
   ignored: z.array(z.string().max(64)).max(20).optional(),
 });
 export type LightingRequest = z.infer<typeof lightingRequestSchema>;
@@ -119,12 +103,10 @@ const ALIASES: Record<string, string> = {
   requirements: "requirementTable",
   scenario: "scenarios",
 };
-/** Reads a loose call: aliases, one scenario as text, level synonyms, `.json` suffixes; unknown keys go to `ignored`. */
 export function repairLightingCall(raw: unknown): unknown {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw ?? {};
   const call: Record<string, unknown> = {};
   const earlier = (raw as Record<string, unknown>).ignored;
-  // A call repaired before keeps what it already listed.
   const ignored: string[] = Array.isArray(earlier) ? earlier.filter((key) => typeof key === "string") : [];
   for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
     const name = KNOWN.has(key) ? key : ALIASES[key.toLowerCase().replace(/[^a-z]/g, "")];
@@ -168,7 +150,6 @@ export interface LightingCandidate {
   manufacturer: string;
   name?: string;
   photometry: Photometry | null;
-  /** Luminaire flux (lm) and input power (W): from the photometry, else the catalog. */
   flux: number | null;
   watts: number | null;
   note?: string;
@@ -180,26 +161,19 @@ export interface LightingInput {
   modelSha256: string | null;
   project: LightingProject;
   projectStamp: LightingFileStamp;
-  /** What the tolerant reading of the files and the request defaulted (assumptions) or read otherwise (warnings). */
   reading?: { assumptions: readonly string[]; warnings: readonly string[] };
-  /** By luminaire type ID. */
   photometry: ReadonlyMap<string, { photometry: Photometry; stamp: PhotometryStamp }>;
-  /** Why a type's photometry file was not read, by type ID. */
   photometryProblems?: ReadonlyMap<string, string>;
   catalog: IndustrialCatalog | null;
   catalogStamp: CatalogStamp | null;
-  /** `evidenceSha256` is the hash VERA computed of the record's evidence file, or null. */
   report: { report: LightingReport; stamp: LightingFileStamp | null; evidenceSha256: string | null } | null;
   requirementTable?: { table: LightingRequirementTable; stamp: LightingFileStamp } | null;
   candidates?: readonly LightingCandidate[];
   request: LightingRequest;
-  /** Checked once per scenario: a large grid can take a while. */
   signal?: AbortSignal;
   runId: string;
   now: string;
-  /** What the caller found about its inputs; they open the result's messages. */
   notes?: readonly string[];
-  /** The workbench files read, for the result's freshness. */
   files?: readonly { path: string; sha256: string }[];
 }
 
@@ -214,10 +188,8 @@ export interface LightingLayoutEntry {
 }
 export interface LightingRun {
   result: ElectricalResult;
-  /** The luminaires calculated (metres), the proposed layout when there was one. */
   layout: LightingLayoutEntry[];
   proposedLayout: boolean;
-  /** electrical_model_change operations that would set the lighting loads to the calculated power. */
   modelChanges: Record<string, unknown>[];
 }
 
@@ -226,15 +198,10 @@ type Intermediate = ElectricalResult["intermediate"][number];
 type UtilisationEntry = NonNullable<LightingProject["utilisationFactors"]>[number];
 type Requirement = LightingProject["requirements"][number];
 
-/** Room index k = L W / (hm (L + W)), hm the mounting height above the calculation plane. */
 export function roomIndex(length: number, width: number, mountingHeight: number): number {
   return (length * width) / (mountingHeight * (length + width));
 }
 
-/**
- * The cited UF of a type at room index k: the rows with the room's reflectances (else the nearest reflectances, stated),
- * an entry at k (to 0.005), linear between the nearest lower and higher entry, or the nearest end of the table (stated).
- */
 export function utilisationFactorAt(
   entries: readonly UtilisationEntry[],
   type: string,
@@ -295,15 +262,10 @@ export function utilisationFactorAt(
   return { reason: `no utilisation factor entry for ${type}` };
 }
 
-/**
- * Direct illuminance (lx, before maintenance factor) on an upward horizontal plane at `point` from one luminaire:
- * I(C, g) cos(theta) / r^2. Rotation turns C0 from +x toward +y; tilt tips the nadir toward the luminaire's C0.
- */
 export function directIlluminance(photometry: Photometry, luminaire: Placement, point: Point): number {
   return horizontalAt([{ ...luminaire, photometry, scale: 1 }], point);
 }
 
-/** A confirmed or extracted catalog value in its base unit (lm, W), or why there is none. */
 const cited = (entry: CatalogCitedValue | undefined, confirmedOnly = true) => {
   if (!entry || entry.value === null) return { value: null, reason: "absent" };
   if (confirmedOnly && entry.status !== "confirmed")
@@ -315,7 +277,6 @@ const cited = (entry: CatalogCitedValue | undefined, confirmedOnly = true) => {
   }
 };
 
-/** Evaluates the lighting project; never throws for missing or inconsistent data. */
 export function analyzeLighting(input: LightingInput): ElectricalResult {
   return analyzeLightingRun(input).result;
 }
@@ -374,7 +335,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
   let layout: LightingLayoutEntry[] = [];
   let proposedLayout = false;
 
-  // Model inputs and the lighting loads (R11): checked, never refused.
   const inputs: ElectricalResult["inputs"] = model
     ? [{ id: model.project.id, snapshot: model.project as never }]
     : [];
@@ -442,7 +402,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
     modelChanges,
   });
 
-  // 1. Profile.
   if (project.profile === "exterior") {
     judge({
       id: "profile",
@@ -454,7 +413,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
     return finish("blocked", true);
   }
 
-  // 2. Geometry: impossible values are corrected with a warning; only a room outside every plausible size blocks.
   const wrong: string[] = [];
   if (L < 0.5 || L > 500 || W < 0.5 || W > 500)
     wrong.push(`room ${round(L)} x ${round(W)} m is outside 0.5..500 m`);
@@ -483,7 +441,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
   add({ name: "roomArea", subject: project.id, value: round(area), unit: "m²" });
   conditions.planeHeight = { value: round(planeHeight), unit: "m" };
 
-  // 3. Calculation grid: the given spacing, or EN 12464-1; coarsened to the point limit.
   const calcLength = L - 2 * border;
   const calcWidth = W - 2 * border;
   const wanted =
@@ -501,7 +458,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
     );
   conditions.gridSpacing = { value: round(grid.spacing), unit: "m" };
 
-  // 4. Photometry per type, stand-ins, catalog.
   const typeData = new Map<
     string,
     { photometry: Photometry; flux: number; watts: number | null; ra: number | null; standIn: boolean }
@@ -656,7 +612,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
     });
   }
 
-  // 5. Requirements, filled from the requirement table by reference (N12).
   const requirements = new Map<string, Requirement>();
   for (const requirement of project.requirements) {
     const resolved = { ...requirement };
@@ -702,7 +657,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
       ? requirement.modifiedIlluminance
       : requirement?.maintainedIlluminance;
 
-  // 6. Luminaires: as given, or a proposed regular layout (N3).
   const usableTypes = project.types.filter((type) => typeData.has(type.id));
   let placedAll = project.luminaires.map((luminaire) => ({
     ...luminaire,
@@ -716,7 +670,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
     entries: readonly LightingLayoutEntry[],
     factor: number,
   ): Placed[] => entries.map((entry) => ({ ...entry, photometry: data.photometry, scale: factor }));
-  /** Flux transfer for luminaires of the room, with the direct flux to the whole plane on a coarse grid. */
   const transfer = (placed: readonly Placed[]) => {
     const coarse = gridOf(0, 0, L, W, Math.max(L, W) / 40, 1600);
     const plane =
@@ -749,7 +702,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
   ) => {
     let count = Math.max(1, Math.ceil((target * area) / (data.flux * 0.6 * mf)));
     let best: { entries: LightingLayoutEntry[]; uf: number; columns: number; rows: number } | undefined;
-    // The UF depends on the layout: size, lay out, recompute the UF, until the count settles.
     for (let pass = 0; pass < 6; pass += 1) {
       const grid = regularLayout(L, W, count);
       const entries = grid.positions.map((position, index) => ({
@@ -806,7 +758,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
   if (!placedAll.length)
     note("No luminaire positions and no type with photometry or flux: nothing to calculate.");
 
-  // 7. Placement: failures are criteria; the calculation goes on with the positions as given.
   const badLuminaires: string[] = [];
   for (const luminaire of placedAll) {
     const reasons: string[] = [];
@@ -841,7 +792,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
     });
   }
 
-  // 8. Lighting loads of the model against N x W (R11) and the model changes that would match them (N6).
   const countOf = (typeIds: readonly string[]) =>
     placedAll.filter((luminaire) => typeIds.includes(luminaire.type)).length;
   if (model) {
@@ -946,7 +896,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
       );
   }
 
-  // 9. Emergency profile (N4): EN 1838 checks on the direct component at floor level.
   if (project.profile === "emergency") {
     const given = project.emergency ?? {};
     const scalars = LIGHTING_SCALARS.emergency;
@@ -1110,7 +1059,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
     return finish(statusOf(criteria, placed.length ? 1 : 0), true);
   }
 
-  // 10. Scenarios.
   const scenarioIds = request.scenarios?.length
     ? request.scenarios
     : project.scenarios.map((scenario) => scenario.id);
@@ -1178,7 +1126,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
       });
       continue;
     }
-    // Direct component on the grid.
     const totals = grid.points.map((point) => horizontalAt(maintained, { ...point, z: planeHeight }));
     const directAverage = totals.reduce((sum, e) => sum + e, 0) / totals.length;
     const directMin = Math.min(...totals);
@@ -1203,7 +1150,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
       value: round(Math.max(...totals)),
       unit: "lx",
     });
-    // Inter-reflections (N2).
     const { total, ft } = transfer(maintained);
     const computedUf = (ft.plane * area) / (total || 1);
     const indirect = ft.planeIndirect;
@@ -1211,7 +1157,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
     add({ name: "computedUtilisationFactor", subject: scenario.id, value: round(computedUf), unit: "1" });
     add({ name: "wallIlluminance", subject: scenario.id, value: round(ft.walls), unit: "lx" });
     add({ name: "ceilingIlluminance", subject: scenario.id, value: round(ft.ceiling), unit: "lx" });
-    // Lumen method with a cited UF (R4) when the project gives one, else the computed estimate.
     const heights = members.map((luminaire) => luminaire.z - planeHeight);
     const hm = heights.reduce((sum, h) => sum + h, 0) / heights.length;
     const spread = Math.max(...heights) - Math.min(...heights);
@@ -1316,7 +1261,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
         limit: { value: requirement.ceilingMin, unit: "lx" },
         note: "Flux transfer average over the ceiling.",
       });
-    // Colour rendering (R12).
     if (requirement?.raMin !== undefined) {
       const values = [...counts.keys()].map((typeId) => typeData.get(typeId)?.ra ?? null);
       const lowest = values.some((value) => value === null) ? null : Math.min(...(values as number[]));
@@ -1333,7 +1277,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
             : "The lowest Ra of the scenario's luminaire types.",
       });
     }
-    // Cylindrical illuminance at eye height (N5).
     const eye = LIGHTING_SCALARS.eyeHeight;
     if (requirement?.cylindricalMin !== undefined) {
       assume(`Cylindrical illuminance at ${eye} m over the calculation area (seated eye height).`);
@@ -1357,7 +1300,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
         note: "Direct cylindrical illuminance plus the mean exitance of the room surfaces as the inter-reflected part.",
       });
     }
-    // Calculation points (N5).
     for (const point of project.points ?? []) {
       const at = { x: point.x * scale, y: point.y * scale, z: point.z * scale };
       const direct =
@@ -1374,7 +1316,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
         unit: "lx",
       });
     }
-    // UGR (N13): CIE 117 with initial values and the inter-reflected background.
     let ugrMax: number | null = null;
     if (requirement?.ugrMax !== undefined || project.observers?.length) {
       const initial: Placed[] = maintained.map((luminaire) => ({ ...luminaire, scale: dimming }));
@@ -1425,7 +1366,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
               : `The highest UGR of ${observers.length} observers, CIE 117 with the Guth position index; background luminance ${round(background, 3)} cd/m².`,
         });
     }
-    // Power.
     const watts = members.map((luminaire) => typeData.get(luminaire.type)?.watts ?? null);
     const installed = watts.some((entry) => entry === null)
       ? null
@@ -1458,7 +1398,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
       ],
     });
     if (!report) continue;
-    // Verification against the engine report.
     const { report: record, evidenceSha256 } = report;
     const surface =
       record.surfaces.find((entry) => entry.scenario === scenario.id) ??
@@ -1500,7 +1439,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
       if (surface.luminaires === undefined) uncompared.push("luminaire count");
       else if (surface.luminaires !== members.length)
         mismatches.push(`${surface.luminaires} luminaires instead of ${members.length}`);
-      // R13: the engine must have calculated the scenario's dimming level.
       const engineDimming = surface.dimming ?? 1;
       if (Math.abs(engineDimming - dimming) > 0.005)
         mismatches.push(
@@ -1594,7 +1532,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
     });
   }
 
-  // 11. LENI (N7), for the installed power of the project's luminaires.
   const allWatts = placedAll.map((luminaire) => typeData.get(luminaire.type)?.watts ?? null);
   const projectPower = allWatts.some((value) => value === null)
     ? null
@@ -1641,7 +1578,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
       });
   }
 
-  // 12. Luminaire candidates from the catalog (N8), ranked by installed power for the first scenario's requirement.
   if (input.candidates?.length) {
     let target = targetOf(firstRequirement);
     if (target === undefined) {
@@ -1709,7 +1645,6 @@ export function analyzeLightingRun(input: LightingInput): LightingRun {
     );
   }
 
-  // 13. Verdict level and status.
   if (report) {
     const { report: record, evidenceSha256 } = report;
     if (record.origin === "fictional")
@@ -1737,7 +1672,6 @@ function statusOf(criteria: readonly Criterion[], evaluated: number): Electrical
     : "incomplete";
 }
 
-/** The calculated or proposed layout as CSV (metres, degrees), for import into a photometric engine or a drawing. */
 export function layoutCsv(entries: readonly LightingLayoutEntry[], types: LightingProject["types"]): string {
   const photometry = new Map(types.map((type) => [type.id, type.photometry ?? ""]));
   const quote = (text: string) => (/[",;\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text);

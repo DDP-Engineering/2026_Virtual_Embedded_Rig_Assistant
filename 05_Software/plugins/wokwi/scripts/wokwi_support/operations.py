@@ -1,6 +1,3 @@
-"""The offline operations of wokwi-tool: capabilities, inspect-project, validate-diagram and prepare-job (spec
-REQ-DATA-d985bb3d sections 3-5)."""
-
 from __future__ import annotations
 
 import re
@@ -36,7 +33,6 @@ def capabilities(_args: Any, document: dict[str, Any], _cwd: Path, _spelled: Pat
 
 
 def inspect_project(args: Any, document: dict[str, Any], cwd: Path, spelled: Path) -> None:
-    """Facts and problems of a project; refuses only a path it may not read (REQ-FUNC-447f33d6)."""
     folder = project.project_folder(cwd, spelled, args.project)
     facts: dict[str, Any] = {"path": workspace.relative(cwd, folder), "candidates": project.candidates(cwd, folder)}
     problems: list[dict[str, Any]] = []
@@ -82,7 +78,6 @@ def _text(value: str | None, option: str) -> str | None:
 
 
 def prepare_job(args: Any, document: dict[str, Any], cwd: Path, spelled: Path) -> None:
-    """Every input checked, then a new run folder of exact copies (REQ-DATA-14b295ed); the project is not changed."""
     check_run_id(args.run_id)
     if not REFERENCE.fullmatch(args.account or ""):
         raise refused("usage", "--account takes the Wokwi token reference: 1-64 lowercase letters, digits and dashes.")
@@ -111,7 +106,6 @@ def prepare_job(args: Any, document: dict[str, Any], cwd: Path, spelled: Path) -
         diagram_path = workspace.regular_file(cwd, str(diagram_path), "--diagram", spelled)
     except workspace.PathRefused as error:
         raise refused("path", str(error)) from error
-    # Hashed before it is checked: job.write copies exactly these bytes or refuses.
     diagram_sha = project.sha256_file(diagram_path)
     structure = diagram.structure(diagram_path)
     if len(structure["boards"]) != 1 and not structure["issues"]:

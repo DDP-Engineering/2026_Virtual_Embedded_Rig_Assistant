@@ -1,4 +1,3 @@
-// REQ-FUNC-ef7d2de3 REQ-FUNC-01ec1dbd REQ-SEC-72b2eb0b: real process + SQLite + replay.
 import { execFile, spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -188,7 +187,7 @@ it("drafts from CLI help, reviews a trial, approves bypass runs and promotes onl
   expect(enabled).toEqual([]);
   const toolRows = db.db.prepare("SELECT name,status FROM tool_calls").all();
   expect(toolRows).toContainEqual({ name: "plugin_validate", status: "ok" });
-  enabled.push("fixture-cli"); // User action, outside the agent tool registry.
+  enabled.push("fixture-cli");
 
   await writeFile(join(root, draft, "plugin.yaml"), stringify({ ...manifest, version: "1.0.1" }));
   model = "update";
@@ -217,7 +216,7 @@ it("drafts from CLI help, reviews a trial, approves bypass runs and promotes onl
     await readFile(join(root, ".vera/runs", `${(await runner.list(root))[0]?.id}.log`), "utf8"),
   ).toContain("virtual device: ready");
   const loaded = await store.load("fixture-cli");
-  await store.promote("fixture-cli", loaded.record.sha256); // User button's host operation.
+  await store.promote("fixture-cli", loaded.record.sha256);
   const before = service.get(s.id).snapshot.approvals.length;
   service.send(s.id, "inspect");
   await service.waitIdle(s.id);

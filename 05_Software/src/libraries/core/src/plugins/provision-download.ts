@@ -15,10 +15,8 @@ export type DependencyFetch = (
 ) => Promise<Response>;
 
 type Entry = { url: string; sha256: string; bytes?: number | undefined };
-/** `download`: no answer, or the transfer broke off; `server`: the server answered without the file. */
 type Failure = "download" | "server" | "sha256";
 
-/** A partial file may be in use by another VERA process, even if its mtime is old. */
 export async function prunePartialArchive(path: string): Promise<void> {
   const info = await lstat(path).catch(() => undefined);
   if (!info?.isFile() || info.mtimeMs >= Date.now() - PARTIAL_AGE) return;
@@ -75,7 +73,6 @@ function rangeTotal(response: Response, offset: number, entry: Entry): number | 
   return total;
 }
 
-/** Spools the body and verifies the entire archive, including any prefix from an earlier request. */
 async function spool(
   response: Response,
   entry: Entry,
@@ -146,7 +143,6 @@ async function spool(
           hash.update(chunk);
         }
       } catch (error) {
-        // Only a prefix of a response with byte offsets in the stored representation can be reused.
         keep = resumable && written > 0;
         if (signal?.aborted) throw signal.reason;
         if ((error as Error | undefined)?.name === "AbortError") throw error;
@@ -169,7 +165,6 @@ async function spool(
   }
 }
 
-/** Writes a verified remote dependency archive to staging, retaining compatible interrupted transfers. */
 export async function fetchDependencyArchive(
   entry: Entry,
   destination: string,
@@ -218,7 +213,6 @@ export async function fetchDependencyArchive(
         const result = await spool(response, entry, destination, partial, offset, total, signal);
         if (result !== "sha256") return result;
       } else await response.body?.cancel().catch(() => {});
-      // The representation may have changed. Only one clean retry fits the original deadline.
       await rm(partial, { force: true });
       response = await get(0);
     } else if (offset && response?.status === 416) {
@@ -228,7 +222,6 @@ export async function fetchDependencyArchive(
     }
     if (response?.status !== 200) {
       await response?.body?.cancel().catch(() => {});
-      // An answer that is not the file (404, 403, 500…) is not a connection problem.
       return response ? "server" : "download";
     }
     if (offset) await rm(partial, { force: true });

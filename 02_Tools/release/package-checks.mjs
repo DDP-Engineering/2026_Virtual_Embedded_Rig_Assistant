@@ -5,7 +5,6 @@ import { software } from "../environment/software.mjs";
 
 const pdfSource = join(software, "node_modules/pdfjs-dist");
 
-/** The complete resource set emitted by Vite comes from the exact-pinned PDF.js package. */
 export async function checkPdfResources(readResource, source = pdfSource) {
   let count = 0;
   for (const directory of ["cmaps", "standard_fonts", "wasm"]) {
@@ -49,9 +48,7 @@ const releaseHookMarkers = [
   "veraTestDictation",
 ];
 
-/** The test hooks left in bundle code: the listed markers and every `VERA_TEST_` environment name. */
 export function releaseHooks(code) {
-  // The main bundle is not minified and keeps source comments; a hook named in a comment is not a hook.
   const live = code.replace(/^\s*(?:\/\/|\/\*|\*).*$/gm, "");
   return [
     ...releaseHookMarkers.filter((marker) => code.includes(marker)),
@@ -59,7 +56,6 @@ export function releaseHooks(code) {
   ];
 }
 
-/** Diagnostics intentionally carry paths/categories, never matched bytes. */
 export function inspectPayloadFiles(files) {
   const problems = [];
   for (const { path, bytes } of files) {
@@ -125,7 +121,6 @@ export function validateNativeFiles(paths, platform) {
   for (const path of paths) if (foreignNative(path, platform)) throw new Error(`foreign native: ${path}`);
 }
 
-/** Files node-pty loads or executes outside ASAR, including the selected Windows ConPTY DLL host. */
 export function ptyNativeFiles(platform) {
   const names =
     platform === "win32"
@@ -134,7 +129,6 @@ export function ptyNativeFiles(platform) {
   return names.map((name) => `node_modules/node-pty/prebuilds/${platform}-x64/${name}`);
 }
 
-/** Validate native machine headers rather than trusting a platform-labelled directory. */
 export async function checkPtyNative(readResource, platform) {
   const files = [];
   for (const path of ptyNativeFiles(platform)) {
@@ -159,7 +153,6 @@ export async function checkPtyNative(readResource, platform) {
   return files;
 }
 
-/** node-pty's source, tests, debug symbols and foreign builds are not runtime dependencies. */
 export function ptyRuntimeFile(path, platform) {
   if (!path.startsWith("node_modules/node-pty/")) return true;
   const local = path.slice("node_modules/node-pty/".length);
@@ -176,7 +169,6 @@ export function ptyRuntimeFile(path, platform) {
   );
 }
 
-/** Inspect pinned node-pty's relative CommonJS graph, including its separately launched worker. */
 export async function checkPtyJavaScript(readResource) {
   const root = "node_modules/node-pty/lib/";
   const pending = [
@@ -217,7 +209,6 @@ export async function payloadFiles(directory) {
 export async function checkStagedPayload(directory, platform, options = {}) {
   const files = await payloadFiles(directory);
   const problems = [];
-  // Keep the staging scan below the host's open-file limit and bound its memory use.
   const batchSize = 64;
   for (let offset = 0; offset < files.length; offset += batchSize) {
     const batch = await Promise.all(

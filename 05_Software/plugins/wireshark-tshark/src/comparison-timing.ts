@@ -37,7 +37,6 @@ function timingSummary(samples: Sample[], unpaired: number, cite: ComparisonCita
   };
 }
 
-/** Use only corroborated request/response pairs inside one normalized stream and window. */
 export function observeTiming(
   members: ComparisonMember[],
   scanned: TrafficFact[],

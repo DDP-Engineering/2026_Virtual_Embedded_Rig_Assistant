@@ -96,22 +96,18 @@ it("starts Windows PowerShell under Cmd with the UTF-8 code page while the appro
   const started = host.programs[0];
   expect(started?.executable).toBe("D:\\Win\\System32\\cmd.exe");
   expect(started?.options.windowsVerbatimArguments).toBe(true);
-  // The console is widened so that Out-Default formats whole tables and native output passes straight.
   expect(started?.args.at(-1)).toMatch(
     /^"chcp 65001 >nul & mode con cols=4096 >nul & "C:\\Windows\\.*powershell\.exe" -NoLogo/,
   );
   expect(started?.options.env.VERA_COMMAND_SCRIPT).toMatch(/\| Out-Default \}/);
   expect(started?.options.env.VERA_COMMAND_SCRIPT).not.toContain("Out-String");
-  // The command itself never reaches Cmd's parser; it travels in the environment.
   expect(started?.args.join(" ")).not.toContain("a & b.txt");
-  // Python writes UTF-8 to the captured pipe instead of failing in the ANSI code page, line by line.
   expect(started?.options.env).toMatchObject({
     PATH: "C:\\bin",
     PYTHONIOENCODING: "utf-8",
     PYTHONUNBUFFERED: "1",
   });
   expect(started?.options.env.VERA_COMMAND_SCRIPT).toContain(command.replaceAll("'", "''"));
-  // A local directory needs no detour past Cmd.
   expect(started?.options.cwd).toBe(root);
   expect(started?.options.env.VERA_COMMAND_CWD).toBeUndefined();
   await runner.stopRun(root, String(result.handle));
@@ -142,7 +138,6 @@ it("keeps command output in proportion to the tool result size setting", async (
   const read = (await programOutputTool.execute(ctx, { handle: result.handle }, signal())) as {
     output: string;
   };
-  // 3/8 of 8,000: 3,000 characters, ending with the newest output.
   expect(read.output.length).toBeLessThanOrEqual(3000);
   expect(read.output).toMatch(/last line\n$/);
   await runner.stopRun(root, String(result.handle));
@@ -166,7 +161,6 @@ it("records explicit command identity and canonical cwd, and shares UI Stop with
   ]);
 });
 
-// REQ-FUNC-ae2806b9
 it("binds the smaller of the requested timeout and the Shell command timeout ceiling into the approval", async () => {
   const limits: Record<string, number> = { commandTimeout: 1200 };
   ctx = { ...ctx, advanced: ((key: string) => limits[key]) as never };
@@ -176,7 +170,6 @@ it("binds the smaller of the requested timeout and the Shell command timeout cei
   expect(await timeoutOf({ timeout: 3000 })).toBe(1_200_000);
   expect(await timeoutOf({})).toBe(1_200_000);
   expect(await timeoutOf({ timeout: 90 })).toBe(90_000);
-  // Without a session's value the built-in 600 s applies.
   const { advanced: _resolved, ...plain } = ctx;
   ctx = plain;
   expect(await timeoutOf({})).toBe(600_000);
@@ -333,7 +326,6 @@ it("rejects a prepared Bypass request after downgrade and kills a timed-out comm
   );
 });
 
-// REQ-SEC-f0170302, REQ-SEC-f0170303
 it("accepts an added sibling cwd and refuses pending commands after removal at apply and spawn", async () => {
   const sibling = await mkdtemp(join(tmpdir(), "vera-command-sibling-"));
   let folders = [sibling];

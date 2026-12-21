@@ -50,7 +50,6 @@ export async function readHexFile(workbenchId: string, path: string) {
     properties.size < 0
   )
     throw veraError("INVALID");
-  // The host may replace a newly secret-named raw target with its stable opaque identity.
   const hexFile: HexFile = {
     workbenchId,
     path: properties.path,
@@ -70,7 +69,6 @@ export async function readHexFile(workbenchId: string, path: string) {
   return { workbenchId, content, hexFile };
 }
 
-/** Physical file bytes only; no text decoding/index or citation metadata. */
 export class HexSource {
   private cache = new Map<string, Uint8Array>();
   private disposed = false;
@@ -147,7 +145,6 @@ export class HexSource {
     )
       throw veraError("CONFLICT");
   }
-  /** Next match by physical start offset, wrapping once without joining EOF to the beginning. */
   async find(pattern: Uint8Array, start: number, signal: AbortSignal): Promise<number | null> {
     if (
       !pattern.length ||

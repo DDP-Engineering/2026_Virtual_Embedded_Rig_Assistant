@@ -1,10 +1,3 @@
-"""Channel and IEC address allocation: the signal-terminal-address-tag mapping (spec REQ-DATA-24a47b35 3.3;
-REQ-FUNC-fb9d0aa2).
-
-Within each class, signals in request order fill the class's selected modules channel by channel; spare channels
-stay at the end of each group. Addresses come only from the request's explicit addressing parameters.
-"""
-
 from __future__ import annotations
 
 import math
@@ -15,11 +8,10 @@ BASE = {"DI": "digitalInputs", "DO": "digitalOutputs", "AI": "analogInputs", "AO
 
 
 def allocate(request: Any, hardware: dict[str, Any], links: dict[str, dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """(I/O list rows in request order, software tags with addresses)."""
     addressing = request.addressing
     stride = addressing["analogStride"]
     placed: dict[str, dict[str, Any]] = {}
-    offsets = {kind: 0 for kind in PREFIX}  # digital: bytes used, analog: channels used
+    offsets = {kind: 0 for kind in PREFIX}
     for group in hardware["groups"]:
         kind = group["key"]["class"]
         selection = group["selection"]

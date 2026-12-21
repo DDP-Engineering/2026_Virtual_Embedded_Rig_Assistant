@@ -31,20 +31,14 @@ export interface ChangeHost {
   callId: string;
   now(): string;
   assertWritable?(): void;
-  /** Persist in the caller's transaction; optional publication runs after commit. */
   recorded(event: ChangeEvent): (() => void) | undefined;
 }
 export interface PluginChangeHost
   extends Pick<ChangeHost, "queue" | "sessionId" | "turnId" | "callId" | "now" | "assertWritable"> {
   commit(options: CommitOptions): PreparedChange["apply"];
 }
-/** Line counts of a change, or diffIncomplete when its diff ran out of its calculation budget. */
 export type LineCounts = { added: number; removed: number } | { diffIncomplete: true };
 export type ChangeEvent = { type: "change.recorded"; changeId: number; path: string } & LineCounts;
-/**
- * The line counts of a stored diff. An applied change always differs from its file, so an empty stored diff is
- * one that ran out of its calculation budget: its counts are unknown, not zero.
- */
 export function lineCounts(diff: string): LineCounts {
   if (diff === "") return { diffIncomplete: true };
   const lines = parsePatch(diff).flatMap((patch) => patch.hunks.flatMap((hunk) => hunk.lines));
@@ -96,7 +90,6 @@ export interface PreparedChange {
   readonly unchanged?: true;
   apply(signal: AbortSignal): Promise<Record<string, unknown>>;
 }
-// A larger bound lets the diff of two long, different texts hold the host for many seconds.
 const DIFF_EDITS = 4000;
 const DIFF_TIMEOUT_MS = 100;
 const hash = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
@@ -114,7 +107,6 @@ export function protectedPath(path: string): boolean {
   const key = process.platform === "win32" ? path.toLowerCase() : path;
   return key === ".vera" || key.startsWith(".vera/");
 }
-/** Agent writes cannot exercise the user's plugin/settings/session management authority. */
 export async function assertAgentWritable(ctx: ToolContext, target: GuardedPath): Promise<void> {
   const identity = (path: string) => (process.platform === "win32" ? path.toLowerCase() : path);
   const path = identity(target.absolute);
@@ -142,7 +134,6 @@ export async function assertAgentWritable(ctx: ToolContext, target: GuardedPath)
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
   }
 }
-/** Output bytes live only in this closure, never in an observer-mutable request. */
 export async function prepareChange(
   ctx: ToolContext,
   tool: "write" | "edit",
@@ -161,16 +152,11 @@ export async function prepareChange(
   const before = await contents(target);
   const beforeSha256 = before === null ? null : hash(before);
   const read = ctx.lastReads.get(target.key);
-  // The encoding read decoded the file with (M14): edit and write keep it.
   const recorded = before === null ? undefined : read?.encoding;
   const utf16 = recorded === "utf-16le" || recorded === "utf-16be";
-  // What the file is comes first: a binary read keeps no fingerprint, so "read it first" sent the model
-  // back to a read that answered binary again.
   if (before !== null && utf16Bom(before) && !utf16)
     throw Error("This file is UTF-16. Read it with read first; edit and write then keep its encoding.");
   if (before !== null && !utf16 && isBinary(before)) {
-    // Without NUL bytes it may be text in a single-byte encoding, which read shows with asText and edit
-    // changes byte for byte in that encoding. A file with NUL bytes is never changed as text.
     if (before.includes(0)) throw Error("Cannot change a binary file with text tools.");
     if (!read?.asText)
       throw Error(
@@ -184,10 +170,6 @@ export async function prepareChange(
   if (before !== null && read?.sha256 !== beforeSha256) throw conflict();
   let replacements = 0;
   let output: string;
-  // A file that is not valid UTF-8 is changed byte for byte in the encoding read showed it in: the one
-  // read recorded (a chosen encoding, UTF-16), else Windows-1252 (cp1252 vendor sources). Decoding it as
-  // UTF-8 would turn every such byte in the whole file into U+FFFD on save. A change keeps that encoding,
-  // and a character the encoding lacks is refused rather than turning the file into UTF-8.
   const legacy = before !== null && !Buffer.from(before.toString("utf8"), "utf8").equals(before);
   const encoding = recorded && recorded !== "utf-8" ? recorded : legacy ? "windows-1252" : undefined;
   const codec = encoding ? textCodec(encoding) : undefined;
@@ -198,7 +180,6 @@ export async function prepareChange(
   const original = before === null ? "" : codec ? codec.decode(before) : before.toString("utf8");
   if (before !== null && codec && !codec.encode(original)?.equals(before))
     throw Error(`This file has bytes that are not valid ${encoding}, so a change would alter them.`);
-  // The first character the file's encoding lacks, named in a short refusal.
   const unencodable = (text: string) => {
     const char = Array.from(text).find((each) => !codec?.encode(each));
     return Error(
@@ -209,8 +190,6 @@ export async function prepareChange(
   if ("content" in args) {
     output = args.content;
     if (before !== null) {
-      // An overwrite keeps the file's format, as edit does: models write LF and no BOM, and a file that
-      // silently changes its line endings shows every line as changed in the approval and in Git.
       const bom = original.startsWith("\ufeff") && !output.startsWith("\ufeff");
       if (original.includes("\r\n") && !/(?<!\r)\n/.test(original) && !output.includes("\r"))
         output = output.replace(/\n/g, "\r\n");
@@ -222,16 +201,11 @@ export async function prepareChange(
     const text = bom ? original.slice(1) : original;
     const crlf = text.includes("\r\n");
     const normalize = (value: string) => (crlf ? value.replace(/\r?\n/g, "\r\n") : value);
-    // The exact text first: in a file with mixed line endings an LF passage matches only as written.
-    // Then the CRLF form, for a model that sends LF for a CRLF file. In a file with only CRLF the CRLF
-    // form comes first: an LF passage that starts with a line break matched after the line's CR, and
-    // the replacement then brought bare LF lines into the file (G6).
     const onlyCrlf = crlf && !/(?<!\r)\n/.test(text);
     const forms = onlyCrlf
       ? [normalize(args.oldString), args.oldString]
       : [args.oldString, normalize(args.oldString)];
     const found = forms.map((form) => exactMatches(text, form)).find((ranges) => ranges.length);
-    // Last, with CRLF and LF alike: a passage that crosses from CRLF lines into LF lines.
     const matches = found ?? lineEndingMatches(text, args.oldString);
     replacements = matches.length;
     if (!replacements)
@@ -240,7 +214,6 @@ export async function prepareChange(
       );
     if (replacements > 1 && !args.replaceAll)
       throw Error(`oldString has ${replacements} matches. Use unique text or replaceAll.`);
-    // The replacement follows the line endings of what it replaces, or of the line it is in.
     output = bom + replaceKeepingLineEndings(text, matches, args.newString);
   }
   const after = codec ? codec.encode(output) : Buffer.from(output, "utf8");
@@ -248,7 +221,6 @@ export async function prepareChange(
   const afterSha256 = hash(after);
   const unchanged = beforeSha256 === afterSha256;
   const changePath = guard.scope === "filesystem" ? target.absolute.replaceAll("\\", "/") : target.relative;
-  // An unbounded diff of two large, different texts blocks the process; the change stays possible without it.
   const patch = unchanged
     ? undefined
     : structuredPatch(changePath, changePath, original, output, "", "", {
@@ -276,7 +248,6 @@ export async function prepareChange(
     protected: protectedPath(target.relative),
     ...(guard.scope === "filesystem" ? { scope: "filesystem" as const } : {}),
   });
-  // A diff that ran out of its budget counted nothing: the line counts are unknown, not zero.
   const result =
     tool === "write"
       ? { path: changePath, bytes: after.length, created: before === null }
@@ -315,7 +286,6 @@ export async function prepareChange(
   });
 }
 
-/** What `commitChange` writes and how it checks the target again; `check` adds a caller's own conditions. */
 export interface CommitOptions {
   readonly ctx: ToolContext;
   readonly signal: AbortSignal;
@@ -333,8 +303,6 @@ export interface CommitOptions {
   readonly check?: () => Promise<void>;
 }
 
-/** Writes prepared bytes once, inside the write queue: the target must still hold the before hash (and pass the
- * caller's check) before the temporary file, after it and right before the rename; the change row records it. */
 export function commitChange(options: CommitOptions): PreparedChange["apply"] {
   const {
     ctx,
@@ -353,7 +321,6 @@ export function commitChange(options: CommitOptions): PreparedChange["apply"] {
   const host = ctx.change;
   if (!host) throw Error("Workbench write host is unavailable.");
   if ("commit" in host) return host.commit(options);
-  // Capture host identity as well: caller changes to its next call cannot retarget this row.
   const identity = { sessionId: host.sessionId, callId: host.callId };
   let consumed = false;
   return async (applySignal: AbortSignal) => {
@@ -411,7 +378,6 @@ export function commitChange(options: CommitOptions): PreparedChange["apply"] {
         currentGuard?.assertAuthorized();
         await replaceFile(temporary, target.absolute);
         renamed = true;
-        // A file read with asText stays text, in the encoding it was read in, for the next edit.
         const { asText, encoding } = ctx.lastReads.get(target.key) ?? {};
         ctx.lastReads.set(target.key, {
           sha256: afterSha256,
@@ -432,7 +398,6 @@ export function commitChange(options: CommitOptions): PreparedChange["apply"] {
             });
           })();
         } catch {
-          // The pending row lets recovery reconcile the history after the committed rename.
           return { ...result, historyPending: true };
         }
         publish?.();
@@ -471,7 +436,6 @@ export async function recoverChanges(
     signal.throwIfAborted();
     let current: string | null | undefined;
     try {
-      // Bypass records canonical absolute paths. Recovery only checks hashes; it never rewrites targets.
       const bytes = await contents(
         await (await PathGuard.create(root, root, isAbsolute(row.path) ? "filesystem" : "workbench")).resolve(
           row.path,

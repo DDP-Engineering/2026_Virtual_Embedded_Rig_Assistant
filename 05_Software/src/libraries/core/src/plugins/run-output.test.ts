@@ -57,11 +57,9 @@ describe("TailBuffer", () => {
     expect(text.startsWith("line 001 of the history\nline 002 of the history\n")).toBe(true);
     expect(text.endsWith("line 400 of the history\n")).toBe(true);
     const note = /\n\[(\d+) characters omitted here; the log has all of them\]\n/.exec(text);
-    // The beginning ends at a line break: no line is shown cut before the note.
     expect(text.slice(0, (note?.index ?? 0) + 1)).toMatch(/of the history\n$/);
     expect(tail.total).toBe(lines.join("\n").length + 1);
     expect(Number(note?.[1])).toBe(tail.total - (text.length - (note?.[0].length ?? 0) + 1));
-    // An output that fits is returned as it is.
     const short = new TailBuffer(4000);
     short.push("one\ntwo\n");
     expect(short.text()).toBe("one\ntwo\n");
@@ -94,7 +92,6 @@ describe("TailBuffer", () => {
     expect(cut.truncated).toBe(true);
     expect(cut.output).toMatch(/^row \d+ : the quick/);
     expect(cut.output.endsWith("row 2300 : the quick brown fox jumps over the lazy dog\n")).toBe(true);
-    // Everything unread that fits is new output, shown from where it starts.
     const whole = new TailBuffer(12000);
     whole.push("first line\nsecond ");
     whole.read(true);
@@ -140,7 +137,6 @@ describe("RedrawCollapser", () => {
   });
 
   it("puts a redrawn line after the part of it already passed on", () => {
-    // "Downloading 5%" left before the first CR arrived; the final state follows on its own line.
     expect(collapse("Downloading 5%", "\rDownloading 6%", "\rDownloading 100%\n")).toBe(
       "Downloading 5%\nDownloading 100%\n",
     );
@@ -174,7 +170,6 @@ describe("LineEndTrimmer", () => {
   it("keeps spaces inside a line, before a bare CR and at the end of the stream", () => {
     expect(run("a  ", "b\n")).toBe("a  b\n");
     expect(run("Flashing 5% \rFlashing 10%\n")).toBe("Flashing 5% \rFlashing 10%\n");
-    // A prompt the program printed without a newline stays as written.
     expect(run("Enter password for user@host: ")).toBe("Enter password for user@host: ");
   });
   it("holds trailing spaces only until the next chunk shows whether the line goes on", () => {
@@ -184,7 +179,6 @@ describe("LineEndTrimmer", () => {
     expect(trimmer.end()).toBe("");
   });
   it("removes the position lines that quote the command wrapper, also split over chunks (S10)", () => {
-    // Recorded from Windows PowerShell 5.1 in Constrained Language for the command `foo(`.
     const parse = [
       "Invoke-Expression : At line:2 char:20\r\n",
       "+ $global:veraOk = $?\r\n",
@@ -200,7 +194,6 @@ describe("LineEndTrimmer", () => {
     expect(run(parse)).toBe(expected);
     for (const size of [1, 3, 7, 40])
       expect(run(...(parse.match(new RegExp(`[\\s\\S]{1,${size}}`, "g")) ?? []))).toBe(expected);
-    // The command's own position lines stay, and so does text that only starts like them.
     const own =
       "Get-Item : Cannot find path\r\nAt line:1 char:1\r\n+ Get-Item C:/nope\r\n+ ~~~~~~~~~~~~~~~~\r\n";
     expect(run(own)).toBe(own);

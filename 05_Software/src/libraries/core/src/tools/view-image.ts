@@ -5,7 +5,6 @@ import { readRasterFile } from "./raster-file.js";
 
 const params = z.strictObject({ path: z.string().min(1) });
 
-/** What to do with a picture that cannot be shown; a named format tells the user it is not damaged. */
 function unsupported(found: unknown): string {
   const accepted = "PNG, JPEG, GIF, WebP, TIFF or BMP";
   return typeof found === "string" && found !== "unknown"
@@ -25,7 +24,6 @@ export const viewImageTool: ToolDefinition = {
     const relative = path.replaceAll("\\", "/");
     const sharedAttachment =
       relative.startsWith(".vera/attachments/") && ctx.hasDeliveredImage?.(relative) === true;
-    // The scope read has: the workbench, the folders added to it and, in Bypass, the file system.
     const guard = toolPathGuard(ctx, true, { allowSessionAttachments: sharedAttachment });
     try {
       const { image } = await readRasterFile(guard, path, signal, maxMB * 1024 * 1024);

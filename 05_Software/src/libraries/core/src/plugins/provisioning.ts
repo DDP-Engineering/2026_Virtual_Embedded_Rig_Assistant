@@ -54,19 +54,15 @@ import type { LoadedPlugin } from "./store.js";
 // biome-ignore lint/suspicious/noTemplateCurlyInString: literal manifest placeholder.
 const PLUGIN_DIR = "${pluginDir}";
 
-/** Re-exported for the CLI, the desktop main process and tests that import it from core. */
 export { pluginPlatform };
 
-/** What provisioning needs of the plugin store. */
 export interface ProvisionerStore {
   load(id: string): Promise<LoadedPlugin>;
   recordPrograms(id: string, sha256: string, programs: Readonly<Record<string, string>>): Promise<void>;
 }
 export interface ProvisionerOptions {
   store: ProvisionerStore;
-  /** `<userData>/plugins/runtime`; everything provisioning writes stays below it. */
   root: string;
-  /** The bundled uv; without it pip and script programs are unavailable. */
   uv?: ResolvedProgram | undefined;
   host: ProcessHost;
   clock: Pick<Clock, "sleep">;
@@ -76,26 +72,20 @@ export interface ProvisionerOptions {
   timeouts?: { installMs?: number; probeMs?: number };
 }
 
-/** One managed CPython for every plugin: the newest minor release with wheels for common packages. */
 export const UV_PYTHON = "3.13";
 const PROBE_TEXT = 64 * 1024;
 const DETAIL = 2000;
 const MATCH_MS = 100;
 const INSTALL_MS = 15 * 60_000;
-/** "15 minutes", "1 minute", "50 seconds": a limit as the user reads it. */
 const duration = (ms: number) => {
   const [count, unit] =
     ms >= 60_000 ? [Math.round(ms / 60_000), "minute"] : [Math.max(1, Math.round(ms / 1000)), "second"];
   return `${count} ${unit}${count === 1 ? "" : "s"}`;
 };
 const PROBE_MS = 30_000;
-/** Found programs are probed only when their file changed; a hung one must not hold its plugin's status. */
 const FOUND_PROBE_MS = 8_000;
-/** Version probes running at once, across every provisioner of the process. */
 const PROBE_LIMIT = 4;
-/** Versions of found programs, by invocation, valid while the executable's file stamp is unchanged. */
 const PROBES_FILE = "probes.json";
-// Vendor activation launchers may start PowerShell and initialize an SDK before printing a version.
 const ACTIVATION_PROBE_MS = 120_000;
 
 type Kind = PluginProgramStatus["kind"];
@@ -106,9 +96,7 @@ interface Inspection {
 interface Executed {
   exit: ProcessExit;
   timedOut: boolean;
-  /** The first 64 KiB of output (stdout and stderr interleaved, ANSI removed). */
   head: string;
-  /** The last 2 000 characters of output. */
   tail: string;
 }
 interface StoredProbe {
@@ -116,7 +104,6 @@ interface StoredProbe {
   version: string;
   probedAt: string;
 }
-/** Runs at most `size` tasks at once, the others in arrival order. */
 class Limiter {
   private active = 0;
   private readonly waiting: (() => void)[] = [];
@@ -134,18 +121,14 @@ class Limiter {
   }
 }
 const probeLimit = new Limiter(PROBE_LIMIT);
-/** Writes of the probes file, one at a time in this process. */
 let probeWrites: Promise<unknown> = Promise.resolve();
-/** The probes file's entries by file path, loaded once per process. */
 const storedByFile = new Map<string, Promise<Record<string, StoredProbe>>>();
-/** Device, file identity (inode, NTFS file index), size and modification time; stat follows links. */
 async function fileStamp(path: string): Promise<string | undefined> {
   const info = await stat(path, { bigint: true }).catch(() => undefined);
   return info?.isFile() ? [info.dev, info.ino, info.size, info.mtimeNs].join(":") : undefined;
 }
 const kindOf: (program: PluginProgram) => Kind = pluginProgramKind;
 const isFile = async (path: string) => (await stat(path).catch(() => undefined))?.isFile() === true;
-/** `promise`, or the caller's abort when it comes first; the shared work itself goes on. */
 function untilAborted<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return promise;
   signal.throwIfAborted();
@@ -167,19 +150,16 @@ function untilAborted<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> 
 const exists = async (path: string) => (await stat(path).catch(() => undefined)) !== undefined;
 const aborted = (error: unknown) => (error as Error | undefined)?.name === "AbortError";
 const linkOf = pluginHintLink;
-/** The SHA-256 of a file, read as a stream. */
 async function fileSha256(path: string): Promise<string> {
   const hash = createHash("sha256");
   for await (const chunk of createReadStream(path)) hash.update(chunk as Uint8Array);
   return hash.digest("hex");
 }
-/** Whether a program is VERA's to install: not a vendor (find) program and not a found external one. */
 const managed = (status: PluginProgramStatus) =>
   status.kind !== "find" &&
   (!status.external || status.downloadAvailable === true) &&
   status.problem !== "platform" &&
   status.problem !== "uv";
-/** The capture of `source` in `text`; a pattern running longer than MATCH_MS matches nothing. */
 function boundedMatch(source: string, text: string): string | undefined {
   try {
     const context = createContext({ pattern: new RegExp(source), text });
@@ -189,11 +169,9 @@ function boundedMatch(source: string, text: string): string | undefined {
     return undefined;
   }
 }
-/** Matches `*` within one path segment, tried highest name first (`tool-1.10` before `tool-1.9`). */
 async function* globMatches(pattern: string, ignoreCase: boolean): AsyncGenerator<string> {
   const normalized = pattern.replaceAll("\\", "/");
   const drive = /^[A-Za-z]:\//.exec(normalized)?.[0];
-  // Only absolute local patterns: a relative pattern has no base and a share path would reach the network.
   if (!drive && (!normalized.startsWith("/") || normalized.startsWith("//"))) return;
   const root = drive ?? "/";
   const segments = normalized.slice(root.length).split("/").filter(Boolean);
@@ -226,20 +204,11 @@ async function* globMatches(pattern: string, ignoreCase: boolean): AsyncGenerato
   yield* walk(root, 0);
 }
 
-/**
- * Installs and locates plugin programs (plugins architecture §5). `install` is the user's action;
- * `resolve` and `statuses` never download, install or synchronise anything. Results are cached per
- * plugin hash, installation, recorded versions and program until an install or `invalidate`.
- * Explicitly checked failures remain authoritative across unrelated invalidation until a new actual
- * check/install supersedes them or the package/installation/program record identity changes.
- */
 export class Provisioner implements ProgramResolver {
   private static nextIdentity = 0;
   private readonly identity = ++Provisioner.nextIdentity;
   private readonly cache = new Map<string, Promise<Inspection | undefined>>();
-  /** Known failures survive unrelated invalidation; ready resolutions still recheck file/discovery state. */
   private readonly checked = new Map<string, { identity: string; inspection: Inspection | undefined }>();
-  /** Aborted by close(): stops installs and probes when the app quits. */
   private readonly lifetime = new AbortController();
   private readonly executions = new Set<Promise<unknown>>();
   private installs = Promise.resolve();
@@ -264,11 +233,6 @@ export class Provisioner implements ProgramResolver {
       plugin.manifest.id,
     );
   }
-  /**
-   * The uv variables of every call (spec REQ-FUNC-714e26bc.md): nothing outside the runtime folder. With
-   * dependency kits, uv resolves only from their wheels (every kit, comma-separated) and installs CPython only from
-   * the mirror folder of the first kit that has one, whose archive uv checks against the SHA-256 built into it.
-   */
   uvEnvironment(plugin: LoadedPlugin): Record<string, string> {
     const { root } = this.options;
     const tools = this.tools(plugin);
@@ -301,7 +265,6 @@ export class Provisioner implements ProgramResolver {
   }
   private schedule<T>(id: string, task: () => Promise<T>, installing = false): Promise<T> {
     const previous = this.operations.get(id);
-    // Checks wait for their own plugin. Installs also share the managed runtime and uv.
     const ready = installing ? Promise.all([previous, this.installs]) : Promise.resolve(previous);
     const run = ready.then(task);
     const settled = run.then(
@@ -316,10 +279,6 @@ export class Provisioner implements ProgramResolver {
     return run;
   }
 
-  /**
-   * Forgets the cached resolutions of one plugin (all without an id), for example after it is enabled or
-   * reinstalled. Stored versions of found programs stay: they are checked against the file instead.
-   */
   private generation = 0;
   private readonly pluginGenerations = new Map<string, number>();
   private revision(id: string): string {
@@ -338,7 +297,6 @@ export class Provisioner implements ProgramResolver {
   private get probesFile() {
     return join(this.options.root, PROBES_FILE);
   }
-  /** One map per file for every provisioner of the process, so no instance writes back an older copy. */
   private storedProbes(): Promise<Record<string, StoredProbe>> {
     const file = this.probesFile;
     let stored = storedByFile.get(file);
@@ -355,7 +313,6 @@ export class Provisioner implements ProgramResolver {
     }
     return stored;
   }
-  /** Stores or removes one probed version; the file is a cache, so a failed write only costs a probe. */
   private async remember(key: string, entry: StoredProbe | undefined): Promise<void> {
     const probes = await this.storedProbes();
     if (entry) probes[key] = entry;
@@ -389,11 +346,9 @@ export class Provisioner implements ProgramResolver {
       await plugin.verify?.();
       return resolved;
     }
-    // A helper that drives another program of its plugin receives that program's resolved path.
     const paths: Record<string, string> = {};
     for (const used of uses) {
       const sibling = (await this.inspect(plugin, used, signal))?.resolved;
-      // An optional sibling (another chip family's toolchain) may be missing; the helper then runs without it.
       if (!sibling && plugin.manifest.programs[used]?.optional) continue;
       if (!sibling) return undefined;
       paths[`VERA_PROGRAM_${used.toUpperCase().replaceAll("-", "_").replaceAll(".", "_")}`] =
@@ -403,7 +358,6 @@ export class Provisioner implements ProgramResolver {
     return { ...resolved, env: { ...(resolved.env ?? {}), ...paths } };
   }
 
-  /** Load through the caller's store and read the same observations as the runtime resolver. */
   async statuses(id: string, signal?: AbortSignal, authority?: Provisioner): Promise<PluginProgramStatus[]> {
     const plugin = await this.options.store.load(id);
     if (!authority) return this.list(plugin, new Map(), signal);
@@ -411,7 +365,6 @@ export class Provisioner implements ProgramResolver {
     return authority.list(plugin, new Map(), scopedSignal);
   }
 
-  /** Explicit fresh version checks, shared while pending and ordered with that plugin's installs. */
   async check(id: string, signal?: AbortSignal, authority?: Provisioner): Promise<PluginProgramStatus[]> {
     const authorityRevision = authority?.revision(id);
     this.lifetime.signal.throwIfAborted();
@@ -431,8 +384,6 @@ export class Provisioner implements ProgramResolver {
         if (plugin.record.sha256 !== identity.record.sha256 || plugin.runtimeKey !== identity.runtimeKey)
           throw veraError("CONFLICT");
         this.invalidate(id);
-        // Populate every fresh cache entry before yielding, so a passive read cannot seed a later
-        // recorded program with its old version while this check awaits an earlier probe.
         await Promise.all(
           Object.keys(plugin.manifest.programs).map((name) =>
             this.inspect(plugin, name, this.lifetime.signal, true),
@@ -444,8 +395,6 @@ export class Provisioner implements ProgramResolver {
         if (current.record.sha256 !== identity.record.sha256 || current.runtimeKey !== identity.runtimeKey)
           throw veraError("CONFLICT");
         const statuses = await this.list(current, new Map(), this.lifetime.signal, true);
-        // Publish while this checked operation still owns the scoped queue. An intervening runtime
-        // install/invalidation supersedes these observations and requires a new explicit check.
         const observations = await Promise.all(
           Object.keys(current.manifest.programs).map(
             async (name) => [name, await this.cache.get(this.inspectionKey(current, name))] as const,
@@ -469,7 +418,6 @@ export class Provisioner implements ProgramResolver {
     return untilAborted(pending, signal);
   }
 
-  /** The native picker chooses bytes; the manifest alone supplies their identity and entry point. */
   installArchive(
     id: string,
     name: string,
@@ -506,7 +454,6 @@ export class Provisioner implements ProgramResolver {
         try {
           const file = downloadName(entry);
           const folder = join(this.downloads, entry.sha256);
-          // A kept folder whose program was deleted is replaced by the selected archive, not reused (C14).
           const broken = file ? !(await isFile(join(folder, ...file.split("/")))) : false;
           const failure = file
             ? await this.download(entry, file, folder, scopedSignal, path, verifyIdentity, broken)
@@ -570,10 +517,6 @@ export class Provisioner implements ProgramResolver {
     );
   }
 
-  /**
-   * Removes staging folders older than the install deadline: a crash left them. A younger one may belong to
-   * an install still running here or in another VERA process sharing this runtime folder.
-   */
   private async sweepStaging(): Promise<void> {
     const staging = join(this.downloads, ".staging");
     const before = Date.now() - (this.options.timeouts?.installMs ?? INSTALL_MS);
@@ -593,22 +536,14 @@ export class Provisioner implements ProgramResolver {
     }
   }
 
-  /** Stops running installs and probes (their process trees are killed) and refuses new installs. */
   close(): void {
     this.lifetime.abort();
   }
-  /** Cancels admission and waits for process exits and asynchronous tree termination at host shutdown. */
   drain(): Promise<void> {
     this.close();
-    // Shutdown must retain the host until both child exits and asynchronous tree kills finish.
     return Promise.allSettled([...this.executions, ...this.operations.values()]).then(() => {});
   }
 
-  /**
-   * Installs every program of the plugin that is not ready, one install at a time (a user action). Each
-   * program has one deadline for its transfer, extraction, uv run and probe; its version is recorded as
-   * soon as it is probed, so a later failure or a stop keeps it.
-   */
   install(
     id: string,
     signal?: AbortSignal,
@@ -618,11 +553,6 @@ export class Provisioner implements ProgramResolver {
     return this.provision(id, false, signal, authority, progress);
   }
 
-  /**
-   * Installs again every program VERA manages (a user action): pip and script programs with uv's reinstall,
-   * downloads fetched again, verified against their SHA-256 and swapped in for VERA's copy. Find programs are
-   * never touched, records keep their shape and a download that fails keeps the copy in use.
-   */
   reinstall(
     id: string,
     signal?: AbortSignal,
@@ -652,7 +582,6 @@ export class Provisioner implements ProgramResolver {
         const failures = new Map<string, PluginProgramStatus>();
         const observed = new Map<string, Inspection | undefined>();
         const installed = new Set<string>();
-        // Programs sharing one pinned archive fetch it once per run.
         const fetched = new Set<string>();
         try {
           for (const name of Object.keys(plugin.manifest.programs).sort()) {
@@ -702,7 +631,6 @@ export class Provisioner implements ProgramResolver {
               installed.add(name);
             } else {
               failures.set(name, outcome);
-              // A failed re-download leaves VERA's ready copy in place, so runs keep resolving it.
               if (!(again && outcome.kind === "download" && current.status.state === "ready"))
                 observed.set(name, { status: outcome });
             }
@@ -731,7 +659,6 @@ export class Provisioner implements ProgramResolver {
     fresh = false,
   ): Promise<PluginProgramStatus[]> {
     await plugin.verify?.();
-    // Concurrent inspections; the shared limiter bounds the probes they start.
     const statuses = await Promise.all(
       Object.keys(plugin.manifest.programs)
         .sort()
@@ -758,7 +685,6 @@ export class Provisioner implements ProgramResolver {
     const key = this.inspectionKey(plugin, name);
     let inspection = this.cache.get(key);
     if (!inspection) {
-      // Shared by every caller, so it runs under the provisioner's lifetime, never one caller's signal.
       inspection = this.examine(plugin, name, this.lifetime.signal, fresh);
       this.cache.set(key, inspection);
       const current = inspection;
@@ -801,7 +727,6 @@ export class Provisioner implements ProgramResolver {
     observed: ReadonlyMap<string, Inspection | undefined>,
     authority?: Provisioner,
   ): void {
-    // A completed, actually probed install supersedes older pending runtime checks.
     authority?.invalidate(plugin.manifest.id);
     for (const [name, inspection] of observed) {
       this.observe(plugin, name, inspection);
@@ -809,7 +734,6 @@ export class Provisioner implements ProgramResolver {
     }
   }
 
-  /** The status and resolution of one program, from files and, for find programs, a probe. */
   private async examine(
     plugin: LoadedPlugin,
     name: string,
@@ -838,7 +762,6 @@ export class Provisioner implements ProgramResolver {
       if (!entry || !file || recorded === undefined) return undefined;
       const executable = join(this.downloads, entry.sha256, ...file.split("/"));
       if (!(await isFile(executable))) return undefined;
-      // A single file is the pinned download itself: an explicit check verifies its bytes.
       if (fresh && downloadForm(entry.url) === "file" && (await fileSha256(executable)) !== entry.sha256)
         return not("unavailable", "sha256");
       const resolved = { executable, ...(entry.prefix ? { prefix: entry.prefix } : {}) };
@@ -920,7 +843,6 @@ export class Provisioner implements ProgramResolver {
     return this.versionCheck(name, kind, program, resolved, measured.version, measured.detail);
   }
 
-  /** Ready with its version when the version is known and in range; unavailable otherwise. */
   private versionCheck(
     name: string,
     kind: Kind,
@@ -942,7 +864,6 @@ export class Provisioner implements ProgramResolver {
     };
   }
 
-  /** uv runs an installed PEP 723 script offline: a run never installs its dependencies. */
   private scriptProgram(plugin: LoadedPlugin, script: string): ResolvedProgram {
     const uv = this.options.uv as ResolvedProgram;
     return {
@@ -959,7 +880,6 @@ export class Provisioner implements ProgramResolver {
     };
   }
 
-  /** The first regular file a find list names (spec "find search"). */
   private async search(program: string, list: readonly string[]): Promise<string | undefined> {
     const { host } = this.options;
     const windows = this.windows;
@@ -984,7 +904,6 @@ export class Provisioner implements ProgramResolver {
     }
     return undefined;
   }
-  /** A regular file that, outside Windows, this user may execute. */
   private async usable(path: string): Promise<boolean> {
     if (!(await isFile(path))) return false;
     if (this.windows) return true;
@@ -993,7 +912,6 @@ export class Provisioner implements ProgramResolver {
       () => false,
     );
   }
-  /** `~` and host variables (`%NAME%` on Windows, `$NAME` or `${NAME}` elsewhere); unset ones skip the entry. */
   private expand(entry: string): string | undefined {
     const { host } = this.options;
     let value = entry;
@@ -1014,7 +932,6 @@ export class Provisioner implements ProgramResolver {
     return unset ? undefined : value;
   }
 
-  /** Runs a program from the runtime folder with `programEnvironment`, a timeout and a tree kill. */
   private async execute(
     executable: string,
     args: readonly string[],
@@ -1038,8 +955,6 @@ export class Provisioner implements ProgramResolver {
     const child = host.spawn(executable, args, {
       cwd: root,
       env: programEnvironment(host, [], own),
-      // As for program runs: a process group only off Windows. Started detached on Windows, a console program
-      // such as KiCad's kicad-cli prints nothing; taskkill /T stops the tree there without a group.
       group: host.platform !== "win32",
       output: (stream, chunk) => push(decoders[stream].write(chunk)),
     });
@@ -1074,10 +989,6 @@ export class Provisioner implements ProgramResolver {
     }
   }
 
-  /**
-   * The version a program prints for its version arguments; any exit code counts, a timeout does not. A
-   * found program's version is stored and reused, unless `fresh`, while its file stamp is unchanged.
-   */
   private async probe(
     resolved: ResolvedProgram,
     program: PluginProgram,
@@ -1087,7 +998,6 @@ export class Provisioner implements ProgramResolver {
     { found = false, fresh = false } = {},
   ): Promise<{ version?: string; detail?: string }> {
     if (program.file) {
-      // Never run: the version is in the downloaded file's name.
       const version = boundedMatch(program.version.match, basename(resolved.executable));
       return version ? { version } : { detail: "The file name does not show the version." };
     }
@@ -1097,7 +1007,6 @@ export class Provisioner implements ProgramResolver {
         : []),
       ...program.version.args,
     ]);
-    // A launcher's version follows the SDK it activates (for example `eim select`), not its own file: never stored.
     const key =
       found && !resolved.launcher
         ? JSON.stringify([resolved.executable, args, program.version.match])
@@ -1129,7 +1038,6 @@ export class Provisioner implements ProgramResolver {
     return { detail: `${reason}\n${result.tail}`.slice(-DETAIL) };
   }
 
-  /** Installs one program; the probed version, or the status that explains the failure. */
   private async installOne(
     plugin: LoadedPlugin,
     name: string,
@@ -1166,7 +1074,6 @@ export class Provisioner implements ProgramResolver {
       const uv = this.options.uv as ResolvedProgram;
       const kits = kitFolders(this.options.settings());
       if (kits.length) {
-        // uv trusts every wheel in the kit folders, so a wheel that no longer is the one a kit build stored stops here.
         let changed: string | undefined;
         for (const kit of kits) changed ??= await changedKitWheel(kit);
         if (changed)
@@ -1174,7 +1081,6 @@ export class Provisioner implements ProgramResolver {
             "install",
             `The kit file ${changed} does not match the SHA-256 recorded in kit.json.`,
           );
-        // Offline uv never downloads CPython on its own; this installs the kit's archive (once) after uv checks it.
         const python = await this.execute(
           uv.executable,
           [...(uv.prefix ?? []), "python", "install"],
@@ -1224,16 +1130,13 @@ export class Provisioner implements ProgramResolver {
     if ("download" in install && install.download) {
       const entry = install.download[this.options.platform as PluginPlatform];
       const file = entry && downloadName(entry);
-      // No build for this system is not a network failure: it read "check the connection" (E6).
       if (!entry) return failed("platform");
       if (!file) return failed("download");
       const folder = join(this.downloads, entry.sha256);
       const executable = join(folder, ...file.split("/"));
       const present = await exists(folder);
-      // A folder whose program was deleted is replaced, as Reinstall would, instead of failing every Install (C14).
       const broken = present && !fetched?.has(folder) && !(await isFile(executable));
       if ((repair && !fetched?.has(folder)) || !present || broken) {
-        // The dependency kit's file goes through the same verification as a selected dependency archive.
         let fromKit: string | undefined;
         for (const kit of kitFolders(this.options.settings())) {
           const local = join(kit, ...dependencyKitFile(entry).split("/"));
@@ -1263,15 +1166,12 @@ export class Provisioner implements ProgramResolver {
     return failed("notFound");
   }
 
-  /** A uv cache repair during explicit install, never a recursive deletion or an outside target. */
   private async repairPythonAlias(detail: string): Promise<boolean> {
     if (!this.windows || !detail.includes("Missing expected target directory for Python minor version link"))
       return false;
     const python = resolve(this.options.root, "python");
     const alias = join(python, "cpython-3.13-windows-x86_64-none");
     try {
-      // The configured runtime may itself be redirected. Its nested Python directory may not
-      // redirect outside that canonical root, or unlink would mutate an unrelated installation.
       const canonicalRoot = await realpath(this.options.root);
       if ((await realpath(python)).toLowerCase() !== join(canonicalRoot, "python").toLowerCase())
         return false;
@@ -1293,9 +1193,6 @@ export class Provisioner implements ProgramResolver {
     }
   }
 
-  /**
-   * Verifies and unpacks one entry into `folder` through a private staging folder that is always removed.
-   */
   private async download(
     entry: { url: string; sha256: string; bytes?: number | undefined },
     file: string,
@@ -1303,7 +1200,6 @@ export class Provisioner implements ProgramResolver {
     signal?: AbortSignal,
     localPath?: string,
     verifyIdentity?: () => Promise<void>,
-    /** Swap the verified tree in for an existing folder (re-install) instead of reusing it. */
     replace = false,
   ): Promise<PluginProgramProblem | undefined> {
     const staging = join(this.downloads, ".staging", randomUUID());
@@ -1334,7 +1230,6 @@ export class Provisioner implements ProgramResolver {
         if (problem) return problem;
       }
       await verifyIdentity?.();
-      // Local bytes are always verified first, including when a prior extraction already exists.
       if (localPath && !replace && (await exists(folder))) return undefined;
       const tree = join(staging, "tree");
       await mkdir(tree);
@@ -1350,8 +1245,6 @@ export class Provisioner implements ProgramResolver {
             this.options.timeouts?.installMs ?? INSTALL_MS,
             signal,
           );
-          // A pinned 7z may hold names Windows cannot represent; bsdtar skips them and exits 1. Accept exactly that,
-          // with its whole output read; the declared executable is still required below.
           const skipped =
             form === "7z" &&
             result.exit.code === 1 &&
@@ -1377,13 +1270,11 @@ export class Provisioner implements ProgramResolver {
         try {
           await rename(folder, previous);
         } catch {
-          // A copy in use (a running program on Windows) cannot be replaced now.
           return "install";
         }
         try {
           await rename(tree, folder);
         } catch {
-          // Put VERA's copy back; when even that fails the program reports missing and installs again.
           await rename(previous, folder).catch(() => {});
           return "install";
         }
@@ -1392,7 +1283,6 @@ export class Provisioner implements ProgramResolver {
       try {
         await rename(tree, folder);
       } catch (error) {
-        // Another install of the same hash finished first; its folder holds the same bytes.
         if (!(await exists(folder))) throw error;
       }
       return undefined;

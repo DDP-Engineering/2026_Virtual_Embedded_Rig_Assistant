@@ -1,9 +1,3 @@
-"""Operation `converter`: buck and boost stages in continuous conduction (spec REQ-DATA-3d15fdfc §5.7).
-
-Every current is returned as a scalar and as a current descriptor in `details.descriptors`, so that the losses
-models can take it unchanged.
-"""
-
 from __future__ import annotations
 
 import math

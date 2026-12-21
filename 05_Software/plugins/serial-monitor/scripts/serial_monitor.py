@@ -2,16 +2,6 @@
 # requires-python = ">=3.11"
 # dependencies = ["pyserial==3.5"]
 # ///
-"""List serial ports, capture a board's console and send it one line or a few bytes.
-
-While a capture runs it owns its port. `send` without --port hands its bytes to that capture through a local
-socket, so a console can be watched and typed into at the same time.
-
-VERA runs this script as program `serial` of the serial-monitor plugin. It is not named serial.py because
-that name would shadow pyserial's `serial` package. Exit codes: 0 done, 2 invalid arguments, 3 the port
-could not be opened or failed, 4 the --until expression never matched.
-"""
-
 import argparse
 import codecs
 import contextlib
@@ -33,22 +23,16 @@ from serial.tools import list_ports
 VERSION = "0.3.3"
 BY_ID = "/dev/serial/by-id"
 SYS_TTY = "/sys/class/tty"
-# The partial line searched by --until keeps at most this many characters.
 LINE_CHARS = 4096
-# Generous bounds, so one call cannot hold a port without end or compile an arbitrarily large pattern.
 MAX_DURATION = 7 * 24 * 3600
 UNTIL_CHARS = 1024
 RESET_SECONDS = 0.2
-# After --until matched in a line that has not ended, the rest of the line is awaited for this long without bytes.
 SETTLE_SECONDS = 0.2
 HEX_ROW = 16
-# Rates tried by --baud auto, the usual ones first; each is listened to for at most this long.
 BAUD_RATES = (115200, 9600, 57600, 74880, 38400, 19200, 230400, 460800, 921600)
 PROBE_SECONDS = 0.8
 PROBE_BYTES = 256
-# A sender that connected has this long to state what it wants written.
 REQUEST_SECONDS = 2.0
-# (vendor ID, product ID or None for any product) -> what is behind the port
 FAMILIES = {
     (0x303A, None): "Espressif native USB",
     (0x10C4, 0xEA60): "Silicon Labs CP210x",
@@ -86,19 +70,15 @@ FAMILIES = {
     (0x03EB, None): "Microchip (Atmel)",
     (0x04D8, None): "Microchip",
 }
-# Boards whose microcontroller is the USB device itself (USB CDC in the sketch): their serial output is sent only
-# while the host holds DTR, so `--dtr auto` keeps it asserted for them. An Arduino-made bridge (Uno, Mega) resets
-# only on DTR's edge, which the open already gives, so holding DTR there changes nothing. Espressif native USB is
-# left out: its DTR drives IO0, and a chip that restarts with IO0 held low stays in its ROM bootloader.
 HOLD_DTR = {
-    (0x2341, None),  # Arduino: Leonardo, Micro, Zero, MKR, Nano 33, Uno R4 (bridges unaffected)
-    (0x2A03, None),  # Arduino (arduino.org)
-    (0x239A, None),  # Adafruit
-    (0x1B4F, None),  # SparkFun
-    (0x2886, None),  # Seeed Studio (XIAO)
-    (0x2E8A, None),  # Raspberry Pi RP2040/RP2350
-    (0x16C0, 0x0483),  # Teensy
-    (0x0483, 0x5740),  # STM32 USB CDC
+    (0x2341, None),
+    (0x2A03, None),
+    (0x239A, None),
+    (0x1B4F, None),
+    (0x2886, None),
+    (0x2E8A, None),
+    (0x16C0, 0x0483),
+    (0x0483, 0x5740),
 }
 EOL = {"crlf": b"\r\n", "lf": b"\n", "cr": b"\r", "none": b""}
 ESCAPES = {b"r": b"\r", b"n": b"\n", b"t": b"\t", b"0": b"\0", b"e": b"\x1b", b"\\": b"\\"}
@@ -139,11 +119,6 @@ def family(vid, pid):
 
 
 def serial_number(info):
-    """The device's own serial number, or None when what the system reports is not one.
-
-    Windows names an FTDI port without a serial number by where it is plugged in ("5&393a40ce&0&7"), and
-    pyserial reads the first digits of that as the serial number. A real FTDI serial number is longer.
-    """
     text = info.serial_number or None
     if text and info.vid == 0x0403 and len(text) < 3:
         return None
@@ -151,14 +126,11 @@ def serial_number(info):
 
 
 def usb_interface(info):
-    """The USB interface number of a port, which tells the ports of one adapter apart: pyserial ends the
-    location with it ("1-7:x.2" on Windows, "1-1.2:1.2" on Linux)."""
     match = re.search(r":[0-9x]+\.(\d+)$", getattr(info, "location", None) or "")
     return int(match.group(1)) if match else None
 
 
 def by_id_links():
-    """Maps each device a /dev/serial/by-id link resolves to onto the first such link in name order."""
     try:
         names = sorted(os.listdir(BY_ID))
     except OSError:
@@ -170,7 +142,6 @@ def by_id_links():
 
 
 def absent(device):
-    """A legacy port Linux lists without hardware behind it: its UART type reads 0 (unknown)."""
     try:
         with open(os.path.join(SYS_TTY, os.path.basename(device), "type"), encoding="ascii") as file:
             return file.read().strip() == "0"
@@ -193,7 +164,6 @@ def list_command():
             "description": info.description if info.description not in (None, "", "n/a") else None,
             "by_id": links.get(os.path.realpath(info.device)) if links else None,
         }
-        # Only an adapter with several ports needs it: its ports share the USB IDs and the serial number.
         if usb and usb_interface(info) is not None:
             entry["usb_interface"] = usb_interface(info)
         ports.append(entry)
@@ -202,7 +172,6 @@ def list_command():
 
 
 def holds_dtr(device):
-    """Whether `--dtr auto` keeps DTR asserted on this port: a board whose microcontroller is the USB device."""
     for info in list_ports.comports():
         if info.device == device and info.vid is not None:
             return (info.vid, info.pid) in HOLD_DTR or (info.vid, None) in HOLD_DTR
@@ -210,13 +179,6 @@ def holds_dtr(device):
 
 
 def open_port(args):
-    """Opens the port, then releases DTR and RTS, without the reset state DTR released with RTS asserted.
-
-    Linux raises both lines when a port opens and pyserial then applies DTR before RTS, so DTR stays asserted
-    until RTS is released: the lines go from both asserted, to DTR only, to none. A native-USB board (HOLD_DTR, or
-    --dtr on) keeps DTR asserted, because it sends nothing while the host does not hold it. Returns the port and
-    whether it has the two lines: a simulator's pseudo-terminal and a raw socket have none.
-    """
     network = "://" in args.port
     connection = serial.serial_for_url(args.port, do_not_open=True)
     connection.baudrate = args.baud
@@ -241,26 +203,20 @@ def open_port(args):
 
 
 def reset(port, hold_dtr=False):
-    """Pulses EN low through RTS with IO0 high (DTR released): the chip restarts into its application."""
     port.dtr = False
     port.rts = True
-    # Windows usbser.sys sends a new RTS state only together with a DTR update.
     port.dtr = port.dtr
     time.sleep(RESET_SECONDS)
-    # Drop what the old firmware printed while the chip is still held in reset, so --until sees only the new boot.
     port.reset_input_buffer()
     port.rts = False
-    # A native-USB board sends again only once DTR is held (see open_port).
     port.dtr = hold_dtr
 
 
 def readable(data):
-    """The share of bytes that read as text: printable ASCII, line ends, tabs and the escape of a colour code."""
     return sum(1 for byte in data if 32 <= byte < 127 or byte in (9, 10, 13, 27)) / len(data)
 
 
 def detect_baud(port, restart, hold_dtr=False):
-    """Listens at each usual rate and returns (share readable, rate) of the best, or None when nothing arrived."""
     best = None
     for rate in BAUD_RATES:
         port.baudrate = rate
@@ -283,8 +239,6 @@ def detect_baud(port, restart, hold_dtr=False):
 
 
 def state_folder():
-    """Where running captures leave their address: a folder of this user in the system's temporary directory."""
-    # The temporary directory is the user's own on Windows and shared on Linux.
     owner = f"-{os.getuid()}" if hasattr(os, "getuid") else ""
     folder = os.path.join(tempfile.gettempdir(), f"vera-serial-monitor{owner}")
     os.makedirs(folder, mode=0o700, exist_ok=True)
@@ -292,8 +246,6 @@ def state_folder():
 
 
 class Relay:
-    """Lets `serial send` use the port this capture holds: the capture writes, the sender gets a copy of what is read."""
-
     def __init__(self, port_name, name):
         self.server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.server.bind(("127.0.0.1", 0))
@@ -303,7 +255,6 @@ class Relay:
         self.waiting = {}
         self.clients = []
         self.notes = []
-        # A capture that was stopped leaves its file behind: looking for the ones that still run clears those.
         for _, _, connection, _ in running_captures(None):
             connection.close()
         self.file = os.path.join(state_folder(), f"{os.getpid()}.json")
@@ -313,7 +264,6 @@ class Relay:
             json.dump(state, file)
 
     def poll(self, port):
-        """Admits senders and writes what a sender asked for; never waits."""
         ready, _, _ = select.select([self.server, *self.waiting, *self.clients], [], [], 0)
         for item in ready:
             if item is self.server:
@@ -323,7 +273,6 @@ class Relay:
             elif item in self.waiting:
                 self.request(item, port)
             else:
-                # A sender says nothing after its request: readable means it closed.
                 self.drop(item)
         for connection, (_, deadline) in list(self.waiting.items()):
             if time.monotonic() > deadline:
@@ -358,7 +307,6 @@ class Relay:
         return None
 
     def tell(self):
-        """Says in the capture's own output what was written; called between console lines, never inside one."""
         for note in self.notes:
             print(note, file=sys.stderr, flush=True)
         self.notes.clear()
@@ -387,8 +335,6 @@ class Relay:
 
 
 class Through:
-    """The reply side of a hand-off: reads what the capture copies, as a port would be read."""
-
     def __init__(self, connection):
         self.connection = connection
         self.connection.settimeout(0.1)
@@ -402,13 +348,11 @@ class Through:
         except OSError:
             data = b""
         if not data:
-            # The capture ended; wait out the caller's own limits without spinning.
             time.sleep(0.1)
         return data
 
 
 def running_captures(name):
-    """Connects to the captures that still run; returns [(port name, capture name, connection, token)]."""
     found = []
     folder = state_folder()
     for entry in sorted(os.listdir(folder)):
@@ -420,7 +364,6 @@ def running_captures(name):
                 continue
             connection = socket.create_connection(("127.0.0.1", int(state["tcp"])), timeout=1.0)
         except (OSError, ValueError, KeyError, TypeError):
-            # A capture that was stopped leaves its file behind: nothing answers at its address.
             with contextlib.suppress(OSError):
                 os.remove(file)
             continue
@@ -429,7 +372,6 @@ def running_captures(name):
 
 
 def send_through(args, payload, sink):
-    """Hands `payload` to the running capture and prints the reply it copies back; returns the exit code."""
     captures = running_captures(args.capture)
     if len(captures) != 1:
         for _, _, connection, _ in captures:
@@ -448,7 +390,6 @@ def send_through(args, payload, sink):
     try:
         connection.settimeout(REQUEST_SECONDS)
         connection.sendall(json.dumps({"token": token, "hex": payload.hex()}).encode("ascii") + b"\n")
-        # Exactly the answer line: what follows it is already the device's reply.
         answer = b""
         while not answer.endswith(b"\n"):
             byte = connection.recv(1)
@@ -469,8 +410,6 @@ def send_through(args, payload, sink):
 
 
 class Tee:
-    """What the console shows, written to stdout and to a file of the working directory as well."""
-
     def __init__(self, out, path):
         self.out = out
         self.path = path
@@ -479,9 +418,8 @@ class Tee:
     def write(self, data):
         self.out.write(data)
         if self.file is None:
-            # Opened on the first byte: a port that fails to open leaves an earlier file as it was.
             os.makedirs(os.path.dirname(self.path), exist_ok=True)
-            self.file = open(self.path, "wb")  # noqa: SIM115 - closed by close()
+            self.file = open(self.path, "wb")  # noqa: SIM115
         self.file.write(data)
 
     def flush(self):
@@ -495,7 +433,6 @@ class Tee:
 
 
 def save_path(raw):
-    """A new or existing file inside the working directory, never under .vera: where --save writes."""
     cwd = os.path.realpath(os.getcwd())
     path = os.path.realpath(os.path.join(cwd, raw))
     inside = os.path.commonpath([cwd, path]) == cwd and path != cwd
@@ -507,8 +444,6 @@ def save_path(raw):
 
 
 class Text:
-    """Console bytes as they arrive; with stamps every line starts with the seconds since reading began."""
-
     def __init__(self, out, stamps):
         self.out = out
         self.stamps = stamps
@@ -541,9 +476,6 @@ class Text:
 
 
 class Watched:
-    """A sink that also notes whether anything but 0x00 arrived: a floating RX line reads as zero bytes, which a
-    console shows as nothing at all."""
-
     def __init__(self, sink):
         self.sink = sink
         self.total = 0
@@ -566,8 +498,6 @@ class Watched:
 
 
 class Hex:
-    """Bytes as offset, hexadecimal and printable text, 16 to a row; a pause in the data ends the row."""
-
     def __init__(self, out):
         self.out = out
         self.pending = b""
@@ -597,12 +527,10 @@ class Hex:
 
 
 def read(port, sink, duration, until, max_bytes, relay=None):
-    """Copies the port to `sink` until the first stop; returns (reason, bytes read, until matched)."""
     decoder = codecs.getincrementaldecoder("utf-8")(errors="replace")
     deadline = time.monotonic() + duration
     total = 0
     line = ""
-    # --until matched in a line that has not ended: the rest of that line is still read.
     matched = False
     fresh = True
     last = time.monotonic()
@@ -621,12 +549,10 @@ def read(port, sink, duration, until, max_bytes, relay=None):
             sink.idle()
             if relay:
                 relay.tell()
-            # A prompt such as ">>> " ends without a line break: silence ends the wait.
             if matched and now - last >= SETTLE_SECONDS:
                 return "until", total, True
             continue
         last = time.monotonic()
-        # What a sender had written is told before the console line that follows it, never inside a line.
         if relay and fresh:
             relay.tell()
         sink.write(chunk)
@@ -706,7 +632,6 @@ def capture_name(text):
 
 
 def hex_bytes(text):
-    """Bytes written as hexadecimal pairs: `01 03 00 00`, `0x01,0x03` and `01:03` are the same two bytes."""
     digits = re.sub(r"0[xX]|[\s,:;-]", "", text)
     if not digits or len(digits) % 2 or not re.fullmatch(r"[0-9A-Fa-f]+", digits):
         raise argparse.ArgumentTypeError(f"expected pairs of hexadecimal digits such as '01 03 00 00', got {text!r}")
@@ -714,7 +639,6 @@ def hex_bytes(text):
 
 
 def unescape(data):
-    r"""Replaces \xNN, \r, \n, \t, \0, \e and \\ in the text; any other backslash stays as written."""
     return re.sub(
         rb"\\(x[0-9A-Fa-f]{2}|[rnt0e\\])",
         lambda found: bytes([int(found[1][1:], 16)]) if found[1][:1] == b"x" else ESCAPES[found[1]],
@@ -800,8 +724,6 @@ def main(argv=None):
     detect = args.baud == "auto"
     if detect:
         args.baud = BAUD_RATES[0]
-    # Every failure of the port is exit 3: pyserial raises SerialException, but also OSError (in_waiting on Linux),
-    # termios.error (flush on Linux) or ValueError (an unsupported baud rate).
     try:
         port, lines = open_port(args)
     except Exception as error:
@@ -829,7 +751,6 @@ def main(argv=None):
             port.write(payload)
             port.flush()
         else:
-            # A capture that cannot offer the hand-off still captures.
             with contextlib.suppress(OSError):
                 relay = Relay(args.port, args.name)
         sink = Watched(sink)

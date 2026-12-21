@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-8a37ed29 REQ-UX-53130782 REQ-FUNC-10d85a47 REQ-UX-dc45c39a REQ-FUNC-d65a3585 REQ-SEC-8c0cc59a REQ-REL-2b8d452f
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { foldSessionEvents, type SessionEvent, veraError } from "@vera/shared";
@@ -23,7 +22,6 @@ const events: SessionEvent[] = [
   { type: "message.user", messageId: "u2", text: "Which clock feeds the timer?" },
   { type: "message.done", messageId: "a2", text: "The HSE oscillator.", citations: [] },
   { type: "message.user", messageId: "u3", text: "Check the brown-out level" },
-  // Bookmarked out of conversation order.
   { type: "message.bookmarked", messageId: "u3", bookmarked: true },
   { type: "message.bookmarked", messageId: "u1", bookmarked: true },
   { type: "message.bookmarked", messageId: "u2", bookmarked: true },
@@ -32,7 +30,6 @@ const other: SessionEvent[] = [
   { type: "message.user", messageId: "b1", text: "Another session question" },
   { type: "message.bookmarked", messageId: "b1", bookmarked: true },
 ];
-// Twelve bookmarks, more than one page of ten.
 const many: SessionEvent[] = Array.from({ length: 12 }, (_, i) => [
   {
     type: "message.user" as const,
@@ -60,7 +57,6 @@ beforeEach(async () => {
     notify = args[3] as (event: SessionEvent) => void;
     return () => {};
   }) as typeof api.subscribe);
-  // jsdom has no modal dialogs.
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
     this.open = true;
   };
@@ -85,7 +81,6 @@ async function render(sessionId = A, locked = { readOnly: false, archived: false
   );
   await act(async () => new Promise((done) => setTimeout(done, 10)));
 }
-/** Another reader of the shared state, as the message buttons and rail markers are. */
 function Probe() {
   const bookmarks = useSessionBookmarks(A, [], false);
   const { jump } = useBookmarkJump(A);
@@ -104,7 +99,6 @@ async function renderShared(locked = false) {
         { client },
         createElement(
           SessionBookmarksProvider,
-          // Children follow as arguments; the props type names them as required.
           { sessionId: A, disabled: locked } as Parameters<typeof SessionBookmarksProvider>[0],
           createElement(BookmarksTab, { sessionId: A, readOnly: locked, archived: false }),
           createElement(Probe),
@@ -144,7 +138,6 @@ it("lists bookmarks in conversation order with previews, filters message and rep
   expect(container.querySelector('[data-bookmark-id="u3"] .bookmark-reply')).toBeNull();
   expect(count()).toBe("Bookmarks: 3");
   expect(badge()).toBe("3");
-  // RULING-001: the reply excerpt is searched too, case-insensitively.
   await filter("hse");
   expect(rows()).toEqual(["u2"]);
   expect(count()).toBe("Bookmarks: 1 of 3");
@@ -285,7 +278,6 @@ it("keeps every bookmark in the shared state when a removal fails", async () => 
   expect(probe()).toBe("u1,u2,u3|");
   await click('[data-action="bookmarks-select-all"]');
   await click('[data-action="bookmarks-remove-selected"]');
-  // Hidden at once for every reader while the request runs.
   expect(probe()).toBe("|");
   expect(rows()).toEqual([]);
   await act(async () => fail());

@@ -1,4 +1,3 @@
-// REQ-UX-b93197aa, REQ-FUNC-4c3f4f0c, REQ-SEC-1a37ade3, REQ-DATA-fd1933a1
 import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
@@ -11,7 +10,6 @@ import type { VeraBridge } from "@vera/shared";
 import { installNetworkGuard, outboundAttempts } from "./network-guard.js";
 import { saveSettings } from "./settings-navigation.js";
 
-/** Scrolls a continuous PDF so the top of page `page` meets the top of the view (TASK-4c04273a). */
 async function scrollToPage(scope: Locator, page: number) {
   await scope.locator(".pdf-scroll").evaluate((node, n) => {
     const sheet = node.querySelector<HTMLElement>(`.pdf-sheet[data-page-number="${n}"]`);
@@ -95,7 +93,6 @@ test("native approved PDF download opens locally, persists offline and rejects f
   let app = await launch();
   try {
     await installNetworkGuard(app);
-    // Only this test maps the source host to an owned loopback HTTP fixture.
     await app.evaluate((_electron, base) => {
       const http = process.getBuiltinModule("node:http"),
         original = http.request;
@@ -142,7 +139,6 @@ test("native approved PDF download opens locally, persists offline and rejects f
     expect(requests.every((request) => !request.authorization && !request.cookie)).toBe(true);
     await open.click();
     await expect(page.locator(".pdf-viewer[data-ready=true]")).toBeVisible();
-    // Downloads open as tabs of the chat area, like every document (TASK-79f6ffd3).
     const source = page.locator("[data-source-current]");
     await expect(source).not.toContainText("Cited pages");
     await expect(page.locator('[data-document-tabs] [role="tab"][aria-selected="true"]')).toHaveText(
@@ -152,18 +148,14 @@ test("native approved PDF download opens locally, persists offline and rejects f
     await expect(page.locator(".pdf-viewer")).toHaveAttribute("data-page", "1");
     await scrollToPage(page.locator("[data-source-current]"), 2);
     await expect(page.locator(".pdf-viewer[data-ready=true]")).toHaveAttribute("data-page", "2");
-    // REQ-UX-1f53a583: the tab keeps its page while the conversation is shown.
     await page.locator('[data-document-tabs] [role="tab"]', { hasText: "Chat" }).click();
     await expect(page.locator(".pdf-viewer")).toHaveCount(0);
     await page.locator('[data-document-tabs] [role="tab"]', { hasText: "reference.pdf" }).click();
     await expect(page.locator(".pdf-viewer[data-ready=true]")).toHaveAttribute("data-page", "2");
-    // The conversation keeps its scroll position behind a document tab.
     const chatTab = page.locator('[data-document-tabs] [role="tab"]', { hasText: "Chat" });
     const pdfTab = page.locator('[data-document-tabs] [role="tab"]', { hasText: "reference.pdf" });
     await chatTab.click();
     const transcript = page.locator("[data-transcript]");
-    // The reader scrolls up from the end, which stops the transcript following it. Scroll events come
-    // once a frame, so the end is reached a frame before scrolling up.
     await transcript.evaluate(async (node) => {
       const spacer = document.createElement("div");
       spacer.style.flex = "0 0 4000px";
@@ -200,7 +192,6 @@ test("native approved PDF download opens locally, persists offline and rejects f
       await expect(page.getByRole("button", { name: label, exact: true })).toBeVisible();
     }
     await page.locator('[aria-controls="right-panel"]').click();
-    // Workbench downloads are listed under Changes and artifacts.
     await page.locator("#tab-docs").click();
     await expect(page.locator("#panel-docs").getByRole("heading", { name: "Downloaded files" })).toHaveCount(
       0,

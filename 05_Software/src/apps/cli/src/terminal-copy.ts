@@ -203,14 +203,12 @@ export const previewCopy = {
 
 export type PreviewLanguage = keyof typeof previewCopy;
 
-/** What a session error event or a refused request carries. */
 export interface TurnFailure {
   code?: unknown;
   messageKey?: unknown;
   params?: Record<string, string | number> | undefined;
 }
 
-/** "Turn failed: <reason>" in the chat's language; the error code when no text fits, nothing more when none. */
 export function turnFailureText(language: PreviewLanguage, failure?: TurnFailure): string {
   const copy = previewCopy[language];
   const code =

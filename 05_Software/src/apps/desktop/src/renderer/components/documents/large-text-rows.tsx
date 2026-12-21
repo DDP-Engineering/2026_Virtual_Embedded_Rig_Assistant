@@ -8,7 +8,6 @@ export interface LocatedTextWindow extends TextWindow {
   exact: boolean;
 }
 
-/** Measured, virtual source rows for one byte window; row numbers can settle independently. */
 export function LargeTextRows({
   view,
   wrap,

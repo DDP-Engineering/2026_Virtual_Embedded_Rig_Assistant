@@ -8,17 +8,11 @@ function externalUrl(value: string) {
     const url = new URL(value);
     if (["https:", "http:"].includes(url.protocol) && !url.username && !url.password && value.length <= 4096)
       return url.href;
-  } catch {
-    /* File, script and relative links stay inert. */
-  }
+  } catch {}
   return undefined;
 }
 
 const Scope = createContext<((url: string) => void) | undefined>(undefined);
-/**
- * Holds the link confirmation above content that is re-created (a streamed message completing),
- * so an open confirmation outlives the link that asked for it.
- */
 export function ExternalSourceScope({ children }: { children: ReactNode }) {
   const [url, setUrl] = useState<string>();
   return (
@@ -29,7 +23,6 @@ export function ExternalSourceScope({ children }: { children: ReactNode }) {
   );
 }
 
-/** Never navigate the renderer or load remote assets from generated Markdown. */
 export function ExternalSourceLink({ href, children }: { href: string; children: ReactNode }) {
   const ask = useContext(Scope);
   const [open, setOpen] = useState(false);
@@ -43,7 +36,6 @@ export function ExternalSourceLink({ href, children }: { href: string; children:
         data-web-source={url}
         title={url}
         onClick={() => {
-          // The address is validated above and shown in the tooltip; a second click to confirm adds nothing.
           api
             .invoke("app.openExternal", { url, confirmed: true })
             .catch(() => (ask ? ask(url) : setOpen(true)));

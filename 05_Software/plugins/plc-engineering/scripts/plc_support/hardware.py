@@ -1,11 +1,3 @@
-"""CPU, I/O module and supply selection on firm catalog requirements (spec REQ-DATA-24a47b35 3.2;
-REQ-FUNC-afd00177, REQ-DATA-8b17aca8).
-
-A failing confirmed value eliminates an item with the criterion; a missing one makes it unknown, never eligible. The
-choice is deterministic: fewest modules, then fewest channels, then order code (CPU: smallest program memory, then
-module count, then order code; supply: smallest output current, then order code).
-"""
-
 from __future__ import annotations
 
 import math
@@ -22,8 +14,6 @@ def _equal(a: float, b: float) -> bool:
 
 
 class _Judge:
-    """Collects one item's criteria: failures eliminate, unknowns block, evidence cites what decided."""
-
     def __init__(self, item: dict[str, Any]) -> None:
         self.item = item
         self.fails: list[dict[str, Any]] = []
@@ -110,7 +100,7 @@ def _module_group(catalog: Catalog, request: Any, group: dict[str, Any]) -> dict
     for item in catalog.of("plc-io-module"):
         stated = attribute(item, "signalType")
         if stated is not None and normalised(kind) not in stated:
-            continue  # a module of another class
+            continue
         judge = _Judge(item)
         if stated is None:
             judge.unknowns.append({"criterion": "signalType", "reason": "absent"})

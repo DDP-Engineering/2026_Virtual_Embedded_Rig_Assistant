@@ -19,19 +19,11 @@ import {
   sumsName,
 } from "./delivery-common.mjs";
 
-// Publishes a verified delivery as a GitHub release of the public repository, whose latest release is also the
-// update feed (update-config.mjs releaseFeed). Without --publish it creates or completes a draft, which no update
-// check sees; review and edit its text on GitHub, then --publish makes it the latest release and so moves every
-// installed VERA's feed to this version.
-
 export const desktopParts = platforms.map((platform) => `vera-${platform}`);
-/** GitHub refuses release assets of 2 GiB and more. */
 export const assetLimit = 2 * 1024 ** 3;
 export const releaseTag = (version) => `v${version}`;
-/** A version with a pre-release part (`1.2.0-beta.1`): GitHub marks it pre-release and the feed never serves it. */
 export const isPrerelease = (version) => version.includes("-");
 
-/** Why a delivery cannot become a release; empty when it can. */
 export function releaseProblems(manifest, feed) {
   if (!manifest) return ["delivery.json missing"];
   const problems = [];
@@ -55,10 +47,6 @@ export function releaseProblems(manifest, feed) {
   return problems;
 }
 
-/**
- * Release assets from a verified delivery, as `{ name, path }` sorted by name. The release gets one
- * combined checksum file, and the desktop release notes become its text.
- */
 export async function releaseAssets(folder, version, license = join(repository, licenseName)) {
   const assets = [];
   const add = (path) => {
@@ -84,7 +72,6 @@ export async function releaseAssets(folder, version, license = join(repository, 
   return assets.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
 }
 
-/** The sections of a part's RELEASE-NOTES.md, without its title, date and closing hint. */
 export function notesSections(markdown) {
   const lines = markdown.replaceAll("\r\n", "\n").split("\n");
   const start = lines.findIndex((line) => line.startsWith("## ") || line === "No user-visible changes.");
@@ -97,7 +84,6 @@ export function notesSections(markdown) {
 
 const code = (names) => names.map((name) => `\`${name}\``).join(", ");
 
-/** The release text: notes, a table of the downloads and what the release lacks; the draft is edited on GitHub. */
 export function releaseBody({ version, notes, names, plugins, commit, unsigned, catalogUnsigned }) {
   const lines = [];
   if (version.startsWith("0."))
@@ -148,7 +134,6 @@ export function releaseBody({ version, notes, names, plugins, commit, unsigned, 
   return lines.join("\n");
 }
 
-/** Why one uploaded asset does not match its local file, or undefined when it does. */
 export function assetProblem(file, asset) {
   if (!asset) return `${file.name}: not uploaded`;
   if (asset.state && asset.state !== "uploaded") return `${file.name}: upload ${asset.state}`;
@@ -157,7 +142,6 @@ export function assetProblem(file, asset) {
   return undefined;
 }
 
-/** Problems of a release's assets against the local files: missing, incomplete, changed and foreign assets. */
 export function assetProblems(local, remote) {
   const uploaded = new Map(remote.map((asset) => [asset.name, asset]));
   const names = new Set(local.map((file) => file.name));
@@ -169,7 +153,6 @@ export function assetProblems(local, remote) {
   ];
 }
 
-/** The version a feed channel file names, or undefined while it cannot be read. */
 export async function feedVersion(feed, name, fetcher = fetch) {
   const url = new URL(name, feed);
   url.search = `noCache=${Date.now().toString(32)}`;
@@ -183,7 +166,6 @@ export async function feedVersion(feed, name, fetcher = fetch) {
   }
 }
 
-/** Stops the release; thrown, so that the staging folder is still removed. */
 function fail(problems) {
   throw new Error(`${problems.length} problem(s):\n${problems.map((text) => `  ${text}`).join("\n")}`);
 }
@@ -195,7 +177,6 @@ function gh(args) {
   if (result.status !== 0) throw new Error(`gh ${args.slice(0, 2).join(" ")} failed (${result.status})`);
 }
 
-/** The release with this tag, drafts included, or null when there is none. */
 function viewRelease(repo, tag) {
   const result = spawnSync(
     "gh",
@@ -209,7 +190,6 @@ function viewRelease(repo, tag) {
   throw new Error(`gh release view failed: ${result.stderr.trim()}`);
 }
 
-/** Waits until both channel files of the feed name `version`; GitHub's redirect can lag a few seconds. */
 async function confirmFeed(feed, version) {
   for (let attempt = 0; attempt < 10; attempt++) {
     const found = await Promise.all(
@@ -318,7 +298,6 @@ async function main() {
       ]);
       release = viewRelease(repo, tag);
     }
-    // A rerun completes an interrupted draft: only missing or different files go up again.
     const uploaded = new Map(release.assets.map((asset) => [asset.name, asset]));
     const pending = local.filter((file) => assetProblem(file, uploaded.get(file.name)));
     if (pending.length)

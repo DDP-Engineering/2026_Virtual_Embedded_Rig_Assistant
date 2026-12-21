@@ -52,8 +52,6 @@ test("native composer downloads a verified model, dictates offline into the draf
       request: `/${base.repository}/resolve/${base.revision}/${file.path}?download=true`,
       local: join(models ?? "", base.id, file.path),
     }));
-    // Exercise the real Settings action and staged integrity verification. Only the pinned
-    // HTTP responses are supplied by the verified fixture cache.
     await initial.instance.evaluate(
       (_electron, { modulePath, files }) => {
         const { createRequire } = process.getBuiltinModule("node:module");
@@ -91,7 +89,6 @@ test("native composer downloads a verified model, dictates offline into the draf
     expect(await outboundAttempts(initial.instance)).toEqual([]);
     await initial.instance.close();
 
-    // Reload the installed model and input preference with all external traffic blocked.
     const restarted = await launch();
     page = restarted.page;
     await page.locator('[data-i18n="nav.settings"]').click();
@@ -129,7 +126,6 @@ test("native composer downloads a verified model, dictates offline into the draf
     await microphone.focus();
     await page.keyboard.press("Space");
     await expect(status).toHaveText("Recording…");
-    // Use the entire 5.28-second clip from the fake OS microphone.
     await page.waitForTimeout(5_800);
     await page.keyboard.press("Space");
     await expect(status).toHaveText("Dictation added to draft.", { timeout: 35_000 });

@@ -1,15 +1,3 @@
-"""The SSH connection to a board (spec REQ-DATA-44547a17 section 4), on asyncssh 2.24.1.
-
-It behaves as `ssh` does. The host key is trusted from, in this order: the fingerprints `hostKeys` pins in
-lab/resources.json (then nothing else counts); the key pi-tool saved for this host (lab/linux-board-keys.json, next to
-the registry); the keys `~/.ssh/known_hosts` holds for it. A host seen for the first time is accepted and saved, as
-`ssh -o StrictHostKeyChecking=accept-new` does; a key that differs from the trusted one is refused until the user
-accepts it with `trust-host-key`. Host certificates are never trusted and `~/.ssh/config` is not read.
-
-Login is by public key only: the keys of the SSH agent when one answers, then the private keys in `~/.ssh` that need
-no passphrase. No password or passphrase is ever asked for or handled.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -27,10 +15,8 @@ from .report import Ended, Refused, refused, stamp
 
 CONNECT_TIMEOUT = 15
 REMOTE_TIMEOUT = 120
-# sshd counts every offered key against MaxAuthTries (6 by default).
 OFFERED_KEYS = 6
 STORE = "linux-board-keys.json"
-# The order `ssh` asks for host keys in: a board shows its Ed25519 key when it has one.
 FAMILIES = (
     ("ssh-ed25519",),
     ("ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521"),
@@ -44,7 +30,6 @@ def fingerprint(key: Any) -> str:
 
 
 def ssh_dir() -> Path:
-    """The user's SSH folder; $PI_SSH_DIR replaces it in tests."""
     return Path(os.environ.get("PI_SSH_DIR") or Path.home() / ".ssh")
 
 
@@ -56,17 +41,13 @@ def _family(kind: str) -> tuple[str, ...]:
 
 
 def _algorithms(kinds: tuple[str, ...] = ()) -> list[str]:
-    """Host key algorithms: those of the trusted keys first, then Ed25519, ECDSA and RSA."""
     first = [name for kind in kinds for name in _family(kind)]
     return list(dict.fromkeys([*first, *(name for family in FAMILIES for name in family)]))
 
 
-# --- trust in the host key ---------------------------------------------------------------------------------------
-
-
 @dataclass(frozen=True)
 class Trust:
-    source: str  # "pinned", "saved", "known_hosts" or "first-use"
+    source: str
     fingerprints: tuple[str, ...] = ()
     kinds: tuple[str, ...] = ()
 
@@ -85,7 +66,6 @@ def _store() -> dict[str, Any]:
 
 
 def save_key(board: Board, presented: dict[str, Any]) -> None:
-    """Remembers the board's host key next to the registry; an unwritable folder only loses the memory."""
     hosts = _store()
     hosts[board.address()] = {"fingerprint": presented["fingerprint"], "type": presented["type"], "savedAt": stamp()}
     path = _store_path()
@@ -150,7 +130,6 @@ def _unreachable(board: Board, error: BaseException) -> Exception:
 
 
 async def _present(board: Board, trusted: Trust, algorithms: list[str]) -> dict[str, Any]:
-    """Connects only until the host key is presented; never authenticates."""
     client = TrustClient(trusted, record_only=True)
     try:
         conn = await asyncio.wait_for(
@@ -173,10 +152,6 @@ async def _present(board: Board, trusted: Trust, algorithms: list[str]) -> dict[
 
 
 async def _trusted_algorithms(board: Board, trusted: Trust) -> tuple[dict[str, Any], list[str]]:
-    """The key the board presents and the algorithms that make it present a trusted one.
-
-    A board holds several host keys (Ed25519, ECDSA, RSA) and shows the one the client asks for first; a pin or a
-    known_hosts line may name any of them, so each kind is asked for before the key counts as changed."""
     algorithms = _algorithms(trusted.kinds)
     presented = await _present(board, trusted, algorithms)
     if presented["trusted"]:
@@ -194,7 +169,6 @@ async def _trusted_algorithms(board: Board, trusted: Trust) -> tuple[dict[str, A
 
 
 async def check_host_key(board: Board) -> dict[str, Any]:
-    """The key the board presents and whether it is trusted; never authenticates."""
     trusted = trust(board)
     presented, _ = await _trusted_algorithms(board, trusted)
     if trusted.source == "first-use":
@@ -203,15 +177,11 @@ async def check_host_key(board: Board) -> dict[str, Any]:
 
 
 async def trust_host_key(board: Board) -> dict[str, Any]:
-    """Saves the key the board presents now as the trusted one (after its system was installed again)."""
     if board.host_keys:
         raise refused("host-key-pinned", f"lab/resources.json pins the host key of {board.alias} (hostKeys); change or remove hostKeys there instead.")
     presented = await _present(board, Trust("first-use"), _algorithms())
     save_key(board, presented)
     return {**presented, "trusted": True, "trust": "saved"}
-
-
-# --- login keys --------------------------------------------------------------------------------------------------
 
 
 def _authorize_hint(board: Board) -> str:
@@ -250,7 +220,6 @@ def _fingerprint_of(pair: Any) -> str:
 
 
 async def _keys(board: Board) -> Keys:
-    """The keys to offer: the agent's, then the files of ~/.ssh without a passphrase; at most OFFERED_KEYS."""
     found = Keys()
     path = os.environ.get("SSH_AUTH_SOCK", "")
     if path or os.name == "nt":
@@ -298,9 +267,6 @@ async def _keys(board: Board) -> Keys:
     return found
 
 
-# --- session -----------------------------------------------------------------------------------------------------
-
-
 @dataclass
 class Session:
     board: Board
@@ -312,8 +278,6 @@ class Session:
     on_install: Callable[[dict[str, Any]], None] | None = None
 
     async def call(self, op: str, payload: bytes = b"", timeout: float = REMOTE_TIMEOUT, **fields: Any) -> dict[str, Any]:
-        """One finite operation of the board's helper; Refused/Ended carry the helper's own code. A missing or
-        outdated helper is installed first, once."""
         request = {"op": op, "version": remote.HELPER_VERSION, "root": self.board.root, "expect": self.board.expect(), "payloadBytes": len(payload), **fields}
         data = json.dumps(request).encode("utf-8") + b"\n" + payload
         reply = await self._run(remote.run_command(), data, timeout)
@@ -354,7 +318,6 @@ class Session:
                 raise Ended("incomplete", "connection-lost", f"The SSH connection to {self.board.alias} ended during the call; the remote state is unknown.", remote={"state": "unknown"}) from error
             stderr = (result.stderr or b"")
             text = stderr.decode("utf-8", "replace") if isinstance(stderr, bytes) else str(stderr)
-            # The end of stderr names the failure (the last line of a traceback), not its beginning.
             raise refused("remote-error", f"The board answered without a helper document (exit {result.exit_status}): {text.strip()[-300:]}") from error
         if not isinstance(reply, dict):
             raise refused("remote-error", "The board answered with an unexpected document.")
@@ -365,12 +328,10 @@ class Session:
 
 
 async def connect(board: Board) -> Session:
-    """A connection whose host key is trusted and whose user logged in with a key."""
     trusted = trust(board)
     try:
         keys = await _keys(board)
     except Refused as key_problem:
-        # The host-key verdict comes first: a changed key is what the user must hear about.
         try:
             presented, _ = await _trusted_algorithms(board, trusted)
         except Refused:
@@ -399,7 +360,6 @@ async def connect(board: Board) -> Session:
             except asyncssh.HostKeyNotVerifiable as error:
                 if client.presented is None:
                     raise refused("host-key-changed", f"{board.alias}'s host key could not be verified: {str(error)[:200]}.") from error
-                # The trusted key may be of another kind than the one the board showed first.
                 presented, algorithms = await _trusted_algorithms(board, trusted)
                 if attempt or not presented["trusted"]:
                     raise host_key_refusal(board, presented if not presented["trusted"] else client.presented) from error
@@ -420,6 +380,5 @@ async def connect(board: Board) -> Session:
 
 
 def _remember(board: Board, trusted: Trust, client: TrustClient) -> None:
-    """A host seen for the first time is remembered as soon as it showed its key, as ssh does."""
     if trusted.source == "first-use" and client.presented is not None:
         save_key(board, client.presented)

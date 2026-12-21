@@ -1,7 +1,3 @@
-// The electrical_network write tool (spec REQ-DATA-42ce122f): runs the radial LV network engine on the workbench's
-// model and a cable table, and prepares ONE new result file electrical-automation-results/<run-id>/result.json
-// through the write flow (approval, before hash = absent, write queue). The model is only read.
-
 import type { PreparedChange } from "../../../src/libraries/core/src/tools/changes.js";
 import {
   type ToolContext,
@@ -17,7 +13,6 @@ import { newRun, prepareResultChange } from "../../electrical-model/src/result-c
 import { readModelFile } from "../../electrical-model/src/tools.js";
 import { analyzeNetwork, networkRequestSchema } from "./network.js";
 
-/** Runs the engine and prepares the new result file; nothing is written before the change is applied. */
 export async function prepareElectricalNetwork(
   ctx: ToolContext,
   raw: unknown,

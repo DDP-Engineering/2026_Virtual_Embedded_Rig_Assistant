@@ -1,4 +1,3 @@
-// REQ-UX-b429f75e REQ-FUNC-d574903d REQ-FUNC-f2e13325 REQ-DATA-9d9c02ca REQ-REL-4565527c REQ-SEC-52ab6119
 import { createHash, randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
@@ -29,7 +28,6 @@ const sources = ["claude", "codex"] as const;
 const digest = (...parts: string[]) => createHash("sha256").update(JSON.stringify(parts)).digest("hex");
 const destinationKey = ({ id, folder }: Destination) => digest(id, folder);
 
-/** Local history roots follow the source tools' profile environment variables. */
 export function chatImportRoots(home = homedir(), env = process.env): Record<ChatImportSource, string> {
   const root = (override: string | undefined, defaultName: string) =>
     override && isAbsolute(override) ? override : join(home, defaultName);
@@ -39,7 +37,6 @@ export function chatImportRoots(home = homedir(), env = process.env): Record<Cha
   };
 }
 
-/** Owns the current discovery handles and writes confirmed batches through the chosen workbench. */
 export class ChatImports {
   private files = new Map<string, SourceChat>();
   private generation = 0;

@@ -37,7 +37,6 @@ export function publisherConfigured(raw: string): boolean {
     : Array.isArray(value) && value.length > 0 && value.every((p) => typeof p === "string" && p.trim());
 }
 
-/** Separate providers retain the selected version's metadata for verified download. */
 export class ElectronUpdateBackend implements UpdateBackend {
   private readonly updaters: Record<UpdateChannel, Updater>;
   private selected: Updater | undefined;
@@ -65,7 +64,6 @@ export class ElectronUpdateBackend implements UpdateBackend {
       updater.autoInstallOnAppQuit = false;
       updater.channel = channel;
       updater.allowPrerelease = channel === "beta";
-      // channel setter implicitly enables downgrades; restore the invariant after setting it.
       updater.allowDowngrade = false;
       updater.disableWebInstaller = true;
       updater.logger = {
@@ -120,7 +118,6 @@ export class ElectronUpdateBackend implements UpdateBackend {
         const file = info.files.find((f) => f.url.toLowerCase().endsWith(extension));
         const link = file ? new URL(file.url, this.options.url) : null;
         const base = new URL(this.options.url);
-        // Compared as a folder, so /vera never admits a sibling such as /vera-evil/.
         const folder = base.pathname.endsWith("/") ? base.pathname : `${base.pathname}/`;
         const safeLink =
           link &&
@@ -156,7 +153,6 @@ export class ElectronUpdateBackend implements UpdateBackend {
     const on = (value: { percent: number }) => progress(value.percent);
     selected.on("download-progress", on);
     try {
-      // electron-updater checks the metadata SHA512 and configured Windows publisher.
       const files = await selected.downloadUpdate();
       if (!files.length) throw Error("Update download incomplete");
     } finally {

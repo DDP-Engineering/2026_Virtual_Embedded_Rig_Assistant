@@ -3,7 +3,6 @@ import type { Socket } from "node:net";
 import { join } from "node:path";
 import { type TerminalInvitation, veraError } from "@vera/shared";
 
-/** The caller constructs every local address from a validated random identifier. */
 export function terminalAddress(id: string) {
   return process.platform === "win32"
     ? `\\\\.\\pipe\\vera-terminal-${id}`
@@ -13,7 +12,6 @@ export function terminalProof(invitation: TerminalInvitation, side: "host" | "te
   return createHmac("sha256", invitation.key).update(`${side}/${invitation.id}`).digest("hex");
 }
 const maxBytes = 16 * 1024 * 1024;
-/** Decode complete bounded JSON records. A malformed record closes only its own client. */
 export function terminalLines(socket: Socket, receive: (value: unknown) => void) {
   let partial = "";
   socket.setEncoding("utf8");
@@ -45,7 +43,6 @@ export function writeTerminalLine(socket: Socket, value: unknown) {
   socket.write(line);
 }
 
-/** A pending local request completed by a socket or application readiness event. */
 export function terminalPromise<T>() {
   let resolve!: (value: T) => void;
   let reject!: (reason: unknown) => void;

@@ -7,7 +7,6 @@ import { build } from "esbuild";
 import { expect, it } from "vitest";
 import { PluginListingHost } from "./plugin-list-host.js";
 
-// REQ-NFR-2b7fe7ab: actual worker bytes, including full store validation, rather than a mocked response.
 it("lists with fresh integrity off main and keeps pending scopes and shutdown independent", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-plugin-worker-"));
   const entry = join(root, "worker.mjs");

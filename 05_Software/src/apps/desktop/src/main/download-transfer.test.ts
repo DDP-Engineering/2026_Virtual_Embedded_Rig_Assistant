@@ -1,4 +1,3 @@
-// REQ-SEC-e857b89c, REQ-FUNC-933f607c, REQ-SEC-740f01ff
 import { session } from "electron";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createDesktopDownloadTransfer } from "./download-transfer.js";

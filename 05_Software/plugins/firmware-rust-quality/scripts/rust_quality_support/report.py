@@ -1,6 +1,3 @@
-"""Reports: Markdown for clippy runs, comparisons and fuzzing runs, and SARIF 2.1.0 for clippy runs (spec
-REQ-DATA-47799708 sections 4 to 6)."""
-
 from __future__ import annotations
 
 import json

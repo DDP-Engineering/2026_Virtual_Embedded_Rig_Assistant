@@ -18,7 +18,6 @@ const sections = [
   "Recommended checks",
 ];
 
-// REQ-FUNC-c0300001; semantic compliance is separately measured with a real model.
 it("installs the official skills-only source and loads the body and seven-section template", async () => {
   const scratch = await mkdtemp(join(tmpdir(), "vera-cap03-assets-"));
   try {

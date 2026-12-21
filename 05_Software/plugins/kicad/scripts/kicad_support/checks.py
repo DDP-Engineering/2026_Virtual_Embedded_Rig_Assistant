@@ -1,12 +1,3 @@
-"""KiCad's ERC and DRC reports as summaries (spec REQ-DATA-c32834e3 §6.4, §6.5).
-
-Violations are results: counts by severity and type, every violation with its sheet, objects and positions, and
-the checks KiCad ignored. KiCad 10 keeps an excluded violation's severity and marks it `"excluded": true`; such a
-violation counts as an `exclusion`, never as an error or warning, and keeps KiCad's severity in `kicadSeverity`.
-The reference of a symbol object comes from KiCad's item description ("Symbol U101 Pin 1 [...]"), because one pin
-UUID serves every instance of a repeated sheet; a footprint object's from "... of R5" or "Footprint R5".
-"""
-
 from __future__ import annotations
 
 import re
@@ -69,7 +60,6 @@ def _ordered(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 def libraries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Library issues grouped by library: [{kind, library, count}] (one missing library gives one line)."""
     found: Counter[tuple[str, str]] = Counter()
     for entry in entries:
         if entry["type"] in ("lib_symbol_issues", "footprint_link_issues", "lib_symbol_mismatch", "lib_footprint_issues"):
@@ -85,8 +75,6 @@ def _key(entry: dict[str, Any]) -> tuple:
 
 def erc(report: dict[str, Any]) -> dict[str, Any]:
     found = [_entry(violation, True, sheet) for sheet in report.get("sheets") or [] for violation in sheet.get("violations") or []]
-    # kicad-cli 10.0.8 reports an excluded ERC violation twice: once excluded and once again as found (observed);
-    # the second is the same violation, so it is dropped.
     excluded = {_key(entry) for entry in found if entry["severity"] == "exclusion"}
     violations = _ordered([entry for entry in found if entry["severity"] == "exclusion" or _key(entry) not in excluded])
     return {

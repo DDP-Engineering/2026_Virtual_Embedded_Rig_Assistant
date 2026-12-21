@@ -27,7 +27,6 @@ it("ordinary workbench create/open preserves user notes without creating an exam
   await api.invoke("workbench.open", { folder });
   expect((await api.invoke("workbench.pinned.get", {})).content).toBe("my project notes");
 });
-// REQ-FUNC-93ec5cc7
 it("mock session activity lists the shown workbench, or nothing while none is open", async () => {
   const { api } = createMockApi();
   expect(await api.invoke("session.activity", {})).toEqual([]);
@@ -43,7 +42,6 @@ it("mock session activity lists the shown workbench, or nothing while none is op
     },
   ]);
 });
-// REQ-UX-ec37f55b
 it("mock announces session activity when a turn starts, waits for and receives an approval, and ends", async () => {
   const { api } = createMockApi();
   const workbench = await api.invoke("workbench.create", { folder: "/mock/activity-events", name: "Events" });
@@ -125,7 +123,6 @@ it("views official instructions without allowing writes or shadowing them with w
   await api.invoke("skills.create", { ...target, source: "workbench" });
   expect(await api.invoke("skills.open", target)).toEqual(official);
 });
-// REQ-FUNC-9dd7413b
 it("mock plugins install, list per workbench, toggle and uninstall in memory", async () => {
   const { api } = createMockApi();
   const a = await api.invoke("workbench.create", { folder: "C:/mock/plugins-a", name: "A" });
@@ -150,7 +147,6 @@ it("mock plugins install, list per workbench, toggle and uninstall in memory", a
     code: "NOT_FOUND",
   });
 });
-// REQ-FUNC-13ef1c0c, REQ-FUNC-86daf060
 it("mock plugins list and install their programs", async () => {
   const { api } = createMockApi();
   const path = "C:/plugins/esp32-esptool.zip";
@@ -167,7 +163,6 @@ it("mock plugins list and install their programs", async () => {
   expect(await api.invoke("plugins.programs", { id: "esp32-esptool" })).toMatchObject([{ state: "ready" }]);
   await expect(api.invoke("plugins.programs", { id: "other" })).rejects.toMatchObject({ code: "NOT_FOUND" });
   await expect(api.invoke("plugins.provision", { id: "other" })).rejects.toMatchObject({ code: "NOT_FOUND" });
-  // REQ-FUNC-751e430e: the mock re-installs like it provisions.
   expect(await api.invoke("plugins.reinstall", { id: "esp32-esptool" })).toMatchObject([{ state: "ready" }]);
 });
 it("mock reindex obeys active-workbench ownership and strict empty request", async () => {
@@ -377,7 +372,6 @@ it("mock read-only/missing/warnings fixtures expose UI states and deny saves", a
   expect(warnings.warnings).toContainEqual({ code: "NETWORK_SHARE_UNSUPPORTED" });
 });
 
-// REQ-FUNC-a5be5e53, REQ-SEC-8e281f52
 it("mock plugins review a package and install only its reviewed hash", async () => {
   const { api } = createMockApi();
   const { path } = await api.invoke("plugins.choose", { kind: "folder" });
@@ -399,7 +393,6 @@ it("mock plugins review a package and install only its reviewed hash", async () 
     { code: "id", path: "id" },
   ]);
 });
-// REQ-FUNC-f244f8f6, REQ-UX-72a349a1
 it("mock catalog lists packs and tiers, reviews and installs a catalog plugin with its tier", async () => {
   const { api } = createMockApi();
   const view = await api.invoke("plugins.catalog", { refresh: false });
@@ -427,7 +420,6 @@ it("mock catalog lists packs and tiers, reviews and installs a catalog plugin wi
     code: "NOT_FOUND",
   });
 });
-// REQ-FUNC-39617f81, REQ-FUNC-f024d73c, REQ-FUNC-8c38d223
 it("mock runs list, read a log and stop a running run of the open workbench", async () => {
   const { api } = createMockApi();
   const wb = await api.invoke("workbench.create", { folder: "C:/mock/runs", name: "Runs" });

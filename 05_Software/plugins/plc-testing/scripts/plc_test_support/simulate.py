@@ -1,13 +1,3 @@
-"""The simulator backend: prepared scenarios on the scan interpreter, written as plc-test-observations (spec
-REQ-DATA-1c345177 sections 5, 6 and 8; REQ-FUNC-9f3dd79c, REQ-FUNC-634190e1, REQ-REL-a054e482).
-
-Each scenario starts from a cold start at simulated time 0. A set writes between scans; wait runs ceil(ms / cycle)
-scans; an expect samples now and, with within or hold, after each further scan. A cold restart keeps the last values
-written to %I inputs (field signals) and reinitialises everything else, %M software commands included. The first
-unsatisfied expect ends its scenario; nothing is retried. VERA's stop request and the --timeout are checked between
-scans: the running scenario is aborted and the rest are not started.
-"""
-
 from __future__ import annotations
 
 import math

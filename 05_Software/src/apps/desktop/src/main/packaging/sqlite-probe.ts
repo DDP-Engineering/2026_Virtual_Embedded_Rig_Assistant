@@ -64,7 +64,6 @@ export async function probeSqlite() {
   let primary: Record<string, unknown>;
   try {
     const { default: BetterSqlite3 } = await import("better-sqlite3");
-    // The N-API addon is loaded lazily by the first constructor.
     new BetterSqlite3(":memory:").close();
     const loadMs = performance.now() - started;
     primary = { loadMs, ...(await exerciseDatabase((path) => new BetterSqlite3(path))) };

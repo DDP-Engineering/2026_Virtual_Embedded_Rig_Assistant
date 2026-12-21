@@ -2,7 +2,6 @@ import { type ResourceLimits, Worker } from "node:worker_threads";
 import { type Extraction, extractionSchema } from "./extraction.js";
 import { type OfficeFormat, OfficeLimitError } from "./office-format.js";
 
-/** `baseMs` replaces the extractor's base deadline for one call (a download's session value). */
 export type PdfExtractor = (
   bytes: Uint8Array,
   signal: AbortSignal,
@@ -14,7 +13,6 @@ export type OfficeExtractor = (
   signal: AbortSignal,
 ) => Promise<Extraction>;
 
-/** An open file descriptor owned by the caller until the PDF worker has exited. */
 export interface OpenPdfFile {
   fd: number;
   size: number;
@@ -26,7 +24,6 @@ export type PdfPageCounter = (
   options?: { baseMs?: number },
 ) => Promise<number>;
 
-/** One disposable thread per request, with bounded abort/exit cleanup and an absolute deadline. */
 function runWorker<T>(
   entry: URL,
   label: string,
@@ -75,10 +72,6 @@ function runWorker<T>(
   });
 }
 const validDeadline = (deadlineMs: number) => Number.isFinite(deadlineMs) && deadlineMs > 0;
-/**
- * A fixed base deadline, or the host's Document extraction time limit read as each extraction starts
- * (REQ-FUNC-aa35b135); an invalid value from a getter falls back to 120 s.
- */
 export type ExtractionDeadline = number | (() => number);
 const checkDeadline = (deadlineMs: ExtractionDeadline, label: string) => {
   if (typeof deadlineMs === "number" && !validDeadline(deadlineMs))
@@ -95,11 +88,9 @@ const currentDeadline = (deadlineMs: ExtractionDeadline, override?: number) => {
   return validDeadline(value) ? value : 120000;
 };
 
-/** A large manual needs more than the base deadline: 30 s per MiB, at most 15 minutes. */
 export const pdfDeadline = (baseMs: number, bytes: number) =>
   Math.max(baseMs, Math.min(15 * 60_000, Math.round((bytes / (1024 * 1024)) * 30_000)));
 
-/** A heap ceiling makes a pathological file fail as a processing error, not exhaust the host. */
 export const DOCUMENT_WORKER_LIMITS: ResourceLimits = { maxOldGenerationSizeMb: 2048 };
 
 export function createPdfExtractor(
@@ -124,7 +115,6 @@ export function createPdfExtractor(
     );
 }
 
-/** Validate a staged PDF in the worker without copying its file or page text through the host. */
 export function createPdfPageCounter(
   entry: URL,
   deadlineMs: number,
@@ -146,7 +136,6 @@ export function createPdfPageCounter(
     );
 }
 
-/** Office files are parsed in the same document worker entry as PDFs, so no build input is added. */
 export function createOfficeExtractor(
   entry: URL,
   deadlineMs: ExtractionDeadline = 120000,

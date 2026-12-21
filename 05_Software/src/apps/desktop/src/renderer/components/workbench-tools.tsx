@@ -1,4 +1,3 @@
-// REQ-UX-0f1a32c4 REQ-FUNC-37261edc
 import { useQuery } from "@tanstack/react-query";
 import { coreToolNames, modelReferenceSchema } from "@vera/shared";
 import { useId } from "react";
@@ -84,7 +83,6 @@ export function WorkbenchTools({
     wireshark_dumpcap: t("workbenchTools.wireshark_dumpcap"),
     wireshark_dumpcap_start: t("workbenchTools.wireshark_dumpcap_start"),
   };
-  // Rows per page follow Advanced > Rows per page (10 by default), like every other list.
   const { rows, pager } = usePaged(names);
   return (
     <div className="workbench-tools">

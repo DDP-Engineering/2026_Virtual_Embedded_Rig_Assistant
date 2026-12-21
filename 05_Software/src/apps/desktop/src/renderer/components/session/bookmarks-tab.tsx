@@ -1,4 +1,3 @@
-// REQ-UX-8a37ed29 REQ-UX-53130782 REQ-FUNC-10d85a47 REQ-UX-dc45c39a REQ-FUNC-d65a3585 REQ-SEC-8c0cc59a
 import type { SessionState } from "@vera/shared";
 import { Bookmark, Trash2 } from "lucide-react";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
@@ -12,7 +11,6 @@ import { previewText } from "./transcript-navigation.js";
 type Row = { id: string; ordinal: number; text: string; reply: string | undefined };
 const NONE: readonly string[] = [];
 
-/** User messages in conversation order with the first reply bound to each, as the rail shows them. */
 function userRows(state: SessionState): Row[] {
   const rows = new Map<string, Row>();
   for (const item of state.items)
@@ -26,7 +24,6 @@ function userRows(state: SessionState): Row[] {
   return [...rows.values()];
 }
 
-/** The current session's bookmarks; keyed by session so rows, filter and selection never carry over. */
 export function BookmarksTab({
   sessionId,
   readOnly,

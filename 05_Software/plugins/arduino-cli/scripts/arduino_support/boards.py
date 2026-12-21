@@ -1,10 +1,3 @@
-"""Serial ports from `arduino-cli board list`, their identity keys and what identifies a board.
-
-Identity: `usb:<vid>:<pid>:<serial number>` when the port reports a USB serial number (stable across ports), else
-`usb:<vid>:<pid>` or `serial:<address>`, both unstable. A common USB-to-serial bridge says nothing about the board
-behind it, so its matches are only candidates and the port stays unidentified.
-"""
-
 from __future__ import annotations
 
 import re
@@ -45,7 +38,6 @@ def base_fqbn(fqbn: str) -> str:
 
 
 def ports(document: Any) -> tuple[list[dict], int]:
-    """The serial ports of a board list document and the number of other ports ignored."""
     entries = document.get("detected_ports") if isinstance(document, dict) else None
     found: list[dict] = []
     ignored = 0
@@ -91,7 +83,6 @@ def ports(document: Any) -> tuple[list[dict], int]:
 
 
 def network(document: Any) -> list[dict]:
-    """The boards the discovery tools found on the local network, which a network (OTA) upload can name."""
     found: list[dict] = []
     for entry in document.get("detected_ports") or [] if isinstance(document, dict) else []:
         port = entry.get("port") if isinstance(entry, dict) else None

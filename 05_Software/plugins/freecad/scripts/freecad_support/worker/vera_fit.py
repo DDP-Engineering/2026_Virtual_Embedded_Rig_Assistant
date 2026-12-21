@@ -1,5 +1,3 @@
-"""Fit of a KiCad board in an enclosure (spec REQ-DATA-e160bb28; runs inside FreeCAD). The board comes from a kicad-tool
-STEP export: the body `<board>_PCB`, component instances at their footprint positions (x, -y) and copper groups."""
 import re
 import os
 
@@ -11,8 +9,8 @@ from FreeCAD import Placement, Rotation, Vector
 import vera_drawing
 import vera_facts as facts
 
-MATCH = 0.01  # mm between an instance's placement and its footprint position
-VOLUME = 1e-6  # mm^3
+MATCH = 0.01
+VOLUME = 1e-6
 
 
 class FitRefusal(Exception):
@@ -51,7 +49,7 @@ def _datum(enc, req):
         try:
             values = [sheet.get(alias) for alias in ("boardX", "boardY", "boardZ")]
             return Vector(*[float(facts.quantity(v)[0]) for v in values]), "template"
-        except Exception:  # noqa: BLE001 - a sheet without the aliases is no template datum
+        except Exception:  # noqa: BLE001
             pass
     raise FitRefusal("datum", "The enclosure has no board datum (Parameters boardX, boardY, boardZ of a generated enclosure); give origin [x, y, z].")
 
@@ -75,7 +73,6 @@ def _board(step_path, footprints):
         base = child.Placement.Base if hasattr(child, "Placement") else Vector()
         match = None
         if child.TypeId == "App::Part":
-            # Instances are named after their footprint; at a shared position the name decides.
             near = [i for i, f in enumerate(footprints) if i not in used
                     and abs(base.x - f["x"]) <= MATCH and abs(base.y + f["y"]) <= MATCH]
             named = [i for i in near if child.Label.startswith(str(footprints[i].get("libId") or "").split(":")[-1])]
@@ -113,7 +110,7 @@ def _placed(shape, placement):
 def _distance(a, b):
     try:
         return a.distToShape(b)[0]
-    except Exception:  # noqa: BLE001 - OCC distance failures leave the value unknown
+    except Exception:  # noqa: BLE001
         return None
 
 
@@ -205,8 +202,6 @@ def fit(req):
     for footprint in footprints:
         lib = str(footprint.get("libId") or "")
         ref = footprint.get("reference")
-        # A mounting hole: KiCad's MountingHole library or a hole reference (H1, MH2). A part left out of the BOM (a DNP
-        # resistor, a logo, a test point, a pin header) is not one, with or without a 3D model.
         hole = "MountingHole" in lib or bool(re.fullmatch(r"M?H\d+", str(ref or ""), re.IGNORECASE))
         if not hole:
             continue
@@ -275,7 +270,6 @@ def fit(req):
     step = os.path.join(out, "fit", "assembly.step")
     assembly.saveAs(fcstd)
     Import.export(parts, step)
-    # A lid would hide the board: the drawing leaves out enclosure solids that lie wholly above it.
     shown = [p for p in parts if not (p.Name in {o.Name for o in enclosure} and p.Shape.BoundBox.ZMin >= top - 1e-6)]
     drawn, scale = vera_drawing.write(assembly, shown, out, {"name": "board fit", "run": req["runId"], "freecad": facts.version(),
                                                             "tool": req["tool"], "template": "fit", "bbox": _box(Part.makeCompound([p.Shape for p in shown]))})

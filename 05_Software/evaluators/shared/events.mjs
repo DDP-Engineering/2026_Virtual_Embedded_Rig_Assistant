@@ -1,7 +1,3 @@
-/**
- * Reads the JSONL event stream of `vera run --format jsonl`: one `{sessionId, seq?, event}` object per
- * line. Live events (`message.delta`, `reasoning.delta`, `tool.update`) carry no `seq`.
- */
 export function parseEventLines(text) {
   const lines = [];
   let invalid = 0;
@@ -19,15 +15,12 @@ export function parseEventLines(text) {
   return { lines, invalid };
 }
 
-/** Summary of one run that the families score: tools, approvals, answer, citations, usage, outcome. */
 export function summarizeEvents(lines) {
   const tools = [];
   const byCall = new Map();
   const approvals = [];
   const byApproval = new Map();
   const messages = [];
-  // The final reply: the messages after the last tool call, so a reply VERA continued past the
-  // model's output limit is read whole.
   let reply = [];
   const errors = [];
   let stopReason = null;
@@ -80,7 +73,6 @@ export function summarizeEvents(lines) {
         }
         break;
       case "usage.updated":
-        // Updates carry the session's running totals; a run is one fresh session.
         usage = {
           input: Math.max(usage.input, event.inputTokens),
           output: Math.max(usage.output, event.outputTokens),
@@ -115,7 +107,6 @@ export function summarizeEvents(lines) {
 
 export const toolNames = (summary) => summary.tools.map((tool) => tool.name);
 
-/** Share of valid citations, or null when the answers cite nothing. */
 export function citationValidity(summary) {
   if (!summary.citations.length) return null;
   return summary.citations.filter((c) => c.valid).length / summary.citations.length;

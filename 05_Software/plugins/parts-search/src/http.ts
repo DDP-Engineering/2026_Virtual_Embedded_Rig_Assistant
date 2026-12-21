@@ -1,4 +1,3 @@
-/** Supplier endpoints, exact origin and path; nothing else is ever contacted for parts search. */
 export const partsEndpoints = new Set([
   "https://api.mouser.com/api/v2/search/keywordandmanufacturer",
   "https://api.mouser.com/api/v2/search/partnumberandmanufacturer",
@@ -10,7 +9,6 @@ export const partsEndpoints = new Set([
   "https://api.element14.com/catalog/products",
   "https://www.rutronik24.com/api/search/",
 ]);
-/** DigiKey's substitutes of one product number: the only endpoint whose path holds a value (encoded, one segment). */
 const DIGIKEY_SUBSTITUTIONS = /^https:\/\/api\.digikey\.com\/products\/v4\/search\/[^/]+\/substitutions$/;
 export function partsEndpoint(url: URL): boolean {
   const target = url.origin + url.pathname;
@@ -27,7 +25,6 @@ const messages: Record<PartsHttpKind, string> = {
   unavailable: "The supplier could not be reached or answered with an error. Retry later.",
   invalid: "The supplier answered in an unexpected form.",
 };
-/** A fixed message per kind: never a response body, a URL or a credential. */
 export class PartsHttpError extends Error {
   constructor(readonly kind: PartsHttpKind) {
     super(messages[kind]);
@@ -36,7 +33,6 @@ export class PartsHttpError extends Error {
 export interface PartsHttpOptions {
   fetch?: typeof fetch;
   timeoutMs?: number;
-  /** Waits before the single retry of a 429 answer; tests shorten it. */
   sleep?: (ms: number, signal: AbortSignal) => Promise<void>;
 }
 export const sleep = (ms: number, signal: AbortSignal) =>
@@ -51,13 +47,11 @@ export const sleep = (ms: number, signal: AbortSignal) =>
     };
     signal.addEventListener("abort", stop, { once: true });
   });
-/** Seconds of an integer Retry-After header, bounded to 5 s; 1 s without one. */
 export function retryDelay(header: string | null): number {
   const seconds = header !== null && /^\d{1,6}$/.test(header.trim()) ? Number(header.trim()) : 1;
   return Math.min(seconds, 5) * 1000;
 }
 
-/** One JSON request to a fixed supplier endpoint: 30 s, no redirect, 4 MiB, one bounded retry after 429. */
 export async function partsJson(
   url: URL,
   init: RequestInit,

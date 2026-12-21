@@ -106,7 +106,6 @@ it("routes metadata and review with no skill/plugin/program preparation and uses
   expect(await core.waitIdle(env.id)).toEqual({ stopReason: "end" });
   expect(stream.mock.calls[0]?.[0].system).toContain("Pinned board context");
   expect(stream.mock.calls[0]?.[0].system).toContain("Board 0");
-  // A review gets no memory rule, on or off (REQ-FUNC-1fcffbaf, REQ-FUNC-91bd590f).
   expect(stream.mock.calls[0]?.[0].system).not.toContain("memory_save");
   expect(stream.mock.calls[0]?.[0].system).not.toContain("Workbench memory is off");
   expect(stream.mock.calls[0]?.[0].tools.map((tool) => tool.name)).toEqual(["todo"]);

@@ -30,7 +30,6 @@ export interface TerminalPanel {
 type Call = (request: TerminalCall) => Promise<unknown>;
 type Value = TerminalRow["value"];
 
-// The shared profile also contains settings for Desktop views and background services.
 const desktopOnly = new Set<TerminalRow["key"]>([
   "theme",
   "textScale",

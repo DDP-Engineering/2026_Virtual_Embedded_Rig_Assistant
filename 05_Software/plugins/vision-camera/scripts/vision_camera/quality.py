@@ -1,9 +1,3 @@
-"""Per-frame quality measures and the flags that make a capture incomplete (spec REQ-DATA-2be517ef section 4).
-
-The levels are of the 8-bit grey image: mean level, sharpness as the variance of the Laplacian (scale-dependent, so a
-frame is called blurred only against the median of its own run) and the fraction of pixels at 0 or 255.
-"""
-
 from __future__ import annotations
 
 import statistics
@@ -51,8 +45,6 @@ def measure(image: np.ndarray) -> dict[str, Any]:
 
 
 def flag_blur(frames: list[dict[str, Any]]) -> None:
-    """Flag frames whose sharpness is below a quarter of the median of the run's well-exposed frames (at least three):
-    a dark or saturated frame has little texture whatever its focus, so it is judged by its exposure flag only."""
     exposed = [frame for frame in frames if not frame["flags"]]
     if len(exposed) < BLUR_MIN_FRAMES:
         return

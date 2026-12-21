@@ -1,13 +1,3 @@
-// The gdb-debug plugin without GDB, OpenOCD, a probe or a board (LAB-04). Default tests check the package and its
-// rules, run gdb-elf on committed fixture ELFs built with zig cc (tests/fixtures/gdb-debug/firmware/build.py), run the
-// Python unit checks (internals.py) and run gdb-debug against executable stand-ins for GDB and OpenOCD
-// (fake_gdb.py, fake_openocd.py): offline evidence of the helper's protocol handling and lifecycle, never of a real
-// GDB, OpenOCD or target. One case runs the helper under VERA's real runner and stops it. VERA_GDB_ORACLE_PYTHON names a
-// Python with pyelftools 0.32: the opt-in test checks gdb-elf's facts against that independent reader.
-// VERA_GDB_REAL_GDB names a real arm-none-eabi-gdb (12 or newer): the opt-in tests run gdb-debug with it against the
-// OpenOCD stand-in's remote-protocol target (real GDB/MI output, still no OpenOCD, probe or board). VERA_GDB_REAL_OPENOCD
-// names a real OpenOCD (0.12.0 or newer): the opt-in test starts it with a probe serial no probe has, so it parses every
-// configuration command and then finds no adapter; it never opens a board.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -92,7 +82,6 @@ afterAll(async () => {
 
 const fault = {
   cpuid: "0x410fc241",
-  // CPUID, then CFSR = DIVBYZERO at 0x28 and HFSR = FORCED at 0x2c.
   scb: `41c20f41${"00".repeat(36)}0000000200000040${"00".repeat(16)}`,
   registers: {
     r0: "0x1",
@@ -105,7 +94,6 @@ const fault = {
     psp: "0x0",
   },
   ram: [
-    // The stacked frame: r0..r3, r12, lr = sample+8, pc = compute_ratio+6, xpsr.
     { addr: "0x20017fb8", hex: `01000000${"00".repeat(16)}350100081e01000800000001` },
     { addr: "0x20000004", hex: "07000000" },
   ],
@@ -162,7 +150,6 @@ function helper(script: string, args: string[], extra: Record<string, string> = 
     timeout: 120_000,
   });
   const stdout = result.stdout ?? "";
-  // No input may end in a traceback or in a document the runner would cut.
   expect([0, 2, 3], `exit ${result.status}: ${(result.stderr ?? "").slice(-2000)}`).toContain(result.status);
   expect(stdout.length).toBeLessThanOrEqual(OUTPUT_LIMIT);
   let json: Json = {};
@@ -197,7 +184,6 @@ const lines = (file: string): Json[] =>
         .map((line) => JSON.parse(line))
     : [];
 const gdbEntries = () => lines(paths().gdbLog);
-/** The stand-ins' start records of real sessions (not the `--version` probes). */
 const gdbSession = () => gdbEntries().find((entry) => entry.argv?.includes("--interpreter=mi3"));
 const ocdSession = () => lines(paths().ocdLog).find((entry) => entry.argv.includes("-f"));
 const gdbCommands = () => gdbEntries().filter((entry) => entry.cmd);
@@ -211,14 +197,12 @@ const alive = (pid: number) => {
     return false;
   }
 };
-/** The stand-ins' own Python processes are gone once the helper has exited. */
 function expectNoToolLeft() {
   const pids = [...gdbEntries(), ...lines(paths().ocdLog)]
     .filter((entry) => entry.pid)
     .map((entry) => entry.pid);
   for (const pid of pids) expect(alive(pid), `process ${pid}`).toBe(false);
 }
-/** Every command the helper sent belongs to its fixed set; console commands only to their fixed forms. */
 function expectFixedCommands() {
   for (const entry of gdbCommands()) {
     expect(COMMANDS.has(entry.cmd), entry.cmd).toBe(true);
@@ -358,9 +342,7 @@ describe("risk of each operation (REQ-SEC-00f3d2b9, REQ-SEC-ad412ce8)", () => {
     for (const [expected, program, args] of cases)
       expect(classifyCommand(rules, program, args).risk, `${program} ${args.join(" ")}`).toBe(expected);
     expect(classifyCommand(rules, "gdb-debug", ["break", ...live, "--at", "f"]).timeout).toBe(3600);
-    // 100 steps of up to 10 s each do not fit the program's 300 s.
     expect(classifyCommand(rules, "gdb-debug", ["step", ...live, "--count", "100"]).timeout).toBe(1800);
-    // The probe-rs plugin keeps its interactive and server commands blocked: LAB-04 adds no generic unblocking.
     const probeRs: PluginManifest = parse(readFileSync(join(plugins, "probe-rs", "plugin.yaml"), "utf8"));
     for (const command of ["gdb", "debug", "dap-server", "serve"])
       expect(
@@ -480,7 +462,6 @@ describe("gdb_support internals (MI parser, session tokens, faults, validation, 
       ["stm32g0-jlink", "unverified", "cortex-m0+", "v6m"],
       ["stm32g0-stlink", "unverified", "cortex-m0+", "v6m"],
     ]);
-    // Which probe each kind of profile takes: any USB ID, any product of one vendor, or listed products.
     expect(out.probes).toEqual({
       "stm32f4-cmsis-dap": ["any USB ID", "swd", [true, true, true]],
       "stm32f4-jlink": ["1366, any product", "swd", [false, true, false]],
@@ -614,13 +595,11 @@ describe("gdb-debug sessions against the GDB and OpenOCD stand-ins (offline evid
       expect(argv).toContain(command);
     expect(argv.some((arg) => arg.includes("gdb-detach") && arg.includes("catch {halt}"))).toBe(true);
     expect(argv).not.toContain("-s");
-    // OpenOCD looks for -f scripts in its working folder first: an empty folder outside the workbench, removed after.
     const cwd = String((ocdSession() as Json).cwd);
     expect(cwd.replaceAll("\\", "/").startsWith(root.replaceAll("\\", "/"))).toBe(false);
     expect(existsSync(cwd)).toBe(false);
     expect(result.server).toMatchObject({ address: "127.0.0.1" });
     expect(sent("-target-select")[0]?.args).toBe(`remote 127.0.0.1:${result.server.port}`);
-    // GDB may read only the profile's flash and RAM and the fault registers.
     const consoles = sent("-interpreter-exec").map((entry) => JSON.parse(entry.args.slice(8)));
     expect(consoles.filter((text: string) => text.startsWith("mem") || text.startsWith("set mem"))).toEqual([
       "mem 0x08000000 0x08200000 ro",
@@ -633,7 +612,6 @@ describe("gdb-debug sessions against the GDB and OpenOCD stand-ins (offline evid
   it("selects SWD for a CMSIS-DAP probe and a J-Link, whatever USB ID the CMSIS-DAP probe has", async () => {
     const registry = JSON.parse(readFileSync(paths().registry, "utf8"));
     registry.resources.push(
-      // Two CMSIS-DAP probes as they were seen: a generic one and a DAPLink.
       { alias: "dap1", kind: "probe", resource: "c251:f001:LU_2022_8888", profile: "stm32f4-cmsis-dap" },
       { alias: "dap2", kind: "probe", resource: "0d28:0204:0000008000330012", profile: "stm32f4-cmsis-dap" },
       { alias: "jlink1", kind: "probe", resource: "1366:1015:000261009999", profile: "stm32f4-jlink" },
@@ -661,7 +639,6 @@ describe("gdb-debug sessions against the GDB and OpenOCD stand-ins (offline evid
       const run = snapshot(alias);
       expect(run.code, `${alias}: ${run.stdout}`).toBe(0);
       const argv: string[] = (ocdSession() as Json).argv;
-      // The transport comes before the target script, which is written for whichever was chosen.
       expect(argv.slice(0, 6), alias).toEqual([
         "-f",
         interface_,
@@ -671,10 +648,8 @@ describe("gdb-debug sessions against the GDB and OpenOCD stand-ins (offline evid
         `adapter serial ${serial}`,
       ]);
       expect(argv.filter((_arg, i) => argv[i - 1] === "-f")).toEqual([interface_, "target/stm32f4x.cfg"]);
-      // The speed follows the target script, which sets one of its own that would replace the profile's.
       expect(argv.indexOf("adapter speed 1000")).toBeGreaterThan(argv.indexOf("target/stm32f4x.cfg"));
     }
-    // An ST-LINK chooses its transport itself, and a J-Link profile takes only SEGGER's vendor ID.
     await rm(paths().ocdLog, { force: true });
     expect(live("snapshot").code).toBe(0);
     expect((ocdSession() as Json).argv.join(" ")).not.toContain("transport select");
@@ -712,11 +687,9 @@ describe("gdb-debug sessions against the GDB and OpenOCD stand-ins (offline evid
     expect(result.snapshot.reads).toEqual([
       { name: "counter", refused: "the ELF is not verified against the target" },
     ]);
-    // The decoded cause is a register fact, kept; only the attribution is withheld.
     expect(result.snapshot.fault.causes.map((c: Json) => c.name)).toEqual(["DIVBYZERO", "FORCED"]);
     expect(sent("-data-evaluate-expression")).toEqual([]);
     expect(sent("-stack-list-variables")).toEqual([]);
-    // Offline re-diagnosis of this mismatched run attributes nothing either (REQ-FUNC-ccbd4442).
     const diagnosis = elfTool(["diagnose", run.json.result.replace(/\/result\.json$/, "")]);
     expect(diagnosis.code).toBe(0);
     expect(diagnosis.json).toMatchObject({ match: "mismatched", elf: { same: true } });
@@ -749,7 +722,6 @@ describe("gdb-debug sessions against the GDB and OpenOCD stand-ins (offline evid
     expect(result.snapshot.reads).toEqual([
       { name: "counter", refused: "the ELF is not verified against the target" },
     ]);
-    // Offline re-diagnosis of a run that compared nothing attributes nothing either (REQ-FUNC-ccbd4442).
     const diagnosis = elfTool(["diagnose", run.json.result.replace(/\/result\.json$/, "")]);
     expect(diagnosis.json).toMatchObject({ match: "unchecked", elf: { same: true } });
     for (const site of diagnosis.json.sites) expect(site.symbol).toBeUndefined();
@@ -896,7 +868,6 @@ describe("gdb-debug sessions against the GDB and OpenOCD stand-ins (offline evid
       expect(run.code, args.join(" ")).toBe(2);
       expect(run.json.status, args.join(" ")).toBe("refused");
     }
-    // An ARMv7E-M image is refused for the Cortex-M0+ profile; the v6-M image would run on the M4.
     const registry = JSON.parse(readFileSync(paths().registry, "utf8"));
     registry.resources[0].profile = "stm32g0-stlink";
     await writeFile(paths().registry, JSON.stringify(registry));
@@ -928,7 +899,6 @@ describe("gdb-debug sessions against the GDB and OpenOCD stand-ins (offline evid
     const run = debug(args, { VERA_REGISTRY_SHA256: "0".repeat(64) });
     expect(run.code).toBe(2);
     expect(run.json.problems[0].message).toMatch(/changed after the approval/);
-    // The approved hash is accepted in either letter case.
     const approved = sha256(readFileSync(paths().registry)).toUpperCase();
     const same = debug(args, { VERA_REGISTRY_SHA256: approved });
     expect(same.code, JSON.stringify(same.json.problems)).toBe(0);
@@ -1009,7 +979,6 @@ describe("gdb-debug sessions against the GDB and OpenOCD stand-ins (offline evid
     let result = resultOf(run);
     expect(result).toMatchObject({ status: "error", target: { state: "unknown" } });
     expect(result.problems[0].code).toBe("timeout");
-    // GDB was killed; its closed connection still made OpenOCD apply the exit policy.
     expect(result.lifecycle.physical).toBe("confirmed");
     expect(sent("-target-detach")).toEqual([]);
     expectNoToolLeft();
@@ -1103,7 +1072,6 @@ describe("gdb-debug sessions against the GDB and OpenOCD stand-ins (offline evid
   it("refuses a malformed ELF table with exit 2, never a traceback (REQ-SEC-e1493c9b)", async () => {
     const data = Buffer.from(readFileSync(join(firmware, "fault-m4.elf")));
     const marker = data.indexOf(Buffer.from("aeabi\0"));
-    // The last byte of the .ARM.attributes section becomes a ULEB128 continuation byte.
     const end = data.indexOf(Buffer.from("A"), marker - 6) + data.readUInt32LE(marker - 4) + 1;
     data[end - 1] = 0x80;
     await writeFile(join(root, "build", "bad.elf"), data);
@@ -1275,7 +1243,6 @@ describe("VERA's runner supervising the helper (real processes, stand-ins)", { t
       });
       for (let i = 0; i < 400 && sent("-exec-continue").length === 0; i++) await sleep(50);
       expect(sent("-exec-continue")).toHaveLength(1);
-      // The probe is BUSY for probe-rs while the session holds it.
       await expect(
         runner.start({
           sessionId: "s2",
@@ -1467,7 +1434,6 @@ describe.skipIf(!realOpenOcd)(
     ])(
       "accepts every configuration command of %s, finds no probe and ends with the target untouched",
       async (profile, ids) => {
-        // A serial no probe has: a board that happens to be attached is never opened.
         await writeFile(
           paths().registry,
           JSON.stringify({
@@ -1475,7 +1441,6 @@ describe.skipIf(!realOpenOcd)(
             resources: [{ alias: "stlink1", kind: "probe", resource: `${ids}:VERA-NO-SUCH-PROBE`, profile }],
           }),
         );
-        // The fixture firmware is a Cortex-M4 image; the Cortex-M0+ profiles get the v6-M one.
         if (profile.startsWith("stm32g0"))
           await copyFile(join(firmware, "fault-m0.elf"), join(root, "build", "app.elf"));
         const listed = debug(["tools"], { VERA_PROGRAM_OPENOCD: realOpenOcd });
@@ -1503,12 +1468,10 @@ describe.skipIf(!realOpenOcd)(
         });
         expect(gdbSession()).toBeUndefined();
         const log = readFileSync(join(root, "embedded-lab-results", result.runId, "openocd.log"), "utf8");
-        // Every -c command ran before init: an error in one would end OpenOCD before it looked for the adapter.
         expect(log).toMatch(/force hard breakpoints/);
         expect(log).toMatch(/tcl server disabled/);
         expect(log).toMatch(/telnet server disabled/);
         expect(log).not.toMatch(/invalid command|wrong # args|unknown command|syntax error/i);
-        // No transport is left for OpenOCD to guess where the profile names one.
         if (!profile.endsWith("stlink")) expect(log).not.toMatch(/auto-selecting transport/);
         expect(log).not.toMatch(/Listening on port/);
         expectNoToolLeft();

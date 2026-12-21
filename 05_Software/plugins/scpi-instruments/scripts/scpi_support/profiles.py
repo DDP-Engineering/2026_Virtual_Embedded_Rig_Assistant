@@ -1,9 +1,3 @@
-"""Instrument profiles: validated data shipped in the package (spec REQ-DATA-b3e2930f section 2).
-
-A profile gives the command strings of fixed slots; which slots an operation uses, and so what effect it has, is
-decided by the helper's code (classes.py), never by the profile. A profile with any issue is not used.
-"""
-
 from __future__ import annotations
 
 import json
@@ -52,7 +46,6 @@ class Profile:
         return self.data["transport"]
 
     def command(self, slot: str, **values: Any) -> str:
-        """A slot's SCPI string with its placeholders filled; numbers are written with up to 9 significant digits."""
         text = self.commands[slot]
 
         def fill(match: re.Match[str]) -> str:
@@ -172,7 +165,6 @@ class Identity:
 
 
 def parse_identity(reply: str) -> Identity:
-    """`*IDN?` reply: manufacturer, model, serial number, firmware (IEEE 488.2)."""
     parts = [part.strip() for part in reply.strip().split(",")]
     if len(parts) < 4:
         raise Blocked("identity-mismatch", f"The *IDN? reply is not manufacturer,model,serial,firmware: {reply[:120]!r}.")
@@ -180,7 +172,6 @@ def parse_identity(reply: str) -> Identity:
 
 
 def matches(profile: Profile, identity: Identity) -> str | None:
-    """None when the identity fits the profile, else the reason."""
     expected = profile.data["identity"]
     if identity.manufacturer.casefold() not in {name.casefold() for name in expected["manufacturers"]}:
         return f"manufacturer {identity.manufacturer!r} is not one of {expected['manufacturers']}"

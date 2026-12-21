@@ -6,7 +6,6 @@ type Turn = {
   turnId: string;
 };
 
-/** The live completion is eligible independently of which host consumes it. */
 export function successfulOrdinaryTurn(
   event: SessionEvent,
   turn: Turn | undefined,
@@ -20,7 +19,6 @@ export function successfulOrdinaryTurn(
   );
 }
 
-/** Committed session activity for host integrations. The approval query reflects current state. */
 export type LiveSessionActivity =
   | { type: "turn.completed"; turnId: string; title: string }
   | { type: "approval.requested"; approvalId: string; pending: () => boolean }

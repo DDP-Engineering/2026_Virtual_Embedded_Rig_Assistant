@@ -1,11 +1,3 @@
-"""The OPC UA servers of the workbench registry `lab/resources.json` (spec REQ-DATA-cc17ab09 section 3), read from
-$OPCUA_REGISTRY.
-
-VERA validates the whole document before it reserves the server; opcua-tool validates its own entries again (it runs
-without VERA in tests) and ignores entries of other kinds. A registry whose bytes differ from the approved hash
-($VERA_REGISTRY_SHA256) is refused before any connection (REQ-SEC-795bceb9).
-"""
-
 from __future__ import annotations
 
 import hashlib

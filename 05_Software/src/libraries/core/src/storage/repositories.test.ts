@@ -87,7 +87,6 @@ it("message CRUD isolates sessions, preserves JSON bytes, enforces keys and orde
   expect(messages.get("ses_a", 7)).toBeUndefined();
   expect(messages.list("ses_a").map((r) => r.seq)).toEqual([1, 2]);
   expect(messages.list("ses_b")).toHaveLength(1);
-  // The count reads no message body and matches the list per session.
   expect([messages.count("ses_a"), messages.count("ses_b"), messages.count("ses_none")]).toEqual([2, 1, 0]);
   expect(() => messages.create(row)).toThrow();
   expect(() => messages.create({ ...row, session_id: "absent" })).toThrow();
@@ -124,7 +123,6 @@ it("returns the stored message and event rows without reading them back, compili
   const prepare = vi.spyOn(h.db, "prepare");
   const event = { session_id: "ses_a", seq: 1, type: null, payload_json: "{}", created_at: null };
   const message = { session_id: "ses_a", seq: 1, role: null, content_json: "{}", created_at: null };
-  // Repositories are created per use; the statement belongs to the connection.
   for (const seq of [1, 2, 3]) {
     expect(new EventsRepository(h.db).create({ ...event, seq })).toEqual({ ...event, seq });
     expect(new MessagesRepository(h.db).create({ ...message, seq })).toEqual({ ...message, seq });
@@ -208,6 +206,5 @@ it("sizes counts the stored bytes of every session, including tool results, diff
     INSERT INTO tool_calls(id,session_id) VALUES ('empty','ses_a');
     INSERT INTO changes(session_id,tool_call_id,diff,status) VALUES ('ses_a','call','12345','applied');
     INSERT INTO artifacts(id,session_id,name,bytes) VALUES ('art','ses_a','a.md',100);`);
-  // The event is 13 bytes in UTF-8 ("ă" takes two), then 4 + 5 + 5 + 100.
   expect(sessions.sizes()).toEqual({ ses_a: 127, ses_b: 0 });
 });

@@ -1,4 +1,3 @@
-// REQ-UX-33b9d601 REQ-UX-bb147586
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { type PermissionMode, permissionModeSchema } from "@vera/shared";
 import { TriangleAlert } from "lucide-react";
@@ -13,7 +12,6 @@ interface IrreversibleRule {
   match: string;
   note?: string | undefined;
 }
-/** Irreversible rules of the workbench's enabled, issue-free plugins that are not trials. */
 async function irreversibleRules(client: QueryClient, workbenchId: string): Promise<IrreversibleRule[]> {
   const plugins = await client.fetchQuery({
     queryKey: ["plugins.list", workbenchId],
@@ -38,7 +36,6 @@ export function PermissionPicker({
   disabled: boolean;
   change: (mode: PermissionMode) => void | Promise<void>;
   label?: string;
-  /** The session's workbench: switching to bypass lists its plugins' irreversible rules. */
   workbenchId?: string | undefined;
 }) {
   const { t } = useTranslation();

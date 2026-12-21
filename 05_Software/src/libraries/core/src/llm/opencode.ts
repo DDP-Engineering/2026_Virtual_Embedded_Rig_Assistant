@@ -58,7 +58,6 @@ const chatModel = z.object({
     .optional(),
 });
 
-/** Project supported VERA metadata without trusting any endpoint in a model entry. */
 export function parseOpenCodeCatalog(value: unknown, plan: OpenCodePlan) {
   return catalog.parse(value).data.flatMap((record) => {
     if (record.type !== undefined && record.type !== "chat") return [];

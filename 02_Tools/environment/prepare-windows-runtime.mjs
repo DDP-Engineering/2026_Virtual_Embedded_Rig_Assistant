@@ -16,7 +16,6 @@ function trustedMicrosoft(file) {
         "-NoProfile",
         "-NonInteractive",
         "-Command",
-        // The organisation must be one whole field of the subject, not text inside another (quoted) field.
         "$s=Get-AuthenticodeSignature -LiteralPath $env:VERA_SIGNATURE_FILE; $n=$s.SignerCertificate.Subject; if ($s.Status -eq 'Valid' -and $n -notmatch [char]34 -and ($n -split ',\\s*') -ccontains 'O=Microsoft Corporation') { exit 0 } else { exit 1 }",
       ],
       { env, stdio: "ignore" },
@@ -24,7 +23,6 @@ function trustedMicrosoft(file) {
   );
 }
 
-/** Source material is accepted only by the committed pins AND Microsoft signature. */
 export async function prepareWindowsRuntime(manifest, target, options = {}) {
   const sourceDir =
     options.sourceDir ??
@@ -59,7 +57,6 @@ export async function prepareWindowsRuntime(manifest, target, options = {}) {
   await mkdir(target, { recursive: true });
   for (const { file, bytes, cached } of checked) {
     if (cached) continue;
-    // Copied under a temporary name: an interrupted copy must not leave a truncated DLL that fails every later run.
     const partial = join(target, `${file.path}.partial`);
     await writeFile(partial, bytes);
     await rename(partial, join(target, file.path));

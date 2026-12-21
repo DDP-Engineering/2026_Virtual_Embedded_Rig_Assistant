@@ -10,10 +10,6 @@ export function readableBrowserType(value: string | undefined): boolean {
   return type === "text/html" || type === "text/plain" || type === "application/xhtml+xml";
 }
 
-/**
- * A browser destination: an http(s) URL without a user name or password and without a trailing dot, so that each
- * origin has one spelling. Any host is allowed, public or on the local network; the exact-origin grant decides.
- */
 export function browserUrl(value: string): URL {
   try {
     const url = new URL(webUrl(value));
@@ -40,7 +36,6 @@ export interface BrowserNetworkPorts {
   ): Promise<BrowserUpstream>;
 }
 
-/** Node resolves the URL's host with the operating system and verifies TLS for that host. */
 export const browserNetwork: BrowserNetworkPorts = {
   request: (url, method, headers, signal) =>
     new Promise((resolve, reject) => {
@@ -54,7 +49,7 @@ export const browserNetwork: BrowserNetworkPorts = {
           signal,
         },
         (response) => {
-          response.on("error", () => {}); // A cancellation can precede the consumer's first read.
+          response.on("error", () => {});
           resolve({
             status: response.statusCode ?? 502,
             headers: response.headers,

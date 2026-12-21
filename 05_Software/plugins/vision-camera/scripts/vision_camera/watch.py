@@ -1,11 +1,3 @@
-"""watch: lights on the bench over a few seconds - steady, changed, blinking, irregular or too fast (spec
-REQ-DATA-2be517ef sections 3, 4 and 6).
-
-The window reads the camera for --seconds after the warm-up. Per frame it keeps only the time and the region levels
-(regions given) or the brightness image (no regions: at most FRAME_BUDGET bytes), plus a running per-pixel maximum
-that becomes peak.png; no frame is written. Manual settings, Stop, failed and hung reads behave as in capture.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -23,13 +15,13 @@ from .errors import Problem
 from .lifecycle import Lifecycle
 from .result import Result
 
-clock = time.monotonic  # the frame times; the tests' scripted camera replaces it
-FRAME_BUDGET = 512 * 1024 * 1024  # brightness images an automatic watch may hold
+clock = time.monotonic
+FRAME_BUDGET = 512 * 1024 * 1024
 MIN_FRAMES = 8
 MAX_SPOTS = 16
 SPOT_PIXELS = 4
 SPOT_SHARE = 0.01
-LIT_LEVEL = 128  # a found spot is a light: it reaches half scale at least once
+LIT_LEVEL = 128
 GROW = 2
 GAP = 2.5
 JITTER = 0.2
@@ -44,7 +36,6 @@ LIT = ("changed", "blinking", "irregular", "too-fast")
 
 
 def level(v: np.ndarray, box: list[int]) -> float:
-    """The mean of the brightest quarter of the box's pixels: a box larger than the LED still follows the LED."""
     x, y, w, h = box
     pixels = v[y:y + h, x:x + w].ravel()
     keep = max(1, pixels.size // 4)
@@ -52,8 +43,6 @@ def level(v: np.ndarray, box: list[int]) -> float:
 
 
 def find_spots(stack: list[np.ndarray], min_contrast: float) -> tuple[list[dict[str, Any]], int, np.ndarray]:
-    """Lights that changed: compact spots whose pixels changed by at least min_contrast and whose region level both
-    changed by min_contrast and reached LIT_LEVEL - not edges that jitter, people, shadows or dark moving things."""
     low, high = stack[0].copy(), stack[0].copy()
     for v in stack[1:]:
         np.minimum(low, v, out=low)
@@ -70,7 +59,7 @@ def find_spots(stack: list[np.ndarray], min_contrast: float) -> tuple[list[dict[
         x0, y0 = max(0, x - GROW), max(0, y - GROW)
         box = [x0, y0, min(width, x + w + GROW) - x0, min(height, y + h + GROW) - y0]
         if high[y0:y0 + box[3], x0:x0 + box[2]].max() < LIT_LEVEL:
-            continue  # its level can never reach LIT_LEVEL: no need to follow it frame by frame
+            continue
         series = np.array([level(v, box) for v in stack])
         if series.max() - series.min() >= min_contrast and series.max() >= LIT_LEVEL:
             spots.append((float(series.max() - series.min()), box, series))
@@ -84,8 +73,6 @@ def find_spots(stack: list[np.ndarray], min_contrast: float) -> tuple[list[dict[
 
 def classify(t: np.ndarray, values: np.ndarray, min_contrast: float, fps: float | None,
              gaps: list[tuple[float, float]] | None = None) -> tuple[dict[str, Any], list[tuple[float, bool]]]:
-    """A region's state and timing from its levels (spec section 6), and its transitions (time, on). Periods that
-    span a frame gap are left out of the timing, unless every period does."""
     entry: dict[str, Any] = {"state": "unknown", "level": None, "threshold": None, "onFraction": None, "hz": None,
                              "atLeastHz": None, "periods": None, "periodJitter": None, "dutyCycle": None,
                              "transitions": 0, "color": None, "hue": None}
@@ -144,8 +131,6 @@ def classify(t: np.ndarray, values: np.ndarray, min_contrast: float, fps: float 
 
 
 def colour(peak: np.ndarray, box: list[int], threshold: float) -> tuple[str, int | None]:
-    """The approximate colour of a light at its brightest: the saturation-weighted mean hue of its lit pixels that
-    are not clipped white."""
     x, y, w, h = box
     patch = np.ascontiguousarray(peak[y:y + h, x:x + w])
     flat = patch.reshape(-1, 3)
@@ -163,7 +148,6 @@ def colour(peak: np.ndarray, box: list[int], threshold: float) -> tuple[str, int
 
 
 def overlay(peak: np.ndarray, regions: list[dict[str, Any]]) -> np.ndarray:
-    """The peak image with each region's box and name, and a legend strip of the states below it."""
     image = peak.copy()
     font, scale = cv2.FONT_HERSHEY_SIMPLEX, 0.4
     for region in regions:
@@ -272,7 +256,7 @@ def watch(args: argparse.Namespace, cwd: Path, spelled: Path) -> int:
             times.append(moment)
     except Problem as problem:
         result.fail(problem)
-    except Exception as error:  # noqa: BLE001 - any failure still restores and closes the camera
+    except Exception as error:  # noqa: BLE001
         result.problem("error", f"{type(error).__name__}: {error}", "error")
     finally:
         close(handle, reader, life, result, requested, before, opened if args.resolution else None)

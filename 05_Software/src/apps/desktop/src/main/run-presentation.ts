@@ -1,12 +1,9 @@
 import type { ProgramRunner } from "@vera/core";
 import { type PluginProgramStatus, veraError, type WorkbenchSnapshot } from "@vera/shared";
 
-/** A log opened in a tab is read and sent over IPC whole; a longer one shows this tail. */
 const FULL_LOG_BYTES = 8 * 1024 * 1024;
-/** A Runs row shows the last 12,000 characters: at most 4 bytes each in UTF-8. */
 export const PREVIEW_LOG_BYTES = 48 * 1024;
 
-/** Reads host run data for the workbench the window shows. */
 export class RunPresentation {
   constructor(
     private readonly host: {
@@ -26,7 +23,6 @@ export class RunPresentation {
     return current;
   }
 
-  /** The owner must still be shown, at the same folder, when a read finishes. */
   private same(owner: WorkbenchSnapshot) {
     if (this.owner(owner.config.id).folder !== owner.folder) throw veraError("CONFLICT");
   }

@@ -1,13 +1,3 @@
-"""A scan-cycle interpreter of the Structured Text subset plc-tool generates (spec REQ-DATA-1c345177 section 5;
-REQ-FUNC-9f3dd79c, REQ-REL-8cd28bdd).
-
-The ST files are parsed by the byte-identical copy of plc-tool's `stparse.py`; this module turns its syntax tree into
-Python closures once and runs the one PROGRAM once per scan on simulated time. Anything outside the subset (an
-unparsed construct, a missing or second PROGRAM, an unknown type, variable, function or function block, a call form
-it does not know) is refused as Unsupported before anything runs: the interpreter never guesses. ST text is data;
-nothing here evaluates it as Python.
-"""
-
 from __future__ import annotations
 
 import math
@@ -21,7 +11,6 @@ INTEGERS = {"INT": (-32768, 32767), "DINT": (-(2**31), 2**31 - 1), "WORD": (0, 6
 ELEMENTARY = ("BOOL", "REAL", "TIME", *INTEGERS)
 TON_VARS = {"IN": ("BOOL", "input"), "PT": ("TIME", "input"), "Q": ("BOOL", "output"), "ET": ("TIME", "output")}
 TRIG_VARS = {"CLK": ("BOOL", "input"), "Q": ("BOOL", "output")}
-# The IEC standard function blocks the simulator runs: timers on simulated time and edge detection.
 STANDARD = {"TON": TON_VARS, "TOF": TON_VARS, "TP": TON_VARS, "R_TRIG": TRIG_VARS, "F_TRIG": TRIG_VARS}
 TIME_PART = re.compile(r"(\d+(?:\.\d+)?)(MS|D|H|M|S)", re.IGNORECASE)
 POU_KEY = "\x00pou"
@@ -33,12 +22,10 @@ Stmt = Callable[[Frame], None]
 
 
 class Unsupported(Exception):
-    """The program lies outside the simulator subset: refused as program-unsupported."""
+    pass
 
 
 class RunError(Exception):
-    """A runtime fault of the simulated program (division by zero): the scenario ends as an error."""
-
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
         self.code = code
@@ -49,7 +36,6 @@ class _Return(Exception):
 
 
 def time_ms(text: str) -> int:
-    """T#5S, T#100MS, TIME#1M30S, T#1.5S as integer milliseconds."""
     body = text.split("#", 1)[1].replace("_", "").upper()
     negative = body.startswith("-")
     body = body.lstrip("-")
@@ -67,7 +53,6 @@ def time_ms(text: str) -> int:
 
 
 def wrap(type_: str, value: Any) -> Any:
-    """A value stored into a variable of the type: BOOL, REAL (binary64), TIME (ms) or a wrapping integer."""
     if type_ == "BOOL":
         return bool(value)
     if type_ == "REAL":
@@ -146,8 +131,6 @@ FUNCTIONS: dict[str, tuple[int, Callable[..., Any]]] = {
 
 
 class Program:
-    """One loaded application: types, function blocks, globals and the PROGRAM, compiled once."""
-
     def __init__(self, sources: dict[str, str], cycle: int) -> None:
         self.cycle = cycle
         self.now = 0
@@ -158,8 +141,6 @@ class Program:
         programs: list[stparse.Pou] = []
         units = []
         for path, text in sources.items():
-            # stparse reads VAR_IN_OUT as inputs and VAR_TEMP as locals; their call semantics (by reference, reset per
-            # call) differ, so they are refused instead of run with the wrong meaning.
             for token in stparse.tokenize(text):
                 if token.kind == "ident" and token.upper in ("VAR_IN_OUT", "VAR_TEMP"):
                     raise Unsupported(f"{path}:{token.line}: {token.upper} is outside the simulator subset")
@@ -168,7 +149,6 @@ class Program:
                 line, what = unit.unparsed[0]
                 raise Unsupported(f"{path}:{line}: {what}")
             units.append(unit)
-        # Enumeration values become integer literals; an enumeration variable holds its value's integer (DINT).
         self.enums, problems = stparse.resolve_enums(units)
         if problems:
             path, line, what = problems[0]
@@ -217,7 +197,6 @@ class Program:
         self.frame: Frame = {}
         self.cold_start()
 
-    # types and values
     def _check_type(self, type_: str, depth: int) -> None:
         if depth > MAX_DEPTH:
             raise Unsupported(f"type {type_} nests deeper than {MAX_DEPTH} levels")
@@ -262,7 +241,6 @@ class Program:
         return frame
 
     def cold_start(self, keep: dict[str, Any] | None = None) -> None:
-        """Every variable to its initial value; `keep` (tag -> value) is written back afterwards (field inputs)."""
         self.globals = {name: self._instance(type_, initial) for name, (type_, initial) in self.global_types.items()}
         self.frame = {POU_KEY: self.program.name.upper()}
         for name, (var_type, var_initial, _) in self.var_types[self.program.name.upper()].items():
@@ -270,7 +248,6 @@ class Program:
         for tag, value in (keep or {}).items():
             self.write(tag, value)
 
-    # name resolution: (root, keys, type) where root is "local" or "global"
     def _member_type(self, type_: str, member: str, where: str) -> str:
         if type_ in self.structs and member in self.structs[type_]:
             return self.structs[type_][member][0]
@@ -326,12 +303,10 @@ class Program:
         return local_path
 
     def _container(self, root: str, keys: list[str]) -> Expr:
-        """The dict holding the last key."""
         if len(keys) == 1:
             return (lambda frame: self.globals) if root == "global" else (lambda frame: frame)
         return self._getter(root, keys[:-1])
 
-    # tags from the plan (globals and members of globals)
     def write(self, tag: str, value: Any) -> None:
         root, keys, type_ = self.resolve(tag.split("."), None, f"tag {tag}")
         self._container(root, keys)(self.frame)[keys[-1]] = wrap(type_, value)
@@ -343,7 +318,6 @@ class Program:
             raise RunError("real-overflow", f"{tag} is infinite or not a number.")
         return value
 
-    # compilation
     def _expr(self, node: Any, scope: str) -> Expr:
         kind = node[0]
         if kind == "lit":
@@ -379,7 +353,6 @@ class Program:
                 def negate(frame: Frame) -> Any:
                     value = operand(frame)
                     if not isinstance(value, bool):
-                        # The width of a bit string is not known inside an expression: never guessed.
                         raise RunError("program-unsupported", "NOT of a bit string (WORD, DWORD) is outside the simulator subset.")
                     return not value
 
@@ -487,7 +460,6 @@ class Program:
             return leave
         raise Unsupported(f"{scope}: statement {kind} is outside the subset")
 
-    # execution
     def _ton(self, frame: Frame) -> None:
         if frame["IN"]:
             if not frame["\x00prev"]:
@@ -501,7 +473,6 @@ class Program:
         frame["\x00prev"] = frame["IN"]
 
     def _tof(self, frame: Frame) -> None:
-        """Q follows IN at once and stays TRUE for PT after IN falls."""
         if frame["IN"]:
             frame["Q"] = True
             frame["ET"] = 0
@@ -515,7 +486,6 @@ class Program:
         frame["\x00prev"] = frame["IN"]
 
     def _tp(self, frame: Frame) -> None:
-        """A rising IN starts a pulse of PT that IN cannot shorten or retrigger."""
         if frame["IN"] and not frame["\x00prev"] and not frame["Q"]:
             frame["\x00start"] = self.now
             frame["Q"] = True
@@ -543,7 +513,6 @@ class Program:
             pass
 
     def scan(self) -> None:
-        """One cycle: simulated time advances by the cycle, then the PROGRAM runs once."""
         self.now += self.cycle
         self.scans += 1
         self._run(self.program.name.upper(), self.frame)

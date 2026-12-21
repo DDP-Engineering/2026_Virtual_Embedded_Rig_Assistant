@@ -1,4 +1,3 @@
-// REQ-FUNC-c1a1c758 REQ-NFR-89d6114f REQ-DATA-d727f6e1 REQ-FUNC-a187563c
 import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, open, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -115,7 +114,6 @@ it("selects, reads and records only document files, in any letter case", async (
     "docs/spec.docx",
     "docs/readme.txt",
     "docs/BOARD2.PDF",
-    // Tables such as pinouts and register maps are documents too (RULING-005).
     "docs/pinout.csv",
     "docs/registers.tsv",
   ];
@@ -133,7 +131,6 @@ it("selects, reads and records only document files, in any letter case", async (
   for (const path of others) expect(announced).not.toContain(path);
 });
 
-// REQ-FUNC-eade110e REQ-FUNC-2336bfd2 REQ-FUNC-ad5868a2
 it("leaves out what the root and nested .gitignore files exclude while docs.gitignore is on", async () => {
   const layout = {
     ".gitignore": ".venv/\nhtmlcov/\nbuild/html/\ndocs/gen.md\n!.git/\n!node_modules/\n",
@@ -153,7 +150,6 @@ it("leaves out what the root and nested .gitignore files exclude while docs.giti
   const real = ["build/manual.pdf", "docs/gen.md", "docs/guide.md", "draft.md"];
   const on = await harness(layout, { include: ["**/*"] });
   expect(on.rows()).toEqual(real);
-  // IDX-04-A: the preview of the same folder counts exactly what was indexed.
   const preview = (h: typeof on, gitignore: boolean) =>
     h.service.previewDocuments(h.folder, { include: ["**/*"], exclude: [], gitignore, maxFiles: 10000 });
   expect(await preview(on, true)).toMatchObject({ files: real.length, truncated: false, guard: null });
@@ -202,8 +198,6 @@ it("lists and watches no folder excluded by docs.exclude, .veraignore or node_mo
     ["skipped", "ignored", "node_modules"].some((top) => path === top || path.startsWith(`${top}/`));
   expect(listed.filter(outside)).toEqual([]);
   const registered = () => Object.keys((watched.at(-1) as FSWatcher).getWatched()).map(h.rel);
-  // updateConfig replaces the docs/** watcher with a root watcher asynchronously.
-  // Only the root watcher registers "extra"; the old docs/** watcher never does.
   await vi.waitFor(() => expect(registered()).toEqual(expect.arrayContaining(["", "docs", "extra"])), {
     timeout: 5000,
     interval: 50,
@@ -214,7 +208,6 @@ it("lists and watches no folder excluded by docs.exclude, .veraignore or node_mo
   expect(registered().filter((path) => path === "skipped" || path === "node_modules")).toEqual([]);
 });
 
-// REQ-FUNC-eade110e
 it("follows root and nested .gitignore edits while the workbench is open", async () => {
   const h = await harness(
     { ".gitignore": "", "docs/a.md": "# A", "docs/b.md": "# B", "docs/sub/c.md": "# C" },
@@ -238,7 +231,6 @@ it("drops a stored row of a non-document file on the next reconciliation and kee
   );
   const repository = new DocumentsRepository(h.service.getDatabase());
   const board = repository.get("docs/board.pdf");
-  // A row indexed under an earlier selection that still included source code.
   repository.save({
     path: "src/main.c",
     kind: "text",
@@ -261,7 +253,6 @@ it("drops a stored row of a non-document file on the next reconciliation and kee
   );
   db.prepare("INSERT INTO document_extractions(doc_id,extraction_json) VALUES(?,'{}')").run(id);
   h.events.length = 0;
-  // A watched change requests an ordinary reconciliation, not a rebuild.
   await writeFile(join(h.folder, "docs/trigger.md"), "# Trigger");
   await vi.waitFor(
     () =>
@@ -272,7 +263,6 @@ it("drops a stored row of a non-document file on the next reconciliation and kee
       }),
     { timeout: 8000, interval: 100 },
   );
-  // The reconciliation has processed every selected document before the checks below.
   await vi.waitFor(
     () =>
       expect(h.events.map((e) => e.event)).toContainEqual(
@@ -289,7 +279,6 @@ it("drops a stored row of a non-document file on the next reconciliation and kee
     n: 0,
   });
   expect(repository.get("docs/board.pdf")).toEqual(board);
-  // The unchanged document is skipped by its hash: no event, no new processing.
   const touched = h.events.flatMap((e) => (e.event.type === "index.document" ? [e.event.path] : []));
   expect(touched).not.toContain("docs/board.pdf");
 }, 15000);
@@ -314,7 +303,6 @@ it("reports the number and bytes of the selected documents after each selection"
 it.skipIf(process.platform !== "win32")(
   "reports a document whose name the path guard refuses as skipped and records why",
   async () => {
-    // A Windows device name is an ordinary file name on Linux, macOS and current Windows.
     const h = await harness({ "docs/aux.md": "# Aux", "docs/board.md": "# Board" }, { include: ["docs/**"] });
     expect(
       await selectDocuments({
@@ -351,14 +339,12 @@ it.skipIf(process.platform === "win32")(
 );
 
 const MiB = 1024 * 1024;
-/** A sparse file of `bytes` bytes: real sizes without writing them. */
 async function sparse(path: string, bytes: number) {
   const file = await open(path, "w");
   await file.truncate(bytes);
   await file.close();
 }
 
-// REQ-FUNC-133f57ee REQ-DATA-9fd427f1 REQ-FUNC-ad5868a2
 it("skips documents above docs.maxFileMB (PDF and Office) or the text size as too large", async () => {
   const h = await harness({ "docs/small.md": "small" }, { include: ["docs/**"] });
   await sparse(join(h.folder, "docs/scan.pdf"), 30 * MiB);
@@ -388,11 +374,8 @@ it("skips documents above docs.maxFileMB (PDF and Office) or the text size as to
     ],
     retry: false,
   });
-  // Without the setting the 30 MB PDF is indexed and the 100 MB default stops the huge one; a larger
-  // setting raises the limit.
   expect((await select()).skipped.map((entry) => entry.path)).toEqual(["docs/huge.pdf"]);
   expect((await select(150)).skipped).toEqual([]);
-  // Text has its own limit, which docs.maxFileMB does not change.
   await sparse(join(h.folder, "docs/export.csv"), 2 * MiB);
   expect((await select(500, 1)).skipped.map((entry) => entry.path)).toEqual(["docs/export.csv"]);
   expect((await select(1)).skipped.map((entry) => entry.path)).not.toContain("docs/export.csv");
@@ -409,11 +392,9 @@ it("skips documents above docs.maxFileMB (PDF and Office) or the text size as to
   for (const path of ["docs/scan.pdf", "docs/huge.pdf"])
     expect(rows.get(path)).toMatchObject({ status: "unsupported", error: "SIZE_LIMIT", sha256: null });
   expect(rows.get("docs/exact.pdf")).toMatchObject({ error: null, bytes: 25 * MiB });
-  // A skipped document is recorded from its size alone, never opened; a selected one is read.
   expect(record.opened.map(h.rel)).toContain("docs/exact.pdf");
   expect(record.opened.map(h.rel)).not.toContain("docs/scan.pdf");
   expect(h.service.documentVolume()).toEqual({ files: 2, bytes: 25 * MiB + 5 });
-  // IDX-04-A: the preview applies the same lowered limit and counts the indexed documents only.
   expect(
     await h.service.previewDocuments(h.folder, {
       include: ["docs/**"],
@@ -430,12 +411,9 @@ it("skips documents above docs.maxFileMB (PDF and Office) or the text size as to
   expect(rows.get("docs/scan.pdf")).toMatchObject({ error: null, bytes: 30 * MiB });
   expect(rows.get("docs/huge.pdf")).toMatchObject({ status: "unsupported", error: "SIZE_LIMIT" });
 
-  // REQ-FUNC-486d6a86: a raised limit indexes the document once; its later checks accept it, so the
-  // ingest settles instead of reindexing it again and again.
   await h.service.updateConfig({ docs: { maxFileMB: 150 } });
   await h.service.reindexDocuments();
   expect(rows.get("docs/huge.pdf")).toMatchObject({ error: null, bytes: 100 * MiB + 1 });
-  // The workbench text size reaches the ingest selection.
   await writeFile(join(h.folder, "docs/notes.txt"), "x".repeat(2 * MiB));
   await h.service.updateConfig({ advanced: { textFileMB: 1 } });
   await h.service.reindexDocuments();

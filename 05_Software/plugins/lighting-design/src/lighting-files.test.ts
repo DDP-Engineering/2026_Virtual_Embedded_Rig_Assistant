@@ -1,6 +1,3 @@
-// Lighting project, report record and requirement table format 1 read tolerantly (spec REQ-DATA-affb2e6b "Files"):
-// the fictional fixtures read unchanged; loose documents take stated defaults, aliases, slugs and resolved references;
-// only a document of another kind or a project without a room is refused; reads stay in the workbench.
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -60,7 +57,7 @@ describe("lighting project (R6)", () => {
       maintenanceFactor: { value: 0.8 },
       scenarios: [{ id: "scn-all" }],
     });
-    expect(value.plane.spacing).toBeUndefined(); // the engine takes the EN 12464-1 grid
+    expect(value.plane.spacing).toBeUndefined();
     expect(value.types).toEqual([{ id: "typ-led-panel-4000k", photometry: "LED Panel (4000K).LDT" }]);
     expect(value.luminaires).toEqual([
       { id: "lum-1", type: "typ-led-panel-4000k", x: 3, y: 2, z: 3, rotation: 0, tilt: 0 },
@@ -108,7 +105,6 @@ describe("lighting project (R6)", () => {
       [24, 1],
     ]);
     expect(warnings.join("\n")).not.toMatch(/unknown key/);
-    // A route that cannot be read is named, and no open-area check stands in for it.
     const broken = parse({ room: [8, 6, 3], emergency: { routes: [{ id: "r", points: [[1, 1]] }] } });
     expect(broken.warnings.join("\n")).toMatch(/needs at least two points/);
     expect(broken.value.emergency?.openArea).toBe(false);
@@ -144,9 +140,8 @@ describe("lighting project (R6)", () => {
       scenarios: [{ name: "Work", requirement: "Office work", luminaires: ["L1", "L1", "L9"], dimming: 80 }],
     });
     const { value, warnings, assumptions } = read;
-    expect(value.lengthUnit).toBe("mm"); // no unit, room longer than 100: millimetres
+    expect(value.lengthUnit).toBe("mm");
     expect(value.reflectances).toEqual({ ceiling: 0.8, walls: 0.5, floor: 0.2 });
-    // CIE 97 product 0.9 x 1 x 0.9 x 0.95 = 0.7695.
     expect(value.maintenanceFactor.value).toBeCloseTo(0.7695, 10);
     expect(value.maintenanceFactor.components).toEqual({ llmf: 0.9, lsf: 1, lmf: 0.9, rsmf: 0.95 });
     expect(value.types[0]).toMatchObject({
@@ -201,7 +196,6 @@ describe("lighting project (R6)", () => {
         { x: 3, y: 2 },
       ],
     });
-    // Same margin on both sides: L = 3 + 1 = 4, W = 2 + 1 = 3.
     expect(inferred.value.room).toMatchObject({ length: 4, width: 3, height: 3 });
     expect(inferred.assumptions.join(" ")).toMatch(/from the luminaire positions/);
   });
@@ -315,7 +309,6 @@ describe("confined reads", () => {
       { id: "lgt-office-a", kind: "project" },
       { id: "rep-office-a", kind: "report", project: "lgt-office-a" },
     ]);
-    // R14: spaces, brackets and a mixed-case extension are a valid name; another case reads with a warning.
     const photometry = await readPhotometryFile(root, "Fict Panel (4000K).LDT");
     expect(photometry.stamp.sha256).toBe(createHash("sha256").update(ldt).digest("hex"));
     const other = await readPhotometryFile(root, "fict panel (4000k).ldt");
@@ -324,7 +317,6 @@ describe("confined reads", () => {
       expect(other.stamp.name).toBe("Fict Panel (4000K).LDT");
       expect(other.warning).toMatch(/differ in case/);
     }
-    // A file the user keeps elsewhere in the workbench is read where it is, with a message.
     await mkdir(join(root, "datasheets"), { recursive: true });
     await writeFile(join(root, "datasheets/panel.ldt"), ldt);
     const elsewhere = await readPhotometryFile(root, "datasheets/panel.ldt");

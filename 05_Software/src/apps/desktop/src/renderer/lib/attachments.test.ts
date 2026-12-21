@@ -1,4 +1,3 @@
-// REQ-FUNC-47287974 REQ-UX-b5edf930
 import { expect, it } from "vitest";
 import * as rules from "./attachments.js";
 
@@ -18,8 +17,6 @@ it("writes @path mentions on a new line after the text, quoting paths with white
   expect(rules.withMentions("Summarize ", ["docs/a.pdf", "docs/my file.md"])).toBe(
     'Summarize\n@docs/a.pdf @"docs/my file.md"',
   );
-  // Only attachments: the mentions alone.
   expect(rules.withMentions("  ", ["docs/a.pdf"])).toBe("@docs/a.pdf");
-  // Nothing attached: the text as typed.
   expect(rules.withMentions("Hello ", [])).toBe("Hello ");
 });

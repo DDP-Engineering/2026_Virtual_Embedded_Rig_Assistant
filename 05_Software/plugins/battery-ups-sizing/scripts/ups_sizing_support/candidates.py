@@ -1,6 +1,3 @@
-"""Candidate sizing on one UPS (spec REQ-DATA-1f9962ef "size-candidates"): the series count from the DC bus, the
-strings the requirement needs, the criteria at those strings, an outcome and a ranking."""
-
 from __future__ import annotations
 
 import math
@@ -40,7 +37,7 @@ def size(project: Project, ups: Ups, batteries: list[Battery], steps: list[Resol
         verdict = engine.autonomy_verdict(result, project.required)
         criteria = constraints.evaluate(project, ups, battery, result, steps, max_strings=max_strings,
                                         include_autonomy=True, autonomy=verdict)
-        if ns is None:  # the DC bus is not a whole number of these blocks: no string fits it
+        if ns is None:
             for entry in criteria:
                 if entry["id"] == "series-voltage":
                     entry["verdict"] = "fail"

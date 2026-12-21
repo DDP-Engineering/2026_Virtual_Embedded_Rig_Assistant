@@ -9,7 +9,6 @@ import { local } from "./terminal-export.js";
 
 const maxBytes = 8 * 1024 * 1024;
 
-/** Check the selected file on both reads, including the opened identity. No links, devices or profile files. */
 async function readSource(path: string, root: string, profile: string) {
   if (!local(path) || !path.toLowerCase().endsWith(".json")) throw veraError("DENIED");
   const target = exportDestination(root, path);
@@ -48,7 +47,6 @@ async function readSource(path: string, root: string, profile: string) {
   }
 }
 
-/** Only delivered chat text is eligible. Attachment paths, operations and settings never leave the parser. */
 export async function readTranscript(path: string, root: string, profile: string, expected?: string) {
   try {
     const bytes = await readSource(path, root, profile);

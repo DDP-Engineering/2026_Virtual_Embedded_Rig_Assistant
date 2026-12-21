@@ -3,19 +3,16 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { software } from "../environment/software.mjs";
 
-/** Workspace packages that carry the one app version, desktop first (the source). */
 export const workspaces = ["src/apps/desktop", "src/apps/cli", "src/libraries/core", "src/libraries/shared"];
 
 const semver = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?$/;
 
-/** Parses `x.y.z` or `x.y.z-pre`; throws on anything else. */
 export function parseVersion(text) {
   const match = semver.exec(text);
   if (!match) throw new Error(`Not a semantic version: ${text}`);
   return { core: match.slice(1, 4).map(Number), pre: match[4] };
 }
 
-/** SemVer precedence: negative, zero or positive like a comparator. */
 export function compareVersions(a, b) {
   const [x, y] = [parseVersion(a), parseVersion(b)];
   for (let i = 0; i < 3; i++) if (x.core[i] !== y.core[i]) return x.core[i] - y.core[i];
@@ -36,7 +33,6 @@ export function compareVersions(a, b) {
   return 0;
 }
 
-/** Sets the version and every `@vera/*` dependency of one package.json object. */
 export function setPackageVersion(manifest, version) {
   const next = { ...manifest, version };
   for (const field of ["dependencies", "devDependencies"])
@@ -50,7 +46,6 @@ export function setPackageVersion(manifest, version) {
   return next;
 }
 
-/** Applies setPackageVersion to the workspace entries of a package-lock.json object. */
 export function setLockVersion(lock, version) {
   const packages = { ...lock.packages };
   for (const path of workspaces) {
@@ -62,10 +57,6 @@ export function setLockVersion(lock, version) {
 
 const releaseHeading = /^## \[(?!Unreleased\])[^\]]+\]/m;
 
-/**
- * Turns `## [Unreleased]` into `## [version] - date` under a new empty Unreleased section.
- * Returns the new changelog and the older release sections it moved out.
- */
 export function rollChangelog(text, version, date) {
   const start = text.indexOf("## [Unreleased]");
   if (start < 0) throw new Error("CHANGELOG.md has no ## [Unreleased] section");
@@ -79,7 +70,6 @@ export function rollChangelog(text, version, date) {
   return { changelog, moved: older };
 }
 
-/** Inserts moved release sections at the top of the archive, below its introduction. */
 export function appendArchive(text, moved) {
   if (!moved) return text;
   const first = text.search(releaseHeading);
@@ -88,7 +78,6 @@ export function appendArchive(text, moved) {
   return `${intro}\n\n${moved}${kept}\n`;
 }
 
-/** Stamps `version: Unreleased` / `date: null` of a release-notes file with the release. */
 export function stampReleaseNotes(text, version, date) {
   if (!/^version: Unreleased$/m.test(text) || !/^date: null$/m.test(text))
     throw new Error("release-notes/unreleased.yaml must start with version: Unreleased and date: null");
@@ -102,7 +91,6 @@ export const emptyReleaseNotes = "version: Unreleased\ndate: null\nentries: []\n
 const readJson = async (path) => JSON.parse(await readFile(path, "utf8"));
 const writeJson = (path, value) => writeFile(path, `${JSON.stringify(value, null, 2)}\n`);
 
-/** Sets the app version everywhere and rolls the changelog and release notes. */
 export async function setVersion(
   version,
   { root = software, date = new Date().toISOString().slice(0, 10) } = {},

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Disclosure } from "./disclosure.js";
 
-/** Select which original attachments to include in the next attempt. */
 export function ImageRetry({
   paths,
   hasText,

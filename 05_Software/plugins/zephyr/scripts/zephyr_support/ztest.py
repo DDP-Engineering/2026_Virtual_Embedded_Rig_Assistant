@@ -1,10 +1,3 @@
-"""ztest console output into case results (spec REQ-DATA-d8ecee6a section 7, REQ-FUNC-36e3ecdd).
-
-Zephyr's ztest prints `START - <case>`, then ` PASS - <case> in <t> seconds`, ` FAIL - ...` or ` SKIP - ...`, a suite
-line `TESTSUITE <suite> succeeded|failed` and at the very end `PROJECT EXECUTION SUCCESSFUL|FAILED`. A case that
-started without an outcome is `blocked`; output without the end marker is incomplete.
-"""
-
 from __future__ import annotations
 
 import re
@@ -46,7 +39,7 @@ def parse(text: str) -> Parsed:
             name = f"{suite}.{case}" if suite else case
             if match.group(1) == "START":
                 parsed.cases.setdefault(name, "blocked")
-            elif parsed.cases.get(name) != "fail":  # A failure stays a failure, whatever a rerun prints later.
+            elif parsed.cases.get(name) != "fail":
                 parsed.cases[name] = STATUS[match.group(1)]
             continue
         match = END.search(line)
@@ -57,8 +50,6 @@ def parse(text: str) -> Parsed:
 
 
 def verdict(parsed: Parsed, expected: list[str]) -> tuple[str, str | None, dict[str, str]]:
-    """The run status, a code, and every case's status (expected cases first)."""
-    # Twister names a case <scenario>.<suite>.<case without test_>; the console prints <suite> and test_<case>.
     def same(identifier: str, case: str) -> bool:
         return identifier == case or identifier.endswith("." + case)
 

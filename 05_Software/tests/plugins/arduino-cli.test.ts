@@ -1,8 +1,3 @@
-// The arduino-cli plugin. Default tests check the package, catalog, rules and skills, and every arduino-tool operation
-// against a scripted fake arduino-cli (tests/support/fake-arduino-cli.py), including Stop through VERA's real runner.
-// VERA_TEST_ARDUINO_CLI names a real arduino-cli 1.6 and VERA_ARDUINO_HOME an environment holding arduino:avr 1.8.8 and
-// arduino:samd 1.8.14: then the real-tool tests compile the fixtures. VERA_TEST_ARDUINO_PORT and
-// VERA_TEST_ARDUINO_IDENTITY name a connected AVR board: only then the upload and serial readback test runs.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -115,7 +110,6 @@ afterAll(async () => {
   for (const root of roots) await rm(root, { recursive: true, force: true }).catch(() => {});
 });
 
-/** A workbench with the fixtures, a VERA Arduino home and a fake arduino-cli playing `scenario`. */
 async function bench(scenario: Record<string, unknown> = {}) {
   const root = await realpath(await mkdtemp(join(tmpdir(), "vera-arduino-")));
   roots.push(root);
@@ -235,18 +229,15 @@ describe("package", { timeout: 30_000 }, () => {
     expect(risk("arduino-tool", ["report", "--run", "x"])).toBe("safe");
     expect(risk("arduino-tool", ["clean"])).toBe("safe");
     expect(risk("arduino-tool", ["boards", "list"])).toBe("safe");
-    // A compile runs the installed core's tools on this computer and writes a run folder: no approval.
     expect(risk("arduino-tool", ["compile", "--sketch", "Blink", "--fqbn", "arduino:avr:uno"])).toBe("safe");
     expect(risk("arduino-tool", ["compile", "--sketch", "Blink"])).toBe("safe");
     expect(risk("arduino-tool", ["decode", "--run", "x", "--log", "crash.txt"])).toBe("safe");
-    // A download or a change of sketch.yaml asks in Ask mode only.
     expect(risk("arduino-tool", ["install", "core", "arduino:avr"])).toBe("device-read");
     expect(risk("arduino-tool", ["install", "library", "Servo", "Adafruit BusIO"])).toBe("device-read");
     expect(risk("arduino-tool", ["install", "index"])).toBe("device-read");
     expect(risk("arduino-tool", ["attach", "--sketch", "Blink", "--fqbn", "arduino:avr:uno"])).toBe(
       "device-read",
     );
-    // Whatever writes the board's flash asks.
     expect(risk("arduino-tool", ["upload", "--build", "r.json"])).toBe("device-write");
     expect(risk("arduino-tool", ["compile", "--sketch", "Blink", "--upload", "--watch", "5"])).toBe(
       "device-write",
@@ -262,13 +253,11 @@ describe("package", { timeout: 30_000 }, () => {
         expect(result.notes.join(" ")).toContain("bootloader");
       }
     }
-    // Listing examples reads; a new sketch folder or removed run folders ask in Ask mode only.
     expect(risk("arduino-tool", ["examples", "list", "--library", "Servo"])).toBe("safe");
     expect(risk("arduino-tool", ["examples", "copy", "--library", "Servo", "--example", "Sweep"])).toBe(
       "device-read",
     );
     expect(risk("arduino-tool", ["clean", "--runs", "--keep", "3"])).toBe("device-read");
-    // Any other arduino-cli command is passed on after approval; one that rewrites the bootloader needs the word.
     expect(risk("arduino-tool", ["cli", "--", "lib", "deps", "Servo"])).toBe("device-write");
     expect(risk("arduino-tool", ["cli", "--online", "--", "lib", "upgrade"])).toBe("device-write");
     expect(
@@ -357,7 +346,6 @@ describe("package", { timeout: 30_000 }, () => {
       "cli",
     ])
       expect(help).toContain(operation);
-    // What arduino-tool has no operation of its own for goes through `cli --`.
     for (const absent of ["daemon", "monitor", "burn", "fuse"])
       expect(help.toLowerCase()).not.toContain(absent);
     const network = b.run([
@@ -419,7 +407,6 @@ describe("environment and install", { timeout: 30_000 }, () => {
       expect(refused.code, args.join(" ")).toBe(2);
     }
     expect(await b.calls()).toEqual([]);
-    // The first install fetches the indexes by itself, and without a version the latest is installed.
     const first = b.run(["install", "core", "arduino:avr"]);
     expect(first.code, first.stdout).toBe(0);
     expect(first.doc.installed).toEqual([{ id: "arduino:avr", version: "1.8.8" }]);
@@ -448,7 +435,6 @@ describe("environment and install", { timeout: 30_000 }, () => {
     const pinned = b.run(["install", "core", "arduino:avr@1.8.6"]);
     expect(pinned.code).toBe(0);
     expect(pinned.doc.installed).toEqual([{ id: "arduino:avr", version: "1.8.6", replaced: "1.8.8" }]);
-    // A library comes with its dependencies; several are installed in one call.
     const library = b.run(["install", "library", "Servo", "VeraCounter@1.2.0"]);
     expect(library.code, library.stdout).toBe(0);
     expect(library.doc.installed).toEqual([
@@ -468,7 +454,6 @@ describe("environment and install", { timeout: 30_000 }, () => {
       ["lib", "install", "Servo", "VeraCounter@1.2.0"],
       ["lib", "install", "Lonely@2.0.0", "--no-deps"],
     ]);
-    // Only an install reaches the network.
     for (const call of await b.calls())
       if (call.argv.includes("install") || call.argv.includes("update-index"))
         expect(call.config, call.argv.join(" ")).not.toContain("proxy:");
@@ -486,7 +471,6 @@ describe("environment and install", { timeout: 30_000 }, () => {
     });
     const update = (await b.calls()).find((call) => call.argv.includes("update-index"));
     expect(update?.config).toContain(`additional_urls: [${JSON.stringify(url)}]`);
-    // A later operation reads the saved URL back.
     const cores = b.run(["cores", "list"]);
     expect(cores.code, cores.stdout).toBe(0);
   });
@@ -509,7 +493,6 @@ describe("queries", { timeout: 30_000 }, () => {
         defaults: { fqbn: "arduino:avr:uno", port: "COM99" },
       },
     ]);
-    // The board and port sketch.yaml names are used; its profiles are not.
     expect((result.doc.sketch as { defaults: unknown }).defaults).toEqual({
       fqbn: "arduino:avr:uno",
       port: "COM99",
@@ -789,7 +772,6 @@ describe("compile", { timeout: 30_000 }, () => {
 
   it("compiles a copy into a new run folder with a traceable result naming real paths (REQ-FUNC-6678cab1, REQ-DATA-e444904d)", async () => {
     const b = await bench();
-    // A core header in VERA's Arduino environment, as the compiler names it.
     const header = join(b.home, "data/packages/arduino/hardware/avr/1.8.8/cores/arduino/Arduino.h");
     await b.write({
       compile: {
@@ -855,7 +837,6 @@ describe("compile", { timeout: 30_000 }, () => {
       "VeraLibrary.ino": before["VeraLibrary/VeraLibrary.ino"],
       "counter_note.h": before["VeraLibrary/counter_note.h"],
     });
-    // Paths in VERA's Arduino environment are written as the compiler gives them.
     expect(saved.diagnostics).toEqual([
       { severity: "warning", file: header, line: 10, column: 5, message: "unused variable 'x'" },
     ]);
@@ -865,7 +846,6 @@ describe("compile", { timeout: 30_000 }, () => {
     expect(await readdir(join(b.home, "staging"))).toEqual([]);
     const call = (await b.calls()).find((entry) => entry.argv[0] === "compile") as Call;
     expect(call.argv).toContain("--build-path");
-    // arduino-cli builds in the folder VERA keeps for this sketch and board, from the copy of the sources there.
     const [kept] = await readdir(join(b.home, "builds"));
     expect(kept).toMatch(/^VeraLibrary-[0-9a-f]{16}$/);
     const keptFolder = join(b.home, "builds", kept as string);
@@ -879,7 +859,6 @@ describe("compile", { timeout: 30_000 }, () => {
     expect(await readFile(join(run, "compile.log"), "utf8")).toContain(
       `Using sketch ${join(keptFolder, "sketch", "VeraLibrary")}`,
     );
-    // While another live process holds the kept folder, the build runs in a staging folder, named as it is.
     await writeFile(join(keptFolder, "owner.json"), JSON.stringify({ format: 1, pid: process.pid }));
     const staged = b.run([
       "compile",
@@ -970,11 +949,9 @@ describe("compile", { timeout: 30_000 }, () => {
   it("records the index libraries a build used, checks a named version and warns of an ambiguous choice (REQ-SEC-37d5b2a2)", async () => {
     const servo = [{ name: "Servo", version: "1.2.2", location: "user" }];
     const b = await bench({ libraries: { Servo: "1.2.2" }, compile: { used_libraries: servo } });
-    // A build needs no declaration of what it uses: the result records it.
     const plain = b.run(["compile", "--sketch", "sketches/VeraBlink", "--fqbn", "arduino:avr:uno"]);
     expect(plain.code, plain.stdout).toBe(0);
     expect(plain.doc.libraries).toEqual([{ name: "Servo", version: "1.2.2", location: "index" }]);
-    // --library is a check: this library, in this version when one is named, must be installed.
     const pin = (library: string) =>
       b.run(["compile", "--sketch", "sketches/VeraBlink", "--fqbn", "arduino:avr:uno", "--library", library]);
     expect(pin("Servo@1.2.2").code).toBe(0);
@@ -995,13 +972,11 @@ describe("compile", { timeout: 30_000 }, () => {
 
   it("takes the board from sketch.yaml or the one connected board when the call names none", async () => {
     const b = await bench({ ports: [UNO_PORT] });
-    // VeraBlink's sketch.yaml names arduino:avr:uno.
     const fromSketch = b.run(["compile", "--sketch", "sketches/VeraBlink"]);
     expect(fromSketch.code, fromSketch.stdout).toBe(0);
     expect(fromSketch.doc).toMatchObject({ fqbn: "arduino:avr:uno", fqbnFrom: "sketch.yaml" });
     expect(commands(await b.calls())).not.toContain("board list");
     await b.resetCalls();
-    // VeraLibrary has no sketch.yaml: the one board that identifies itself is the board.
     const fromBoard = b.run(["compile", "--sketch", "sketches/VeraLibrary"]);
     expect(fromBoard.code, fromBoard.stdout).toBe(0);
     expect(fromBoard.doc).toMatchObject({ fqbn: "arduino:avr:uno", fqbnFrom: "connected board" });
@@ -1011,7 +986,6 @@ describe("compile", { timeout: 30_000 }, () => {
     expect(unknown.code).toBe(2);
     expect(codes(unknown.doc)).toEqual(["fqbn-required"]);
     expect(unknown.doc.errors[0]?.message).toContain("arduino-tool attach --sketch sketches/VeraLibrary");
-    // attach writes the board into sketch.yaml with arduino-cli itself; the next compile finds it there.
     const attached = b.run([
       "attach",
       "--sketch",
@@ -1055,7 +1029,6 @@ describe("compile", { timeout: 30_000 }, () => {
     await writeFile(join(b.work, "sketches/VeraLibrary/extra.h"), "#define EXTRA 1\n");
     const second = compile();
     expect(second.doc).toMatchObject({ status: "pass", incremental: true });
-    // The same folders again; only the changed file was rewritten there, and the new one added.
     const builds = (await b.calls()).filter((call) => call.argv[0] === "compile");
     expect(builds).toHaveLength(2);
     expect(builds[1]?.argv.at(-1)).toBe(builds[0]?.argv.at(-1));
@@ -1068,7 +1041,6 @@ describe("compile", { timeout: 30_000 }, () => {
     await rm(join(b.work, "sketches/VeraLibrary/extra.h"));
     expect(compile("--clean").doc).toMatchObject({ status: "pass", incremental: false });
     expect((await readdir(copy)).sort()).toEqual(["VeraLibrary.ino", "counter_note.h"]);
-    // Another board is another build folder; clean removes them all.
     expect(b.run(["compile", "--sketch", "sketches/VeraLibrary", "--fqbn", "arduino:avr:nano"]).code).toBe(0);
     expect(await readdir(join(b.home, "builds"))).toHaveLength(2);
     expect((b.run(["clean"]).doc.clean as { buildsRemoved: number }).buildsRemoved).toBe(2);
@@ -1247,7 +1219,6 @@ describe("upload", { timeout: 30_000 }, () => {
   it("finds the port by itself, checks a named identity and warns of a board it cannot confirm (REQ-SEC-77af299d)", async () => {
     const b = await built({ ports: [UNO_PORT] });
     const plain = ["upload", "--build", b.result];
-    // One port holds the build's board: no --port and no --identity are needed.
     const alone = b.run(plain);
     expect(alone.code, alone.stdout).toBe(0);
     expect(alone.doc).toMatchObject({ identity: UNO_IDENTITY, port: { before: "COM5" }, warnings: [] });
@@ -1261,10 +1232,8 @@ describe("upload", { timeout: 30_000 }, () => {
       { name: "Arduino UNO", fqbn: "arduino:avr:uno" },
     ]);
     await b.write({ ports: [otherUno, ours] });
-    // A named identity is still checked: the port now carries another board.
     const mismatch = b.run(upload());
     expect(mismatch.doc.errors[0]).toMatchObject({ code: "identity-mismatch", now: ["COM8"] });
-    // The identity alone finds its port; two boards of the build's model need a choice.
     expect(b.run([...plain, "--identity", UNO_IDENTITY]).doc.port).toMatchObject({ before: "COM8" });
     const choice = b.run(plain);
     expect(choice.code).toBe(2);
@@ -1272,7 +1241,6 @@ describe("upload", { timeout: 30_000 }, () => {
     await b.write({ ports: [CH340("COM5"), CH340("COM6")] });
     expect(codes(b.run([...plain, "--identity", "usb:1a86:7523"]).doc)).toEqual(["identity-ambiguous"]);
     await b.resetCalls();
-    // A board behind a USB bridge cannot be identified: the upload goes ahead and says so.
     const bridge = b.run([...plain, "--port", "COM6"]);
     expect(bridge.code, bridge.stdout).toBe(0);
     expect(bridge.doc.warnings.map((warning) => warning.code)).toEqual(["board-unverified"]);
@@ -1287,7 +1255,6 @@ describe("upload", { timeout: 30_000 }, () => {
         ]),
       ],
     });
-    // A port that identifies as another model is a warning too: compatible boards report borrowed identities.
     const leonardo = b.run(plain);
     expect(leonardo.code).toBe(0);
     expect(leonardo.doc.warnings.map((warning) => warning.code)).toEqual(["board-mismatch"]);
@@ -1310,7 +1277,6 @@ describe("upload", { timeout: 30_000 }, () => {
     ]);
     expect(result.code, result.stdout).toBe(0);
     const calls = await b.calls();
-    // No serial port is looked for, before or after.
     expect(commands(calls)).toEqual(["upload --fqbn"]);
     expect(calls[0]?.argv.slice(0, 9)).toEqual([
       "upload",
@@ -1329,7 +1295,6 @@ describe("upload", { timeout: 30_000 }, () => {
       port: { before: "192.168.1.20", after: "192.168.1.20", protocol: "network" },
     });
     expect(JSON.stringify(result.doc)).not.toContain("fixture-ota-word");
-    // What arduino-cli says about the upload is kept as it is, the password it echoes too.
     await b.write({ ports: [NETWORK], upload: { error: "No response for password=fixture-ota-word" } });
     const echoed = b.run([
       "upload",
@@ -1349,7 +1314,6 @@ describe("upload", { timeout: 30_000 }, () => {
       "password=fixture-ota-word",
     );
     await b.write({ ports: [NETWORK] });
-    // Without a password file the field is empty; what belongs to a serial upload is refused.
     await b.resetCalls();
     expect(b.run(["upload", "--build", b.result, "--network", "--port", "esp-kitchen.local"]).code).toBe(0);
     expect((await b.calls())[0]?.argv).toContain("password=");
@@ -1362,7 +1326,6 @@ describe("upload", { timeout: 30_000 }, () => {
       expect(codes(b.run(["upload", "--build", b.result, ...extra]).doc), extra.join(" ")).toEqual([
         "arguments",
       ]);
-    // The boards the discovery tools see on the network are listed for it.
     expect(b.run(["boards", "list"]).doc.network).toEqual([
       { address: "192.168.1.20", label: "esp", boards: [] },
     ]);
@@ -1424,7 +1387,6 @@ describe("upload", { timeout: 30_000 }, () => {
     ]);
     expect(monitor.config).toContain('proxy: "http://127.0.0.1:9"');
     expect(await readdir(join(b.home, "staging"))).toEqual([]);
-    // A board that prints nothing is a warning with the baud rate to check; --baud names another one.
     await b.write({ ports: [UNO_PORT], monitor: { text: "" } });
     const silent = b.run([
       "compile",
@@ -1439,7 +1401,6 @@ describe("upload", { timeout: 30_000 }, () => {
     expect(silent.code).toBe(0);
     expect(silent.doc.warnings.map((warning) => warning.code)).toContain("serial-silent");
     expect((silent.doc.upload as { serial: { baud: number } }).serial.baud).toBe(9600);
-    // Without a board the build stays and the call says why nothing was uploaded.
     await b.write({ ports: [] });
     const unsent = b.run(["compile", "--sketch", "sketches/VeraBlink", "--upload", "--run-id", "kept"]);
     expect(unsent.code).toBe(2);
@@ -1448,7 +1409,6 @@ describe("upload", { timeout: 30_000 }, () => {
     expect(
       JSON.parse(await readFile(join(b.work, "arduino-iot-results/kept/result.json"), "utf8")),
     ).toMatchObject({ status: "pass", operation: "compile" });
-    // The upload options belong to an upload.
     expect(codes(b.run(["compile", "--sketch", "sketches/VeraBlink", "--watch", "5"]).doc)).toEqual([
       "arguments",
     ]);
@@ -1528,10 +1488,8 @@ describe("beyond build and upload", { timeout: 30_000 }, () => {
     expect(copied.code, copied.stdout).toBe(0);
     expect(copied.doc.sketch).toEqual({ path: "sketches/Arm", main: "Arm.ino", files: 2 });
     expect(copied.doc.example).toEqual({ library: "Servo", version: "1.2.2", name: "Sweep" });
-    // The main file follows the new folder's name, so the copy is a sketch arduino-tool compiles.
     expect((await readdir(join(b.work, "sketches/Arm"))).sort()).toEqual(["Arm.ino", "notes.h"]);
     expect(b.run(["compile", "--sketch", "sketches/Arm", "--fqbn", "arduino:avr:uno"]).code).toBe(0);
-    // Nothing is overwritten, and the library's own folder is unchanged.
     expect(codes(b.run(copy).doc)).toEqual(["exists"]);
     expect((await readdir(join(library, "examples", "Sweep"))).sort()).toEqual(["Sweep.ino", "notes.h"]);
     expect(codes(b.run(["examples", "copy", "--library", "Servo", "--example", "Blink"]).doc)).toEqual([
@@ -1559,7 +1517,6 @@ describe("beyond build and upload", { timeout: 30_000 }, () => {
     ]);
     expect(result.code, result.stdout).toBe(0);
     const argv = (await b.calls()).find((call) => call.argv[0] === "compile")?.argv ?? [];
-    // A value that is more than one word is quoted the way arduino-cli splits a property.
     const flags = "-DDEBUG=1 '-DBANNER=two words' -DQUIET";
     expect(argv.filter((_, index) => argv[index - 1] === "--build-property")).toEqual([
       "build.f_cpu=8000000L",
@@ -1574,7 +1531,6 @@ describe("beyond build and upload", { timeout: 30_000 }, () => {
     expect(JSON.parse(await readFile(join(b.work, result.doc.compileCommands as string), "utf8"))).toEqual(
       database,
     );
-    // Other defines are another build folder, so switching between a debug and a plain build stays incremental.
     expect(b.run(base).code).toBe(0);
     expect(await readdir(join(b.home, "builds"))).toHaveLength(2);
     for (const [extra, code] of [
@@ -1605,7 +1561,6 @@ describe("beyond build and upload", { timeout: 30_000 }, () => {
     const nm = join(tools, windows ? "fake-nm.cmd" : "fake-nm");
     await writeFile(nm, windows ? '@type "%~dp0nm.txt"\r\n' : '#!/bin/sh\ncat "$(dirname "$0")/nm.txt"\n');
     if (!windows) await chmod(nm, 0o755);
-    // The toolchain's nm is found next to the size tool the core's recipes name.
     const properties = [`compiler.path=${tools}${windows ? "\\" : "/"}`, "compiler.size.cmd=fake-size"];
     await b.write({ compile: { build_properties: properties } });
     const asked = b.run([...base, "--symbols", "2"]);
@@ -1621,7 +1576,6 @@ describe("beyond build and upload", { timeout: 30_000 }, () => {
       ],
     });
     expect(b.run(base).doc.symbols).toBeUndefined();
-    // A sketch that does not fit says what takes the space without being asked.
     await b.write({
       compile: {
         build_properties: properties,
@@ -1644,7 +1598,6 @@ describe("beyond build and upload", { timeout: 30_000 }, () => {
       kind: "text",
     });
     expect(fat.doc.binaries).toEqual([]);
-    // Without the toolchain's nm the build stands and a warning says why there are no symbols.
     await b.write({});
     const none = b.run([...base, "--symbols", "5"]);
     expect(none.code).toBe(0);
@@ -1653,7 +1606,6 @@ describe("beyond build and upload", { timeout: 30_000 }, () => {
 
   it("decodes a crash log into sketch lines with the build's own addr2line", async () => {
     const b = await bench();
-    // The toolchain lives in VERA's Arduino environment; the result records its real path.
     const tools = join(b.home, "tools");
     await mkdir(tools, { recursive: true });
     const copy = "/env/builds/VeraBlink-0123abcd/sketch/VeraBlink";
@@ -1726,7 +1678,6 @@ describe("beyond build and upload", { timeout: 30_000 }, () => {
       },
       { address: "0x400f4721", function: null, file: null, line: null, sketch: false },
     ]);
-    // A log from another build still decodes, with a warning that the lines may be wrong.
     await writeFile(join(b.work, "other.log"), panic("0123456789abcdef"));
     const other = b.run(["decode", "--build", result, "--log", "other.log"]);
     expect(other.code).toBe(0);
@@ -1741,7 +1692,6 @@ describe("beyond build and upload", { timeout: 30_000 }, () => {
       [["--log", "../outside.log"], "path"],
     ] as const)
       expect(codes(b.run(["decode", "--build", result, ...extra]).doc), extra.join(" ")).toEqual([code]);
-    // A build whose toolchain has no addr2line cannot be decoded, and says so.
     await b.write({});
     const plain = b.run(base);
     expect(plain.doc.toolchain).toBeUndefined();
@@ -1769,7 +1719,6 @@ describe("beyond build and upload", { timeout: 30_000 }, () => {
     expect(call?.config).toContain('proxy: "http://127.0.0.1:9"');
     expect(call?.config).toContain(b.home.replaceAll("\\", "/"));
     await b.resetCalls();
-    // --online lets the command reach the network.
     expect(b.run(["cli", "--online", "--", "core", "update-index"]).code).toBe(0);
     expect((await b.calls())[0]?.config).not.toContain("proxy:");
     const failed = b.run(["cli", "--", "burn-bootloader", "-b", "arduino:avr:uno"]);
@@ -1808,9 +1757,7 @@ describe("beyond build and upload", { timeout: 30_000 }, () => {
         failed: [],
       },
     });
-    // Only arduino-tool's own run folders go: another tool's folder and the user's files stay.
     expect((await readdir(results)).sort()).toEqual(["job-1", "keep.txt", "notes", "run-c"]);
-    // VERA's kept build folder is not part of the workbench: the next compile is still incremental.
     expect(await readdir(join(b.home, "builds"))).toHaveLength(1);
     expect(codes(b.run(["clean", "--runs", "--keep=-1"]).doc)).toEqual(["arguments"]);
   });
@@ -1861,7 +1808,6 @@ describe("Stop and clean", () => {
         return false;
       }
     };
-    // The fake, its parent (the helper on Linux, the .cmd shell on Windows) and the helper itself.
     for (const id of new Set([pid, ppid, helper])) {
       for (let waited = 0; alive(id) && waited < 10_000; waited += 100) await sleep(100);
       expect(alive(id), `process ${id}`).toBe(false);
@@ -1884,7 +1830,6 @@ describe("Stop and clean", () => {
     expect(await readdir(join(b.home, "staging"))).toEqual(["busy-run"]);
     for (const folder of ["data", "downloads", "user"])
       expect(await readFile(join(b.home, folder, "keep.txt"), "utf8")).toBe(folder);
-    // The cache stays while a staging folder is in use; a fresh folder without owner.json is never removed.
     await mkdir(join(b.home, "cache"), { recursive: true });
     await mkdir(join(b.home, "staging", "starting"));
     const second = b.run(["clean"]);
@@ -1975,11 +1920,9 @@ describe.skipIf(!realTool)("real arduino-cli (VERA_TEST_ARDUINO_CLI, VERA_ARDUIN
         expect.objectContaining({ name: "SPI", location: "platform" }),
         expect.objectContaining({ name: "VeraCounter", version: "1.0.0", location: "local" }),
       ]);
-      // The versions of this build as an Arduino build profile, and a second compile from the kept build folder.
       expect(blink.doc.profile).toContain(`platform: ${platform} (${version})`);
       const again = r.run(["compile", "--sketch", "sketches/VeraBlink", "--fqbn", fqbn, "--run-id", "again"]);
       expect(again.doc).toMatchObject({ status: "pass", incremental: true });
-      // The image that is uploaded is the same; the .elf beside it carries build-specific debug data.
       const image = (doc: Doc) =>
         (doc.binaries as { path: string; sha256: string }[]).find((item) =>
           item.path.endsWith(`VeraBlink.ino${extension}`),
@@ -2026,7 +1969,6 @@ describe.skipIf(!realTool)("real arduino-cli (VERA_TEST_ARDUINO_CLI, VERA_ARDUIN
     ]);
     expect(built.code, built.stdout).toBe(0);
     expect(built.doc.libraries).toContainEqual(expect.objectContaining({ name: "EEPROM" }));
-    // The real toolchain's nm, largest first.
     const symbols = built.doc.symbols as { flash: { name: string; bytes: number }[]; ram: unknown[] };
     expect(symbols.flash).toHaveLength(3);
     expect(symbols.flash[0]?.bytes).toBeGreaterThanOrEqual(symbols.flash[2]?.bytes ?? 0);
@@ -2074,7 +2016,6 @@ describe.skipIf(!realTool)("real arduino-cli (VERA_TEST_ARDUINO_CLI, VERA_ARDUIN
         message: expect.stringContaining("NoSuchVeraLibrary.h"),
       }),
     );
-    // The missing header is named with the index libraries that provide it; none does here.
     expect(missing.doc.errors).toContainEqual(
       expect.objectContaining({ code: "header-missing", header: "NoSuchVeraLibrary.h", libraries: [] }),
     );
@@ -2201,8 +2142,6 @@ describe.skipIf(!realTool || !boardPort || !boardIdentity)(
         "u",
       ]);
       expect(sent.status, sent.stdout).toBe(0);
-      // The plugin's own readback (arduino-cli monitor, DTR on), which also reads native-USB boards such as a
-      // Leonardo; the fixture prints its banner once a second, so a board that enumerates late still shows it.
       const read = JSON.parse(sent.stdout) as { serial: { text: string } };
       expect(read.serial.text).toContain("VERA-FIXTURE arduino-cli blink 1.0.0");
       expect((await stat(join(work, "arduino-iot-results/u/result.json"))).isFile()).toBe(true);

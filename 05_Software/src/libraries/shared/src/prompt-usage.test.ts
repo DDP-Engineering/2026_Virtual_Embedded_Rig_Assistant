@@ -1,4 +1,3 @@
-// REQ-DATA-e31bdc18
 import { expect, it } from "vitest";
 import {
   applySessionEvent,

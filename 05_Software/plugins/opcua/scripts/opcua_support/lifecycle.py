@@ -1,10 +1,3 @@
-"""The run's side of VERA's supervision (spec REQ-DATA-f2cbfc23 section 6, REQ-DATA-cc17ab09 section 9), as modbus keeps it.
-
-VERA gives a supervised run a control folder ($VERA_RUN_CONTROL): the helper reports its phase and the server's
-physical state in `state.json` and stops at the next safe point when VERA creates `stop` there. A state VERA recorded
-as unknown needs no release first: opcua-tool keeps no session open between runs.
-"""
-
 from __future__ import annotations
 
 import json
@@ -39,7 +32,6 @@ class Lifecycle:
             pass
 
     def request_stop(self) -> None:
-        """SIGTERM on Linux: the run stops at its next safe point, as with the stop file."""
         self.stopped = True
 
     def stop_requested(self) -> bool:

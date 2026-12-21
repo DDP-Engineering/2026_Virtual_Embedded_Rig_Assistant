@@ -1,5 +1,3 @@
-// electrical_network on a temporary workbench (spec REQ-DATA-42ce122f "Result written", "Report"): one prepared new
-// result file, the model left as it is, freshness after a model change and the Markdown report of a stored result.
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -227,7 +225,6 @@ it("ships the electrical-network plugin in the electrical ecosystem, which enabl
   );
 });
 
-// REQ-SEC-3856567c
 it("refuses a valid cable-table input in nested application data", async () => {
   const ctx = {
     ...context(),

@@ -58,12 +58,10 @@ function sessionCommands(session: CliSession) {
   return session.control ? commands : commands.filter((name) => ["/help", "/status", "/exit"].includes(name));
 }
 
-/** Never echo arguments or arbitrary command names into transcript headings. */
 export function commandLabel(input: string) {
   return commands.find((name) => input === name || input.startsWith(name + " ")) ?? "/";
 }
 
-/** Complete only a command name in the active conversation editor. */
 export function commandCompletion(session: CliSession, active: () => boolean): AutocompleteProvider {
   const names = sessionCommands(session);
   return {
@@ -95,7 +93,6 @@ export function commandCompletion(session: CliSession, active: () => boolean): A
   };
 }
 
-/** Evaluate a submitted slash command without sending its text to the provider. */
 export async function terminalControl(
   input: string,
   session: CliSession,

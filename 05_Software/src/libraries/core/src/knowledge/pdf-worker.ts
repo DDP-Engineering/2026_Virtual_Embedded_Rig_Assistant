@@ -8,11 +8,9 @@ import type { OfficeFormat } from "./office-format.js";
 import type { OpenPdfFile } from "./worker-host.js";
 
 const assets = dirname(createRequire(import.meta.url).resolve("pdfjs-dist/package.json"));
-// Far above a large manual (thousands of pages); the text stays within the 128 MiB extraction cache.
 const MAX_PAGES = 50_000;
 const MAX_CHARS = 32 * 1024 * 1024;
 
-/** pdf.js' Node parser executes solely in this host-owned dedicated thread. */
 async function extract(bytes: Uint8Array, countOnly = false): Promise<void> {
   const loading = getDocument({
     data: bytes,
@@ -27,7 +25,6 @@ async function extract(bytes: Uint8Array, countOnly = false): Promise<void> {
     const pdf = await loading.promise;
     const pages: string[] = [];
     let pagesRead = 0;
-    // Past a cap the pages read so far are indexed; the later ones are absent, not an error.
     const count = Math.min(pdf.numPages, MAX_PAGES);
     for (let n = 1, chars = 0; n <= count && chars < MAX_CHARS; n++) {
       const page = await pdf.getPage(n);
@@ -38,9 +35,6 @@ async function extract(bytes: Uint8Array, countOnly = false): Promise<void> {
       for (const item of content.items) {
         if (!("str" in item)) continue;
         const y = item.transform[5] as number;
-        // A subscript, superscript or font change moves the baseline by a fraction of the line (V_DD, I²C)
-        // and stays on its line; only a move of more than half a line height starts a new one. pdf.js
-        // emits the spaces between words itself, so none is added between items of one line.
         const moved = previousY === undefined ? 0 : Math.abs(y - previousY);
         if (moved > Math.max(previousHeight * 1.7, 18)) text += "\n\n";
         else if (moved > Math.max(previousHeight, item.height, 1) * 0.5 && !text.endsWith("\n")) text += "\n";
@@ -77,10 +71,6 @@ async function countFile(file: OpenPdfFile): Promise<void> {
     parentPort?.postMessage({ error: "PROCESSING" });
   }
 }
-/**
- * Office containers share this host-owned thread: one request per disposable worker. The parsers
- * load only for office requests, so PDF jobs keep a small worker with no relative imports.
- */
 async function office(format: OfficeFormat, bytes: Uint8Array): Promise<void> {
   const { OfficeLimitError } = await import("./office-format.js");
   try {

@@ -34,7 +34,6 @@ export const windowsNotificationAppId = (testBuild: boolean) =>
 const escapeXmlText = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
-/** Windows COM body-click activation matches the launch tag to the live Electron instance. */
 export function notificationOptions(
   kind: keyof (typeof copy)["en"],
   language: HelpLanguage,

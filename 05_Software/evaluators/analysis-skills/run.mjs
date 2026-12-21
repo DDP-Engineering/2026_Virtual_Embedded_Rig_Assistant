@@ -12,7 +12,6 @@ const [provider, model] = process.argv.slice(2);
 if (!["local", "hosted"].includes(provider) || process.argv.length > 4) {
   throw Error("Usage: npm run eval:analysis-skills -- <local|hosted> [model]");
 }
-// One folder per run: <date>_<time>_<platform>_<provider>[_<model>].
 const output = dirname(defaultRunPath("analysis-skills", [provider, model]));
 await mkdir(join(output, "electron"), { recursive: true });
 const host = join(output, "host.mjs");

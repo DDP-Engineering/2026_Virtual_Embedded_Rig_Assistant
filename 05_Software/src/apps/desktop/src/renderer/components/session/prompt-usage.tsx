@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 
 type UserItem = Extract<SessionState["items"][number], { kind: "user" }>;
 
-/** One muted line under a question: when it was sent, its input and output tokens and the context it started from. */
 export function PromptUsage({
   usage,
   timestamp,
@@ -23,7 +22,6 @@ export function PromptUsage({
     () => new Intl.DateTimeFormat(language, { dateStyle: "short", timeStyle: "short" }),
     [language],
   );
-  // An out-of-range stored value would make Date throw; such a line shows no time.
   const sent = timestamp === undefined ? undefined : new Date(timestamp);
   const sentValid = sent !== undefined && !Number.isNaN(sent.getTime());
   const value = (count: number | undefined) => (count === undefined ? "—" : number.format(count));

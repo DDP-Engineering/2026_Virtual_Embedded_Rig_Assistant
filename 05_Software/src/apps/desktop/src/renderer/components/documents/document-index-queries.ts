@@ -3,7 +3,6 @@ import { veraError } from "@vera/shared";
 import { useEffect } from "react";
 import { api } from "../../api/index.js";
 
-/** Observes the same projected records in Files and Workbench overview. */
 export function useIndexedDocuments(workbenchId: string) {
   const client = useQueryClient();
   const list = useQuery({
@@ -22,7 +21,6 @@ export function useIndexedDocuments(workbenchId: string) {
     const off = api.subscribe("workbench", workbenchId, (event) => {
       if (event.type === "config.changed") void client.resetQueries({ queryKey });
       if (event.type === "index.document") {
-        // Coalesce publications and supersede a cached refresh that predates this event.
         timer ??= setTimeout(() => {
           timer = undefined;
           void client.invalidateQueries({ queryKey });

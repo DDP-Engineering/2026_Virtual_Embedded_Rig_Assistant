@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 
-// Workers inherit the same owned temporary directory from the runner.
 const outputDir = process.env.VERA_E2E_OUTPUT_DIR ?? mkdtempSync(join(tmpdir(), "vera-e2e-output-"));
 process.env.VERA_E2E_OUTPUT_DIR = outputDir;
 

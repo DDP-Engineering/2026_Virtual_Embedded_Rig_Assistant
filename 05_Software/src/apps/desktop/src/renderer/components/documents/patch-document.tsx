@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { DiffViewer } from "../session/diff-viewer.js";
 
-/** Displays a projected patch and its source details in a central document panel. */
 export function PatchDocument({
   path,
   comparison,

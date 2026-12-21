@@ -1,5 +1,3 @@
-"""Operation `i2c`: the pull-up resistor range of an I2C bus (spec REQ-DATA-3d15fdfc §5.8, NXP UM10204)."""
-
 from __future__ import annotations
 
 import math
@@ -7,9 +5,8 @@ import math
 from . import eseries
 from .contract import Reader, Result, shown
 
-# Mode -> (rise time t_r max in s, sink current I_OL in A at V_OL = 0.4 V), UM10204 table 10.
 MODES = {"standard": (1000e-9, 3e-3), "fast": (300e-9, 3e-3), "fast-plus": (120e-9, 20e-3)}
-RISE = math.log(0.7 / 0.3)  # t_r from 30 % to 70 % of VDD is ln(7/3) * R * C = 0.8473 * R * C
+RISE = math.log(0.7 / 0.3)
 
 
 def pull_up(reader: Reader, result: Result) -> None:

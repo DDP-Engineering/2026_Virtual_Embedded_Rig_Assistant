@@ -21,22 +21,10 @@ function linkedPath(url: string): string | undefined {
   }
 }
 
-// An extension starts with a letter: `3.14`, `192.168.1.10`, `3.3V/5.0V` and version numbers are not files.
 const fileSuffix = /\.\p{L}[\p{L}\p{N}]{0,15}$/u;
-/** A line or range after a path (`main.c:5`, `main.c:5:2`, `main.c#L5-L9`) still names the file. */
 const lineSuffix = /(?::\d+(?:[-:]\d+)?|#L\d+(?:-L?\d+)?)$/;
-/** The folder part of a Windows path with a space, which prose matching would split at the space. */
 const splitWindowsPath = /(?:^|\s)[A-Za-z]:[\\/][^\s.]*\s$/;
 
-/**
- * A token is linked when it is a path (it has a folder) or a document VERA hands to another app.
- * Bare dotted names such as `GPIOA.ODR` or `huart1.Init` are identifiers far more often than files.
- */
-/**
- * A command in inline code (`node scripts/flash.js`, `echo y | python tool.py`) names a file but is not
- * one: its first word is a program, with no folder and no extension. A path with spaces starts with a
- * folder (`docs/My notes.md`, `D:\Lab files\a.txt`) and stays a link.
- */
 function commandLike(value: string): boolean {
   const first = value.split(/\s/, 1)[0] ?? "";
   return /\s/.test(value) && !/[\\/]/.test(first) && !fileSuffix.test(first);
@@ -70,7 +58,6 @@ function proseLinks(text: string): Node[] {
   return pieces;
 }
 
-/** Replaces local Markdown destinations and file tokens without navigating to a file URL. */
 export function remarkChatFileLinks() {
   return (tree: Node) => {
     const definitions = new Map<string, string>();

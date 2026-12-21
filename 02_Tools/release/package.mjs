@@ -38,7 +38,6 @@ const cliBundle = "cli";
 export const probeMarkers = ["packaging-probe", "I2C1_CR1", "veraTestDictation", "veraTestBrowser"];
 export const documentWorkerMarkers = ["allowRemoteModels", "document-embedding-worker"];
 
-/** Add the actual ZIP to Windows channel manifests while keeping the installer as the primary file. */
 export async function addPortableUpdateAsset(output, zipName) {
   const { parse, stringify } = await importSoftware("yaml");
   const zipPath = join(output, zipName);
@@ -95,7 +94,6 @@ export function distributionConfig(platform, testBuild, env) {
   };
 }
 
-/** Launch the app's embedded Node runtime with the headless entry point. */
 export function cliLauncher(platform, executableName) {
   if (!/^vera(?:-test)?$/.test(executableName)) throw new Error("Unexpected CLI host executable");
   return platform === "win32"
@@ -127,10 +125,6 @@ export async function measureDirectory(directory) {
   return { bytes: files.reduce((sum, file) => sum + file.bytes, 0), files };
 }
 
-/**
- * The files below a folder that its manifest does not name, as sorted `/` paths. The Windows runtime
- * folder is copied into the installer as a whole, so such a file would ship without any check.
- */
 export async function unexpectedFiles(folder, expected) {
   const known = new Set(expected);
   return (await readdir(folder, { recursive: true, withFileTypes: true }))
@@ -203,7 +197,6 @@ function run(binary, args, env) {
 
 function signatureStatus(file) {
   const env = { ...process.env, VERA_SIGNATURE_FILE: file };
-  // Windows PowerShell5 needs its own modules when invoked from a PowerShell7 session.
   for (const key of Object.keys(env)) if (key.toLowerCase() === "psmodulepath") delete env[key];
   const result = spawnSync(
     join(process.env.SystemRoot ?? "C:\\Windows", "System32/WindowsPowerShell/v1.0/powershell.exe"),
@@ -218,7 +211,6 @@ function signatureStatus(file) {
   return result.status === 0 ? result.stdout.trim() : "unavailable";
 }
 
-/** Copies the prepared uv binary into `<stage>/resources/uv/`, which extraResources ships as `<resources>/uv/`. */
 export async function stageUv(stage, entry, platform = uvPlatform(), source = join(root, "src/uv")) {
   const binary = join(source, platform, entry.binary);
   const target = join(stage, "resources", "uv", entry.binary);
@@ -233,7 +225,6 @@ export async function stageUv(stage, entry, platform = uvPlatform(), source = jo
   return target;
 }
 
-/** Copies the bundled catalog release (prepare:plugins) to `<stage>/resources/plugins/` (`<resources>/plugins/`). */
 export async function stageBundledPlugins(stage, source = bundledPluginsFolder) {
   try {
     await checkBundledPlugins(source);
@@ -249,7 +240,6 @@ export async function stageBundledPlugins(stage, source = bundledPluginsFolder) 
   await cp(source, join(stage, "resources", "plugins"), { recursive: true });
 }
 
-/** Copies the app help (`05_Software/help/<language>/*.md`) to `<stage>/resources/help/` (`<resources>/help/`). */
 export async function stageHelp(stage, source = join(root, "help")) {
   try {
     await stat(join(source, "en", "index.md"));
@@ -259,7 +249,6 @@ export async function stageHelp(stage, source = join(root, "help")) {
   await cp(source, join(stage, "resources", "help"), { recursive: true });
 }
 
-/** Copy the registered models to their installed directories and verify the copied bytes. */
 export async function stageEmbeddingModels(stage, files = undefined) {
   const payload = files ?? (await embeddingPayload());
   for (const { path } of payload) {
@@ -280,7 +269,6 @@ export async function stageRuntime(
   } = {},
 ) {
   const stage = resolve(outputRoot, `staging-${process.platform}-${mode}`);
-  // Removal is confined to this build's generated staging directory.
   if (!stage.startsWith(`${resolve(outputRoot)}${sep}`)) throw new Error("Unsafe staging path");
   await rm(stage, { recursive: true, force: true });
   await mkdir(stage, { recursive: true });
@@ -318,9 +306,7 @@ export async function stageRuntime(
   await stageUv(stage, uvEntry(uvManifest, uvPlatform()));
   await stageBundledPlugins(stage, bundledPlugins);
   await stageHelp(stage);
-  // VERA's license ships next to the executable (extraFiles), as its Notices section requires.
   await cp(join(root, "../LICENSE.txt"), join(stage, "resources/LICENSE.txt"));
-  // The bundled libraries' names, versions and licenses ship beside it (extraFiles in packageApp).
   await writeFile(join(stage, "resources/THIRD-PARTY-NOTICES.txt"), thirdPartyNotices(root));
   await cp(
     join(root, "src/windows_runtime/windows-runtime-manifest.json"),
@@ -330,7 +316,6 @@ export async function stageRuntime(
     const runtime = JSON.parse(
       await readFile(join(root, "src/windows_runtime/windows-runtime-manifest.json"), "utf8"),
     );
-    // NOTICE.txt is written by prepare-windows-runtime.mjs.
     await warnUnexpectedFiles(windowsRuntime, [
       "windows-runtime-manifest.json",
       "NOTICE.txt",
@@ -367,7 +352,6 @@ export async function stageRuntime(
     const resolver = createRequire(join(parent, "package.json"));
     let directory;
     let manifest;
-    // Search package directories even when a dependency shares a name with a Node builtin.
     for (const search of resolver.resolve.paths(`${name}/package.json`) ?? []) {
       directory = join(search, name);
       try {
@@ -397,7 +381,6 @@ export async function stageRuntime(
       },
     });
     packages.push({ name, version: manifest.version, path });
-    // node-addon-api is node-pty's build dependency; the compiled N-API runtime never imports it.
     if (name === "node-pty") return;
     for (const dependency of Object.keys(manifest.dependencies ?? {})) {
       await copyDependency(dependency, directory, dependency in (manifest.optionalDependencies ?? {}));
@@ -430,7 +413,6 @@ export async function stageRuntime(
         filter: (source) => source !== join(root, "src/windows_runtime/windows-runtime-manifest.json"),
       });
     }
-    // Node's native addon loader searches the addon's directory, so VC++ must be beside ORT.
     await cp(windowsRuntime, join(stage, "node_modules/onnxruntime-node/bin/napi-v6/win32/x64"), {
       recursive: true,
       filter: (source) => source !== join(root, "src/windows_runtime/windows-runtime-manifest.json"),
@@ -540,7 +522,6 @@ async function packageApp() {
     )
   ).join("\n");
   verifyAppCode(code, testBuild);
-  // Exclude foreign N-API binaries without altering the installed dependencies.
   const builderModule = await importSoftware("electron-builder");
   const mode = testBuild ? "test" : "release";
   const outputRoot = resolve(
@@ -556,10 +537,8 @@ async function packageApp() {
   await checkPtyNative((path) => readFile(join(staged.stage, path)), process.platform);
   await checkPtyJavaScript((path) => readFile(join(staged.stage, path)));
   const prepack = await checkStagedPayload(staged.stage, process.platform);
-  // This mode's generated output is rebuilt from scratch, so stale artifacts cannot pass.
   if (!output.startsWith(`${outputRoot}${sep}`)) throw new Error("Unsafe output path");
   await rm(output, { recursive: true, force: true });
-  // Fast deterministic deflate.
   process.env.ELECTRON_BUILDER_COMPRESSION_LEVEL = "1";
   const launcher = process.platform === "win32" ? "vera-cli.cmd" : "vera-cli";
   const debLauncher = join(outputRoot, `deb-${mode}-cli`);
@@ -674,7 +653,6 @@ async function packageApp() {
     });
   }
   if (process.platform === "win32") {
-    // Each pass has its own immutable layout: installed payload never receives the ZIP marker.
     for (const target of ["nsis", "zip"]) {
       await builderModule.build({
         ...builderOptions,
@@ -694,7 +672,6 @@ async function packageApp() {
     await recordPayload("AppImage/deb");
   }
   const unpacked = join(output, process.platform === "win32" ? "win-unpacked" : "linux-unpacked");
-  // Windows edits the executable after afterPack, so launch it after all targets are built.
   checkPackagedCli(unpacked);
   const measured = await measureDirectory(unpacked);
   const archive = join(unpacked, "resources/app.asar");

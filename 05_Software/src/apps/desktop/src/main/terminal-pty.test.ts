@@ -25,7 +25,6 @@ vi.mock("node:module", () => ({
 vi.mock("./terminal-processes.js", () => ({ stopTerminalProcesses: vi.fn(async () => {}) }));
 beforeEach(() => vi.clearAllMocks());
 
-// D5: node-pty loaded when the factory was created, at app start, before any terminal existed.
 it("loads the native binding with the first terminal, once", () => {
   const before = load.calls;
   const factory = createPtyFactory({ platform: "linux" } as ProcessHost);
@@ -41,7 +40,6 @@ it("retires Linux session cleanup at shell exit so later close cannot signal a r
   native.finish();
   await vi.waitFor(() => expect(stopTerminalProcesses).toHaveBeenCalledTimes(1));
   await factory.stop(pty);
-  // The numeric PID/SID may now belong to a replacement session; this PTY must never rescan it.
   vi.mocked(stopTerminalProcesses).mockClear();
   await factory.stop(pty);
   expect(stopTerminalProcesses).not.toHaveBeenCalled();

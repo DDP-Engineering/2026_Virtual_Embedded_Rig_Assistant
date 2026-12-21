@@ -1,11 +1,3 @@
-"""endpoints, browse, read, subscribe, write and call on a declared server (spec REQ-DATA-cc17ab09 sections 5-7).
-
-`prepare` decides everything that can be decided without the server - registry entry, profile, certificates, points,
-the value to write, the method's arguments, the effect acknowledgement and the time budget - so every refusal comes
-before a connection is opened (REQ-REL-0304fda8, REQ-SEC-f07302f8, REQ-SEC-0ec833b6, REQ-SEC-899627bb). `Session.run`
-then opens the checked session and runs the operation.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -23,7 +15,6 @@ from . import values, workspace
 from .lifecycle import Lifecycle
 from .report import Ended, Refused, problem, refused
 
-# Seconds the worst case of a call may take: under the program timeout (120 s) and the subscribe rule's (3600 s).
 CALL_BUDGET = 110
 SUBSCRIBE_BUDGET = 3590
 CURRENT_WRITE = 0x02
@@ -31,8 +22,6 @@ CURRENT_WRITE = 0x02
 
 @dataclass
 class Plan:
-    """What `prepare` settled before any server contact."""
-
     server: registries.Server | None = None
     profile: profiles.Profile | None = None
     security: securities.Plan = field(default_factory=lambda: securities.Plan("None", "None"))
@@ -164,11 +153,8 @@ def _prepare_call(args: Any, profile: profiles.Profile, plan: Plan) -> None:
 
 
 def _budget(args: Any, plan: Plan) -> None:
-    """Refuses a call whose worst case - every request waiting its full timeout and every allowed retry, with new
-    sessions - could outlast the time VERA gives it, so a run is never killed without its result (spec section 7)."""
     t = args.timeout / 1000
     attempts = 1 + args.retries
-    # A session: discovery 3t, connect 5t, namespace array 2t; closing 2t; one request t + 0.5 s.
     session, close, request = 10 * t, 2 * t, t + 0.5
     operation = args.operation
     if operation == "endpoints":
@@ -206,14 +192,13 @@ class Session:
     async def run(self) -> None:
         from importlib.metadata import version  # noqa: PLC0415
 
-        from .link import Link, NoAnswer, ResponseLost, Stopped  # noqa: PLC0415 - asyncua loads once a server operation runs
+        from .link import Link, NoAnswer, ResponseLost, Stopped  # noqa: PLC0415
 
         self.document["backend"] = {"asyncua": version("asyncua")}
         assert self.plan.server is not None
         if os.name != "nt":
             import signal  # noqa: PLC0415
 
-            # SIGTERM inside the loop sets the stop flag; a handler that raised would land in any asyncua task.
             asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, self.lifecycle.request_stop)
         self.lifecycle.report("start", "unchanged")
         uri = self.plan.profile.application_uri if self.plan.profile else ""
@@ -250,7 +235,6 @@ class Session:
             await self.link.close()
             self.document["requests"] = dict(self.link.requests)
 
-    # -- namespaces and nodes -------------------------------------------------------------------------------------
 
     def _nodes(self) -> list[profiles.NodeRef]:
         profile = self.plan.profile
@@ -279,7 +263,6 @@ class Session:
         return node_id.to_string()
 
     def data_value(self, point: profiles.Point, data: Any) -> tuple[dict[str, Any], str | None]:
-        """A point's entry for a received DataValue, and its failure code (bad-status, type-mismatch) or None."""
         entry = point.meta()
         code = int(data.StatusCode.value) if data.StatusCode is not None else 0
         variant = data.Value
@@ -299,7 +282,6 @@ class Session:
             entry["check"] = "fail"
         return entry, failure
 
-    # -- endpoints ------------------------------------------------------------------------------------------------
 
     async def _endpoints(self) -> None:
         from .link import short_policy  # noqa: PLC0415
@@ -331,7 +313,6 @@ class Session:
             entries.append(entry)
         self.document["endpoints"] = entries
 
-    # -- read -----------------------------------------------------------------------------------------------------
 
     async def _read(self) -> None:
         from asyncua import ua  # noqa: PLC0415
@@ -357,7 +338,6 @@ class Session:
             for code, names in failures.items():
                 self.document["errors"].append(problem(code, f"{', '.join(names)} {messages[code]}.", points=names))
 
-    # -- write ----------------------------------------------------------------------------------------------------
 
     async def _write(self, response_lost: type[Exception]) -> None:
         from asyncua import ua  # noqa: PLC0415
@@ -431,7 +411,6 @@ class Session:
         self.lifecycle.physical = "unknown"
         raise Ended("fail", "readback-mismatch", f"Point {point.name} reads back {entry['readbackValue']} after writing {self.plan.value}; the server did not keep the written value.")
 
-    # -- call -----------------------------------------------------------------------------------------------------
 
     async def _call(self, response_lost: type[Exception]) -> None:
         from asyncua import ua  # noqa: PLC0415
@@ -459,7 +438,6 @@ class Session:
         except ua.UaStatusCodeError as error:
             self.lifecycle.physical = "unknown"
             raise Ended("fail", "call-rejected", f"The server refused the call of {method.name} ({type(error).__name__}); it was not sent again.") from error
-        # The server's answer is not an observation of the machine.
         self.lifecycle.physical = "unknown"
         result = results[0]
         status = values.status(int(result.StatusCode.value))

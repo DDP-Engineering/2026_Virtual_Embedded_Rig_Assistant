@@ -1,4 +1,3 @@
-// REQ-REL-92f883f5
 import { type FSWatcher, watch } from "node:fs";
 import { opendir } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -48,7 +47,6 @@ function metadataWatchPlan(result: Snapshot) {
   return plan;
 }
 
-/** Owns nonrecursive directory watches and prunes ignored paths and repository boundaries. */
 export class GitWatch {
   private watches = new Map<string, Subscription>();
   private closed = false;
@@ -71,7 +69,6 @@ export class GitWatch {
     this.watches.clear();
   }
 
-  /** Recomputes watches only for topology and ignore/branch changes. */
   async sync(result: Snapshot, signal: AbortSignal) {
     this.untracked = new Set(
       result.status.state === "ready"

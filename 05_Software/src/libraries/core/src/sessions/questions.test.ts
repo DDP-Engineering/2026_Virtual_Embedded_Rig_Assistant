@@ -172,7 +172,6 @@ it("keeps the deadline after renderer unsubscribe and reload and rejects an answ
   if (event?.type !== "question.requested") throw Error("Missing live question event");
   expect(event.pending()).toBe(true);
 
-  // Move the clock without dispatching the timer to exercise a delayed timer callback.
   vi.setSystemTime(new Date(question.deadline ?? ""));
   expect(() => service.answerQuestion(id, question.questionId, { kind: "choice", choice: 1 })).toThrow(
     expect.objectContaining({ code: "CONFLICT" }),

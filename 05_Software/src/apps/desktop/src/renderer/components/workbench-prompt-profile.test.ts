@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-9d1fa801, REQ-UX-c705b5c0, REQ-UX-54094890, REQ-UX-81b7a8c8, REQ-UX-843f200d
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import {
@@ -82,7 +81,6 @@ const click = async (selector: string) => {
 const calls = (channel: string) => vi.mocked(api.invoke).mock.calls.filter(([name]) => name === channel);
 const core = () => container.querySelector<HTMLInputElement>("input[data-prompt-core]");
 const roleSelect = () => container.querySelector<HTMLSelectElement>("select[data-prompt-role-select]");
-/** Chooses a role, or none, in the Role drop-down. */
 const choose = async (value: string) =>
   act(async () => userEvent.setup().selectOptions(roleSelect() as HTMLSelectElement, value));
 const roleIds = [
@@ -102,7 +100,6 @@ const roleIds = [
   "writer",
 ];
 const environment = () => container.querySelector<HTMLInputElement>("input[data-environment-context]");
-/** The preview waits for typing to settle before it asks main again. */
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 350)));
 const openInstructions = async (wb: WorkbenchSnapshot) => {
   await mount(createElement(WorkbenchEditor, { workbench: wb, saved: vi.fn(), close: vi.fn() }));
@@ -119,7 +116,6 @@ it("shows Core locked, then Environment context, then a Role drop-down of No rol
   expect(core()?.disabled).toBe(true);
   expect(core()?.getAttribute("role")).toBe("switch");
   expect(core()?.closest("label")?.title).toBe(i18n.t("projects.promptProfile.coreDescription"));
-  // Order in the row: Core, Environment context, Role.
   const row = core()?.closest(".prompt-profile-row");
   const controls = [...(row?.querySelectorAll("input, select") ?? [])];
   expect(controls).toEqual([core(), environment(), roleSelect()]);

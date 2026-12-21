@@ -1,5 +1,3 @@
-// REQ-UX-4bea0005
-
 import type { SessionState } from "@vera/shared";
 import { Gauge, LoaderCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -84,7 +82,6 @@ export function UsageMeter({ state }: { state: SessionState }) {
 function occupancy(tokens: number | undefined, limit: number | undefined): number | undefined {
   if (tokens === undefined || limit === undefined || limit <= 0) return undefined;
   const percent = Math.round((tokens / limit) * 100);
-  // Even a small overrun rejects the request; do not round it down to a full but valid budget.
   return tokens > limit ? Math.max(101, percent) : percent;
 }
 export function ContextIndicator({ state, open }: { state: SessionState; open: () => void }) {
@@ -92,7 +89,6 @@ export function ContextIndicator({ state, open }: { state: SessionState; open: (
   const { requestViewTokens, contextTokens, inputBudgetTokens } = state.usage;
   const percent = occupancy(requestViewTokens ?? contextTokens, inputBudgetTokens);
   const label = percent === undefined ? t("chat.contextUnknown") : t("chat.inputBudgetPercent", { percent });
-  // While the history summary runs, the gauge turns into a spinner and the tooltip names the step.
   const compacting = state.usage.compactionStatus === "running";
   const description = `${label}${state.usage.estimated ? ` (${t("chat.estimated")})` : ""}${compacting ? `\n${t("chat.compaction.running")}` : ""}`;
   const Icon = compacting ? LoaderCircle : Gauge;

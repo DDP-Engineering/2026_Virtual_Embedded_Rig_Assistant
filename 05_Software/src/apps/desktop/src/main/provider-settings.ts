@@ -36,7 +36,6 @@ export function credentialHint(value: string | undefined): string | null {
   return hint === value ? null : hint;
 }
 
-/** Provider configuration and key writes live together in main; metadata is the public projection. */
 export class ProviderSettings {
   readonly openAiRateLimits: OpenAiRateLimits;
   private queue: Promise<void> = Promise.resolve();
@@ -111,7 +110,6 @@ export class ProviderSettings {
       return credential.key;
     return undefined;
   }
-  /** Coalesce reads for a saved scope; never hold the provider write queue during network I/O. */
   async miniMaxQuota(id: string, observationId: string): Promise<MiniMaxQuotaResult> {
     const failed = { status: "failed" } as const;
     try {
@@ -157,7 +155,6 @@ export class ProviderSettings {
       const providers = structuredClone(state.settings.providers);
       let id = "openai";
       let configId: string | undefined;
-      // The model this save names, as a reference: it becomes the default when none is set yet.
       let reference: string | undefined;
       if (input.provider === "openai") {
         if (input.model) reference = `openai/${input.model}`;
@@ -166,7 +163,6 @@ export class ProviderSettings {
           const first = providers.openai.model === undefined;
           const changed = providers.openai.model !== input.model;
           providers.openai = { ...providers.openai, model: input.model };
-          // A first model is the only one offered; a later new model joins the ticks; a list stays absent.
           providers.openai.enabledModels = tickChosen(
             providers.openai.enabledModels,
             input.model,
@@ -178,7 +174,6 @@ export class ProviderSettings {
         const found = input.id ? providers.custom.findIndex((c) => `custom:${c.slug}` === input.id) : -1;
         if (input.id && found < 0) throw veraError("NOT_FOUND");
         const previous = providers.custom[found];
-        // Check the current connection inside the queue, after any concurrent editor has saved.
         if (
           options?.bindKeyToEndpoint &&
           previous &&
@@ -205,8 +200,6 @@ export class ProviderSettings {
         const changes = JSON.parse(JSON.stringify(input.config)) as typeof input.config;
         const config = { ...previous, ...changes, slug };
         if (config.model) reference = `custom:${slug}/${config.model}`;
-        // A new connection offers only its chosen model; an edit keeps its ticks (or their absence) and adds a
-        // changed active model to an existing list (RULING-001 of TASK-ec18086f).
         const ticks = tickChosen(
           changes.enabledModels ?? previous?.enabledModels,
           config.model,
@@ -249,7 +242,6 @@ export class ProviderSettings {
           } else await this.credentials.delete(id);
           changed = true;
         }
-        // Without this a first key or local server leaves every send without a model.
         const first =
           !state.settings.defaultModel && modelReferenceSchema.safeParse(reference).success
             ? { defaultModel: reference as string }
@@ -301,7 +293,6 @@ export class ProviderSettings {
       return {};
     });
   }
-  /** Saves the enabled models and the default in the same settings update. */
   enableModels(request: ProviderModelsEnable): Promise<Record<string, never>> {
     const parsed = providerModelsEnableSchema.safeParse(request);
     if (!parsed.success) return Promise.reject(veraError("INVALID"));
@@ -379,17 +370,12 @@ export class ProviderSettings {
   }
 }
 
-/**
- * The ticks after a save: `[model]` for a new connection or a first OpenAI model, the list plus a changed active
- * model, and otherwise the list as it was (an absent list stays absent, so the whole catalog stays offered).
- */
 function tickChosen(
   list: string[] | undefined,
   model: string,
   first: boolean,
   changed: boolean,
 ): string[] | undefined {
-  // A model ID with whitespace cannot form a model reference, so it is never offered.
   if (/\s/.test(model)) return list;
   if (!list) return first ? [model] : undefined;
   return changed && !list.includes(model) ? [...list, model] : list;

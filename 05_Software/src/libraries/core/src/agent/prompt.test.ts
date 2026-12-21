@@ -190,7 +190,6 @@ describe("system prompt", () => {
       "Environment:\n- Date (UTC): 2026-10-11\n- OS family: linux\n- VERA version: 1.2.3\n- Permission mode: ask\n- Indexed documents: 0",
     );
     expect(now).toHaveBeenCalledTimes(1);
-    // The branch is one more environment line, present only inside a repository.
     expect(first.text).not.toContain("Git branch");
     expect(prompt.buildSystemPrompt({ ...args, env: { ...env, gitBranch: "feature/adc" } }).text).toContain(
       "- Indexed documents: 0\n- Git branch: feature/adc",
@@ -224,7 +223,6 @@ describe("system prompt", () => {
   });
 });
 
-// REQ-FUNC-a2f48847
 it("explains that @path mentions name attached workbench entries to read with tools", () => {
   const { text } = prompt.buildSystemPrompt(input());
   expect(text).toContain('@path or @"path with spaces"');
@@ -310,7 +308,6 @@ describe("programs block (REQ-FUNC-48cc01a9)", () => {
   });
 });
 
-// REQ-FUNC-4fa3e396
 it("names the help tool for questions about VERA only when the session offers it", () => {
   const plain = prompt.buildSystemPrompt(input()).text;
   const helped = prompt.buildSystemPrompt({ ...input(), help: true }).text;
@@ -323,7 +320,6 @@ it("names the help tool for questions about VERA only when the session offers it
   expect(helped.replace(/\n- For questions about VERA itself[^\n]*/, "")).toBe(plain);
 });
 
-// REQ-FUNC-1fcffbaf, REQ-FUNC-91bd590f
 it("tells the model how to use workbench memory when it is on, and where to turn it on when it is off", () => {
   const plain = prompt.buildSystemPrompt({ ...input(), help: true }).text;
   const on = prompt.buildSystemPrompt({ ...input(), help: true, memory: "on" }).text;
@@ -338,7 +334,6 @@ it("tells the model how to use workbench memory when it is on, and where to turn
   expect(off).toMatch(offRule);
   expect(off.match(offRule)?.[0]).toContain("Edit workbench > Agent and chat");
   expect(off).not.toMatch(onRule);
-  // Each comes after the optional rules and nowhere else; without a memory state the prompt is unchanged.
   for (const [text, rule] of [
     [on, onRule],
     [off, offRule],
@@ -371,7 +366,6 @@ describe("system prompt sections (REQ-FUNC-d1ba52d3)", () => {
     expect(slice("environment")[0]).toMatch(/^Environment:\n- Date \(UTC\): 2026-10-11/);
     expect(slice("rules")[0]).toMatch(/^Rules:\n- /);
     expect(slice("bypass")[0]).toMatch(/^Bypass full file access is enabled/);
-    // Sections are ordered, disjoint and inside the text.
     for (const [index, section] of result.sections.entries()) {
       expect(section.start).toBeLessThan(section.end);
       expect(section.end).toBeLessThanOrEqual(result.text.length);
@@ -522,7 +516,6 @@ describe("prompt roles (REQ-FUNC-ae959c47, REQ-FUNC-0463e27a, REQ-FUNC-9441c5d6)
     "When documents are in English, search in English even if the conversation is not.",
     "Answer in the user's language.",
   ] as const;
-  /** Literal instructions of each role, in prompt order (spec REQ-FUNC-9441c5d6). */
   const roleInstructions: Record<PromptRole, readonly string[]> = {
     architect: [
       "As system architect: turn the stated requirements into a system design before detail work: functional blocks, the interfaces between them, the power budget and the split between hardware, firmware and software.",

@@ -21,11 +21,10 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
-# 3.11.4 is the first 3.11 release with the tarfile extraction filter that install_node uses.
 if sys.version_info < (3, 11, 4):
     sys.exit(f"Python 3.11.4 or newer is required (found {sys.version.split()[0]}); install a newer Python.")
 
-import toolchain as tc  # noqa: E402  (after the version gate: it relies on 3.9+ string methods)
+import toolchain as tc  # noqa: E402
 
 OK, MISSING = "ok", "missing"
 
@@ -120,7 +119,6 @@ def check_packages(fix: bool) -> bool:
         report(MISSING, "npm packages", "node_modules missing or older than package-lock.json")
         return False
     print("  running npm ci in 05_Software")
-    # 05_Software/.npmrc is silent so `npm run vera` prints only the CLI's output; an install must show its errors.
     ok = run_npm(["ci", "--loglevel=error"]) == 0
     report(OK if ok else MISSING, "npm packages", "npm ci done" if ok else "npm ci failed")
     return ok

@@ -4,7 +4,6 @@ import { CaptureError, invalidOutput } from "./native.js";
 import { count, counts, endpointPair, type TrafficProjection, type TrafficRow } from "./statistics.js";
 import { type NativeFollow, nativeTime, type TrafficAddress, type TrafficFact } from "./traffic-native.js";
 
-/** The first bytes of one stream record as the model reads them: hex, or text with other bytes as dots. */
 function shown(data: Buffer, view: "text" | "hex") {
   const part = data.subarray(0, captureLimits.streamRecordBytes);
   return view === "hex" ? part.toString("hex") : part.toString("latin1").replace(/[^\x20-\x7e\r\n\t]/g, ".");
@@ -104,7 +103,6 @@ export function streams(
     if (!fact || !totals) throw invalidOutput();
     const epoch = fact.frame.timestampEpoch;
     const sourcePeer = direction(fact);
-    // TShark uses a zero timestamp for missing timestamps and its synthetic gap markers.
     if (
       (record.kind === "data" && sourcePeer !== record.peer) ||
       (record.kind === "gap" &&

@@ -261,7 +261,6 @@ it("ships an immutable official create-plugin skill and keeps disabling availabl
   expect(await readFile(join(f.draft, "plugin.yaml"), "utf8")).toContain("fixture-cli");
 });
 
-// REQ-SEC-3856567c
 it("refuses application-data draft access without affecting internal plugin review", async () => {
   const f = await fixture();
   const ctx = { ...f.ctx, managedRoots: [f.draft], permissionMode: () => "bypass" as const };
@@ -303,7 +302,6 @@ it("validates and installs an outside draft only in Bypass, records absolute sou
 
 it("leaves work files out of the package and says so", async () => {
   const f = await fixture();
-  // What turns up in a draft folder while a plugin is written.
   await mkdir(join(f.draft, ".git/objects"), { recursive: true });
   await writeFile(join(f.draft, ".git/objects/ab"), "object");
   await mkdir(join(f.draft, "scripts/__pycache__"), { recursive: true });

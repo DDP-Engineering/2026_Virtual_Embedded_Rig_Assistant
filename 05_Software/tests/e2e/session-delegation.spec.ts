@@ -1,5 +1,3 @@
-// REQ-UX-66b40e85 REQ-UX-9335be50 REQ-UX-01f905ce REQ-UX-93738350
-// REQ-UX-b2f2c1dc REQ-UX-15bcd8cc REQ-REL-716213c5 REQ-TEST-1c4ba3f0
 import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -50,20 +48,14 @@ async function createParent(page: Page, model: string, instruction: string) {
   return id;
 }
 
-/** A child chat's parent link and delegated turn outcome. */
 function delegation(page: Page) {
   return page.locator("[data-session-delegations]");
 }
 
-/** A parent's delegated sessions, nested under it in the sidebar with their outcomes. */
 function children(page: Page, parentId: string) {
   return page.locator(`[data-session-children="${parentId}"]`);
 }
 
-/**
- * A parent keeps streaming its reply after the checked prefix. Wait until every turn has ended, so the next
- * parent and its child fit within the default Concurrent turns limit of 3.
- */
 async function turnsEnded(page: Page) {
   await expect
     .poll(
@@ -80,14 +72,12 @@ async function turnsEnded(page: Page) {
 async function followChild(page: Page, name: string) {
   const row = page.locator("[data-session-children] [data-session]", { hasText: name });
   await row.click();
-  // A child row opens the child's Chat transcript, like the parent link, and becomes the current row.
   await expect(page.getByRole("heading", { name, exact: true })).toBeFocused();
   await expect(row).toHaveAttribute("aria-current", "page");
   await expect(page.locator("[data-transcript]")).toContainText(name);
   return sessionId(page);
 }
 
-/** The parent is the sidebar row its children are nested under; the child chat has no parent link. */
 async function returnToParent(page: Page, id: string, name: string) {
   await expect(delegation(page).getByRole("button")).toHaveCount(0);
   await page.locator(`[data-session="${id}"]`).click();
@@ -259,7 +249,6 @@ test("native Desktop follows live delegated sessions, stops one and reopens dura
       )
       .toBeNull();
 
-    // Drop relationship notifications; the existing list heartbeat must still recover.
     const delivered = await instance.evaluate(() => {
       const proof = Reflect.get(globalThis, "delegationProof");
       proof.drop = true;
@@ -330,7 +319,6 @@ test("native desktop authorizes two sequential Full Access children, reuses one 
       await fixture(ticket, [
         { toolCalls: [tool("read", { path })] },
         { toolCalls: [tool("edit", { path, oldString: "before", newString: "checked" })] },
-        // The second command has no saved prefix: a Full Access child runs it like direct Bypass.
         {
           toolCalls: [
             tool("run_command", {
@@ -567,7 +555,6 @@ test("native desktop authorizes two sequential Full Access children, reuses one 
     await expect(
       children(page, ids.sessionId).locator("[data-session]", { hasText: "Starts in Auto-edit" }),
     ).toBeVisible();
-    // With the setting off the child starts in Auto-edit, and its unsaved command waits for the user.
     const limited = await page.evaluate(async ({ sessionId, workbenchId }) => {
       const api = (window as unknown as { vera: VeraBridge }).vera;
       const row = (await api.invoke("session.list", { workbenchId })).find(

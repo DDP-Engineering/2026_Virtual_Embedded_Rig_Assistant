@@ -1,7 +1,3 @@
-// The can-python and can-dbc plugins without a CAN adapter. Default tests check the packages, the risk rules, the
-// can script against a fake python-can (tests/fixtures/can/fake-python-can) and the typed confirmation of a
-// transmit through the real Provisioner with a fake uv. VERA_CAN_UV names a real uv: the opt-in test provisions
-// python-can and cantools from PyPI and captures, transmits and decodes on a udp_multicast bus.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
@@ -146,7 +142,6 @@ it("classifies CAN commands by their bus effect", async () => {
     expect(tools("can-decode", args).risk, args.join(" ")).toBe("safe");
 });
 
-/** The toolchain's Python, which runs the scripts against the fake python-can. */
 const python = (() => {
   const name = process.env.VERA_TEST_PYTHON ?? (windows ? "python" : "python3");
   const found = spawnSync(name, ["-c", "import sys; print(sys.executable)"], { encoding: "utf8" });
@@ -154,7 +149,6 @@ const python = (() => {
   return found.stdout.trim();
 })();
 
-// Each case spawns Python processes; on a slow Windows host a dozen of them exceed the default 5 s.
 describe("the can script with a fake python-can", { timeout: 60_000 }, () => {
   let base: string;
   beforeAll(async () => {
@@ -163,7 +157,6 @@ describe("the can script with a fake python-can", { timeout: 60_000 }, () => {
   afterAll(async () => {
     await rm(base, { recursive: true, force: true });
   });
-  /** Runs a script in a fresh folder; FAKE_CAN_RECORD collects the Bus arguments and frames it produced. */
   const run = async (
     args: string[],
     options: { frames?: string[]; openError?: string; script?: string } = {},
@@ -239,7 +232,6 @@ describe("the can script with a fake python-can", { timeout: 60_000 }, () => {
       expect(result.records[0]).toEqual({
         bus: {
           interface: bus[1],
-          // Digit-only channels reach python-can as numbers, as its own configuration casting would make them.
           channel: /^\d+$/.test(bus[3]) ? Number(bus[3]) : bus[3],
           ignore_config: true,
           ...(bus[5] ? { bitrate: Number(bus[5]) } : {}),
@@ -271,7 +263,6 @@ describe("the can script with a fake python-can", { timeout: 60_000 }, () => {
   it("ends a capture bounded only by --max-messages on a quiet bus after its default duration", async () => {
     const help = await run(["capture", "--help"]);
     expect(help.stdout.replace(/\s+/g, " ")).toContain("seconds to capture (default 240 when only");
-    // The shipped default shortened, so the test does not wait four minutes for the quiet bus.
     const shortened = [
       "import sys",
       "sys.path.insert(0, sys.argv.pop(1))",
@@ -312,7 +303,6 @@ describe("the can script with a fake python-can", { timeout: 60_000 }, () => {
     const gsUsb = ["--interface", "gs_usb", "--channel", "0", "--bitrate", "500000"];
     const active = await run(["capture", ...gsUsb, "--duration", "0.3", "--active"]);
     expect(active.code, active.stderr).toBe(0);
-    // The fake gs_usb Bus rejects a string channel, as the real backend does.
     expect(active.records[0]).toEqual({
       bus: { interface: "gs_usb", channel: 0, ignore_config: true, bitrate: 500000 },
     });
@@ -456,7 +446,6 @@ describe("the can script with a fake python-can", { timeout: 60_000 }, () => {
   });
 });
 
-/** A uv stand-in that logs its arguments; `sync --script` succeeds and `run ... --script <file>` runs the file. */
 async function fakeUv(dir: string) {
   const file = join(dir, "fake_uv.py");
   await writeFile(
@@ -570,8 +559,6 @@ it("waits for the typed word before a transmit starts", async () => {
 
 const uv = process.env.VERA_CAN_UV;
 reportSkip(!uv, "the real python-can test", "set VERA_CAN_UV to a uv executable");
-// Explicit real acceptance: VERA_CAN_UV names a uv executable. This user-action provisioning downloads Python,
-// python-can and cantools; default tests have no network or hardware dependency.
 it.skipIf(!uv)(
   "captures, transmits after the typed word and decodes on a udp_multicast bus",
   async () => {
@@ -611,7 +598,6 @@ it.skipIf(!uv)(
       ];
       for (const status of receipts.install as { state: string }[]) expect(status.state).toBe("ready");
       const loaded = [await store.load("can-python"), await store.load("can-dbc")];
-      // A group of its own keeps other multicast traffic on the segment out of the exact counts.
       const group = `239.74.${1 + Math.floor(Math.random() * 254)}.${1 + Math.floor(Math.random() * 254)}`;
       const bus = ["--interface", "udp_multicast", "--channel", group];
       const capture = (file: string) => [
@@ -740,8 +726,6 @@ it.skipIf(!uv)(
       expect(await service.waitIdle(listening.id)).toEqual({ stopReason: "end" });
       const logs = listening.outputs.map((output) => (JSON.parse(output.summary) as { log: string }).log);
       expect(logs).toHaveLength(2);
-      // The script creates each file just before it joins the group, so the file only bounds readiness from
-      // below; the sender still needs a fresh uv and Python start after the typed word.
       for (const file of ["bus.asc", "bus.blf"])
         await expect.poll(() => existsSync(join(bench, "captures", file)), { timeout: 60_000 }).toBe(true);
       const transmit = run("transmit", "ask", "Send the status frames and replay the motor log.");

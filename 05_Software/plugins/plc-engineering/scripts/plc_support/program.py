@@ -1,11 +1,3 @@
-"""IEC 61131-3 Structured Text candidates in the declared dialect iec-61131-3 (spec REQ-DATA-24a47b35 section 4;
-REQ-FUNC-faac1a6b, REQ-FUNC-076f5347).
-
-The generator keeps a structured view (data types, POUs with interfaces and bodies, global variables) that the
-PLCopen exporter writes as XML, and renders the same view as ST files. Each section names the requirements it
-serves in a `// REQ:` comment.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -13,13 +5,13 @@ from typing import Any
 
 from . import STATEMENT, TOOL, VERSION
 
-Var = tuple[str, str, str | None]  # name, type, initial value literal
+Var = tuple[str, str, str | None]
 
 
 @dataclass
 class Pou:
     name: str
-    kind: str  # program | functionBlock
+    kind: str
     file: str
     requirements: list[str]
     inputs: list[Var] = field(default_factory=list)
@@ -32,7 +24,7 @@ class Pou:
 class Program:
     data_types: list[tuple[str, list[Var]]]
     pous: list[Pou]
-    globals: list[dict[str, Any]]  # name, type, address, comment
+    globals: list[dict[str, Any]]
     files: dict[str, str]
 
 
@@ -283,7 +275,7 @@ def generate(request: Any, rows: list[dict[str, Any]], software: list[dict[str, 
             f"Reset := {function['reset']});",
             "",
         ]
-    drivers: dict[str, tuple[str, list[str]]] = {}  # output tag -> (expression, requirements)
+    drivers: dict[str, tuple[str, list[str]]] = {}
     for function in motors:
         instance = f"fb{function['id']}"
         main_locals.append((instance, "FB_Motor", None))
@@ -296,8 +288,6 @@ def generate(request: Any, rows: list[dict[str, Any]], software: list[dict[str, 
         elif "manual" in function:
             sources.append(function["manual"])
         start = " OR ".join(sources) if sources else "FALSE"
-        # The motor's own start carries its output's interlocks too: a blocked contactor must not wait for feedback
-        # and latch Failed.
         gates = [blocker for interlock in request.interlocks if interlock["output"].upper() == function["run"].upper() for blocker in interlock["blockedBy"]]
         if gates and start != "FALSE":
             start = (f"({start})" if " OR " in start else start) + "".join(f" AND NOT {gate}" for gate in gates)

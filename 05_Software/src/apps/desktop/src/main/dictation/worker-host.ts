@@ -2,7 +2,6 @@ import { Worker } from "node:worker_threads";
 import { advancedSettings, type DictationTranscript, dictationTranscriptSchema } from "@vera/shared";
 import type { LocalDictationModel } from "./models.js";
 
-/** Runs one bounded CPU job and releases its worker before admitting another. */
 export async function transcribeInWorker(
   model: LocalDictationModel,
   pcm: Float32Array,

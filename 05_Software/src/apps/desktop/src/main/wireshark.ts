@@ -27,7 +27,6 @@ async function executable(path: string, windows: boolean) {
   }
 }
 
-/** Finds only an absolute native executable, keeping the process working directory out of PATH lookup. */
 export async function discoverWireshark(platform: NodeJS.Platform, env: NodeJS.ProcessEnv) {
   if (platform !== "win32" && platform !== "linux") return undefined;
   const windows = platform === "win32";
@@ -54,7 +53,6 @@ function startWireshark(command: string, args: string[], snapshot: Snapshot) {
       ...programEnv(process.env),
       ...captureProfileEnvironment(snapshot.folder),
     };
-    // Xlib normally looks in the user's home when XAUTHORITY is unset.
     if (process.platform === "linux" && !env.XAUTHORITY && process.env.HOME)
       env.XAUTHORITY = join(process.env.HOME, ".Xauthority");
     const offlinePrefs = process.platform === "win32" ? ["-o", "gui.update.enabled:FALSE"] : [];
@@ -65,7 +63,6 @@ function startWireshark(command: string, args: string[], snapshot: Snapshot) {
       shell: false,
       env,
     });
-    // Detect a missing GUI runtime or a native startup failure, then let the viewer outlive VERA.
     const startup = setTimeout(() => {
       child.unref();
       resolve();

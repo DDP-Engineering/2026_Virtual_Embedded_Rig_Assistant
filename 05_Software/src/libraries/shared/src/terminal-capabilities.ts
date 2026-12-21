@@ -60,7 +60,6 @@ export const capabilityEdit = z.strictObject({
 export const showSkillCall = z.strictObject({ op: z.literal("showSkill"), name, revision });
 export const skillBodySchema = z.string();
 
-/** A broken plugin can be deselected, but cannot become available by toggling it. */
 export function canSelectCapability(kind: CapabilityKind, item: TerminalCapability) {
   return item.enabled || kind === "tools" || !item.reason;
 }

@@ -2,7 +2,6 @@ import { type Request, type Settings, veraError } from "@vera/shared";
 import { type BrowserWindow, Menu, type MenuItemConstructorOptions } from "electron";
 import type { WindowState } from "./window-state.js";
 
-/** Hidden native frames can add DPI-dependent insets to requested outer bounds. */
 export function restoreWindowBounds(window: BrowserWindow, bounds: WindowState["bounds"]) {
   window.setBounds(bounds);
   const actual = window.getNormalBounds();
@@ -43,12 +42,10 @@ export function titleBarOverlay(dark: boolean, theme?: Settings["theme"]) {
   };
 }
 
-/** The renderer's `--background` token (styles/themes.css), painted before the first frame. */
 export function windowBackground(dark: boolean, theme?: Settings["theme"]): string {
   return customChrome(theme)?.background ?? (dark ? "#101316" : "#f5f5f3");
 }
 
-/** Native role menus expose fixed host commands, never renderer-supplied templates. */
 export function popupWindowMenu(
   window: BrowserWindow | undefined,
   request: Request<"window.menu">,
@@ -58,7 +55,6 @@ export function popupWindowMenu(
   const templates: Record<Request<"window.menu">["menu"], MenuItemConstructorOptions> = {
     file: { role: "fileMenu" },
     edit: { role: "editMenu" },
-    // The role's own submenu adds Reload and Developer Tools, which a release must not offer.
     view: packaged
       ? {
           role: "viewMenu",

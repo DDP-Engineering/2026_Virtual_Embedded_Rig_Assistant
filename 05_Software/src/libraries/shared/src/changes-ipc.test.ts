@@ -1,4 +1,3 @@
-// REQ-FUNC-18000007
 import { expect, test } from "vitest";
 import { channels } from "./ipc.js";
 

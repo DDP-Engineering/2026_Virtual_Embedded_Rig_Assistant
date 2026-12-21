@@ -34,10 +34,6 @@ const statusWords: Record<string, TodoItem["status"]> = {
   active: "in_progress",
   doing: "in_progress",
 };
-/**
- * The plan the model plainly meant: another word for a status is mapped, a step that is too long is
- * shortened and a blank step is dropped. A refused plan has to be sent again whole.
- */
 function repairPlan(raw: unknown): unknown {
   if (typeof raw !== "object" || raw === null || !Array.isArray((raw as { items?: unknown }).items))
     return raw;

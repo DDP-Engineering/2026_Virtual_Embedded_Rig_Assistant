@@ -44,7 +44,6 @@ function limits(model: DiscoveredModel, previous?: Custom): ModelProfile {
   };
 }
 
-/** Drafts remain in the keyboard panel until review. Only LM Studio and preset discovery use a draft key. */
 export function editProvider(
   ui: ProviderEditor,
   kind: string,

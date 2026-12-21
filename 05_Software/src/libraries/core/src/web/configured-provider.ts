@@ -27,14 +27,12 @@ interface WebTurn {
   exa?: { key: string | undefined; timeoutMs: number | undefined; provider: ExaWebProvider };
 }
 
-/** The application gate remains authoritative even for tools bound before a settings change. */
 export class ConfiguredWebProvider implements WebProvider {
   private readonly active = new Set<AbortController>();
   private readonly pending = new Set<Promise<unknown>>();
   private generation = 0;
   private closed = false;
   private readonly exaTurns = new Set<WebTurn>();
-  /** Pages recently read, so the next web_read windows of a page do not fetch it again (V4). */
   private readonly pages = new WebPageCache();
   constructor(
     private readonly host: {
@@ -45,7 +43,6 @@ export class ConfiguredWebProvider implements WebProvider {
         key: string | undefined,
         options: { timeoutMs?: number },
       ) => WebProvider;
-      /** The application's Web request timeout, read at each request (REQ-FUNC-5e129df5); 30 s when absent. */
       timeoutMs?: () => number;
     },
   ) {}
@@ -66,7 +63,6 @@ export class ConfiguredWebProvider implements WebProvider {
       },
     };
   }
-  /** Direct downloads share global authorization/lifetime, never search-provider keys or capabilities. */
   withAccess<T>(
     operation: (signal: AbortSignal, assertCurrent: () => void) => Promise<T>,
     caller: AbortSignal,
@@ -200,8 +196,7 @@ export class ConfiguredWebProvider implements WebProvider {
           ? this.exaProvider(key, timeoutMs, turn)
           : providerId === "tavily"
             ? new TavilyWebProvider({ ...(key ? { apiKey: key } : {}), ...timing, pages: this.pages })
-            : // Brave has no anonymous mode, so the checks above leave a key here.
-              new BraveWebProvider({ apiKey: key ?? "", ...timing }));
+            : new BraveWebProvider({ apiKey: key ?? "", ...timing }));
       const result =
         kind === "search"
           ? await provider.search(args as WebSearchRequest, signal)

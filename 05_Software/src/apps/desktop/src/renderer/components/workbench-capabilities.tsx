@@ -8,7 +8,6 @@ export interface CapabilityControls {
   locked: boolean;
 }
 
-/** Tool allowances are independent of plugin selection, including while a dependency is unavailable. */
 export function WorkbenchPluginCapabilities({
   plugin,
   selected,

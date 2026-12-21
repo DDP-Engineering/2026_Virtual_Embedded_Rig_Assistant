@@ -26,7 +26,6 @@ interface Capture {
   input?: Awaited<ReturnType<Microphone>>;
 }
 
-/** Bind the active composer session before invoking start from a trusted input event. */
 export class DictationCapture {
   private owner: CaptureOwner | undefined;
   private active: Capture | undefined;
@@ -152,7 +151,6 @@ export class DictationCapture {
   }
 }
 
-/** Creates a capture controller with native and renderer lifetime notifications. */
 export function createDictationCapture(
   api: VeraBridge,
   onPhase: (phase: DictationPhase) => void,

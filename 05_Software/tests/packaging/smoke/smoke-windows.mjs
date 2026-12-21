@@ -1,9 +1,3 @@
-// REQ-TEST-803bb75d: Windows egress of the launched process tree from a pktmon capture.
-// pktmon logs the Microsoft-Windows-Kernel-Network socket events (PID, saddr, sport, daddr, dport) and the
-// Kernel-Process start events (ProcessID, ParentProcessID) next to the packets; tracerpt writes them as XML
-// whose field names do not depend on the Windows display language. The etl2txt text is kept for people.
-// REQ-SEC-b4170ade: logman's ETW provider list of each app process shows whether ONNX Runtime registered its
-// Microsoft-telemetry provider.
 import { execFile, spawnSync } from "node:child_process";
 import { connect, createServer } from "node:net";
 import { promisify } from "node:util";
@@ -13,7 +7,6 @@ const execFileAsync = promisify(execFile);
 const network = "Microsoft-Windows-Kernel-Network";
 const kernelProcess = "Microsoft-Windows-Kernel-Process";
 
-/** Why pktmon cannot capture here, or undefined. Exit 5 is ERROR_ACCESS_DENIED: the shell is not elevated. */
 export function pktmonUnavailable(run = spawnSync, platform = process.platform) {
   if (platform !== "win32") return "the pktmon capture exists only on Windows";
   const result = run("pktmon", ["status"], { encoding: "utf8" });
@@ -23,11 +16,8 @@ export function pktmonUnavailable(run = spawnSync, platform = process.platform) 
   return undefined;
 }
 
-/** The commands that start a capture into `paths.etl` and stop and convert it into `paths.text` and `paths.xml`. */
 export function captureCommands(paths) {
   return {
-    // Events only: the oracle never reads packets, and full packets of every host application would make the
-    // dump grow by megabytes per second. Packet filters only affect packet capture, so they stay as they are.
     start: [
       [
         "pktmon",
@@ -39,7 +29,7 @@ export function captureCommands(paths) {
           "--provider",
           kernelProcess,
           "--keywords",
-          "0x10", // WINEVENT_KEYWORD_PROCESS: process start and stop only
+          "0x10",
           "--file-name",
           paths.etl,
         ],
@@ -69,10 +59,6 @@ function runAll(commands, run) {
 export const startCapture = (paths, run = spawnSync) => runAll(captureCommands(paths).start, run);
 export const stopCapture = (paths, run = spawnSync) => runAll(captureCommands(paths).stop, run);
 
-/**
- * One loopback connection from this process to a listener of its own, made while the capture runs: its
- * Kernel-Network event proves the capture logged socket events even when VERA made none.
- */
 export async function sentinelConnection() {
   const server = createServer((socket) => socket.end());
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -88,7 +74,6 @@ export async function sentinelConnection() {
 
 const entities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 const decode = (text) => text.replace(/&(amp|lt|gt|quot|apos);/g, (_, name) => entities[name]);
-/** tracerpt pads numbers with spaces; some fields are hexadecimal. */
 const number = (text) => {
   const value = text?.trim();
   if (!value) return Number.NaN;
@@ -99,7 +84,6 @@ const number = (text) => {
       : Number.NaN;
 };
 
-/** The Kernel-Process starts and Kernel-Network socket events of a tracerpt XML dump. */
 export function parseKernelEvents(xml) {
   const processes = [];
   const sockets = [];
@@ -140,7 +124,6 @@ export function parseKernelEvents(xml) {
   return { events, processes, network: sockets };
 }
 
-/** The launched PID and every process started under it during the capture. */
 export function processTree(processes, root) {
   const tree = new Set([root]);
   for (let grew = true; grew; ) {
@@ -160,12 +143,6 @@ const tcpAccept = new Set([15, 31]);
 const connection = (event) => `${event.pid}|${event.saddr}:${event.sport}|${event.daddr}:${event.dport}`;
 const validPort = (port) => Number.isInteger(port) && port >= 0 && port <= 65535;
 
-/**
- * The egress oracle of one launch, with the shape of the Linux strace check: every destination the launched
- * process tree sends to must be an allowed exact loopback address and port (none offline). Connections the tree
- * accepted, such as Playwright's inspector and DevTools clients, and received UDP datagrams are inbound; strace
- * does not see them either.
- */
 export function checkWindowsEgress(xml, root, allowed = [], sentinel) {
   const errors = [];
   const destinations = [];
@@ -193,8 +170,6 @@ export function checkWindowsEgress(xml, root, allowed = [], sentinel) {
   const permitted = (address, port) =>
     allowed.some((entry) => entry.address === address && entry.port === port);
   const own = parsed.network.filter((event) => tree.has(event.pid));
-  // TCP events name the remote end daddr in both directions (recorded sample), so one connection keeps one key.
-  // Only loopback clients count as inbound; a connection accepted from another host is judged like one out.
   const inbound = new Set(
     own
       .filter((event) => tcpAccept.has(event.id) && loopback(event.saddr) && loopback(event.daddr))
@@ -230,7 +205,6 @@ export function checkWindowsEgress(xml, root, allowed = [], sentinel) {
   };
 }
 
-/** The evidence JSON of an automated capture, in the shape `windowsEvidence` checks. */
 export function windowsEvidenceRecord({ artifactSHA256, status, operator, observations, capture }) {
   return {
     schema: 1,
@@ -245,17 +219,11 @@ export function windowsEvidenceRecord({ artifactSHA256, status, operator, observ
   };
 }
 
-/**
- * ONNX Runtime's ETW providers, as its DLL defines them. The telemetry provider (Microsoft.ML.ONNXRuntime) is in
- * Microsoft's telemetry group, which Windows' diagnostic data service collects; the logging provider has no group.
- * ORT registers both when it initializes in a process and drops them when its last user (a worker) ends.
- */
 export const onnxRuntimeProviders = {
   telemetry: "{3A26B1FF-7484-7484-7484-15261F42614D}",
   logging: "{929DD115-1ECB-4CB5-B060-EBD4983C421D}",
 };
 
-/** The ETW provider GUIDs, upper case, in a `logman query providers` listing. */
 export function etwProviderGuids(listing) {
   return new Set(
     (String(listing).match(/\{[0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12}\}/gi) ?? []).map((guid) =>
@@ -264,14 +232,12 @@ export function etwProviderGuids(listing) {
   );
 }
 
-/** The ETW providers a running process has registered. This logman query needs no elevation. */
 export async function etwProviders(pid, run = execFileAsync) {
   const args = ["query", "providers", "-pid", String(pid)];
   for (let attempt = 1; ; attempt++) {
     try {
       return etwProviderGuids((await run("logman", args, { encoding: "utf8", timeout: 30_000 })).stdout);
     } catch (error) {
-      // 0x80071068 (ERROR_WMI_GUID_NOT_FOUND): a provider went away while logman read the process's list.
       if (error.code === 0x80071068 && attempt < 3) continue;
       const output = `${error.stdout ?? ""}${error.stderr ?? ""}`.trim() || error.message;
       throw new Error(`logman ${args.join(" ")} failed (${error.code}): ${output.slice(-1000)}`);
@@ -279,7 +245,6 @@ export async function etwProviders(pid, run = execFileAsync) {
   }
 }
 
-/** Whether a process still exists; EPERM means it does but belongs to someone else. */
 export function processAlive(pid) {
   try {
     process.kill(pid, 0);
@@ -289,22 +254,9 @@ export function processAlive(pid) {
   }
 }
 
-/**
- * The app processes where the smoke's local inference runs: Node utility processes such as the Indexer.
- * Renderers and the GPU process cannot load onnxruntime-node. Main loads it only for dictation, which the
- * smoke does not run, and logman needs about 30 s per query of its many providers, racing with them.
- */
 export const nodeProcesses = (metrics) =>
   metrics.filter(({ type, serviceName }) => type === "Utility" && serviceName === "node.mojom.NodeService");
 
-/**
- * REQ-SEC-b4170ade on Windows: samples ORT's ETW providers in the app's Node utility processes while local inference
- * runs. `sample(metrics)` takes Electron's `app.getAppMetrics()` entries. The result passes only when ORT's
- * logging provider was seen (ORT was loaded, so a missing telemetry provider means something), the telemetry
- * provider never was, and every query of a live process answered; each of these, once seen, stays. A process
- * that exited before its query is recorded, not failed. `seenOnnxRuntime()` needs two listings of one process
- * with ORT loaded, so a provider registered a little after the logging provider is not missed.
- */
 export function inferenceTelemetryWatch({ query = etwProviders, alive = processAlive } = {}) {
   const seen = new Map();
   return {
@@ -348,10 +300,6 @@ export function inferenceTelemetryWatch({ query = etwProviders, alive = processA
   };
 }
 
-/**
- * Runs `sampleOnce` repeatedly until `stop()`, which rethrows the first error that ended the loop; `failed()`
- * says whether one already did.
- */
 export function sampleInBackground(sampleOnce, intervalMs = 250) {
   let stopped = false;
   let failure;

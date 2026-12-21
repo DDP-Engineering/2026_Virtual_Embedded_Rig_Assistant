@@ -1,10 +1,8 @@
 import { z } from "zod";
 
-/** Supplier catalogs reached by the host for the official parts-search plugin; credentials stay in the host. */
 export const partsSupplierIds = ["mouser", "digikey", "tme", "farnell", "rutronik"] as const;
 export const partsSupplierIdSchema = z.enum(partsSupplierIds);
 export type PartsSupplierId = z.infer<typeof partsSupplierIdSchema>;
-/** `pair`: the credential has a public part (client id, API token) next to its secret. */
 export const partsSuppliers = {
   mouser: { name: "Mouser", pair: false },
   digikey: { name: "DigiKey", pair: true },
@@ -12,7 +10,6 @@ export const partsSuppliers = {
   farnell: { name: "Farnell", pair: false },
   rutronik: { name: "Rutronik", pair: false },
 } as const satisfies Record<PartsSupplierId, { name: string; pair: boolean }>;
-/** The plugin whose installation, validity and enablement opens the capability. */
 export const partsSearchPluginId = "parts-search";
 
 export const partsSearchSettingsSchema = z.strictObject({
@@ -43,7 +40,6 @@ export const partsSearchDefaults: PartsSearchSettings = {
   farnellStore: "uk.farnell.com",
 };
 
-/** A key, secret, client id or token: printable ASCII without spaces. */
 export const partsSecretSchema = z
   .string()
   .min(1)
@@ -78,7 +74,6 @@ export const partsAccessSnapshotSchema = z.strictObject({
     z.strictObject({
       keyConfigured: z.boolean(),
       storage: z.enum(["encrypted", "unprotected"]).nullable(),
-      /** A saved key exists but could not be decrypted on this computer; it must be entered again. */
       keyUnreadable: z.literal(true).optional(),
     }),
   ),
@@ -110,15 +105,9 @@ export type PartsAccessSnapshot = z.infer<typeof partsAccessSnapshotSchema>;
 export type PartsAccessTest = z.infer<typeof partsAccessTestSchema>;
 export type PartsAccessTestResult = z.infer<typeof partsAccessTestResultSchema>;
 
-/** A supplier's lifecycle text read as one of five states; `unknown` when none is stated or it cannot be read. */
 export const partsLifecycleStatuses = ["active", "nrnd", "eol", "obsolete", "unknown"] as const;
 export type PartsLifecycleStatus = (typeof partsLifecycleStatuses)[number];
 
-/**
- * Arguments of the `parts_search` tool: exactly one of a keyword query and a part number; `quantity` prices every
- * offer at that quantity, `inStock` and `manufacturer` narrow the result, `alternates` asks DigiKey for substitutes
- * of the part number.
- */
 export const partsSearchArgsSchema = z
   .strictObject({
     query: z

@@ -115,7 +115,6 @@ it.each([
     mode = value;
     const call = await prepare({ args: ["--version"], background: true });
     await call.apply(new AbortController().signal);
-    // The plugins' workspace.py follows VERA_PATH_SCOPE, so a CSV in Downloads is accepted in Bypass only.
     expect(host.programs[0]?.options.env?.VERA_PATH_SCOPE).toBe(scope);
   },
 );

@@ -12,9 +12,7 @@ export type TokenCounter = (input: ContextInput) => { tokens: number; estimated:
 export interface ContextView {
   messages: Message[];
   fits: boolean;
-  /** The counted size; an estimate is scaled by the session calibration (REQ-NFR-4721c12f). */
   contextTokens: number;
-  /** The counter's own value before calibration, from which the next calibration ratio is taken. */
   rawTokens: number;
   contextWindow: number;
   inputBudgetTokens: number;
@@ -25,10 +23,8 @@ export interface ContextView {
   requestViewTokens?: number;
 }
 export const estimatedImageTokens = 2048;
-// Use the longest supported MIME spelling to include the request framing in preflight.
 const imageEstimate = { type: "image" as const, mimeType: "image/jpeg", data: "" };
 
-/** Estimate text and framing from UTF-8 bytes and image cost separately from its encoding. */
 export const conservativeCounter: TokenCounter = (input) => {
   let images = 0;
   const messages = input.messages.map((message) => {
@@ -72,9 +68,7 @@ export function minimumResult(result: ToolResultMessage): ToolResultMessage {
     if (block.type === "text") {
       try {
         sourceRefs(JSON.parse(block.text), refs);
-      } catch {
-        /* Plain text citations already extracted. */
-      }
+      } catch {}
     }
   return {
     ...result,
@@ -87,8 +81,6 @@ export function minimumResult(result: ToolResultMessage): ToolResultMessage {
           outcome: result.isError ? "error" : "success",
           sourceRefs: [...refs].sort(),
           truncated: true,
-          // Told only "truncated", a model repeated the same call and got the same stub. Every byte here is
-          // paid once per removed result, on the smallest view a request can have.
           marker: "[context truncated] Request a smaller part, not the same call.",
         }),
       },
@@ -115,7 +107,6 @@ export class ContextPolicy {
       return value;
     };
     const scaled = (raw: number, estimated: boolean) => ({
-      // A calibrated estimate never exceeds the conservative one; exact counts are not scaled.
       tokens: estimated && scale !== undefined && scale > 0 ? Math.min(raw, Math.ceil(raw * scale)) : raw,
       raw,
       estimated,
@@ -130,15 +121,12 @@ export class ContextPolicy {
       const value = counted(this.count({ ...input, messages: projected }));
       return scaled(value.tokens, value.estimated);
     };
-    // A tool result alone; a request's count is the sum of its messages' counts plus its fixed framing.
     const single = (message: Message) =>
       counted(this.count({ system: "", tools: [], messages: [message] })).tokens;
     let measured = measure();
     const calls = new Set<string>();
     for (const m of messages)
       if (m.role === "assistant") for (const c of m.content) if (c.type === "toolCall") calls.add(c.id);
-    // The whole request is measured once; each reduction adds the difference of the one result it changes,
-    // instead of measuring the whole request again per result.
     let changed = false;
     for (let i = 0; reduce && measured.tokens > inputBudgetTokens && i < messages.length; i++) {
       const result = messages[i];
@@ -151,7 +139,6 @@ export class ContextPolicy {
         changed = true;
       }
     }
-    // The reduced request measured whole, so a counter that is not a plain sum still reports its own value.
     if (changed) measured = measure();
     return {
       messages,

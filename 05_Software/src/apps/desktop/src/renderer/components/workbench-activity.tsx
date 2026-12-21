@@ -1,4 +1,3 @@
-// REQ-UX-18f96271 REQ-FUNC-1388cbcf REQ-FUNC-e117c80b REQ-UX-4bb04608
 import type { SessionActivity } from "@vera/shared";
 import { CircleHelp, LoaderCircle, ShieldAlert, Square } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
@@ -6,7 +5,6 @@ import { useTranslation } from "react-i18next";
 
 type ActiveStatus = SessionActivity["sessions"][number]["status"] | "awaiting_question";
 
-/** The sidebar's running (spinning) or awaiting-approval mark; its text is given by the element using it. */
 export function ActivityIcon({ status }: { status: ActiveStatus }) {
   if (status === "awaiting_question") return <CircleHelp aria-hidden="true" />;
   return status === "awaiting_approval" ? (
@@ -16,12 +14,6 @@ export function ActivityIcon({ status }: { status: ActiveStatus }) {
   );
 }
 
-/**
- * A workbench heading's control for its running and awaiting-approval sessions: a count that stays in the
- * heading whether the row is collapsed or the workbench is in the background, and a menu that opens or
- * stops one of them. It is one of the sidebar's menus, so the navigation closes it on an outside click and
- * on Escape, returning focus to its summary.
- */
 export function WorkbenchActivity({
   activity,
   disabled,
@@ -29,7 +21,6 @@ export function WorkbenchActivity({
   stop,
 }: {
   activity: SessionActivity;
-  /** Opening waits while another sidebar operation runs; Stop stays available. */
   disabled: boolean;
   open: (sessionId: string, questionId?: string) => void;
   stop: (sessionId: string) => void;
@@ -45,7 +36,6 @@ export function WorkbenchActivity({
     ? t("sessionActivity.summaryWithQuestions", { name: activity.name, running, awaiting, questions })
     : t("sessionActivity.summary", { name: activity.name, running, awaiting });
   const marker = awaiting ? "awaiting_approval" : questions ? "awaiting_question" : "running";
-  // Once the last session stops the control goes away; focus then moves to the workbench name.
   useLayoutEffect(() => {
     const element = menu.current;
     return () => {
@@ -72,7 +62,6 @@ export function WorkbenchActivity({
       <summary aria-label={label} title={label}>
         <ActivityIcon status={marker} />
         <span aria-hidden="true">{activity.sessions.length}</span>
-        {/* Named by its hidden text too: a summary has no button role in every accessibility tree (F9). */}
         <span className="sr-only">{label}</span>
       </summary>
       <div>

@@ -1,12 +1,3 @@
-"""The supervised GDB/MI session (spec REQ-DATA-d7da2a71 section 5; REQ-SEC-b50cb2e8, REQ-FUNC-74347f3b,
-REQ-REL-afd24ad4).
-
-The helper owns GDB's stdin and stdout. Each command carries a numeric token and is matched only to the result record
-with that token; a result for an abandoned (timed-out) token or without a token is recorded as an event and never
-taken as the answer to another command. Async records (`*running`, `*stopped`, `=...`) are events that update the
-target state; `*stopped` records are kept in order so an operation can wait for the first stop after its own command.
-"""
-
 from __future__ import annotations
 
 import os
@@ -42,7 +33,6 @@ GDB_OPTIONS = [
     "set mi-async on",
     "-iex",
     "set trust-readonly-sections off",
-    # No expression may run target code: an overloaded C++ operator[] or operator& would otherwise be called.
     "-iex",
     "set may-call-functions off",
     "-iex",
@@ -53,28 +43,24 @@ TEXT_LIMIT = 300
 
 
 class Closed(Exception):
-    """GDB exited or closed its output."""
+    pass
 
 
 class Timeout(Exception):
-    """A command got no result in time; the target state is unknown from now on."""
+    pass
 
 
 class Interrupted(Exception):
-    """VERA asked the run to stop while a command waited; GDB is treated as unresponsive from now on."""
+    pass
 
 
 class Failure(Exception):
-    """GDB answered ^error."""
-
     def __init__(self, message: str) -> None:
         super().__init__(message)
         self.message = message
 
 
 class Events:
-    """The run's event list: strictly increasing milliseconds since the start, bounded."""
-
     def __init__(self) -> None:
         self.started = time.monotonic()
         self.items: list[dict[str, Any]] = []
@@ -93,7 +79,6 @@ class Events:
 
 
 def environment() -> dict[str, str]:
-    """GDB's environment: the run's own, without Python settings that could steer GDB's embedded interpreter."""
     env = dict(os.environ)
     for name in list(env):
         if name.upper() in ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE", "GDBHISTFILE"):
@@ -121,7 +106,6 @@ class Session:
         self.connected = False
         self._log_lock = threading.Lock()
 
-    # -- process -------------------------------------------------------------------------------------------------
     def start(self, timeout: float = 20.0) -> None:
         self.cwd.mkdir(exist_ok=True)
         self.process = subprocess.Popen(
@@ -135,7 +119,7 @@ class Session:
         threading.Thread(target=self._read_stdout, daemon=True).start()
         threading.Thread(target=self._read_stderr, daemon=True).start()
         deadline = time.monotonic() + timeout
-        while True:  # GDB announces itself with a prompt.
+        while True:
             record = self._next(deadline)
             if record is None:
                 raise Timeout("GDB did not start within the time limit.")
@@ -181,9 +165,7 @@ class Session:
                 self._write_log("!!", line)
                 self.events.add("stderr", line)
 
-    # -- records -------------------------------------------------------------------------------------------------
     def _next(self, deadline: float) -> mi.Record | None:
-        """The next parsed record, or None at the deadline. Raises Closed at end of output."""
         if self.closed:
             raise Closed("GDB has exited.")
         remaining = deadline - time.monotonic()
@@ -205,7 +187,6 @@ class Session:
             return mi.Record("idle")
 
     def _event(self, record: mi.Record) -> None:
-        """Async and stream records: update the state and record them."""
         if record.kind in ("idle", "prompt"):
             return
         if record.kind == "exec":
@@ -231,8 +212,6 @@ class Session:
             self.events.add("stale" if record.token is not None else "untokened", record.line)
 
     def command(self, text: str, timeout: float = 10.0, interruptible: bool = True) -> tuple[mi.Record, str]:
-        """Sends one MI command; returns its result record and the console text that came with it. A stop request
-        while it waits (when `interruptible`) abandons the command like a timeout and raises Interrupted."""
         if not self.responsive:
             raise Timeout("GDB stopped answering earlier in this run.")
         if self.process is None or self.process.stdin is None or self.closed:
@@ -252,7 +231,6 @@ class Session:
         stopping = False
         while True:
             if interruptible and not stopping and self.stop_requested():
-                # A short command may still finish: one more second, then it is abandoned.
                 stopping = True
                 deadline = min(deadline, time.monotonic() + 1.0)
             record = None if stopping and time.monotonic() >= deadline else self._next(deadline)
@@ -282,7 +260,6 @@ class Session:
             self._event(record)
 
     def wait_stop(self, since: int, timeout: float, stop_requested: Callable[[], bool]) -> mi.Record | str | None:
-        """The first `*stopped` after index `since`; "stop" when VERA asks to stop, None at the timeout."""
         deadline = time.monotonic() + timeout
         while True:
             if len(self.stops) > since:
@@ -297,7 +274,6 @@ class Session:
             self._event(record)
 
     def drain(self, seconds: float) -> None:
-        """Reads what GDB still prints for a moment (late results become stale events)."""
         deadline = time.monotonic() + seconds
         try:
             while time.monotonic() < deadline:

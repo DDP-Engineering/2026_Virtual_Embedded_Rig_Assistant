@@ -1,20 +1,3 @@
-"""Local OPC UA test server for tests/plugins/opcua.test.ts, on 127.0.0.1 only.
-
-An asyncua Server holds the fixture nodes; clients reach it through a TCP proxy written here without the OPC UA
-library. The proxy cuts the byte stream into OPC UA chunks by their 8-byte headers, reads the security policy URI of
-each OpenSecureChannel request and, on a channel without security, the type id of each service request; it logs every
-request as a JSON line and injects faults by request type: `drop` (forward, then close the connection, as a lost
-response), `swallow` (never forward, never answer) and `delay`. Creating the file `<log>.cut` closes every live
-connection once. The helper under test and this server share asyncua; the request counts and faults the tests rely on
-come from the proxy only.
-
-    python opcua-test-server.py --make-certs DIR
-    python opcua-test-server.py --config CONFIG.json --log LOG.jsonl
-
-`--make-certs` writes throwaway self-signed certificates (DER `.der` and PEM `.crt`) and unencrypted PKCS#8 keys (PEM): server, server2
-(another key, same application URI) and client. The server prints `READY {"port": <proxy>, "direct": <server>}`.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -30,8 +13,6 @@ from pathlib import Path
 from typing import Any
 
 HOST = "127.0.0.1"
-# Binary encoding ids of the service requests (OPC UA Part 6, NodeIds.csv), so the proxy names a request without the
-# OPC UA library.
 REQUESTS = {
     428: "getendpoints",
     446: "opensecurechannel",
@@ -95,8 +76,6 @@ def make_certs(folder: Path) -> None:
 
 
 class Proxy:
-    """Forwards bytes between a client and the server, chunk by chunk, logging and faulting requests."""
-
     def __init__(self, upstream: int, log: Path, faults: list[dict]) -> None:
         self.upstream = upstream
         self.log = log
@@ -196,16 +175,13 @@ class Proxy:
             if fault and fault["action"] == "swallow":
                 continue
             if fault and fault["action"] == "delay":
-                # Forwarded later without holding back the requests behind it, as a slow server would answer.
                 asyncio.get_running_loop().call_later(fault.get("ms", 1000) / 1000, self.forward, up_writer, data)
                 continue
             if fault and fault["action"] == "drop":
-                # From here on nothing the server sends reaches the client.
                 state["mute"] = True
             up_writer.write(data)
             await up_writer.drain()
             if fault and fault["action"] == "drop":
-                # The server receives and applies the request; its answer never reaches the client.
                 await asyncio.sleep(0.3)
                 writer.close()
                 up_writer.close()
@@ -285,7 +261,6 @@ async def serve(config: dict, log: Path) -> None:
         clamped = await variable("Clamped", 10.0, ua.VariantType.Double, True)
 
         def clamp(node_data, attr, value) -> None:
-            # The server keeps at most 40.0: a write above reads back 40.0.
             kept = min(float(value.Value.Value), 40.0)
             node_data.attributes[attr].value = ua.DataValue(ua.Variant(kept, ua.VariantType.Double))
 
@@ -293,7 +268,6 @@ async def serve(config: dict, log: Path) -> None:
         guarded = await variable("Guarded", 1.0, ua.VariantType.Double, True)
 
         def guard(_node_data, _attr, _value) -> None:
-            # Writable by its access level, yet every write is refused with a bad status.
             raise ua.UaStatusCodeError(ua.StatusCodes.BadOutOfRange)
 
         server.iserver.aspace.set_attribute_value_setter(guarded.nodeid, ua.AttributeIds.Value, guard)
@@ -315,7 +289,7 @@ async def serve(config: dict, log: Path) -> None:
         started_arg.ValueRank = -1
         await pump.add_method(ua.NodeId("Pump1.Start", ns), ua.QualifiedName("Start", ns), start, [speed_arg], [started_arg])
     async with server:
-        port = server.bserver._server.sockets[0].getsockname()[1]  # noqa: SLF001 - the bound port of port 0
+        port = server.bserver._server.sockets[0].getsockname()[1]  # noqa: SLF001
         proxy = Proxy(port, log, config.get("faults", []))
         listener = await asyncio.start_server(proxy.handle, HOST, config.get("proxyPort", 0))
         tasks = [asyncio.create_task(proxy.watch_cuts())]

@@ -84,7 +84,6 @@ it("transports ingest progress and document paths as they are, with status/hash/
   expect(send.mock.calls[0]?.[1].event.document).toEqual(document);
   expect(send.mock.calls[0]?.[1].event.path).toBe("docs/secret.pdf");
   expect(send.mock.calls[1]?.[1].event).toEqual({ type: "index.progress", pending: 0, done: 1, failed: 0 });
-  // REQ-FUNC-9a05625c: the count guard reaches the renderer with its folder paths.
   for (const guard of [{ files: 12, limit: 10, folders: [{ path: "docs/secret", files: 12 }] }, null])
     emit({ topic: "workbench", id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", event: { type: "index.guard", guard } });
   expect(send.mock.calls[2]?.[1].event.guard).toEqual({
@@ -146,7 +145,6 @@ it("keeps get/list session user fields verbatim", () => {
   expect(output).toEqual(state);
   expect(sessionStateSchema.parse(output)).toEqual(output);
 });
-// REQ-FUNC-2b462360 (PERF-05: one pass, no full snapshot clone)
 it("builds the renderer snapshot in one pass without deep-cloning it, mapping only message images", () => {
   const privateKey = "fake-snapshot-private";
   const state = emptySessionState();
@@ -185,7 +183,6 @@ it("builds the renderer snapshot in one pass without deep-cloning it, mapping on
     ...before,
     items: [{ ...before.items[0], images: ["identity:image-a.png"] }, ...before.items.slice(1)],
   });
-  // Unchanged parts are shared with the input, which is never written to.
   expect(output.items[1]).toBe(state.items[1]);
   expect(output.items[2]).toBe(state.items[2]);
   expect(output.todos).toBe(state.todos);
@@ -274,7 +271,6 @@ it("keeps delivering a timed batch when one delta cannot be emitted, and reports
   });
   queue.push({ id: "bad", value: "x" });
   queue.push({ id: "good", value: "kept" });
-  // Before the guard the throw escaped the timer as an uncaught exception and dropped "kept".
   expect(() => vi.advanceTimersByTime(50)).not.toThrow();
   expect(output).toEqual(["kept"]);
   expect(failed).toHaveBeenCalledWith(expect.objectContaining({ message: "invalid envelope" }));
@@ -300,7 +296,6 @@ it("retains latest tool update, flushes before terminal and cancels on dispose",
   vi.advanceTimersByTime(100);
   expect(output).toEqual(["done", "terminal"]);
 });
-// REQ-SEC-cf3aa5a4 REQ-UX-9744e270
 it("keeps program approval payloads verbatim in events and snapshots", () => {
   const program = {
     pluginId: "esp32-efuse",
@@ -345,7 +340,6 @@ it("keeps program approval payloads verbatim in events and snapshots", () => {
   for (const output of [event.program, state.approvals[0]?.program]) expect(output).toEqual(program);
   expect(sessionStateSchema.safeParse(state).success).toBe(true);
 });
-// REQ-FUNC-a8ca0721
 it("bounds the renderer snapshot and keeps small items as they are", () => {
   const privateKey = "fake-bounded-private-key";
   const state = emptySessionState();

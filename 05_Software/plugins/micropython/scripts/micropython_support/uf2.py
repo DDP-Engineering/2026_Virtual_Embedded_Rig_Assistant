@@ -1,12 +1,3 @@
-"""flash-uf2: put a UF2 firmware (MicroPython, CircuitPython, a Pico SDK program) on an RP2040/RP2350 board.
-
-The file is checked first (512-byte UF2 blocks, magic numbers, one family the bootloader accepts). The board reaches
-its BOOTSEL bootloader without its button: MicroPython through `machine.bootloader()` in the raw REPL, other firmware
-(Pico SDK stdio_usb, Arduino-Pico, CircuitPython) through the 1200-baud touch; a board already in BOOTSEL is used as
-it is. The bootloader's drive is found by its INFO_UF2.TXT (no host path is named by the caller), the file is copied
-onto it, and the board is awaited as a serial port again. Nothing is erased beyond what the UF2 itself writes.
-"""
-
 from __future__ import annotations
 
 import contextlib
@@ -32,13 +23,11 @@ FAMILIES = {
     0xE48BFF5A: "rp2350-riscv",
     0xE48BFF5B: "rp2350-arm-ns",
 }
-# What each bootloader accepts, by the Board-ID / Model of its INFO_UF2.TXT.
 ACCEPTS = {"rp2040": {"rp2040"}, "rp2350": {"rp2350-absolute", "rp2350-arm-s", "rp2350-riscv", "rp2350-arm-ns"}}
 MICROPYTHON_PIDS = {("2e8a", "0005")}
 
 
 def check(data: bytes) -> dict[str, Any]:
-    """The UF2's families, block count and target size; Refused when it is not a UF2 for an RP2 chip."""
     if not data or len(data) % BLOCK or len(data) > LIMIT:
         raise Refused([problem("uf2-invalid", f"--source is not a UF2 file ({len(data)} bytes; UF2 blocks are 512 bytes).")])
     families: set[str] = set()
@@ -47,7 +36,7 @@ def check(data: bytes) -> dict[str, Any]:
         (end,) = struct.unpack_from("<I", data, offset + BLOCK - 4)
         if (start0, start1, end) != (MAGIC_START0, MAGIC_START1, MAGIC_END) or size > 476:
             raise Refused([problem("uf2-invalid", f"Block {offset // BLOCK} of --source is not a UF2 block.")])
-        if flags & 0x1:  # "not main flash": comment blocks, ignored by the bootloader
+        if flags & 0x1:
             continue
         if not flags & FAMILY_PRESENT or family not in FAMILIES:
             raise Refused([problem("uf2-family", f"Block {offset // BLOCK} names no RP2040/RP2350 family (0x{family:08x}).")])
@@ -67,9 +56,8 @@ def _chip(info: str) -> str | None:
 
 
 def _roots() -> list[Path]:
-    """Folders that may be a mounted UF2 bootloader drive."""
     override = os.environ.get("MICROPYTHON_TOOL_UF2_ROOTS")
-    if override:  # the tests' simulated drives
+    if override:
         return [Path(item) for item in override.split(os.pathsep) if item]
     if os.name == "nt":
         import ctypes  # noqa: PLC0415
@@ -80,7 +68,7 @@ def _roots() -> list[Path]:
         for index in range(26):
             if mask & (1 << index):
                 root = f"{chr(65 + index)}:\\"
-                if kernel.GetDriveTypeW(root) == 2:  # DRIVE_REMOVABLE: never a network or fixed disk
+                if kernel.GetDriveTypeW(root) == 2:
                     found.append(Path(root))
         return found
     found = []
@@ -93,7 +81,6 @@ def _roots() -> list[Path]:
 
 
 def drives() -> list[dict[str, Any]]:
-    """Mounted UF2 bootloader drives: their root, chip and the bootloader's own description."""
     found = []
     for root in _roots():
         with contextlib.suppress(OSError):
@@ -116,8 +103,6 @@ def _await(condition: Any, seconds: float) -> Any:
 
 
 def _touch(address: str) -> None:
-    """The 1200-baud touch: Pico SDK stdio_usb, Arduino-Pico and CircuitPython restart into BOOTSEL when the port is
-    opened at 1200 baud and closed. The board leaves while the port opens, so a failure there is expected."""
     import serial  # noqa: PLC0415
 
     port = serial.Serial()
@@ -164,7 +149,6 @@ def run(document: dict[str, Any], data: bytes, entry: dict[str, Any] | None, bau
     if not accepted & set(document["uf2"]["families"]):
         raise Refused([problem("uf2-family", f"The bootloader is {drive['chip'] or 'unknown'}; --source is for "
                                f"{', '.join(document['uf2']['families'])}.")])
-    # Writes start here: the bootloader flashes each block as it arrives and restarts the chip after the last one.
     document["physical"] = "unknown"
     target = Path(drive["root"]) / "VERA.UF2"
     written = 0
@@ -177,7 +161,6 @@ def run(document: dict[str, Any], data: bytes, entry: dict[str, Any] | None, bau
             with contextlib.suppress(OSError):
                 os.fsync(handle.fileno())
     except OSError as error:
-        # The chip restarts as soon as the last block arrives: a closing error after every byte is no failure.
         if written < len(data):
             raise Ended("fail", "copy-failed", f"Copying to {drive['root']} stopped after {written} of {len(data)} "
                         f"bytes: {error.strerror or error}.") from error
@@ -188,7 +171,6 @@ def run(document: dict[str, Any], data: bytes, entry: dict[str, Any] | None, bau
         if drives():
             return None
         boards = [item for item in listed if item["vid"] in ("2e8a", "239a")]
-        # A port that was not there before the copy is this board; another RP2 board may be plugged in too.
         return next((item for item in boards if item["address"] not in before), None) or (boards[0] if boards else None)
 
     after = _await(back, timeout)

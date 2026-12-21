@@ -1,10 +1,3 @@
-"""An exact-scale chessboard target as SVG (spec REQ-DATA-2be517ef section 3).
-
-The SVG gives its width and height in millimetres and draws in a millimetre user space, so a viewer printing at
-100 % scale reproduces the squares exactly; the printed square should still be measured with a caliper and that
-value given to calibrate. C x R are inner corners (OpenCV's pattern size): the board has (C+1) x (R+1) squares.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -21,7 +14,6 @@ BOARD = re.compile(r"(\d{1,2})x(\d{1,2})")
 
 
 def chessboard(text: str | None, option: str = "--chessboard") -> tuple[int, int]:
-    """Inner corners C x R: 3-30 each, one even and one odd."""
     if text is None:
         raise Refused("target-undefined", f"{option} is required: the inner corners CxR of the chessboard (9x6 for "
                                           "a board of 10 x 7 squares).")

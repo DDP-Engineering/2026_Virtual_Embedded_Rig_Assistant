@@ -26,9 +26,7 @@ import {
 export const wiresharkPluginId = "wireshark-tshark";
 export const wiresharkProfile = "vera-offline-v1";
 export const captureLimits = {
-  /** A capture that is retained or derived. */
   captureBytes: 64 * 1024 * 1024,
-  /** A capture that is only read. */
   analysisBytes: 512 * 1024 * 1024,
   managedBytes: 256 * 1024 * 1024,
   managedFiles: 32,
@@ -55,7 +53,6 @@ export const capturePathSchema = z.string().min(1).max(1024).regex(singleLine);
 const path = capturePathSchema;
 export const captureFormatSchema = z.enum(["pcap", "pcapng"]);
 
-/** Stable source and content identity within the owning workbench. */
 export const captureReferenceSchema = z.strictObject({
   format: z.literal(1),
   source: z.discriminatedUnion("kind", [
@@ -75,7 +72,6 @@ export type CaptureLineageReference = z.infer<typeof captureLineageReferenceSche
 const lineagePart = z.number().int().min(1).max(captureLimits.managedFiles);
 const lineageOffset = z.number().int().min(0).max(captureLimits.scanFrames);
 
-/** A frame in the exact file, with the original decimal epoch timestamp when present. */
 export const captureFrameReferenceSchema = z.strictObject({
   captureSha256: sha256,
   number: positive,
@@ -111,10 +107,8 @@ export const captureSourceSchema = z.union([
 const fields = captureFieldsSchema;
 const source = captureSourceSchema;
 const scanFrames = z.number().int().min(1).max(captureLimits.scanFrames);
-/** Frames before the scan window: the window covers the `scanFrames` frames after this one. */
 const scanFrom = z.number().int().min(0).max(4_294_967_295);
 export const streamPayloadSchema = z.enum(["text", "hex"]);
-/** A protocol's usual filter and fields, for a query that names neither. */
 export const capturePresetSchema = z.enum(["mqtt", "coap", "modbus", "dhcp", "dns", "http", "tls"]);
 export type CapturePreset = z.infer<typeof capturePresetSchema>;
 const kind = z.enum(["fields", "protocols", "decoders"]);
@@ -263,10 +257,6 @@ export type WiresharkCaptureArgs = z.infer<typeof wiresharkCaptureArgsSchema>;
 export type CaptureSource = z.infer<typeof source>;
 export type CaptureDecodeAs = z.infer<typeof decodeAs>;
 
-/**
- * Why a call does not fit its operation, naming the inputs: an input the operation does not take, or the path and
- * message of a wrong one, so the model corrects the call instead of guessing.
- */
 export function operationInputMessage(kind: string, operation: unknown, error: z.ZodError) {
   const details = error.issues
     .slice(0, 4)
@@ -278,7 +268,6 @@ export function operationInputMessage(kind: string, operation: unknown, error: z
   return `Supply only the inputs for the selected ${kind} operation: ${details.join("; ")}.`;
 }
 
-/** Object-shaped model schema with strict operation-specific validation at dispatch. */
 export const wiresharkCaptureToolSchema = z
   .strictObject({
     operation: z.enum([
@@ -350,7 +339,6 @@ export const captureAnalysisSchema = z.strictObject({
   profile: z.literal(wiresharkProfile),
   decodeAs: z.array(decodeAs).max(8),
   filter: filter.nullable(),
-  /** SHA-256 of the TLS key log the frames were decrypted with. */
   tlsKeylog: sha256.optional(),
   trafficPreferences: trafficPreferencesSchema.optional(),
   automotiveProfile: automotiveProfileSchema.optional(),
@@ -372,7 +360,6 @@ export const captureCoverageSchema = z.strictObject({
 });
 export type CaptureCoverage = z.infer<typeof captureCoverageSchema>;
 
-/** Common context carried by offline packet evidence and reusable by other capture features. */
 export const captureEvidenceSchema = z.strictObject({
   capture: captureReferenceSchema,
   analysis: captureAnalysisSchema,
@@ -416,7 +403,6 @@ export const captureNetworkingEvidenceSchema = z
   .array(captureNetworkingFrameSchema)
   .max(networkLimits.pageRows * networkLimits.framesPerRow);
 
-/** Networking contract shared by offline evidence projection, citations, and comparison consumers. */
 export const captureNetworkingResultSchema = captureEvidenceSchema.extend({
   networking: networkProjectionSchema.extend({ evidence: captureNetworkingEvidenceSchema }),
   packetData: z.literal("untrusted_capture_data"),

@@ -1,4 +1,3 @@
-// REQ-FUNC-b975a8b5, REQ-DATA-fd1933a1, REQ-FUNC-4c3f4f0c, REQ-REL-39e8cc78
 import { createHash, randomUUID } from "node:crypto";
 import { realpathSync, type Stats } from "node:fs";
 import {
@@ -49,10 +48,6 @@ const key = (path: string) => (process.platform === "win32" ? resolve(path).toLo
 const hash = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === "ENOENT";
 const manifestName = ".vera-download.json";
-/**
- * The size bound into a download's approval and its time limit, plus the session's Document extraction time
- * limit for a PDF (REQ-FUNC-aa35b135; the extractor's own base when absent).
- */
 export interface DownloadBudget {
   readonly maxBytes: number;
   readonly deadlineMs: number;
@@ -73,7 +68,6 @@ const defaultBudget: DownloadBudget = {
   maxBytes: advancedSettings.downloadMB.default * 1024 * 1024,
   deadlineMs: DOWNLOAD_DEADLINE_MS,
 };
-/** Public document parsing has a disposable worker, a deadline and a bounded JS heap. */
 export function createDownloadPdfExtractor(entry: URL) {
   const limits = { maxOldGenerationSizeMb: 256 };
   return {
@@ -82,7 +76,6 @@ export function createDownloadPdfExtractor(entry: URL) {
   };
 }
 
-/** Provider-neutral workbench data. Neither downloaded bytes nor extracted text enter RAG/model results. */
 export class WebDownloads {
   private readonly root: string;
   private readonly lifetime = new AbortController();
@@ -104,19 +97,12 @@ export class WebDownloads {
     try {
       const basename = decodeURIComponent(new URL(sourceUrl).pathname.split("/").at(-1) ?? "");
       if (downloadFilenameSchema.safeParse(basename).success) candidate = basename;
-    } catch {
-      /* An unusable URL basename uses the ordinary managed default. */
-    }
+    } catch {}
     const name = downloadFilenameSchema.parse(filename ?? candidate);
     const downloadId = randomUUID();
     return Object.freeze({ downloadId, name, sourceUrl, path: `.vera/downloads/${downloadId}/${name}` });
   }
 
-  /**
-   * Fetch and store one approved download. `budget` is the size bound in its approval and the session's
-   * Download time limit, which bounds the transfer (REQ-FUNC-17f34e4b, REQ-FUNC-dfe84577); PDF text
-   * extraction keeps its own deadline.
-   */
   save(
     target: DownloadTarget,
     context: {
@@ -179,8 +165,6 @@ export class WebDownloads {
                 await file.close();
               }
             })();
-            // NTFS stamps the change time when the handle closes, so the times to hold on to are read after
-            // it; device, inode, size and link count tie that path to the bytes just written.
             const identity = await lstat(path);
             if (
               !identity.isFile() ||
@@ -297,9 +281,7 @@ export class WebDownloads {
         if (!downloadIdSchema.safeParse(name).success) continue;
         try {
           records.push(await this.record(name, signal));
-        } catch {
-          /* Invalid/unfinished entries are not advertised. */
-        }
+        } catch {}
       }
       signal.throwIfAborted();
       return records.sort(
@@ -337,7 +319,6 @@ export class WebDownloads {
     }, caller);
   }
 
-  /** The verified absolute path of a stored download, used only to show it in the file manager. */
   locate(downloadId: string, caller: AbortSignal = new AbortController().signal): Promise<string> {
     return this.track(async (signal) => {
       const record = await this.record(downloadId, signal);
@@ -382,7 +363,6 @@ export class WebDownloads {
     return pending;
   }
   private async cleanup(directory: string, name: string, owned: Stats): Promise<void> {
-    // Only our two exact files in an ordinary, unpublished managed directory are eligible.
     try {
       await this.directory();
       await this.ordinaryDirectory(directory, owned);
@@ -394,9 +374,7 @@ export class WebDownloads {
         }
       }
       await rmdir(directory);
-    } catch {
-      /* Never follow a substituted filesystem path for cleanup. */
-    }
+    } catch {}
   }
   private async ordinaryDirectory(path: string, owned?: Stats) {
     const stat = await lstat(path);

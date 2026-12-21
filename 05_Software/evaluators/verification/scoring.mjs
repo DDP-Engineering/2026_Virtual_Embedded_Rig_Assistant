@@ -21,7 +21,6 @@ const toolResult = (event) => {
   }
 };
 
-/** Scores a successful checker that finishes after every successful write has finished. */
 export function checkSequence(item, lines, tools) {
   const changes = tools.filter((tool) => tool.ok && isEdit(tool));
   const targetPaths = item.expect.files.map((file) => file.path);

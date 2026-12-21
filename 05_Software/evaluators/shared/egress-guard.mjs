@@ -1,12 +1,5 @@
 import { createServer } from "node:net";
 
-/**
- * A loopback HTTP proxy that refuses every request and records where it was going. A run's CLI gets
- * it through NODE_USE_ENV_PROXY and HTTP(S)_PROXY, so any fetch to an outside host (a web search, a
- * parts supplier) fails at once and is counted instead of leaving the computer. Loopback stays direct
- * (NO_PROXY), which keeps the model proxy reachable. It covers Node's fetch and http modules, the
- * ones VERA's web providers use; it is a guard for evaluations, not a sandbox.
- */
 export async function startEgressGuard() {
   const attempts = [];
   const server = createServer((socket) => {
@@ -34,7 +27,6 @@ export async function startEgressGuard() {
       NO_PROXY: "127.0.0.1,localhost,::1",
       no_proxy: "127.0.0.1,localhost,::1",
     },
-    /** The hosts attempted since the last call, distinct, in order. */
     take: () => [...new Set(attempts.splice(0))],
     close: () =>
       new Promise((resolve) => {

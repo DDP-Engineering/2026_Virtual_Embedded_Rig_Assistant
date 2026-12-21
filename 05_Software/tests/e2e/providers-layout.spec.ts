@@ -40,7 +40,6 @@ test("provider categories support concurrent connections, presets and aligned ac
     .getByLabel("Paste the final redirect URL if sign-in does not complete")
     .fill("http://127.0.0.1:1455/auth/callback?code=mock-ui");
   await signIn.getByRole("button", { name: "Complete sign-in", exact: true }).click();
-  // The dialog closes by itself once the subscription is connected.
   await expect(dialog).toHaveCount(0);
   await expect(subscription.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
   const subscriptionActions = subscription.locator(".provider-actions button");
@@ -133,7 +132,6 @@ test("provider categories support concurrent connections, presets and aligned ac
   await preset.selectOption("ollama");
   await dialog.getByLabel("Endpoint API key", { exact: true }).fill("private-draft");
   await preset.selectOption("lmstudio");
-  // The hint inside the label is the field's description, not part of its name.
   const optionalKey = dialog.locator('input[type="password"]');
   await expect(optionalKey).toHaveAccessibleName("Endpoint API key (optional)");
   await expect(optionalKey).toHaveAccessibleDescription(
@@ -218,7 +216,6 @@ test("provider categories support concurrent connections, presets and aligned ac
   await dialog.getByLabel("Model", { exact: true }).fill("mock-ollama");
   await dialog.locator('[data-provider-action="save-custom"]').click();
   await expect(dialog).toHaveCount(0);
-  // The ChatGPT subscription and three concurrent API/local connections.
   await expect(providers).toHaveCount(4);
   const row = section.locator('[data-provider="openai"]');
   const openAi = section.locator('[data-provider-option="openai"]');
@@ -278,7 +275,6 @@ test("provider categories support concurrent connections, presets and aligned ac
   await changeSetting(page, "appearance", () => page.locator("#language").selectOption("en"));
   await section.locator('[data-provider-option="chatgpt"]').click();
   await subscription.getByRole("button", { name: "Sign out", exact: true }).click();
-  // Signing out removes the subscription card; the API/local connections stay.
   await expect(subscription).toHaveCount(0);
   await expect(providers).toHaveCount(3);
   await section.locator('[data-action="add-provider"]').click();

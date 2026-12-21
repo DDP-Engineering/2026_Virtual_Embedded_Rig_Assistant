@@ -1,4 +1,3 @@
-// REQ-FUNC-c3ab7fe5 REQ-REL-219254cd REQ-SEC-e7d03547
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { type DiagnosticPreview, diagnosticCaptureMinutes } from "@vera/shared";
 import { useId, useState } from "react";
@@ -18,11 +17,6 @@ type ExcerptSelection = DiagnosticPreview | symbol | { error: unknown };
 const isSelected = (entry: ExcerptSelection | undefined) =>
   entry !== undefined && (typeof entry === "symbol" || "text" in entry);
 
-/**
- * Edit workbench > Advanced > Diagnostic capture: start a capture of this workbench for a chosen time, see
- * that it runs and until when, stop it, and export the latest stopped one as a local ZIP. Output excerpts
- * are added only for runs the user checks, each shown first exactly as the export carries it.
- */
 export function DiagnosticCapture({ workbenchId, readOnly }: { workbenchId: string; readOnly: boolean }) {
   const { t, i18n } = useTranslation();
   const client = useQueryClient();
@@ -255,7 +249,6 @@ export function DiagnosticCapture({ workbenchId, readOnly }: { workbenchId: stri
   );
 }
 
-/** The sidebar marker of a workbench whose capture runs. */
 export function DiagnosticCaptureMarker({ deadline }: { deadline: string }) {
   const { t, i18n } = useTranslation();
   const label = t("diagnostics.active", { time: time(deadline, i18n.language) });

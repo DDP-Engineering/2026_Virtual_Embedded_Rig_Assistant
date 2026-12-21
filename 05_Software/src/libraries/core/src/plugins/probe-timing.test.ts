@@ -9,10 +9,6 @@ import { NodeProcessHost } from "./node-process-host.js";
 import { Provisioner, pluginPlatform } from "./provisioning.js";
 import { PluginStore } from "./store.js";
 
-// Opt-in timing (PERF-10, #258): VERA_PROBE_TIMING=1 npx vitest run probe-timing --silent=false
-// Two plugins with three found programs each; every probe is a real Node.js process that answers after
-// VERA_PROBE_DELAY_MS (default 300). Reports a cold pass and a second provisioner on the same runtime
-// folder (an app restart), with the slowest single probe.
 const enabled = process.env.VERA_PROBE_TIMING === "1";
 const delay = Number(process.env.VERA_PROBE_DELAY_MS ?? 300);
 const roots: string[] = [];

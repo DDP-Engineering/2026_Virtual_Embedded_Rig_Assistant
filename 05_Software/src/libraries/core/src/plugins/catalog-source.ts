@@ -27,7 +27,6 @@ import { LineCounter, parseDocument } from "yaml";
 import type { z } from "zod";
 import { type PluginPackage, readPluginPackage } from "./store.js";
 
-/** One finding of the catalog check (spec REQ-DATA-b40d3f9b §2); `where` is a plugin id or file name. */
 export interface CatalogIssue {
   where: string;
   code: "source" | "package" | "manifest" | "rules" | "token" | "reference" | "dependency" | "output";
@@ -35,12 +34,10 @@ export interface CatalogIssue {
 }
 const PACKS = "packs.yaml";
 const MAINTAINERS = "catalog.yaml";
-/** Every zip entry carries this local date, so one source always gives the same bytes. */
 const ZIP_DATE = new Date(1980, 0, 1, 0, 0, 0);
 const order = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 
-/** A YAML source file parsed with the store's strictness (unique keys, no aliases) and its schema. */
 async function readYaml<T extends z.ZodType>(
   folder: string,
   name: string,
@@ -80,7 +77,6 @@ interface Examined {
   maintainers?: CatalogMaintainers;
 }
 
-/** Reads and checks a catalog source; plugins keep folder order (ascending). */
 async function examineSource(folder: string, draft = false): Promise<Examined> {
   const issues: CatalogIssue[] = [];
   const packs = await readYaml(folder, PACKS, catalogPacksSchema, issues);
@@ -135,7 +131,6 @@ async function examineSource(folder: string, draft = false): Promise<Examined> {
     for (const [program, declared] of Object.entries(manifest.programs)) {
       if (!manifest.rules.some((rule) => ruleNamesProgram(rule.match, program)))
         issues.push({ where: name, code: "rules", detail: `program ${program} has no rule` });
-      // The index lists a vendor program with this hint as its guide; VERA never installs it.
       if ("find" in declared.install && !declared.install.hint)
         issues.push({ where: name, code: "dependency", detail: `program ${program} has no vendor guide` });
       const help = declared.subcommandHelp;
@@ -160,7 +155,6 @@ async function examineSource(folder: string, draft = false): Promise<Examined> {
       if (!known.has(required))
         issues.push({ where: name, code: "reference", detail: `requires ${required}` });
   }
-  // Plugins that require each other in a circle have no order in which they could be installed.
   const reaches = (from: string, to: string, seen = new Set<string>()): boolean => {
     if (from === to) return true;
     if (seen.has(from)) return false;
@@ -191,7 +185,6 @@ async function examineSource(folder: string, draft = false): Promise<Examined> {
     if (!known.has(id))
       issues.push({ where: MAINTAINERS, code: "reference", detail: `metadata names ${id}` });
   for (const mark of maintainers?.reviewed ?? []) {
-    // A plugin with its own issues is reported above; its marks wait until it reads again.
     if (known.has(mark.plugin) && !packages.has(mark.plugin)) continue;
     if (
       !reviewableHelp.get(mark.plugin)?.has(mark.match) &&
@@ -211,10 +204,6 @@ async function examineSource(folder: string, draft = false): Promise<Examined> {
   };
 }
 
-/**
- * A catalog source as `vera catalog build` reads it: its issues, its valid packages by folder name (ascending),
- * the ids `catalog.yaml` marks official and the packs of `packs.yaml`.
- */
 export async function readCatalogSource(folder: string): Promise<{
   issues: CatalogIssue[];
   packages: Map<string, PluginPackage>;
@@ -230,15 +219,10 @@ export async function readCatalogSource(folder: string): Promise<{
   };
 }
 
-/** The CI check of a catalog source: every issue, in source order; none means the source may merge. */
 export async function checkCatalogSource(folder: string): Promise<CatalogIssue[]> {
   return (await examineSource(folder, true)).issues;
 }
 
-/**
- * The release of a catalog source: one deterministic `<id>-<version>.zip` per plugin (package under
- * `<id>/`) and `index.json`. With any issue, or an output folder that is not empty, nothing is written.
- */
 export async function buildCatalogRelease(
   folder: string,
   out: string,
@@ -304,7 +288,6 @@ export async function buildCatalogRelease(
   await mkdir(out, { recursive: true });
   for (const [name, zip] of zips) await writeFile(join(out, name), zip, { flag: "wx" });
   await writeFile(join(out, "index.json"), indexText, { flag: "wx" });
-  // A channel index is never larger than index.json, so the size check above covers it.
   for (const channel of CATALOG_CHANNELS)
     await writeFile(
       join(out, catalogChannelIndex(channel)),
@@ -314,11 +297,6 @@ export async function buildCatalogRelease(
   return { issues: [], index: parsed.data };
 }
 
-/**
- * The index of one release channel, naming that channel so a signature covers it: `pre-release` lists the
- * whole index; `stable` keeps the plugins of a stable version (`pluginMaturity`), and each pack only those of
- * them, without groups or packs left empty.
- */
 export function catalogChannel(index: CatalogIndex, channel: CatalogChannel): CatalogIndex {
   if (channel === "pre-release")
     return { format: index.format, channel, plugins: index.plugins, packs: index.packs };
@@ -334,11 +312,6 @@ export function catalogChannel(index: CatalogIndex, channel: CatalogChannel): Ca
   return { format: index.format, channel, plugins, packs };
 }
 
-/**
- * A new catalog signing key pair: the Ed25519 private key as PKCS#8 PEM (mode 0600 on Linux; on Windows the
- * file keeps its folder's ACL) and its public key as SPKI PEM. Neither file may exist; when the public key
- * cannot be written, the new private key goes.
- */
 export async function generateCatalogKeys(privatePath: string, publicPath: string): Promise<void> {
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
   await writeFile(privatePath, privateKey.export({ type: "pkcs8", format: "pem" }), {
@@ -353,11 +326,6 @@ export async function generateCatalogKeys(privatePath: string, publicPath: strin
   }
 }
 
-/**
- * Signs the channel indexes of a release folder: `<index>.sig` holds the base64 Ed25519 signature of the
- * index file's bytes. With `publicPem`, a private key that does not belong to it signs nothing, nor does
- * a release that misses a channel index. Returns the signed index names.
- */
 export async function signCatalogRelease(
   folder: string,
   privatePem: string,

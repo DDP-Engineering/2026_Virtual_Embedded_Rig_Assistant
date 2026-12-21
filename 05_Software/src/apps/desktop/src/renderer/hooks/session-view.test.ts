@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-REL-4bea0006
 import { emptySessionState, type SessionEvent, type SessionState } from "@vera/shared";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";

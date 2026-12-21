@@ -1,4 +1,3 @@
-// REQ-UX-28ad0002 REQ-UX-e4d5ce0f REQ-UX-e8dfdec3 REQ-UX-3eb27a6c REQ-NFR-0fe89e49 REQ-UX-160f9f68
 import type { ViewerContent } from "@vera/shared";
 import {
   GlobalWorkerOptions,
@@ -15,7 +14,6 @@ import { usePdfSearchPages } from "./pdf-search.js";
 
 GlobalWorkerOptions.workerSrc = workerUrl;
 const normalize = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
-/** Match across pdf.js text runs; retain original spans/geometry and highlight only matching ranges. */
 export function highlightText(layer: HTMLElement, snippet: string, search: string) {
   const spans = [...layer.querySelectorAll<HTMLSpanElement>("span")].filter(
     (s) => !s.classList.contains("markedContent"),
@@ -78,17 +76,12 @@ export function highlightText(layer: HTMLElement, snippet: string, search: strin
 }
 
 const ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2, 3, 4] as const;
-/** The most pixels one page canvas may hold. */
 const CANVAS_PIXELS = 16000000;
-/** A zoom step asked for by the document menu: in (1), out (-1) or back to 100% (0); `id` grows. */
 export type ZoomRequest = { step: -1 | 0 | 1; id: number };
-/** The page gap in CSS pixels; pages and gaps make up the scroll height. */
 const GAP = 12;
-/** Pages rendered around the one in view; the rest are empty boxes of the right size. */
 const AROUND = 2;
 type Size = { width: number; height: number };
 
-/** One page: its canvas and text layer, drawn at the zoom, with the snippet and matches marked. */
 function PdfPage({
   pdf,
   number,
@@ -120,8 +113,6 @@ function PdfPage({
       if (!alive || !canvas.current || !text.current) return;
       const viewport = page.getViewport({ scale: zoom });
       if (viewport.width <= 0 || viewport.height <= 0) throw Error("Page has no size");
-      // Draw at the display's pixel density so text is sharp at 125-150 % scaling, and below it when a
-      // large sheet at high zoom would pass the canvas budget: a softer page instead of a blank one.
       const density = Math.min(
         window.devicePixelRatio || 1,
         Math.sqrt(CANVAS_PIXELS / (viewport.width * viewport.height)),
@@ -135,8 +126,6 @@ function PdfPage({
       text.current.style.setProperty("--total-scale-factor", String(zoom));
       const context = canvas.current.getContext("2d");
       if (!context) throw Error("Canvas unavailable");
-      // Read the text first: a render started before this await and cancelled during it (the page left
-      // view) rejected while nothing awaited it yet, an unhandled rejection in the window.
       const textContentSource = await page.getTextContent();
       if (!alive || !canvas.current || !text.current) return;
       render = page.render({ canvas: canvas.current, canvasContext: context, viewport: drawn });
@@ -146,9 +135,7 @@ function PdfPage({
         setReady(true);
         done.current(number, true);
       }
-    })().catch(() => {
-      /* An unrenderable page stays an empty box; its text is still searchable. */
-    });
+    })().catch(() => {});
     return () => {
       alive = false;
       render?.cancel();
@@ -167,11 +154,6 @@ function PdfPage({
   );
 }
 
-/**
- * A PDF as one continuous scroll of pages (TASK-4c04273a): every page has its box from the start,
- * only the page in view and its neighbours are drawn, and a small indicator shows the page in view.
- * Ctrl+wheel, Ctrl+= / Ctrl+- and Ctrl+0 zoom; Ctrl+F (a request from the tab) shows a find field.
- */
 export default function PdfViewer({
   content,
   page: kept,
@@ -181,11 +163,9 @@ export default function PdfViewer({
   zoomRequest,
 }: {
   content: Extract<ViewerContent, { kind: "pdf" }>;
-  /** The page the tab was left at; without it the cited page opens (TASK-79f6ffd3). */
   page?: number | undefined;
   onPage?: ((page: number) => void) | undefined;
   findRequest?: number | undefined;
-  /** Grows when the tab asks for the page field (Ctrl+G). */
   gotoRequest?: number | undefined;
   zoomRequest?: ZoomRequest | undefined;
 }) {
@@ -195,7 +175,6 @@ export default function PdfViewer({
     [error, setError] = useState(false),
     [attempt, setAttempt] = useState(0),
     [zoom, setZoom] = useState(1),
-    // An unindexed PDF arrives with one empty page, so its kept page cannot be checked against that count.
     [current, setCurrent] = useState(
       kept && (kept <= content.pages.length || (content.pages.length === 1 && content.pages[0] === ""))
         ? kept
@@ -210,7 +189,6 @@ export default function PdfViewer({
   const root = useRef<HTMLDivElement>(null);
   const report = useRef(onPage);
   report.current = onPage;
-  // An unindexed PDF arrives with one empty page and no extraction: its page count comes from the file.
   const unindexed = content.pages.length === 1 && content.pages[0] === "";
   const extracted = usePdfSearchPages(pdf, unindexed && (finding || readingText));
   const searchPages = unindexed ? extracted?.pages : content.pages;
@@ -221,7 +199,6 @@ export default function PdfViewer({
     setError(false);
     setPdf(undefined);
     setSizes(undefined);
-    // A plain loop: Uint8Array.from with a mapper walks the string through an iterator, far slower.
     const binary = atob(content.data);
     const data = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) data[i] = binary.charCodeAt(i);
@@ -246,9 +223,6 @@ export default function PdfViewer({
           const viewport = (await doc.getPage(number)).getViewport({ scale: 1 });
           return { width: viewport.width, height: viewport.height };
         };
-        // Every page has a box from the start, so the scroll covers the whole document. The first
-        // page's box stands in for all, so a long document shows at once; the real boxes follow
-        // one page at a time and replace the stand-in only when a page differs.
         const first = await size(1);
         if (!alive) return;
         setPdf(doc);
@@ -281,7 +255,6 @@ export default function PdfViewer({
     for (let i = 0; i < tops.length; i++) if ((tops[i] ?? 0) <= y) found = i + 1;
     return found;
   };
-  /** The offset a programmatic scroll landed on; the scroll event it causes keeps its page. */
   const pinned = useRef<number | undefined>(undefined);
   const show = (page: number) => {
     const node = scroll.current;
@@ -292,7 +265,6 @@ export default function PdfViewer({
     }
     setCurrent(target);
   };
-  // Open at the kept or cited page once the boxes exist; keep the same page through a zoom change.
   const placed = useRef(false);
   const currentRef = useRef(current);
   currentRef.current = current;
@@ -315,7 +287,6 @@ export default function PdfViewer({
   pageAtRef.current = pageAt;
   const stepRef = useRef(step);
   stepRef.current = step;
-  // The scroll element is new after a failed load is retried, so the listeners follow `error`.
   useEffect(() => {
     void error;
     const node = scroll.current;
@@ -327,8 +298,6 @@ export default function PdfViewer({
       setCurrent(pageAtRef.current(node.scrollTop + node.clientHeight / 3));
     };
     node.addEventListener("scroll", sync, { passive: true });
-    // Ctrl+wheel zooms the document, not the window; a plain wheel scrolls. A trackpad pinch sends
-    // many small deltas, so a step needs a whole wheel notch (100) in one direction.
     let delta = 0;
     const wheel = (event: WheelEvent) => {
       if (!event.ctrlKey) return;
@@ -344,7 +313,6 @@ export default function PdfViewer({
       node.removeEventListener("wheel", wheel);
     };
   }, [error]);
-  // Zoom keys work anywhere in the document's panel, which takes focus when the tab opens.
   useEffect(() => {
     void error;
     const target = root.current?.closest<HTMLElement>("[data-source-current]") ?? root.current;
@@ -392,7 +360,6 @@ export default function PdfViewer({
   const showRef = useRef(show);
   showRef.current = show;
   useEffect(() => {
-    // On a new query or after extraction, start at or beyond the page in view.
     const ahead = matches.findIndex((page) => page >= currentRef.current);
     const index = Math.max(0, ahead);
     setMatch(index);

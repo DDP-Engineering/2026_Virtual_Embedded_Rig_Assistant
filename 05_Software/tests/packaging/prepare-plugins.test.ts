@@ -26,9 +26,7 @@ afterAll(async () => {
   await rm(target, { recursive: true, force: true });
 });
 
-// REQ-PLAT-720aa4f2
 it("builds the official plugins into a bundled catalog release and checks it against its index", async () => {
-  // The shared CLI build (npm run vera, other suites) is never rewritten underneath them.
   const shared = join(import.meta.dirname, "../../src/apps/cli/dist/index.js");
   const before = await stat(shared).then(
     (info) => info.mtimeMs,
@@ -106,7 +104,6 @@ it("builds the official plugins into a bundled catalog release and checks it aga
     ["zephyr", "official"],
   ]);
   expect(JSON.parse(await readFile(join(target, "index.json"), "utf8"))).toEqual(index);
-  // REQ-DATA-defb1bf4
   const arduino = index.plugins.find((entry) => entry.id === "arduino-cli");
   expect(arduino?.requires).toEqual(["serial-monitor"]);
   expect(arduino?.dependencies).toEqual([
@@ -132,7 +129,6 @@ it("builds the official plugins into a bundled catalog release and checks it aga
     },
     { name: "arduino-tool", kind: "script", automatic: true, script: "scripts/arduino_tool.py" },
   ]);
-  // REQ-DATA-d10bb593: settings or program credentials mark an entry configurable; others omit it.
   const configurable = (id: string) => index.plugins.find((entry) => entry.id === id)?.configurable;
   expect(configurable("wokwi")).toBe(true);
   expect(configurable("gdb-debug")).toBe(true);
@@ -150,13 +146,11 @@ it("builds the official plugins into a bundled catalog release and checks it aga
     activities: ["communication", "debug"],
     keywords: ["serial", "UART", "console", "COM", "pyserial"],
   });
-  // REQ-DATA-0f278063
   expect(index.plugins.find((plugin: { id: string }) => plugin.id === "electronics-calc")).toMatchObject({
     activities: ["design"],
     ecosystem: "electronics",
     version: "0.4.0",
   });
-  // REQ-DATA-ece2d69c
   expect(index.plugins.find((plugin: { id: string }) => plugin.id === "kicad")).toMatchObject({
     activities: ["design"],
     ecosystem: "electronics",
@@ -169,7 +163,6 @@ it("builds the official plugins into a bundled catalog release and checks it aga
     expect(plugin).not.toHaveProperty("updatedAt");
   }
   await expect(checkBundledPlugins(target)).resolves.toEqual(index);
-  // REQ-DATA-78f62129: the release carries both channel indexes; only ltspice is stable today.
   const channel = async (name: string) => JSON.parse(await readFile(join(target, name), "utf8"));
   expect(await channel("index-pre-release.json")).toEqual({ ...index, channel: "pre-release" });
   const stable = await channel("index-stable.json");
@@ -178,7 +171,6 @@ it("builds the official plugins into a bundled catalog release and checks it aga
   ).toEqual([["ltspice", "1.2.0"]]);
   for (const pack of stable.packs)
     for (const group of pack.groups) expect(group.plugins).toEqual(["ltspice"]);
-  // PLG-07-A: the signed release folder, served as a plain copy by a loopback mirror, installs.
   const key = generateKeyPairSync("ed25519");
   await signCatalogRelease(target, key.privateKey.export({ type: "pkcs8", format: "pem" }).toString());
   const server = createServer(async (request, response) => {
@@ -257,7 +249,6 @@ it("builds the official plugins into a bundled catalog release and checks it aga
       untrusted.push(error),
     );
     expect(unsigned.tools).toEqual([]);
-    // Each plugin whose tools stay off says so instead of disappearing silently.
     expect(untrusted.length).toBeGreaterThan(0);
     expect(
       untrusted.every((error) => error instanceof Error && error.name === "UntrustedToolModuleError"),
@@ -299,6 +290,5 @@ it("builds the official plugins into a bundled catalog release and checks it aga
   const zip = join(target, analysis.url);
   await writeFile(zip, Buffer.concat([await readFile(zip), Buffer.from([0])]));
   await expect(checkBundledPlugins(target)).rejects.toThrow(/bundled plugin integrity/);
-  // A second preparation replaces the folder as a whole.
   await expect(prepareBundledPlugins({ target })).resolves.toEqual(index);
 }, 180_000);

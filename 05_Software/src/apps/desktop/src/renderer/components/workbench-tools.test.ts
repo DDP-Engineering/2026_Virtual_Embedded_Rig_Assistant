@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-0f1a32c4 REQ-FUNC-37261edc REQ-SEC-b1761fc4
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
@@ -101,7 +100,6 @@ it.each([false, true])("tool checkboxes retain configured state and honor readOn
     await user.click(container.querySelector('[data-project-section="skills"]') as HTMLElement);
   });
   expect(content.scrollTop).toBe(0);
-  // Skills are listed in the section itself, like Tools.
   expect(container.querySelector("[data-skills-panel]")).not.toBeNull();
   expect(container.querySelector("[data-tool-toggle]")).toBeNull();
   await act(async () => {
@@ -109,7 +107,6 @@ it.each([false, true])("tool checkboxes retain configured state and honor readOn
   });
   expect(container.querySelector<HTMLInputElement>('[data-tool-toggle="grep"]')?.checked).toBe(!readOnly);
   expect(config.tools.disabled).toEqual(["grep"]);
-  // Draft changes do not save: only reads (instructions, skills list) reach the API.
   const channels = vi.mocked(api.invoke).mock.calls.map((call) => call[0]);
   expect(channels).not.toContain("workbench.config.update");
   expect(channels).not.toContain("workbench.pinned.update");

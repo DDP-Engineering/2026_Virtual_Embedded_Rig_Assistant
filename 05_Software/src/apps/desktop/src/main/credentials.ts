@@ -9,22 +9,15 @@ import {
 } from "@vera/core";
 import { veraError } from "@vera/shared";
 
-/** Electron's asynchronous safeStorage; the synchronous calls are deprecated and leave in Electron 46. */
 export interface CredentialCrypto {
   isAsyncEncryptionAvailable(): Promise<boolean>;
   getSelectedStorageBackend(): string;
   encryptStringAsync(value: string): Promise<Buffer>;
-  /** shouldReEncrypt: the entry was sealed under an older key or method and should be sealed again. */
   decryptStringAsync(value: Buffer): Promise<{ shouldReEncrypt: boolean; result: string }>;
 }
-/** A failed write of the credentials file names the file problem, not an internal error (U11). */
 const unsaved = () => ({ ...veraError("INTERNAL"), messageKey: "provider.credentialsUnsaved" });
 export type CredentialStorage = "encrypted" | "unprotected" | null;
 type Entry = { encoding: "safeStorage" | "unprotected"; value: string; weak: boolean };
-/**
- * The credentials format; its version stays 1 during development (AGENTS.md). An entry that could not
- * be read is kept as found, so a keyring that works again at the next start can still read it.
- */
 type Document = { schemaVersion: 1; entries: Record<string, unknown> };
 function object(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -46,20 +39,14 @@ function credential(value: unknown): value is Credential {
   );
 }
 
-/** Single-main-process serialized store. OS-account boundary and Electron instance lock own writers. */
 export class CredentialFile implements CredentialStore {
   private document: Document = { schemaVersion: 1, entries: {} };
   private values = new Map<string, Credential>();
   private locations = new Map<string, CredentialStorage>();
-  /** Stored entries that could not be read here (e.g. a profile moved to another PC) (U11). */
   private unreadableIds = new Set<string>();
   private loading: Promise<void> | undefined;
   private queue: Promise<void> = Promise.resolve();
   private closed = false;
-  /**
-   * Whether the OS can encrypt, as last asked: at load, which IPC waits for, and again before each write.
-   * The synchronous secureStorage reads it.
-   */
   private encryption = false;
   constructor(
     private readonly host: {
@@ -79,21 +66,16 @@ export class CredentialFile implements CredentialStore {
   storage(id: string): CredentialStorage {
     return this.locations.get(id) ?? null;
   }
-  /** True while a saved entry for this id exists but could not be decrypted or read on this computer. */
   unreadable(id: string): boolean {
     return this.unreadableIds.has(id);
   }
-  /** The ids of all such entries, for lists that otherwise show only readable credentials. */
   unreadableEntries(): readonly string[] {
     return [...this.unreadableIds];
   }
-  /** The stored credential values, read by the diagnostics bundle sanitizer (REQ-SEC-e7d03547). */
   secretValues(): string[] {
     return [...this.values.values()].flatMap(credentialSecretValues);
   }
   load(): Promise<void> {
-    // A failed read (a file locked by a scanner, a drive not ready) is tried again by the next
-    // operation instead of leaving credentials unavailable until restart.
     this.loading ??= this.initialize().catch((error: unknown) => {
       this.loading = undefined;
       throw error;
@@ -111,7 +93,6 @@ export class CredentialFile implements CredentialStore {
       parsed = undefined;
     }
     if (!object(parsed) || parsed.schemaVersion !== 1 || !object(parsed.entries)) {
-      // Start empty so keys can be entered again; the next save replaces the file, so keep a copy.
       await this.host.files.writeAtomic(`${this.host.file}.damaged`, raw).catch(() => {});
       this.host.logger.log("warn", "credentials.file.damaged");
       return;
@@ -133,17 +114,12 @@ export class CredentialFile implements CredentialStore {
       locations.set(id, weak ? "unprotected" : "encrypted");
       entries[id] = { encoding, value: (reseal && (await this.seal(value))) || encoded, weak };
     }
-    // The other credentials stay usable; a skipped one can be entered again under the same id.
     if (skipped.length) this.host.logger.log("warn", "credentials.entries.skipped", { ids: skipped });
     this.document = { schemaVersion: 1, entries };
     this.values = values;
     this.locations = locations;
     this.unreadableIds = new Set(skipped);
   }
-  /**
-   * The entry sealed again under the current key, in memory: the next save writes it, so loading never
-   * writes the file. Undefined when that fails; the entry then keeps the form it had.
-   */
   private async seal(value: Credential): Promise<string | undefined> {
     if (!this.encryption) return undefined;
     try {
@@ -152,7 +128,6 @@ export class CredentialFile implements CredentialStore {
       return undefined;
     }
   }
-  /** The credential of one stored entry; undefined when the entry is malformed or cannot be decrypted. */
   private async decode(
     id: string,
     entry: unknown,
@@ -212,14 +187,12 @@ export class CredentialFile implements CredentialStore {
     return this.enqueue(async () => {
       if (!id || id === "__proto__" || id === "constructor" || id === "prototype") throw veraError("INVALID");
       const current = await this.read(id);
-      // Main-only port: the consumer owns callback rejection/cancellation semantics.
       let next = await fn(current);
       if (next === undefined) return this.read(id);
       if (!credential(next)) throw veraError("INVALID");
       next = structuredClone(next);
       options?.signal?.throwIfAborted();
       this.encryption = await this.host.crypto.isAsyncEncryptionAvailable().catch(() => false);
-      // Without OS encryption the entry is saved as it can be and marked weak; the settings show that notice.
       const secure = this.secureStorage;
       const entries = { ...this.document.entries };
       try {
@@ -267,7 +240,6 @@ export class CredentialFile implements CredentialStore {
       this.unreadableIds.delete(id);
     }, options);
   }
-  /** Main-only transaction undo: restore encoded entry and location without re-encryption. */
   checkpoint(id: string): Promise<() => Promise<void>> {
     return this.enqueue(async () => {
       const value = await this.read(id);
@@ -300,7 +272,6 @@ export class CredentialFile implements CredentialStore {
   }
   async close(): Promise<void> {
     this.closed = true;
-    // A file that failed to load is reported by its operations; closing still lets shutdown go on.
     await this.loading?.catch(() => {});
     await this.queue;
   }

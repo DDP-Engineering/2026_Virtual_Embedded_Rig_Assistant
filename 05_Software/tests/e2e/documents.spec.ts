@@ -1,4 +1,3 @@
-// REQ-UX-28ad0002 REQ-UX-28ad0003
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { expect, test } from "@playwright/test";
@@ -53,7 +52,6 @@ for (const lang of ["en", "ro", "de"])
         await page.locator('[data-i18n="nav.settings"]').click();
         await changeSetting(page, "appearance", () => page.locator("#language").selectOption(lang));
         await expect(page.locator("html")).toHaveAttribute("lang", lang);
-        // Settings replaces the primary navigation; leave it to reach the workbenches.
         await page.locator('[data-action="leave-settings"]').click();
         await page.locator("[data-workbench-entry] .workbench-group-name").click();
         const overview = page.locator(".workbench-overview");
@@ -107,7 +105,6 @@ for (const lang of ["en", "ro", "de"])
         await page.locator("#tab-docs").click();
         const docs = page.locator("#panel-docs"),
           dialog = page.locator("[data-source-current]");
-        // Docs shows the workbench as a folder tree (TASK-66b7d4aa); its expansion persists.
         const folder = docs.locator('[role="treeitem"][data-tree-path="docs"]');
         if ((await folder.getAttribute("aria-expanded")) === "false") await folder.click();
         await expect(docs.locator("[data-document]")).toHaveCount(10);
@@ -115,7 +112,6 @@ for (const lang of ["en", "ro", "de"])
           "data-status",
           "pending",
         );
-        // The search box and accessible icon actions share one compact row.
         await expect(docs.locator("input")).toHaveCount(1);
         const reindexTop = (await docs.locator('[data-action="reindex"]').boundingBox())?.y;
         const collapseTop = (await docs.locator('[data-action="collapse-all"]').boundingBox())?.y;
@@ -123,22 +119,18 @@ for (const lang of ["en", "ro", "de"])
         expect(Math.abs((reindexTop ?? 0) - (collapseTop ?? Number.NaN))).toBeLessThan(2);
         const searchTop = (await docs.locator("[data-docs-search]").boundingBox())?.y;
         expect(Math.abs((searchTop ?? Number.NaN) - (reindexTop ?? 0))).toBeLessThan(8);
-        // REQ-UX-2504362b: document hits are listed under the filtered tree.
         await docs.locator("[data-docs-search]").fill("power");
         await expect(docs.locator("[data-docs-hits] .documents-list li")).toHaveCount(1);
-        // No file is named after the query: the tree stays, empty, and says so.
         await expect(docs.locator('[role="tree"]')).toHaveCount(1);
         await expect(docs.locator('.docs-tree [role="status"]')).toBeVisible();
         await expect(docs).toContainText("docs/a.md#h=power");
         await docs.locator(".documents-list button").click();
-        // Documents open as tabs of the chat area (TASK-79f6ffd3).
         await expect(page.locator('[data-document-tabs] [role="tab"][aria-selected="true"]')).toHaveText(
           "a.md",
         );
         await expect(dialog.locator('[data-heading="power"]')).toBeFocused();
         await page.keyboard.press("Escape");
         await expect(dialog).toHaveCount(0);
-        // The right panel keeps its cap (half the window); documents no longer widen it.
         const right = page.locator("#right-panel");
         const viewport = await page.evaluate(() => innerWidth);
         await page.locator('[data-resize="right"]').focus();
@@ -161,7 +153,6 @@ for (const lang of ["en", "ro", "de"])
             .toBe(`${14 * scale}px`);
           expect(await docs.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
           if (scale === 1) {
-            // REQ-UX-ed65cbbc with REQ-UX-4a040007: ignored rows stand out without losing AA contrast.
             const ignored = await docs
               .locator('.tree-row[data-ignored="true"] .tree-name')
               .evaluateAll((names) =>

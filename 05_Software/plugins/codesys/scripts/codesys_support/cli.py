@@ -1,9 +1,3 @@
-"""Arguments, dispatch and the one JSON document of codesys-tool (spec REQ-DATA-8443e166).
-
-No option names a script, script arguments or code: CODESYS runs only the shipped adapter script (REQ-SEC-74d11a3a).
-Engineering operations open a copy of the project; runtime operations are separate calls on a declared lab target.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -28,8 +22,6 @@ NAME = r"[A-Za-z_][A-Za-z0-9_]{0,63}"
 
 
 class Parser(argparse.ArgumentParser):
-    """argparse that refuses with a JSON document instead of printing usage."""
-
     def error(self, message: str) -> None:  # type: ignore[override]
         raise Refused([problem("arguments", f"{self.prog}: {message}")])
 
@@ -138,7 +130,6 @@ def _folder(cwd: Path, spelled: Path, args: Any, document: dict[str, Any]) -> Pa
 
 
 def _operate(cwd: Path, spelled: Path, args: Any, document: dict[str, Any], lifecycle: Lifecycle) -> Path:
-    """Every refusal that needs no CODESYS happens before the run folder exists."""
     operation = args.operation
     xml = project = built = target = plan = None
     registry_sha = ""
@@ -177,7 +168,7 @@ def _operate(cwd: Path, spelled: Path, args: Any, document: dict[str, Any], life
         if (folder / "codesys.log").exists():
             document["codesysLog"] = workspace.relative(cwd, folder / "codesys.log")
         raise
-    except Exception as error:  # noqa: BLE001 - the run folder gets the same document as stdout
+    except Exception as error:  # noqa: BLE001
         end = Ended("error", "internal", f"{type(error).__name__}: {str(error)[:300]}")
         end.folder = folder  # type: ignore[attr-defined]
         raise end from error
@@ -209,8 +200,6 @@ def main(argv: list[str]) -> int:
         elif args.operation == "discover":
             _discover(document)
         elif args.operation == "release":
-            # VERA's cleanup after an interrupted runtime call: CODESYS is not started; the application state on the
-            # runtime is recorded unknown and is never restarted or downloaded again automatically.
             document["target"] = {"alias": args.target}
             lifecycle.report("cleaning", "unknown")
         else:
@@ -234,9 +223,8 @@ def main(argv: list[str]) -> int:
         document["errors"] = [*document["errors"], problem("stopped", "VERA ended the run (SIGTERM); CODESYS was ended.")]
         code = 3
     except SystemExit as exit_:
-        # --version and --help print their text and exit 0.
         return int(exit_.code or 0)
-    except Exception as error:  # noqa: BLE001 - one JSON document on every path
+    except Exception as error:  # noqa: BLE001
         document["status"] = "error"
         document["errors"] = [*document["errors"], problem("internal", f"{type(error).__name__}: {str(error)[:300]}")]
         code = 3

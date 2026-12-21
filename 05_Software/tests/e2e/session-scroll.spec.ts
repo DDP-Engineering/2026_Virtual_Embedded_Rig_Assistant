@@ -1,4 +1,3 @@
-// REQ-UX-7c3fd9a6 REQ-UX-1676bc64
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -121,7 +120,6 @@ test("fixed viewport and independent left conversation rail retain composer and 
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await expect.poll(() => transcript.evaluate((node) => node.scrollTop)).toBeGreaterThan(beforeTouch);
   await cdp.detach();
-  // A CDP touchEnd starts inertial scrolling. Capture the reading position only after it settles.
   await transcript.evaluate(
     (node) =>
       new Promise<void>((resolve, reject) => {
@@ -181,8 +179,6 @@ test("fixed viewport and independent left conversation rail retain composer and 
     await expect(rail).toBeVisible();
   }
   if (process.env.VERA_SCROLL_SCREENSHOT) await page.screenshot({ path: process.env.VERA_SCROLL_SCREENSHOT });
-  // A new session does not keep the long conversation's rail. At 640 px and 150 % the empty hint alone
-  // can overflow a short transcript, as with the wider Linux fonts, so this is checked at a normal height.
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.locator('[data-action="new-session"]').click();
   await expect(page.getByRole("scrollbar")).toBeHidden();
@@ -235,7 +231,6 @@ test("native Electron confines long conversation scrolling to the session", asyn
     if (process.env.VERA_SCROLL_SCREENSHOT)
       await page.screenshot({ path: `${process.env.VERA_SCROLL_SCREENSHOT}.native.png` });
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1024, 640));
-    // Windows rounds the native non-client frame at fractional desktop DPI.
     await expect.poll(() => page.evaluate(() => innerWidth)).toBeLessThanOrEqual(1030);
     await contained(page);
     expect(await outboundAttempts(app)).toEqual([]);

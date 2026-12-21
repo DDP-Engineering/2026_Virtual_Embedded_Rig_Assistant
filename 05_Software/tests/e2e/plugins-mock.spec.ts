@@ -1,11 +1,7 @@
-// REQ-UX-28503c97 REQ-UX-e6056763 REQ-UX-acc04fbc REQ-UX-fd6bc95d REQ-UX-e0e51891 REQ-UX-25921e97 REQ-UX-93fd56dc
-// REQ-UX-72a349a1 REQ-UX-c55a0fe1 REQ-UX-9207423e
 import { expect, type Page } from "@playwright/test";
 import { test } from "./fixtures.js";
 import { changeSetting } from "./settings-navigation.js";
 
-/** The Plugins page and the Runs tab in browser mock mode, in every language, theme and text size. */
-/** Elements wider than their box or the window; none may overflow. */
 const overflow = (page: Page) =>
   page.evaluate(() => ({
     page: document.documentElement.scrollWidth > innerWidth,
@@ -73,7 +69,6 @@ async function setupPluginWorkbench(page: Page, rendererUrl: string) {
   await page.locator("[data-workbench-entry] .workbench-group-name").first().click();
   await page.locator('[data-action="edit-workbench-overview"]').click();
   await page.locator('[data-project-section="plugins"]').click();
-  // The state buttons form one aligned column in the library's left column.
   const statusLefts = await page
     .locator("[data-workbench-plugins] [data-library-status]")
     .evaluateAll((buttons) => buttons.map((button) => Math.round(button.getBoundingClientRect().left)));
@@ -191,9 +186,7 @@ test("installs through the review screen, enables the plugin and stops a run", {
   await running.locator('[data-action="run-stop"]').click();
   await expect(page.locator(`[data-run="${id}"]`)).toContainText("Stopped");
 
-  // Finish the Runs task before returning to global package management.
   if (await page.locator('[data-panel="right"]').count()) await page.locator('[data-toggle="right"]').click();
-  // Install selected reviews the Core group's plugins in order and installs them as official plugins.
   await page.locator('[data-action="plugins-nav"]').click();
   await page.locator('[data-library-status="installed"]').click();
   await page.locator('[data-library-status="all"]').click();

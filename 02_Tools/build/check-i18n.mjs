@@ -3,7 +3,6 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { importSoftware, software } from "../environment/software.mjs";
 
-// TypeScript 7 parses in its native process: the sync API holds one connection, closed when the run ends.
 const { API, ScriptKind } = await importSoftware("typescript/sync");
 const ts = await importSoftware("typescript/ast/is");
 let api;
@@ -25,7 +24,6 @@ function flatten(value, prefix = "", result = new Set()) {
   return result;
 }
 
-/** Dynamic translations must use the explicit, reviewed defineTranslationKeys contract. */
 export function auditCatalogs(catalogs, sources) {
   const errors = new Set();
   const used = new Set();
@@ -70,7 +68,6 @@ export function auditCatalogs(catalogs, sources) {
   }
   const english = flatten(catalogs.en);
   for (const key of used) if (!english.has(key)) errors.add(`missing source key: ${key}`);
-  // t("key", { count }) also reaches i18next's plural forms such as key_one.
   const plural = (key) => /^(.+)_(zero|one|two|few|many|other)$/.exec(key)?.[1];
   for (const key of english)
     if (!used.has(key) && !used.has(plural(key))) errors.add(`unused source key: ${key}`);

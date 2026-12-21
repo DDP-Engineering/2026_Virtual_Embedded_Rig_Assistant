@@ -57,7 +57,6 @@ function context(): api.ToolContext {
     },
   };
 }
-// REQ-SEC-f0170302, REQ-SEC-f0170303, REQ-SEC-f0170304
 it("reads lists globs greps and edits a sibling with absolute provenance and workbench-owned records", async () => {
   const ctx = context();
   const path = join(sibling, "notes.txt");

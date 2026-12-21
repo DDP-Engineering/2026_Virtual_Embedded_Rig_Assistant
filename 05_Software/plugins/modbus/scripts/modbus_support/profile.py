@@ -1,9 +1,3 @@
-"""Device profiles of modbus-tool: a workbench JSON file of named points (spec REQ-DATA-50e0a9b5 section 4).
-
-A point has a table and an address given separately, read with the profile's explicit `addressBase`: no 4xxxx
-notation is ever interpreted. Every rule is checked before a connection is opened (REQ-REL-121dadfd).
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -20,9 +14,7 @@ LIMIT_BYTES = 64 * 1024
 MAX_POINTS = 256
 NAME = re.compile(r"[a-z][a-z0-9_]{0,47}")
 PRINTABLE = re.compile(r"[\x20-\x7e]{1,64}")
-# table -> (read function, writable)
 TABLES = {"coil": (1, True), "discrete-input": (2, False), "holding-register": (3, True), "input-register": (4, False)}
-# type -> registers (0 for a bit)
 TYPES = {"bool": 0, "int16": 1, "uint16": 1, "int32": 2, "uint32": 2, "float32": 2, "int64": 4, "uint64": 4, "float64": 4}
 TOP_KEYS = {"format", "name", "addressBase", "byteOrder", "wordOrder", "points", "note"}
 POINT_KEYS = {
@@ -72,7 +64,6 @@ class Point:
         return self.scale != 1 or self.offset != 0
 
     def meta(self) -> dict[str, Any]:
-        """The point's identity as every result repeats it."""
         shown: dict[str, Any] = {"name": self.name, "table": self.table, "address": self.address, "pdu": self.pdu, "function": self.read_function, "type": self.type}
         if self.unit:
             shown["unit"] = self.unit
@@ -111,7 +102,6 @@ class Profile:
         return {**self.identity(), "addressBase": self.base, "points": [point.summary() for point in self.points.values()]}
 
     def select(self, names: list[str] | None, clears: bool) -> list[Point]:
-        """The points a read or capture takes: the named ones, or all; a read-to-clear point only with --clears."""
         if names:
             chosen = []
             for name in names:

@@ -112,7 +112,6 @@ def tools() -> int:
 
 def list_profiles(cwd: Path, only: str | None) -> int:
     valid, refused = profiles.listing(PLUGIN, cwd)
-    # The full facts of one profile, or one compact row per profile (the listing stays inside the output limit).
     shown = [profile.summary() if only else profile.row() for profile in valid if only in (None, profile.id)]
     refused = [entry for entry in refused if only in (None, entry["id"])]
     emit({"format": 1, "kind": "renode-profiles", "status": "pass", "profiles": shown, "refused": refused})
@@ -212,7 +211,6 @@ def engine_operation(args: argparse.Namespace, cwd: Path, spelled: Path) -> int:
         run.set_status("stopped", "interrupted", "The helper was interrupted.")
     run.document["state"] = "done"
     if run.folder is not None:
-        # The JUnit view of every engine run is written with the run; `report` rewrites it with the md/html report.
         with open(run.folder / "junit.xml", "w", encoding="utf-8", newline="\n") as handle:
             handle.write(report.junit(run.document))
     return run.finish()

@@ -29,7 +29,6 @@ describe("terminal_read", () => {
     expect(read).toHaveBeenCalledWith(id);
     expect(() => ctx.terminals?.read()).not.toThrow();
   });
-  // REQ-FUNC-ef931b1f
   it("publishes with the session's resolved Tool result size", async () => {
     const ctx = createToolContext("/workbench");
     ctx.advanced = (key) => (key === "toolResultChars" ? 64000 : advancedSettings[key].default) as never;

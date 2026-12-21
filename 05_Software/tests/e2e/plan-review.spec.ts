@@ -316,7 +316,6 @@ test("Plan comment read/edit/re-anchor/delete and review work with keyboard-only
   await activate("Add comment to step 2");
   const selector = dialog.getByRole("textbox", { name: "Step text", exact: true });
   await expect(dialog.getByRole("button", { name: "Cancel", exact: true })).toBeFocused();
-  // Save draft stays disabled, so out of the Tab order, until the feedback has some text.
   await expect(dialog.getByRole("button", { name: "Save draft", exact: true })).toBeDisabled();
   await page.keyboard.press("Tab");
   await expect(dialog.getByRole("combobox", { name: "Step", exact: true })).toBeFocused();
@@ -410,8 +409,6 @@ test("Plan saved dialogs follow projection refresh and stale pointer capture req
   await page.locator("#tab-plan").click();
   await page.locator('[data-resize="right"]').focus();
   await page.keyboard.press("Home");
-  // Supply a changed projection and a held refresh at the API seam; a session model change
-  // makes the shared session view load a fresh projection.
   await page.evaluate(async () => {
     const module = "/api/index.ts",
       { api } = await import(/* @vite-ignore */ module);
@@ -457,7 +454,6 @@ test("Plan saved dialogs follow projection refresh and stale pointer capture req
     input = dialog.getByRole("textbox", { name: "Feedback", exact: true });
   const served = () => page.evaluate(() => (Reflect.get(window, "planServed") as number | undefined) ?? 0);
   let shownChanged = false;
-  // A model change refetches the session; the next step needs the new projection on screen.
   const refresh = async (next: boolean, hold = false) => {
     const before = await served();
     await page.evaluate(
@@ -527,7 +523,6 @@ test("Plan saved dialogs follow projection refresh and stale pointer capture req
   await refresh(true);
   const opener = panel.getByRole("button", { name: "Add comment to step 2", exact: true });
   await expect(opener).toBeEnabled();
-  // No second pointer-down: click is the continuation of the captured activation.
   await opener.evaluate((node: HTMLButtonElement) => node.click());
   await input.fill("Pointer race\n 😀 ");
   await expect(dialog.locator("blockquote")).toHaveCount(0);

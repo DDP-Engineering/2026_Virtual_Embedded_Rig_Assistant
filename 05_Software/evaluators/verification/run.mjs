@@ -98,7 +98,6 @@ const validWire = (wire, variant, model) =>
   !wire.statuses.includes(422) &&
   wire.commonSystemSha256;
 
-/** Ensures each paired turn reached the same model with matching system instructions outside the rule. */
 export function validatePair(old, current, toolComparison = false) {
   const { identity: a, cases } = old;
   const { identity: b } = current;

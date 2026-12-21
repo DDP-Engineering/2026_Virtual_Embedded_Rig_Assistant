@@ -2,7 +2,6 @@ import { createModels } from "@earendil-works/pi-ai/models";
 import { openaiProvider } from "@earendil-works/pi-ai/providers/openai";
 import { type CredentialStore, createPiAiGateway } from "@vera/core";
 
-/** The scripted login has an isolated, fictional catalog too; never attempt live account egress. */
 export const scriptedCatalogFetch: typeof fetch = async (input, init) => {
   if (
     String(input) !== "https://api.openai.com/v1/models" ||
@@ -27,7 +26,6 @@ export function scriptedGateway(host: Parameters<typeof createPiAiGateway>[0]) {
   return createPiAiGateway({ ...host, fetch: scriptedCatalogFetch });
 }
 
-/** Instrumented native acceptance only; startup import is compiled out of production. */
 export function scriptedSubscription(store: CredentialStore) {
   const models = createModels({ credentials: store });
   const provider = openaiProvider();

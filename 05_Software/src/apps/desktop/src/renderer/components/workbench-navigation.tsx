@@ -1,4 +1,3 @@
-// REQ-UX-18f96271 REQ-UX-ec37f55b REQ-UX-c2a9fe24 REQ-UX-4bb04608
 import type { ActivitySessionTarget, RecentWorkbenchState, SessionActivity } from "@vera/shared";
 import { Activity, ChevronDown, ChevronRight } from "lucide-react";
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from "react";
@@ -37,16 +36,13 @@ export function WorkbenchNavigation({
   settingsLoading: boolean;
   open: (folder: string) => Promise<boolean>;
   pin: (folder: string, value: boolean) => void;
-  /** Moves a workbench one place within its pinned group; false when nothing moved. */
   move?: (folder: string, offset: -1 | 1) => Promise<boolean>;
   edit: (folder: string) => void;
   reveal: (folder: string) => void;
   remove: (folder: string) => void;
   close?: () => void;
-  /** Shows a running or awaiting session in its workbench, bringing a background one forward. */
   openSession?: (target: ActivitySessionTarget, questionId?: string) => Promise<boolean>;
   activity?: SessionActivity[] | undefined;
-  /** Stops one session's turn wherever it runs; the shown workbench stays. */
   stopSession?: (sessionId: string) => void;
   children: ReactNode;
 }) {
@@ -101,10 +97,6 @@ export function WorkbenchNavigation({
     }
   });
   const sorted = [...entries].sort((a, b) => Number(!!b.pinned) - Number(!!a.pinned));
-  /**
-   * The open workbench behind an entry: the same folder, else the same ID unless another entry has that
-   * folder (copied folders share an ID).
-   */
   const activityOf = (entry: RecentWorkbenchState): SessionActivity | undefined =>
     activity?.find((row) => row.folder === entry.folder) ??
     activity?.find(
@@ -115,16 +107,13 @@ export function WorkbenchNavigation({
   const capacityLabel =
     counts &&
     (reached ? t("sessionActivity.capacityReached", counts) : t("sessionActivity.capacity", counts));
-  /** True when the entry is already first (offset -1) or last (offset 1) of its pinned group. */
   const atEdge = (entry: RecentWorkbenchState, offset: -1 | 1) => {
     const group = sorted.filter((other) => !!other.pinned === !!entry.pinned);
     return (offset < 0 ? group[0] : group[group.length - 1]) === entry;
   };
-  // React may move the focused row's node while reordering, so focus is put back by id once the
-  // list is current and enabled again.
   const refocus = useRef<{ id: string; selector: string } | null>(null);
   useEffect(() => {
-    void entries; // runs again once the reordered list arrives
+    void entries;
     const target = refocus.current;
     if (!target || disabled) return;
     refocus.current = null;
@@ -136,7 +125,6 @@ export function WorkbenchNavigation({
   }, [entries, disabled]);
   const shift = (entry: RecentWorkbenchState, offset: -1 | 1, selector: string) => {
     if (!move || disabled || settingsLoading || atEdge(entry, offset)) return;
-    // Kept after a failed move too: the row then gets its focus back once it is enabled again.
     refocus.current = { id: entry.id, selector };
     void move(entry.folder, offset);
   };
@@ -262,13 +250,9 @@ export function WorkbenchNavigation({
                     event.currentTarget.open = false;
                     event.currentTarget.querySelector("summary")?.focus();
                   }
-                  // The menu trigger and its items move the row as well, even for a missing
-                  // workbench whose other row buttons are disabled.
                   rowKeys(entry, "summary")(event);
                 }}
               >
-                {/* A summary has no button role in every accessibility tree, so its name is also its
-                    (visually hidden) text, not only aria-label (F9). */}
                 <summary
                   aria-label={`${t("projects.menu")}: ${entry.name}`}
                   title={`${t("projects.menu")}: ${entry.name}`}

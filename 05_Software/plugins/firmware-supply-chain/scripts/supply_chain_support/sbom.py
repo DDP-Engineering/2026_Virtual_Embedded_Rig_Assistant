@@ -1,5 +1,3 @@
-"""Inputs, SBOM enrichment, reading and validation (spec REQ-DATA-fdc4b47f sections 3, 4, 5 and 7)."""
-
 from __future__ import annotations
 
 import json
@@ -15,7 +13,6 @@ from .errors import refuse
 FILE_LIMIT = 200_000
 SKIP_DIRS = {".git", ".vera", "node_modules"}
 SBOM_BYTES = 256 * 1024 * 1024
-# File names Syft reads (directory catalogers), by ecosystem; a subset that matters for firmware projects.
 MANIFESTS = {
     "conan": ("conan.lock", "conanfile.txt", "conaninfo.txt"),
     "vcpkg": ("vcpkg.json",),
@@ -36,7 +33,6 @@ ARCHIVES = (".zip", ".jar", ".tar", ".tgz", ".gz", ".whl", ".nupkg")
 
 
 def _regular(path: Path) -> bool:
-    """A regular file, not a link (it could leave the source) and not a FIFO (reading it would block)."""
     try:
         return stat.S_ISREG(path.lstat().st_mode)
     except OSError:
@@ -44,7 +40,6 @@ def _regular(path: Path) -> bool:
 
 
 def _folders(source: Path, results: Path | None) -> Iterator[tuple[Path, list[str]]]:
-    """(folder, file names) of the source, skipping .git, .vera, node_modules and the results folder."""
     if source.is_file():
         yield source.parent, [source.name]
         return
@@ -55,7 +50,6 @@ def _folders(source: Path, results: Path | None) -> Iterator[tuple[Path, list[st
 
 
 def walk(source: Path, excludes: list[str], results: Path | None) -> dict[str, Any]:
-    """What the source holds, without running anything."""
     found: dict[str, list[str]] = {}
     esp: list[str] = []
     not_inv: list[dict[str, str]] = []
@@ -106,14 +100,12 @@ def _binary(path: Path) -> str | None:
 
 
 def glob(pattern: str, path: str) -> bool:
-    """A Syft-style exclude glob on a source-relative path; a leading ./ is the source folder."""
     pattern = pattern[2:] if pattern.startswith("./") else pattern
     regex = re.escape(pattern).replace(r"\*\*/", "(?:.*/)?").replace(r"\*\*", ".*").replace(r"\*", "[^/]*").replace(r"\?", "[^/]")
     return re.fullmatch(regex, path, re.I if os.name == "nt" else 0) is not None
 
 
 def esp_components(source: Path, locks: list[str]) -> tuple[list[dict[str, Any]], list[str]]:
-    """Components of every lock; one per (name, version), with the relations each lock declares."""
     root = source if source.is_dir() else source.parent
     by_id: dict[tuple[str, str], dict[str, Any]] = {}
     errors: list[str] = []
@@ -124,7 +116,6 @@ def esp_components(source: Path, locks: list[str]) -> tuple[list[dict[str, Any]]
             continue
         versions = {c["key"]: c["version"] for c in found}
         for c in found:
-            # A requirement resolves to the version locked in the same file.
             depends = [(r, versions[r]) for r in c["requires"] if r in versions]
             existing = by_id.get((c["key"], c["version"]))
             if existing is None:
@@ -214,13 +205,12 @@ def _cyclonedx_items(document: dict[str, Any]) -> Iterator[dict[str, Any]]:
 
 
 def components(document: dict[str, Any]) -> list[dict[str, Any]]:
-    """Packages of a CycloneDX or SPDX document in one shape: name, version, type, purl, cpes, licenses, hashes."""
     form, _ = kind(document)
     out = []
     if form == "cyclonedx":
         for c in _cyclonedx_items(document):
             if c.get("type") == "file":
-                continue  # a file the tool hashed, not a package
+                continue
             props = {p.get("name"): p.get("value") for p in _list(c.get("properties")) if isinstance(p, dict)}
             out.append({"name": _text(c.get("name")), "version": _text(c.get("version")), "type": _text(c.get("type")), "purl": _text(c.get("purl")),
                         "cpes": [c["cpe"]] if _text(c.get("cpe")) else [], "licenses": _licenses_cdx(c),
@@ -313,7 +303,6 @@ def key(component: dict[str, Any]) -> str:
 
 
 def grouped(document: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Components by key; one key may hold several versions (nested dependency trees)."""
     out: dict[str, dict[str, Any]] = {}
     for c in components(document):
         entry = out.setdefault(key(c), {"name": c["name"], "versions": set(), "licenses": set()})

@@ -75,7 +75,6 @@ async function compiledPdf(root: string) {
       },
     ],
     target: "node24",
-    // Bundled CommonJS office parsers require Node built-ins from this ESM worker.
     banner: {
       js: 'import { createRequire as bannerRequire } from "node:module"; const require = bannerRequire(import.meta.url);',
     },
@@ -194,7 +193,6 @@ it("prunes cached extractions that no stored document refers to once a reconcile
   const directory = join(root, ".vera/cache/extract");
   const rows = new DocumentsRepository(handle.db);
   const cached = async () => (await readdir(directory)).sort();
-  // The prune waits for a run with no further one queued, so poll past the watcher's own requests.
   const settled = async (names: string[]) => {
     await ingest.reindex();
     await expect.poll(cached, { timeout: 8000 }).toEqual(names.sort());
@@ -400,7 +398,6 @@ it("gives a large PDF more time than the base deadline, up to 15 minutes", async
     signal = new AbortController().signal;
   await expect(extract(new Uint8Array(1), signal)).rejects.toThrow(/deadline/);
   expect(await extract(new Uint8Array(MIB), signal)).toEqual({ kind: "pdf", pages: ["late page"] });
-  // REQ-FUNC-aa35b135: the base is read as each extraction starts, and a caller may give its own.
   let base = 50;
   const live = createPdfExtractor(pathToFileURL(entry), () => base);
   await expect(live(new Uint8Array(1), signal)).rejects.toThrow(/deadline/);
@@ -523,7 +520,6 @@ it("rejects redirected cache directories and hardlinked cache files without touc
   expect(await readFile(cache)).toEqual(saved);
 });
 
-/** End records only: a zip64 directory at offset 0 that declares 2^32-1 entries. */
 function zip64EntryBomb() {
   const bytes = new Uint8Array(56 + 20 + 22);
   const view = new DataView(bytes.buffer);
@@ -535,7 +531,6 @@ function zip64EntryBomb() {
   view.setUint32(76 + 16, 0xffffffff, true);
   return bytes;
 }
-// REQ-SEC-58c879e8 REQ-REL-7a48f161 REQ-FUNC-bc730650
 it("parses office files in the compiled document worker and maps its limit and parse failures", async () => {
   const root = await fixtureRoot();
   await compiledPdf(root);
@@ -553,7 +548,6 @@ it("parses office files in the compiled document worker and maps its limit and p
   expect(
     deck.chunks?.some((c) => c.locator.type === "page" && c.locator.page === 2 && c.text.includes("3.29 V")),
   ).toBe(true);
-  // The guard stops at the entry limit instead of walking every declared entry until the deadline.
   expect(
     await processor({ ...(await input(root, "docs/bomb.xlsx", zip64EntryBomb())), kind: "spreadsheet" }),
   ).toEqual({ status: "failed", reason: "SIZE_LIMIT" });
@@ -566,11 +560,9 @@ it("parses office files in the compiled document worker and maps its limit and p
   ).rejects.toThrow("Office processing failed.");
 }, 30000);
 
-// REQ-REL-7a48f161 REQ-FUNC-81dbc6fc
 it("extracts malformed repeats and sparse wide rows in a small worker heap without padding blowups", async () => {
   const root = await fixtureRoot();
   await compiledPdf(root);
-  // A 256 MB heap fails fast if a sheet pads cells without bound, instead of hanging the test host.
   const processor = createDocumentProcessor(
     noPdf,
     undefined,
@@ -610,14 +602,12 @@ it("extracts malformed repeats and sparse wide rows in a small worker heap witho
   expect(sparse.chunks?.map((c) => c.text).join("\n")).toContain("only value");
 }, 30000);
 
-// REQ-FUNC-486d6a86
 it("accepts a source up to the largest allowed size and refuses a larger one", async () => {
   const MIB = 1024 * 1024;
   expect(sourceLimit("pdf")).toBe(500 * MIB);
   expect(sourceLimit("document")).toBe(500 * MIB);
   expect(sourceLimit("text")).toBe(64 * MIB);
   const root = await fixtureRoot();
-  // Sparse files: real sizes without writing their bytes.
   const sized = async (path: string, bytes: number) => {
     const base = await input(root, path, "");
     const file = await open(join(root, path), "r+");
@@ -625,14 +615,12 @@ it("accepts a source up to the largest allowed size and refuses a larger one", a
     await file.close();
     return { ...base, sha256: "0".repeat(64) };
   };
-  // Above every configurable size: refused before it is read.
   await expect(verifyDocumentSource(await sized("docs/huge.pdf", 500 * MIB + 1))).rejects.toThrow(
     /exceeds budget/,
   );
   await expect(verifyDocumentSource(await sized("docs/huge.txt", 64 * MIB + 1))).rejects.toThrow(
     /exceeds budget/,
   );
-  // Within the ceiling the size check passes; the zero hash then fails the content check, not the budget.
   await expect(verifyDocumentSource(await sized("docs/big.pdf", 100 * MIB + 1))).rejects.not.toThrow(
     /exceeds budget/,
   );
@@ -660,7 +648,6 @@ it("keeps the keyword index on any embedding failure, marks the ones that are no
   expect(result.chunks?.length).toBeGreaterThan(0);
   expect(result.derived?.vectors).toBeUndefined();
   expect(result.semantic?.failed).toBeUndefined();
-  // Any other failure only costs the vectors: the keyword chunks stay, marked as not a missing model.
   const crashed = await createDocumentProcessor(pdf, port(Error("worker crashed")))(doc);
   expect(crashed).toMatchObject({
     status: "indexed",
@@ -668,7 +655,6 @@ it("keeps the keyword index on any embedding failure, marks the ones that are no
   });
   expect(crashed.chunks?.length).toBeGreaterThan(0);
   expect(crashed.derived?.vectors).toBeUndefined();
-  // A cancelled pass is not a failure to keep.
   const controller = new AbortController();
   const cancelling: EmbeddingPort = {
     ...port(Error("unused")),

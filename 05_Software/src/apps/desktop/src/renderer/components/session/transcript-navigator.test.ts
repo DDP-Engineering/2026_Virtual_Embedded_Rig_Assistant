@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-b2f6ffa8 REQ-UX-2bbfd052 REQ-UX-a3be2b11 REQ-UX-7b49305a REQ-UX-958b58c2 REQ-FUNC-1219a1e4 REQ-REL-47308c01 REQ-REL-c8ac2ecc
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
@@ -67,7 +66,6 @@ afterEach(async () => {
   vi.useRealTimers();
   vi.restoreAllMocks();
 });
-/** A viewport whose geometry is set per element: jsdom has no layout. */
 function geometry(starts: readonly number[], scrollHeight = 4000, clientHeight = 400) {
   const viewport = document.createElement("div");
   const content = document.createElement("div");
@@ -387,7 +385,6 @@ const conversation = (count: number): SessionState => ({
     },
   ]).flat(),
 });
-/** Layout for a whole Transcript: user articles start 1000 px apart in a 4000 px conversation. */
 function transcriptGeometry() {
   const scrollTops = new WeakMap<Element, number>();
   const viewportOnly = (value: number) =>
@@ -529,7 +526,6 @@ it("throttles measuring while a turn streams and moves markers when the turn end
   expect(reads.count).toBe(4);
   const top = () => markers()[3]?.style.top;
   expect(top()).toBe("282px");
-  // Streamed text above the last question moves it; every frame reports a resize.
   const last = anchors.get("m3");
   if (last) last.getBoundingClientRect = () => rect(3500 - viewport.scrollTop);
   window.dispatchEvent(new Event("resize"));
@@ -552,7 +548,6 @@ it("throttles measuring while a turn streams and moves markers when the turn end
   expect(reads.count).toBeGreaterThan(4);
 });
 
-// REQ-UX-94b2ef16 REQ-UX-88f317e2 REQ-REL-16690ed0
 it("shares optimistic bookmarks with a keyboard-reachable title/reply card and rolls back failures", async () => {
   transcriptGeometry();
   const state = conversation(4);
@@ -684,7 +679,6 @@ it("keeps a running reply with its admitted prompt across queued delivery and re
   expect(await reply(1)).toBe("Queued reply");
 });
 
-// REQ-UX-f62a82bc REQ-UX-5722a63f
 it("marks sparse and grouped markers when any member is bookmarked and updates without layout reads", async () => {
   const marked = new Set(["m0", "m2"]);
   const { render, reads } = await navigator([0, 1000, 1010, 3000], undefined, undefined, 4000, (id) =>

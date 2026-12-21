@@ -1,6 +1,3 @@
-// The parts-search plugin: package, catalog and skills, and the parts-compare script on the toolchain's Python
-// against the hand-derived fixtures of tests/fixtures/parts-search (expected values in its README). VERA_PARTS_UV
-// names a real uv: the opt-in test provisions the script on uv's managed Python and runs it offline.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
@@ -310,7 +307,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
   afterAll(async () => {
     await rm(dir, { recursive: true, force: true });
   });
-  /** Runs a request and returns the summary, comparison.json, bom.csv (without its byte order mark) and comparison.md. */
   async function compare(request: object, id: string, extra: string[] = []) {
     await writeFile(join(dir, `${id}.json`), JSON.stringify(request));
     const result = run(dir, [
@@ -379,7 +375,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
     const comparison = JSON.parse(
       await readFile(join(dir, "electronics-results/m1/comparison.json"), "utf8"),
     ) as Comparison;
-    // E03-C: RDS(on) at VGS 10 V and VGS(th) are not evidence at a 3.3 V drive.
     expect(check(comparison, "FS3040", "rdson")).toMatchObject({
       status: "unknown",
       evidence: [],
@@ -397,7 +392,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
       "VDS",
       "RDS(on)",
     ]);
-    // Only the qualifying row at VGS 2.5 V decides; the 4.5 V row is not evidence at a 3.3 V drive.
     expect(check(comparison, "FS3025L", "rdson")).toMatchObject({
       status: "pass",
       value: "35 mΩ",
@@ -418,7 +412,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
     });
     expect(check(comparison, "FS3025L-P", "rdson")).toMatchObject({ status: "pass", value: "38 mΩ" });
     expect(check(comparison, "FS6020", "vds")).toMatchObject({ status: "fail", value: "20 V" });
-    // E03-D: cut tape and reel of one MPN are one device; the pinout variant is another.
     expect(device(comparison, "FS3025L")).toMatchObject({
       mergedFrom: [1, 2],
       dropIn: "yes",
@@ -438,7 +431,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
       ["mouser", 100, 0.19, 19, false, "snapshot"],
       ["digikey", 3000, 0.07, 210, true, "snapshot"],
     ]);
-    // Both offers have the stock: the plan takes the cheaper, Mouser at 19.00 EUR.
     expect(device(comparison, "FS3025L").plan).toMatchObject({ currency: "EUR", total: 19, covers: true });
     expect(device(comparison, "FS3025L-P")).toMatchObject({
       dropIn: "no",
@@ -455,7 +447,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
     const bom = await readFile(join(dir, "electronics-results/m1/bom.csv"), "utf8");
     const captured = device(comparison, "FS3025L").offers[0]?.retrievedAt;
     const tme = device(comparison, "FS3025L-P").offers[0]?.retrievedAt;
-    // N5: the proposed device, then the next eligible one as an alternate.
     expect(bom).toBe(
       `${BOM}${HEADER}\r\n` +
         `proposed,,100,,,Fictional Semi,FS3025L,SOT-23,Package_TO_SOT_SMD:SOT-23,https://example.com/fs3025l.pdf,unknown,yes,mouser,FS-3025L-CT,Cut Tape,100,0.19,19,EUR,1200,,${captured},no\r\n` +
@@ -472,12 +463,10 @@ describe("parts-compare", { timeout: 120_000 }, () => {
       "Nothing is ordered",
     ])
       expect(markdown).toContain(text);
-    // A run folder is never overwritten: the run takes the next free id.
     const again = run(dir, ["compare", "--input", "mosfet.json", "--run-id", "m1"]);
     expect(again.code).toBe(0);
     expect(again.doc).toMatchObject({ runId: "m1-2" });
     expect(again.doc.assumptions).toContain("The run folder 'm1' already exists; this run is 'm1-2'.");
-    // R19: the default `auto` separator is the Windows list separator (comma or semicolon), and the file says which.
     const auto = JSON.parse(await readFile(join(dir, "electronics-results/m1-2/comparison.json"), "utf8"));
     expect([",", ";"]).toContain(auto.bom.separator);
     expect(await readFile(join(dir, "electronics-results/m1-2/bom.csv"), "utf8")).toMatch(
@@ -491,16 +480,13 @@ describe("parts-compare", { timeout: 120_000 }, () => {
     request.candidates[3].offers[0].currency = "USD";
     request.preferences = [{ criterion: "price" }];
     const mixed = await compare(request, "mixed");
-    // EUR is stated by two priced offers of eligible devices (Mouser, DigiKey), USD by one (TME).
     expect(mixed.comparison.warnings).toContain(
       "The offers are in several currencies (EUR 2, USD 1); prices are compared in EUR. Give a request currency and rates to include the others.",
     );
     expect(mixed.comparison.currency).toBe("EUR");
-    // N12: at 0.5 EUR per USD the TME order costs 100 x 0.15 USD = 15 USD = 7.50 EUR < 19.00 EUR at Mouser.
     const rated = await compare({ ...request, currency: "EUR", rates: { USD: 0.5 } }, "rated");
     expect(rated.summary.devices.slice(0, 2)).toMatchObject([{ mpn: "FS3025L-P" }, { mpn: "FS3025L" }]);
     expect(device(rated.comparison, "FS3025L-P").plan).toMatchObject({ currency: "EUR", total: 7.5 });
-    // A request currency no offer uses: compared in the offers' currency, said so.
     const dollars = structuredClone(request);
     for (const candidate of dollars.candidates)
       for (const offer of candidate.offers ?? []) offer.currency = "USD";
@@ -543,7 +529,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
         "replaces: no pinout given; drop-in stays unknown unless another value differs",
       ]),
     );
-    // The unreadable constraint keeps every device unknown (or rejected); nothing is proposed on it.
     expect(read.summary.proposed).toBeNull();
     expect(check(read.comparison, "FS3025L", "vds")).toMatchObject({
       status: "unknown",
@@ -619,18 +604,14 @@ describe("parts-compare", { timeout: 120_000 }, () => {
       ],
     };
     const { comparison } = await compare(request, "signed");
-    // -30 V and -.9 V are quantities: a P-channel part can pass; a rating proves <= for a negative bound.
-    // Qg in nC and pC compare (4.5 nC < 5 nC); a min row never ranks a value to minimise (FP3 ranks last).
     expect(comparison.devices.map((entry) => [entry.mpn, entry.package, entry.outcome, entry.rank])).toEqual([
       ["FP2", "SOT-23", "eligible", 1],
       ["FP1", "SOT-23", "eligible", 2],
       ["FP3", "SOT-23", "eligible", 3],
     ]);
-    // R9: one MPN is one device; the DFN-6 listing is merged with a warning.
     expect(comparison.warnings).toContain(
       "FP3 is listed with the packages 'SOT-23' and 'DFN-6'; one MPN has one package, so they were merged - check the MPN.",
     );
-    // "20 milliohm" is read as 20 mΩ and ranks with the others.
     expect(comparison.warnings.join(" ")).not.toContain("cannot be compared");
     const fp3 = comparison.devices[2] as DeviceRow;
     expect(fp3.mergedFrom).toEqual([2, 3, 4]);
@@ -673,7 +654,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
         "candidates.1.offers.0.priceBreaks.0.unitPrice: 1e+300 is outside 0..1000000000; unknown",
       ]),
     );
-    // Quantity 10 is below the only break, 100: the first break is the smallest order, 100 x 0.19 = 19.00.
     expect(device(tolerant.comparison, "FP1").offers[0]).toMatchObject({
       orderQuantity: 100,
       unitPrice: 0.19,
@@ -786,12 +766,10 @@ describe("parts-compare", { timeout: 120_000 }, () => {
           manufacturer: "Fict",
           mpn: "B1",
           parameters: [
-            // "Vin max" with basis max: its name makes it a limit.
             row("Vin max", "36 V", "max"),
             row("Topr min", "-40 °C", "min"),
             row("Topr max", "125 °C", "max"),
             row("VIN", "4.5..36 V", "limit"),
-            // 3.3 V ± 2 % is 3.234..3.366 V; the min and max rows lie inside it (both ends equal).
             row("Vout", "3.234 V", "min"),
             row("Vout", "3.3 V", "typ"),
             row("Vout", "3.366 V", "max"),
@@ -828,7 +806,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
     expect(check(comparison, "B1", "topr")).toMatchObject({ status: "pass", value: "-40 °C .. 125 °C" });
     expect(check(comparison, "B1", "vout")).toMatchObject({ status: "pass", value: "3.3 V" });
     expect(check(comparison, "B1", "vout-tol")).toMatchObject({ status: "pass" });
-    // B2: 18 V < 24 V fails; -20 °C does not reach -40 °C; 3.2 V lies below 3.234 V.
     expect(check(comparison, "B2", "vin")).toMatchObject({ status: "fail", value: "18 V" });
     expect(check(comparison, "B2", "topr")).toMatchObject({ status: "fail" });
     expect(check(comparison, "B2", "vout-tol")).toMatchObject({ status: "fail" });
@@ -836,7 +813,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
       "Vout 3.2 V: a min value bounds the value; give a tolerance such as == 3.3 V ± 2 % to check it",
       "Vout 3.4 V: a max value bounds the value; give a tolerance such as == 3.3 V ± 2 % to check it",
     ]);
-    // B3: a range for >= is decided only when both ends agree; the lower end of Topr is missing.
     const ambiguous = { ...request, constraints: [{ id: "vin", parameter: "Vin", op: ">=", value: "24 V" }] };
     const b3 = await compare({ ...ambiguous, candidates: [request.candidates[2]] }, "ambiguous");
     expect(check(b3.comparison, "B3", "vin").reasons).toEqual([
@@ -850,7 +826,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
 
   it("reads engineering spellings of quantities and conditions given as ranges (R4, R5)", async () => {
     const cases: [string, string, string, string][] = [
-      // [parameter, row value, op, bound]
       ["R", "4k7", ">=", "4.7 kΩ"],
       ["R2", "10K", "==", "10 kΩ"],
       ["V", "1,5 V", "==", "1.5 V"],
@@ -884,7 +859,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
             ...cases.map(([name, value, op]) =>
               row(name, value, op === "<=" ? "max" : op === ">=" ? "min" : "nominal"),
             ),
-            // Stated over a junction range that reaches 125 °C, at VGS 2.5 V (the name spelled VGS).
             row("VF", "0.45 V", "max", { conditions: { Tj: "-40 to 125 °C", VGS: "2.5 V" } }),
           ],
         },
@@ -911,7 +885,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
       preferences: [{ criterion: "price" }],
       constraints: [vdsConstraint],
       candidates: [
-        // The cheapest offer has no stock; the in-stock one at 0.12 costs 12.00 and is proposed.
         {
           manufacturer: "Alpha",
           mpn: "Q3",
@@ -924,7 +897,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
           parameters: vds,
           offers: [offerOf("digikey", "D4", [[1, 0.12]], { stock: 10000 })],
         },
-        // No single offer has 100: 60 x 0.20 = 12.00 at Mouser + 40 x 0.25 = 10.00 at DigiKey = 22.00.
         {
           manufacturer: "Gamma",
           mpn: "Q5",
@@ -934,7 +906,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
             offerOf("digikey", "D5", [[1, 0.25]], { stock: 70 }),
           ],
         },
-        // 90 pieces would cost 90 x 0.50 = 45.00; the 100 break costs 100 x 0.20 = 20.00.
         {
           manufacturer: "Delta",
           mpn: "Q6",
@@ -1035,7 +1006,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
       ],
     };
     const { comparison, bom } = await compare(request, "pasted");
-    // 2 per board x 10 boards x 1.05 = 21 pieces.
     expect(comparison.quantity).toBe(21);
     expect(comparison.assumptions).toEqual(
       expect.arrayContaining([
@@ -1044,7 +1014,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
       ]),
     );
     expect(comparison.assumptions.join(" ")).not.toMatch(/productUrl|leadTime|pricing|text|lifecycle/);
-    // NEW1 is merged; its worst lifecycle is nrnd. Both are eligible; OLD1 (eol) ranks after NEW1 (nrnd).
     expect(comparison.devices.map((entry) => [entry.mpn, entry.rank, entry.lifecycle.status])).toEqual([
       ["NEW1", 1, "nrnd"],
       ["OLD1", 2, "eol"],
@@ -1064,7 +1033,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
     expect(bom.split("\r\n")[1]).toBe(
       `proposed,"Q1, Q2",21,2,,Fictional Semi,NEW1,SOT-23,Package_TO_SOT_SMD:SOT-23,https://example.com/NEW1.pdf,nrnd,,mouser,NEW1-CT,Cut Tape,21,0.42,8.82,EUR,5000,8 Weeks,${NOW},no`,
     );
-    // A lifecycle constraint reads the suppliers' lifecycle.
     const active = await compare(
       {
         ...request,
@@ -1112,7 +1080,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
       dropIn: "yes",
       mergedFrom: [0, 1],
     });
-    // The cheaper TME offer of the merged listing is planned: 10 x 0.10 = 1.00.
     expect(comparison.devices[0]?.plan).toMatchObject({ total: 1, lines: [{ supplier: "tme" }] });
     expect(check(comparison, "TPS1", "vds").evidence[0]?.source).toMatchObject({
       document: "docs/tps1.pdf",
@@ -1196,7 +1163,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
       "lines",
     ]);
     expect(imported.code, imported.stdout).toBe(0);
-    // 3 per board x 10 boards x 1.05 = 31.5 -> 32; 1 x 10 x 1.05 = 10.5 -> 11; a DNP line needs none.
     expect(imported.doc.lines).toEqual([
       { line: 1, references: "R1, R2, R5", quantity: 32, search: { query: "resistor 10k 0603" } },
       { line: 2, references: "C1", quantity: 11, search: { query: "capacitor 100n 0402" } },
@@ -1222,7 +1188,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
       "semicolon",
     ]);
     expect(merged.code, merged.stdout).toBe(0);
-    // m1 proposes 19.00 EUR at Mouser, stock proposes 12.00 EUR at DigiKey: 31.00 EUR.
     expect(merged.doc).toMatchObject({ rows: 2, totals: { EUR: 31 }, bom: { separator: ";", decimal: "," } });
     const project = await readFile(join(dir, "electronics-results/project/bom.csv"), "utf8");
     expect(project.startsWith(`${BOM}Status;Reference;Qty`)).toBe(true);
@@ -1258,7 +1223,6 @@ describe("parts-compare", { timeout: 120_000 }, () => {
 
 const uv = process.env.VERA_PARTS_UV;
 reportSkip(!uv, "the real uv test", "set VERA_PARTS_UV to a uv executable");
-// Explicit real acceptance: VERA_PARTS_UV names a uv executable; provisioning may download uv's managed CPython.
 it.skipIf(!uv)(
   "runs offline through a real uv on its managed Python (REQ-PLAT-cad89d58)",
   async () => {

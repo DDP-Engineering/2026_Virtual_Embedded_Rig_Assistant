@@ -1,8 +1,3 @@
-// Lighting physics of the lighting engine (spec REQ-DATA-affb2e6b "Method"): point illuminance on horizontal,
-// vertical and cylindrical receivers from intensity tables, the EN 12464-1 calculation grid, the inter-reflected
-// component of a rectangular room by three-surface flux transfer, UGR by the CIE 117 formula with the Guth position
-// index, a regular luminaire layout, LENI by the EN 15193-1 quick method and the EN 1838 sampling of escape routes.
-// Pure functions; every default a caller takes is its own stated assumption.
 import { intensityAt, type Photometry } from "../../lighting-design/src/photometry.js";
 
 const deg = Math.PI / 180;
@@ -11,23 +6,19 @@ export type Placement = Point & { rotation: number; tilt: number };
 export interface Placed extends Placement {
   id?: string;
   photometry: Photometry;
-  /** Flux scale of this luminaire in the calculation (maintenance factor x dimming, or 1 for initial values). */
   scale: number;
 }
 
-/** The C and gamma angles (degrees) of direction `v` (from the luminaire) in the luminaire's own frame. */
 export function anglesFor(luminaire: Placement, v: Point): { c: number; gamma: number } {
   const psi = luminaire.rotation * deg;
   const tau = luminaire.tilt * deg;
   const x1 = Math.cos(psi) * v.x + Math.sin(psi) * v.y;
   const y1 = -Math.sin(psi) * v.x + Math.cos(psi) * v.y;
-  // Luminaire frame: nadir (sin tau, 0, -cos tau), C0 axis (cos tau, 0, sin tau), C90 axis (0, 1, 0).
   const a = x1 * Math.cos(tau) + v.z * Math.sin(tau);
   const c = x1 * Math.sin(tau) - v.z * Math.cos(tau);
   return { gamma: Math.atan2(Math.hypot(a, y1), c) / deg, c: Math.atan2(y1, a) / deg };
 }
 
-/** Candela of a luminaire toward `point`, and the vector from the luminaire to it. */
 function toward(luminaire: Placed, point: Point) {
   const v = { x: point.x - luminaire.x, y: point.y - luminaire.y, z: point.z - luminaire.z };
   const r2 = v.x * v.x + v.y * v.y + v.z * v.z;
@@ -36,7 +27,6 @@ function toward(luminaire: Placed, point: Point) {
   return { v, r2, intensity: intensityAt(luminaire.photometry, c, gamma) * luminaire.scale };
 }
 
-/** Direct illuminance (lx) on an upward horizontal receiver: I cos(theta) / r^2 (= I cos^3 / h^2). */
 export function horizontalAt(luminaires: readonly Placed[], point: Point): number {
   let e = 0;
   for (const luminaire of luminaires) {
@@ -46,7 +36,6 @@ export function horizontalAt(luminaires: readonly Placed[], point: Point): numbe
   return e;
 }
 
-/** Direct illuminance (lx) on a vertical receiver whose normal points toward `azimuth` (degrees from +x to +y). */
 export function verticalAt(luminaires: readonly Placed[], point: Point, azimuth: number): number {
   const n = { x: Math.cos(azimuth * deg), y: Math.sin(azimuth * deg) };
   let e = 0;
@@ -58,7 +47,6 @@ export function verticalAt(luminaires: readonly Placed[], point: Point, azimuth:
   return e;
 }
 
-/** Direct cylindrical illuminance (lx): the mean vertical illuminance around a small vertical cylinder, I sin(e) / (pi r^2). */
 export function cylindricalAt(luminaires: readonly Placed[], point: Point): number {
   let e = 0;
   for (const luminaire of luminaires) {
@@ -68,12 +56,10 @@ export function cylindricalAt(luminaires: readonly Placed[], point: Point): numb
   return e;
 }
 
-/** The EN 12464-1 / ISO 8995 maximum grid spacing p = 0.2 x 5^log10(d) for the longer side d (m), at most 10 m. */
 export function standardGridSpacing(d: number): number {
   return Math.min(10, 0.2 * 5 ** Math.log10(Math.max(d, 0.01)));
 }
 
-/** Cell-centre grid of a rectangle: n = ceil(side / spacing) per side; coarsened until it holds at most `limit` points. */
 export function gridOf(
   x0: number,
   y0: number,
@@ -101,7 +87,6 @@ export function gridOf(
   return { points, nx, ny, spacing: s, coarsened };
 }
 
-/** View factor between two equal, parallel, directly opposed rectangles a x b at distance c. */
 export function parallelViewFactor(a: number, b: number, c: number): number {
   const x = a / c;
   const y = b / c;
@@ -117,7 +102,6 @@ export function parallelViewFactor(a: number, b: number, c: number): number {
   );
 }
 
-/** The flux (lm) a luminaire sends upward (z > 0 in the room), sampled over world directions. */
 export function upwardFlux(luminaire: Placed): number {
   let flux = 0;
   const steps = 45;
@@ -142,23 +126,14 @@ export function upwardFlux(luminaire: Placed): number {
 }
 
 export interface FluxTransfer {
-  /** Average illuminance (lx, direct + inter-reflected) of the working plane, the walls and the ceiling. */
   plane: number;
   walls: number;
   ceiling: number;
-  /** The inter-reflected part on the working plane (lx). */
   planeIndirect: number;
-  /** Area-weighted mean exitance of the room surfaces (lm/m^2): the indirect illuminance a vertical receiver sees. */
   meanExitance: number;
-  /** Direct flux (lm) reaching the plane, walls and ceiling. */
   direct: { plane: number; walls: number; ceiling: number };
 }
 
-/**
- * Three-surface flux transfer (working plane, walls between plane and ceiling, ceiling) of a rectangular room:
- * E_i = D_i / A_i + sum_j F_ij rho_j E_j with the exact parallel-rectangle view factor. The plane carries the floor
- * reflectance (the floor cavity below the plane is not modelled); luminaires are taken at the ceiling.
- */
 export function fluxTransfer(options: {
   length: number;
   width: number;
@@ -170,11 +145,10 @@ export function fluxTransfer(options: {
   const cavity = Math.max(options.cavity, 0.01);
   const a = length * width;
   const aw = 2 * (length + width) * cavity;
-  const fpc = parallelViewFactor(length, width, cavity); // plane -> ceiling (= ceiling -> plane)
+  const fpc = parallelViewFactor(length, width, cavity);
   const fpw = 1 - fpc;
-  const fwp = (a * fpw) / aw; // walls -> plane (= walls -> ceiling)
+  const fwp = (a * fpw) / aw;
   const fww = Math.max(0, 1 - 2 * fwp);
-  // Order: plane, walls, ceiling. F[i][j] from i to j.
   const f = [
     [0, fpw, fpc],
     [fwp, fww, fwp],
@@ -183,7 +157,6 @@ export function fluxTransfer(options: {
   const rho = [reflectances.floor, reflectances.walls, reflectances.ceiling];
   const area = [a, aw, a];
   const d = [direct.plane / a, direct.walls / aw, direct.ceiling / a];
-  // (I - F diag(rho)) E = d, solved by Gaussian elimination.
   const m = f.map((row, i) => [
     ...row.map((value, j) => (i === j ? 1 : 0) - value * (rho[j] ?? 0)),
     d[i] ?? 0,
@@ -210,7 +183,6 @@ export function fluxTransfer(options: {
   };
 }
 
-/** Guth position index p (CIE 117) for alpha and beta in degrees. */
 export function positionIndex(alpha: number, beta: number): number {
   return Math.exp(
     (35.2 - 0.31889 * alpha - 1.22 * Math.exp((-2 * alpha) / 9)) * 1e-3 * beta +
@@ -223,11 +195,6 @@ export interface GlareTerm {
   solidAngle: number;
   positionIndex: number;
 }
-/**
- * UGR (CIE 117) = 8 log10(0.25 / Lb sum L^2 omega / p^2) for an observer at `eye` looking horizontally toward
- * `azimuth`. Each luminaire above the eye and in front of it counts with its luminance toward the eye (intensity over
- * the projected luminous area seen from below) and the Guth position index. null when no luminaire is in view.
- */
 export function unifiedGlareRating(
   luminaires: readonly Placed[],
   eye: Point,
@@ -241,8 +208,8 @@ export function unifiedGlareRating(
   let sum = 0;
   for (const luminaire of luminaires) {
     const d = { x: luminaire.x - eye.x, y: luminaire.y - eye.y, z: luminaire.z - eye.z };
-    const r = d.x * ux + d.y * uy; // along the line of sight
-    const t = -d.x * uy + d.y * ux; // lateral
+    const r = d.x * ux + d.y * uy;
+    const t = -d.x * uy + d.y * ux;
     const h = d.z;
     if (r <= 0 || h <= 0) continue;
     const r2 = d.x * d.x + d.y * d.y + d.z * d.z;
@@ -266,15 +233,12 @@ export function unifiedGlareRating(
   return { ugr: 8 * Math.log10((0.25 / backgroundLuminance) * sum), terms, outside };
 }
 
-/** A regular layout of n luminaires: columns along the length, rows along the width, half a spacing at the walls. */
 export function regularLayout(
   length: number,
   width: number,
   count: number,
 ): { columns: number; rows: number; positions: { x: number; y: number }[] } {
   const n = Math.max(1, Math.ceil(count));
-  // The arrangement that holds n with the squarest cells; every spare place is a luminaire more than needed, so its
-  // share of n weighs like a stretch of the cells (12 in 24 x 15 m: 4 x 3, not 5 x 3 = 15).
   let columns = 1;
   let best = Number.POSITIVE_INFINITY;
   for (let c = 1; c <= n; c += 1) {
@@ -294,7 +258,6 @@ export function regularLayout(
 }
 
 export interface LeniInput {
-  /** Installed luminaire power (W). */
   power: number;
   area: number;
   dayHours: number;
@@ -302,11 +265,9 @@ export interface LeniInput {
   occupancyFactor: number;
   daylightFactor: number;
   constantIlluminanceFactor: number;
-  /** Parasitic energy densities (kWh/m^2 a): emergency charging and control standby. */
   emergencyEnergy: number;
   standbyEnergy: number;
 }
-/** LENI (kWh/m^2 a), EN 15193-1 quick method: (W_L + W_P) / A, W_L = P Fc (tD Fo Fd + tN Fo) / 1000. */
 export function leni(input: LeniInput): { lightingEnergy: number; parasiticEnergy: number; leni: number } {
   const lightingEnergy =
     (input.power *
@@ -318,7 +279,6 @@ export function leni(input: LeniInput): { lightingEnergy: number; parasiticEnerg
   return { lightingEnergy, parasiticEnergy, leni: (lightingEnergy + parasiticEnergy) / input.area };
 }
 
-/** Points every `step` metres along a polyline (both ends included), shifted sideways by `offset` (m, left > 0). */
 export function alongRoute(
   points: readonly [number, number][],
   step: number,

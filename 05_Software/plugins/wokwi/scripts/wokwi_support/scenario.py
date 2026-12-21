@@ -1,10 +1,3 @@
-"""Scenario YAML: the subset of wokwi-cli 0.29.1's scenario commands wokwi-tool supports (spec REQ-DATA-d985bb3d
-section 3; REQ-FUNC-c9e7ad20).
-
-Structural faults end scenario-invalid; a command wokwi-cli has but this tool does not support, or any other key,
-ends unsupported-input. Both come before any run folder exists.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -22,7 +15,6 @@ STEP_LIMIT = 1000
 TEXT_LIMIT = 1024
 SUPPORTED = ("delay", "wait-serial", "write-serial", "set-control", "expect-pin")
 UNSUPPORTED = ("take-screenshot", "expect-chip-output", "touch", "touch-press", "touch-release", "touch-move")
-# wokwi-cli 0.29.1 utils/parseTime.ts
 TIME = re.compile(r"^(\d+(\.\d*)?)\s*(ns|us|ms|s)$|^0(\.?0*)$", re.IGNORECASE)
 UNIT = {"ns": 1, "us": 1_000, "ms": 1_000_000, "s": 1_000_000_000}
 

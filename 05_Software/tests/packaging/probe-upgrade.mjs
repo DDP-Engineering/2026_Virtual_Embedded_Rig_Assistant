@@ -16,8 +16,6 @@ import {
 import { checkStagedPayload } from "../../../02_Tools/release/package-checks.mjs";
 import { startUpdateFeed } from "../../../02_Tools/release/update-feed.mjs";
 
-// Probes the update feature on real installed builds. Data migration and upgrade safety are not
-// tested during development (AGENTS.md).
 const ticket = "WP31";
 const oldVersion = "0.31.0";
 const newVersion = "0.31.1";
@@ -264,7 +262,6 @@ async function observeOwnedRelaunch() {
       report.artifacts.find((item) => item.version === newVersion).sha256,
     );
     assert.equal(await versionAt(runtime.resources), newVersion);
-    // AppImage's own extract-and-run runtime owns the temporary executable path.
     assert.equal((await artifact(runtime.executable)).sha256, report.launches[0].executable.sha256);
   }
   assert.equal(runtime.version, newVersion);
@@ -275,7 +272,6 @@ async function observeOwnedRelaunch() {
     expectedUserData: installedData,
     result: "PASS",
   });
-  // Normal app quit after ownership/userData observation; no process-tree killing.
   await evaluate(`${getApp}.quit(); true`);
   socket.close();
   await until(async () => {
@@ -384,7 +380,6 @@ try {
         if (name.endsWith(".blockmap") || name.endsWith(".yml"))
           await cp(join(output, name), join(feedRoot, name));
       if (process.platform === "win32") {
-        // Actual portable package layout, generated independently of the NSIS installation.
         const zipOutput = join(scratch, version === oldVersion ? "portable" : "portable-update");
         await builder.build({
           projectDir: staged.stage,
@@ -554,7 +549,6 @@ try {
     report.checks.push({ name: "real-SHA512-required", snapshot: sha2Refused, artifactRequests: 0 });
     await writeFile(join(feedRoot, metaName), stringify(meta));
     await old.invoke("app.settings.update", { updates: { channel: "beta" } });
-    // Actual updater rejection, before the valid artifact download.
     const corrupt = structuredClone(meta);
     for (const file of corrupt.files) file.sha512 = Buffer.alloc(64).toString("base64");
     corrupt.sha512 = Buffer.alloc(64).toString("base64");

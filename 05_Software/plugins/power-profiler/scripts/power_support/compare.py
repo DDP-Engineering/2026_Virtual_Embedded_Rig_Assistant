@@ -1,10 +1,3 @@
-"""compare: firmware A/B on an equivalent setup (spec REQ-DATA-dd3e4fe1 section 7, REQ-FUNC-3ca637cb).
-
-The comparison never decides a criterion itself: it keeps both build identities, separates setup differences from
-firmware changes and writes a lab-validate request whose sources carry each capture's setup as conditions, so
-lab-validate judges the limits and makes them incomplete when the setups differ.
-"""
-
 from __future__ import annotations
 
 import math
@@ -16,7 +9,7 @@ from .errors import Refused
 from .workspace import PathRefused, confined
 
 SETUP_FIELDS = ("meterModel", "meterSerial", "rate", "currentRange", "voltageRange", "sync", "board", "conditions")
-RELATIVE = 1e-6  # two numbers of a setup are the same within this: a rate read from time stamps carries their noise
+RELATIVE = 1e-6
 
 
 def same(a: Any, b: Any) -> bool:
@@ -120,7 +113,6 @@ def _condition_text(value: Any) -> str:
 
 
 def request(a: dict[str, Any], b: dict[str, Any], outcome: dict[str, Any], limit: float | None) -> tuple[dict[str, Any] | None, str | None]:
-    """The lab-validate request (power-capture importer, integral metric) or the reason none is written."""
     for side, document in (("A", a), ("B", b)):
         corrections = document.get("corrections") or {}
         if corrections.get("currentOffset"):
@@ -152,7 +144,6 @@ def request(a: dict[str, Any], b: dict[str, Any], outcome: dict[str, Any], limit
         signals[f"{side}-current"] = {"source": side, "channel": "current", "sign": sign}
         starts = [e["from"] for e in document.get("events") or []]
         window = {"from": f"{starts[0]!r} s", "to": f"{starts[n]!r} s"}
-        # A capture without voltage has no power channel: its request carries the charge alone.
         energy = (document["periods"].get("energy")) is not None
         if energy:
             measurements.append({"id": f"{side}-energy", "signal": f"{side}-power", "metric": "integral", "window": window})
@@ -161,7 +152,6 @@ def request(a: dict[str, Any], b: dict[str, Any], outcome: dict[str, Any], limit
         measurements.append({"id": f"{side}-charge", "signal": f"{side}-current", "metric": "integral", "window": window})
         if limit is not None and energy:
             criteria.append({"id": f"C-{side}-energy", "value": f"{side}-energy", "op": "<=", "limit": f"{n * limit!r} J"})
-    # Every condition name must be declared at the request level for lab-validate to compare them per criterion.
     names = sorted(set(sources["A"]["conditions"]) | set(sources["B"]["conditions"]))
     document = {"format": 1, "title": f"Firmware A/B energy over {n} periods ({outcome['classification']})",
                 "decisionRule": "simple", "missingData": "incomplete",

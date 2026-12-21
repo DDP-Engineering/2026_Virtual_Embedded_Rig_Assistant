@@ -276,7 +276,6 @@ it("waits in Ask for the exact typed confirmation before starting the simulated 
   }
 });
 
-/** 1 MHz samplerate. D0 is UART RX, D1/D2 are I2C SCL/SDA. */
 function samples() {
   const uart: number[] = [];
   const i2c: number[] = [];

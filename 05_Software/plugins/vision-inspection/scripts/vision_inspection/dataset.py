@@ -1,5 +1,3 @@
-"""Labelled image sets: check, evaluate per split, flag a reused test split (spec REQ-DATA-945323e2 sections 3-4)."""
-
 from __future__ import annotations
 
 import argparse
@@ -45,7 +43,6 @@ def evaluate_dataset(args: argparse.Namespace, cwd: Path, spelled: Path) -> int:
         correct = (entry["label"] == "good" and row["verdict"] == "pass") or (
             entry["label"] == "defect" and row["verdict"] == "fail")
         if not correct:
-            # Numbered: images of two folders may share a name.
             name = f"overlays/{number:04d}-{Path(entry['file']).stem}.png"
             result.write_bytes(name, overlay.draw(image, recipe, outcome))
             row["overlay"] = name

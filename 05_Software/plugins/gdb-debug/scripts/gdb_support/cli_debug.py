@@ -1,10 +1,3 @@
-"""`gdb-debug`: tools, snapshot, break, step and the cleanup release (spec REQ-DATA-d7da2a71 sections 2-6).
-
-Everything a request names is checked before any process starts: options, the registry probe, the package profile,
-the ELF (REQ-SEC-e1493c9b), variables and locations (REQ-SEC-a7bab79f). Exit codes: 0 pass, 2 refused (nothing
-started, no folder), 3 incomplete, blocked or error (the result names why).
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -80,7 +73,6 @@ def _program(variable: str, name: str) -> str:
 
 
 def check_image(image: elf.Elf, profile: profiles.Profile) -> list[str]:
-    """Refuses an ELF the profile's core cannot run; returns limits for what cannot be checked."""
     if image.machine != 40 or image.bits != 32 or image.endian != "little":
         raise Refused(
             "elf",
@@ -115,7 +107,6 @@ def live(args: argparse.Namespace, cwd: Path, spelled: Path, lifecycle: Lifecycl
     try:
         image = elf.read(path)
         image_limits = check_image(image, profile)
-        # Every ELF fact the session needs is read now, so a malformed table is a refusal, never a traceback later.
         inspection = facts(image, shown, len(image.data))
         image.symbols()
     except elf.ElfError as error:
@@ -183,8 +174,6 @@ OPENOCD_VERSION = r"Open On-Chip Debugger (\d+\.\d+\.\d+)"
 
 
 def _gdb_target(executable: str) -> str | None:
-    """GDB's configured target triple (`--target=arm-none-eabi`; the host triple for gdb-multiarch). GDB 12 and newer
-    print it only for `--configuration`, not for `--version`."""
     found = re.search(r"--target=([\w.-]+)", _output(executable, "--configuration"))
     return found.group(1) if found else None
 
@@ -244,7 +233,6 @@ def tools() -> int:
 
 
 def release(alias: str, lifecycle: Lifecycle) -> int:
-    """VERA's cleanup after an interrupted session: never touches the target (a reconnect would halt the core)."""
     if not registry.ALIAS.fullmatch(alias):
         raise Refused("request", f"--probe {alias[:40]!r} is not a registry alias.")
     lifecycle.report("cleaning", "unknown")

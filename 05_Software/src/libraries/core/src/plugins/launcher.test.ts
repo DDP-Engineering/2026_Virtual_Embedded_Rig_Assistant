@@ -2,12 +2,10 @@ import { describe, expect, it } from "vitest";
 import { launcherArgs } from "./launcher.js";
 
 describe("launcherArgs", () => {
-  // REQ-FUNC-10e10004, REQ-SEC-10e10003
   it("renders the measured Bash and PowerShell EIM transports", () => {
     const command = ["idf.py", "spaced path", "", "tail\\", "two\\\\slashes"];
     expect(launcherArgs(["run"], command, "string", "win32")).toEqual([
       "run",
-      // EIM's PowerShell executor would end with 0 after a failed command; the run exits with its code.
       '& "idf.py" "spaced path" "" "tail\\" "two\\\\slashes"; exit $LASTEXITCODE',
     ]);
     expect(launcherArgs(["run"], command, "string", "linux")).toEqual([

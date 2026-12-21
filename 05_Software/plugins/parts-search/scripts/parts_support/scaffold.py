@@ -1,14 +1,9 @@
-"""A draft comparison request from saved parts_search results (spec REQ-DATA-6b26f2a5 §6): the devices become
-candidates as they are (supplier values stay proposed), DigiKey alternates become candidates without offers, and
-the hard constraints are left for the user to write."""
-
 from __future__ import annotations
 
 from typing import Any
 
 
 def results_of(document: Any, notes: list[str]) -> list[dict[str, Any]]:
-    """parts_search results from one result, a list of results or {"results": [...]}."""
     if isinstance(document, dict) and isinstance(document.get("results"), list):
         document = document["results"]
     items = document if isinstance(document, list) else [document]

@@ -15,10 +15,6 @@ const invoke = <C extends Channel>(page: Page, channel: C, request: Request<C>):
     { channel, request },
   ) as Promise<Response<C>>;
 
-/**
- * Windows PowerShell in Constrained Language Mode cannot run npm.ps1, which it prefers to npm.cmd. On such a
- * host the app gets a first PATH folder holding only an npm.cmd that calls the real one, so `npm test` runs.
- */
 async function constrainedNpm(scratch: string, env: Record<string, string>) {
   if (process.platform !== "win32") return;
   const mode = execFileSync(
@@ -96,8 +92,6 @@ test("native command prefix approval persists across restart and removal restore
       const input = page.getByRole("textbox", { name: "Message", exact: true });
       await expect(input).toBeEnabled();
       await input.fill(`Run ${name}`);
-      // Sending stays off while a mode or model change saves and the session reloads; under load
-      // that outlasts the steps above.
       await expect(page.locator('[data-action="send-message"]')).toBeEnabled({ timeout: 15_000 });
       await input.press("Enter");
       await expect(input).toHaveValue("");
@@ -109,7 +103,6 @@ test("native command prefix approval persists across restart and removal restore
         .last();
     await page.locator(".composer [data-permission-picker]").selectOption("auto-edit");
     await send("test");
-    // The first turn of a fresh app starts the session's workers; under load that takes longer than 5 s.
     await expect(card().locator("[data-approval-command]")).toHaveText("npm test", { timeout: 20_000 });
     await expect(card()).toContainText(folder);
     await expect(card()).toContainText(process.platform === "win32" ? ".exe" : "bash");
@@ -173,7 +166,6 @@ test("native command prefix approval persists across restart and removal restore
       parse(await readFile(join(folder, ".vera/workbench.yaml"), "utf8")).agent.allowed_commands,
     ).toEqual(["git"]);
     await invoke(page, "providers.remove", { id: "openai" });
-    // Restart before the command proof.
     await app.close();
     app = await launch();
     page = await app.firstWindow();

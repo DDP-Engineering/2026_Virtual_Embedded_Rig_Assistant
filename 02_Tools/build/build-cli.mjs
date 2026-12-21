@@ -4,7 +4,6 @@ import { fileURLToPath } from "node:url";
 import { importSoftware, software } from "../environment/software.mjs";
 import { pluginCatalogKey } from "../release/update-config.mjs";
 
-/** Build the same CLI for the source workspace or the desktop package. */
 export async function buildCli({ outdir = "src/apps/cli/dist", packaged = false } = {}) {
   const { build } = await importSoftware("esbuild");
   const { version } = JSON.parse(await readFile(resolve(software, "src/apps/cli/package.json"), "utf8"));

@@ -16,7 +16,6 @@ export type BrowserRuntimeStatus =
   | { phase: "ready"; version: string }
   | { phase: "failed"; failure: BrowserFailure };
 
-/** Where an installation takes the pinned archive from: the release host, or a local copy the user picked. */
 export interface BrowserRuntimeSource {
   file: string;
 }
@@ -24,7 +23,6 @@ export interface BrowserRuntimeSource {
 const installTimeoutMs = 15 * 60_000;
 const remove = (path: string) => rm(path, { force: true, recursive: true, maxRetries: 5, retryDelay: 100 });
 
-/** Desktop-owned Chromium installation. Only provision() without a local file performs a network transfer. */
 export class BrowserRuntime {
   private readonly release: BrowserRelease | undefined;
   private readonly transfer: typeof fetch;
@@ -50,7 +48,6 @@ export class BrowserRuntime {
     return status.phase === "failed" ? { phase: "failed", failure: status.failure.code } : status;
   }
 
-  /** Check disk readiness without creating anything or touching the network. */
   async inspect(): Promise<BrowserRuntimeStatus> {
     if (
       this.removal ||
@@ -65,7 +62,6 @@ export class BrowserRuntime {
     return this.current;
   }
 
-  /** Install the pinned runtime from the release host, or from `source.file` with no network request. */
   provision(source?: BrowserRuntimeSource): Promise<BrowserRuntimeStatus> {
     if (this.closed) return Promise.resolve({ phase: "cancelled" });
     if (this.removal) return Promise.resolve(this.current);
@@ -89,7 +85,6 @@ export class BrowserRuntime {
     if (result.phase === "failed" && result.failure.code === "cleanup") throw new BrowserError("cleanup");
   }
 
-  /** Drain browser owners before deleting files, and block provisioning until removal settles. */
   remove(beforeRemove: () => Promise<void>): Promise<BrowserRuntimeStatus> {
     if (this.removal) return this.removal;
     if (this.closed || this.job) return Promise.resolve(this.current);
@@ -176,7 +171,6 @@ export class BrowserRuntime {
     try {
       const release = this.getRelease();
       const destination = join(this.root, release.version);
-      // Clear residue left by an interrupted process only inside this runtime's dedicated folder.
       await this.cleanStaging(staging);
       try {
         await this.verify(signal);
@@ -190,7 +184,6 @@ export class BrowserRuntime {
         signal.throwIfAborted();
         await mkdir(staging, { recursive: true, mode: 0o700 });
         const archive = join(staging, "chrome.zip");
-        // The verified copy in staging, not the picked file, is what gets extracted.
         if (source) await this.writeVerified(createReadStream(source.file), release, archive, signal);
         else await this.download(release, archive, signal);
         this.current = { phase: "installing" };
@@ -210,7 +203,6 @@ export class BrowserRuntime {
     } catch (error) {
       if (error instanceof BrowserError && error.code === "cleanup") return this.failed(error);
       if (cancellation.aborted) return { phase: "cancelled" };
-      // A timeout is a slow release host for a download and a slow local or shared disk for a picked file.
       if (signal.aborted)
         return this.failed(new BrowserError(source ? "storage" : "download", { cause: error }));
       return this.failed(error);
@@ -261,7 +253,6 @@ export class BrowserRuntime {
     }
   }
 
-  /** Stream the archive into staging, refusing it as soon as it exceeds, or at the end differs from, the pin. */
   private async writeVerified(
     source: Readable,
     release: BrowserRelease,

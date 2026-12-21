@@ -1,11 +1,3 @@
-"""compare: two run folders of read or capture, point by point, without device contact (spec REQ-DATA-50e0a9b5
-section 5, REQ-FUNC-63a54b9e).
-
-A read contributes each point's `value`, a capture each point's `mean` (for a bit, the share of true samples). The candidate's
-tolerance decides: |candidate - baseline| > tolerance is `fail`; a point in one run only, or a bit against a number,
-is `not-evaluated`.
-"""
-
 from __future__ import annotations
 
 import json
@@ -39,7 +31,6 @@ def _load(cwd: Path, spelled: Path, raw: str, option: str) -> tuple[str, dict[st
 
 
 def _values(document: dict[str, Any]) -> dict[str, tuple[Any, float]]:
-    """name -> (value, tolerance) of a read or capture result."""
     points = [item for item in document.get("points") or [] if isinstance(item, dict) and isinstance(item.get("name"), str)]
     stats = (document.get("capture") or {}).get("stats") or {}
     values: dict[str, tuple[Any, float]] = {}

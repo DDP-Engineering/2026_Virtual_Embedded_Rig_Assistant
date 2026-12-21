@@ -1,11 +1,3 @@
-// The plc-engineering plugin without a PLC or a vendor tool. plc-tool reads the two-pump example (design request,
-// electrical model with terminals, a fictional PLC catalog: placeholder data only) and writes the engineering
-// candidate; every call runs under a sitecustomize guard that makes opening a socket or starting a process fail.
-// The result is checked with core's own result reader, and the commissioning io list with the commissioning plugin's
-// own loader. Passing these tests is not vendor compilation, a PLC test or a safety validation.
-// REQ-DATA-24a47b35 REQ-FUNC-9cbcc4d5 REQ-SEC-2b08bf5f REQ-REL-ca1e3b1f REQ-FUNC-cbabee56 REQ-FUNC-fb9d0aa2
-// REQ-FUNC-afd00177 REQ-DATA-8b17aca8 REQ-FUNC-faac1a6b REQ-FUNC-076f5347 REQ-FUNC-469cc8aa REQ-REL-7aff021a
-// REQ-FUNC-1329fe4f REQ-DATA-9faf9540 REQ-FUNC-4545289b REQ-SEC-c7f4c93c REQ-DATA-80951df4 REQ-TEST-bb896d31
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -31,7 +23,6 @@ const manifest = (): PluginManifest => parse(readFileSync(join(pluginFolder, "pl
 // biome-ignore lint/suspicious/noExplicitAny: printed JSON documents and fixture data, checked field by field.
 type Json = Record<string, any>;
 
-/** plc-tool uses the standard library only: any Python 3.11+ runs it. */
 const python = (() => {
   const name = process.env.VERA_TEST_PYTHON ?? (windows ? "python" : "python3");
   const found = spawnSync(
@@ -73,7 +64,6 @@ function cleanEnv() {
   const { VERA_RUN_CONTROL: _a, VERA_RESOURCE_STATE: _b, VERA_PATH_SCOPE: _c, ...rest } = process.env;
   return rest;
 }
-/** plc-tool, always under the socket and process guard. */
 function pt(args: string[]): Run {
   const result = spawnSync(python, [script, ...args], {
     cwd: root,
@@ -111,7 +101,6 @@ async function changeText(file: string, change: (text: string) => string) {
   expect(after, `${file} changed`).not.toBe(before);
   await writeFile(file, after);
 }
-/** design on the (possibly changed) example; returns the run folder (absolute) and the printed document. */
 function design(extra: string[] = []): { folder: string; run: Run } {
   const run = pt(["design", "--request", REQUEST, ...extra]);
   expect(run.code, run.stdout + run.stderr).toBe(0);
@@ -398,7 +387,6 @@ describe("design: the two-pump example (PLC-01-A)", { timeout: 120_000 }, () => 
     const main = readFileSync(join(folder, "program/prg_main.st"), "utf8");
     expect(main).toContain("PROGRAM PRG_Main");
     expect(main).toContain("P1_Cmd := fbPump1.Run AND NOT P1_Fault;");
-    // The motor's start carries the interlock too, so a blocked contactor never latches Failed for missing feedback.
     expect(main).toContain(
       "fbPump1(Start := (fbStation.Run1 OR (NOT Auto_Mode AND P1_Manual)) AND NOT P1_Fault,",
     );
@@ -490,7 +478,6 @@ describe("allocation, hardware selection and unknown catalog values", { timeout:
     const rows = Object.fromEntries(io.rows.map((row: Json) => [row.tag, row.address]));
     expect(rows).toMatchObject({ P1_Running: "%IX0.0", P1_Cmd: "%QX0.0", Tank_Level: "%IW100" });
     const hardware = await readJson(join(folder, "plc-hardware.json"));
-    // Six DO channels: one 8-channel module beats two 4-channel modules (fewest modules first).
     const output = hardware.groups.find((group: Json) => group.key.class === "DO");
     expect(output).toMatchObject({ requiredChannels: 6, selection: { orderCode: "EXA-DO8-R", modules: 1 } });
     const di = hardware.groups.find((group: Json) => group.key.class === "DI");
@@ -748,7 +735,6 @@ describe("PLCopen exchange (PLC-01-C)", { timeout: 120_000 }, () => {
     );
     const refused = pt(["xml", "--file", "plc/doctype.xml"]);
     expect([refused.code, codes(refused)]).toEqual([2, ["xml-format"]]);
-    // The same declaration in UTF-16 is refused too, and its entity never reaches the mapped name.
     const utf16 = `<?xml version="1.0" encoding="UTF-16"?>\n<!DOCTYPE project [<!ENTITY a "EXPANDED">]>\n<project xmlns="http://www.plcopen.org/xml/tc6_0201"><contentHeader name="&a;"/></project>\n`;
     await writeFile(join(root, "plc", "doctype16.xml"), Buffer.from(`﻿${utf16}`, "utf16le"));
     const refused16 = pt(["xml", "--file", "plc/doctype16.xml"]);
@@ -887,7 +873,6 @@ describe("refusals before anything is written", { timeout: 120_000 }, () => {
       ["request-format", (request) => (request.format = 2)],
       ["request-format", (request) => (request.kind = "vera-plc-other")],
       ["function-field", (request) => (request.functions[0].run = "P1_Running")],
-      // A second driver of one output would silently replace the first.
       ["function-field", (request) => (request.functions[1].run = "P1_Cmd")],
       ["function-field", (request) => (request.functions[3].output = "P1_Cmd")],
       ["function-field", (request) => request.interlocks[0].blockedBy.push("P1_Cmd")],
@@ -903,7 +888,6 @@ describe("refusals before anything is written", { timeout: 120_000 }, () => {
     await writeFile(join(root, REQUEST), original.replace('"spare": 20', '"spare": NaN'));
     let refusedNaN = pt(["design", "--request", REQUEST]);
     expect([refusedNaN.code, codes(refusedNaN)]).toEqual([2, ["request-format"]]);
-    // A number too large for a float would become infinity: refused the same way.
     for (const huge of ["1e400", `1${"0".repeat(400)}`]) {
       await writeFile(join(root, REQUEST), original.replace('"spare": 20', `"spare": ${huge}`));
       refusedNaN = pt(["design", "--request", REQUEST]);

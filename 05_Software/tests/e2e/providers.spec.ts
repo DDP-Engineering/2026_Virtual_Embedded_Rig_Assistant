@@ -59,7 +59,6 @@ async function audit(app: ElectronApplication) {
   const responses = await app.evaluate(() => Reflect.get(globalThis, "veraProviderResponses"));
   const events = (await app.evaluate(() => Reflect.get(globalThis, "veraProviderEvents"))) as unknown[];
   for (const event of events) expect(eventEnvelopeSchema.safeParse(event).success).toBe(true);
-  // Inspect the actual React provider's QueryClient without adding a production debug bridge.
   const caches = await page.evaluate(() => {
     const root = document.getElementById("root");
     if (!root) throw new Error("Missing React root");
@@ -133,7 +132,6 @@ test("provider UI saves masked keys and exposes only bounded hints in every IPC 
     const status = await page.evaluate(() =>
       (window as unknown as { vera: VeraBridge }).vera.invoke("providers.list", {}),
     );
-    // REQ-UX-99837616: without OS encryption the page says so; the save asks nothing.
     if (!status.secureStorage) await expect(page.locator("[data-storage-notice]").first()).toBeVisible();
     await expect(input).toHaveCount(0);
     await expect(dialog).toHaveCount(0);
@@ -149,7 +147,6 @@ test("provider UI saves masked keys and exposes only bounded hints in every IPC 
     const restart = await app.firstWindow();
     await restart.getByRole("button", { name: "Settings", exact: true }).click();
     await restart.locator('[data-section="providers"]').click();
-    // Saved either way (REQ-SEC-47e726a7): encrypted, or marked weak when the system cannot encrypt.
     await expect(restart.locator('[data-provider="openai"] [data-provider-hint]')).toHaveText("fak…9Zx4");
     expect(existsSync(join(data, "credentials.json"))).toBe(true);
     const stored = readFileSync(join(data, "credentials.json"), "utf8");
@@ -242,7 +239,6 @@ test("custom model image capability survives restart and can be cleared", async 
   }
 });
 
-// REQ-UX-2ccfac13
 test("custom connections offer a 300 s response timeout and save the entered value", async () => {
   test.slow();
   const data = await mkdtemp(join(tmpdir(), "vera-response-timeout-"));
@@ -307,7 +303,6 @@ test("custom provider add edit remove and the unencrypted-storage notice", async
     );
     if (!list.secureStorage) await expect(page.locator("[data-storage-notice]").first()).toBeVisible();
     await expect(section.locator('[data-provider-editor="custom"]')).toHaveCount(0);
-    // The card lists the provider's catalog, not the configured model; the editor shows the saved edit.
     await row.getByRole("button", { name: "Edit Local fixture", exact: true }).click();
     await expect(dialog.getByLabel("Model", { exact: true })).toHaveValue("edited-fake-model");
     await expect(dialog.getByLabel("Endpoint API key", { exact: true })).toHaveValue("");

@@ -1,4 +1,3 @@
-// REQ-NFR-935d7356
 import { diagnosticEntrySchema } from "@vera/shared";
 import { expect, it } from "vitest";
 import { CaptureRecorder } from "./recorder.js";
@@ -47,7 +46,6 @@ it("returns at once from every push while the disk stalls, and counts entries pa
   const started = performance.now();
   for (let n = 0; n < 1500; n++) recorder.push(event(n));
   expect(performance.now() - started).toBeLessThan(500);
-  // The first entry left the queue for the stalled write; the next 1000 filled it.
   expect(recorder.counts.lost).toBe(499);
   expect(recorder.incomplete).toBe(true);
   release();

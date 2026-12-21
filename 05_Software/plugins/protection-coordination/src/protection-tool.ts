@@ -1,7 +1,3 @@
-// The protection_coordination write tool (spec REQ-DATA-a5673202): evaluates candidate fuses and breakers of one
-// industrial catalog against a stored electrical-network result and prepares ONE new result file through the
-// write flow. The model, the catalog and every device are only read; nothing is configured.
-
 import type { PreparedChange } from "../../../src/libraries/core/src/tools/changes.js";
 import {
   type ToolContext,
@@ -28,7 +24,6 @@ import {
 import { industrialCatalogDir } from "../../industrial-catalog/src/industrial-catalog-schema.js";
 import { analyzeProtection, protectionRequestSchema } from "./protection.js";
 
-/** k of the cable table the network result names, if that table is unchanged since the network run. */
 async function cableK(
   root: string,
   text: string | undefined,
@@ -42,7 +37,6 @@ async function cableK(
     const { table, stamp } = await readCableTableFile(root, id, excludedRoots, inputGuard);
     if (stamp.sha256.slice(0, 16) !== prefix)
       return { k: null, text: `cable table ${id} changed since the network run` };
-    // Same k as electrical_network: the table's, else the adiabatic k of IEC 60364-5-54 Annex A.
     if (table.cable.k !== null) return { k: table.cable.k, text: `${text} (k ${table.cable.k})` };
     const k = adiabaticK(table);
     return {
@@ -57,7 +51,6 @@ async function cableK(
   }
 }
 
-/** The network result if its values still hold, with its inputs as the model holds them now. */
 function usableNetwork(
   network: ElectricalResult,
   model: ElectricalModel,
@@ -70,7 +63,6 @@ function usableNetwork(
 const staleText = (id: string, fresh: Freshness) =>
   `The network result ${id} is stale (changed: ${fresh.changed.join(", ") || "none"}; removed: ${fresh.removed.join(", ") || "none"}): run electrical_network again.`;
 
-/** Runs the engine and prepares the new result file; nothing is written before the change is applied. */
 export async function prepareProtectionCoordination(
   ctx: ToolContext,
   raw: unknown,
@@ -98,7 +90,6 @@ export async function prepareProtectionCoordination(
     if ("stale" in usable) throw Error(staleText(request.network, usable.stale));
     chosen = usable;
   } else {
-    // No run named: the newest network result whose values still hold.
     let newestStale: string | undefined;
     for (const entry of await listResults(ctx.root, file.model, excluded)) {
       if (entry.producer?.plugin !== "electrical-network" || entry.producer.operation !== "network") continue;
@@ -170,7 +161,6 @@ export async function prepareProtectionCoordination(
     ctx,
     signal,
     tool: "protection_coordination",
-    // The approval shows the network result and the catalog actually used.
     args: { ...request, network: network.runId, catalog: catalogId },
     result,
     model: file.model,

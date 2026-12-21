@@ -30,7 +30,6 @@ function configuredNavigationTimeout(error: unknown, navigationMs: number | unde
   return navigationMs !== undefined && error instanceof BrowserError && error.code === "operation-timeout";
 }
 
-/** Restricts every browser operation to the lease and tabs of a single VERA session. */
 export class AgentBrowser implements AgentBrowserPort {
   private browser: BrowserSession | undefined;
   private active: Tab | undefined;
@@ -99,7 +98,6 @@ export class AgentBrowser implements AgentBrowserPort {
       if (!grant || this.disabled(call.name)) throw new BrowserError("policy-denied");
       const closing = call.name === "browser_close";
       if (this.budget?.grant !== grant) this.budget = { grant, used: 0 };
-      // Leave one queue slot for close, even at the call or queue limit.
       if (this.pending >= browserAgentLimits.pending + Number(closing))
         throw new BrowserError("operation-limit");
       if (!closing && ++this.budget.used > browserAgentLimits.operations)
@@ -133,7 +131,6 @@ export class AgentBrowser implements AgentBrowserPort {
     const timer = setTimeout(() => timeout.abort(), delay);
     timer.unref();
     const closing = call.name === "browser_close";
-    // Startup can release its own failed lease. Let BrowserHost report that failure.
     const signal = AbortSignal.any(
       closing || opening ? [caller, timeout.signal] : [caller, timeout.signal, grant],
     );
@@ -264,7 +261,6 @@ export class AgentBrowser implements AgentBrowserPort {
       this.select(tab);
       return location;
     } catch (error) {
-      // The operation deadline owns session cancellation and cannot wait for tab disposal.
       if (!signal.aborted && !browser.closed.aborted && !configuredNavigationTimeout(error, navigationMs)) {
         if (page && !page.isClosed()) await browser.discardTab(page);
         if (!browser.tabs().some((tab) => !tab.isClosed())) await this.host.closeSession(this.owner);

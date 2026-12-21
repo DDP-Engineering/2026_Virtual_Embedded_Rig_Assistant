@@ -1,4 +1,3 @@
-/** Route xterm's generated CSS through CSSOM while retaining the application's strict style CSP. */
 export function terminalDocument(source: Document): {
   document: Document;
   open(operation: () => void): void;
@@ -35,7 +34,6 @@ export function terminalDocument(source: Document): {
   return {
     document,
     open(operation) {
-      // xterm 6's viewport uses the real document during synchronous open despite documentOverride.
       const original = source.createElement;
       source.createElement = createElement as Document["createElement"];
       try {

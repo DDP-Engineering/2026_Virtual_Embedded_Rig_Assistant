@@ -1,14 +1,3 @@
-"""prepare-packages: the one operation that contacts the network (spec REQ-DATA-865c8fbd section 3,
-REQ-FUNC-335f12b1).
-
-PlatformIO's own package manager installs the requested environment's platform (with the packages the platform
-selects), its declared libraries and Unity when the project has tests into the request's core folder and the owned
-libdeps folder, then the build engine tool-scons into the core. `--no-save` keeps platformio.ini unchanged; the
-project files are hashed before and after. A package's own postinstall script is PlatformIO's behavior and runs on
-the host (the rule's note says so). Nothing else of the project runs: the preflight refuses URL platforms, platform
-packages and non-exact libraries first.
-"""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -44,8 +33,6 @@ def prepare(cwd: Path, spelled: Path, raw: str, results: str | None) -> int:
     protocol = str(summary(ctx, name).get("uploadProtocol") or "")
     platform = packages.platform_of(request.core, str(ctx.config.value(name, "platform") or ""))
     if code == 0 and request.upload and protocol in UPLOADERS and platform is not None:
-        # Only when the request asks for uploading: PlatformIO requires every uploader of the platform for an upload
-        # target, at the requirements the platform declares.
         specs = packages.uploaders(platform, protocol)
         if specs:
             code, _ = run.step("install-uploaders", [*command, "pkg", "install", "-g", *[a for s in specs for a in ("-t", s)]],

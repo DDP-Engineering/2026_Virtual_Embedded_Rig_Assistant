@@ -1,10 +1,7 @@
-"""Consistent Overhead Byte Stuffing, the framing of BPIO2 packets: each frame ends with one 0x00 (spec section 5)."""
-
 from __future__ import annotations
 
 
 def encode(data: bytes) -> bytes:
-    """The COBS encoding of `data`, without the trailing delimiter."""
     out, block = bytearray(), bytearray()
     for byte in data:
         if byte == 0:
@@ -23,7 +20,6 @@ def encode(data: bytes) -> bytes:
 
 
 def decode(data: bytes) -> bytes:
-    """The bytes a COBS frame (without its delimiter) holds; ValueError when it is not valid COBS."""
     out, index = bytearray(), 0
     while index < len(data):
         code = data[index]

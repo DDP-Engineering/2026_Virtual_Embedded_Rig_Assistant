@@ -17,7 +17,6 @@ type Page = {
     rejected?: boolean;
   };
 };
-/** A stack of local pages. Input never passes through the chat editor or command history. */
 export class NestedMenu implements TerminalPanel {
   private pages: Page[] = [];
   private busy = false;
@@ -43,7 +42,6 @@ export class NestedMenu implements TerminalPanel {
   back() {
     if (this.pages.length > 1) this.pages.pop();
   }
-  /** True once the menu was closed; a top-level panel then leaves the terminal. */
   get closed() {
     return this.finished;
   }

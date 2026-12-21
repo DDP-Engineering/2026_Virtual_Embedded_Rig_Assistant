@@ -12,7 +12,6 @@ import {
   type RunRequest,
 } from "./runner.js";
 
-// REQ-SEC-f5c114de: the user's whole environment, like a shell command, without VERA's own state.
 it("gives a plugin program the user's environment without VERA's state", () => {
   const env = {
     GH_TOKEN: "token",
@@ -39,7 +38,6 @@ it("gives a plugin program the user's environment without VERA's state", () => {
   });
 });
 
-// REQ-SEC-f5c114de: names compare case-insensitively on Windows, so one PATH key and the program's own value win.
 it("keeps one key per variable on Windows, PATHEXT included", () => {
   const env = {
     Path: "C:/bin",
@@ -57,7 +55,6 @@ it("keeps one key per variable on Windows, PATHEXT included", () => {
   });
 });
 
-// REQ-SEC-e0567486: a program configured for VERA's uv gets none of the user's uv settings; others keep them.
 it("drops the user's uv and Python location variables only from a program whose own variables configure uv", () => {
   const env = {
     UV_INDEX_URL: "https://index.example",
@@ -123,7 +120,6 @@ it("admits a host-private cwd only when its canonical directory stays within the
 });
 
 describe("environment", () => {
-  // REQ-SEC-f5c114de
   it("copies the user's Windows variables case-insensitively without VERA's, then program env, then the fixed two", async () => {
     host = new FakeHost("win32", {
       OPENAI_API_KEY: "sk-secret",
@@ -308,7 +304,6 @@ describe("process tree", () => {
     host.spawn = (executable, args, options) => {
       if (!fail || !args.includes("-EncodedCommand")) return spawn(executable, args, options);
       const helper = new FakeProcess(999, executable, args, options);
-      // A failed helper and a helper that returns success without a child exit both have a deadline.
       helper.finish({ code: operation === "stop" ? 1 : 0, signal: null });
       return helper;
     };
@@ -316,7 +311,6 @@ describe("process tree", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     try {
       const run = await runner.start(
-        // A plugin program run (no command) has the same deadline as a built-in command.
         request({
           ...(command && { command }),
           ...(operation === "timeout" ? { timeoutMs: 100 } : { background: true }),
@@ -400,10 +394,8 @@ describe("output, log and retention", () => {
     host.programs[0]?.print(`\r\nPassword: `);
     host.programs[0]?.finish({ code: 0, signal: null });
     const result = await trimmed.done;
-    // The prompt's own trailing space at the end of the stream stays.
     expect(result.output).toBe("Name\nboard.c\nPassword: ");
     expect(await readFile(join(root, result.log), "utf8")).toBe("Name\r\nboard.c\r\nPassword: ");
-    // Other runs keep their spaces.
     const plain = await runner.start(request());
     host.programs[1]?.print("a  \n");
     host.programs[1]?.finish({ code: 0, signal: null });
@@ -512,7 +504,6 @@ describe("background runs", () => {
 });
 
 describe("serial-port guard", () => {
-  // REQ-SEC-10e10006
   it.each(["COM3", "/dev/ttyUSB0", "/dev/serial/by-id/usb-probe"])(
     "locks original program arguments behind string launchers: %s",
     async (port) => {
@@ -549,7 +540,6 @@ describe("serial-port guard", () => {
     expect(host.programs).toHaveLength(3);
   });
 
-  // REQ-SEC-016c9aad: a foreground run holds its port until it ends, against foreground and background runs.
   it("holds a port for an unfinished foreground run", async () => {
     const upload = await runner.start(request({ sessionId: "a", args: ["upload", "--port", "COM3"] }));
     for (const background of [false, true])
@@ -563,7 +553,6 @@ describe("serial-port guard", () => {
     expect(host.programs).toHaveLength(2);
   });
 
-  // REQ-FUNC-868fc8ab: a /dev/serial/by-id link and its device are one port; an unresolvable path stays as written.
   it("compares Linux device paths after resolving their links", async () => {
     const links: Record<string, string> = { "/dev/serial/by-id/usb-Arduino-if00": "/dev/ttyACM0" };
     const resolving = make({
@@ -640,7 +629,6 @@ describe("beforeSpawn (REQ-SEC-370f2d9b)", () => {
     expect((await run.done).exitCode).toBe(0);
   });
 
-  // C16: a refused run already had a start record; without an end record the Runs tab showed it as interrupted.
   it("records a run refused before its spawn as not started, not interrupted", async () => {
     await expect(
       runner.start(
@@ -671,7 +659,6 @@ describe("run records, list, log and stop (spec REQ-DATA-f563074f)", () => {
   const record = async (id: string) =>
     JSON.parse(await readFile(join(root, ".vera", "runs", `${id}.json`), "utf8")) as Record<string, unknown>;
 
-  // REQ-DATA-f563074f
   it("records the plugin, program, agent arguments and start, then the end of each run", async () => {
     runner = make({ host, clock: { sleep: async () => {} }, now });
     const run = await runner.start(request({ label, background: true, executable: "/opt/node" }));
@@ -707,7 +694,6 @@ describe("run records, list, log and stop (spec REQ-DATA-f563074f)", () => {
     expect(await record(timed.id)).toMatchObject({ end: "timedOut" });
   });
 
-  // REQ-DATA-f563074f
   it("prunes a run's record together with its log", async () => {
     runner = make({ host, clock: { sleep: async () => {} }, logsKept: 2 });
     const ids: string[] = [];
@@ -740,7 +726,6 @@ describe("run records, list, log and stop (spec REQ-DATA-f563074f)", () => {
     expect(active.read().running).toBe(true);
   });
 
-  // REQ-FUNC-dd50ebed REQ-FUNC-ddcd96b8 REQ-FUNC-1e7d6449
   it("reads the host's background, log count and log size limits at each start", async () => {
     const limits = { backgroundPrograms: 2, runLogsKept: 2, runLogBytes: 10 };
     runner = make({
@@ -759,14 +744,11 @@ describe("run records, list, log and stop (spec REQ-DATA-f563074f)", () => {
     });
     limits.backgroundPrograms = 3;
     await runner.start(request({ background: true }));
-    // The log stops at the size read when the run started.
     const logged = await runner.start(request({ label }));
-    // Whole chunks are written until the one that crosses the size, then the marker.
     for (let chunk = 0; chunk < 4; chunk++) host.programs.at(-1)?.print("x".repeat(8));
     host.programs.at(-1)?.finish({ code: 0, signal: null });
     const result = await logged.done;
     expect(await readFile(join(root, result.log), "utf8")).toMatch(/^x{16}\n\[VERA\] log truncated/);
-    // Two run folders are kept once more runs end.
     const ids: string[] = [result.runId];
     for (let i = 0; i < 2; i++) {
       const run = await runner.start(request({ label }));
@@ -779,7 +761,6 @@ describe("run records, list, log and stop (spec REQ-DATA-f563074f)", () => {
     expect(names.filter((name) => name.startsWith(ids[0] as string))).toEqual([]);
   });
 
-  // REQ-FUNC-39617f81
   it("lists one workbench's runs newest first, running, ended or interrupted, at most 50", async () => {
     const other = await realpath(await mkdtemp(join(tmpdir(), "vera-runner-other-")));
     await mkdir(join(other, ".vera"));
@@ -839,7 +820,6 @@ describe("run records, list, log and stop (spec REQ-DATA-f563074f)", () => {
     await rm(other, { recursive: true, force: true });
   });
 
-  // REQ-FUNC-f024d73c
   it("reads the tail of a run log with whether it was truncated and is running", async () => {
     runner = make({ host, clock: { sleep: async () => {} } });
     const run = await runner.start(request({ label, background: true }));
@@ -878,7 +858,6 @@ describe("run records, list, log and stop (spec REQ-DATA-f563074f)", () => {
     });
   });
 
-  // REQ-FUNC-8c38d223
   it("stops a running run of the workbench and refuses a run that is not running there", async () => {
     const other = await realpath(await mkdtemp(join(tmpdir(), "vera-runner-other-")));
     runner = make({ host, clock: { sleep: async () => {} } });
@@ -894,7 +873,6 @@ describe("run records, list, log and stop (spec REQ-DATA-f563074f)", () => {
 });
 
 describe("review round 1 (spec REQ-DATA-f563074f)", () => {
-  // REQ-FUNC-8c38d223: a stop that lands while the record is written before spawn still prevents the spawn.
   it("never spawns a run stopped during its pre-spawn record write", async () => {
     runner = make({ host, clock: { sleep: async () => {} } });
     for (let attempt = 0; attempt < 20; attempt++) {
@@ -911,7 +889,6 @@ describe("review round 1 (spec REQ-DATA-f563074f)", () => {
     expect(host.programs).toEqual([]);
   });
 
-  // REQ-FUNC-f024d73c: a truncated tail starts at a line boundary, never inside a line.
   it("starts a truncated log tail after its first line break", async () => {
     runner = make({ host, clock: { sleep: async () => {} } });
     const run = await runner.start(request({ background: true }));
@@ -933,7 +910,6 @@ describe("review round 1 (spec REQ-DATA-f563074f)", () => {
   });
 });
 
-// REQ-SEC-3856567c
 it("refuses an application-data working directory and its alias before spawn", async () => {
   const data = join(root, "data");
   await mkdir(data);
@@ -968,7 +944,6 @@ describe("diagnostic metadata", () => {
   const records = async (id: string) =>
     JSON.parse(await readFile(join(root, ".vera", "runs", `${id}.json`), "utf8")) as Record<string, unknown>;
 
-  // REQ-DATA-a539f49a
   it("writes the starting tool call and turn into the record, and whether the log reached its limit", async () => {
     runner = make({ host, clock: { sleep: async () => {} }, logBytes: 10 });
     const linked = await runner.start(request({ toolCallId: "call_7", turnId: "01TURN" }));
@@ -991,7 +966,6 @@ describe("diagnostic metadata", () => {
     expect(record).not.toHaveProperty("turnId");
   });
 
-  // REQ-FUNC-3d74b52d: the observer sees identifiers and outcomes, never arguments or output.
   it("tells its observer about each start and end without arguments or output", async () => {
     const seen: unknown[] = [];
     runner = make({ host, clock: { sleep: async () => {} }, observe: (event) => seen.push(event) });
@@ -1036,7 +1010,6 @@ describe("diagnostic metadata", () => {
     expect(seen).toEqual(["start", "end"]);
   });
 
-  // REQ-DATA-a539f49a REQ-FUNC-3d74b52d: a HIL plan hold names its call and turn and is observed like a run.
   it("links and observes a plan hold", async () => {
     const seen: unknown[] = [];
     runner = make({ host, clock: { sleep: async () => {} }, observe: (event) => seen.push(event) });
@@ -1080,7 +1053,6 @@ describe("diagnostic metadata", () => {
     expect(await run.done).toMatchObject({ exitCode: 0 });
   });
 
-  // REQ-DATA-4b201b44
   it("reduces only a successful run's log, and only when its workbench keeps no successful output", async () => {
     let keep = false;
     runner = make({ host, clock: { sleep: async () => {} }, keepLog: () => keep });

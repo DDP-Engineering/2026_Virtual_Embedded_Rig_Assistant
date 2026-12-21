@@ -1,5 +1,3 @@
-// Electrical results (spec REQ-DATA-06c0bd54 "Result document"): strict reading and freshness derived from the input
-// snapshots a result copied from the model. VERA never stores a stale flag and never rewrites a result.
 import {
   type ElectricalModel,
   type ElectricalResult,
@@ -10,13 +8,10 @@ import { unitProblem } from "./units.js";
 
 export interface Freshness {
   freshness: "current" | "stale";
-  /** Inputs whose entity now hashes differently from the snapshot. */
   changed: string[];
-  /** Inputs whose entity no longer exists. */
   removed: string[];
 }
 
-/** The result, or its first problem; `folder` is the run folder name the run ID must equal. */
 export function checkResult(
   raw: unknown,
   folder: string,
@@ -59,7 +54,6 @@ export function checkResult(
   return { result };
 }
 
-/** What the network calculation reads of an entity: not `rcdTypes`, and of a protection object only its rated current. */
 export function networkView(entity: unknown): unknown {
   if (typeof entity !== "object" || entity === null) return entity;
   const copy = structuredClone(entity) as {
@@ -68,7 +62,6 @@ export function networkView(entity: unknown): unknown {
     attributes?: Record<string, unknown>;
     properties?: Record<string, unknown>;
   };
-  // The network reads In for sizing and the curve or device kind for the maximum disconnection length.
   if (copy.type === "protection")
     return {
       id: copy.id,
@@ -84,7 +77,6 @@ export function networkView(entity: unknown): unknown {
   return copy;
 }
 
-/** What the lighting engine reads of an entity: of the model project only its ID, of a load its category and power. */
 export function lightingView(entity: unknown): unknown {
   if (typeof entity !== "object" || entity === null) return entity;
   const value = entity as {
@@ -104,13 +96,11 @@ export function lightingView(entity: unknown): unknown {
   return entity;
 }
 
-// A change of data a producer's calculation never reads leaves its result current.
 const views: Readonly<Record<string, (entity: unknown) => unknown>> = {
   "electrical-network": networkView,
   "lighting-design": lightingView,
 };
 
-/** Adds the workbench files of a result that changed or are gone (paths) to its model freshness. */
 export function withFileChanges(
   freshness: Freshness,
   files: { changed: readonly string[]; removed: readonly string[] },
@@ -120,7 +110,6 @@ export function withFileChanges(
   return { freshness: changed.length || removed.length ? "stale" : "current", changed, removed };
 }
 
-/** Compares every input snapshot with the current model; without a model every input is removed. */
 export function resultFreshness(result: ElectricalResult, model: ElectricalModel | null): Freshness {
   const entities = model ? modelEntities(model) : new Map<string, unknown>();
   const view = views[result.producer.plugin] ?? ((entity: unknown) => entity);
@@ -134,10 +123,6 @@ export function resultFreshness(result: ElectricalResult, model: ElectricalModel
   return { freshness: changed.length || removed.length ? "stale" : "current", changed, removed };
 }
 
-/**
- * A current result whose inputs carry the model's entities where they changed only in data its producer does not
- * read: a result built on it then copies what the model holds now, so it is current itself. `refreshed` names them.
- */
 export function withCurrentInputs(
   result: ElectricalResult,
   model: ElectricalModel,

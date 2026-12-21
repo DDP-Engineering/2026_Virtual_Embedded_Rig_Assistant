@@ -7,11 +7,9 @@ export const changeSummarySchema = z.strictObject({
   sessionId: sessionIdSchema,
   path: z.string().min(1),
   createdAt: z.iso.datetime(),
-  /** Absent, with diffIncomplete, when the diff ran out of its calculation budget. */
   added: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
   removed: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER).optional(),
   diffIncomplete: z.literal(true).optional(),
-  /** One-based ordinal of a proven turn in this session's durable event order. */
   turnNumber: changeIdSchema.optional(),
 });
 export const changeDetailSchema = changeSummarySchema.extend({ diff: z.string() });

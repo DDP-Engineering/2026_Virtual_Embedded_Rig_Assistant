@@ -1,7 +1,3 @@
-"""The run folder and its format 1 electrical result (spec REQ-DATA-06c0bd54 "Result document", REQ-DATA-d91d48ca
-"Result mapping"). The folder is created only once the calculation finished and the result is serialised; an existing
-folder is never touched (REQ-REL-6d7fb78a)."""
-
 from __future__ import annotations
 
 import json
@@ -18,8 +14,8 @@ from .workspace import PathRefused, allowed_output, relative, results_directory,
 DEFAULT_RESULTS = "electrical-automation-results"
 OUTPUT_LIMIT = 11000
 MAX_LIST = 2000
-MAX_SUMMARY = 500  # electricalLimits.resultSummaryRows
-MAX_INPUTS = 1000  # electricalLimits.resultInputs
+MAX_SUMMARY = 500
+MAX_INPUTS = 1000
 EXIT = {"completed": 0, "incomplete": 3, "blocked": 2, "error": 4, "interrupted": 5}
 PRELIMINARY = ("Physics-based simulation of one cell with the parameter set and conditions listed here: not a measured "
                "result, a lifetime or ageing prediction, or a BMS setting.")
@@ -63,8 +59,6 @@ def rounded(value: float | None, digits: int = 3) -> float | None:
 
 
 class RunFolder:
-    """Where a writing operation will put its files; checked before the calculation, created after it."""
-
     def __init__(self, cwd: Path, spelled: Path, raw_dir: str | None, run_id: str | None) -> None:
         if run_id is not None and not valid_run_id(run_id):
             raise Refused(f"--run-id {run_id[:64]!r} is not a plain folder name.")
@@ -79,7 +73,6 @@ class RunFolder:
             raise Refused(f"The run folder {relative(cwd, self.folder)} exists already; choose another --run-id.")
 
     def write(self, document: dict[str, Any], report_md: str, extra: dict[str, str] | None = None) -> str:
-        """Creates the folder and its files; the result is serialised first, so a failure there leaves no folder."""
         result_json = json.dumps(document, ensure_ascii=False, indent=2, allow_nan=False) + "\n"
         try:
             self.root.mkdir(parents=True, exist_ok=True)

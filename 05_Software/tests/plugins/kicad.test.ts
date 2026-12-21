@@ -1,9 +1,3 @@
-// The kicad plugin. Default tests check the package, its catalog registration, the rules, the shared path module
-// and the kicad-tool script on the toolchain's Python: refusals and the in-process seams of
-// tests/fixtures/kicad/internals.py need no KiCad. The cases against the hand-derived fixtures
-// (tests/fixtures/kicad/README.md) run the real KiCad 10 the helper finds and are skipped, with that reason, on a
-// host without it. VERA_KICAD_UV names a real uv: the opt-in test provisions the plugin and runs it through the
-// ProgramRunner.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -33,7 +27,6 @@ const source = fileURLToPath(new URL("kicad/", plugins));
 const scripts = join(source, "scripts");
 const tool = join(scripts, "kicad_tool.py");
 const fixtures = fileURLToPath(new URL("../fixtures/kicad/", import.meta.url));
-// Unusual characters by code point: the formatter would turn their escapes into invisible raw characters.
 const NBSP = String.fromCodePoint(0xa0);
 const internals = join(fixtures, "internals.py");
 const windows = process.platform === "win32";
@@ -60,7 +53,6 @@ interface Artifact {
   bytes: number;
   sha256: string;
 }
-/** The printed brief of a run (spec §5): counts and top items, the sections `query` pages through. */
 interface ToolDocument {
   format: number;
   tool: string;
@@ -81,11 +73,9 @@ interface ToolDocument {
   result: string;
   report: string;
   truncated: boolean;
-  /** How to page the run's lists (`kicad-tool query --run ...`). */
   query?: string;
   errors?: Problem[];
 }
-/** result.json: the complete document. */
 interface FullDocument {
   format: number;
   tool: string;
@@ -124,7 +114,6 @@ const settle = (result: ReturnType<typeof spawnSync>, label: string) => {
   }
   return { code: result.status, stdout, stderr: String(result.stderr), doc };
 };
-/** Runs kicad-tool in `cwd`. */
 const kt = (args: string[], cwd: string, env: NodeJS.ProcessEnv = sourceEnv()) =>
   settle(
     spawnSync(python, [tool, ...args], {
@@ -136,7 +125,6 @@ const kt = (args: string[], cwd: string, env: NodeJS.ProcessEnv = sourceEnv()) =
     }),
     args.join(" "),
   );
-/** Runs an internals.py seam in `cwd`. */
 const seam = (command: string, args: string[], cwd: string) =>
   spawnSync(python, [internals, scripts, command, ...args], {
     cwd,
@@ -153,7 +141,6 @@ const refusal = (run: ReturnType<typeof kt>, code: string, message: string | Reg
   if (typeof message === "string") expect(text).toContain(message);
   else expect(text).toMatch(message);
 };
-/** The references KiCad itself gives the placed symbols: one per component of its netlist. */
 async function kicadReferences(dir: string, project: string): Promise<string[]> {
   const run = kt(["netlist", "--project", project], dir);
   expect(run.code, run.stdout).toBe(0);
@@ -164,7 +151,6 @@ async function kicadReferences(dir: string, project: string): Promise<string[]> 
   return data.components.map((component) => component.reference);
 }
 
-/** Every file below `dir` with its SHA-256, by relative path with `/`. */
 async function hashes(dir: string): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   const walk = async (folder: string) => {
@@ -178,17 +164,13 @@ async function hashes(dir: string): Promise<Record<string, string>> {
   return out;
 }
 const PROJECTS = ["hier", "erc", "board", "kicad9", "excl", "features", "tolerant"];
-/** A fresh workbench holding copies of the fixture projects. */
 async function workbench(name: string): Promise<string> {
   const dir = await realpath(await mkdtemp(join(tmpdir(), `vera-kicad-${name}-`)));
   for (const project of PROJECTS) await cp(join(fixtures, project), join(dir, project), { recursive: true });
   return dir;
 }
-/** The result.json of a completed run. */
 const stored = async (dir: string, doc: ToolDocument | undefined): Promise<FullDocument> =>
   JSON.parse(await readFile(join(dir, doc?.result as string), "utf8"));
-/** A command line that kicad-tool accepts: reading the project gives no refusal; only the missing KiCad (a seam)
- * stops the run, so no KiCad is needed. */
 const accepted = (args: string[], cwd: string) => {
   const run = settle(seam("version", ["none", ...args], cwd), args.join(" "));
   expect(run.code, run.stdout).toBe(2);
@@ -207,7 +189,6 @@ const results = async (dir: string) => {
 };
 
 it("publishes the official kicad package, its pack and two installed skills", async () => {
-  // REQ-FUNC-1ae67789, REQ-DATA-ece2d69c, REQ-UX-f366d2db
   const m = await manifest();
   expect(validatePluginManifest(m).issues).toEqual([]);
   expect(m).toMatchObject({
@@ -229,7 +210,6 @@ it("publishes the official kicad package, its pack and two installed skills", as
     range: ">=10.0,<11",
   });
   expect(m.programs["kicad-tool"]?.install).toEqual({ script: "scripts/kicad_tool.py" });
-  // No `uses`: VERA runs kicad-tool also when it found no kicad-cli, so inspect and query need no KiCad (R9).
   expect(m.programs["kicad-tool"]?.uses).toBeUndefined();
   for (const text of [
     m.description,
@@ -283,7 +263,6 @@ it("publishes the official kicad package, its pack and two installed skills", as
     }
     const schematic = (await skills.read("plugin", "schematic-review")).content;
     expect(schematic).toMatch(/electrical requirements/);
-    // One ERC run (review-report holds it), the pin table for a datasheet check, defaults instead of questions.
     expect(schematic.match(/kicad-tool erc /g) ?? []).toHaveLength(0);
     for (const phrase of ["review-report", "pinmap", "datasheet", "diff"])
       expect(schematic).toContain(phrase);
@@ -446,7 +425,6 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
     refusal(kt(["erc", "--project", "hier/hier.kicad_sch", "--run-id", "../x"], dir), "usage", "--run-id");
     refusal(kt(["erc", "--project", "hier/notes.txt"], dir), "project", ".kicad_pro");
     refusal(kt(["diff", "--project", "features"], dir), "usage", "--against");
-    // Abbreviations and repeated options are read as argparse reads them: the last value wins.
     accepted(["erc", "--proj", "hier/hier.kicad_sch"], dir);
     accepted(["erc", "--project", "erc/erc.kicad_sch", "--project", "hier/hier.kicad_sch"], dir);
     accepted(["drc", "--project", "board/defects.kicad_pro", "--refill-zones", "--refill-zones"], dir);
@@ -481,7 +459,6 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
     const work = await workbench("broken");
     try {
       const before = await hashes(work);
-      // A missing sheet file, a project file that is no JSON, a sheet shared from a folder of the workbench: read.
       await rm(join(work, "hier", "channel.kicad_sch"));
       accepted(["erc", "--project", "hier/hier.kicad_pro"], work);
       await writeFile(join(work, "board", "defects.kicad_pro"), "{ not json");
@@ -493,7 +470,6 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
       );
       await writeFile(join(work, "outside.kicad_sch"), '(kicad_sch (version 20260306) (uuid "o"))\n');
       accepted(["erc", "--project", "erc/erc.kicad_pro"], work);
-      // A file KiCad could not read either: a parenthesis that never closes, trailing text.
       await writeFile(
         join(work, "erc", "block.kicad_sch"),
         '(kicad_sch\n\t(version 20260306)\n\t(uuid "x"\n',
@@ -517,7 +493,6 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
       refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", /never ends on its line/);
       await writeFile(join(work, "erc", "erc.kicad_sch"), `(kicad_sch${"X".repeat(12_000)})\n`);
       refusal(kt(["erc", "--project", "erc/erc.kicad_pro"], work), "project", /not a KiCad schematic/);
-      // Nothing to analyse: no board for DRC, no schematic for ERC.
       refusal(kt(["drc", "--project", "hier/hier.kicad_pro"], work), "project", /board/);
       refusal(kt(["erc", "--project", "board/clean.kicad_pcb"], work), "project", /schematic/);
       refusal(
@@ -553,7 +528,6 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
       const newer = await readFile(join(work, "board", "defects.kicad_pcb"));
       refusal(kt(["drc", "--project", "board/defects.kicad_pcb"], work), "project", /29991231.*newer KiCad/);
       expect(sha256(await readFile(join(work, "board", "defects.kicad_pcb")))).toBe(sha256(newer));
-      // kicad-tool reads files from KiCad 8 on: KiCad 7's formats are refused.
       await writeFile(
         join(work, "board", "defects.kicad_pcb"),
         board.replace("(version 20260206)", "(version 20221018)"),
@@ -676,14 +650,12 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
         oldPassed: string;
       };
       const exe = "kicad-cli.exe";
-      // The search order: absolute PATH entries (a relative one is skipped), then each install root newest first.
       expect(found.order).toEqual([
         join(root, "path-entry", exe),
         join(root, "Program Files", "KiCad", "10.0", "bin", exe),
         join(root, "Program Files", "KiCad", "9.0", "bin", exe),
         join(root, "Local", "Programs", "KiCad", "10.1", "bin", exe),
       ]);
-      // The highest KiCad 10, not the first file found (a KiCad 9 on PATH).
       expect(found.best).toBe(join(root, "Local", "Programs", "KiCad", "10.1", "bin", exe));
       expect(found.bestVersion).toBe("10.1.0");
       expect(found.passed).toBe(join(root, "Program Files", "KiCad", "10.0", "bin", exe));
@@ -806,8 +778,6 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
       const project = JSON.parse(await readFile(join(fixtures, "erc", "erc.kicad_pro"), "utf8"));
       const table = await readFile(join(fixtures, "erc", "sym-lib-table"), "utf8");
       const ercArgs = ["erc", "--project", "erc/erc.kicad_pro"];
-      // Sheet files: absolute, climbing within the workbench, from the home folder, through variables, with a
-      // backslash, a long name, a sheet that is missing: all read (missing ones become findings).
       for (const sheet of [
         join(work, "erc", "block.kicad_sch"),
         "../erc/block.kicad_sch",
@@ -837,7 +807,6 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
       );
       accepted(ercArgs, work);
       await writeFile(join(work, "erc", "erc.kicad_sch"), root);
-      // Library tables: network paths, user variables, other library types, KiCad's own variables.
       for (const uri of [
         "//host/share/x.kicad_sym",
         "${MYLIB}/x.kicad_sym",
@@ -859,7 +828,6 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
         accepted(ercArgs, work);
       }
       await writeFile(join(work, "erc", "sym-lib-table"), table);
-      // Project files: text variables of any value, NaN, repeated keys, ERC's simulation model check, drawing sheets.
       for (const changed of [
         {
           ...project,
@@ -879,7 +847,6 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
         '{"erc": {"rule_severities": {"simulation_model_issue": "error", "simulation_model_issue": "ignore"}}, "x": NaN}',
       );
       accepted(ercArgs, work);
-      // 13 levels of two sheets each: 8191 sheet instances, read in full.
       await mkdir(join(work, "deep"));
       for (let level = 0; level <= 12; level += 1) {
         const sheets =
@@ -897,7 +864,6 @@ describe("kicad-tool without KiCad", { timeout: 300_000 }, () => {
         );
       }
       accepted(["erc", "--project", "deep/l0.kicad_sch"], work);
-      // A board of any size is streamed: the old 64 MiB parse limit is gone.
       await writeFile(
         join(work, "board", "padded.kicad_pcb"),
         `(kicad_pcb (version 20260206)${" ".repeat(2 * 1024 * 1024)}(layers (0 "F.Cu" signal)))\n`,
@@ -1030,7 +996,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     for (const file of stored_.project.files) expect(file.sha256, file.path).toBe(pristine[file.path]);
     expect(stored_.project.files.find((file) => file.path === "hier/hier.kicad_sch")?.format).toBe(20260306);
     expect(stored_.summary.counts).toEqual(doc.summary.counts);
-    // File hashes live only in result.json (R11).
     expect(JSON.stringify(doc)).not.toMatch(/sha256/);
     expect((await readdir(join(dir, "electronics-results", "doc-1"))).sort()).toEqual([
       "erc.json",
@@ -1213,7 +1178,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     expect(bom.excluded.map((instance: { reference: string }) => instance.reference)).toEqual(["H1"]);
     expect(bom.instances).toHaveLength(17);
     expect(doc.summary.counts).toEqual({ rows: 10, parts: 16, excluded: 1, dnp: 1 });
-    // Manufacturer and extra fields as columns and grouping keys.
     ok(["bom", "--project", "features", "--fields", "LCSC", "--run-id", "bom-2"]);
     const extra = (await readFile(join(dir, "electronics-results/bom-2/bom.csv"), "utf8"))
       .trim()
@@ -1260,7 +1224,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       pin_not_driven: 2,
       pin_to_pin: 1,
     });
-    // The brief shows every type before a second item of one type.
     expect(new Set(doc.summary.top.map((item: { type: string }) => item.type)).size).toBe(6);
     const stored_ = await full(doc);
     const found = (
@@ -1306,14 +1269,12 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     const report = await readFile(join(dir, "electronics-results/erc-1/report.md"), "utf8");
     expect(report).toContain("Duplicate references (kicad-tool's check, not KiCad's): R1 (unit 1) x2");
     expect(report.indexOf("## Summary")).toBeLessThan(report.indexOf("## Project files"));
-    // An excluded violation is an exclusion, never an error: KiCad 10 keeps its severity and marks it excluded.
     const excluded = ok(["erc", "--project", "excl/erc.kicad_pro", "--run-id", "erc-x"]);
     expect(excluded.summary.counts).toEqual({ error: 5, warning: 2, exclusion: 1 });
     const excludedFull = await full(excluded);
     expect(
       excludedFull.summary.violations.filter((v: { type: string }) => v.type === "wire_dangling"),
     ).toEqual([expect.objectContaining({ severity: "exclusion", kicadSeverity: "error" })]);
-    // A symbol without an instance entry for its path (an edited file): left out of the check, with a warning.
     const layouts = await workbench("layouts");
     try {
       const modern = await readFile(join(layouts, "erc", "erc.kicad_sch"), "utf8");
@@ -1331,7 +1292,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     }
     const edges = await workbench("edges");
     try {
-      // An empty instance reference is unannotated: KiCad's netlist shows R?, so R1 is no duplicate.
       const modern = await readFile(join(edges, "erc", "erc.kicad_sch"), "utf8");
       const at = modern.lastIndexOf('(reference "R1")');
       await writeFile(
@@ -1342,7 +1302,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       const shown = await kicadReferences(edges, "erc/erc.kicad_pro");
       expect(shown.filter((reference) => reference === "R1")).toHaveLength(1);
       expect(shown).toContain("R?");
-      // Repeated items: KiCad takes the last `reference` of an entry and the last entry for a path, as kicad-tool does.
       await writeFile(
         join(edges, "erc", "erc.kicad_sch"),
         `${modern.slice(0, at)}(reference "R2") (reference "R1")${modern.slice(at + 16)}`,
@@ -1360,7 +1319,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       );
       expect(ok(["erc", "--project", "erc/erc.kicad_pro"], edges).summary.duplicateCount).toBe(0);
       expect(await kicadReferences(edges, "erc/erc.kicad_pro")).toContain("R2");
-      // Unannotated symbols (R?) are KiCad's own ERC check, not duplicates.
       await writeFile(join(edges, "erc", "erc.kicad_sch"), modern.replaceAll('"R1"', '"R?"'));
       expect(ok(["erc", "--project", "erc/erc.kicad_pro"], edges).summary.duplicateCount).toBe(0);
     } finally {
@@ -1402,7 +1360,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     expect(
       inspected.summary.instances.map((instance: { reference: string }) => instance.reference).sort(),
     ).toEqual(["J1", "R101"]);
-    // A sheet outside the workbench is read only in Bypass mode, where file tools reach the whole file system.
     const outer = await realpath(await mkdtemp(join(tmpdir(), "vera-kicad-outer-")));
     try {
       const bench = join(outer, "bench");
@@ -1447,7 +1404,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       const netlist = ok(["netlist", "--project", "erc/erc.kicad_pro"], work);
       const net = netlist.artifacts.find((artifact) => artifact.endsWith("netlist.net")) as string;
       expect(await readFile(join(work, net), "utf8")).toContain('(name "/blk3/")');
-      // KiCad 10 reads a symbol library given as a folder of .kicad_sym files; kicad-tool copies them.
       await writeFile(join(work, "erc", "erc.kicad_sch"), root);
       await mkdir(join(work, "erc", "symbols"));
       await cp(join(work, "erc", "fixture.kicad_sym"), join(work, "erc", "symbols", "fixture.kicad_sym"));
@@ -1460,7 +1416,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       const run = await full(ok(["erc", "--project", "erc/erc.kicad_pro"], work), work);
       expect(run.project.files.map((file) => file.path)).toContain("erc/symbols/fixture.kicad_sym");
       expect(run.summary.libraryIssues).toEqual([]);
-      // A sheet file written with a backslash (an older Windows file) reads as a folder separator.
       const hier = await readFile(join(work, "hier", "hier.kicad_sch"), "utf8");
       await writeFile(
         join(work, "hier", "hier.kicad_sch"),
@@ -1500,7 +1455,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       expect(files).toContain("erc/fixture.kicad_sym");
       expect(files).toContain("erc/fixture.pretty/R_0603.kicad_mod");
       expect(other.summary.libraryIssues).toEqual([]);
-      // A vendored library past the hashed-file limit is copied without hashes, never refused (R16).
       const hashed = settle(seam("hashed", ["4", "erc", "--project", "erc/erc.kicad_pro"], work), "hashed");
       expect(hashed.code, hashed.stdout).toBe(0);
       expect(hashed.doc?.warnings.join(" ")).toMatch(
@@ -1584,7 +1538,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     });
     const plain = await full(ok(["inspect", "--project", "board/clean.kicad_pcb"]));
     expect(plain.summary.board.netClasses).toEqual([]);
-    // A KiCad 9 board names nets by number; they read as names (R2).
     const nine = await full(ok(["inspect", "--project", "kicad9/defects9.kicad_pcb"]));
     const named = Object.fromEntries(
       nine.summary.board.tracks.map((track: { net: string; length: number }) => [track.net, track.length]),
@@ -1767,7 +1720,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     expect(pcbSvg.summary.checks).toEqual([
       { id: "files", status: "pass", detail: "2 SVG files for 2 layers" },
     ]);
-    // Without --layers: copper, silkscreens and fab layers, each over the outline.
     const view = ok([
       "export",
       "--project",
@@ -1824,7 +1776,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       { id: "outline", status: "pass", detail: "Edge.Cuts exported" },
     ]);
     expect(gerbers.summary.options).toMatchObject({ x2: true, netlistAttributes: true, precision: 6 });
-    // The default set: every copper layer, masks, silkscreens, pastes and the outline.
     const defaults = ok([
       "export",
       "--project",
@@ -1845,7 +1796,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       "B.Paste",
       "Edge.Cuts",
     ]);
-    // KiCad's standard and user names; an unknown name is left out with a warning; a missing copper layer fails.
     const named = ok([
       "export",
       "--project",
@@ -1878,7 +1828,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     expect(stray.summary.checks.find((check: { id: string }) => check.id === "holes").status).toBe("pass");
     const pos = ok(["export", "--project", "board/defects.kicad_pro", "--kind", "pos", "--run-id", "x-pos"]);
     expect(pos.summary.counts).toEqual({ rows: 5, footprints: 5, dnp: 0 });
-    // DNP parts stay out of the position file unless --include-dnp keeps them.
     const fitted = ok(["export", "--project", "features", "--kind", "pos"]);
     expect(fitted.summary.counts).toEqual({ rows: 11, footprints: 11, dnp: 1 });
     expect(fitted.summary.checks[0].status).toBe("pass");
@@ -2068,7 +2017,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     expect(await readFile(join(dir, "electronics-results/review-2/report.md"), "utf8")).toMatch(
       /zero violations does not validate/,
     );
-    // The MCU board: power tree, decoupling, I2C pull-ups, debug nets, unconnected pins, missing MPNs.
     const facts = (await full(ok(["review-report", "--project", "features", "--run-id", "review-4"]))).summary
       .facts;
     expect(facts.powerTree).toEqual([
@@ -2104,7 +2052,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     });
     expect(table[8]).toMatchObject({ pin: "9", name: "PA6", net: "", unconnected: true });
     const header = await readFile(join(dir, "electronics-results/pin-1/pinmap_u1.h"), "utf8");
-    // Numbers a firmware can use; a pin that is not a GPIO (NRST) is named in a comment.
     expect(header).toContain("#define I2C_SDA_PORT 0\n#define I2C_SDA_PIN 0  /* PA0, pin 3, net /I2C_SDA */");
     expect(header).toContain("   NRST: pin 8, net /NRST");
     expect(header).not.toContain("#define NRST");
@@ -2143,13 +2090,11 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
         detail: "moved (136.0, 114.0) -> (138.0, 114.0)",
       });
       expect(doc.summary.against).toBe("features-old/features.kicad_pro");
-      // Both files changed here; the board moved too, so no "board unchanged" warning.
       expect(doc.summary.fileChanges).toEqual([
         { file: "features.kicad_pcb", role: "board", change: "changed" },
         { file: "features.kicad_sch", role: "schematic", change: "changed" },
       ]);
       expect(JSON.stringify(doc.warnings)).not.toContain("board file is the same");
-      // A schematic change whose board file is unchanged is not on the PCB yet.
       await writeFile(join(work, "features", "features.kicad_pcb"), pcb);
       const unsynced = await full(
         ok(["diff", "--project", "features", "--against", "features-old"], work),
@@ -2285,7 +2230,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     } finally {
       await rm(work, { recursive: true, force: true });
     }
-    // The runs of the other cases in this workbench left it unchanged as well.
     expect(await sources()).toEqual(pristine);
   });
 
@@ -2300,7 +2244,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
         stdio: ["ignore", "pipe", "pipe"],
       },
     );
-    // The seam names its own work copy, so other kicad-tool runs at the same time (other tests, the user) do not count.
     const copy = await new Promise<string>((done) => {
       let text = "";
       child.stderr.on("data", (chunk: Buffer) => {
@@ -2320,7 +2263,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     await new Promise((done) => child.on("exit", done));
     expect(await sources()).toEqual(pristine);
     expect(await results(dir)).not.toContain("stopped");
-    // A killed process cannot remove its work copy: the one it left holds the copy KiCad wrote into.
     expect(await readdir(copy)).toContain("defects.kicad_prl");
     const parts = copy.split(/[\\/]/);
     const top = parts.findIndex((part) => part.startsWith("kicad-tool-"));
@@ -2350,7 +2292,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     const work = await workbench("innerlinks");
     const outside = await realpath(await mkdtemp(join(tmpdir(), "vera-kicad-shared-")));
     try {
-      // A sheet reached through a folder link inside the project folder.
       await mkdir(join(work, "erc", "real"));
       await cp(join(work, "erc", "block.kicad_sch"), join(work, "erc", "real", "block.kicad_sch"));
       await rm(join(work, "erc", "block.kicad_sch"));
@@ -2365,7 +2306,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
       expect((await full(erc, work)).project.files.map((file) => file.path)).toContain(
         "erc/blk/block.kicad_sch",
       );
-      // A whole sheet folder that is a link inside the project folder.
       await cp(join(work, "hier", "sub"), join(work, "hier", "real_sub"), { recursive: true });
       await rm(join(work, "hier", "sub"), { recursive: true });
       await symlink(join(work, "hier", "real_sub"), join(work, "hier", "sub"), "junction");
@@ -2374,7 +2314,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
         instances: 17,
         nets: 8,
       });
-      // A library named with ../ inside the workbench is copied; one linked from outside the workbench is not.
       await cp(join(work, "board", "fixture.pretty"), join(outside, "fixture.pretty"), { recursive: true });
       await rm(join(work, "board", "fixture.pretty"), { recursive: true });
       await symlink(join(outside, "fixture.pretty"), join(work, "board", "fixture.pretty"), "junction");
@@ -2453,7 +2392,6 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     try {
       const store = new core.PluginStore({ root: join(root, "plugins") });
       await store.install(source);
-      // The uv stand-in fails, so only the find program becomes ready.
       const statuses = await provisioner.install("kicad");
       expect(statuses.find((status) => status.name === "kicad-cli")).toMatchObject({
         kind: "find",
@@ -2519,7 +2457,6 @@ reportSkip(
   "the provisioned real-KiCad test",
   "needs KiCad 10 and VERA_KICAD_UV set to a uv executable",
 );
-// Explicit real acceptance: VERA_KICAD_UV names a uv executable; provisioning may download uv's managed CPython.
 it.skipIf(!uv || !kicad10)(
   "runs through VERA's provisioner and ProgramRunner with the real KiCad (REQ-PLAT-c30fa145)",
   async () => {

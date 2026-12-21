@@ -1,5 +1,3 @@
-"""The run folder and its files (spec section 8): result.json, report.md, series CSV and comparison plots."""
-
 from __future__ import annotations
 
 import hashlib
@@ -40,8 +38,6 @@ def header(operation: str, run_id: str | None, started: str) -> dict[str, Any]:
 
 def publish(cwd: Path, spelled: Path, results: str | None, run_id: str, files: dict[str, bytes], document: dict[str, Any],
             result_name: str = "result.json") -> Path:
-    """Creates `<results>/<run-id>/` exclusively, writes the files, then the document with the artifact list. A
-    failure removes what this run created."""
     try:
         base = results_directory(cwd, results or DEFAULT_RESULTS, spelled)
     except PathRefused as error:
@@ -71,7 +67,6 @@ def publish(cwd: Path, spelled: Path, results: str | None, run_id: str, files: d
 
 
 def emit(document: dict[str, Any]) -> None:
-    """Prints one JSON document within the runner's output limit; bulky lists shrink first."""
     shown = dict(document)
     text = json.dumps(shown, ensure_ascii=False, allow_nan=False)
     for key in ("measurements", "comparisons", "signals", "criteria", "problems"):
@@ -85,9 +80,6 @@ def emit(document: dict[str, Any]) -> None:
         text = json.dumps({key: shown.get(key) for key in ("format", "kind", "operation", "runId", "status", "verdict", "result")
                            if key in shown} | {"truncated": True}, ensure_ascii=False)
     print(text)
-
-
-# ---- Files ----
 
 
 def series_csv(name: str, unit: str, t: list[float], v: list[float]) -> bytes:
@@ -104,7 +96,6 @@ def comparison_csv(rows: list[tuple[float, float, float | None, float | None]]) 
 
 
 def comparison_svg(title: str, unit: str, rows: list[tuple[float, float, float | None, float | None]]) -> bytes:
-    """Two panels: measured and aligned reference overlaid, and their difference; at most 2 000 points per trace."""
     width, panel = 760, 200
     height = 40 + 2 * panel + 30
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" '
@@ -155,8 +146,6 @@ def _cell(text: Any) -> str:
 
 
 def markdown(document: dict[str, Any], folder_from_cwd: str, definitions: dict[str, str]) -> str:
-    """report.md; links are relative to the run folder."""
-
     def link(path: str) -> str:
         target = Path(os.path.relpath(path, folder_from_cwd)).as_posix()
         return f"[{_cell(path)}]({target})"

@@ -1,9 +1,3 @@
-// The radial LV network engine "vera-radial-lv-1" (spec REQ-DATA-42ce122f "Method"): load balance per scenario,
-// design currents, cable sizing from a cited cable table, voltage drop and fault currents by the impedance method
-// with the voltage factors and transformer correction of IEC 60909-0:2016. Pure: it reads the model and a table and
-// returns one format-1 electrical result; it never changes the model. Missing data takes a standard value or a
-// stated default, each recorded as an assumption, so a run gives numbers instead of unknowns.
-
 import { z } from "zod";
 import {
   adiabaticK,
@@ -39,12 +33,9 @@ const factors = z
 const percent = z.strictObject({ value: z.number().positive().max(100), unit: z.literal("%") });
 const duration = z.strictObject({ value: z.number().positive().max(5000), unit: z.enum(["s", "ms"]) });
 export const networkRequestSchema = z.strictObject({
-  /** Default: the only table of electrical-automation-tables/ (resolved by the tool). */
   cableTable: electricalIdSchema.optional(),
   source: electricalIdSchema.optional(),
-  /** Default 10 (cmax 1.10). */
   voltageTolerance: z.union([z.literal(6), z.literal(10)]).optional(),
-  /** Default: one scenario "normal" without factors. */
   scenarios: z
     .array(
       z.strictObject({
@@ -65,21 +56,15 @@ export const networkRequestSchema = z.strictObject({
       "scenario ids must be unique",
     )
     .optional(),
-  /** Default 5 % (IEC 60364-5-52 Annex G, other uses). */
   voltageDropLimit: percent.optional(),
-  /** Default 3 % (IEC 60364-5-52 Annex G, lighting). */
   voltageDropLimitLighting: percent.optional(),
   faultDuration: duration.optional(),
-  /** Per circuit ID; overrides faultDuration for that circuit. */
   faultDurations: z
     .record(electricalIdSchema, duration)
     .refine((entries) => Object.keys(entries).length <= 500, "must hold at most 500 entries")
     .optional(),
-  /** Ω/km used for conductors whose table reactance is unknown; recorded as an assumption. */
   assumedReactance: z.number().positive().max(1).optional(),
-  /** Share of the strictest downstream drop limit a proposed feeder may use (default 0.5). */
   feederDropShare: z.number().positive().max(1).optional(),
-  /** Largest voltage dip at a motor's terminals while it starts (default 15 %). */
   motorStartDipLimit: percent.optional(),
 });
 export type NetworkRequest = z.infer<typeof networkRequestSchema>;
@@ -92,13 +77,10 @@ export interface NetworkInput {
   tableStamp: CableTableStamp;
   request: NetworkRequest;
   runId: string;
-  /** ISO time of the run. */
   now: string;
-  /** Defaults the caller took (the cable table); recorded as assumptions. */
   assumed?: readonly string[];
 }
 
-// ---- complex numbers -------------------------------------------------------------------------------------------
 interface C {
   re: number;
   im: number;
@@ -115,13 +97,11 @@ const PHASE_ANGLE = [0, -120, 120] as const;
 const PHASES = ["L1", "L2", "L3"] as const;
 
 const ALPHA_OPERATION = { copper: 0.00393, aluminium: 0.00403 } as const;
-/** IEC 60909-0:2016 temperature coefficient for the resistance at the end of the short circuit. */
 const ALPHA_SHORT_CIRCUIT = 0.004;
 const C_MIN = 0.95;
 const C_Q_MAX = 1.1;
 const C_Q_MIN = 1.0;
 const DEFAULT_RQ_XQ = 0.1;
-/** Share of the supply voltage a motor's rated voltage may differ by before a message names it. */
 const MOTOR_VOLTAGE_TOLERANCE = 0.1;
 const DEFAULT_TOLERANCE = 10;
 const DEFAULT_DROP = 5;
@@ -129,19 +109,14 @@ const DEFAULT_DROP_LIGHTING = 3;
 const DEFAULT_POWER_FACTOR = 0.9;
 const DEFAULT_REACTANCE = 0.08;
 const DEFAULT_FEEDER_SHARE = 0.5;
-/** A load without phases up to this power is taken as single-phase (one 16 A circuit at 230 V). */
 const SINGLE_PHASE_MAX_POWER = 3680;
-/** Upper edge of the instantaneous band of IEC 60898-1 curves, x In. */
 const CURVE_MULTIPLE: Readonly<Record<string, number>> = { b: 5, c: 10, d: 20 };
-/** Preferred rated currents of circuit-breakers and fuses (IEC 60898-1, IEC 60947-2, IEC 60269), A. */
 const RATINGS = [
   6, 10, 13, 16, 20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250,
   1600, 2000, 2500, 3200, 4000, 5000, 6300,
 ];
-/** Direct-on-line starting current of a standard motor, x In (IEC 60034-12 design N motors run about 6-8). */
 const DEFAULT_START_RATIO = 7;
 const START_POWER_FACTOR = 0.35;
-/** % at the motor terminals during a start: at least 85 % of the rated voltage, the usual design rule. */
 const DEFAULT_START_DIP = 15;
 const MAX_PARALLEL = 4;
 const sig = (value: number) => Number(value.toPrecision(6));
@@ -150,7 +125,6 @@ const short = (value: number | null | undefined) =>
     ? "-"
     : String(Number(value.toPrecision(3)));
 
-/** IEC 60034-30-1:2014 IE3, 4 poles, 50 Hz: rated power kW -> nominal efficiency %. */
 const IE3_4P_50HZ: readonly (readonly [number, number])[] = [
   [0.12, 64.8],
   [0.18, 69.9],
@@ -183,7 +157,6 @@ const IE3_4P_50HZ: readonly (readonly [number, number])[] = [
   [200, 96.0],
   [1000, 96.0],
 ];
-/** EN 50588-1 / EU 548/2014 tier Ak: rated power kVA -> maximum load losses W (liquid-immersed, <= 24 kV). */
 const EN50588_AK: readonly (readonly [number, number])[] = [
   [25, 600],
   [50, 750],
@@ -202,7 +175,6 @@ const EN50588_AK: readonly (readonly [number, number])[] = [
   [2500, 18500],
   [3150, 23000],
 ];
-/** Linear interpolation in a table of ascending x; outside it the end value, or the end ratio y/x when `ratio`. */
 function interpolate(points: readonly (readonly [number, number])[], x: number, ratio = false): number {
   const first = points[0] as readonly [number, number];
   const last = points[points.length - 1] as readonly [number, number];
@@ -214,10 +186,7 @@ function interpolate(points: readonly (readonly [number, number])[], x: number, 
   return y1 + ((y2 - y1) * (x - x1)) / (x2 - x1);
 }
 
-// ---- model reading ---------------------------------------------------------------------------------------------
 type Num = number | null;
-/** A property in its dimension's base unit (W, V, A, m, mm², ratio 1, K -> °C), or null when absent, unknown or of
- * another dimension than `dimension`. */
 function prop(object: ElectricalObject | undefined, name: string, dimension: string): Num {
   const quantity = object?.properties?.[name];
   if (!quantity || quantity.value === null || unitDimension(quantity.unit) !== dimension) return null;
@@ -233,7 +202,6 @@ const label = (object: ElectricalObject) => (object.ref ? `${object.ref} (${obje
 interface Flow {
   p: number;
   q: number;
-  /** Phase current phasors in A; null when a single-phase load has no phase. */
   i: [C, C, C] | null;
 }
 const ZERO_FLOW = (): Flow => ({ p: 0, q: 0, i: [c(0), c(0), c(0)] });
@@ -253,7 +221,6 @@ const scaleFlow = (flow: Flow, k: number): Flow => ({
   q: flow.q * k,
   i: flow.i && [scale(flow.i[0], k), scale(flow.i[1], k), scale(flow.i[2], k)],
 });
-/** The highest phase current, or null when a single-phase load's phase is unknown. */
 const maxPhase = (flow: Flow): Num => (flow.i ? Math.max(...flow.i.map(abs)) : null);
 
 type Criterion = ElectricalResult["criteria"][number];
@@ -273,7 +240,6 @@ const SUMMARY_COLUMNS = [
 ];
 const VERDICT_RANK = { pass: 0, "not-evaluated": 1, unknown: 2, fail: 3 } as const;
 
-// ---- the engine ------------------------------------------------------------------------------------------------
 export function analyzeNetwork(input: NetworkInput): ElectricalResult {
   const { model, table, request } = input;
   const objects = new Map(model.objects.map((object) => [object.id, object]));
@@ -301,7 +267,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
     "A three-phase circuit with unbalanced loads uses the three-phase drop formula with its highest phase current; the drop on the neutral is not counted.",
     ...(input.assumed ?? []),
   ];
-  // The same default on many objects is one line followed by the objects it applies to.
   const perSubject = new Map<string, string[]>();
   const assume = (text: string, subject?: string) => {
     if (subject === undefined) {
@@ -324,7 +289,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
   const messages: string[] = [];
   const intermediate: ElectricalResult["intermediate"] = [];
   const criteria: Criterion[] = [];
-  /** Not-evaluated criteria that are expected (not applicable here, checked by another tool): no incomplete run. */
   const informational = new Set<Criterion>();
   const conditions: ElectricalResult["conditions"] = {};
   const summaryRows: { subject: string; cells: string[] }[] = [];
@@ -346,7 +310,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
     return entry;
   };
 
-  // Request defaults.
   const tolerance = request.voltageTolerance ?? DEFAULT_TOLERANCE;
   if (request.voltageTolerance === undefined)
     assume(
@@ -474,7 +437,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
     return finish("blocked");
   };
 
-  // Source checks.
   const supplies = model.objects.filter((object) => object.type === "source");
   const supplyIds = supplies
     .slice(0, 20)
@@ -510,7 +472,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
   const earthing = attr(source, "system");
   conditions.earthing = { text: earthing ?? "unknown" };
 
-  // Tree from the source (feeds has at most one incoming relation and no cycle: the model guarantees a forest).
   const order: ElectricalObject[] = [];
   const parent = new Map<string, string>();
   const visit = (id: string) => {
@@ -525,7 +486,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
     }
   };
   visit(source.id);
-  // A tie elsewhere in the model (another source's tree) does not concern this run.
   const inTree = (id: string) => parent.has(id);
   for (const cable of model.objects.filter((object) => object.type === "cable")) {
     const tied = byType("connects").filter(
@@ -582,7 +542,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
       messages.push(`faultDurations: ${id} is not a circuit of this network; its duration is ignored.`);
   if (!order.length) return blocked(`${label(source)} feeds nothing.`);
 
-  // Loads.
   const isLoad = (object: ElectricalObject) => object.type === "load" || object.type === "motor";
   const kids = (id: string) =>
     (children.get(id) ?? [])
@@ -637,7 +596,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
       let efficiency = prop(object, "efficiency", "ratio");
       if (current !== null && phases !== null) {
         p = (phases === 3 ? Math.sqrt(3) * voltage : voltage) * current * pf;
-        // A winding voltage (230 V on a 400 V network) with the current of the other connection misstates the load.
         const supply = phases === 1 ? u0 : un;
         if (Math.abs(voltage - supply) > MOTOR_VOLTAGE_TOLERANCE * supply)
           messages.push(
@@ -690,8 +648,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
       demand: demand ?? 1,
     });
   }
-  // A single-phase load without a phase goes onto the most loaded phase of its board (worst case); every board
-  // counts the single-phase loads of its whole subtree.
   const phaseLoad = new Map<string, [number, number, number]>();
   const boards = (id: string) => {
     const list: [number, number, number][] = [];
@@ -724,7 +680,7 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
     if (!base) return null;
     const p = base.p * factor;
     const q = base.q * factor;
-    const current = c(p, -q); // conj(S) at a reference voltage of 1 V
+    const current = c(p, -q);
     if (base.phases === 3) {
       const perPhase = scale(current, 1 / (3 * u0));
       return { p, q, i: [rotate(perPhase, 0), rotate(perPhase, -120), rotate(perPhase, 120)] };
@@ -735,7 +691,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
     return { p, q, i: flows };
   };
 
-  // Load balance per scenario: demand (boards, with demand and simultaneity factors) and design (final circuits).
   const demand: Map<string, Flow | null>[] = scenarios.map(() => new Map());
   const design: Map<string, Flow | null>[] = scenarios.map(() => new Map());
   scenarios.forEach((scenario, s) => {
@@ -793,7 +748,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
       }
     });
 
-  // Source impedances (positive sequence max/min and the source part of 2*Z1 + Z0 for earth faults).
   let kind = attr(source, "kind");
   if (kind === undefined) {
     if (prop(source, "apparentPower", "apparent-power") !== null) kind = "transformer";
@@ -803,7 +757,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
   let sourceZMax: C | null = null;
   let sourceZMin: C | null = null;
   let sourceLoop: C | null = null;
-  /** Source impedance for motor-start dips: no c or KT factor, the weakest network. */
   let sourceZDip: C | null = null;
   const tn = earthing === undefined || /^TN/.test(earthing);
   const ttOrIt = earthing === "TT" || earthing === "IT";
@@ -967,7 +920,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
       ? null
       : (1.02 + 0.98 * Math.exp((-3 * z.re) / z.im)) * Math.SQRT2 * ik;
 
-  // Voltage-drop limits: a final circuit's own; a feeder's the strictest of the final circuits it feeds.
   const lighting = (id: string): boolean => {
     const object = objects.get(id);
     if (object && isLoad(object)) return attr(object, "category") === "lighting";
@@ -994,7 +946,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
   if (!request.voltageDropLimitLighting && order.some((object) => isLoad(object) && lighting(object.id)))
     assume(`Voltage-drop limit ${dropLimitLighting} % for lighting circuits (IEC 60364-5-52 Annex G).`);
 
-  // Top-down cables, voltage drop and fault impedances.
   const nodeZMax = new Map<string, C | null>([[source.id, sourceZMax]]);
   const nodeZMin = new Map<string, C | null>([[source.id, sourceZMin]]);
   const nodeLoop = new Map<string, C | null>([[source.id, sourceLoop]]);
@@ -1028,7 +979,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
         value("ik3Max", object.id, ik && ik / 1000, "kA");
         const ip = peak(nodeZMax.get(object.id) ?? null, ik);
         value("peakCurrent", object.id, ip && ip / 1000, "kA");
-        // The weak end of the fault level, for checks that get worse with a weaker network (bank resonance).
         const ikMin = ik3(C_MIN, nodeZMin.get(object.id) ?? null);
         value("ik3Min", object.id, ikMin && ikMin / 1000, "kA");
       }
@@ -1070,7 +1020,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
     const cosPhi = flows.map((flow) =>
       flow === null || Math.hypot(flow.p, flow.q) === 0 ? null : flow.p / Math.hypot(flow.p, flow.q),
     );
-    // With one scenario the governing designCurrent says it all.
     if (scenarios.length > 1)
       scenarios.forEach((scenario, s) => {
         value(`designCurrent:${scenario.id}`, circuit.id, ib[s] ?? null, "A");
@@ -1132,7 +1081,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
         if (protection) touch(protection);
       }
     }
-    // Parallel cables count as one circuit of n equal conductors; unequal ones would share the current unevenly.
     const parallelKey = (each: ElectricalObject) =>
       `${prop(each, "crossSection", "area") ?? "none"} mm², ${prop(each, "length", "length") ?? "no length"} m, ${attr(each, "installationMethod") ?? "no method"}`;
     if (new Set(cables.map(parallelKey)).size > 1) {
@@ -1146,12 +1094,10 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
     }
     const cable = cables[0] as ElectricalObject;
     const nGiven = cables.length;
-    // A device that protects the cable itself sets what the cable must carry (Ib <= In <= Iz).
     const cableRated = cables.flatMap((each) => ratedOf(each.id));
     const inRated =
       circuitRated.length || cableRated.length ? Math.max(...circuitRated, ...cableRated) : null;
     const inFromCable = cableRated.length > 0 && Math.max(...cableRated) === inRated;
-    // N2: without a device, the smallest standard rating at or above Ib; a proposed cable must carry it.
     const inProposed =
       inRated === null && ibMax !== null ? (RATINGS.find((r) => r >= ibMax - 1e-9) ?? null) : null;
     if (inProposed !== null) value("proposedRatedCurrent", circuit.id, inProposed, "A");
@@ -1198,14 +1144,12 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
           );
       }
     }
-    // Each of n parallel cables counts as one circuit of the group.
     const groupCount = (n: number) => Math.ceil(grouped as number) + n - 1;
     const kGroupFor = (n: number): number | undefined =>
       methodEntry && method
         ? (groupingFactor(table, method, groupCount(n)) ?? standardGroupingFactor(groupCount(n)))
         : undefined;
 
-    // N7: third harmonics load the neutral of a three-phase circuit (IEC 60364-5-52 Annex E).
     const harmonicLoads = descendantLoads(circuit.id);
     const harmonicWeight = harmonicLoads.reduce((sum, id) => {
       const base = loadBase.get(id);
@@ -1228,7 +1172,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
     const upstream = nodeDrop.get(up) ?? scenarios.map(() => null);
     const limit = limitOf(circuit.id);
     const feederCircuit = isFeeder(circuit.id);
-    // A proposed feeder leaves the rest of the limit to the circuits it feeds.
     const target = feederCircuit ? feederShare * limit : limit;
     const localDrop = (section: number, s: number, n: number): Num => {
       const x = reactance(section);
@@ -1279,10 +1222,8 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
       const list = drops(section, n);
       return list.some((x) => x === null) ? null : (list as number[]).every((x) => x <= within + 1e-9);
     };
-    // The fault current divides over the parallel conductors.
     const thOk = (section: number, n: number) =>
       thermalMin === null ? true : section * n >= thermalMin - 1e-9;
-    // The device that sets In: its curve gives Ia = 5/10/20 x In for the disconnection length (TN only).
     const device = [
       ...(protects.get(circuit.id) ?? []),
       ...cables.flatMap((each) => protects.get(each.id) ?? []),
@@ -1297,7 +1238,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
     const inForTrip = inRated ?? inProposed;
     const peFor = (s: number) =>
       peGiven ?? (s <= 16 ? s : s <= 35 ? (atLeast(16) ?? s) : (atLeast(s / 2) ?? s));
-    /** Loop impedance per km of this circuit: 3 (Z_L + Z_PE) at the short-circuit temperature, n in parallel. */
     const loopPerKmFor = (s: number, n: number): C | null => {
       const phase = conductor(s);
       const pe = conductor(peFor(s));
@@ -1306,8 +1246,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
         : null;
     };
     const loopUp = nodeLoop.get(up) ?? null;
-    // A final circuit up to 32 A must disconnect within 0.4 s (IEC 60364-4-41 Table 41.1, TN): the
-    // instantaneous release has to see Ik1min at the end, so its section keeps the cable within the length.
     const instantaneous =
       !feederCircuit &&
       loopUp !== null &&
@@ -1376,9 +1314,7 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
         sectionNote = `No cross-section proposed: ${missing.length ? `${missing.join(", ")} unknown or not covered` : "design current unknown"}.`;
       } else {
         const fit = first((s) => meetsAll(s, target, n));
-        // A feeder that cannot keep to its share still keeps to the full limit when it can.
         const fitFull = fit === undefined && feederCircuit ? first((s) => meetsAll(s, limit, n)) : undefined;
-        // N6: when the largest section cannot carry the current, the fewest parallel cables that meet everything.
         let parallel: { count: number; section: number } | undefined;
         if (
           fit === undefined &&
@@ -1414,7 +1350,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
           sectionVerdict = "unknown";
           sectionNote = `No cross-section proposed: ${unknown} unknown for some table cross-sections.`;
         } else {
-          // The fault currents and everything downstream stay computable with the best candidate.
           const carries = first((s) => capOk(s, n));
           const candidate = carries ?? (sections[sections.length - 1] as number);
           section = candidate;
@@ -1552,7 +1487,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
             : `S >= Ik3max x sqrt(t) / k with k ${sig(k)}, t ${tSeconds} s${n > 1 ? `; S of the ${n} parallel conductors together` : ""}.`,
       });
 
-    // N5: the protective conductor of IEC 60364-5-54 Table 54.2 when the model gives none.
     const peSection = section === null ? null : peFor(section);
     if (section !== null && peGiven === null) {
       assume(
@@ -1562,7 +1496,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
       value("protectiveConductorSection", cable.id, peSection, "mm²");
     }
 
-    // Impedances of this circuit's cables (n in parallel).
     let lengthDrop: Num = null;
     let lengthDisconnection: Num = null;
     if (section === null || length === null || !conductor(section)) {
@@ -1586,7 +1519,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
       nodeLoop.set(circuit.id, loopHere);
       nodeDrop.set(circuit.id, dropList);
 
-      // N3: the longest cable within the drop limit, given the upstream drop...
       const perMetre = scenarios.map((_, s) => {
         const local = localDrop(section as number, s, n);
         return local === null || length === 0 ? null : local / length;
@@ -1602,7 +1534,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
         .filter((x): x is number => x !== null);
       lengthDrop = lengths.length ? Math.min(...lengths) : null;
       value("maximumLengthVoltageDrop", circuit.id, lengthDrop, "m");
-      // ...and for automatic disconnection: Ik1min at the end >= Ia of the device (TN only).
       if (loopUp && loopPerKm && multiple !== undefined && inForTrip !== null) {
         if (!CURVE_MULTIPLE[curve])
           assume(
@@ -1610,7 +1541,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
             label(circuit),
           );
         const zLimit = (Math.sqrt(3) * C_MIN * un) / (multiple * inForTrip);
-        // |a + L b| = Z: |b|² L² + 2 Re(a conj b) L + |a|² - Z² = 0, positive root (L in km).
         const aa = loopUp.re ** 2 + loopUp.im ** 2;
         const bb = loopPerKm.re ** 2 + loopPerKm.im ** 2;
         const ab = loopUp.re * loopPerKm.re + loopUp.im * loopPerKm.im;
@@ -1629,7 +1559,6 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
     const ik1 = loop === null ? null : (Math.sqrt(3) * C_MIN * un) / abs(loop);
     value("ik1MinEnd", circuit.id, ik1 && ik1 / 1000, "kA");
 
-    // N4: voltage dip while a three-phase motor of this circuit starts direct on line.
     const dips: number[] = [];
     for (const motor of childList.filter((child) => child.type === "motor")) {
       const base = loadBase.get(motor.id);

@@ -1,11 +1,3 @@
-"""The bus adapters of the workbench registry `lab/resources.json` (spec REQ-DATA-f2cbfc23 section 1), read from
-$BUS_REGISTRY.
-
-VERA validates the whole document before it reserves the adapter; bus-tool validates its own entries again (it runs
-without VERA in tests) and ignores entries of other kinds. A registry whose bytes differ from the approved hash
-($VERA_REGISTRY_SHA256) is refused before any port is opened (REQ-SEC-d8671786).
-"""
-
 from __future__ import annotations
 
 import hashlib

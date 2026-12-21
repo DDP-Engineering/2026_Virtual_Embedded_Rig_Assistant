@@ -27,7 +27,6 @@ import { PathGuard } from "../../../src/libraries/core/src/workbench/path-guard.
 import type { HilAttemptStatus, HilAwaitParams } from "./adapters.js";
 import { type CompiledHilPlan, type HilOperation, planFilesUnchanged, runFolders } from "./compile.js";
 
-/** HIL run states and statuses (spec REQ-DATA-5f714098 §6-7). */
 export type HilState = "prepared" | "awaiting-approval" | "running" | "cleaning-up" | "done";
 export type HilStatus = "pass" | "fail" | "blocked" | "error" | "incomplete";
 export type HilStepStatus = HilAttemptStatus | "skipped" | "not-run" | "stopped" | "pending";
@@ -72,22 +71,18 @@ export interface HilExecutionDeps {
   readonly pathGuard?: PathGuard;
   readonly sessionId: string;
   readonly runner: ProgramRunner;
-  /** Starts one prepared operation as a child run of the plan hold. */
   start(
     call: PreparedCall,
     options: { background: boolean; timeoutMs?: number; parent: string; check?: () => Promise<void> },
   ): Promise<ProgramRun>;
   now(): Date;
-  /** Milliseconds on a monotonic clock. */
   monotonic(): number;
-  /** Monotonic time and wall time of the compilation, and when the approval was asked. */
   readonly origin: number;
   readonly preparedAt: string;
   readonly askedAt: string;
   readonly askedT: number;
 }
 
-/** Tests `expect` against output with a time limit per test (regular expressions can backtrack). */
 function expectMatcher(source: string): (text: string) => boolean {
   const pattern = new RegExp(source, "m");
   const script = new Script("pattern.test(input.text)");
@@ -103,7 +98,6 @@ function expectMatcher(source: string): (text: string) => boolean {
   };
 }
 
-/** SHA-256 and size of a file read as a stream (capture folders can hold large files). */
 function hashStream(path: string): Promise<{ sha256: string; bytes: number }> {
   return new Promise((resolve, reject) => {
     const hash = createHash("sha256");
@@ -127,7 +121,6 @@ interface Background {
   stoppedByPlan: boolean;
 }
 
-/** One approved plan run: the plan hold, its child runs, the result folder and the report. */
 export class HilExecution {
   hold!: RunHold;
   private readonly folder: string;
@@ -137,7 +130,6 @@ export class HilExecution {
   private readonly problems: { code: string; message: string; step?: string }[] = [];
   private readonly steps: HilStepResult[];
   private readonly cleanup: HilStepResult[];
-  /** Why the steps ended early: a Stop, the budget, or an internal error (never recorded as a Stop). */
   private stopReason: "stopped" | "budget" | "error" | undefined;
   private lastT = 0;
   private phase: "steps" | "cleanup" | "done" = "steps";
@@ -184,14 +176,12 @@ export class HilExecution {
     this.lastT = deps.askedT;
   }
 
-  /** Milliseconds since compilation on the monotonic clock, strictly increasing between calls. */
   private t(): number {
     const now = Math.round((this.deps.monotonic() - this.deps.origin) * 1000) / 1000;
     this.lastT = Math.round(Math.max(now, this.lastT + 0.001) * 1000) / 1000;
     return this.lastT;
   }
   private say(text: string): void {
-    // A Stop may arrive while the hold is still being created.
     this.hold?.write(`[HIL] ${text}\n`);
   }
   private event(event: string, fields: Record<string, unknown> = {}): void {
@@ -205,7 +195,6 @@ export class HilExecution {
     this.event("state", { state });
   }
 
-  /** Stop, session stop, app exit or the budget: ends the running steps; the cleanup steps still run. */
   stop(reason: "stopped" | "budget" | "error"): void {
     if (this.stopReason || this.phase !== "steps") return;
     this.stopReason = reason;
@@ -226,7 +215,6 @@ export class HilExecution {
     for (const entry of this.background.values()) void entry.run.stop();
   }
 
-  /** Runs the plan to its end and finishes the hold; never throws. */
   async run(): Promise<void> {
     try {
       await this.createFolder();
@@ -261,7 +249,6 @@ export class HilExecution {
       await this.runCleanup();
       this.physical = this.physicalState();
     } catch (error) {
-      // Whatever failed here, the cleanup is not confirmed.
       this.problems.push({ code: "internal", message: (error as Error).message });
       this.physical = "unknown";
     }
@@ -287,7 +274,6 @@ export class HilExecution {
       this.say(`The plan ended with an internal error: ${(error as Error).message}`);
       await this.write().catch(() => {});
     } finally {
-      // The hold always ends: its leases are released and a foreground call returns.
       await this.hold.finish({ exitCode, stopped: this.stopReason === "stopped", physical: this.physical });
     }
   }
@@ -330,7 +316,6 @@ export class HilExecution {
     }
   }
 
-  /** The outcome of a finished attempt: stop, timeout, start failure, exit code, then `expect`. */
   private judge(op: HilOperation, result: RunResult, attempt: HilAttempt): HilAttemptStatus {
     if (result.error) {
       attempt.problem = "start";
@@ -348,7 +333,6 @@ export class HilExecution {
       try {
         matched = expectMatcher(expect)(result.output);
       } catch {
-        // Compilation refuses an invalid pattern; this only guards the executor.
         attempt.problem = "expect";
         return "error";
       }
@@ -360,10 +344,6 @@ export class HilExecution {
     return status;
   }
 
-  /**
-   * Setup steps are preconditions: a failed one blocks the plan (a stop stays incomplete). In a test step a refusal
-   * before any effect (an absent instrument) is an error of that step: `blocked` means a failed precondition.
-   */
   private stepStatus(op: HilOperation, status: HilAttemptStatus): HilStepStatus {
     if (op.phase === "setup")
       return status === "fail" || status === "error" || status === "blocked" ? "blocked" : status;
@@ -375,7 +355,6 @@ export class HilExecution {
     return op.adapter.folders ? runFolders(this.deps.workbench, op.folder) : [];
   }
 
-  /** Starts an operation; a refusal (changed files, BUSY) becomes the attempt's error. */
   private async launch(
     op: HilOperation,
     attempt: HilAttempt,
@@ -387,8 +366,6 @@ export class HilExecution {
         background,
         timeoutMs,
         parent: this.hold.id,
-        // Steps also need the plan and the firmware unchanged; a cleanup step needs only its own files, so a
-        // rebuilt firmware never keeps the bench from being made safe.
         ...(op.group === "cleanup"
           ? {}
           : {
@@ -450,7 +427,6 @@ export class HilExecution {
     attempt.endT = this.t();
     attempt.endedAt = this.deps.now().toISOString();
     if (result.physical) attempt.physical = result.physical;
-    // A process that ran (an exit code, or killed by a signal) may have started the firmware, also when cut short.
     if (
       (result.exitCode !== null || result.signal !== null) &&
       (op.adapter.flashes || op.adapter.resets(op.params))
@@ -502,7 +478,6 @@ export class HilExecution {
         this.event("step-start", { step: op.id, repetition, attempt: number, handoff: this.handoff(op) });
         const run = await this.launch(op, attempt, false, Math.min(op.timeout * 1000, remaining));
         if (!run) {
-          // A refused start (changed file, BUSY) is an error in any phase, never a failed precondition.
           result.status = "error";
           return;
         }
@@ -519,7 +494,6 @@ export class HilExecution {
     result.status = this.stepStatus(op, status);
   }
 
-  /** A serial port or probe a different program than the previous step used: an explicit handoff in the log. */
   private lastUser = new Map<string, string>();
   private handoff(op: HilOperation): string[] | undefined {
     const program = op.call?.prepared.program ?? "";
@@ -569,7 +543,6 @@ export class HilExecution {
     const attempt = this.newAttempt(1, 1);
     result.attempts.push(attempt);
     if (!entry) {
-      // The background step never started (its start failed): nothing to wait for.
       const started = this.steps.find((step) => step.id === target);
       attempt.status = "error";
       attempt.problem = "not-started";
@@ -601,7 +574,6 @@ export class HilExecution {
     this.say(`${op.id} (await ${target}): ${attempt.status}`);
   }
 
-  /** Background steps still running after the steps: stopped by the plan (their own grace and cleanup). */
   private async endBackground(): Promise<void> {
     for (const entry of this.background.values()) {
       entry.stoppedByPlan = true;
@@ -623,7 +595,6 @@ export class HilExecution {
         const run = await this.launch(op, attempt, false, op.timeout * 1000);
         if (run) await this.finishAttempt(op, attempt, await run.done, before);
       } catch (error) {
-        // One failed cleanup step never keeps the next ones from running.
         attempt.status = "error";
         attempt.problem = "internal";
         this.problems.push({ code: "internal", step: op.id, message: (error as Error).message });
@@ -666,7 +637,6 @@ export class HilExecution {
       if (step !== undefined) {
         const folder = this.captures.get(step);
         delete source.step;
-        // A capture that never passed leaves the source unresolvable: lab-validate refuses it (exit 2).
         source.path = folder ?? `${this.folder}/steps/${step}/missing-capture`;
       } else if (op.sourceHashes?.[id]) source.sha256 = op.sourceHashes[id];
     }
@@ -740,7 +710,6 @@ export class HilExecution {
     }
   }
 
-  /** The result document (spec REQ-DATA-5f714098 §7), replaced atomically. */
   private async write(): Promise<void> {
     const { plan } = this.compiled;
     const document = {

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-0165dafe REQ-UX-84087df1 REQ-UX-91b1b112
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
@@ -248,11 +247,9 @@ it("treats calls the mode approved automatically as routine, but keeps user deci
   });
   state.approvals.push(approval("one", "mode"), approval("two", "user"));
   await render(state, "minimal");
-  // "one" was approved by auto mode: routine, hidden; "two" was approved by the user: still shown.
   expect(container.querySelectorAll('[data-message-kind="tool"]')).toHaveLength(1);
   expect(container.querySelectorAll(".completed-approval .disclosure-toggle")).toHaveLength(1);
   await render(state, "normal");
-  // The auto-approved call joins the routine group; the user-approved one stays on its own.
   expect(container.querySelectorAll("[data-tool-group]").length).toBeGreaterThan(0);
   expect(container.querySelectorAll('[data-message-kind="tool"]')).toHaveLength(1);
   await render(state, "verbose");
@@ -260,7 +257,6 @@ it("treats calls the mode approved automatically as routine, but keeps user deci
 });
 it("keeps an irreversible program approved by the mode visible at every detail level", async () => {
   const state = fixture();
-  // A completed run_program call would otherwise join a collapsed external group.
   state.items = state.items.map((item) => (item.id === "one" ? { ...item, name: "run_program" } : item));
   state.approvals.push({
     approvalId: "grant-one",
@@ -310,9 +306,7 @@ it("shows per-question usage only at the verbose detail level", async () => {
   expect(container.querySelectorAll("[data-prompt-usage]")).toHaveLength(1);
   expect(container.querySelector("[data-prompt-usage]")?.textContent).toContain("7,077");
 });
-// REQ-UX-8ec4dc82
 it.each(["en", "ro"])("shows the send date and time to the minute at verbose in %s", async (language) => {
-  // 2026-11-20 17:54:37 local time; the seconds must not show.
   const sent = new Date(2026, 10, 20, 17, 54, 37).getTime();
   const state = fixture();
   state.items = [
@@ -326,7 +320,6 @@ it.each(["en", "ro"])("shows the send date and time to the minute at verbose in 
     expect(container.querySelector("[data-prompt-time]")).toBeNull();
   }
   await render(state, "verbose");
-  // The render helper starts in English; the line follows a language switch.
   await act(async () => {
     await i18n.changeLanguage(language);
   });
@@ -458,7 +451,6 @@ it("normal never groups unknown or distinct turns and separates errors", async (
   await render(state, "normal");
   expect(container.querySelectorAll("[data-tool-group]")).toHaveLength(4);
 });
-// REQ-UX-4f1c85d5
 it("shows a cut tool output as an excerpt and loads the full text on request", async () => {
   const full = "y".repeat(65536);
   vi.mocked(api.invoke).mockResolvedValue({ text: full });
@@ -468,7 +460,6 @@ it("shows a cut tool output as an excerpt and loads the full text on request", a
   for (const toggle of container.querySelectorAll<HTMLButtonElement>(".disclosure-toggle"))
     await act(async () => toggle.click());
   const buttons = () => [...container.querySelectorAll<HTMLButtonElement>("button[data-show-full]")];
-  // Only the cut field gets a button; small previews and arguments do not.
   expect(buttons().map((b) => b.textContent)).toEqual(["Show full output (64 KB)"]);
   expect(container.textContent).toContain(full.slice(0, 8192));
   expect(container.textContent).not.toContain(full);
@@ -555,7 +546,6 @@ it.each(["minimal", "normal", "verbose"] as const)(
   },
 );
 
-// REQ-UX-a1584354
 it("offers Continue after a turn stopped at its tool-call limit, and only then", async () => {
   const continueTurn = vi.fn();
   const state = fixture();
@@ -565,7 +555,6 @@ it("offers Continue after a turn stopped at its tool-call limit, and only then",
   expect(notice()?.textContent).toContain("tool-call limit");
   await act(async () => container.querySelector<HTMLButtonElement>('[data-action="continue-turn"]')?.click());
   expect(continueTurn).toHaveBeenCalledTimes(1);
-  // A context-budget limit, a running turn and a later normal turn show no notice.
   await render(
     { ...state, turns: [{ turnId: "turn1", steps: 1, stopReason: "limit" }] },
     "normal",
@@ -599,7 +588,6 @@ it("names the remedy when the model stops at its output limit twice in a row, an
   await render({ ...state, turns: [output("turn1"), output("turn2")] }, "normal", vi.fn(), vi.fn());
   expect(notice()?.textContent).toContain("Raise Maximum output in this model's settings under Providers");
   expect(container.querySelector('[data-action="continue-turn"]')).not.toBeNull();
-  // A tool-call stop before it is not the same cause.
   await render(
     {
       ...state,

@@ -1,11 +1,3 @@
-"""quantize: an int8 candidate of a model, compared with the baseline (spec section 4).
-
-Choosing between the baseline and a candidate is a tuning decision, so it never looks at the test split: the tune
-split is divided in alternate images - static quantization calibrates on one half, both models are compared on the
-other (dynamic quantization compares on the whole tune split). The test split stays for one final infer-dataset of the
-chosen model. The candidate goes into the run folder, never over the model.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -26,8 +18,6 @@ CALIBRATION_LIMIT = 200
 
 
 class _Reader:
-    """The calibration data reader ONNX Runtime asks for preprocessed tune images."""
-
     def __init__(self, spec: specs.Spec, entries: list[dict[str, Any]]) -> None:
         self.spec = spec
         self.entries = iter(entries)
@@ -69,7 +59,7 @@ def quantize(args: argparse.Namespace, cwd: Path, spelled: Path) -> int:
                         "sha256": spec.sha256}, "dataset": {"path": args.dataset, "sha256": digest},
                         "methodSha256": method_sha(model, spec)}
     candidate = folder / "model-int8.onnx"
-    logging.getLogger().setLevel(logging.ERROR)  # the quantizer's advice to pre-process is not a problem of the run
+    logging.getLogger().setLevel(logging.ERROR)
     if args.method == "static":
 
         class Reader(_Reader, CalibrationDataReader):

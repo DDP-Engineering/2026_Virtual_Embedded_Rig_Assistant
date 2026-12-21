@@ -17,7 +17,6 @@ function fileRevision(key: string, stat: Stats): string {
   return JSON.stringify([key, stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs]);
 }
 
-/** Prepare a confined raster for the model using the chat image limits. */
 export async function readRasterFile(
   guard: Promise<PathGuard>,
   path: string,
@@ -50,7 +49,6 @@ export async function readRasterFile(
     throw veraError("DENIED");
   }
   const format = /\.svgz?$/i.test(path) ? undefined : rasterSignature(bytes);
-  // TIFF and BMP are what instruments and layout tools save; they are sent to the model as PNG.
   const converted = format ? undefined : convertible(bytes);
   if (!format && !converted)
     throw { ...veraError("IMAGE_FORMAT"), params: { found: foundFormat(path, bytes) } };
@@ -59,7 +57,6 @@ export async function readRasterFile(
     signal.throwIfAborted();
     const bitmap = converted === "bmp" ? bitmapPixels(bytes) : undefined;
     if (converted === "bmp" && !bitmap) throw veraError("IMAGE_FORMAT");
-    // A picture cut short by an interrupted transfer still shows what arrived; only unreadable data fails.
     const image = bitmap
       ? sharp(bitmap.data, { raw: { width: bitmap.width, height: bitmap.height, channels: bitmap.channels } })
       : sharp(bytes, { failOn: "none" });
@@ -102,7 +99,6 @@ function convertible(bytes: Uint8Array): "tiff" | "bmp" | undefined {
   return undefined;
 }
 
-/** The name of a picture format that cannot be shown, for a message that says what to convert. */
 function foundFormat(path: string, bytes: Uint8Array): string {
   if (/\.svgz?$/i.test(path) || starts(bytes, 0, "<svg") || starts(bytes, 0, "<?xml")) return "SVG";
   if (starts(bytes, 4, "ftyp"))
@@ -115,10 +111,6 @@ function foundFormat(path: string, bytes: Uint8Array): string {
   return "unknown";
 }
 
-/**
- * The pixels of an uncompressed Windows bitmap with 8, 24 or 32 bits per pixel: what oscilloscopes and
- * logic analysers save as a screenshot. Anything else (compressed, 1 or 4 bits) is not decoded.
- */
 function bitmapPixels(
   bytes: Buffer,
 ): { data: Buffer; width: number; height: number; channels: 3 | 4 } | undefined {
@@ -139,7 +131,6 @@ function bitmapPixels(
   const channels = bits === 32 ? 4 : 3;
   const data = Buffer.alloc(width * height * channels);
   for (let y = 0; y < height; y++) {
-    // Rows are stored bottom-up unless the height is negative.
     const row = offset + (signedHeight > 0 ? height - 1 - y : y) * stride;
     for (let x = 0; x < width; x++) {
       const target = (y * width + x) * channels;
@@ -147,7 +138,6 @@ function bitmapPixels(
       data[target] = bytes[source + 2] ?? 0;
       data[target + 1] = bytes[source + 1] ?? 0;
       data[target + 2] = bytes[source] ?? 0;
-      // The fourth byte of a 32-bit bitmap is often unused and zero: the picture is shown opaque.
       if (channels === 4) data[target + 3] = 255;
     }
   }

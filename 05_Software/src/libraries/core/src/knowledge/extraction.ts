@@ -26,7 +26,6 @@ export const extractionSchema = z.discriminatedUnion("kind", [
 export type Extraction = z.infer<typeof extractionSchema>;
 export type Section = z.infer<typeof sectionSchema>;
 
-/** Unique, stable heading anchors in document order. */
 export function slugger() {
   const used = new Set<string>();
   return (title: string) => {
@@ -42,7 +41,6 @@ export function slugger() {
     return slug;
   };
 }
-/** ATX/Setext headings come from CommonMark, so fenced code cannot invent anchors. */
 export function extractMarkdown(text: string): Extraction {
   const lines = textLines(text);
   const sections: Section[] = [];
@@ -79,7 +77,6 @@ export function extractMarkdown(text: string): Extraction {
   return { kind: "markdown", sections };
 }
 
-/** Parse locally without fetching resources, keeping entity-decoded visible block text. */
 export function extractHtml(text: string): Extraction {
   const sections: Section[] = [];
   const stack: { level: number; title: string }[] = [];

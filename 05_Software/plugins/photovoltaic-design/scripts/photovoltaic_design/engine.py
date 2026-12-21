@@ -1,7 +1,3 @@
-"""The pvlib chain per array and inverter (spec REQ-DATA-0bd14a9e "Engine"): solar position, transposition, IAM on
-the beam, SAPM cell temperature, PVWatts DC with losses and the PVWatts inverter with clipping. Gap intervals stay
-NaN and are left out of every total."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -13,17 +9,17 @@ import pandas as pd
 from .project import LOSSES, Project
 from .weather import Weather
 
-ETA_REF = 0.9637  # PVWatts reference inverter efficiency (pvlib.inverter.pvwatts)
-HOT_POA = 200.0  # W/m²: the hottest cell temperature counts only intervals with this much irradiance
+ETA_REF = 0.9637
+HOT_POA = 200.0
 
 
 @dataclass
 class ArraySeries:
     id: str
     kwp: float
-    poa: np.ndarray  # W/m², plane-of-array global
-    tcell: np.ndarray  # °C
-    dc: np.ndarray  # W
+    poa: np.ndarray
+    tcell: np.ndarray
+    dc: np.ndarray
 
 
 @dataclass
@@ -49,7 +45,6 @@ class Simulation:
         return np.sum([inverter.ac for inverter in self.inverters.values()], axis=0)
 
     def energy(self, power: np.ndarray) -> float:
-        """kWh over the intervals with data."""
         return float(np.nansum(power) * self.weather.step_hours / 1000)
 
     def tcell_max(self, array: str) -> float | None:
@@ -65,7 +60,6 @@ def pvlib_version() -> str:
 
 
 def unclipped_ac(pdc: np.ndarray, pdc0: float, eta_nom: float) -> np.ndarray:
-    """The PVWatts inverter efficiency curve without its AC limit (the curve of pvlib.inverter.pvwatts)."""
     with np.errstate(divide="ignore", invalid="ignore"):
         zeta = pdc / pdc0
         eta = eta_nom / ETA_REF * (-0.0162 * zeta - 0.0059 / zeta + 0.9858)
@@ -113,7 +107,6 @@ def simulate(project: Project, weather: Weather) -> Simulation:
             modifier = pd.Series(iam.ashrae(angle), index=centers).fillna(0.0)
         else:
             modifier = 1.0
-        # Below the horizon some models return NaN for no light; gap rows are masked again below.
         effective = total["poa_direct"].fillna(0.0) * modifier + total["poa_diffuse"].fillna(0.0)
         poa = total["poa_global"].fillna(0.0)
         tcell = temperature.sapm_cell(poa, frame["temp_air"], frame["wind_speed"], **temps[array["mounting"]])
@@ -145,8 +138,6 @@ MONTHS = ("January", "February", "March", "April", "May", "June", "July", "Augus
 
 
 def monthly(sim: Simulation) -> list[dict[str, Any]]:
-    """AC energy and the arrays' DC energy per calendar month of the site's local time, with their means per day of
-    data (kWh); gap intervals count in neither, months without data are left out."""
     local = sim.weather.centers().tz_convert(sim.project.data["site"]["timeZone"])
     ac = sim.ac
     dc = np.sum([array.dc for array in sim.arrays.values()], axis=0)
@@ -164,7 +155,6 @@ def monthly(sim: Simulation) -> list[dict[str, Any]]:
 
 
 def intermediate(sim: Simulation) -> list[dict[str, Any]]:
-    """Per array, inverter and project: the figures a result lists, units from the electrical unit table."""
     values: list[dict[str, Any]] = []
 
     def add(name: str, subject: str, value: float | None, unit: str, digits: int = 3) -> None:

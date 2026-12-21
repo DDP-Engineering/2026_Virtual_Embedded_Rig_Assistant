@@ -1,10 +1,3 @@
-"""A bounded ELF reader for firmware images (spec REQ-DATA-d7da2a71 section 6, `gdb-elf inspect`).
-
-Reads the header, section and program headers, the symbol table, GNU build-id notes and the ARM build attributes of an
-ELF32/ELF64 file of either byte order. Every offset and size is checked against the file before it is used, so a
-truncated or hostile file raises ElfError instead of reading past the data.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -34,7 +27,6 @@ SEGMENT_TYPES = {
 SHT_SYMTAB, SHT_NOTE, SHT_NOBITS, SHT_ARM_ATTRIBUTES = 2, 7, 8, 0x70000003
 SHF_ALLOC, SHF_COMPRESSED = 0x2, 0x800
 STT_OBJECT, STT_FUNC = 1, 2
-# Tag_CPU_arch values of the ARM ABI addenda; with Tag_CPU_arch_profile 'M' value 10 is ARMv7-M.
 ARM_ARCH = {
     0: "pre-v4",
     1: "v4",
@@ -63,7 +55,7 @@ ARM_ARCH = {
 
 
 class ElfError(Exception):
-    """The file is not an ELF image this reader can trust."""
+    pass
 
 
 @dataclass(frozen=True)
@@ -123,7 +115,6 @@ class Elf:
         return next((section for section in self.sections if section.name == name), None)
 
     def contents(self, section: Section, limit: int = LIMIT_BYTES) -> bytes:
-        """The section's bytes; compressed (zlib) sections are inflated up to `limit` bytes."""
         if section.type == SHT_NOBITS:
             return b""
         raw = _slice(self.data, section.offset, section.size, f"section {section.name}")
@@ -189,7 +180,6 @@ class Elf:
         return None
 
     def arm_attributes(self) -> dict[str, object]:
-        """Tag_File attributes of the `aeabi` vendor: cpuName, arch, profile and the VFP-arguments tag."""
         section = next((s for s in self.sections if s.type == SHT_ARM_ATTRIBUTES), None)
         if section is None:
             return {}
@@ -260,7 +250,7 @@ def _file_attributes(data: bytes, offset: int, end: int, order: str, out: dict[s
         stop = offset + size
         if size < 5 or stop > end:
             return
-        if tag == 1:  # Tag_File
+        if tag == 1:
             cursor = offset + 5
             while cursor < stop:
                 attribute, cursor = _uleb(data, cursor, stop)
@@ -285,7 +275,6 @@ def _file_attributes(data: bytes, offset: int, end: int, order: str, out: dict[s
 
 
 def arm_arch(attributes: dict[str, object]) -> str | None:
-    """The architecture name: Tag_CPU_arch 10 with profile M is v7-M."""
     code = attributes.get("archCode")
     if not isinstance(code, int):
         return None
@@ -295,7 +284,6 @@ def arm_arch(attributes: dict[str, object]) -> str | None:
 
 
 def read(path: Path) -> Elf:
-    """Reads and checks one ELF file of at most 64 MiB."""
     try:
         size = path.stat().st_size
         if size > LIMIT_BYTES:

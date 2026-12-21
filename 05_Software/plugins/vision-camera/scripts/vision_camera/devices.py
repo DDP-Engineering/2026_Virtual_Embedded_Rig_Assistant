@@ -1,11 +1,3 @@
-"""Video devices: enumeration, selection by identity and opening (spec REQ-DATA-2be517ef section 2).
-
-The operating system's device list comes from `cv2_enumerate_cameras` (DirectShow by default or Media Foundation on
-Windows, Video4Linux2 on Linux; the pinned opencv-python-headless 5.1 wheel is built without Media Foundation, so
-`msmf` is refused unless the OpenCV build has it). A declared camera is the one device whose USB id (or name) and optional path text match its
-registry entry; nothing is ever chosen by index alone. Listing never opens a device.
-"""
-
 from __future__ import annotations
 
 import os
@@ -17,14 +9,12 @@ from typing import Any
 from .errors import Refused
 from .registry import Camera
 
-# OpenCV's VideoCaptureAPIs values; fixed by OpenCV, repeated here so listing needs no cv2 import.
 CAP_V4L2 = 200
 CAP_DSHOW = 700
 CAP_MSMF = 1400
 CAP_IMAGES = 2000
 BACKENDS = {"msmf": CAP_MSMF, "dshow": CAP_DSHOW, "v4l2": CAP_V4L2}
 NAMES = {CAP_V4L2: "v4l2", CAP_DSHOW: "dshow", CAP_MSMF: "msmf", CAP_IMAGES: "images"}
-# Backends whose devices OpenCV opens by index; the others (Video4Linux2, image sequences) by path.
 BY_INDEX = (CAP_MSMF, CAP_DSHOW)
 
 
@@ -59,7 +49,6 @@ def backend_name(requested: str | None) -> str:
 
 
 def built_with(api: int) -> bool:
-    """Whether this OpenCV build can open cameras through the backend."""
     import cv2
 
     return bool(cv2.videoio_registry.hasBackend(api))
@@ -87,7 +76,6 @@ def matches(camera: Camera, device: Device) -> bool:
 
 
 def select(camera: Camera, devices: list[Device]) -> Device:
-    """The one device the entry identifies; refused when none or several match."""
     found = [device for device in devices if matches(camera, device)]
     if not found:
         listed = ", ".join(f"{d.name or '?'} ({d.usb() or 'no USB id'})" for d in devices[:8]) or "none"
@@ -108,7 +96,6 @@ def wsl() -> bool:
 
 
 def empty_note() -> str | None:
-    """Why a Linux host lists no camera, when the reason is known."""
     if sys.platform != "win32" and wsl():
         return ("This is WSL: its kernel has no UVC (uvcvideo) driver, so no USB camera appears here even when attached "
                 "with usbipd. Capture on Windows or on a native Linux host.")
@@ -118,7 +105,6 @@ def empty_note() -> str | None:
 
 
 def open_capture(device: Device) -> Any:
-    """An opened cv2.VideoCapture of the device, or None when it cannot be opened."""
     import cv2
 
     if device.backend in BY_INDEX:
@@ -132,7 +118,6 @@ def open_capture(device: Device) -> Any:
 
 
 def access_hint(device: Device) -> str:
-    """What usually keeps an existing camera from opening."""
     if device.backend == CAP_V4L2 and device.path.startswith("/dev/") and not os.access(device.path, os.R_OK):
         return f"{device.path} is not readable by this user; add the user to the video group."
     return ("Another program may hold the camera, the operating system's camera privacy setting may block desktop apps, or "

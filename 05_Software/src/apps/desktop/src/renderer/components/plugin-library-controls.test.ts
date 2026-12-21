@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-a7a3f2a9
 import { CATALOG_ACTIVITIES } from "@vera/shared";
 import { expect, it } from "vitest";
 import i18n from "../i18n.js";

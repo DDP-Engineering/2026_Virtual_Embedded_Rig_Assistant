@@ -1,6 +1,3 @@
-// The electrical model's access port and its two tools (spec REQ-DATA-06c0bd54 "Tools"): electrical_model reads
-// bounded views, electrical_model_change writes the model through the write flow (prepared change, diff, before
-// hash, write queue, approval). Plugin helpers read the same files; only VERA writes the model.
 import { createHash } from "node:crypto";
 import { lstat, readdir, readFile } from "node:fs/promises";
 import { formatPatch, structuredPatch } from "diff";
@@ -58,7 +55,6 @@ export interface ModelFile {
   sha256: string;
   model: ElectricalModel;
 }
-/** Reads the workbench's model file strictly; null when there is none. Always confined to the workbench. */
 export async function readModelFile(
   root: string,
   excludedRoots: readonly string[] = [],
@@ -84,7 +80,6 @@ export interface ResultEntry {
   changed?: string[];
   removed?: string[];
 }
-/** The files a result read whose sha256 differs now (changed) or that are gone (removed), by workbench path. */
 export async function resultFileChanges(
   result: ElectricalResult,
   guard: PathGuard,
@@ -110,7 +105,6 @@ async function freshnessOf(
   return result.files?.length ? withFileChanges(fresh, await resultFileChanges(result, guard)) : fresh;
 }
 
-/** The newest result folders first (by name), each with its freshness against the model and the files it read. */
 export async function listResults(
   root: string,
   model: ElectricalModel | null,
@@ -177,7 +171,6 @@ export async function listResults(
   return entries;
 }
 
-/** One stored result, strictly read; throws when it is missing or invalid. */
 export async function readResultFile(
   root: string,
   runId: string,
@@ -312,7 +305,6 @@ export function fileDiff(path: string, before: string, after: string) {
   };
 }
 
-/** Applies the operations in memory, validates the whole model and prepares one write of its canonical bytes. */
 export async function prepareElectricalModelChange(
   ctx: ToolContext,
   raw: unknown,

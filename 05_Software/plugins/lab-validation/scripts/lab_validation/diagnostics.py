@@ -1,5 +1,3 @@
-"""Diagnostic codes (spec section 7). A limiting diagnostic on a value makes every criterion on it incomplete."""
-
 from __future__ import annotations
 
 from typing import Any

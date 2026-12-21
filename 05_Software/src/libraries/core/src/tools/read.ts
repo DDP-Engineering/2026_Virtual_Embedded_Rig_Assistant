@@ -17,12 +17,6 @@ import { readWindow } from "./read-window.js";
 
 type Line = { line: number; text: string };
 
-/**
- * A page whose serialized result exceeds the Tool result size would be cut by the registry, which can not
- * know where a clipped line continues. The page is fitted here instead: trailing lines are dropped, and a
- * single line too long on its own is clipped, with nextOffset naming that line and nextColumn the
- * character (counted from 1 in code points) its rest starts at.
- */
 function fitPage<T extends Record<string, unknown>>(
   lines: readonly Line[],
   clipped: boolean,
@@ -66,7 +60,6 @@ function fitPage<T extends Record<string, unknown>>(
     if (fits(page(clip(middle), true, true))) low = middle;
     else high = middle - 1;
   }
-  // When not even one character fits, the registry's own bound applies.
   return high >= 1 ? page(clip(low), true, true) : whole;
 }
 
@@ -80,7 +73,6 @@ async function readArtifact(
   cap: number,
   signal: AbortSignal,
 ) {
-  // The name as it was saved: with the spaces or accents it was asked for, or in another letter case.
   const asked = path.slice("artifact:".length);
   const name = parseArtifactRef(path)?.name ?? portableArtifactName(asked);
   if (!name) throw Error("Use artifact:<name> with a name artifact_list or artifact_save returned.");
@@ -143,7 +135,6 @@ export const readTool: ToolDefinition = {
       .min(1)
       .describe("Workbench-relative file path or exact current-session artifact reference."),
     offset: z.number().int().min(1).optional().describe("First line to read, starting at 1."),
-    // Up to the setting's largest value; the session's Read window lines caps it (REQ-FUNC-150dcb0b).
     limit: z
       .number()
       .int()
@@ -168,7 +159,6 @@ export const readTool: ToolDefinition = {
       asText?: boolean;
       encoding?: string;
     };
-    // The decoder's own name for the label (cp1251 is windows-1251), or a sentence for an unknown one (M14).
     let chosen: string | undefined;
     if (args.encoding !== undefined)
       try {
@@ -202,8 +192,6 @@ export const readTool: ToolDefinition = {
       throw Error(
         "Use read_doc to read PDF documents. A PDF that read_doc reports as not indexed cannot be read yet: tell the user to add its folder under Edit workbench > Documents, or wait for indexing to finish.",
       );
-    // A missing path or a folder gets its own sentence: the system error names neither, and carries the
-    // absolute path of the workbench.
     const missing = () => Error(`File not found: ${args.path}. Check the path with list or glob.`);
     const entry = await lstat(target.absolute).catch((error) => {
       if (entryDisappeared(error)) throw missing();
@@ -218,12 +206,9 @@ export const readTool: ToolDefinition = {
       ...(args.asText || chosen ? { asText: true } : {}),
       ...(chosen ? { encoding: chosen } : {}),
     }).catch((error) => {
-      // Deleted between the check and the read.
       if (entryDisappeared(error)) throw missing();
       throw error;
     });
-    // A firmware image, backup or archive has no lines: its size and hash identify it. No edit fingerprint is kept,
-    // since text tools never change a binary file.
     if (file.binary) {
       guard.assertAuthorized();
       return {
@@ -232,19 +217,15 @@ export const readTool: ToolDefinition = {
         bytes: file.size,
         sha256: file.sha256,
         ...(file.growing ? { growing: true } : {}),
-        // Named only in the tool description, the option was not tried for a short cp1252 note.
         ...(file.maybeText
           ? { note: "No NUL bytes: this may be text in a single-byte encoding. Read it with asText: true." }
           : {}),
       };
     }
-    // A clipped line after others is left for the next page, where it starts whole.
     const deferClippedLine = file.lineClipped && file.selected.length > 1;
     const selected = deferClippedLine ? file.selected.slice(0, -1) : file.selected;
-    // What the text was decoded as; UTF-8 goes unnamed. "latin1" is the Windows-1252 fallback.
     const encoding = chosen ?? (file.encoding === "latin1" ? "windows-1252" : file.encoding);
     guard.assertAuthorized();
-    // edit and write keep the encoding the text was read in.
     ctx.lastReads.set(file.target.key, {
       sha256: file.sha256,
       mtimeMs: file.mtimeMs,

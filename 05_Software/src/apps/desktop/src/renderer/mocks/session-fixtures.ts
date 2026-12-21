@@ -1,4 +1,3 @@
-// REQ-TEST-4bea0008
 import type { SessionEvent } from "@vera/shared";
 
 const user: SessionEvent = { type: "message.user", messageId: "user", text: "Read the board" };

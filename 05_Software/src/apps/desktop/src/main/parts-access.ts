@@ -21,7 +21,6 @@ import type { CredentialFile } from "./credentials.js";
 
 const credentialId = (supplier: PartsSupplierId) => `parts:${supplier}`;
 type TestAttempt = { id: string; controller: AbortController };
-/** Main owns supplier credentials, parts settings changes, rollback and connection tests. */
 export class PartsAccessService {
   readonly provider: PartsProvider;
   private queue: Promise<void> = Promise.resolve();
@@ -86,7 +85,6 @@ export class PartsAccessService {
   save(request: PartsAccessSave) {
     return this.persist(request, true);
   }
-  /** Store only the supplier credential when the editor does not own the preferences. */
   saveKey(supplier: PartsSupplierId, credential: PartsCredential) {
     return this.persist({ preferences: partsSearchDefaults, supplier, credential }, false);
   }
@@ -176,7 +174,6 @@ export class PartsAccessService {
     if (this.attempt?.id === testId) this.attempt.controller.abort();
     return {};
   }
-  /** A Web access change also changes who may search: calls in flight end and tokens are dropped. */
   revoke() {
     this.provider.revoke();
   }
@@ -189,8 +186,6 @@ export class PartsAccessService {
   private notify() {
     try {
       this.host.changed();
-    } catch {
-      /* Committed settings cannot be undone by an observer. */
-    }
+    } catch {}
   }
 }

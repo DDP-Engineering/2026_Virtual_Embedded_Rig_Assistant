@@ -86,8 +86,6 @@ test("shortcut UI edits aliases, rejects conflicts, removes and resets, with iso
   await expect(settings.locator("kbd")).toHaveText("Ctrl+,");
   await expect(newSession.locator("kbd")).toHaveCount(2);
   await saveSettings(page);
-  // The workbench editor is a page, not a modal dialog: app navigation shortcuts still route,
-  // and without unsaved edits they leave it without asking.
   await page.locator('[data-action="leave-settings"]').click();
   const wb = page.locator("[data-workbench-entry]").first();
   await wb.getByRole("button", { name: "VERA-DEMO-01", exact: true }).click();

@@ -1,6 +1,5 @@
 import type Database from "better-sqlite3";
 
-/** Search stays lexical until the current workbench's vector coverage is restored. */
 export function rebuildingEmbeddings(db: Database.Database): boolean {
   return db.prepare("SELECT 1 FROM meta WHERE key='embedding_rebuild'").get() !== undefined;
 }

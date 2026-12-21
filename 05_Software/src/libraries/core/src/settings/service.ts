@@ -16,7 +16,6 @@ import type { FileAccess, PathProvider } from "../ports.js";
 const delegatedFullAccessFile = "delegated-full-access.json";
 const delegatedFullAccessSchema = z.strictObject({ schemaVersion: z.literal(1), enabled: z.boolean() });
 
-/** Both hosts check the current profile policy inside delegation admission. */
 export function delegatedFullAccessEnabled(userData: string): boolean {
   try {
     const saved: unknown = JSON.parse(readFileSync(join(userData, delegatedFullAccessFile), "utf8"));
@@ -26,10 +25,6 @@ export function delegatedFullAccessEnabled(userData: string): boolean {
   }
 }
 
-/**
- * The stored settings with every problem removed: an unknown key is dropped and a top-level setting
- * with an invalid value takes its default. Anything that is not a settings object gives the defaults.
- */
 export function repairSettings(stored: unknown, defaults: Settings): Settings {
   if (typeof stored !== "object" || stored === null || Array.isArray(stored)) return defaults;
   const fallback: Record<string, unknown> = defaults;
@@ -52,7 +47,6 @@ export function repairSettings(stored: unknown, defaults: Settings): Settings {
 
 export class SettingsService {
   private state: SettingsSnapshot | undefined;
-  /** The file content `state` was read from or written as; another process's save changes the file. */
   private stored: string | undefined;
   private loading: Promise<void> | undefined;
   private queue: Promise<void> = Promise.resolve();
@@ -68,7 +62,6 @@ export class SettingsService {
   ) {}
 
   load(): Promise<void> {
-    // A failed load (a busy or locked file) is not cached: the next call reads the file again.
     this.loading ??= this.initialize().catch((error) => {
       this.loading = undefined;
       throw error;
@@ -98,8 +91,6 @@ export class SettingsService {
       this.stored = raw;
       return;
     }
-    // One stale or mistyped key must not keep the application from starting: the file as found is kept
-    // beside the repaired one, which holds every valid stored value and defaults for the rest.
     const repaired = repairSettings(stored, defaultSettings(this.host.uuid()));
     const text = JSON.stringify(repaired, null, 2);
     await this.host.files.writeAtomic(`${this.host.paths.settings}.damaged`, raw);
@@ -108,11 +99,6 @@ export class SettingsService {
     this.stored = text;
   }
 
-  /**
-   * Adopts a valid file another VERA process (the CLI beside the desktop) saved since this one last read
-   * or wrote it, so a save applies its patch to the current settings instead of undoing theirs. An
-   * unreadable or invalid file keeps the settings in memory. True when the settings changed.
-   */
   private async refresh(): Promise<boolean> {
     const raw = await this.host.files.read(this.host.paths.settings).catch(() => undefined);
     if (raw === undefined || raw === this.stored) return false;
@@ -155,18 +141,14 @@ export class SettingsService {
           changed = true;
         }
       }
-      // Observers cannot turn an already committed save into a failed update.
       if (changed)
         try {
           this.host.changed();
-        } catch {
-          /* delivery is best effort */
-        }
+        } catch {}
       return this.get();
     });
   }
 
-  /** Writes the security policy independently of general preferences shared by CLI and Desktop. */
   async setDelegatedFullAccess(enabled: boolean): Promise<{ enabled: boolean }> {
     if (this.closed) throw veraError("DENIED");
     const value = delegatedFullAccessSchema.parse({ schemaVersion: 1, enabled });

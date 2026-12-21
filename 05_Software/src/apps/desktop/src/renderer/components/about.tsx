@@ -4,13 +4,9 @@ import { useTranslation } from "react-i18next";
 import ddpLogo from "../assets/ddp-logo-dark.png";
 import { Metadata } from "./metadata.js";
 
-/** Third-party libraries of the desktop, core and shared workspaces, read from package-lock.json at build time. */
 declare const __VERA_THIRD_PARTY__: { name: string; version: string; license: string }[];
-/** VERA's license text (repository LICENSE.txt), embedded at build time. */
 declare const __VERA_LICENSE__: string;
-/** The release-notes files of 05_Software/release-notes, embedded at build time. */
 declare const __VERA_RELEASE_NOTES__: unknown[];
-/** The license name (first line) and the "Required Notice:" lines the license asks every copy to carry. */
 const licenseLines = __VERA_LICENSE__.split("\n");
 const licenseName = licenseLines[0]?.trim() ?? "";
 const notices = licenseLines

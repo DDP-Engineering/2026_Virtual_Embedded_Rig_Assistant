@@ -10,23 +10,14 @@ import {
 import { PathGuard } from "../workbench/path-guard.js";
 import { parseRegistry } from "./resource-registry.js";
 
-/** At most this many workbench files are checked per parameter. */
 const MATCHES_MAX = 64;
-/** At most this many folders are searched per path segment; a cap at 64 here hid later matches (A11). */
 const FOLDERS_MAX = 4096;
 
 export interface SettingPorts {
-  /** The open workbench's root; without one, workbench files stay unchecked. */
   readonly workbench?: string | undefined;
-  /** The stored references (MQTT, Wokwi) or supplier ids (parts) of a scope; never a secret. */
   readonly secrets: (scope: PluginSettingScope) => Promise<readonly string[]>;
 }
 
-/**
- * The state of each declared parameter on this computer (REQ-FUNC-cbdb46ac), in declaration order: a secret is
- * stored when its scope holds at least one credential; a workbench file is present when every match is a valid
- * regular file inside the workbench, invalid with the first problem otherwise, missing without a match.
- */
 export async function settingStates(
   settings: PluginParameters,
   ports: SettingPorts,
@@ -54,7 +45,6 @@ async function fileState(
   setting: Extract<PluginSetting, { kind: "workbench-file" }>,
 ): Promise<Pick<PluginSettingState, "state" | "paths" | "problem">> {
   const { paths, truncated } = await expand(root, setting.path.split("/"));
-  // A search cut short cannot say a file is missing, and a valid result covers only the files checked.
   if (!paths.length)
     return truncated
       ? { state: "unchecked", problem: `${setting.path} matches too many folders to search.` }
@@ -72,10 +62,6 @@ async function fileState(
     : { state: "present", paths };
 }
 
-/**
- * The existing workbench paths a declared path matches; `*` is one name, never a dot folder. At most
- * MATCHES_MAX paths and FOLDERS_MAX folders per segment; `truncated` says a cap left some out.
- */
 async function expand(
   root: string,
   segments: readonly string[],
@@ -119,7 +105,6 @@ const isFolder = (path: string) =>
     () => false,
   );
 
-/** Why one workbench file cannot be used, or undefined when it is valid. */
 async function check(
   guard: PathGuard,
   path: string,

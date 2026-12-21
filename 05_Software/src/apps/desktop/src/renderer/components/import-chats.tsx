@@ -1,4 +1,3 @@
-// REQ-UX-b429f75e REQ-REL-4565527c
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ChatImportResult, type ChatImportSource, chatImportBatchLimit } from "@vera/shared";
 import { useState } from "react";
@@ -10,7 +9,6 @@ import { formatBytes } from "./workbench.js";
 
 const queryKey = ["chatImport.list"] as const;
 
-/** Discovers local metadata when Settings mounts the Import chats page. */
 export function ImportChats() {
   const { t, i18n } = useTranslation();
   const client = useQueryClient();

@@ -1,4 +1,3 @@
-// REQ-DATA-e31bdc18
 import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
 import { veraError } from "@vera/shared";
 import { expect, it } from "vitest";
@@ -63,7 +62,6 @@ it("attributes normal request budgets and cached input consumption to the admitt
     systemPrompt: "Rules",
     model: "replay/usage",
     messages: [],
-    // An exact count: this test is about attribution, so calibration of estimates stays out of it.
     contextPolicy: new ContextPolicy(() => ({ tokens: 120 + calls * 100, estimated: false })),
     tools: [
       {

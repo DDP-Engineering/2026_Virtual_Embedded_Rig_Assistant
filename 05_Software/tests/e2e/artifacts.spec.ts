@@ -38,7 +38,6 @@ async function launch(root: string, folder: string) {
     "node:child_process",
   ) as typeof import("node:child_process");
   const originalSpawn = childProcess.spawn;
-  // Capture at the real spawn boundary, before Playwright waits for Electron debugging.
   childProcess.spawn = ((...args: Parameters<typeof spawn>) => {
     observedLaunches.push(args[0]);
     const child = originalSpawn(...args);
@@ -139,7 +138,6 @@ async function launch(root: string, folder: string) {
   };
 }
 
-// REQ-FUNC-bf809842 REQ-DATA-e3d4d5ba REQ-FUNC-b3d37df6 REQ-SEC-86010eb5 REQ-FUNC-5ece91b7 REQ-FUNC-8c00fdea REQ-UX-76d958ce REQ-REL-da260a86
 test("artifact appears live, opens/exports, survives restart and deletion removes folder", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-wp19-ui-")),
     folder = join(root, "Board ă");
@@ -221,7 +219,6 @@ test("artifact appears live, opens/exports, survives restart and deletion remove
     closed = false;
     page = await rig.app.firstWindow();
     await page.locator("[data-workbench-entry] .workbench-group-name").click();
-    // Reopening shows the overview; the engineer opens the restored session from the sidebar.
     await expect(page.locator(`[data-session="${id}"][aria-current="page"]`)).toBeVisible();
     await page.locator(`[data-session="${id}"]`).click();
     await page.getByRole("tab", { name: "Changes and artifacts", exact: true }).click();
@@ -296,7 +293,6 @@ test.describe("browser artifacts", () => {
         await page.locator('[data-i18n="nav.settings"]').click();
         await changeSetting(page, "appearance", () => page.locator("#language").selectOption(lang));
         await expect(page.locator("html")).toHaveAttribute("lang", lang);
-        // Settings replaces the primary navigation; leave it to reach the workbenches.
         await page.locator('[data-action="leave-settings"]').click();
         await page.locator("[data-workbench-entry] .workbench-group-name").click();
         await page.locator('[data-action="new-session"]').click();

@@ -1,11 +1,6 @@
 import { z } from "zod";
 import { noControlCharacters } from "./hil-plan.js";
 
-/**
- * HIL step adapters (spec REQ-DATA-5f714098 §3): each maps a plan step's `use` to a program of an enabled plugin and
- * builds its argument list. An adapter never chooses a risk; the program's manifest rules classify what it builds.
- * Later plans register further adapters here; they never add a second executor.
- */
 export type HilAttemptStatus = "pass" | "fail" | "blocked" | "error" | "incomplete";
 export interface HilFirmware {
   readonly path: string;
@@ -13,45 +8,28 @@ export interface HilFirmware {
   readonly address?: string | undefined;
 }
 export interface HilBuildContext {
-  /** The plan's firmware; absent when the plan names none (compile refuses that for an adapter that reads it). */
   readonly firmware: HilFirmware | undefined;
-  /** Workbench-relative folder of this step's own results (`embedded-lab-results/<run>/steps/<id>`). */
   readonly folder: string;
 }
 // biome-ignore lint/suspicious/noExplicitAny: each adapter types its own parameters.
 export interface HilAdapter<P = any> {
   readonly use: string;
-  /** The plugin program the step runs; absent for steps the executor handles itself (`await`). */
   readonly program?: string;
   readonly params: z.ZodType<P>;
   args(params: P, context: HilBuildContext): string[];
-  /** Whether `retries` and `repeat` are allowed (never for flash, reset, output or configure). */
   repeatable(params: P): boolean;
-  /** Whether the step may run in the background until an `await` or the end of the steps. */
   readonly background: boolean;
-  /** Writes the plan's firmware to the target. */
   readonly flashes: boolean;
-  /** Starts the firmware (a reset or a run after programming). */
   resets(params: P): boolean;
-  /** Firmware formats the adapter accepts; absent when it does not read the firmware. */
   readonly formats?: readonly HilFirmware["format"][];
-  /** Reads the plan's firmware without taking a format (power.capture records the build it measured). */
   readonly readsFirmware?: boolean;
-  /** Probe selectors the step uses (reserved as `probe:<selector>`). */
   probes(params: P): string[];
-  /** The step writes run folders into its folder (scpi, lab-validate, power-profile). */
   readonly folders: boolean;
-  /** A passing attempt's run folder is a capture a later `lab-validate.compare` source may name (`step`). */
   readonly captures?: boolean;
-  /**
-   * The attempt's outcome from the program's exit code (a process that ran to its end), and from its output for a
-   * program whose exit code does not tell.
-   */
   outcome(exitCode: number | null, output: string): HilAttemptStatus;
 }
 
 const registry = new Map<string, HilAdapter>();
-/** Adds an adapter; a `use` is registered once. */
 export function registerHilAdapter<P>(adapter: HilAdapter<P>): void {
   if (registry.has(adapter.use)) throw Error(`HIL adapter ${adapter.use} is already registered.`);
   registry.set(adapter.use, adapter as HilAdapter);
@@ -62,17 +40,14 @@ export function hilAdapter(use: string): HilAdapter | undefined {
 export function hilAdapterNames(): string[] {
   return [...registry.keys()].sort();
 }
-/** Whether a step of this kind needs the plan's firmware. */
 export function hilNeedsFirmware(adapter: HilAdapter): boolean {
   return adapter.formats !== undefined || adapter.readsFirmware === true;
 }
-/** The plan's firmware for an adapter that reads it; compile has refused a plan without one. */
 function image(firmware: HilFirmware | undefined): HilFirmware {
   if (!firmware) throw Error("This step needs the plan's firmware.");
   return firmware;
 }
 
-// --- Parameter types -------------------------------------------------------------------------------------------
 const noOption = "A value must not start with '-'.";
 const plain = (max: number) =>
   z
@@ -100,18 +75,13 @@ const alias = z.string().regex(/^[a-z][a-z0-9-]{0,31}$/, "Use a lab/resources.js
 const channel = z.string().regex(/^[A-Za-z0-9_]{1,16}$/);
 const quantity = z.number().positive().max(1e6);
 
-// --- Exit-code mappings ------------------------------------------------------------------------------------------
 const zeroPasses = (code: number | null): HilAttemptStatus => (code === 0 ? "pass" : "error");
-/** probe-rs verify exits 0 on a mismatch too: only its "Verification successful" line is a pass. */
 const probeVerifyOutcome = (code: number | null, output: string): HilAttemptStatus =>
   code !== 0 ? "error" : output.includes("Verification successful") ? "pass" : "fail";
-/** serial-monitor: 4 when `--until` never matched. */
 const serialOutcome = (code: number | null): HilAttemptStatus =>
   code === 0 ? "pass" : code === 4 ? "fail" : "error";
-/** scpi-instruments: 1 fail, 2 refused or blocked before any effect, 3 incomplete or error during I/O. */
 const scpiOutcome = (code: number | null): HilAttemptStatus =>
   code === 0 ? "pass" : code === 1 ? "fail" : code === 2 ? "blocked" : "error";
-/** lab-validate: 1 fail, 2 refused request, 3 incomplete. */
 const validateOutcome = (code: number | null): HilAttemptStatus =>
   code === 0 ? "pass" : code === 1 ? "fail" : code === 3 ? "incomplete" : "error";
 
@@ -127,7 +97,6 @@ const base = {
   probes: none,
 } as const;
 
-// --- probe-rs ---------------------------------------------------------------------------------------------------
 const target = z.strictObject({ probe, chip });
 type Target = z.infer<typeof target>;
 const targetArgs = (params: Target) => ["--probe", params.probe, "--chip", params.chip, "--non-interactive"];
@@ -181,7 +150,6 @@ registerHilAdapter<Target>({
   outcome: zeroPasses,
 });
 
-// --- esp32-esptool -------------------------------------------------------------------------------------------------
 const espPort = z.strictObject({ port });
 const espTarget = z.strictObject({ port, chip });
 type EspTarget = z.infer<typeof espTarget>;
@@ -236,7 +204,6 @@ registerHilAdapter<EspTarget>({
   outcome: zeroPasses,
 });
 
-// --- serial-monitor ------------------------------------------------------------------------------------------------
 const capture = z.strictObject({
   port,
   baud,
@@ -261,7 +228,6 @@ registerHilAdapter<Capture>({
     ...(params.until === undefined ? [] : ["--until", params.until]),
     ...(params.reset ? ["--reset"] : []),
   ],
-  // A DTR/RTS reset is never repeated automatically.
   repeatable: (params) => params.reset !== true,
   background: true,
   resets: (params) => params.reset === true,
@@ -299,8 +265,6 @@ registerHilAdapter<Send>({
   outcome: serialOutcome,
 });
 
-// --- micropython ---------------------------------------------------------------------------------------------------
-/** micropython-tool: 1 the script raised, 2 refused before the board ran it, 3 incomplete (timeout) or a lost link. */
 const micropythonOutcome = (code: number | null, output: string): HilAttemptStatus =>
   code === 0
     ? "pass"
@@ -323,7 +287,6 @@ registerHilAdapter<MicropythonRun>({
   use: "micropython.run",
   program: "micropython-tool",
   params: micropythonRun,
-  // The script is a workbench file: VERA binds its hash when the plan is checked, like the firmware.
   args: (params, { folder }) => [
     "run-file",
     "--port",
@@ -338,13 +301,11 @@ registerHilAdapter<MicropythonRun>({
     folder,
   ],
   repeatable: always,
-  // run-file soft-resets the board and runs the script: the firmware's interpreter starts afresh.
   resets: always,
   folders: true,
   outcome: micropythonOutcome,
 });
 
-// --- scpi-instruments ----------------------------------------------------------------------------------------------
 const instrument = z.strictObject({ instrument: alias });
 type Instrument = z.infer<typeof instrument>;
 const results = (folder: string) => ["--results-dir", folder];
@@ -460,8 +421,6 @@ registerHilAdapter<Instrument>({
   outcome: scpiOutcome,
 });
 
-// --- power-profiler ------------------------------------------------------------------------------------------------
-/** power-profile: 2 refused or blocked before any setting changed, 3 incomplete (gaps, overflow, stopped), 4 error. */
 const powerOutcome = (code: number | null): HilAttemptStatus =>
   code === 0 ? "pass" : code === 2 ? "blocked" : code === 3 ? "incomplete" : "error";
 const meter = z.strictObject({ meter: alias });
@@ -497,7 +456,6 @@ registerHilAdapter<z.infer<typeof powerCapture>>({
   use: "power.capture",
   program: "power-profile",
   params: powerCapture,
-  // The plan's firmware is named so the capture records the build it measured (hash and ELF build id).
   args: (params, { firmware, folder }) => [
     "capture",
     "--meter",
@@ -527,7 +485,6 @@ registerHilAdapter<z.infer<typeof powerCapture>>({
   outcome: powerOutcome,
 });
 
-// --- lab-validation ------------------------------------------------------------------------------------------------
 const evaluate = z.strictObject({ request: z.record(z.string(), z.unknown()) });
 export type HilEvaluateParams = z.infer<typeof evaluate>;
 registerHilAdapter<HilEvaluateParams>({
@@ -541,7 +498,6 @@ registerHilAdapter<HilEvaluateParams>({
   outcome: validateOutcome,
 });
 
-// --- executor steps ------------------------------------------------------------------------------------------------
 const awaited = z.strictObject({ step: z.string().regex(/^[a-z][a-z0-9-]{0,31}$/) });
 export type HilAwaitParams = z.infer<typeof awaited>;
 registerHilAdapter<HilAwaitParams>({

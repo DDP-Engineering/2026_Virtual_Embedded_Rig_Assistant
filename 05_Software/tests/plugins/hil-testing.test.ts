@@ -1,10 +1,3 @@
-// The hil-testing plugin without a board: VERA's real runner (NodeProcessHost) runs a HIL plan whose operations are the
-// real helpers of serial-monitor (fake pyserial), scpi-instruments (fake PyVISA, simulated DS1104Z), lab-validation and
-// hil-testing, and a deterministic probe-rs stand-in (tests/fixtures/probe-rs/replay.mjs). Offline and real-process
-// evidence of the orchestration, the reservations, the stop and the report - never of a real board, probe or
-// instrument (spec REQ-DATA-5f714098).
-// REQ-DATA-5f714098 REQ-FUNC-1a55eab5 REQ-DATA-07b67f33 REQ-REL-bddb3f0a REQ-FUNC-7ba90d50 REQ-FUNC-08e50f9f
-// REQ-PLAT-759e6df8
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -71,7 +64,6 @@ let ctx: Parameters<NonNullable<typeof core.runProgramTool.prepare>>[0];
 let enabled: core.LoadedPlugin[];
 
 beforeAll(() => {
-  // The helpers must not leave bytecode caches in the plugin folders VERA hashes.
   process.env.PYTHONDONTWRITEBYTECODE = "1";
 });
 beforeEach(async () => {
@@ -240,30 +232,25 @@ describe("HIL plans with real helper processes", () => {
     });
     expect(output).toMatchObject({ exitCode: 0, physical: "confirmed" });
     const folder = join(root, output.result as string);
-    // The capture folder of this run fed lab-validate's verdict.
     const capture = result.steps[7].attempts[0].folder as string;
     expect(capture.startsWith(`${output.result}/steps/cap/`)).toBe(true);
     const verdict = JSON.parse(
       await readFile(join(root, result.steps[8].attempts[0].folder as string, "result.json"), "utf8"),
     );
     expect(verdict).toMatchObject({ kind: "lab-validation-result", verdict: "pass" });
-    // Report files from the real helper; JUnit lists every step and the cleanup.
     for (const name of ["report.html", "report.md", "junit.xml", "events.jsonl", "plan.json"])
       expect(existsSync(join(folder, name)), name).toBe(true);
     const junit = readFileSync(join(folder, "junit.xml"), "utf8");
     expect(junit).toContain('<testsuite name="fixture-smoke" tests="10" failures="0" errors="0" skipped="0"');
     expect(readFileSync(join(folder, "report.html"), "utf8")).not.toMatch(/<script/i);
     expect(readFileSync(join(folder, "steps", "ping-1-1.log"), "utf8")).toContain("pong");
-    // Every child run of the plan ended; nothing is left running.
     const runs = await runner.list(root);
     expect(runs.filter((entry) => entry.state === "running")).toEqual([]);
-    // Eight step runs (the await runs nothing), the cleanup, the report and the plan itself.
     expect(runs).toHaveLength(11);
     expect(runs.filter((entry) => entry.program === "hil").map((entry) => entry.args[0])).toEqual([
       "report",
       "run",
     ]);
-    // A second report is refused (exclusive files).
     const again = spawnSync(python, [SCRIPTS.hil as string, "report", "--run", output.result as string], {
       cwd: root,
       encoding: "utf8",
@@ -289,7 +276,6 @@ describe("HIL plans with real helper processes", () => {
     result = await resultJson(output);
     expect(result.status).toBe("fail");
     expect(result.steps[6].attempts.map((attempt: Json) => attempt.status)).toEqual(["fail", "fail"]);
-    // The reports say what the step waited for and what the board answered, not only that it failed.
     const failed = join(root, "embedded-lab-results", result.runId as string);
     const junit = readFileSync(join(failed, "junit.xml"), "utf8");
     expect(junit).toMatch(
@@ -298,7 +284,6 @@ describe("HIL plans with real helper processes", () => {
     expect(readFileSync(join(failed, "report.md"), "utf8")).toMatch(
       /## Why\n\n- `ping`: no line matched .*pang/,
     );
-    // The scope does not answer: identify in setup blocks the plan; nothing is flashed.
     await writeFile(
       join(root, "bench.json"),
       JSON.stringify({ resources: { [SCOPE]: { model: "ds1104z", idn: "x", faults: { absent: true } } } }),
@@ -333,7 +318,6 @@ describe("HIL plans with real helper processes", () => {
         break;
       await sleep(25);
     }
-    // Another session (or a second plan) naming COM5 or the scope gets BUSY while the plan holds them.
     await expect(
       runner.start({
         sessionId: "other",
@@ -451,7 +435,6 @@ describe("hil-testing package", () => {
     });
     const page = readFileSync(join(folder, "report.html"), "utf8");
     expect(page).toContain("after-the-bad-lines");
-    // A plan without firmware (only scripts or checks) reports none.
     expect(page).toContain("Firmware: none");
     expect(readFileSync(join(folder, "report.md"), "utf8")).toContain("- Firmware: none");
     expect(page).toContain("2 lines of events.jsonl were not readable events");

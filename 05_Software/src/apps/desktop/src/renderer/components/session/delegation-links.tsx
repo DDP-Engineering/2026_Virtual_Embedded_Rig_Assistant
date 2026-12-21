@@ -1,7 +1,6 @@
 import type { DelegatedTurnStatus, SessionSummary } from "@vera/shared";
 import { useTranslation } from "react-i18next";
 
-/** Readable delegated turn outcomes, shared by the child chat and its sidebar row. */
 export function useDelegatedStatusLabels(): Record<DelegatedTurnStatus, string> {
   const { t } = useTranslation();
   return {
@@ -15,7 +14,6 @@ export function useDelegatedStatusLabels(): Record<DelegatedTurnStatus, string> 
   };
 }
 
-/** A child chat's latest delegated turn outcome; the parent is the row above it in the sidebar tree. */
 export function DelegatedTurnOutcome({ child }: { child: SessionSummary["delegation"] }) {
   const { t } = useTranslation();
   const statusLabels = useDelegatedStatusLabels();

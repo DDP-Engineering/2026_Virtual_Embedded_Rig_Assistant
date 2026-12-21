@@ -1,5 +1,3 @@
-"""`report`: lab-validation run folders, hash-checked, summarized in one report (spec section 8; the HIL seam)."""
-
 from __future__ import annotations
 
 import hashlib
@@ -49,7 +47,6 @@ def read_run(ctx: Context, raw: str) -> dict[str, Any]:
     counts = {status: sum(1 for c in criteria if c.get("status") == status) for status in ("pass", "fail", "incomplete")}
     verdict = document.get("verdict") if document.get("operation") == "compare" else None
     if document.get("operation") == "compare":
-        # result.json is not among its own artifacts: its verdict must follow from its criteria.
         expected = "fail" if counts["fail"] else "incomplete" if counts["incomplete"] or not criteria else "pass"
         if verdict != expected or document.get("status") != expected:
             raise Refused("source-changed", f"{relative(ctx.cwd, folder)}: its verdict {str(verdict)[:20]} does not follow from its criteria ({expected}).")

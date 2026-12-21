@@ -139,8 +139,6 @@ test("native additional folder grants persist, authorize Ask operations and revo
       const input = page.getByRole("textbox", { name: "Message", exact: true });
       await expect(input).toBeEnabled();
       await input.fill(name);
-      // Sending stays off while a mode or model change saves and the session reloads; under load
-      // that outlasts the steps above.
       await expect(page.locator('[data-action="send-message"]')).toBeEnabled({ timeout: 15_000 });
       await input.press("Enter");
       await expect(input).toHaveValue("");

@@ -1,4 +1,3 @@
-// REQ-UX-fcd1ad10 REQ-UX-9ea9184f REQ-UX-032aab57 REQ-UX-6c38608e REQ-UX-634d3ec2
 import {
   type AdvancedKey,
   advancedDraftValid,
@@ -66,7 +65,6 @@ const keysByGroup = {
   diagnostics: ["logDays", "extendedLogging", "keepSuccessfulRunLogs", "runLogsKept", "runLogMB"],
 } as const satisfies Record<string, readonly AdvancedKey[]>;
 
-/** Settings > Advanced: the Show advanced settings switch and the application values, saved with Save. */
 export function AdvancedSettingsPanel({
   settings,
   disabled,
@@ -80,7 +78,6 @@ export function AdvancedSettingsPanel({
 }) {
   const { t } = useTranslation();
   const [modifiedOnly, setModifiedOnly] = useState(false);
-  // Showing the list is a view choice saved at once; only edited values make the page unsaved.
   const showAdvanced = settings.showAdvanced === true;
   const saved = { advanced: settings.advanced ?? {} };
   const { draft, dirty, set, reset } = useSettingsDraft(saved, dirtyChanged);

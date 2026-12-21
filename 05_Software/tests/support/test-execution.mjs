@@ -1,4 +1,3 @@
-/** Stateful filters and machine report files must be handled by a single Playwright invocation. */
 export function needsSingleE2eRun(args) {
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
@@ -16,7 +15,6 @@ export function needsSingleE2eRun(args) {
   return false;
 }
 
-/** Build exact selection lists from the collector, retaining project and nested-suite identity. */
 export function e2eLanes(report) {
   const browser = new Set(),
     serial = new Set();

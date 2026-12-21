@@ -46,18 +46,12 @@ function shortenDescription(text: string): string {
   return text;
 }
 
-/**
- * Rename over the stored file. On Windows another program that has the artifact open (a spreadsheet, a
- * preview, a scanner) refuses the rename: a scanner lets go within moments, so the rename is tried again
- * briefly, and a file that stays open is named as the cause instead of the system's message and paths.
- */
 export async function replaceFile(from: string, to: string): Promise<void> {
   for (let attempt = 0; ; attempt++) {
     try {
       return await rename(from, to);
     } catch (error) {
       if (!["EPERM", "EBUSY", "EACCES"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error;
-      // A read-only file refuses the rename the same way; Perforce and vendor SDKs leave many (U12).
       const mode = await stat(to).then(
         (info) => info.mode,
         () => undefined,
@@ -86,7 +80,6 @@ function sameFile(first: Stats, current: Stats): boolean {
   );
 }
 
-/** Narrow application-managed namespace. General file tools keep their .vera denial. */
 export class ArtifactStore {
   readonly repository: ArtifactsRepository;
   private readonly root: string;
@@ -182,7 +175,6 @@ export class ArtifactStore {
     this.summary(row);
     return row;
   }
-  /** Readers of an artifact share the rename/metadata boundary, including rollback. */
   private async withArtifact<T>(id: string, run: () => Promise<T>): Promise<T> {
     const access = this.access.get(id) ?? { queue: new WriteQueue(), pending: 0 };
     this.access.set(id, access);
@@ -217,7 +209,6 @@ export class ArtifactStore {
       }
     });
   }
-  /** The artifact of that name; a name that differs only in letter case names it too, as at saving. */
   async openNamed(sessionId: string, name: string, signal?: AbortSignal): Promise<ArtifactContent> {
     const row = this.repository.aliased(sessionId, name);
     if (!row) throw veraError("NOT_FOUND");
@@ -252,8 +243,6 @@ export class ArtifactStore {
         signal.throwIfAborted();
         host.assertWritable();
       }
-      // A name that differs only in letter case names the artifact that exists: one file on Windows and
-      // macOS, and the same artifact everywhere.
       const old = this.repository.aliased(host.sessionId, args.name);
       const name = old?.name ?? args.name;
       const path = await this.path(host.sessionId, name, true);
@@ -278,7 +267,6 @@ export class ArtifactStore {
         old.mime === mime &&
         previous?.bytes.equals(bytes)
       ) {
-        // Nothing to replace: saving what is already stored succeeds, with or without overwrite.
         host.assertWritable();
         return result;
       }

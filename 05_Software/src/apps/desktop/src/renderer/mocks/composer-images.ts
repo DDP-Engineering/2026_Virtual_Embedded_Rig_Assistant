@@ -1,6 +1,5 @@
 import { composerRasterFormat, veraError } from "@vera/shared";
 
-/** The browser mock decodes fixture files locally; native storage is exercised by Electron. */
 export async function mockImageThumbnail(name: string, data: string, maxMB: number) {
   const bytes = Uint8Array.from(atob(data), (character) => character.charCodeAt(0));
   if (bytes.length > maxMB * 1024 * 1024) throw { ...veraError("IMAGE_TOO_LARGE"), params: { maxMB } };

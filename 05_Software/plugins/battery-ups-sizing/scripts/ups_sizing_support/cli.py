@@ -1,5 +1,3 @@
-"""ups-sizing: the operations of the battery-ups-sizing plugin (spec REQ-DATA-1f9962ef)."""
-
 from __future__ import annotations
 
 import argparse
@@ -38,7 +36,7 @@ Offline: reads the project, the electrical model and a catalog, never writes the
 new run folder (result.json, report.md). Exit codes: 0 completed, 2 refused, 3 incomplete (a load power unknown or
 the profile not reconciled with the model), 4 error."""
 
-STEPS_SHOWN = 40  # validate-profile prints the first steps; the totals cover all of them
+STEPS_SHOWN = 40
 OPERATIONS = ("validate-profile", "estimate-autonomy", "check-constraints", "size-candidates", "compare",
               "export-cell-profile", "report")
 WRITING = ("estimate-autonomy", "check-constraints", "size-candidates", "compare", "export-cell-profile")
@@ -260,8 +258,6 @@ def _evaluate_systems(args: argparse.Namespace, cwd: Path, spelled: Path, operat
 
 
 def export_cell_profile(args: argparse.Namespace, cwd: Path, spelled: Path) -> int:
-    """The battery power per cell of one system, step by step up to the required autonomy (spec REQ-DATA-d91d48ca
-    "battery-ups-sizing export"): the profile battery-simulation reads."""
     from .engine import _battery_watts
     from .report import render
     from .result import EXIT, RunFolder, document, now
@@ -400,7 +396,7 @@ def main(argv: list[str] | None = None) -> int:
         return _evaluate_systems(args, cwd, spelled, args.operation, low, high)
     except Refused as error:
         return refusal(error)
-    except Exception as error:  # noqa: BLE001 - never a traceback without a result: exit 4
+    except Exception as error:  # noqa: BLE001
         emit({"format": 1, "kind": "ups-run", "status": "error",
               "problems": [{"message": f"{type(error).__name__}: {str(error)[:400]}"}]})
         return 4

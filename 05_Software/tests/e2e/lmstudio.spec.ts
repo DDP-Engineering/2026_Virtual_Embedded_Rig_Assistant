@@ -131,7 +131,6 @@ test("LM Studio discovers models, persists per-model settings and sends optional
     }
     await dialog.locator("[data-model-reasoning]").selectOption("off");
     await dialog.locator("[data-model-temperature]").fill("0");
-    // REQ-UX-2ccfac13: the connection's response timeout starts at 300 s and is saved with it.
     const timeout = dialog.getByLabel("Response timeout (s)", { exact: true });
     await expect(timeout).toHaveValue("300");
     await timeout.fill("900");

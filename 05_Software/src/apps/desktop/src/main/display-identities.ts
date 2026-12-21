@@ -7,12 +7,6 @@ import { z } from "zod";
 const prefix = "__vera_display_";
 const marked = (part: string) => part.startsWith(prefix) && part.endsWith(".");
 const keySchema = z.strictObject({ schemaVersion: z.literal(1), key: z.string().regex(/^[a-f0-9]{64}$/) });
-/**
- * A host-local key makes opaque document identities stable across restarts without storing paths.
- * This never throws, so one bad file cannot keep the application from starting: a missing or damaged
- * key file gets a new key (earlier identities stop resolving), and a key that cannot be saved is
- * used for this run only.
- */
 export function loadDisplayIdentityKey(file: string, warn: (event: string) => void = () => {}): Buffer {
   try {
     return Buffer.from(keySchema.parse(JSON.parse(readFileSync(file, "utf8"))).key, "hex");
@@ -22,7 +16,6 @@ export function loadDisplayIdentityKey(file: string, warn: (event: string) => vo
     const temporary = `${file}.tmp`;
     try {
       mkdirSync(dirname(file), { recursive: true });
-      // Flushed and renamed into place, so a crash or power loss never leaves a truncated key file.
       writeFileSync(temporary, JSON.stringify({ schemaVersion: 1, key: key.toString("hex") }), {
         mode: 0o600,
         flush: true,
@@ -34,7 +27,6 @@ export function loadDisplayIdentityKey(file: string, warn: (event: string) => vo
     return key;
   }
 }
-/** Authenticated deterministic segments retain hierarchy; workbench/folder/parent are authenticated. */
 export class DisplayIdentities {
   constructor(private key: Buffer) {
     if (key.length !== 32) throw veraError("INVALID");

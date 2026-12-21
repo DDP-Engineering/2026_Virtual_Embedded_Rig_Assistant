@@ -2,7 +2,6 @@ import { type RightPanelTab, rightPanelTabIds } from "@vera/shared";
 import type { TFunction } from "i18next";
 import { Bookmark, BookOpen, FileDiff, Folder, ListTodo, Play, SquareTerminal } from "lucide-react";
 
-/** Shared order and localized metadata for the shell and workbench visibility editor. */
 export function rightPanelTabs(t: TFunction) {
   const contentTabs = {
     docs: { label: t("panel.docs"), icon: Folder },

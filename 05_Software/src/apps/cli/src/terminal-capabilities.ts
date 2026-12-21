@@ -16,7 +16,6 @@ type Call = (request: TerminalCall) => Promise<unknown>;
 
 const oneLine = (text: string) => stripVTControlCharacters(text).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ");
 
-/** Inline requests and the picker use the same validated records, including the observed revision. */
 export async function openCapabilities(
   call: Call,
   copy: ControlCopy,

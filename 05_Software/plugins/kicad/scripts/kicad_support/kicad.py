@@ -1,12 +1,3 @@
-"""kicad-cli calls (spec REQ-DATA-c32834e3 §2, §6 and §7).
-
-Every command line comes from a builder below: the request never adds an option. Inputs are files of the work
-copy and outputs lie in the work folder, so kicad-cli writes nothing into the working directory. `--save-board`,
-`upgrade`, project-variable overrides and drawing-sheet overrides are never used, and neither is
-`--exit-code-violations`: any exit code other than 0 is a failure, never a violation count. A jobset runs only
-from its rewritten copy (jobset.py). All calls of one run share one deadline below VERA's 1800 s rule timeout.
-"""
-
 from __future__ import annotations
 
 import subprocess
@@ -16,9 +7,9 @@ from pathlib import Path
 
 from .discovery import Kicad
 
-TIMEOUT = 1500.0  # Seconds per call at most.
-BUDGET = 1700.0  # Seconds for all calls of a run: VERA's rule timeout (1800 s) stops the whole tree after that.
-TAIL = 2000  # Characters of kicad-cli's output a failure quotes.
+TIMEOUT = 1500.0
+BUDGET = 1700.0
+TAIL = 2000
 _STARTED = time.monotonic()
 
 
@@ -26,16 +17,14 @@ _STARTED = time.monotonic()
 class CliResult:
     code: int
     output: str
-    failure: str | None = None  # "timeout" or "start" when kicad-cli gave no exit code of its own.
+    failure: str | None = None
 
 
 class RunFailure(Exception):
-    """kicad-cli failed, timed out or left out an expected file (exit 3, problem `run`)."""
+    pass
 
 
 def run_cli(executable: str, args: list[str], cwd: Path, timeout: float) -> CliResult:
-    """Runs kicad-cli without a shell, stdin closed, stdout and stderr together; `failure` says when it did not run
-    to an exit (timeout or start failure)."""
     try:
         done = subprocess.run(
             [executable, *args],
@@ -55,13 +44,10 @@ def run_cli(executable: str, args: list[str], cwd: Path, timeout: float) -> CliR
 
 
 def remaining() -> float:
-    """Seconds left for the next call: at most TIMEOUT, within the run's shared budget."""
     return max(30.0, min(TIMEOUT, BUDGET - (time.monotonic() - _STARTED)))
 
 
 def execute(kicad: Kicad, args: list[str], cwd: Path, expected: list[Path], allowed_codes: tuple[int, ...] = (0,)) -> str:
-    """Runs one built command and returns its output; RunFailure unless it exits with an allowed code and writes
-    `expected`."""
     result = run_cli(str(kicad.executable), [*kicad.prefix, *args], cwd, remaining())
     command = " ".join(args[:3] if args[1:2] == ["export"] else args[:2])
     if result.failure is not None or result.code not in allowed_codes:
@@ -151,7 +137,6 @@ def pos(board: Path, output: Path, include_dnp: bool = False, variant: str | Non
 
 
 def step(board: Path, output: Path, kind: str, variant: str | None = None) -> list[str]:
-    """STEP or GLB with the board body, components and copper (`kind` is step or glb)."""
     return ["pcb", "export", kind, "--force", "--include-tracks", "--include-pads", "--include-zones", "--subst-models", *_variant(variant), "--output", str(output), str(board)]
 
 

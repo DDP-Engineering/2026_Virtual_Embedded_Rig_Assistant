@@ -25,7 +25,6 @@ export interface TerminalSettingsHost {
   pluginListings: PluginListingHost;
 }
 
-/** Mirror the Desktop Bypass review for the leased workbench, never the focused window. */
 async function bypassRules(
   host: TerminalSettingsHost,
   workbench: WorkbenchService,

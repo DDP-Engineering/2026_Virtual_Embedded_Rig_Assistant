@@ -1,11 +1,3 @@
-"""`kicad-tool diff`: what changed between two revisions of a project (spec REQ-DATA-c32834e3 §6.9).
-
-Schematic side from KiCad's netlists: parts added, removed or changed (value, footprint, MPN, DNP, BOM flag) and
-nets whose pins changed. Board side from the board files: footprints added, removed, moved, turned, flipped or
-changed, and the totals of copper layers, tracks, vias and zones. Items are matched by reference and net name: a
-renamed net shows as one removed and one added.
-"""
-
 from __future__ import annotations
 
 from typing import Any

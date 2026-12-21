@@ -27,7 +27,6 @@ beforeEach(async () => {
 afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
-// REQ-SEC-3856567c: refuse before opening or parsing a protected input, including absent files.
 it.each([
   ["model", () => readModelFile(root, [root])],
   ["result", () => readResultFile(root, "20261116-123456-abcd", [root])],

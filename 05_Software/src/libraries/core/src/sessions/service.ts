@@ -151,7 +151,6 @@ import { projectMessageImages, SessionImages } from "./session-images.js";
 import { timedGateway } from "./timed-gateway.js";
 
 export interface SessionHost {
-  /** Presence means the host can display and confirm an exact memory draft. */
   memory?: SessionMemoryHost;
   terminals?: TerminalReader;
   db: Database.Database;
@@ -160,61 +159,38 @@ export interface SessionHost {
   modelCalibrations?: ModelCalibrationStore;
   clock: Clock;
   model(session: string | null): string;
-  /**
-   * A string prompt has no known blocks; buildSystemPrompt's result keeps them for the context breakdown.
-   * `roles` are the session's prompt roles (absent = Electronics assistant); `pinned` replaces WORKBENCH.md for a preview;
-   * `machine` is the session's recorded machine snapshot, rendered after Environment (REQ-FUNC-90aa3568).
-   */
   prompt(
     mode: PermissionMode,
     prompt?: { roles?: readonly PromptRole[]; pinned?: string; machine?: MachineSnapshot },
   ): string | SystemPrompt;
-  /** The workbench's current prompt roles; absent means Electronics assistant alone. */
   promptRoles?(): PromptRole[];
-  /**
-   * The workbench's current Environment context setting and the machine snapshot it records (REQ-FUNC-4f6389c5):
-   * `collect` is bounded and never rejects; `immediate` reads only what needs no process (REQ-FUNC-23917ffb).
-   */
   environment?: {
     enabled(): boolean;
     collect(): Promise<MachineSnapshot>;
     immediate(): MachineSnapshot;
   };
-  /** Pure revision-only canonical prompt, prepared without program/skill probes, for the session's roles. */
   reviewPrompt?(mode: PermissionMode, prompt?: { roles?: readonly PromptRole[] }): string;
   readOnly?: boolean;
   mode?: PermissionMode;
-  /** Effective preference at creation time. Existing sessions keep their own value. */
   suggestNextSteps?(): boolean;
-  /**
-   * A fixed tool-call cap that replaces the Advanced resolution, for embedding hosts and tests that need
-   * a cap below the setting's range.
-   */
   maxToolCallsPerTurn?: number;
-  /** Application and workbench Advanced values, resolved under the session's own (REQ-FUNC-902313e0). */
   advanced?: {
     app(): Readonly<Record<string, unknown>> | undefined;
     workbench(): Readonly<Record<string, unknown>> | undefined;
-    /** Values for this host's runs only (CLI --advanced): they win over stored session values, unrecorded. */
     run?(): Readonly<Record<string, unknown>> | undefined;
   };
   noOutputTimeoutMs?: number;
   workers?: WorkerPool;
   embeddings?: EmbeddingPort | undefined;
-  /** Workbench defaults for search_docs; read on every search so saved settings apply at once. */
   retrieval?: WorkbenchRetrieval | undefined;
   documentIndexPhase?: () => DocumentIndexPhase;
   skills?: SkillCatalog | undefined;
   registry?: ToolRegistry;
   web?: WebProvider;
   browser?: (sessionId: string) => AgentBrowserPort;
-  /** Supplier catalog search; absent hosts never offer parts_search. */
   parts?: PartsSearcher;
-  /** VERA's own help; absent hosts never offer the help tool. */
   help?: HelpHost;
-  /** Stored plugin credentials; absent hosts never offer credential_get. */
   storedCredentials?: StoredCredentials;
-  /** The authenticated tools of this turn’s enabled plugins. */
   pluginTools?: readonly ToolDefinition[];
   pluginLifecycle?: readonly PluginLifecycle[];
   pluginPrograms?: ReadonlyMap<string, PluginProgramHook>;
@@ -223,43 +199,21 @@ export interface SessionHost {
   contextPolicy?: ContextPolicy;
   runtime?: (host: RuntimeHost) => AgentRuntime;
   compactToolOffers?: boolean;
-  /** Host ownership is checked before each accepted mutation and event persistence. */
   assertWritable?: () => void;
-  /** A committed change affects the linked sessions shown by the user host. */
   onDelegationsChanged?: () => void;
-  /**
-   * The host's bound on concurrent turns, shared with its other workbenches' services; each new top-level
-   * or delegated turn holds one slot until it ends (REQ-FUNC-52e97b95). Absent, turns are not bounded here.
-   */
   admission?: TurnAdmission;
-  /** A turn or a compaction finished; isSettled() tells whether any owned work remains. */
   onWorkSettled?: () => void;
-  /**
-   * A session's activity changed: a turn started, ended or was interrupted, an approval was requested or
-   * decided, or its title or status was updated. Called after the change is stored; errors are contained.
-   */
   onActivity?: (sessionId: string) => void;
-  /** Timeout in whole minutes, read when a desktop session asks its next question. */
   questionTimeoutMinutes?: () => number | null;
-  /** Live profile policy: a Bypass parent's new child starts in Bypass when true, else in Auto-edit. */
   allowDelegatedFullAccess?: () => boolean;
-  /** Optional live-only observation of committed completion, approval and question activity. */
   onLiveActivity?: (sessionId: string, activity: LiveSessionActivity) => void;
-  /**
-   * Sees every published event once, in order, after it is stored (live text included); diagnostics use it.
-   * It runs on the turn's path: it must return at once, and its errors are contained.
-   */
   observeEvent?: (sessionId: string, event: SessionEvent) => void;
-  /** Receives swallowed turn failures. */
   log?: (message: string) => void;
   disabledTools?: readonly string[];
   writeQueue?: WriteQueue;
-  /** Plugin programs of the workbench; without it the program tools are not offered. */
   programs?: ProgramHost;
-  /** Current verified official Wireshark package digest, supplied when the host loads the workbench. */
   wiresharkPackage?: string | undefined;
   dumpcapPackage?: string | undefined;
-  /** Live workbench grants, supplied only by the host; model arguments never select them. */
   commandPrefixes?: () => readonly string[];
   additionalFolders?: () => readonly string[];
   saveCommandPrefix?: (prefix: string) => Promise<void>;
@@ -277,7 +231,6 @@ interface ActiveTurn {
   failed?: boolean;
   accepting: boolean;
   approvalWait?: string;
-  /** Its place under the host's concurrent-turn limit, released when the turn leaves `active`. */
   slot?: TurnSlot | undefined;
 }
 interface StagedTurn {
@@ -294,7 +247,6 @@ interface RecordedChange {
   created_at: string;
   diff: string;
 }
-/** Session events that change what an activity overview shows: a turn, an approval, a title or status. */
 function activityChanged(event: SessionEvent): boolean {
   switch (event.type) {
     case "turn.started":
@@ -312,7 +264,6 @@ function activityChanged(event: SessionEvent): boolean {
   }
 }
 
-/** The runtime events whose processing reads the transcript (`process`, `recordRuntimeEvent`). */
 function readsTranscript(event: RuntimeEvent): boolean {
   return (
     event.type === "message.user" ||
@@ -324,16 +275,11 @@ function readsTranscript(event: RuntimeEvent): boolean {
 }
 
 const TITLE_CHARS = 60;
-/**
- * The first message as a title of at most 60 characters. A longer one ends at a word with "…", so a
- * title never ends in a cut word ("…in the logs fol"); a word longer than a third of the title is cut.
- */
 export function sessionTitle(text: string): string {
   if (text.length <= TITLE_CHARS) return text;
   const room = text.slice(0, TITLE_CHARS - 1);
   const space = room.lastIndexOf(" ");
   const kept = space >= (TITLE_CHARS * 2) / 3 ? room.slice(0, space) : room;
-  // Never half of a surrogate pair at the end.
   return `${kept.replace(/[\uD800-\uDBFF]$/, "").trimEnd()}…`;
 }
 
@@ -352,18 +298,10 @@ export class SessionService {
   private readonly bypassScopes = new Map<string, AbortController>();
   private readonly reasonings = new Map<string, string | null>();
   private readonly compactors = new Map<string, ContextCompactor>();
-  /**
-   * Sessions whose model has called discover_tools: later turns offer every eligible tool, or the model
-   * spent a step on discovery again in each turn that needed one outside the starter list (M18).
-   */
   private readonly discoveredTools = new Set<string>();
-  /** The prompt text and tools of each session's latest chat request in this process (REQ-FUNC-66feb27c). */
   private readonly preparedRequests = new Map<string, PreparedRequest>();
-  /** Background compactions started after a turn (REQ-FUNC-99acfc19). */
   private readonly compacting = new Map<string, Promise<void>>();
-  /** Machine snapshots collected for a session's first request, until it records them (REQ-FUNC-4f6389c5). */
   private readonly stagedMachines = new Map<string, MachineSnapshot>();
-  /** The live snapshot prompt previews share while drafts change (REQ-UX-843f200d). */
   private previewMachine: { at: number; snapshot: Promise<MachineSnapshot> } | undefined;
   private readonly deleting = new Set<string>();
   private closed = false;
@@ -393,9 +331,7 @@ export class SessionService {
         ? (id, event) => {
             try {
               host.observeEvent?.(id, event);
-            } catch {
-              /* diagnostics never affect the session */
-            }
+            } catch {}
             try {
               this.observeLiveActivity(id, event);
             } finally {
@@ -446,7 +382,6 @@ export class SessionService {
             },
           });
         });
-    // Retain rejection for execution/close while avoiding an unhandled startup promise.
     void this.ready.catch(() => {});
     if (!host.readOnly) {
       this.writable();
@@ -487,7 +422,6 @@ export class SessionService {
   private now(): string {
     return this.host.clock.now().toISOString();
   }
-  /** Hosts await initialization before exposing snapshots or accepting a new turn. */
   async waitReady(): Promise<void> {
     await this.ready;
   }
@@ -547,30 +481,24 @@ export class SessionService {
     if (!this.host.onDelegationsChanged) return;
     try {
       if (childId === undefined || this.delegations.child(childId)) this.host.onDelegationsChanged();
-    } catch {
-      // A disconnected observer cannot change an already committed launch or outcome.
-    }
+    } catch {}
   }
-  /** Stored bytes per session of this workbench. */
   sizes(): Record<string, number> {
     if (this.closed) throw veraError("CONFLICT");
     return this.sessions.sizes();
   }
-  /** Full durable message search; never uses the derived model request view. */
   search(query: string): SessionSummary[] {
     const parsed = sessionSearchQuerySchema.safeParse(query);
     if (!parsed.success) throw veraError("INVALID");
     const needle = parsed.data.toLowerCase();
     const matches = (text: string) => text.toLowerCase().includes(needle);
     const events = new EventsRepository(this.host.db);
-    // SQLite narrows the rows on the stored text only for an ASCII needle: other case folding is JavaScript's.
     const narrow = /^[\x20-\x7e]+$/.test(needle);
     return this.list().filter(
       (session) =>
         matches(session.title) || events.messageTexts(session.id, narrow ? needle : undefined).some(matches),
     );
   }
-  /** Synchronous read of one workbench-owned durable archival view. */
   exportSession(id: string) {
     const session = this.summary(this.row(id));
     return sessionExportSchema.parse({
@@ -583,7 +511,6 @@ export class SessionService {
       })),
     });
   }
-  /** Opt-in New session reuses unused rows; explicit creation keeps allocating. */
   create(
     modelRef: string | null = null,
     mode: PermissionMode = this.host.mode ?? "ask",
@@ -603,7 +530,6 @@ export class SessionService {
           ORDER BY s.updated_at DESC,s.id DESC
         `)
           .all() as { id: string }[];
-        // The newest empty session created with the current next-step setting, not only the newest empty one.
         const events = new EventsRepository(this.host.db);
         const suggest = this.host.suggestNextSteps?.() === true;
         const empty = candidates.find(({ id }) => events.initialNextSteps(id) === suggest);
@@ -613,7 +539,6 @@ export class SessionService {
       return this.summary(this.row(id));
     })();
   }
-  /** Rebuild display and request history together. Never admit a turn or adopt exported identifiers. */
   importTranscript(
     currentId: string,
     title: string,
@@ -628,7 +553,6 @@ export class SessionService {
     )();
   }
 
-  /** Imports an external source once per workbench and returns null for an existing copy. */
   importExternalTranscript(
     key: string,
     title: string,
@@ -650,7 +574,6 @@ export class SessionService {
     mode: PermissionMode,
     key?: string,
   ): SessionSummary {
-    // Shortened like a first-message title: at a word, with "…", within 60 characters.
     const id = this.insertSession(modelRef, mode, undefined, sessionTitle(title.trim()));
     if (key) this.hub.record(id, { type: "session.imported", key });
     const transcript: Message[] = [];
@@ -708,7 +631,6 @@ export class SessionService {
     return id;
   }
 
-  /** Validate and admit one durable request without waiting for its child's turn to finish. */
   async launchDelegated(
     parentId: string,
     input: DelegatedLaunchRequest,
@@ -740,8 +662,6 @@ export class SessionService {
     const retry = existing();
     if (retry) return retry;
     this.checkDelegatedLaunch(parent);
-    // At the Concurrent turns limit the launch returns at once, before its model is prepared; the slot
-    // itself is taken when the child's turn starts (REQ-FUNC-74c5be27).
     const capacity = this.host.admission?.state();
     if (capacity && capacity.active >= capacity.limit) throw turnLimitError(capacity.limit);
 
@@ -759,7 +679,6 @@ export class SessionService {
     admission.throwIfAborted();
 
     let childId: string | undefined;
-    // The runtime emits the initial user and turn events synchronously inside admission.
     const staged: StagedTurn = {
       events: [],
       reasoning: request.reasoning ?? null,
@@ -777,7 +696,6 @@ export class SessionService {
           const capabilities = this.host.gateway.capabilities(model);
           if (request.reasoning !== undefined && !capabilities.reasoningOptions?.includes(request.reasoning))
             throw veraError("INVALID");
-          // The live Full Access setting decides a Bypass parent's child mode once, at admission.
           const mode =
             current.permission_mode === "bypass" && this.host.allowDelegatedFullAccess?.() !== true
               ? "auto-edit"
@@ -830,7 +748,6 @@ export class SessionService {
     return { hash, prior: row ? (JSON.parse(row.result_json) as unknown) : undefined };
   }
 
-  /** Admit an owned instruction and acknowledge the exact start or steering admission. */
   sendDelegated(parentId: string, childId: string, input: DelegatedSendRequest): DelegatedSendResult {
     const parsed = delegatedSendRequestSchema.safeParse(input);
     if (!parsed.success) throw veraError("INVALID");
@@ -865,7 +782,6 @@ export class SessionService {
     return result;
   }
 
-  /** Configure one concrete model and its reasoning together for future child turns. */
   async configureDelegated(
     parentId: string,
     childId: string,
@@ -920,7 +836,6 @@ export class SessionService {
     return committed.result;
   }
 
-  /** Host-facing link for a session already addressed through the workbench. */
   delegationParent(id: string): string | null {
     this.row(id);
     return this.delegations.child(id)?.parent_session_id ?? null;
@@ -940,13 +855,11 @@ export class SessionService {
     return child;
   }
 
-  /** List the caller's surviving children, including archived sessions. */
   listDelegated(parentId: string): SessionSummary[] {
     this.delegationOwner(parentId);
     return this.delegations.children(parentId).map((child) => this.summary(this.row(child.child_session_id)));
   }
 
-  /** Read the child's durable progress and history under its parent's authority. */
   inspectDelegated(parentId: string, childId: string, turnId?: string) {
     const child = this.ownedDelegation(parentId, childId);
     const target = turnId ?? child.turn_id;
@@ -960,7 +873,6 @@ export class SessionService {
     };
   }
 
-  /** Read the addressed turn's status data without replaying the rest of the child's transcript. */
   monitorDelegated(parentId: string, childId: string, turnId?: string, messageId?: string) {
     const child = this.ownedDelegation(parentId, childId);
     const target = turnId ?? child.turn_id;
@@ -977,7 +889,6 @@ export class SessionService {
     };
   }
 
-  /** Replay and follow the existing child event stream under its parent's authority. */
   subscribeDelegated(parentId: string, childId: string, sinceSeq: number, listener: SessionListener) {
     this.ownedDelegation(parentId, childId);
     return this.subscribe(childId, sinceSeq, listener);
@@ -1009,7 +920,6 @@ export class SessionService {
     this.feedbackAuthority(id);
     if (this.closing || this.deleting.has(id)) throw veraError("BUSY");
   }
-  /** Saves private feedback metadata; it never creates a chat message or a model request. */
   savePlanComment(id: string, input: PlanCommentChange): void {
     this.feedbackWritable(id);
     const result = planCommentChangeSchema.safeParse(input);
@@ -1050,13 +960,11 @@ export class SessionService {
     })();
     this.hub.publish(id, value);
   }
-  /** Read owned browser context without constructing or replaying the transcript. */
   browserSession(id: string) {
     const row = this.row(id);
     if (this.deleting.has(id)) throw veraError("BUSY");
     return { archived: Boolean(row.archived), browser: this.contexts.get(id)?.browser };
   }
-  /** The full stored text of one item's field; NOT_FOUND for a session of another workbench. */
   itemDetail(id: string, itemId: string, field: SessionItemDetailField): string {
     this.row(id);
     return this.hub.itemDetail(id, itemId, field);
@@ -1078,7 +986,6 @@ export class SessionService {
       (m) => m.role === "toolResult" && !m.isError && calls.has(m.toolCallId),
     );
   }
-  /** Resolve a completed capture citation within its session and return its current file-access scope. */
   openCaptureCitation(id: string, messageId: string, ref: string) {
     const evidence = issuedCaptureCitations(this.citationMessages(id, messageId, ref), (callId) =>
       this.networkCaptureContext(id, callId),
@@ -1102,7 +1009,6 @@ export class SessionService {
     return row?.result_json ? storedNetworkingCitationContext(row.result_json) : undefined;
   }
 
-  /** Revalidate a completed assistant citation; snippet comes only from successful issued results. */
   async openCitation(id: string, messageId: string, ref: string): Promise<ViewerContent> {
     if (parseRef(ref)?.kind === "capture") throw veraError("NOT_FOUND");
     const messages = this.citationMessages(id, messageId, ref);
@@ -1130,9 +1036,7 @@ export class SessionService {
           if (block.type === "text") {
             try {
               visit(JSON.parse(block.text));
-            } catch {
-              /* plain tool text has no issued structured snippet */
-            }
+            } catch {}
           }
     const parsed = parseRef(ref);
     if (parsed?.kind === "artifact") {
@@ -1161,10 +1065,8 @@ export class SessionService {
     this.row(id);
     return content;
   }
-  /** Read stored patches independently of subsequent file edits. */
   listChanges(id: string): ChangeSummary[] {
     this.row(id);
-    // A recorded edit belongs to its exact tool call, not the turn active when approval or recovery applied it.
     return (
       this.host.db
         .prepare(`WITH ordered AS (
@@ -1208,12 +1110,6 @@ export class SessionService {
       ...lineCounts(row.diff),
     };
   }
-  /**
-   * The session's prompt roles and machine snapshot (REQ-FUNC-396279ff, REQ-FUNC-a1cd50fc): what it recorded;
-   * Electronics assistant without a snapshot for a session that ran turns or recorded choices before these
-   * existed (REQ-FUNC-1d0e3cf1); otherwise
-   * the workbench's current setting, recorded here in one event when `record` is set (its first request).
-   */
   private promptChoices(
     id: string,
     record = false,
@@ -1242,16 +1138,11 @@ export class SessionService {
     });
     return { roles: current, ...(machine && { machine }) };
   }
-  /**
-   * A delegated child takes its parent session's recorded snapshot (REQ-FUNC-23917ffb). Its launch turn starts
-   * before the relationship row exists, so the launch names the parent.
-   */
   private parentMachine(id: string, parentId?: string): MachineSnapshot | undefined {
     const parent = parentId ?? this.delegations.child(id)?.parent_session_id;
     const choice = parent ? new EventsRepository(this.host.db).environmentChoice(parent) : undefined;
     return choice?.on ? choice.snapshot : undefined;
   }
-  /** What needs no process; a host failure still records the folder with every other part unavailable. */
   private immediateMachine(): MachineSnapshot {
     try {
       const snapshot = this.host.environment?.immediate();
@@ -1264,11 +1155,6 @@ export class SessionService {
       serial: { state: "unavailable" },
     };
   }
-  /**
-   * Collects the machine snapshot an ordinary send's first request will record (REQ-FUNC-4f6389c5); hosts call
-   * it while preparing the send. Nothing happens when the setting is off, a snapshot is staged, or the session
-   * already recorded its choices or ran a turn. The snapshot is recorded only by that first request.
-   */
   async prepareEnvironment(id: string): Promise<void> {
     const environment = this.host.environment;
     if (!environment?.enabled() || this.stagedMachines.has(id)) return;
@@ -1278,7 +1164,6 @@ export class SessionService {
     try {
       snapshot = await environment.collect();
     } catch {
-      // The send goes on; its first request records the immediate parts (REQ-REL-88f80f78).
       return;
     }
     if (this.deleting.has(id) || !this.sessions.get(id)) return;
@@ -1306,7 +1191,6 @@ export class SessionService {
     if (event.reasoning !== undefined) this.reasonings.set(id, event.reasoning);
     this.hub.publish(id, value);
   }
-  /** Stores a user-only session preference; it never enters the agent transcript. */
   bookmark(id: string, messageId: string, bookmarked: boolean): void {
     const row = this.row(id);
     this.writable();
@@ -1325,10 +1209,6 @@ export class SessionService {
     })();
     this.hub.publish(id, value);
   }
-  /**
-   * Sets or clears (null) a session-scope Advanced value as a durable session event (REQ-DATA-96ef3dd6).
-   * The value is checked against the shared registry; archived sessions and read-only workbenches refuse it.
-   */
   setAdvanced(id: string, key: AdvancedKey, value: AdvancedValue | null): void {
     const row = this.row(id);
     this.writable();
@@ -1340,7 +1220,6 @@ export class SessionService {
     const recorded = this.host.db.transaction(() => this.hub.record(id, event))();
     this.hub.publish(id, recorded);
   }
-  /** The Advanced value that applies to a session: session, workbench, application, then the default. */
   private resolveAdvanced<K extends AdvancedKey>(id: string, key: K): AdvancedValueOf<K> {
     const scopes: readonly string[] = advancedSettings[key].scopes;
     return resolveAdvanced(
@@ -1353,7 +1232,6 @@ export class SessionService {
         app: this.host.advanced?.app(),
       },
       (scope, ignored) => {
-        // Each ignored key is logged once per scope while the service runs, not at every turn.
         const note = `${scope}:${ignored}`;
         if (this.ignoredAdvanced.has(note)) return;
         this.ignoredAdvanced.add(note);
@@ -1362,11 +1240,9 @@ export class SessionService {
     ).value;
   }
   private readonly ignoredAdvanced = new Set<string>();
-  /** How long a model stream may stay silent; a host's fixed value wins (REQ-FUNC-3e78ae47). */
   private noOutputTimeoutMs(id: string): number {
     return this.host.noOutputTimeoutMs ?? this.resolveAdvanced(id, "noOutputTimeout") * 1000;
   }
-  /** The compaction values that apply to a session now, from its resolved Advanced settings. */
   private compactionSettings(id: string): CompactionSettings {
     return {
       trigger: this.resolveAdvanced(id, "compactionTrigger") / 100,
@@ -1378,10 +1254,6 @@ export class SessionService {
       automatic: this.resolveAdvanced(id, "autoCompaction"),
     };
   }
-  /**
-   * Removes the named bookmarks, or all of the session's, in one transaction: an unknown target refuses the
-   * whole request. Messages stay; only the user-only preference changes.
-   */
   removeBookmarks(id: string, target: { messageIds: readonly string[] } | { all: true }): void {
     const row = this.row(id);
     this.writable();
@@ -1408,7 +1280,6 @@ export class SessionService {
     this.hub.publishBatch(id, values);
   }
   rename(id: string, title: string): SessionSummary {
-    // A title is display data: renaming does not wait for the running turn.
     this.row(id);
     this.writable();
     if (this.deleting.has(id)) throw veraError("BUSY");
@@ -1535,7 +1406,6 @@ export class SessionService {
   reconcileMemory(): void {
     this.memoryProposals.reconcile();
   }
-  /** Reset the saved notes and pending proposals of this session service's workbench. */
   resetMemory(expectedCount: number): number {
     this.writable();
     const memory = this.host.memory;
@@ -1594,7 +1464,6 @@ export class SessionService {
   decideApproval(input: ApprovalDecision): void {
     this.approvals.decide(input);
   }
-  /** Resolve the current clarification by exact session and question identity. */
   answerQuestion(id: string, questionId: string, input: QuestionReply): void {
     if (this.row(id).archived) throw veraError("DENIED");
     this.writable();
@@ -1602,12 +1471,10 @@ export class SessionService {
     if (!reply.success) throw veraError("INVALID");
     this.questions.answer(id, questionId, reply.data);
   }
-  /** Persist an explicit user prefix grant, then approve its still-pending exact command. */
   async allowCommandApproval(input: ApprovalDecision): Promise<void> {
     const prefix = this.approvals.commandPrefix(input);
     if (!this.host.saveCommandPrefix) throw veraError("DENIED");
     await this.host.saveCommandPrefix(prefix);
-    // Saving can yield to Stop, mode changes and workbench closure; decide rechecks ownership.
     const { commandPrefix: _prefix, ...decision } = input;
     this.approvals.decide(decision);
   }
@@ -1643,16 +1510,13 @@ export class SessionService {
     if (this.delegations.hasChildren(id)) throw { code: "CONFLICT", messageKey: "chat.deleteDelegatedFirst" };
     this.deleting.add(id);
     try {
-      // A background summary still sending this history to the provider ends before the rows do.
       this.compactors.get(id)?.abort();
       await this.compacting.get(id);
-      // Background runs of a deleted session would hold ports no session can stop any more.
       await this.host.programs?.runner.stopSession(id);
       await Promise.all([...this.pluginLifecycle].map((plugin) => plugin.stop(this.writeQueue, id)));
       await this.writeQueue.run(async () => {
         this.writable();
         await this.artifacts.removeSession(id);
-        // The originals of images attached to its messages live only for the session.
         await rm(join(this.host.root, ".vera", "attachments", id), { recursive: true, force: true });
         this.writable();
         this.host.db.transaction(() => {
@@ -1727,7 +1591,6 @@ export class SessionService {
       });
     }
   }
-  /** Hosts preflight this before ordinary preparation, including while a review is finalizing. */
   isPlanReviewActive(id: string): boolean {
     this.row(id);
     return this.active.get(id)?.kind === "plan-review";
@@ -1759,7 +1622,6 @@ export class SessionService {
     this.admitMessage(id, text, undefined, { review });
     return { reviewId: review.id, turnId: review.turnId, messageId: review.messageId };
   }
-  /** Stage missing feedback only; a new model turn always requires an explicit Review action. */
   restorePlanReview(id: string, input: PlanReviewRestore): void {
     this.feedbackAuthority(id);
     const parsed = planReviewRestoreSchema.safeParse(input);
@@ -1821,11 +1683,9 @@ export class SessionService {
     text: string,
     options: { requireIdle?: boolean } = {},
   ): { turnId: string; messageId: string } {
-    // An independent terminal may cancel its own turn, so it must not join an existing turn as a queued prompt.
     if (options.requireIdle && this.active.has(id)) throw veraError("BUSY");
     return this.admitMessage(id, text);
   }
-  /** Validate files before admitting the message to the current or next turn. */
   async sendWithImages(id: string, text: string, images: string[]) {
     this.row(id);
     this.writable();
@@ -1840,7 +1700,6 @@ export class SessionService {
     const paths = await reader.validate(images, this.resolveAdvanced(id, "imageFileMB") * 1024 * 1024);
     return { paths, reader };
   }
-  /** Admit a fresh turn and its composer choices in one transaction. */
   async sendConfigured(id: string, text: string, configuration: TurnConfiguration, images?: string[]) {
     const check = () => {
       const row = this.idle(id);
@@ -1946,10 +1805,6 @@ export class SessionService {
     );
   }
 
-  /**
-   * The session's compactor. A new one (first turn after open or restart) takes the latest saved
-   * calibration and summary record, one indexed query each; nothing is read while a session merely opens.
-   */
   private compactor(id: string): ContextCompactor {
     const existing = this.compactors.get(id);
     if (existing) return existing;
@@ -1978,8 +1833,6 @@ export class SessionService {
   private contextGateway(id: string, compactor: ContextCompactor, model: string, fresh = false) {
     const gateway = timedGateway(this.host.gateway, this.noOutputTimeoutMs(id));
     const calibration = this.host.modelCalibrations?.forModel(model);
-    // A fresh session, or one whose own ratio belongs to another model (a model change), uses the ratio
-    // saved for this model until it reports (G13).
     const eligible = fresh || compactor.calibration?.modelRef !== model;
     if (!eligible) compactor.applicationCalibration = undefined;
     if (!calibration) return { gateway, calibration };
@@ -2016,15 +1869,12 @@ export class SessionService {
     imageReader?: SessionImages,
   ) {
     const id = row.id;
-    // Delegated sessions that may run at once in this workbench (REQ-FUNC-261cdc27).
     if (
       delegated &&
       [...this.active.values()].filter((turn) => turn.delegated).length >=
         this.resolveAdvanced(id, "delegations")
     )
       throw veraError("BUSY");
-    // One slot under the host's Concurrent turns limit, taken before anything of the turn exists
-    // (REQ-FUNC-52e97b95); a turn that cannot be created gives it back (REQ-REL-11f00fcd).
     const admission = this.host.admission;
     const slot = admission?.acquire();
     if (admission && !slot) throw turnLimitError(admission.state().limit);
@@ -2064,7 +1914,6 @@ export class SessionService {
       : (this.contexts.get(id) ?? createToolContext(this.host.root, this.host.workers));
     const webTurn = !review && !delegated ? this.host.web?.forTurn?.() : undefined;
     const mode = () => this.row(id).permission_mode;
-    // Tool limits resolve at each call, so a saved change applies to the next call (ADV-03).
     ctx.advanced = (key) => this.resolveAdvanced(id, key);
     if (!review) {
       this.contexts.set(id, ctx);
@@ -2094,7 +1943,6 @@ export class SessionService {
         ctx.askUser = (asked, callId, signal) => {
           let input = asked;
           if (input.aboutPlan) {
-            // With no plan to decide on, the question is still worth asking: as an ordinary one.
             const plan = ctx.todos?.repository.get(id);
             if (!plan || todoItemsSchema.parse(JSON.parse(plan.items_json)).length === 0) {
               const { aboutPlan: _aboutPlan, ...plain } = input;
@@ -2263,7 +2111,6 @@ export class SessionService {
             prepared.delete(tool.name);
             if (!run) throw Error("Program run permission is missing.");
             try {
-              // The run consumes its approval itself, with the request prepared again right before it starts.
               if (run.request.tool === "plugin_install") this.approvals.consume(run.request);
               const { text } = capToolResult(
                 await run.apply(signal),
@@ -2326,7 +2173,6 @@ export class SessionService {
       model,
       !history.some((message) => message.role === "user"),
     );
-    // A delegated turn keeps the reasoning saved at admission; an explicit launch value must be supported.
     const savedInitial = staged?.reasoning === undefined && delegated;
     let initialReasoning = savedInitial ? this.savedReasoning(id) : staged?.reasoning;
     const ordinaryReasoning =
@@ -2339,7 +2185,6 @@ export class SessionService {
     const runtimeHost: RuntimeHost = {
       log: (message) => this.host.log?.(message),
       requestPrepared: (request) => this.preparedRequests.set(id, request),
-      // Stored calls are keyed by identity across the workbench, not per session.
       toolCallIdTaken: (callId) =>
         this.host.db.prepare("SELECT 1 FROM tool_calls WHERE id=?").get(callId) !== undefined,
       steering: () =>
@@ -2371,7 +2216,6 @@ export class SessionService {
         stream: async function* (request) {
           await durable();
           request.signal.throwIfAborted();
-          // Settings may change while durable events are published or attachments are read.
           const caps = () => gateway.capabilities(request.model, request.maxOutputTokens);
           let capabilities = caps();
           let messages = request.messages;
@@ -2453,7 +2297,6 @@ export class SessionService {
                       consume: (request) => {
                         this.writable();
                         if (!permissions) this.approvals.consume(request);
-                        // A host permission engine allowed one exact request; a different one is not covered.
                         else if (!grantedRequest || requestSha256(request) !== requestSha256(grantedRequest))
                           throw veraError("CONFLICT");
                         if (
@@ -2524,8 +2367,6 @@ export class SessionService {
     };
     const runtime = this.host.runtime?.(runtimeHost) ?? new ReferenceRuntime(runtimeHost);
     const choices = review ? undefined : this.promptChoices(id, true, staged?.parentSessionId);
-    // A plan review is a later request of the session: it keeps the session's roles (REQ-FUNC-396279ff) and never
-    // records them, because the session's first ordinary request owns that record.
     const reviewRoles = review ? { roles: this.promptChoices(id).roles } : undefined;
     const hostPrompt = choices
       ? promptParts(
@@ -2547,7 +2388,6 @@ export class SessionService {
               : []),
           ].join("\n"),
       systemSections: hostPrompt?.sections,
-      // Environment context on: each user message starts with its local time (REQ-FUNC-ccb22310).
       ...(choices?.machine && { localTime: (timestamp: number) => localTimeLine(timestamp) }),
       model,
       tools,
@@ -2639,10 +2479,6 @@ export class SessionService {
         }
         return;
       }
-      // Copying the whole transcript for every event made long sessions slower with every step; the
-      // copy is taken now, though, because the runtime keeps changing it while processing waits. A
-      // tool result is stored after the reply that called it, so the copy taken at that reply serves
-      // every tool.done of the step (V1).
       const transcript =
         event.type === "tool.done" && replyTranscript
           ? replyTranscript
@@ -2664,13 +2500,10 @@ export class SessionService {
                 await calibration?.save(event.calibration.ratio);
             });
       processing = next.catch((error) => {
-        // The turn ends as an internal error; the log is the only place that keeps why.
         try {
           const line = `Session event processing failed: ${errorText(error)}`;
           this.host.log?.(line);
-        } catch {
-          /* Diagnostics cannot change how the turn ends. */
-        }
+        } catch {}
         failed = true;
         turn.failed = true;
         runtime.abort();
@@ -2706,9 +2539,7 @@ export class SessionService {
           turn.failed = true;
           try {
             this.host.log?.(String(error));
-          } catch {
-            /* Diagnostics cannot strand an accepted review. */
-          }
+          } catch {}
           return { stopReason: "error" as const };
         })
         .then(async (result) => {
@@ -2726,9 +2557,7 @@ export class SessionService {
                 runtime.messages(),
                 turn,
               );
-            } catch {
-              /* Lost ownership leaves the accepted turn for writable startup recovery. */
-            }
+            } catch {}
           }
           if (failed) result = { stopReason: "error" };
           if (!discarded) this.last.set(id, result);
@@ -2740,10 +2569,8 @@ export class SessionService {
           if (discarded) return;
           webTurn?.close();
           this.active.delete(id);
-          // The turn has ended; a background compaction after it takes no slot (RULING-005 of TASK-d3a3049f).
           turn.slot?.release();
           const result = this.last.get(id);
-          // Background compaction off leaves the summary to the next request (REQ-FUNC-cae0533c).
           const compacts =
             !failed &&
             !this.closing &&
@@ -2788,7 +2615,6 @@ export class SessionService {
   ): Promise<void> {
     this.writable();
     if (event.type === "approval.requested" || event.type === "approval.decided") return;
-    // Live previews: the arguments the model is writing, and its reasoning. Never stored.
     if (event.type === "tool.delta" || event.type === "reasoning.delta") {
       if (!turn.failed)
         this.hub.emit(
@@ -2830,11 +2656,9 @@ export class SessionService {
           (callId) => this.networkCaptureContext(id, callId),
         );
       } catch (error) {
-        // The reply still belongs to the stored history when its citations cannot be checked.
         this.host.db.transaction(() => this.sync(id, transcript))();
         throw error;
       }
-      // The reply's message row is stored with its event (recordRuntimeEvent), in one transaction.
       publicEvent = {
         type: "message.done",
         messageId: event.messageId,
@@ -2948,8 +2772,6 @@ export class SessionService {
       ];
       if (event.type === "message.user")
         result.push(this.hub.record(id, { type: "session.updated", title: this.row(id).title }));
-      // A turn that fails delivers nothing more: the messages still waiting go back to the user, as on
-      // Stop, instead of staying "Pending delivery" with nothing running (U5).
       if (event.type === "turn.done" && event.stopReason === "error") {
         const waiting = this.waitingMessages(id);
         if (waiting.length)
@@ -2964,9 +2786,6 @@ export class SessionService {
     const turn = this.active.get(id);
     if (turn) {
       turn.accepting = false;
-      // Stop ends everything the user asked for in this turn, the messages still waiting included:
-      // left pending, they would be delivered unseen with the next prompt. A parent session's queued
-      // instruction is its own request and stays for the child's next turn.
       const waiting = this.waitingMessages(id);
       if (waiting.length)
         this.hub.publish(
@@ -2977,18 +2796,15 @@ export class SessionService {
         );
     }
     turn?.runtime.abort();
-    // The sessions this one delegated to work for it: they stop with it instead of running on unseen.
     for (const child of this.delegations.children(id))
       if (this.active.has(child.child_session_id)) this.stop(child.child_session_id);
     this.compactors.get(id)?.abort();
-    // Background program runs of the session end with it; the foreground run ends with the turn's abort.
     if (turn?.kind !== "plan-review") {
       void this.host.programs?.runner.stopSession(id);
       for (const plugin of this.pluginLifecycle) void plugin.stop(this.writeQueue, id);
     }
     return !!turn;
   }
-  /** The user's own messages still waiting for delivery; a parent session's queued instruction is not one. */
   private waitingMessages(id: string): string[] {
     return this.hub
       .get(id)
@@ -2996,23 +2812,13 @@ export class SessionService {
         item.kind === "user" && item.pending && !item.parentSessionId ? [item.id] : [],
       );
   }
-  /** Settles when the session's background compaction, if any, has finished. */
   async waitCompaction(id: string): Promise<void> {
     this.row(id);
     await this.compacting.get(id);
   }
-  /**
-   * The prompt text, blocks and tools of the latest prepared chat request, sent or refused for exceeding
-   * the budget; null when the session prepared none in this process (REQ-FUNC-66feb27c).
-   */
   contextPrompt(id: string): PreparedRequest | null {
     return this.preparedRequests.get(id) ?? null;
   }
-  /**
-   * The system prompt the host builds for draft roles, WORKBENCH.md text and Environment context, with a
-   * live machine snapshot when it is on; nothing is recorded (REQ-UX-c705b5c0, REQ-UX-843f200d). Previews
-   * within PREVIEW_MACHINE_REUSE_MS of a collection share it, so typing does not start a probe per keystroke.
-   */
   async promptPreview({
     mode,
     roles,
@@ -3034,7 +2840,6 @@ export class SessionService {
     if (!this.previewMachine || now - this.previewMachine.at > PREVIEW_MACHINE_REUSE_MS) {
       const snapshot = port.collect();
       this.previewMachine = { at: now, snapshot };
-      // A failed collection is not shared; the next preview tries again.
       snapshot.catch(() => {
         if (this.previewMachine?.snapshot === snapshot) this.previewMachine = undefined;
       });
@@ -3042,11 +2847,6 @@ export class SessionService {
     return this.previewMachine.snapshot.catch(() => this.immediateMachine());
   }
 
-  /**
-   * Summarize an idle session's history once, regardless of the trigger and of automatic compaction, and
-   * record the summary (REQ-FUNC-eeaf29bd). Refused on archived or read-only sessions and while a turn,
-   * compaction, delete or shutdown runs (REQ-FUNC-13068fbb).
-   */
   async compactNow(id: string, explain?: (reason: CompactionReason) => void): Promise<CompactionOutcome> {
     const row = this.row(id);
     this.writable();
@@ -3062,7 +2862,6 @@ export class SessionService {
       log: (message) => this.host.log?.(message),
       gateway: {
         ...gateway,
-        // The summary request leaves like a turn's: images as notes and the session's reasoning.
         stream: async function* (request) {
           request.signal.throwIfAborted();
           const messages = request.messages.some((message) => imagePaths(message).length)
@@ -3101,7 +2900,6 @@ export class SessionService {
       contextPolicy: this.host.contextPolicy ?? new ContextPolicy(),
       contextCompactor,
     });
-    // Usage and the summary record are kept like a background compaction's; no turn is recorded.
     const standIn: ActiveTurn = {
       kind: "ordinary",
       runtime,
@@ -3141,23 +2939,19 @@ export class SessionService {
     this.row(id);
     return this.active.get(id)?.done ?? this.last.get(id) ?? null;
   }
-  /** Shutdown barriers inspect promises, including final persistence, without UI subscriptions. */
   hasActiveWork(): boolean {
     return (
       this.active.size > 0 ||
       !!this.host.db.prepare("SELECT 1 FROM approvals WHERE decision IS NULL LIMIT 1").get()
     );
   }
-  /** No turn, undecided approval or compaction remains; a host may then release the workbench. */
   isSettled(): boolean {
     return this.closed || (!this.hasActiveWork() && this.compacting.size === 0);
   }
   private workSettled(): void {
     try {
       this.host.onWorkSettled?.();
-    } catch {
-      /* a host observer never fails the turn */
-    }
+    } catch {}
   }
   async close(): Promise<void> {
     if (this.closed) return;
@@ -3171,7 +2965,6 @@ export class SessionService {
     const turns = [...this.active.values()];
     await Promise.allSettled(turns.map((turn) => turn.done));
     await Promise.all([...this.pluginLifecycle].map((plugin) => plugin.stop(this.writeQueue)));
-    // Each turn released its slot as it ended; this only covers one that left no end behind (REQ-REL-11f00fcd).
     for (const turn of turns) turn.slot?.release();
     await Promise.allSettled([...this.compacting.values()]);
     await downloadsClosed;
@@ -3185,7 +2978,6 @@ export class SessionService {
     this.reasonings.clear();
   }
   private recover(): void {
-    // One pass over tool_calls, which has no session index.
     const pending = new Set(
       this.host.db
         .prepare("SELECT DISTINCT session_id FROM tool_calls WHERE status='pending'")
@@ -3193,9 +2985,6 @@ export class SessionService {
         .all() as string[],
     );
     for (const row of this.sessions.list()) {
-      // A turn that ended (Stop and limits included) answered its calls, and the runtime repairs any
-      // unanswered call in memory when it loads a transcript. Only an interrupted session needs its
-      // stored transcript read and repaired here, so opening a workbench does not parse every message.
       const settled = row.status === "idle" && !pending.has(row.id);
       try {
         this.host.db.transaction(() => {
@@ -3258,7 +3047,6 @@ export class SessionService {
                 }
             }
           } catch {
-            // A damaged message row: the transcript stays as stored, the interrupted turn is still closed.
             changed = false;
           }
           if (changed) {
@@ -3312,14 +3100,11 @@ export class SessionService {
             this.hub.record(row.id, { type: "session.updated", status: "idle" });
           }
         })();
-      } catch {
-        // A damaged session stays as stored (its transaction rolled back); the others still load.
-      }
+      } catch {}
     }
   }
 }
 
-/** How long prompt previews reuse one live machine snapshot (REQ-UX-843f200d). */
 const PREVIEW_MACHINE_REUSE_MS = 30_000;
 
 function promptParts(prompt: string | SystemPrompt): { text: string; sections?: SystemPrompt["sections"] } {

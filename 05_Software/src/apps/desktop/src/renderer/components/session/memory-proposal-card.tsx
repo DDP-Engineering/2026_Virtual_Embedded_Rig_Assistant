@@ -48,7 +48,6 @@ export function MemoryProposalCard({
   useEffect(() => {
     if (receipt && focusedDecision.current) {
       focusedDecision.current = false;
-      // The outcome is announced by its status line; focus goes on to the message box.
       returnFocusToComposer(heading.current?.closest("section"));
     }
   }, [receipt]);

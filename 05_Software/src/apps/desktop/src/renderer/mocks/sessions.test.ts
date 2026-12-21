@@ -136,7 +136,6 @@ it("retains the aborted approval when a waiting mock workbench is closed and reo
   expect(value.snapshot.approvals[0]?.decision).toBe("aborted");
 });
 
-// REQ-UX-9744e270 REQ-UX-12185f60: the browser mock decides program approvals with the shared policy.
 it("asks for program approvals with the shared policy and checks the typed word", async () => {
   let mode: "ask" | "bypass" = "ask";
   const sessions = new MockSessions(() => ({ id: "one", readOnly: false, model: null, mode }));

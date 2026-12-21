@@ -1,11 +1,3 @@
-"""The scrubbed process environment (spec REQ-DATA-d8ecee6a section 5, REQ-SEC-f67c1f73).
-
-Processes see the helper's own tools first (west, cmake, ninja in the helper environment), the folder of git (Zephyr's
-module script reads the west manifest through git), the system folders of PATH and a short list of system
-variables. Nothing else of the caller survives: no ZEPHYR_*, WEST_*, CMAKE_*, proxy or VERA variable. Offline
-operations get a closed loopback proxy and git restricted to the file protocol.
-"""
-
 from __future__ import annotations
 
 import os
@@ -19,7 +11,6 @@ DEAD_PROXY = "http://127.0.0.1:9"
 
 
 def tool_folder() -> Path:
-    """Where the helper environment keeps its console scripts (cmake, ninja, west)."""
     return Path(sys.executable).parent
 
 

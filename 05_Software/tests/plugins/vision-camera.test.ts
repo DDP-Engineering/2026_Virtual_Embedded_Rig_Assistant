@@ -1,15 +1,3 @@
-// vision-camera (VIS-01, spec REQ-DATA-2be517ef): the helper runs as a real process on VERA_VISION_PYTHON, a Python
-// with the pinned opencv-python-headless, numpy and cv2-enumerate-cameras. Only the operating system's device list
-// is scripted (tests/fixtures/vision-camera/fake-enumerate): its devices sit on OpenCV's image-sequence backend, so
-// every frame read goes through real OpenCV. Calibration views are rendered through a known camera model by
-// tests/support/render-chessboard-views.py - the ground truth the calibration must recover. Live capture on a real
-// USB camera is a manual check (README); without VERA_VISION_PYTHON the helper tests report a skip.
-// REQ-DATA-2be517ef REQ-DATA-68b6d598 REQ-FUNC-c3f56fe2 REQ-FUNC-f28f2d8e REQ-FUNC-cca4f65e REQ-FUNC-04c36b88
-// REQ-FUNC-ad26535e REQ-FUNC-dffb124b REQ-REL-f9a543a3 REQ-REL-6dff7506 REQ-FUNC-fe27fd72 REQ-REL-a0e33f99
-// REQ-REL-784212e1 REQ-FUNC-b86893b6 REQ-FUNC-df945a85 REQ-FUNC-3d0ebb3e REQ-REL-40b316bd REQ-FUNC-9527a4f6
-// REQ-DATA-c3aefe3e REQ-FUNC-7a810333 REQ-FUNC-c8452d63 REQ-DATA-13460720 REQ-SEC-ebcfd128 REQ-SEC-b55a5b4e
-// REQ-PLAT-95cf7a1b REQ-FUNC-d99d6147 REQ-FUNC-6677fff5 REQ-FUNC-30ae1ca5 REQ-REL-1cd86327 REQ-REL-e3ccc6ee
-// REQ-FUNC-442b717f REQ-FUNC-c91df30b REQ-REL-1cf0ac3e
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -170,7 +158,6 @@ describe.skipIf(!python)("vision-camera helper", () => {
     render("cluster", ["--views", "12", "--seed", "5", "--cluster"]);
     render("small", ["--views", "3", "--seed", "9", "--size", "640x480", "--fx", "470"]);
     render("blank", ["--views", "0", "--blank", "2"]);
-    // Frames unfit for measurement, derived from a rendered view: good, dark, saturated, blurred, good, good.
     const derive = [
       "import sys, cv2, numpy as np, pathlib",
       "src, out = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2]); out.mkdir()",
@@ -193,7 +180,6 @@ describe.skipIf(!python)("vision-camera helper", () => {
     };
   });
 
-  /** A device list for the scripted enumeration: each source folder becomes an image-sequence device. */
   const devices = async (
     list: { name: string; vid?: string; pid?: string; source?: string; path?: string }[],
   ) => {
@@ -238,7 +224,6 @@ describe.skipIf(!python)("vision-camera helper", () => {
     }
     return { code: done.status, json, stdout: done.stdout, stderr: done.stderr };
   };
-  /** The helper with a scripted camera in place of cv2.VideoCapture (tests/support/vision-camera-stub.py). */
   const stubbed = (scenario: string, args: string[], env: Record<string, string> = {}): Run => {
     const done = spawnSync(python as string, [stub, scenario, views("val"), ...args], {
       cwd: root,
@@ -257,7 +242,6 @@ describe.skipIf(!python)("vision-camera helper", () => {
   const result = (run: string): Json =>
     JSON.parse(readFileSync(join(root, "vision-results", run, "result.json"), "utf8"));
   const codes = (run: Run) => run.json.problems?.map((problem: Json) => problem.code) ?? [];
-  /** Runs Python with OpenCV in the test's folder and returns its JSON line. */
   const check = (code: string, ...args: string[]): Json => {
     const done = pythonRun(["-c", code, ...args], root);
     if (done.status !== 0) throw Error(done.stderr);
@@ -336,7 +320,7 @@ describe.skipIf(!python)("vision-camera helper", () => {
       join(root, "vision-results", "k", "frames", "frame-0001.png"),
       join(views("cal"), "blank-001.png"),
     );
-    expect(same).toBe(true); // sorted sources: blank-001.png is image 0 of the second device
+    expect(same).toBe(true);
   });
 
   it("refuses a camera that is not connected before opening any device (REQ-FUNC-f28f2d8e)", async () => {
@@ -409,7 +393,7 @@ describe.skipIf(!python)("vision-camera helper", () => {
     });
     expect(document.tool).toMatchObject({ name: "vision-camera", opencv: expect.stringMatching(/^5\./) });
     expect(document.frames).toHaveLength(5);
-    expect(document.reads).toBe(5); // warm-up 0 + 5 frames: no read beyond the bound (REQ-SEC-b55a5b4e)
+    expect(document.reads).toBe(5);
     expect(document.stream).toMatchObject({ width: 960, height: 540, api: "CV_IMAGES" });
     for (const frame of document.frames) {
       const bytes = readFileSync(join(root, "vision-results", "k", frame.file));
@@ -452,7 +436,7 @@ describe.skipIf(!python)("vision-camera helper", () => {
       [],
     ]);
     expect(document.dropped).toBe(3);
-    expect(document.reads).toBe(9); // 6 frames, then 3 failed reads in a row end the capture
+    expect(document.reads).toBe(9);
     expect(codes(run)).toEqual(expect.arrayContaining(["frame-quality", "frames-dropped", "frames-missing"]));
   });
 
@@ -510,7 +494,7 @@ describe.skipIf(!python)("vision-camera helper", () => {
     expect(document.status).toBe("incomplete");
     expect(document.frames).toHaveLength(2);
     expect(codes(run)).toEqual(expect.arrayContaining(["frame-timeout", "release-unconfirmed"]));
-    expect(run.stderr).not.toContain('"call": "release"'); // a camera whose read hangs is not closed (it would hang too)
+    expect(run.stderr).not.toContain('"call": "release"');
   });
 
   it("records a refused manual setting with its readback and marks the capture incomplete (REQ-FUNC-fe27fd72)", async () => {
@@ -532,7 +516,6 @@ describe.skipIf(!python)("vision-camera helper", () => {
     expect(run.code).toBe(3);
     const document = result("s");
     expect(document.settings.requested).toEqual({ exposure: -6 });
-    // OpenCV's image-sequence backend reads -1 for auto exposure: an absent mode is left alone, only the value is set.
     expect(Object.keys(document.settings.readback)).toEqual(["exposure"]);
     expect(document.notes.map((note: Json) => note.code)).toContain("auto-mode-absent");
     expect(codes(run)).toContain("setting-unsupported");
@@ -567,7 +550,7 @@ describe.skipIf(!python)("vision-camera helper", () => {
     });
     expect(document.physical).toBe("confirmed");
     expect(document.notes.map((note: Json) => note.code)).toContain("auto-mode-absent");
-    expect(run.stderr).not.toMatch(/"prop": 21,/); // CAP_PROP_AUTO_EXPOSURE is never written when the camera lacks it
+    expect(run.stderr).not.toMatch(/"prop": 21,/);
   });
 
   it("reports the physical state unknown when release finds no automatic mode to switch on (REQ-REL-784212e1)", async () => {
@@ -733,8 +716,6 @@ describe.skipIf(!python)("vision-camera helper", () => {
   });
 
   describe("watch", () => {
-    // The scripted bench scene (tests/support/vision-camera-stub.py `scene`) runs at exactly 30 fps on a controlled
-    // clock; the window starts after 5 warm-up reads, so window frame k is read n = k + 5.
     const leds = async () => {
       await devices([{ name: "HD 3MP WEBCAM", vid: "1d6c", pid: "0103", path: "stub" }]);
       await registry([cam1]);
@@ -752,7 +733,6 @@ describe.skipIf(!python)("vision-camera helper", () => {
       Object.fromEntries(document.regions.map((region: Json) => [region.name, region]));
     const timeline = (document: Json, name: string): Json[] =>
       document.timelines.find((entry: Json) => entry.name === name).transitions;
-    /** The pattern light C of the scene: 3 short and 1 long in a 54-frame cycle. */
     const patternOn = (n: number) => {
       const c = n % 54;
       return c < 3 || (c >= 6 && c < 9) || (c >= 12 && c < 15) || (c >= 18 && c < 36);
@@ -792,7 +772,6 @@ describe.skipIf(!python)("vision-camera helper", () => {
       expect(Math.abs(found.A.dutyCycle - 0.3)).toBeLessThan(0.04);
       expect(found.A.periods).toBeGreaterThanOrEqual(10);
       expect(found.B).toMatchObject({ state: "steady", hz: null, color: null });
-      // A one-frame flash once a second is a slow light, not a fast one.
       expect(found.H).toMatchObject({ state: "blinking", color: "orange" });
       expect(Math.abs(found.H.hz - 1)).toBeLessThan(0.05);
       expect(found.H.dutyCycle).toBeLessThan(0.05);
@@ -847,7 +826,6 @@ describe.skipIf(!python)("vision-camera helper", () => {
       expect(byName(document).D).toMatchObject({ state: "too-fast", hz: null, atLeastHz: 10 });
       expect(byName(document).A.state).toBe("blinking");
       expect(Math.abs(byName(document).A.hz - 2)).toBeLessThan(0.05);
-      // One-frame flashes of a slow light are short on runs only: timed, not too fast.
       expect(byName(document).H.state).toBe("blinking");
       expect(Math.abs(byName(document).H.hz - 1)).toBeLessThan(0.05);
     });
@@ -904,7 +882,6 @@ describe.skipIf(!python)("vision-camera helper", () => {
       const gap = document.problems.find((problem: Json) => problem.code === "frame-gaps");
       expect(gap.message).toMatch(/\b1 gap\b/);
       expect(gap.message).toContain("533 ms");
-      // The period across the gap is left out: the rate stays 2 Hz, with one period fewer than without the gap.
       expect(byName(document).A.state).toBe("blinking");
       expect(Math.abs(byName(document).A.hz - 2)).toBeLessThan(0.05);
     });
@@ -1173,7 +1150,6 @@ describe.skipIf(!python)("vision-camera helper", () => {
       const run = validate(calibrationOf("c"), views("cal"));
       expect(run.code).toBe(2);
       expect(codes(run)).toEqual(["not-independent"]);
-      // blank-001.png was rejected (no board), so it is not a calibration image; view-001.png is.
       expect(run.json.problems[0].message).toContain("view-001.png is the calibration image view-001.png");
       expect((await readdir(join(root, "vision-results"))).sort()).toEqual(["c"]);
     });

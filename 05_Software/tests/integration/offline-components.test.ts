@@ -11,9 +11,6 @@ import { DictationModels } from "../../src/apps/desktop/src/main/dictation/model
 import { createFileAccess } from "../../src/apps/desktop/src/main/file-access.js";
 import { systemClock } from "../../src/apps/desktop/src/main/host-ports.js";
 
-// Native proof of offline installation: set VERA_COMPONENTS_DIR to the `components/` folder of a delivery
-// (npm run delivery:components). The real pinned files install with a transfer that fails if called, under the
-// test network guard.
 const components = process.env.VERA_COMPONENTS_DIR;
 const scratch: string[] = [];
 afterEach(async () => {
@@ -25,7 +22,6 @@ const offline = () =>
   });
 
 describe.skipIf(!components)("offline components from a delivery", () => {
-  // REQ-FUNC-75aa4017
   it("installs this platform's pinned browser runtime from its delivery archive", {
     timeout: 600_000,
   }, async () => {
@@ -42,7 +38,6 @@ describe.skipIf(!components)("offline components from a delivery", () => {
     expect(transfer).not.toHaveBeenCalled();
   });
 
-  // REQ-FUNC-17812cd0
   it("installs both pinned Whisper models from their delivery archives", { timeout: 600_000 }, async () => {
     const dir = await mkdtemp(join(tmpdir(), "vera-offline-dictation-"));
     scratch.push(dir);

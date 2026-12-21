@@ -13,7 +13,6 @@ const validAuthentication = (value: { provider: WebProviderId; authentication: s
 export const webCredentialMetadataSchema = z.strictObject({
   keyConfigured: z.boolean(),
   storage: z.enum(["encrypted", "unprotected"]).nullable(),
-  /** A saved key exists but could not be decrypted on this computer; it must be entered again. */
   keyUnreadable: z.literal(true).optional(),
 });
 export const webAuthenticationSchema = z.enum(["anonymous", "api-key"]);

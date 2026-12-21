@@ -1,4 +1,3 @@
-// REQ-UX-41da0f4f REQ-UX-85399085 REQ-UX-2697c05c REQ-UX-b99b1695 REQ-UX-3cf252d5 REQ-UX-97df79a8
 import {
   type CatalogActivity,
   type CatalogPlugin,
@@ -20,7 +19,6 @@ export interface LibraryState {
   activity: string;
   tier: string;
   maturity: "" | PluginMaturity;
-  /** Checked requirements; a plugin must have every one of them. */
   requirements: readonly PluginRequirement[];
   status: LibraryStatus;
   sort: "added" | "updated" | "name";
@@ -39,7 +37,6 @@ export const initialLibraryState: LibraryState = {
   page: 1,
   pageSize: 6,
 };
-/** The patch of the Clear filters buttons: every filter back to all, sort and page size kept. */
 export const clearedLibraryFilters = {
   search: "",
   ecosystem: "",
@@ -53,14 +50,12 @@ export const libraryStateKey = ["ui", "plugin-library"] as const;
 export const pluginProgramsKey = (workbenchId: string | undefined, plugin: PluginSummary) =>
   ["plugin-programs", workbenchId ?? null, plugin.id, plugin.sha256, plugin.installedAt] as const;
 export type ProgramReadiness = "unchecked" | "ready" | "needs" | "unavailable";
-/** One installed package: its source, id, integrity and installation time. */
 export const installedKey = (plugin: PluginSummary) =>
   `${plugin.source ?? "unknown"}/${plugin.id}/${plugin.sha256 ?? ""}/${plugin.installedAt ?? ""}`;
 export function programReadiness(
   plugin: PluginSummary,
   observations?: readonly PluginProgramStatus[],
   failed = false,
-  /** The parameters that need configuration (REQ-UX-05e0ed17); they count even before the programs are checked. */
   needs: readonly string[] = [],
 ): ProgramReadiness {
   if (failed || plugin.issues.length) return "unavailable";
@@ -81,7 +76,6 @@ export interface LibraryItem {
   source: string;
   activities: readonly CatalogActivity[];
   keywords: readonly string[];
-  /** What the plugin needs to run; unknown for an installed package whose manifest did not load. */
   requirements?: readonly PluginRequirement[] | undefined;
   addedAt?: string | undefined;
   updatedAt?: string | undefined;
@@ -92,10 +86,8 @@ export interface LibraryItem {
   catalog?: CatalogPlugin | undefined;
   plugin?: PluginSummary | undefined;
 }
-/** A catalog entry's requirements, from its dependencies and configurable flag. */
 export const catalogRequirements = (entry: Pick<CatalogPlugin, "dependencies" | "configurable">) =>
   pluginRequirements(entry.dependencies, entry.configurable === true);
-/** An installed package's requirements from its manifest; unknown when the manifest did not load. */
 export const installedRequirements = (plugin: PluginSummary) =>
   plugin.manifest
     ? pluginRequirements(pluginDependencies(plugin.manifest), pluginConfigurable(plugin.manifest))
@@ -130,10 +122,8 @@ export function installedLibraryItems(
 ): LibraryItem[] {
   const catalog = new Map(entries.map((entry) => [entry.id, entry]));
   return plugins.map((plugin) => {
-    // Local/trial/scoped packages never borrow catalog trust or chronology from an id coincidence.
     const published = catalog.get(plugin.id);
     const entry = plugin.source === "catalog" ? published : undefined;
-    // Catalog tracks all global installations. A manual import keeps its source/tier until review.
     const update =
       plugin.source !== "workbench" &&
       Boolean(published?.update && published.installed && published.installed.version === plugin.version);
@@ -159,7 +149,6 @@ export function installedLibraryItems(
     };
   });
 }
-/** One row per installed package, plus catalog packages without a global installation. */
 export function combinedLibraryItems(
   catalog: readonly LibraryItem[],
   installed: readonly LibraryItem[],

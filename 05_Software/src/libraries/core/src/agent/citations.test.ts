@@ -227,7 +227,6 @@ it("validates issued confined line refs and rejects fabricated, absent, binary a
         timestamp: 0,
       },
     ];
-    // REQ-FUNC-2e1261c2: board.txt#L2-L2 was not issued itself but lies inside the issued board.txt#L1-L2.
     expect(await validateCitations(root, refs.map((ref) => `[[${ref}]]`).join(" "), messages)).toEqual(
       refs.map((ref, i) => ({ ref, valid: i === 0 || i === 5 })),
     );
@@ -256,7 +255,6 @@ it("validates issued confined line refs and rejects fabricated, absent, binary a
   }
 });
 
-// REQ-FUNC-2e1261c2
 it("accepts a line ref inside an issued window of the same file and nothing beyond it", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-citations-"));
   try {
@@ -299,7 +297,6 @@ it("accepts a line ref inside an issued window of the same file and nothing beyo
   }
 });
 
-// REQ-FUNC-2e1261c2
 it("keeps parse_log provenance for a line inside an issued log window", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-log-citations-"));
   try {
@@ -401,7 +398,6 @@ it("contains resolver errors and validates only parsed successful ref fields", a
   }
 });
 
-// REQ-UX-a318156e
 it("accepts a help ref only when the help tool returned it", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-help-citations-"));
   try {
@@ -423,7 +419,6 @@ it("accepts a help ref only when the help tool returned it", async () => {
   }
 });
 
-// REQ-UX-a318156e
 it("does not accept a help ref that another tool's result carried", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-help-citations-"));
   try {
@@ -480,11 +475,9 @@ it("keeps a log citation valid for stray bytes, UTF-16 and lines appended after 
     ]);
     await writeFile(join(root, "log.txt"), wide);
     expect(await cited(issued(wide, 3))).toBe(true);
-    // The device kept logging after the analysis: what was analysed is unchanged.
     const first = Buffer.from("INFO boot\nINFO up\nERROR fault\n");
     await writeFile(join(root, "log.txt"), Buffer.concat([first, Buffer.from("INFO still running\n")]));
     expect(await cited(issued(first, 3))).toBe(true);
-    // The analysed part itself was rewritten.
     await writeFile(join(root, "log.txt"), "INFO boot\nINFO up\nERROR other\nINFO still running\n");
     expect(await cited(issued(first, 3))).toBe(false);
   } finally {
@@ -507,7 +500,6 @@ it("validates one cited line of an issued window under its canonical range", asy
         timestamp: 0,
       },
     ];
-    // A model shortens a one-line range to `#L5`; it is the same citation as `#L5-L5`.
     expect(await validateCitations(root, "[[a.txt#L5]] [[a.txt#L5-L5]] [[a.txt#L11]]", messages)).toEqual([
       { ref: "a.txt#L5-L5", valid: true },
       { ref: "a.txt#L11-L11", valid: false },

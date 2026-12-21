@@ -19,7 +19,6 @@ afterEach(async () => {
 });
 const KEY = "mouser-key-typed-by-user";
 
-/** The list's secureStorage; a test of the unencrypted-storage notice sets it to false. */
 let secure = true;
 async function mount(language: string, mouserUnreadable = false) {
   await i18n.changeLanguage(language);
@@ -130,14 +129,12 @@ it.each(["en", "ro", "de", "fr"])(
     const notice = () => supplier("mouser").querySelector("[data-key-unreadable]");
     expect(notice()?.textContent).toBe(t("webAccess.keyUnreadable"));
     expect(supplier("digikey").querySelector("[data-key-unreadable]")).toBeNull();
-    // The mocked save answers with a readable key, as main does after a new key is saved.
     await act(async () => user.type(supplier("mouser").querySelector('input[type="password"]')!, KEY));
     await act(async () => user.click(button(supplier("mouser"), t("partsSearch.saveKey"))));
     await vi.waitFor(() => expect(notice()).toBeNull());
   },
 );
 
-// REQ-UX-99837616
 it("says keys are saved without encryption only when the system offers none", async () => {
   secure = false;
   try {

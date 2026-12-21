@@ -1,5 +1,3 @@
-"""comparison.json, comparison.md and bom.csv in a new run folder, all or nothing (spec REQ-DATA-6b26f2a5 §5)."""
-
 from __future__ import annotations
 
 import csv
@@ -28,12 +26,10 @@ ALTERNATES = 2
 
 
 class OutputFailure(Exception):
-    """An input or output failure after the request was accepted (exit code 3)."""
+    pass
 
 
 def list_separator(choice: str = "auto") -> tuple[str, str]:
-    """The CSV separator and decimal mark: `comma` gives , and ., `semicolon` gives ; and , - and `auto` takes the
-    Windows list separator Excel uses (Control Panel, Region), else a comma."""
     if choice == "comma":
         return ",", "."
     if choice == "semicolon":
@@ -174,7 +170,6 @@ def markdown(document: dict[str, Any]) -> str:
 
 
 def _csv_cell(value: object) -> object:
-    """A text cell a spreadsheet would run as a formula gets a leading quote; +3V3, -5V and numbers stay as they are."""
     if not isinstance(value, str):
         return value
     formula = value.startswith(("=", "@", "\t", "\r")) or (value.startswith(("+", "-")) and any(mark in value for mark in "(|!"))
@@ -182,7 +177,6 @@ def _csv_cell(value: object) -> object:
 
 
 def _rows(document: dict[str, Any]) -> list[list[object]]:
-    """The proposed device (one row per purchase line) and up to two alternates, ranked after it."""
     proposed = _proposed(document)
     if not proposed:
         return []
@@ -225,14 +219,12 @@ def bom(document: dict[str, Any], separator: str = ",", decimal: str = ".") -> s
 
 def write(document: dict[str, Any], *, cwd: Path, results_dir: Path, unchanged: Callable[[], bool],
           files: dict[str, tuple[str, bytes]] | None = None) -> list[dict[str, Any]]:
-    """Creates the run folder and its files exclusively; a failure removes what this run created."""
     run_dir = results_dir / document["runId"]
     if files is None:
         separator, decimal = document["bom"]["separator"], document["bom"]["decimal"]
         files = {
             "comparison.json": ("comparison-json", (json.dumps(document, indent=2, ensure_ascii=False, allow_nan=False) + "\n").encode("utf-8")),
             "comparison.md": ("comparison-markdown", markdown(document).encode("utf-8")),
-            # UTF-8 with a byte order mark, so Excel reads Würth, µ and Ω as written.
             "bom.csv": ("bom-csv", bom(document, separator, decimal).encode("utf-8-sig")),
         }
     made: list[Path] = []

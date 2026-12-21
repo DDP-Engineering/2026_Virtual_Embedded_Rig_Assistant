@@ -1,8 +1,3 @@
-// The firmware-supply-chain plugin. Default tests check the package, catalog and skill, every refusal and each
-// operation's documents with fake Syft and Grype (tests/support/fake-supply-chain-tool.py): inspect, generate with the
-// ESP-IDF components, validate, the database operations, scan states and verdicts, compare, report and Stop. With
-// VERA_TEST_SYFT, VERA_TEST_GRYPE (the pinned executables) and VERA_TEST_GRYPE_DB (a database folder) the real block
-// generates and scans the fixture of tests/fixtures/supply-chain (README lists the expected matches) offline.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -530,7 +525,6 @@ describe("operations with fake tools (REQ-DATA-fdc4b47f)", () => {
     expect(await readFile(join(dir, "firmware-quality-results", "s", "report.md"), "utf8")).toContain(
       "never proof of exploitability",
     );
-    // Nothing vulnerable: pass with a current database, unknown with a stale one.
     await mkdir(join(dir, "clean"));
     await writeFile(join(dir, "clean", "requirements.txt"), "requests==2.32.3\n");
     run(dir, ["generate", "--source", "clean", "--run-id", "c"]);
@@ -617,7 +611,6 @@ reportSkip(
   "set VERA_TEST_SYFT, VERA_TEST_GRYPE and VERA_TEST_GRYPE_DB",
 );
 describe.skipIf(!(realSyft && realGrype && realDb))("real Syft and Grype (REQ-TEST-a7d7a789)", () => {
-  // The database folder lies outside the bench: Bypass path scope, as a user would grant it.
   const tools = (extra: Record<string, string> = {}) => ({
     syft: realSyft,
     grype: realGrype,

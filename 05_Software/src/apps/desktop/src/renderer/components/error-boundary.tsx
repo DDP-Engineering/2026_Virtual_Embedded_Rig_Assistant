@@ -2,7 +2,6 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 import { api } from "../api/index.js";
 import i18next from "../i18n.js";
 
-/** The component names of a React component stack, innermost first; source locations are dropped. */
 export function stackComponents(stack: string | null | undefined): string[] {
   const names: string[] = [];
   for (const line of (stack ?? "").split(/\r?\n/)) {
@@ -12,10 +11,6 @@ export function stackComponents(stack: string | null | undefined): string[] {
   return names;
 }
 
-/**
- * Shows a message when rendering fails, instead of an empty window. The window boundary offers Reload;
- * a panel boundary keeps the rest of the window working and offers Try again for that panel only.
- */
 export class ErrorBoundary extends Component<{ children?: ReactNode; panel?: boolean }, { failed: boolean }> {
   override state = { failed: false };
 
@@ -23,7 +18,6 @@ export class ErrorBoundary extends Component<{ children?: ReactNode; panel?: boo
     return { failed: true };
   }
 
-  // The window only shows that something failed; the application log keeps what, so a report can be traced.
   override componentDidCatch(error: unknown, info: ErrorInfo) {
     const failure = error instanceof Error ? error : undefined;
     void api
@@ -36,9 +30,7 @@ export class ErrorBoundary extends Component<{ children?: ReactNode; panel?: boo
         components: stackComponents(info.componentStack),
         panel: this.props.panel === true,
       })
-      .catch(() => {
-        /* logging is best effort; the boundary's message still shows */
-      });
+      .catch(() => {});
   }
 
   override render() {

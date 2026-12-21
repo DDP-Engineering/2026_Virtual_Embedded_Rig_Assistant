@@ -1,11 +1,9 @@
-import { test } from "./fixtures.js";
-// REQ-FUNC-a7ad5920 REQ-UX-33b9d601 REQ-UX-bb147586
-
 import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { _electron, expect } from "@playwright/test";
 import { builtinToolNames, type VeraBridge } from "@vera/shared";
+import { test } from "./fixtures.js";
 import { installNetworkGuard, outboundAttempts } from "./network-guard.js";
 import { saveSettings } from "./settings-navigation.js";
 
@@ -104,7 +102,6 @@ test("marked Bypass selectors confirm each change and cancellation retains the p
     rows.every(({ labelRight, controlLeft }) => labelRight < controlLeft),
     JSON.stringify(rows),
   ).toBe(true);
-  // The question switch and its value end their row; the other fields start in one column.
   const [question, ...fields] = [rows.at(-1), ...rows.slice(0, -1)];
   expect(
     fields.every(({ controlLeft }) => controlLeft === fields[0]?.controlLeft),
@@ -212,7 +209,6 @@ test("native Bypass refuses application-data reads and writes and confirms each 
         }),
       id,
     );
-    // Keep the replay's context focused on the file operations exercised by this scenario.
     await page.evaluate(
       async (disabled) =>
         (window as unknown as { vera: VeraBridge }).vera.invoke("workbench.config.update", {

@@ -2,7 +2,6 @@ import { curatedProviderPresets, providerChoices } from "@vera/shared";
 import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
-/** One dropdown of every provider VERA can connect; already connected single-instance ones are disabled. */
 export function ProviderPresetSelector({
   value,
   change,

@@ -1,5 +1,3 @@
-"""The vulnerability database and scan results (spec REQ-DATA-fdc4b47f sections 3 and 6)."""
-
 from __future__ import annotations
 
 import json
@@ -14,7 +12,6 @@ SEVERITIES = ["negligible", "low", "medium", "high", "critical"]
 
 
 def status(grype: list[str], cwd: Path, env: dict[str, str]) -> dict[str, Any]:
-    """`grype db status -o json` as {present, valid, schemaVersion, built, checksum, path, ageDays}."""
     config = cwd / "status-config.yaml"
     config.write_text("# Written by supply-chain.\nquiet: false\n", encoding="utf-8", newline="\n")
     try:
@@ -40,7 +37,7 @@ def status(grype: list[str], cwd: Path, env: dict[str, str]) -> dict[str, Any]:
     try:
         moment = datetime.fromisoformat(built.replace("Z", "+00:00"))
         if moment.tzinfo is None:
-            moment = moment.replace(tzinfo=timezone.utc)  # Grype writes UTC; a bare time is read as UTC
+            moment = moment.replace(tzinfo=timezone.utc)
         out["ageDays"] = round((datetime.now(timezone.utc) - moment).total_seconds() / 86400, 2)
     except (TypeError, ValueError):
         out["ageDays"] = None

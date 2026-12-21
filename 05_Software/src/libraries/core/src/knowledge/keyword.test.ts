@@ -104,7 +104,6 @@ it("returns more than 50 candidates per list and union when a larger Docs list a
     "docs/many.pdf",
     Array.from({ length: 120 }, (_, i) => page("I2C1_CR1", i + 1)),
   );
-  // "I2C1_CR1 C1_CR" fills the word and the fragment list, so the fused union is cut as well.
   for (const query of ["I2C1_CR1", "I2C1_CR1 C1_CR"]) {
     expect(search.search(query, undefined, 80).map((c) => c.id)).toEqual(
       Array.from({ length: 80 }, (_, i) => i + 1),
@@ -124,7 +123,6 @@ it("applies a path filter per document, keeping the cap of 50 for the accepted o
     expect(hits.map((c) => c.id)).toEqual(Array.from({ length: 50 }, (_, i) => i + 61));
     expect(hits.map((c) => c.rank)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
   }
-  // Asked once per document and search, not once per matching chunk loaded with its text.
   expect(accepts).toHaveBeenCalledTimes(4);
   expect(search.search("I2C1_CR1", () => false)).toEqual([]);
 });

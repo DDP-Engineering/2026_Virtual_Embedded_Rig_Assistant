@@ -1,10 +1,3 @@
-"""Unit checks of the firmware-rust-quality support package on recorded inputs; prints one JSON document.
-
-Argument: the plugin's scripts folder. Covers cargo's JSON messages (both package id forms, a build-script artifact, a
-deny-level lint, the `aborting due to` summary, spans relative to the workspace root), effective lint levels, fix
-offsets in a CRLF file with multi-byte text, and libFuzzer endings with Rust panics. Standard library only.
-"""
-
 import json
 import sys
 import tempfile

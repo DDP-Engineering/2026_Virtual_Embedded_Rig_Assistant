@@ -1,9 +1,3 @@
-"""Writes the TLS fixture of the mqtt-tools tests into one folder (argv[1]), with the cryptography package.
-
-ca.pem signs server.pem (localhost, 127.0.0.1) and wronghost.pem (wrong.example only); other-ca.pem is an
-unrelated CA. Keys are unencrypted test keys that live only in the test's temporary folder.
-"""
-
 import datetime
 import ipaddress
 import sys

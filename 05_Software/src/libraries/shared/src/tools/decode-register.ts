@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { parseLineRef, parseRef } from "../refs.js";
 
-// Match the entire input: JavaScript's $ alone also accepts a final newline.
 export const registerValueSchema = z
   .string()
   .min(1)
@@ -10,19 +9,13 @@ export const registerValueSchema = z
     (value) => /^(?:[0-9]+|0[xX][0-9a-fA-F]+)$/.exec(value)?.[0] === value,
     "Use an unsigned decimal or hexadecimal string.",
   );
-// Generous bounds: real register and field names are a few dozen characters.
 const name = z.string().min(1).max(1024);
 const label = z.string().max(1024);
 const address = z.string().max(256);
 const digits = z.string().max(80);
 const device = z.strictObject({ id: name, revision: name });
-// Any width up to 64 bits: 24-bit converter results and 12-bit timers are as common as byte multiples.
 const widthBits = z.number().int().min(1).max(64);
 const lineRef = z.string().refine((ref) => !!parseLineRef(ref), "Use a workbench line reference.");
-/**
- * Where the register is documented: lines of a text file, or the page or heading of a document. Register
- * maps come from PDF datasheets, which VERA cites by page.
- */
 const sourceRef = z
   .string()
   .max(1024)
@@ -54,7 +47,6 @@ export const decodeRegisterDefinitionSchema = z
           name,
           widthBits,
           address: address.optional(),
-          // What a datasheet's register table states beside the fields; kept for the reader, not decoded.
           description: note.optional(),
           reset: note.optional(),
           access: note.optional(),

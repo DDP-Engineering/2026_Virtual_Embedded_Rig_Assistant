@@ -1,12 +1,3 @@
-"""How an automatic step binds to the io list and a sibling profile, and the command it hands out (spec
-REQ-DATA-dbe88ed7 section 2.3; REQ-SEC-6e1681f1, REQ-SEC-c658699b).
-
-A stimulus writes only a software tag (signal SW: a command or setpoint the PLC program or drive acts on): writing a
-DI, DO, AI or AO directly would be forcing, which commissioning never asks for. The command is the sibling helper's
-own argument list; it never carries --acknowledge-effect, which the agent adds only after telling the user the
-declared effect, so the sibling's device-write rule and approval decide.
-"""
-
 from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-fcd1ad10 REQ-UX-9ea9184f REQ-UX-6a8a987d
 import userEvent from "@testing-library/user-event";
 import { advancedKeys, advancedSettings, defaultSettings } from "@vera/shared";
 import { act, createElement } from "react";
@@ -42,7 +41,6 @@ it("shows the inherited value, refuses out-of-range entries and resets a set val
   expect(input().placeholder).toBe("120 (workbench)");
   expect(reset().disabled).toBe(true);
   expect(container.querySelector("[data-advanced-timing]")?.getAttribute("title")).toBe("Applies right away");
-  // Every entry reaches the draft; the page or dialog Save waits for a valid one.
   await act(async () => userEvent.setup().type(input(), "0"));
   expect(container.querySelector('[role="alert"]')?.textContent).toBe("Use a whole number from 10 to 500.");
   expect(onChange).toHaveBeenLastCalledWith(0);
@@ -73,7 +71,6 @@ it("shows only the switch until Show advanced settings is on, saves it at once a
   const toggle = container.querySelector<HTMLInputElement>("[data-show-advanced]") as HTMLInputElement;
   expect(toggle.checked).toBe(false);
   expect(container.querySelector("[data-advanced-field]")).toBeNull();
-  // Showing the list is a view choice: it is saved at once and never leaves the page unsaved.
   await act(async () => userEvent.setup().click(toggle));
   expect(update).toHaveBeenLastCalledWith({ showAdvanced: true });
   expect(container.querySelector<HTMLButtonElement>("[data-settings-save]")?.disabled).toBe(true);
@@ -136,7 +133,6 @@ it("offers Inherit and the allowed values for a choice, and saves the picked one
     userEvent.setup().click(container.querySelector("[data-settings-save]") as HTMLButtonElement),
   );
   expect(update).toHaveBeenLastCalledWith({ advanced: { pageSize: 20 } });
-  // A hand-edited value outside the options shows as Inherit, like an out-of-range number.
   await act(async () =>
     root.render(
       createElement(AdvancedField, {

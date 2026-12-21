@@ -1,10 +1,3 @@
-"""Debug probes of the workbench registry `lab/resources.json` (spec REQ-DATA-d7da2a71 section 4).
-
-VERA validates the whole document and reserves the probe before the helper starts; the helper reads the same file
-(from $GDB_DEBUG_REGISTRY), checks it is the approved one ($VERA_REGISTRY_SHA256) and takes the probe entry it was
-given. Entries of other kinds belong to other plugins and are not interpreted here.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -18,7 +11,6 @@ from .errors import Refused
 
 LIMIT_BYTES = 256 * 1024
 ALIAS = re.compile(r"[a-z][a-z0-9-]{0,31}")
-# The serial reaches OpenOCD inside a Tcl command (`adapter serial ...`): no Tcl metacharacter may appear in it.
 PROBE = re.compile(r"([0-9A-Fa-f]{4}):([0-9A-Fa-f]{4}):([A-Za-z0-9._-]{1,64})")
 
 
@@ -33,7 +25,6 @@ class Probe:
 
 
 def read(alias: str) -> tuple[Probe, str]:
-    """The probe entry `alias` and the registry's SHA-256."""
     if not ALIAS.fullmatch(alias):
         raise Refused("request", f"--probe {alias[:40]!r} is not a registry alias.")
     location = os.environ.get("GDB_DEBUG_REGISTRY")

@@ -28,9 +28,6 @@ const denied = () =>
   );
 const MAX_BYTES = 1024 * 1024;
 
-/** Linear JSON preflight: every valid definition has <=7 containers deep, <=5 keys
- * per object and <=512 array entries. Keep YAML's uniqueKeys pass bounded per map,
- * including duplicate keys that JSON.parse would otherwise discard. */
 function boundedStructure(text: string): void {
   const stack: { object: boolean; count: number }[] = [];
   let quoted = false;
@@ -58,7 +55,6 @@ function boundedStructure(text: string): void {
   }
 }
 
-/** Reads with host-selected scope; retains at most1MiB plus one overflow byte. */
 export async function loadDefinition(
   root: string,
   path: string,
@@ -141,7 +137,6 @@ export async function loadDefinition(
     boundedStructure(text);
     let raw: unknown;
     try {
-      // Enforce JSON grammar before invoking YAML on untrusted input.
       raw = JSON.parse(text);
     } catch {
       throw new DecodeFailure("INVALID", "invalid_definition", "Use one valid JSON device definition.");
@@ -159,8 +154,6 @@ export async function loadDefinition(
     }
     const parsed = decodeRegisterDefinitionSchema.safeParse(raw);
     if (!parsed.success) {
-      // Name what is wrong and where: a definition is written by hand from a datasheet, and one general
-      // sentence for every mistake left only guessing.
       const problems = parsed.error.issues
         .slice(0, 6)
         .map(

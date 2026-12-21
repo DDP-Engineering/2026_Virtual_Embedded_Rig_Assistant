@@ -1,13 +1,3 @@
-"""A parser for the Structured Text subset plc-tool generates and checks (spec REQ-DATA-24a47b35 section 5;
-REQ-REL-7aff021a).
-
-Subset: comments, TYPE ... STRUCT and enumerations (`TYPE E : (A, B := 5); END_TYPE`), VAR_GLOBAL, FUNCTION_BLOCK and
-PROGRAM with VAR_INPUT, VAR_OUTPUT, VAR_IN_OUT, VAR, VAR_TEMP sections, several names in one declaration (`a, b :
-BOOL;`); assignments, IF/ELSIF/ELSE, CASE with integer or enumeration labels, FB calls, RETURN; the usual operators,
-literals (also `E#A`) and member access. `resolve_enums` turns enumeration values into integer literals of their type. Anything else becomes an Unparsed entry with its line: the statement (or the whole POU
-when its header is not understood) is skipped, never guessed. ST text is data: nothing here executes it.
-"""
-
 from __future__ import annotations
 
 import re
@@ -68,7 +58,7 @@ class Decl:
 @dataclass
 class Pou:
     name: str
-    kind: str  # program | functionBlock
+    kind: str
     line: int
     decls: list[Decl] = field(default_factory=list)
     body: list[Any] = field(default_factory=list)
@@ -77,11 +67,9 @@ class Pou:
 
 @dataclass
 class Unit:
-    """One parsed ST file."""
-
     path: str
     types: dict[str, list[Decl]] = field(default_factory=dict)
-    enums: dict[str, dict[str, int]] = field(default_factory=dict)  # enumeration type -> value name -> integer
+    enums: dict[str, dict[str, int]] = field(default_factory=dict)
     globals: list[Decl] = field(default_factory=list)
     pous: list[Pou] = field(default_factory=list)
     unparsed: list[tuple[int, str]] = field(default_factory=list)
@@ -118,7 +106,6 @@ class Parser:
         self.tokens = tokenize(text)
         self.index = 0
 
-    # token helpers
     def peek(self, offset: int = 0) -> Tok:
         return self.tokens[min(self.index + offset, len(self.tokens) - 1)]
 
@@ -147,7 +134,6 @@ class Parser:
         while self.peek().kind != "eof" and not self.at(*words):
             self.next()
 
-    # file level
     def parse(self) -> Unit:
         while self.peek().kind != "eof":
             token = self.peek()
@@ -198,8 +184,6 @@ class Parser:
         self.expect("END_TYPE")
 
     def enum_values(self) -> dict[str, int]:
-        """`(A, B := 5, C)`, optionally followed by a base type (`INT`) and an initial value; values count up from the
-        previous one."""
         self.expect("(")
         values: dict[str, int] = {}
         current = -1
@@ -300,7 +284,6 @@ class Parser:
         pou.body_lines = (start, end_token.line - 1)
         self.unit.pous.append(pou)
 
-    # statements
     def statements(self, ends: tuple[str, ...]) -> list[Any]:
         found: list[Any] = []
         while not self.at(*ends) and self.peek().kind != "eof":
@@ -435,7 +418,6 @@ class Parser:
         return -value if negative else value
 
     def case_body(self) -> list[Any]:
-        """Statements up to the next label (`<int> :`, `<name> :` or the same with `,`), ELSE or END_CASE."""
         found: list[Any] = []
         while not self.at("ELSE", "END_CASE") and self.peek().kind != "eof":
             token = self.peek()
@@ -465,7 +447,6 @@ class Parser:
                 self.next()
             return []
 
-    # expressions, lowest precedence first
     def expression(self) -> Any:
         return self.binary(0)
 
@@ -554,10 +535,6 @@ def parse(path: str, text: str) -> Unit:
 
 
 def resolve_enums(units: list[Unit]) -> tuple[dict[str, dict[str, int]], list[tuple[str, int, str]]]:
-    """Every enumeration value of the units as a `("lit", <TYPE>, <int>)` literal of its upper-case type name: in
-    bodies, CASE labels (as integers) and initial values; a plain name counts as a value only where no variable of
-    that name is declared. Returns the enumerations (type -> value -> integer) and the names that are values of two
-    enumerations or unknown after `E#` (file, line, message); those stay unresolved."""
     enums: dict[str, dict[str, int]] = {}
     for unit in units:
         for name, values in unit.enums.items():

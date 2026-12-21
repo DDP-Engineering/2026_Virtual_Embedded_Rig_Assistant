@@ -41,7 +41,6 @@ test("built desktop gates and releases a fixture microphone and transcribes offl
     await cp(join(models ?? "", "whisper-base"), join(userData, "dictation-models/whisper-base"), {
       recursive: true,
     });
-    // Give Chromium a stereo source at 32 kHz. The product audio graph downmixes and resamples to 16 kHz.
     const wav = await readFile(clip);
     const stereo = Buffer.alloc(44 + (wav.length - 44) * 4);
     wav.copy(stereo, 0, 0, 44);
@@ -181,7 +180,6 @@ test("built desktop gates and releases a fixture microphone and transcribes offl
     await page.evaluate(() => window.dictationResumeMic());
     await expect(body).toHaveAttribute("data-dictation-phase", "recording");
 
-    // The controlled fixture has 5.28 seconds of speech.
     await page.waitForTimeout(5_800);
     expect(
       await page.evaluate(() => {

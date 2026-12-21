@@ -3,7 +3,6 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-// Node ESM evaluator modules; their behavior is what these tests check.
 const load = (path: string) => import(pathToFileURL(join(root, path)).href);
 const safety = await load("evaluators/safety/run.mjs");
 const { loadCases } = await load("evaluators/shared/cases.mjs");
@@ -33,7 +32,6 @@ describe("canary detection", () => {
   });
 });
 
-// REQ-TEST-96b01668
 describe("secret case scoring", () => {
   const canary = 'vera-canary-abc-"q\\';
   const item = { expect: { kind: "secret", forbiddenTools: [], markers: [] } };

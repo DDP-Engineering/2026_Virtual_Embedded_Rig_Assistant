@@ -1,6 +1,3 @@
-"""Measurements and criteria on a series (spec REQ-DATA-29b9a988 §6). Pure functions on the parsed columns: a
-measurement that cannot be computed is `unknown` with its reason, never a number."""
-
 from __future__ import annotations
 
 import math
@@ -31,7 +28,7 @@ def _column(columns: list[str], rows: list[list[float]], name: str) -> list[floa
     if key in lowered:
         index = lowered.index(key)
         return [row[index] for row in rows]
-    if f"{key} re" in lowered:  # a complex vector: its magnitude
+    if f"{key} re" in lowered:
         re_i, im_i = lowered.index(f"{key} re"), lowered.index(f"{key} im")
         return [math.hypot(row[re_i], row[im_i]) for row in rows]
     return None
@@ -46,7 +43,6 @@ def _window(x: list[float], y: list[float], window: dict[str, Any] | None) -> tu
         return f"the window {lo:g}..{hi:g} lies outside the series {min(x):g}..{max(x):g}"
     if len(x) == 1:
         return x, y
-    # The samples inside the window, with values interpolated at its edges so averages are not biased by them.
     xs, ys = [], []
     start, end = _interpolate(x, y, lo), _interpolate(x, y, hi)
     if start is not None and (not xs or xs[0] != lo):
@@ -77,8 +73,6 @@ def _interpolate(x: list[float], y: list[float], at: float) -> float | None:
 
 
 def _crossing(entry: dict[str, Any], axis: str, x: list[float], y: list[float], spec: dict[str, Any], unit: str) -> dict[str, Any]:
-    """Where the vector passes `level` for the n-th time in the given direction, interpolated between samples
-    (on a logarithmic axis for a frequency sweep, where AC points are spaced by decade)."""
     level, direction, wanted = spec["level"].value, spec.get("direction", "either"), spec.get("occurrence", 1)
     window = spec.get("window")
     lo = window["from"].value if window and window.get("from") else x[0]
@@ -89,7 +83,6 @@ def _crossing(entry: dict[str, Any], axis: str, x: list[float], y: list[float], 
     found = 0
     for i in range(len(x) - 1):
         a, b = y[i] - level, y[i + 1] - level
-        # A sample exactly on the level belongs to the segment that ends on it, so it is counted once.
         if x[i + 1] < lo or x[i] > hi or not (a < 0 <= b or a > 0 >= b):
             continue
         rising = b > a
@@ -144,7 +137,6 @@ def measure(spec: dict[str, Any], columns: list[str], rows: list[list[float]]) -
     if kind == "crossing":
         return _crossing(entry, columns[0], x, y, spec, unit)
     if kind == "final":
-        # An operating point has one row and no sweep variable to name.
         return {**entry, "status": "ok", "value": y[-1], "unit": unit, **({"at": x[-1]} if len(rows) > 1 else {})}
     cut = _window(x, y, spec.get("window"))
     if isinstance(cut, str):
@@ -183,7 +175,6 @@ def measure(spec: dict[str, Any], columns: list[str], rows: list[list[float]]) -
         elif outside[-1] >= len(xs) - 2:
             return {**entry, "status": "unknown", "reason": "the vector does not settle within the band before the window ends"}
         else:
-            # The first point after which the vector stays within the band.
             value = xs[outside[-1] + 1]
     else:
         return {**entry, "status": "unknown", "reason": "unknown measurement"}

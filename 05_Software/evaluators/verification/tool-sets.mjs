@@ -15,7 +15,6 @@ function object(text) {
   }
 }
 
-/** Expansion requires the matching tool result of a successful catalog read in this turn. */
 function catalogResult(messages) {
   const reads = new Set();
   for (const message of messages) {
@@ -43,7 +42,6 @@ function catalogResult(messages) {
   return undefined;
 }
 
-/** Restricts tool schemas in the evaluator without changing VERA's permission checks. */
 export function prepareToolSet(body, policy) {
   if (policy !== "compact") return;
   const discovery = catalogResult(body.messages);
@@ -68,7 +66,6 @@ export function prepareToolSet(body, policy) {
   body.tools = tools;
 }
 
-/** Records only exposure and discovery evidence, including hidden calls proposed by the model. */
 export function toolExposure(entry) {
   const body = JSON.parse(entry.body);
   const names = new Set(body.tools.map((tool) => tool.function.name));

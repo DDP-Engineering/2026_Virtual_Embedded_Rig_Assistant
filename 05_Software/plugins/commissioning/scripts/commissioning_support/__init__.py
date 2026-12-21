@@ -1,5 +1,3 @@
-"""Support package of commissioning-tool (commissioning plugin); standard library only, no device access."""
-
 FORMAT = 1
 KIND = "commissioning-tool-result"
 TOOL = "commissioning-tool"

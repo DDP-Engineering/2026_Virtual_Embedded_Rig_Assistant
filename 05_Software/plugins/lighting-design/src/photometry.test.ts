@@ -1,8 +1,3 @@
-// IES LM-63 and EULUMDAT reading (spec REQ-DATA-affb2e6b "Photometry"). Oracles are analytic: a Lambertian
-// distribution I0 cos(g) emits pi I0 lumens, and the fictional panel I0 cos(g) (1 + 0.3 cos 2C) also emits pi I0
-// (the cos 2C term integrates to zero). Tolerances are fixed here before the comparison: 0.5 % for integrated flux
-// (1-degree C steps, 0.5-degree gamma zones over a bilinear interpolation of 5-degree data) and 0.01 % for values
-// read straight from the file.
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import { intensityAt, parsePhotometry } from "./photometry.js";
@@ -13,7 +8,6 @@ const near = (actual: number, expected: number, share: number) =>
   expect(Math.abs(actual - expected)).toBeLessThanOrEqual(Math.abs(expected) * share + 1e-9);
 const cosd = (deg: number) => Math.cos((deg * Math.PI) / 180);
 
-/** An LM-63-2002 file: one row of candela per horizontal angle. */
 function ies(options: {
   header?: string;
   tilt?: string;
@@ -49,7 +43,6 @@ function ies(options: {
 const lambert = (v: number) => (v <= 90 ? 1000 * cosd(v) : 0);
 const gammas = Array.from({ length: 19 }, (_, i) => i * 5);
 
-/** An EULUMDAT file with the given symmetry; `rel(C, g)` in cd/klm. */
 function ldt(
   isym: number,
   rel: (c: number, g: number) => number,
@@ -125,7 +118,7 @@ describe("IES LM-63", () => {
     near(p.luminaireFlux, Math.PI * 1000, 0.005);
     near(intensityAt(p, 0, 60), 500, 0.0001);
     near(intensityAt(p, 123, 60), 500, 0.0001);
-    near(intensityAt(p, 0, 62.5), (cosd(60) + cosd(65)) * 500, 0.0001); // linear between stored angles
+    near(intensityAt(p, 0, 62.5), (cosd(60) + cosd(65)) * 500, 0.0001);
     expect(intensityAt(p, 0, 120)).toBe(0);
     expect(p.dimensions).toEqual({ width: 0.2, length: 0.2, height: 0.05 });
   });
@@ -137,7 +130,6 @@ describe("IES LM-63", () => {
     const old = parsePhotometry("b.ies", ies({ ...base, header: "IESNA:LM-63-1995", factor: 0.95 }));
     expect(old.standard).toBe("LM-63-1995");
     near(intensityAt(old, 0, 0), 950, 0.0001);
-    // 2002 and 2019 call the second number "future use": it is read as 1.
     near(intensityAt(parsePhotometry("c.ies", ies({ ...base, factor: 0.5 })), 0, 0), 1000, 0.0001);
     const plain = parsePhotometry("d.ies", ies({ ...base, header: "" }));
     expect(plain.standard).toBe("LM-63-1986");
@@ -182,11 +174,9 @@ describe("IES LM-63", () => {
   it("refuses only files that are not usable photometry, with the reason (REQ-FUNC-21405311)", () => {
     const base = { vertical: gammas, horizontal: [0], candela: (_h: number, v: number) => lambert(v) };
     expect(() => parsePhotometry("t.ies", ies({ ...base, type: 2 }))).toThrow(/type B.*type C/);
-    // An incomplete TILT=INCLUDE block cannot be skipped.
     expect(() => parsePhotometry("t.ies", ies({ ...base, tilt: "TILT=INCLUDE" }))).toThrow(
       /TILT=INCLUDE block/,
     );
-    // Units type 3 is read as metres with a message.
     expect(parsePhotometry("t.ies", ies({ ...base, units: 3 })).messages.join(" ")).toMatch(
       /units type 3.*metres/,
     );
@@ -256,13 +246,11 @@ describe("EULUMDAT", () => {
   });
 });
 
-// Fixture files written by the external generator (tests/fixtures/README.md); oracles fixed here before the comparison.
 describe("files as manufacturers write them (R1, R2)", () => {
   it("reads EULUMDAT lamp sets in the field-grouped layout and uses set 1 (R1, REQ-FUNC-21405311)", async () => {
     const one = parsePhotometry("fict-panel.ldt", await fixture("fict-panel.ldt"));
     for (const name of ["fict-panel-2sets.ldt", "fict-panel-3sets.ldt"]) {
       const p = parsePhotometry(name, await fixture(name));
-      // Set 1: 4800 lm, 36 W, CCT 4000 K, Ra 80; the intensities scale with set 1 exactly as the one-set file.
       expect(p.lampFlux).toBe(4800);
       expect(p.inputWatts).toBe(36);
       expect(p.cct).toBe(4000);
@@ -270,7 +258,6 @@ describe("files as manufacturers write them (R1, R2)", () => {
       near(p.luminaireFlux, one.luminaireFlux, 1e-9);
       expect(p.messages.join(" ")).toMatch(/lamp sets; VERA uses lamp set 1 \(4800 lm, 36 W\)/);
     }
-    // The one-block-per-set layout some writers use is recognised by the lamp type text on line 28.
     const lines = (await fixture("fict-panel.ldt")).split("\n");
     const perSet = [
       ...lines.slice(0, 25),
@@ -298,7 +285,6 @@ describe("files as manufacturers write them (R1, R2)", () => {
   });
 
   it("expands EULUMDAT symmetry 3 about the C90-C270 plane (R2)", async () => {
-    // rel(C, g) = (1000 / pi) cos g (1 + 0.4 sin C) cd/klm x 3 klm; sin C integrates to 0, so the flux is 3000 lm.
     const p = parsePhotometry("fict-sym3.ldt", await fixture("fict-sym3.ldt"));
     expect(p.symmetry).toBe("bilateral-90");
     expect(p.cAngles[0]).toBe(90);
@@ -306,24 +292,21 @@ describe("files as manufacturers write them (R1, R2)", () => {
     const exact = (c: number, g: number) =>
       3 * (1000 / Math.PI) * cosd(g) * (1 + 0.4 * Math.sin((c * Math.PI) / 180));
     near(intensityAt(p, 150, 40), exact(150, 40), 0.0001);
-    // C 30 mirrors to 150 and C 300 to 240.
     near(intensityAt(p, 30, 40), exact(150, 40), 0.0001);
     near(intensityAt(p, 300, 40), exact(240, 40), 0.0001);
-    expect(p.ra).toBe(90); // CIE group 1A read as its lower bound
+    expect(p.ra).toBe(90);
     expect(p.luminous).toEqual({ length: 0.28, width: 0.08, round: false });
   });
 
   it("reads IES horizontal angles 90..270 as symmetric about the C90-C270 plane (R2)", async () => {
-    // I = 1000 cos g (1 + 0.4 sin C): flux pi x 1000 lm.
     const p = parsePhotometry("fict-90-270.ies", await fixture("fict-90-270.ies"));
     expect(p.symmetry).toBe("bilateral-90");
     near(p.luminaireFlux, Math.PI * 1000, 0.005);
-    near(intensityAt(p, 0, 60), 500, 0.0001); // mirrored to C180, sin 180 = 0
+    near(intensityAt(p, 0, 60), 500, 0.0001);
     near(intensityAt(p, 315, 60), 500 * (1 + 0.4 * Math.sin((225 * Math.PI) / 180)), 0.0001);
   });
 
   it("closes a full IES distribution that ends at 355 degrees with 360 = 0 (R2)", async () => {
-    // I = 1000 cos g (1 + 0.2 cos C): flux pi x 1000 lm; between 355 and 360 the mean of the two planes.
     const p = parsePhotometry("fict-355.ies", await fixture("fict-355.ies"));
     expect(p.symmetry).toBe("full");
     expect(p.cAngles[p.cAngles.length - 1]).toBe(360);
@@ -334,7 +317,6 @@ describe("files as manufacturers write them (R1, R2)", () => {
   });
 
   it("reads TILT=INCLUDE and applies the factor of the lamp as measured; a tilt file counts 1 (R2)", async () => {
-    // Tilt table 0/45/90 degrees with factors 0.9/0.85/0.8: I0 = 1000 x 0.9 = 900 cd, flux 0.9 pi x 1000 lm.
     const p = parsePhotometry("fict-tilt-include.ies", await fixture("fict-tilt-include.ies"));
     near(intensityAt(p, 0, 0), 900, 0.0001);
     near(p.luminaireFlux, 0.9 * Math.PI * 1000, 0.005);

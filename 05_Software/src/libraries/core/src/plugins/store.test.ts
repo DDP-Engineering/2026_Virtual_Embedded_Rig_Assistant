@@ -95,7 +95,6 @@ async function fixture() {
 const expectInvalid = async (promise: Promise<unknown>, params?: Record<string, unknown>) =>
   expect(promise).rejects.toMatchObject({ code: "INVALID", ...(params ? { params } : {}) });
 
-// REQ-FUNC-6dd00f25
 it("installs a plugin folder with install.json and lists it valid after a restart", async () => {
   const f = await fixture();
   const files = packageFiles();
@@ -146,7 +145,6 @@ it("filters by program declaration and still validates all selected package file
   await expect(f.store.load("esp32-esptool", "esptool")).rejects.toMatchObject({ code: "INVALID" });
 });
 
-// REQ-FUNC-6db9dc8f
 it("installs a zip with the package at its root or under one top folder named as the id", async () => {
   const f = await fixture();
   const files = packageFiles();
@@ -170,7 +168,6 @@ it("installs a zip with the package at its root or under one top folder named as
   await expectInvalid(f.store.install(join(f.root, "broken.zip")));
 });
 
-// REQ-FUNC-77843ccc
 it("refuses an invalid manifest and leaves the installed plugins unchanged", async () => {
   const f = await fixture();
   const valid = await f.store.install(await f.folder(packageFiles()));
@@ -201,7 +198,6 @@ it("refuses an invalid manifest and leaves the installed plugins unchanged", asy
   expect(await f.entries()).toEqual(["esp32-esptool"]);
 });
 
-// REQ-SEC-9b266629
 it("refuses unsafe packages without installing anything", async () => {
   const f = await fixture();
   const files = packageFiles();
@@ -241,7 +237,6 @@ it("refuses unsafe packages without installing anything", async () => {
   ).toEqual([]);
 }, 60_000);
 
-// REQ-FUNC-deaa76d1
 it("replaces the whole installation on reinstall", async () => {
   const f = await fixture();
   await f.store.install(await f.folder(packageFiles({ "extra.txt": "old" })));
@@ -254,7 +249,6 @@ it("replaces the whole installation on reinstall", async () => {
 
 it("puts back a plugin whose reinstall was interrupted and sweeps old staging leftovers on first use", async () => {
   const f = await fixture();
-  // Installed through another root, so this root's first use is the list below.
   const elsewhere = new PluginStore({ root: join(f.root, "elsewhere") });
   const summary = await elsewhere.install(await f.folder(packageFiles()));
   const staging = join(f.pluginsRoot, "staging");
@@ -269,7 +263,6 @@ it("puts back a plugin whose reinstall was interrupted and sweeps old staging le
   expect(await readdir(staging)).toEqual(["recent"]);
 });
 
-// REQ-FUNC-f003e3e5
 it("lists every installed folder sorted with metadata and all of its issues", async () => {
   const f = await fixture();
   await f.store.install(await f.folder(packageFiles()));
@@ -323,7 +316,6 @@ it("lists every installed folder sorted with metadata and all of its issues", as
   expect(listed[3]?.issues).toContainEqual({ code: "id", path: "id" });
 });
 
-// REQ-SEC-892a67e8
 it("lists a plugin whose files changed as changed since review and refuses to load it", async () => {
   const f = await fixture();
   await f.store.install(await f.folder(packageFiles()));
@@ -348,7 +340,6 @@ it("lists a plugin whose files changed as changed since review and refuses to lo
   }
 });
 
-// REQ-FUNC-1d6999a7
 it("loads only an installed plugin without issues", async () => {
   const f = await fixture();
   await f.store.install(await f.folder(packageFiles()));
@@ -366,7 +357,6 @@ it("loads only an installed plugin without issues", async () => {
   await expectInvalid(f.store.load("esp32-esptool"));
 });
 
-// REQ-FUNC-9ba5f19c
 it("uninstalls a plugin and reports NOT_FOUND for one that is not installed", async () => {
   const f = await fixture();
   await f.store.install(await f.folder(packageFiles()));
@@ -378,7 +368,6 @@ it("uninstalls a plugin and reports NOT_FOUND for one that is not installed", as
   await expect(f.store.uninstall("../x")).rejects.toMatchObject({ code: "NOT_FOUND" });
 });
 
-/** Rewrites every local and central uncompressed-size field of a zip to `size`. */
 function declareSizes(zip: Uint8Array, size: number): Uint8Array {
   const copy = new Uint8Array(zip);
   const view = new DataView(copy.buffer);
@@ -390,7 +379,6 @@ function declareSizes(zip: Uint8Array, size: number): Uint8Array {
   return copy;
 }
 
-// REQ-SEC-9b266629
 it("refuses a zip whose directory hides stored sizes and folder names that collide by case", async () => {
   const f = await fixture();
   const files = Object.fromEntries(Object.entries(packageFiles()).map(([k, v]) => [k, Buffer.from(v)]));
@@ -420,14 +408,12 @@ it("refuses a zip whose directory declares a file or a package over the inflated
   const bomb = join(f.root, "bomb.zip");
   await writeFile(bomb, declareSizes(zipSync(files, { level: 1 }), PLUGIN_LIMITS.inflatedFileBytes + 1));
   await expectInvalid(f.store.install(bomb));
-  // Six files, each under the file limit, together over the package limit.
   const many = { ...files, "a.bin": Buffer.from("a"), "b.bin": Buffer.from("b") };
   await writeFile(bomb, declareSizes(zipSync(many, { level: 1 }), PLUGIN_LIMITS.inflatedBytes / 5));
   await expectInvalid(f.store.install(bomb));
   expect(await f.entries()).toEqual([]);
 });
 
-// REQ-DATA-3f62c8c1
 it("lists the irreversible rules of a plugin without issues in manifest order", async () => {
   const f = await fixture();
   const rules = [
@@ -448,7 +434,6 @@ it("lists the irreversible rules of a plugin without issues in manifest order", 
   expect(changed).not.toHaveProperty("irreversible");
 });
 
-// REQ-FUNC-86daf060
 it("records program versions in install.json only while the installed hash still matches", async () => {
   const { store, folder, installed } = await fixture();
   const installedPlugin = await store.install(await folder(packageFiles()));
@@ -471,7 +456,6 @@ it("records program versions in install.json only while the installed hash still
   expect((await store.load("esp32-esptool")).record.programs).toEqual({});
 });
 
-// REQ-FUNC-a5be5e53
 it("reviews a package without installing it and reports its hash, manifest, issues and installed version", async () => {
   const f = await fixture();
   const files = packageFiles();
@@ -505,7 +489,6 @@ it("reviews a package without installing it and reports its hash, manifest, issu
   expect(await f.entries()).toEqual(["esp32-esptool"]);
 });
 
-// REQ-SEC-8e281f52
 it("refuses to install a package that changed since its review", async () => {
   const f = await fixture();
   const source = await f.folder(packageFiles());
@@ -517,7 +500,6 @@ it("refuses to install a package that changed since its review", async () => {
   expect((await f.store.install(source, current.sha256)).sha256).toBe(current.sha256);
 });
 
-// REQ-DATA-b065d2a4
 it("carries the skills and data files of a package in its review and its installed listing", async () => {
   const f = await fixture();
   const files = packageFiles({
@@ -548,11 +530,9 @@ it("carries the skills and data files of a package in its review and its install
   expect(changed).not.toHaveProperty("composition");
 });
 
-// REQ-FUNC-8af265ac
 it("lists the operations of official bus-tools from the rules its approvals classify with", async () => {
   const f = await fixture();
   const official = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../plugins/bus-tools");
-  // Its help pages are listed as help languages, not as data files.
   expect((await f.store.review(official)).composition).toEqual(
     expect.objectContaining({
       skills: [
@@ -578,7 +558,6 @@ it("lists the operations of official bus-tools from the rules its approvals clas
   expect(approval.notes).toEqual([identify?.note]);
 });
 
-// REQ-DATA-af8807e1
 it("reports an invalid settings entry as a field issue and keeps a manifest without settings valid", async () => {
   const f = await fixture();
   const plain = await f.store.review(await f.folder(packageFiles()));
@@ -596,7 +575,6 @@ it("reports an invalid settings entry as a field issue and keeps a manifest with
   ]);
 });
 
-// REQ-DATA-7c79b1b5
 it("declares the parameters of the official plugins in their manifests", async () => {
   const plugins = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../plugins");
   const declared = async (id: string) => {
@@ -631,7 +609,6 @@ it("declares the parameters of the official plugins in their manifests", async (
   expect(await declared("kicad")).toEqual([]);
 });
 
-// REQ-DATA-9cdef3e8
 it("lists the languages of a package's help and keeps help out of its data files", async () => {
   const f = await fixture();
   const source = await f.folder(
@@ -650,9 +627,7 @@ it("carries the package's UTF-8 help pages of at most 256 KiB by language in a r
   const f = await fixture();
   const files = packageFiles({
     "help/en.md": "# Help\n\nText.\n",
-    // Exactly 256 KiB is kept.
     "help/ro.md": `# Ajutor\n\n${"x".repeat(256 * 1024 - 10)}`,
-    // Not UTF-8, and one byte over the limit: both are left out.
     "help/de.md": new Uint8Array([0x23, 0x20, 0xff, 0xfe, 0x0a]),
     "help/fr.md": "x".repeat(256 * 1024 + 1),
   });
@@ -661,7 +636,6 @@ it("carries the package's UTF-8 help pages of at most 256 KiB by language in a r
   expect((await f.store.review(await f.folder(files))).help).toEqual(pages);
   const zipped = zipSync(Object.fromEntries(bytes(files)), { level: 1 });
   expect(previewPluginZip(zipped, "esp32-esptool.zip").help).toEqual(pages);
-  // A package without help carries none.
   expect((await f.store.review(await f.folder(packageFiles()))).help).toBeUndefined();
   expect(previewPluginZip(zipSync(Object.fromEntries(bytes(packageFiles()))), "p.zip").help).toBeUndefined();
 });

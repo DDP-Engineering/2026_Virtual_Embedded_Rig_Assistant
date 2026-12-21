@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-032aab57 REQ-UX-58a693f3 REQ-UX-4a040003 REQ-UX-4a040004 REQ-UX-fcd1ad10
 import userEvent from "@testing-library/user-event";
 import { defaultSettings, type Settings } from "@vera/shared";
 import { act, createElement } from "react";
@@ -59,7 +58,6 @@ it("keeps Appearance changes in a draft with a live preview until Save, and Canc
   await act(async () =>
     userEvent.setup().selectOptions(container.querySelector("#interface-font-size") as HTMLElement, "1.25"),
   );
-  // Previewed at once, nothing written yet.
   expect(previews.at(-1)).toEqual({ theme: "dark", textScale: 1.25 });
   expect(update).not.toHaveBeenCalled();
   expect(dirty).toHaveBeenLastCalledWith(true);
@@ -73,7 +71,6 @@ it("keeps Appearance changes in a draft with a live preview until Save, and Canc
   await click("[data-settings-save]");
   expect(update).toHaveBeenCalledTimes(1);
   expect(update).toHaveBeenLastCalledWith({ theme: "dark" });
-  // The saved snapshot catches up: the draft is clean again and the preview is gone.
   await render({ ...base(), theme: "dark" });
   expect(save().disabled).toBe(true);
   expect(previews.at(-1)).toBeUndefined();
@@ -102,7 +99,6 @@ it("keeps the draft when a save fails and clears the preview when the page close
       .selectOptions(container.querySelector<HTMLSelectElement>("#appearance-theme")!, "light"),
   );
   await click("[data-settings-save]");
-  // The settings snapshot never changed (the save failed): the draft stays.
   expect(container.querySelector<HTMLSelectElement>("#appearance-theme")?.value).toBe("light");
   expect(save().disabled).toBe(false);
   await act(async () => root.render(createElement(Probe)));

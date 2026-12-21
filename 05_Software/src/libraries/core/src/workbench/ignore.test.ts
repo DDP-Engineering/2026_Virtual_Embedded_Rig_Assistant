@@ -1,8 +1,6 @@
-// REQ-FUNC-eade110e REQ-FUNC-2336bfd2
 import { expect, it } from "vitest";
 import { createGitignoreRules, createIgnoreRules } from "./ignore.js";
 
-/** A policy over in-memory .gitignore files keyed by their folder ("" is the root). */
 function policy(veraignore: string, gitignores?: Record<string, string>) {
   return createIgnoreRules(veraignore, gitignores && createGitignoreRules((folder) => gitignores[folder]));
 }
@@ -18,7 +16,6 @@ it("applies the root and nested .gitignore files as Git does", () => {
   expect(ignored("build/html/index.html")).toBe(true);
   expect(ignored("build/manual.pdf")).toBe(false);
   expect(ignored("run.log")).toBe(true);
-  // A nested file applies only below its own folder, and its negation outranks the root file.
   expect(ignored("docs/gen.md")).toBe(true);
   expect(ignored("docs/sub/gen.md")).toBe(true);
   expect(ignored("gen.md")).toBe(false);

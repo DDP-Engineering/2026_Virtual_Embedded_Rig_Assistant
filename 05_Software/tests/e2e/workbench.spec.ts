@@ -46,8 +46,6 @@ test("Welcome creates, restarts, reopens recent, edits pinned and closes with va
     await expect(page.locator('[data-workbench="active"]')).toBeVisible();
     expect(existsSync(join(folder, ".vera/lock"))).toBe(true);
     expect(existsSync(join(folder, ".vera/vera.db"))).toBe(true);
-    // The opened page can still move focus to its heading after this; focus again until it holds,
-    // then press.
     const edit = page.locator('[data-action="edit-workbench-overview"]');
     await expect(async () => {
       await edit.focus();
@@ -179,11 +177,7 @@ test("Welcome opens copied demo with a live lock read-only and preserves owner b
     }
   }
 });
-// REQ-UX-2c674629 REQ-UX-7f289a2c REQ-UX-68353a4e REQ-FUNC-3815bacc
-// REQ-FUNC-4ee03ca8 REQ-FUNC-ad5868a2 REQ-UX-5b390823 REQ-UX-64605f7e REQ-UX-b7002720 REQ-UX-d048dbdd REQ-DATA-4992f40c
-// REQ-FUNC-58cba7fd
 test("New Workbench creates with the configured draft and offers Open for an existing workbench", async () => {
-  // Indexing the created workbench starts the document worker, like office-documents.spec.ts.
   test.setTimeout(90000);
   const root = await mkdtemp(join(tmpdir(), "vera-create-config-"));
   const folder = join(root, "stm32-g4");
@@ -196,7 +190,6 @@ test("New Workbench creates with the configured draft and offers Open for an exi
   await mkdir(join(folder, "src"));
   await writeFile(join(folder, "datasheets/stm32g474.pdf"), "%PDF-1.7 fixture");
   await writeFile(join(folder, "notes/bringup.md"), "# Bring-up\n");
-  // TASK-581e6591: an office file in a detected folder is offered, selected and indexed on create.
   await cp(
     join(desktop, "../../../tests/fixtures/documents/office/review.docx"),
     join(folder, "notes/review.docx"),
@@ -278,7 +271,6 @@ test("New Workbench creates with the configured draft and offers Open for an exi
     expect(await readFile(join(folder, ".vera/WORKBENCH.md"), "utf8")).toBe(
       "# stm32-g4\n\nDevice under test: STM32G474.\n",
     );
-    // The created workbench indexes the selected folders, the Word file included.
     await expect
       .poll(
         () =>

@@ -1,5 +1,3 @@
-"""infer-dataset: an ONNX classifier on a labelled image set, with the rates of vision-inspection (spec §4)."""
-
 from __future__ import annotations
 
 import argparse
@@ -39,8 +37,6 @@ def engines(result: Result, session: Any) -> None:
 
 
 def predict(spec: specs.Spec, session: Any, image: np.ndarray) -> tuple[str | None, float | None, str, str | None, float]:
-    """(class, confidence, verdict, reason, engine seconds) of one image; a fixed batch above 1 repeats the image, and
-    the engine time is then that of the whole batch."""
     feed = specs.tensor(spec, image)
     if spec.batch and spec.batch > 1:
         feed = np.repeat(feed, spec.batch, axis=0)
@@ -53,7 +49,6 @@ def predict(spec: specs.Spec, session: Any, image: np.ndarray) -> tuple[str | No
 
 def rows_of(spec: specs.Spec, session: Any, entries: list[dict[str, Any]], deadline: float
             ) -> tuple[list[dict[str, Any]], list[float], bool]:
-    """The dataset rows of `entries`, the engine times, and whether the time budget ended the loop early."""
     rows, times = [], []
     for entry in entries:
         if time.monotonic() > deadline:

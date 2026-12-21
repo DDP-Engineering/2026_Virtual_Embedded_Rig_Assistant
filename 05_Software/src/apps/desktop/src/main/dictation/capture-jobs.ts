@@ -24,7 +24,6 @@ function isSilent(pcm: Float32Array): boolean {
   return pcm.length === 0 || energy / pcm.length < 0.000001;
 }
 
-/** Owns the single desktop microphone lease through final worker cleanup. */
 export class CaptureJobs {
   private active: Job | undefined;
   private closed = false;

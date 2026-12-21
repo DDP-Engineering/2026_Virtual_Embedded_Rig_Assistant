@@ -218,7 +218,6 @@ it("bounds escaped previews and samples without corrupting counts", async () => 
 });
 it("analyses a capture with stray bytes or an overlong line instead of refusing it", async () => {
   const good = "2026-04-12T08:00:00Z WARN supply low";
-  // Boot output at another baud rate and a reset glitch between two good lines.
   await log(
     Buffer.concat([
       Buffer.from(`${good}\n`),
@@ -230,7 +229,6 @@ it("analyses a capture with stray bytes or an overlong line instead of refusing 
     scan: { complete: true, lines: 3 },
     counts: { warn: 2, unparsed: 1 },
   });
-  // One line of 40 KiB (a hex dump) is analysed by its first 16 KiB; the lines around it count as usual.
   const dump = `2026-04-12T08:00:01Z INFO dump ${"deadbeef".repeat(5000)}`;
   await log(`${good}\n${dump}\n${good}\n`);
   const clipped = (await call({ path: "log.txt", profile: "iso", levels: ["info"] })).value;
@@ -273,7 +271,6 @@ it("accepts a log that is still being written as the snapshot it read", async ()
   const first = "2026-04-12T08:00:00Z WARN supply low\n";
   await log(first);
   const grow = () => appendFile(join(root, "log.txt"), "2026-04-12T08:00:01Z ERROR brown-out\n");
-  // The scanner's first checkpoint comes after it opened the log: the device logs one more line then.
   let appended: Promise<void> | undefined;
   const result = await scanLog(root, { path: "log.txt", profile: "iso" }, () => {
     appended ??= grow();
@@ -284,7 +281,6 @@ it("accepts a log that is still being written as the snapshot it read", async ()
     counts: { warn: 1, error: 0 },
     source: { sha256: createHash("sha256").update(first).digest("hex") },
   });
-  // A caller that pinned a version still gets the change reported.
   appended = undefined;
   await expect(
     scanLog(root, { path: "log.txt", profile: "iso", expectedSha256: result.source.sha256 }, () => {}),
@@ -453,7 +449,6 @@ it("aborts active and queued log work, starts a queued task's deadline when it g
   const start = performance.now();
   const deadline = pool.run({ kind: "parse_log", root, args }, signal());
   expect(await deadline).toMatchObject({ reason: "timeout" });
-  // The queued task waits out the busy one (2 s) and then gets its own 2 s: it is never timed out unrun.
   const waited = performance.now() - start;
   expect(waited).toBeGreaterThan(3500);
   expect(waited).toBeLessThan(6500);
@@ -463,7 +458,6 @@ it("aborts active and queued log work, starts a queued task's deadline when it g
   expect(await closing).toMatchObject({ reason: "aborted" });
 }, 20000);
 
-// REQ-SEC-3856567c
 it("passes application-data exclusions to its filesystem worker in Bypass", async () => {
   await log("2026-04-12T08:00:00Z INFO private\n");
   const ctx = {
@@ -479,7 +473,6 @@ it("passes application-data exclusions to its filesystem worker in Bypass", asyn
 it("numbers lines as read and the viewer do, for CR CR LF endings and bare carriage returns", async () => {
   const warn = "2026-04-12T08:00:00Z WARN supply low";
   const error = "2026-04-12T08:00:01Z ERROR brown-out";
-  // A terminal that ends every line with CR CR LF: an empty line follows each one.
   await log(`${warn}\r\r\n${error}\r\r\n`);
   const doubled = (await call({ path: "log.txt", profile: "iso" })).value;
   expect(doubled).toMatchObject({
@@ -487,7 +480,6 @@ it("numbers lines as read and the viewer do, for CR CR LF endings and bare carri
     counts: { warn: 1, error: 1, blank: 2, unparsed: 0 },
   });
   expect(doubled.events.map((event: { line: number }) => event.line)).toEqual([1, 3]);
-  // A progress line rewritten in place: each state is a line, and the event after it keeps its number.
   const text = `${warn}\nloading 10%\rloading 50%\rloading 100%\n${error}\n`;
   await log(text);
   const progress = (await call({ path: "log.txt", profile: "iso" })).value;

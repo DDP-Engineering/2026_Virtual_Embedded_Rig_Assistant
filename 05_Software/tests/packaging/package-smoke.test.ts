@@ -1,4 +1,3 @@
-// REQ-TEST-8928f10f REQ-TEST-f84d343e REQ-TEST-b111844b REQ-SEC-b4170ade
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

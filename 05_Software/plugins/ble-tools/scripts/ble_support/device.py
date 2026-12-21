@@ -1,9 +1,3 @@
-"""One managed link to a registry device (spec REQ-DATA-e8502710 sections 4, 5 and 8): found by its address within the
-profile's connect timeout, connected once with pairing off, its GATT database checked against the profile and its
-identity confirmed before any profile characteristic is used. Nothing is retried and a lost link is never re-opened
-(REQ-SEC-14b13f88, REQ-SEC-0a495d33, REQ-SEC-73fb6150, REQ-REL-74028483, REQ-SEC-ae588c69, REQ-REL-1b62b28c).
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -72,7 +66,6 @@ class Link:
         self.document["device"]["mtu"] = mtu
 
     def gatt(self) -> list[dict[str, Any]]:
-        """Every service, characteristic and descriptor the device exposes; no value is read (REQ-FUNC-aac8f787)."""
         services = []
         for service in self.client.services:
             chars = []
@@ -89,7 +82,6 @@ class Link:
         return services
 
     def mismatches(self) -> list[str]:
-        """What the profile declares and the device lacks; binds every profile characteristic to the device's."""
         assert self.profile is not None
         found: dict[tuple[str, str], Any] = {}
         services: set[str] = set()
@@ -113,7 +105,6 @@ class Link:
         return missing
 
     async def confirm(self) -> None:
-        """The identity check every read, subscription and write needs (REQ-SEC-14b13f88)."""
         missing = self.mismatches()
         if missing:
             self.document["device"]["identity"] = "mismatch"
@@ -148,7 +139,6 @@ class Link:
             raise Ended("incomplete", "disconnected", f"{self.entry.alias} disconnected; ble-tool does not reconnect or send anything again.")
 
     async def close(self) -> None:
-        """Stops every subscription this run started, then disconnects once (REQ-REL-b1f75f03)."""
         if self.client is None:
             return
         self.lifecycle.report("cleaning")
@@ -159,14 +149,14 @@ class Link:
             try:
                 await asyncio.wait_for(self.client.stop_notify(char), timeout=self.timeout)
                 self.subscription = "stopped"
-            except Exception:  # noqa: BLE001 - any failure leaves the subscription's state unknown
+            except Exception:  # noqa: BLE001
                 self.subscription = "unknown"
         self.document["link"]["subscription"] = self.subscription
         if not self.lost:
             try:
                 await asyncio.wait_for(self.client.disconnect(), timeout=self.timeout)
                 self.document["link"]["disconnectedBy"] = "helper"
-            except Exception:  # noqa: BLE001 - any failure leaves the link's state unknown
+            except Exception:  # noqa: BLE001
                 self.document["link"]["disconnectedBy"] = "unknown"
                 self.closed_cleanly = False
         else:

@@ -1,5 +1,3 @@
-// REQ-FUNC-1cec8616 REQ-FUNC-8ac5ec27 REQ-FUNC-4e63e8d4 REQ-FUNC-28f652c7 REQ-FUNC-e816fc22 REQ-FUNC-a786b11d
-// REQ-FUNC-5983a9e0 REQ-FUNC-eeaf29bd
 import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
 import { expect, it, vi } from "vitest";
 import { ContextCompactor, defaultCompactionSettings, type SummarizeHistory } from "./compaction.js";
@@ -16,7 +14,6 @@ const caps = {
 };
 const big = { ...caps, contextWindow: 200_000, inputBudget: 189_000 };
 const policy = new ContextPolicy();
-// An exact counter at four bytes per token.
 const exact = new ContextPolicy((input) => ({
   tokens: Math.ceil(Buffer.byteLength(JSON.stringify(input), "utf8") / 4),
   estimated: false,
@@ -40,7 +37,6 @@ const exchange = (): Message[] => [
   answer(`Measure reset timing. ${"a".repeat(850)}`),
 ];
 const request = (messages: Message[]) => ({ system: "Current system rules", tools: [], messages });
-/** About 85 % of the large budget: 64 exchanges of about 2,500 tokens each. */
 const large = () =>
   request([
     ...Array.from({ length: 64 }, (_, index): Message[] => [
@@ -160,7 +156,6 @@ it("summarizes below the trigger when forced, once", async () => {
   );
   expect(forced.compactionStatus).toBe("completed");
   expect(summarize).toHaveBeenCalledTimes(1);
-  // Compact now also works while automatic compaction is off.
   const paused = await compactor({ tailTokens: 0, automatic: false }).prepare(
     short,
     caps,

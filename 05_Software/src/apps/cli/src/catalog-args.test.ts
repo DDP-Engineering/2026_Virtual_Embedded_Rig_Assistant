@@ -2,7 +2,6 @@ import { resolve } from "node:path";
 import { expect, it } from "vitest";
 import { parseCommand } from "./args.js";
 
-// REQ-DATA-532b02f5
 it("parses catalog kit with a source, a kit platform and an output folder", () => {
   expect(
     parseCommand(["catalog", "kit", "--source", "plugins", "--platform", "linux-x64", "--out", "kit"]),
@@ -21,7 +20,6 @@ it("parses catalog kit with a source, a kit platform and an output folder", () =
       "sigrok,wokwi",
     ]),
   ).toMatchObject({ kind: "catalog-kit", skip: ["sigrok", "wokwi"] });
-  // REQ-FUNC-e2fd9600
   expect(
     parseCommand([
       "catalog",

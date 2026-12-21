@@ -5,7 +5,6 @@ import type { ProgramChangeRequest } from "./program-request.js";
 import type { PreparedCall, ProgramContext, startCall } from "./program-tools.js";
 import type { RunResult } from "./runner.js";
 
-/** What program-tools hands over for a `hil check|run` call (spec REQ-DATA-5f714098 §1). */
 export interface PluginProgramInput {
   readonly ctx: ToolContext;
   readonly programs: ProgramContext;
@@ -16,7 +15,6 @@ export interface PluginProgramInput {
     timeout?: number | undefined;
     background?: boolean | undefined;
   };
-  /** The prepared parent program call. */
   readonly first: PreparedCall;
   readonly mode: PermissionMode;
   readonly consume: (request: ProgramChangeRequest) => void;

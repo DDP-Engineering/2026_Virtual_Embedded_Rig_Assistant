@@ -1,6 +1,3 @@
-"""Artifacts and memory use of an owned PlatformIO build (spec REQ-DATA-865c8fbd section 7, REQ-FUNC-f4583edd,
-REQ-FUNC-c54befe2)."""
-
 from __future__ import annotations
 
 import re
@@ -11,7 +8,6 @@ from typing import Any
 from . import elf
 from .result import sha256
 
-# Role and file name below <workspace>/build/<env>/.
 OUTPUTS = [("elf", "firmware.elf"), ("bin", "firmware.bin"), ("hex", "firmware.hex"), ("map", "firmware.map"),
            ("program", "program.exe"), ("program", "program")]
 IMAGES = {"elf", "bin", "hex", "program"}
@@ -23,7 +19,6 @@ def output_dir(workspace: Path, environment: str) -> Path:
 
 
 def collect(folder: Path, run_folder: Path | None) -> tuple[list[dict[str, Any]], list[str]]:
-    """Every output of an environment's build folder with its hash; copies into `<run>/artifacts/`."""
     found: list[dict[str, Any]] = []
     roles: set[str] = set()
     target = run_folder / "artifacts" if run_folder is not None else None
@@ -46,7 +41,6 @@ def collect(folder: Path, run_folder: Path | None) -> tuple[list[dict[str, Any]]
 
 
 def usage(log: Path | None) -> dict[str, Any]:
-    """PlatformIO's own RAM/Flash summary (`checkprogsize`) of the build log."""
     result: dict[str, Any] = {}
     if log is None:
         return result

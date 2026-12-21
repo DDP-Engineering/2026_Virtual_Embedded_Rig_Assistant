@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-TEST-df5ff0ba REQ-TEST-a14f8f9b REQ-SEC-4bebe590
 import { createHash, webcrypto } from "node:crypto";
 import { channels, emptySessionState } from "@vera/shared";
 import { afterEach, expect, it, vi } from "vitest";
@@ -58,7 +57,6 @@ it("records the stream until the final assistant text is rendered", async () => 
   await expect(probe.streamEnd("MISSING", 30)).rejects.toThrow("stream-not-rendered");
   document.body.innerHTML = "";
 });
-// PERF-05: the renderer's one session.get response validation is reported on its own.
 it("times the renderer's session.get response validation while a load is measured", async () => {
   vi.stubGlobal("crypto", webcrypto);
   const value = { snapshot: emptySessionState(), seq: 0 };
@@ -79,7 +77,6 @@ it("times the renderer's session.get response validation while a load is measure
   await api.invoke("session.get", { sessionId: id });
   now.mockRestore();
   const actual = await probe.end();
-  // Earlier tests' probes wrap the same schema, so only a positive duration is asserted.
   expect(actual.rendererValidateMs).toBeGreaterThan(0);
   expect(actual.ipcMs).toBeGreaterThan(0);
 });

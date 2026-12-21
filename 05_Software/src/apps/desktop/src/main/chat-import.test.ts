@@ -1,4 +1,3 @@
-// REQ-FUNC-d574903d REQ-REL-4565527c REQ-SEC-52ab6119
 import { mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -123,7 +122,6 @@ it("skips redirected directories and reports replaced files or unknown handles w
   });
 });
 
-// A11: a chat past the import limits read only "Import failed"; the result now says why.
 it("says a chat failed because it is past the import limits", async () => {
   const { root, claude, codex, codexPath } = await fixture();
   const long = "x".repeat(4 * 1024 * 1024 + 1);
@@ -214,7 +212,6 @@ const claudeMessage = (
   content: string,
 ) => ({ type: role, uuid, parentUuid, message: { role, content } });
 
-// F9: a rewound Claude chat failed with no reason; it now imports the branch Claude Code resumes.
 it.each([
   ["base", ["First prompt", "Rewound prompt", "Rewound reply"]],
   [null, ["Rewound prompt", "Rewound reply"]],
@@ -237,7 +234,6 @@ it.each([
   expect((await readChat(chat)).map(({ text }) => text)).toEqual(texts);
 });
 
-// F9: the user learns why a chat could not be imported instead of a bare "Import failed".
 it("says a chat is still being written or a rewound Claude chat has no complete branch", async () => {
   const { root, claude, codex, claudePath, codexPath } = await fixture();
   await writeFile(
@@ -267,7 +263,6 @@ it("says a chat is still being written or a rewound Claude chat has no complete 
     { id: id("codex"), status: "failed", reason: "in-progress" },
     { id: id("claude"), status: "failed", reason: "rewound" },
   ]);
-  // A damaged record before the end is not a chat in progress.
   await writeFile(codexPath, `{"type":\n${complete}`);
   const [result] = await host.import({ destination: catalog.destinations[0]!.key, ids: [id("codex")] });
   expect(result).toEqual({ id: id("codex"), status: "failed" });

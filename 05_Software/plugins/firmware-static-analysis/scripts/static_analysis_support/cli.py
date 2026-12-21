@@ -1,5 +1,3 @@
-"""Command line of static-analysis (spec REQ-DATA-4dccfd8a): inspect, checks, analyze, fixes, compare, report."""
-
 from __future__ import annotations
 
 import argparse
@@ -108,7 +106,6 @@ def _stamp(moment: datetime | None = None) -> str:
 
 
 def _emit(document: dict[str, Any], shrink: tuple[str, ...] = ()) -> None:
-    """Print a JSON document of at most OUTPUT_LIMIT characters, shortening the named lists first."""
     text = json.dumps(document, ensure_ascii=False)
     for key in shrink:
         while len(text) > OUTPUT_LIMIT and isinstance(document.get(key), list) and document[key]:
@@ -252,7 +249,6 @@ def _inspect(cwd: Path, spelled: Path, args: argparse.Namespace) -> int:
                             "droppedArguments": dict(sorted(dropped.items(), key=lambda kv: -kv[1])[:40])},
                 "toolchains": list(toolchains.values())[:20], "externalIncludeRoots": compdb.external_roots(units, project)}
     if len(json.dumps(document)) > OUTPUT_LIMIT:
-        # A large database: the in-scope units first, the rest only counted.
         document["units"] = [u for u in listed if u["inScope"]][:40]
         document["unitsTruncated"] = True
     _emit(document, ("units", "externalIncludeRoots", "toolchains"))
@@ -349,7 +345,6 @@ def _analyze(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str, st
     base = workspace.results_directory(cwd, args.results_dir, spelled)
     if (base / run_id).exists():
         raise refuse("run-id", f"The run folder {run_id} already exists; choose another --run-id.")
-    # Only now, with every refusal behind, the engine package is imported and started.
     use_clang = args.engine in ("clang-tidy", "both")
     use_cppcheck = args.engine in ("cppcheck", "both")
     header = engine.header_filter(Path(os.path.realpath(project)))
@@ -367,7 +362,6 @@ def _analyze(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str, st
     units = compdb.units(entries, project, Path(os.path.realpath(db_path.parent)), includes, excludes)
     folder = _new_folder(cwd, spelled, args.results_dir, run_id)
 
-    # From here on the run folder exists: it always ends with a manifest (state error when the run itself failed).
     manifest: dict[str, Any] = {
         "format": FORMAT, "kind": "vera-static-analysis-run", "runId": run_id, "operation": "analyze", "createdAt": _stamp(started), "finishedAt": None,
         "state": "interrupted", "verdict": "unknown",
@@ -386,7 +380,7 @@ def _analyze(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str, st
     try:
         return _analyze_units(cwd, project, folder, args, manifest, units, entries, enabled, engine_argv, checks, header, options, include_dirs, globs,
                               db_path, rules, baseline, cppcheck_argv)
-    except Exception as error:  # noqa: BLE001 - the run folder must end with a manifest that says what happened
+    except Exception as error:  # noqa: BLE001
         manifest["state"], manifest["verdict"], manifest["finishedAt"] = "error", "not-evaluated", _stamp()
         manifest["error"] = (str(error) if isinstance(error, (OSError, Refused)) else f"{type(error).__name__}: {error}")[:600]
         try:
@@ -413,7 +407,6 @@ def _analyze_units(cwd: Path, project: Path, folder: Path, args: argparse.Namesp
             if len(queue) >= args.max_units:
                 u.status, u.reason = "limit", "max-units"
                 continue
-            # The run's own defines and include folders come after the database's, then the toolchain's headers.
             u.kept += [f"-D{d}" for d in args.define] + [f"-U{d}" for d in args.undefine]
             for d in include_dirs:
                 u.kept += ["-I", str(d)]
@@ -455,7 +448,7 @@ def _analyze_units(cwd: Path, project: Path, folder: Path, args: argparse.Namesp
         try:
             _write_json(folder / "manifest.json", manifest)
         except OSError:
-            pass  # a reader holding the file (Windows) delays this record; the next unit or the end writes it
+            pass
 
     snapshot(False)
     _write_json(folder / "manifest.json", manifest)
@@ -493,7 +486,6 @@ def _analyze_units(cwd: Path, project: Path, folder: Path, args: argparse.Namesp
             results[u.id] = {"status": u.status, **({"reason": u.reason} if u.reason else {}), "durationMs": outcome.duration_ms,
                              "findings": len(collector.by_key) - count_before, "nolint": outcome.nolint, "errors": errors,
                              "engines": {"clang-tidy": {"status": u.status, **({"reason": u.reason} if u.reason else {})}}}
-            # Every finished unit is on disk before the next one, so a Stop keeps it (runs above 200 units: once a second).
             if len(queue) <= 200 or time.monotonic() - last_write > 1.0 or len(results) == len(queue):
                 interim()
                 last_write = time.monotonic()
@@ -532,12 +524,10 @@ def _analyze_units(cwd: Path, project: Path, folder: Path, args: argparse.Namesp
 
 def _run_cppcheck(argv: list[str], folder: Path, queue: list[compdb.Unit], args: argparse.Namespace, collector: findings.Collector,
                   results: dict[str, dict[str, Any]], manifest: dict[str, Any]) -> None:
-    """cppcheck over the queued units; a unit is analysed only when every selected engine analysed it."""
     outcome = cppcheck.run(argv, folder, queue, args.profile, args.jobs, args.unit_timeout)
     by_source = {os.path.normcase(os.path.normpath(str(u.source))): u for u in queue}
     for d in outcome["diagnostics"]:
         target = by_source.get(os.path.normcase(os.path.normpath(d["locations"][0][0])))
-        # A finding in a header cppcheck does not tie to one unit: "*" (all units) in the finding's units.
         unit_file = target.shown if target is not None else "*"
         directory = target.directory if target is not None else str(folder)
         before = len(collector.by_key)
@@ -633,7 +623,6 @@ def _compare(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str, st
     analysed = {u["file"] for u in head["units"] if u["status"] == "analyzed"}
 
     def gone(f: dict[str, Any]) -> bool:
-        """Absent from head while head analysed every unit that saw it with the check still enabled."""
         check = str(f.get("check") or "")
         units_seen = f.get("units") or []
         head_ran = h_checks | ({"cppcheck:*"} if any(e.get("name") == "cppcheck" for e in head.get("engines") or []) else set())

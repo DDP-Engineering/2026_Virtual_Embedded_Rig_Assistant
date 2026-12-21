@@ -1,14 +1,3 @@
-"""Locating KiCad 10's kicad-cli (spec REQ-DATA-c32834e3 §1).
-
-When the environment names a kicad-cli as VERA_PROGRAM_KICAD_CLI, that one is used when it reports KiCad 10. The
-manifest declares no `uses`, so VERA runs kicad-tool also without a KiCad it found (inspect and query run without
-KiCad; the rest answer with a `kicad` refusal). Otherwise kicad-tool searches itself and takes the highest KiCad 10 among: each
-absolute PATH entry; on Windows `<Program Files>\\KiCad\\<folder>\\bin` and the per-user
-`%LOCALAPPDATA%\\Programs\\KiCad\\<folder>\\bin`; on Linux `/usr/bin`, `/usr/local/bin` and a Flatpak KiCad
-(`flatpak run --command=kicad-cli org.kicad.KiCad`). The program environment carries no `ProgramFiles`, so
-Windows asks the known-folder API for it.
-"""
-
 from __future__ import annotations
 
 import os
@@ -30,7 +19,7 @@ _DIGITS = re.compile(r"(\d+)")
 class Kicad:
     executable: Path
     version: str
-    prefix: tuple[str, ...] = field(default=())  # Arguments before kicad-cli's own (a Flatpak run).
+    prefix: tuple[str, ...] = field(default=())
 
     @property
     def flatpak(self) -> bool:
@@ -41,11 +30,10 @@ class Kicad:
 
 
 class KicadMissing(Exception):
-    """No usable kicad-cli; the message names what was searched or found and where KiCad comes from."""
+    pass
 
 
 def program_files() -> Path | None:
-    """Windows' Program Files folder from the known-folder API (FOLDERID_ProgramFiles)."""
     if sys.platform != "win32":
         return None
     try:
@@ -73,8 +61,6 @@ def _newest_first(name: str) -> tuple:
 
 
 def candidates(path_entries: list[str], roots: list[Path], windows: bool) -> list[Path]:
-    """Every kicad-cli in the search order: PATH entries, then each root's KiCad install folders (newest folder
-    name first) on Windows, or /usr/bin and /usr/local/bin on Linux."""
     name = "kicad-cli.exe" if windows else "kicad-cli"
     found: list[Path] = []
 
@@ -87,7 +73,7 @@ def candidates(path_entries: list[str], roots: list[Path], windows: bool) -> lis
 
     for entry in path_entries:
         entry = entry.strip().strip('"')
-        if entry and os.path.isabs(entry):  # A relative entry would name a folder of the workbench.
+        if entry and os.path.isabs(entry):
             take(Path(entry) / name)
     if windows:
         for root in roots:
@@ -115,7 +101,6 @@ def roots() -> list[Path]:
 
 
 def probe_version(executable: Path, prefix: tuple[str, ...] = ()) -> str | None:
-    """The version `kicad-cli version` prints on its first matching line."""
     try:
         done = subprocess.run(
             [str(executable), *prefix, "version"],
@@ -140,7 +125,6 @@ def _key(version: str) -> tuple[int, ...]:
 
 
 def search() -> tuple[list[tuple[Path, tuple[str, ...]]], list[str]]:
-    """Every kicad-cli this host offers, in search order, and a description of the places searched."""
     windows = sys.platform == "win32"
     found_roots = roots() if windows else []
     places = ["PATH", *(str(root / "*" / "bin") for root in found_roots)] if windows else ["PATH", "/usr/bin", "/usr/local/bin", f"Flatpak {FLATPAK_APP}"]

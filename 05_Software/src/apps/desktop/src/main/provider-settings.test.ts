@@ -28,7 +28,6 @@ describe("safe provider settings", () => {
     await expect(stale).rejects.toMatchObject({ code: "CONFLICT" });
     expect((await h.service.list()).custom[0]?.baseUrl).toBe(updated.baseUrl);
   });
-  // REQ-FUNC-9e37b9f0
   it("ticks only the chosen model of a new connection and keeps its ticks across edits", async () => {
     const h = harness();
     await h.settings.load();
@@ -45,13 +44,11 @@ describe("safe provider settings", () => {
     await h.service.save({ provider: "openai", apiKey: key, model: "chosen-model" });
     expect((await h.service.list()).openai.enabledModels).toEqual(["chosen-model"]);
   });
-  // REQ-FUNC-9e37b9f0, RULING-001 of TASK-ec18086f
   it("keeps a connection without ticks offering everything and keeps an untick across same-model edits", async () => {
     const h = harness();
     await h.settings.load();
     await h.service.save({ provider: "custom", config: custom });
     const id = "custom:local-model";
-    // A connection saved before ticks existed has no list: an edit, even of its model, keeps it absent.
     await h.service.enableModels({ providers: [{ id, models: null }] });
     await h.service.save({ provider: "custom", id, config: { ...custom, model: "renamed-model" } });
     expect((await h.service.list()).custom[0]?.enabledModels).toBeUndefined();
@@ -59,13 +56,11 @@ describe("safe provider settings", () => {
     await h.service.enableModels({ providers: [{ id, models: ["other-model"] }] });
     await h.service.save({ provider: "custom", id, config: { ...custom, model: "renamed-model" } });
     expect((await h.service.list()).custom[0]?.enabledModels).toEqual(["other-model"]);
-    // OpenAI: the first model is ticked; a later save of the same model keeps the user's ticks.
     await h.service.save({ provider: "openai", apiKey: key, model: "first-model" });
     await h.service.enableModels({ providers: [{ id: "openai", models: ["first-model", "second-model"] }] });
     await h.service.save({ provider: "openai", model: "first-model" });
     expect((await h.service.list()).openai.enabledModels).toEqual(["first-model", "second-model"]);
   });
-  // REQ-DATA-ccf2e8cb
   it("keeps ticks after a restart and refuses a list over 10000 IDs", async () => {
     const h = harness();
     await h.settings.load();
@@ -92,7 +87,6 @@ describe("safe provider settings", () => {
       code: "INVALID",
     });
   });
-  // REQ-DATA-ccf2e8cb
   it("stores ticked models per provider, clears a list with null and refuses invalid lists", async () => {
     const h = harness();
     await h.settings.load();
@@ -142,7 +136,6 @@ describe("safe provider settings", () => {
     await h.settings.load();
     await h.service.save({ provider: "custom", config: custom });
     const id = "custom:local-model";
-    // The first connection's model becomes the default, so a first message has a model to use.
     expect(h.settings.get().settings.defaultModel).toBe(`${id}/${custom.model}`);
     const defaultModel = `${id}/org/other-model`;
     await expect(h.service.enableModels({ providers: [], defaultModel })).rejects.toMatchObject({
@@ -248,7 +241,6 @@ describe("safe provider settings", () => {
     });
     const state = h.settings.get().settings;
     state.providers.custom[0] = { ...state.providers.custom[0], supportsTools: true } as never;
-    // A stored option the edit form does not send survives an edit.
     h.disk.set("/data/settings.json", JSON.stringify(state));
     const reload = new SettingsService({
       files: h.files,
@@ -280,7 +272,6 @@ describe("safe provider settings", () => {
     expect((await service.list()).openai).toMatchObject({ configured: false, hint: null });
   });
   it("saves weakly without a storage prompt and never echoes submitted secrets", async () => {
-    // REQ-SEC-47e726a7
     const h = harness(false);
     await h.settings.load();
     expect(await h.service.save({ provider: "openai", apiKey: key })).toEqual({ status: "saved" });
@@ -406,7 +397,6 @@ describe("safe provider settings", () => {
 it("saves a local server whose placeholder key spells its own name", async () => {
   const h = harness();
   await h.settings.load();
-  // "ollama" is an ordinary word, not a generated key: it must not turn the connection's name into a secret.
   const ollama = { ...custom, name: "Ollama" };
   expect(await h.service.save({ provider: "custom", config: ollama, apiKey: "ollama" })).toMatchObject({
     status: "saved",

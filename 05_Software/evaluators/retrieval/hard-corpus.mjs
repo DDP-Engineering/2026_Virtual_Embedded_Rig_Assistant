@@ -3,11 +3,6 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import PDFDocument from "pdfkit";
 
-/**
- * A fictional workbench whose PDFs have the layouts that real datasheets have and the demo PDFs do
- * not: a register table, two columns, a rotated pinout table, footnotes, a table split across pages
- * and a page without text (a scan). Generated with fixed metadata, so every run gets the same bytes.
- */
 const FIXED = new Date("2026-01-01T00:00:00Z");
 
 function pdf(path, title, draw) {
@@ -134,7 +129,6 @@ export async function writeHardCorpus(folder) {
     table(doc, 48, 60, [80, 200, 100], [SPLIT_ROWS[0], ...SPLIT_ROWS.slice(5)], { header: true });
   });
   await pdf(join(docs, "scanned.pdf"), "VERA-HARD-02 Scanned errata", (doc) => {
-    // Only drawn shapes: a scan without a text layer.
     for (let line = 0; line < 30; line++)
       doc
         .rect(60, 80 + line * 20, 180 + ((line * 37) % 300), 6)

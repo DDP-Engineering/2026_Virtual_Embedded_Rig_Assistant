@@ -336,7 +336,6 @@ test("native Web access controls anonymous/key use, revokes calls, persists and 
       await expect(page.locator(".web-access h2")).toHaveText(title!);
       await expect(page.locator(".web-access")).not.toContainText("webAccess.");
       await page.locator("#web-enabled").check();
-      // Already enabled after the first language: the page is clean and Save stays disabled.
       await saveSettings(page);
       await expect(page.locator("[data-web-test]")).toBeEnabled();
       if (language === "ro" && process.env.VERA_WEB_ACCESS_SCREENSHOT)

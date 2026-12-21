@@ -1,5 +1,3 @@
-// REQ-FUNC-f244f8f6 REQ-UX-c55a0fe1 REQ-UX-9207423e REQ-FUNC-46079512: installing and updating from a
-// tagged catalog release in native Electron, served by a loopback catalog host.
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -14,7 +12,6 @@ import { installNetworkGuard, outboundAttempts } from "./network-guard.js";
 const here = dirname(fileURLToPath(import.meta.url));
 const desktop = join(here, "../../src/apps/desktop");
 const official = join(here, "../../plugins/serial-monitor");
-/** A throwaway catalog signing key: the test build pins its public key through VERA_TEST_CATALOG_KEY. */
 const keys = generateKeyPairSync("ed25519");
 
 async function files(folder: string): Promise<Record<string, Uint8Array>> {
@@ -26,7 +23,6 @@ async function files(folder: string): Promise<Record<string, Uint8Array>> {
     }
   return result;
 }
-/** A tagged release of serial-monitor: its zip and index.json, with the manifest changed by `edit`. */
 async function release(out: string, version: string, edit: (manifest: string) => string = (text) => text) {
   const entries = await files(official);
   const manifest = new TextDecoder().decode(entries["serial-monitor/plugin.yaml"]);
@@ -65,7 +61,6 @@ async function release(out: string, version: string, edit: (manifest: string) =>
       },
     ],
   };
-  // The bundled index and both signed channel indexes; serial-monitor 1.x is in the stable channel.
   await writeFile(join(out, "index.json"), JSON.stringify(index));
   for (const channel of ["stable", "pre-release"]) {
     const text = JSON.stringify({ ...index, channel });
@@ -96,7 +91,6 @@ test("installs a plugin from a tagged catalog release and reviews an update that
     Object.entries(process.env).filter((e): e is [string, string] => typeof e[1] === "string"),
   );
   delete env.ELECTRON_RUN_AS_NODE;
-  // No bundled catalog: the page shows only what the loopback catalog serves.
   env.VERA_TEST_BUNDLED_PLUGINS = "";
   env.VERA_TEST_CATALOG_KEY = keys.publicKey.export({ type: "spki", format: "pem" }).toString();
   const app = await _electron.launch({
@@ -125,7 +119,6 @@ test("installs a plugin from a tagged catalog release and reviews an update that
     await expect(item).toContainText("1.0.0");
     await expect(item.locator('[data-tier="official"]')).toHaveText("Official");
 
-    // First install: the verified zip opens the review screen; Install records the official tier.
     await item.locator('[data-action="catalog-install"]').click();
     const review = page.locator("[data-plugin-review]");
     await expect(review.locator("[data-catalog-review]")).toContainText(
@@ -145,7 +138,6 @@ test("installs a plugin from a tagged catalog release and reviews an update that
       source: { kind: "catalog", path: `${catalogUrl}serial-monitor-1.0.0.zip` },
     });
 
-    // The catalog publishes 1.0.1, which rates `serial list` higher: the update shows the review screen.
     state.folder = join(root, "v1.0.1");
     await release(state.folder, "1.0.1", (text) =>
       text.replace('{ match: "serial list *", risk: safe }', '{ match: "serial list *", risk: device-read }'),
@@ -153,7 +145,6 @@ test("installs a plugin from a tagged catalog release and reviews an update that
     await page.locator('[data-action="catalog-check"]').click();
     await expect(card.locator("[data-plugin-update]")).toHaveText("Update available: 1.0.1");
     await card.locator('[data-action="plugin-update"]').click();
-    // The review lists the changed rule before and after: `serial list *` moves from safe to device-read.
     const changes = review.locator("[data-plugin-update-changes]");
     await expect(changes).toContainText("serial list *");
     await expect(changes.locator('[data-risk="safe"]')).toHaveCount(1);
@@ -163,7 +154,6 @@ test("installs a plugin from a tagged catalog release and reviews an update that
     await expect(card).toContainText("1.0.1");
     await expect(card.locator("[data-plugin-update]")).toHaveCount(0);
 
-    // An index changed after signing is refused with an explicit state.
     const served = join(state.folder, "index-stable.json");
     await writeFile(
       served,

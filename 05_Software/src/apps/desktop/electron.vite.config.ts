@@ -14,10 +14,8 @@ import * as updateConfig from "../../../../02_Tools/release/update-config.mjs";
 import { productionCsp } from "./src/main/content-policy.js";
 
 const root = dirname(fileURLToPath(import.meta.url));
-// Build-time isolation for verification; ordinary development and release output is unchanged.
 const buildRoot = process.env.VERA_BUILD_ROOT ? resolve(process.env.VERA_BUILD_ROOT) : resolve(root, "out");
 const shared = resolve(root, "../../libraries/shared/src/index.ts");
-/** VERA's own license text from the repository root, for the About page. */
 function licenseText(): string {
   try {
     return readFileSync(resolve(root, "../../../../LICENSE.txt"), "utf8").replace(/\r\n/g, "\n");
@@ -25,7 +23,6 @@ function licenseText(): string {
     return "";
   }
 }
-/** The release notes in 05_Software/release-notes, for Settings → About → What's new. */
 function releaseNotes(): unknown[] {
   const folder = resolve(root, "../../../release-notes");
   try {
@@ -37,7 +34,6 @@ function releaseNotes(): unknown[] {
   }
 }
 
-/** The third-party libraries of the desktop, core and shared workspaces, for the About page. */
 function thirdPartyComponents(): { name: string; version: string; license: string }[] {
   try {
     return thirdParty.thirdPartyComponents(resolve(root, "../../.."));
@@ -76,7 +72,6 @@ function developmentCsp(): Plugin {
   };
 }
 
-/** Pinned offline pdf.js resources: identical asset names in dev and production. */
 function pdfResources(): Plugin {
   const base = resolve(root, "../../../node_modules/pdfjs-dist");
   const assets = ["cmaps", "standard_fonts", "wasm"].flatMap((directory) =>
@@ -121,9 +116,6 @@ export default defineConfig(({ command }) => ({
         ),
         "@vera/core/replay": resolve(root, "../../libraries/core/src/llm/replay.ts"),
         "@vera/core": resolve(root, "../../libraries/core/src/index.ts"),
-        // fflate's Node build declares a top-level `require`, which collides with the `require` that
-        // electron-vite's CommonJS shim adds to the same Rolldown chunk. VERA uses only fflate's
-        // synchronous and streaming APIs, which are the same in its browser build.
         fflate: resolve(root, "../../../node_modules/fflate/esm/browser.js"),
       },
     },
@@ -167,8 +159,6 @@ export default defineConfig(({ command }) => ({
           format: "es",
           entryFileNames: "[name].js",
           chunkFileNames: "[name].js",
-          // Rolldown keeps JSDoc by default; the release check reads the bundle text, where a test
-          // marker quoted in a source comment would read as a test hook. License comments stay.
           comments: { legal: true, annotation: true, jsdoc: false },
         },
       },
@@ -201,7 +191,6 @@ export default defineConfig(({ command }) => ({
     plugins: [react(), tailwindcss(), developmentCsp(), pdfResources()],
     build: {
       outDir: resolve(buildRoot, "renderer"),
-      // electron-vite leaves the renderer unminified by default; the window parses this bundle at startup.
       minify: true,
       rolldownOptions: { input: resolve(root, "src/renderer/index.html") },
     },

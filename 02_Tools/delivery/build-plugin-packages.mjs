@@ -23,9 +23,6 @@ import {
   zipFiles,
 } from "./delivery-common.mjs";
 
-// Builds the official plugins' catalog release with `npm run prepare:plugins`, signs its channel indexes
-// when a key is given, and collects it in 07_Delivery/vera-<version>/plugins/ with one archive of the whole
-// catalog, vera-plugins-<version>.zip, VERA's LICENSE.txt and SHA256SUMS.
 const { values } = parseArgs({
   options: { "signing-key": { type: "string" }, replace: { type: "boolean", default: false } },
 });

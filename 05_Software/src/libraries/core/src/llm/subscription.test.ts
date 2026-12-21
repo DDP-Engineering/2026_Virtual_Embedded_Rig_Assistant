@@ -146,7 +146,6 @@ describe("ChatGPT subscription collection", () => {
     expect(payload?.include ?? []).not.toContain("reasoning.encrypted_content");
     expect(payload?.tools[0]?.parameters.required).toEqual(["path"]);
     expect(output.at(-1)?.type).toBe("done");
-    // Model text streams as the provider sent it.
     expect(JSON.stringify(output)).toContain(`${access}${refresh} OK`);
     const failed = createPiAiGateway({
       settings: () => settings,

@@ -20,7 +20,6 @@ import { SessionRouter } from "./session-router.js";
 import { SessionsHost } from "./sessions.js";
 import { WorkbenchRuntimes } from "./workbench-runtimes.js";
 
-/** A replay delay that lets `chunks` streamed chunks through, then holds the turn until released. */
 function gate(chunks = 1) {
   let calls = 0;
   let reach = () => {};
@@ -47,15 +46,10 @@ afterEach(async () => {
   for (const step of cleanup.splice(0).reverse()) await step();
 });
 
-/** The renderer frame the window shows; only it may control session subscriptions. */
 const frame = { url: "vera://app/index.html" };
 const contents = { mainFrame: frame, isDestroyed: () => false };
 const sender: InvokeSender = { sender: contents, senderFrame: frame };
 
-/**
- * Workbench runtimes as Desktop main composes them, with the session router over them. Runtime i streams
- * through `delays[i]` when given; every event a runtime emits to the renderer is recorded.
- */
 async function harness(delays: ((signal: AbortSignal) => Promise<void>)[] = []) {
   const root = await mkdtemp(join(tmpdir(), "vera-routes-"));
   const folders = { a: join(root, "a"), b: join(root, "b") };
@@ -124,7 +118,6 @@ async function harness(delays: ((signal: AbortSignal) => Promise<void>)[] = []) 
     await runtimes.closeWorkbenches();
     await rm(root, { recursive: true, force: true, maxRetries: 5 });
   });
-  /** Starts a turn in the foreground workbench and returns its session. */
   const start = (modelRef: string, text: string) =>
     router.inWorkbench(undefined, (service) => {
       const id = service.create(modelRef).id;
@@ -141,7 +134,6 @@ async function harness(delays: ((signal: AbortSignal) => Promise<void>)[] = []) 
 const lastAnswer = (state: SessionState) => state.items.findLast((item) => item.kind === "assistant");
 const lock = (folder: string) => existsSync(join(folder, ".vera/lock"));
 
-// REQ-FUNC-038c9b9b, REQ-FUNC-93ec5cc7, REQ-SEC-cf233e14, REQ-REL-6ca70bd2
 it("decides a background workbench's approval in that workbench while another runs its own turn", async () => {
   const h = await harness();
   await h.runtimes.create(h.folders.a, "A");
@@ -150,7 +142,6 @@ it("decides a background workbench's approval in that workbench while another ru
   await vi.waitFor(async () => expect((await h.snapshot(sessionA)).snapshot.approvals).toHaveLength(1));
   await h.runtimes.open(h.folders.b);
   const b = h.runtimes.foreground;
-  // An undecided approval keeps A open in the background.
   expect(h.runtimes.all()).toEqual([b, a]);
   const sessionB = await h.start("replay/read-then-answer", "Read the board");
   expect(await h.done(sessionB)).toEqual({ stopReason: "end" });
@@ -165,7 +156,6 @@ it("decides a background workbench's approval in that workbench while another ru
     ["B", true, []],
     ["A", false, [[sessionA, "awaiting_approval"]]],
   ]);
-  // A's session is A's: B's identity does not reach it, and B's session is not in A.
   const idA = activity[1]?.snapshot.config.id as string;
   const idB = activity[0]?.snapshot.config.id as string;
   await expect(h.router.inSession(sessionA, () => 0, { purpose: "metadata" }, idB)).rejects.toMatchObject({
@@ -174,7 +164,6 @@ it("decides a background workbench's approval in that workbench while another ru
   await expect(h.router.inSession(sessionB, () => 0, { purpose: "metadata" }, idA)).rejects.toMatchObject({
     code: "CONFLICT",
   });
-  // The approval is reviewed and decided while B is shown; the edit lands in A's folder only.
   const approval = (await h.snapshot(sessionA)).snapshot.approvals[0];
   if (!approval) throw Error("approval missing");
   expect(approval).toMatchObject({ tool: "edit", path: "board.txt", decision: null });
@@ -195,15 +184,12 @@ it("decides a background workbench's approval in that workbench while another ru
   expect(await readFile(join(h.folders.a, "board.txt"), "utf8")).toContain("Board uses 5 V.");
   expect(await readFile(join(h.folders.b, "board.txt"), "utf8")).toContain("Board uses 3.3 V.");
   expect(h.activity.count).toBeGreaterThan(0);
-  // A settles and is released; its session is then unknown rather than sent to B.
   await vi.waitFor(() => expect(lock(h.folders.a)).toBe(false));
   await expect(h.snapshot(sessionA)).rejects.toMatchObject({ code: "NOT_FOUND" });
   expect(lastAnswer((await h.snapshot(sessionB)).snapshot)?.text).toContain("3.3 V");
-  // The released workbench is no longer listed.
   expect((await h.router.activity()).map(({ snapshot }) => snapshot.config.name)).toEqual(["B"]);
 });
 
-// REQ-FUNC-038c9b9b
 it("stops a background session while the foreground workbench's turn runs on", async () => {
   const heldA = gate();
   const heldB = gate();
@@ -226,7 +212,6 @@ it("stops a background session while the foreground workbench's turn runs on", a
   expect(lastAnswer((await h.snapshot(sessionB)).snapshot)?.text).toContain("SLOW END");
 });
 
-// REQ-FUNC-038c9b9b
 it("closes the foreground workbench while a background session's turn completes", async () => {
   const heldA = gate();
   const heldB = gate();
@@ -245,12 +230,10 @@ it("closes the foreground workbench while a background session's turn completes"
   expect(await doneA).toEqual({ stopReason: "end" });
 });
 
-/** The events one subscription received, as the renderer reads them. */
 function received(emitted: Extract<EventEnvelope, { topic: "session" }>[], subscriptionId: string) {
   return emitted.filter((envelope) => envelope.subscriptionId === subscriptionId);
 }
 
-// REQ-FUNC-4f478637, REQ-FUNC-cbd535d1
 it("keeps a subscription across a foreground change and restores the streamed text to a returning view", async () => {
   const held = gate(3);
   const h = await harness([held.delay]);
@@ -261,9 +244,7 @@ it("keeps a subscription across a foreground change and restores the streamed te
     h.router.subscription(sender, "subscribe", { sessionId: sessionA, sinceSeq, subscriptionId });
   expect(await subscribe("watching", first.seq)).toEqual({ ok: true, value: {} });
   await held.reached;
-  // Another workbench comes to the foreground; A's turn and its subscription carry on.
   await h.runtimes.open(h.folders.b);
-  // A view returning to A reads the snapshot, then subscribes from its cursor.
   const back = await h.snapshot(sessionA);
   expect(await subscribe("returning", back.seq)).toEqual({ ok: true, value: {} });
   await vi.waitFor(() =>
@@ -273,13 +254,11 @@ it("keeps a subscription across a foreground change and restores the streamed te
     (state, { event }) => applySessionEvent(state, event),
     back.snapshot,
   );
-  // Three streamed chunks of 40 characters reached the turn before it was held.
   const script = await readFile(resolve("tests/fixtures/llm-scripts/ui-slow.jsonl"), "utf8");
   const reply = (JSON.parse(script.split("\n")[0] as string) as { text: string }).text;
   expect(lastAnswer(restored)).toMatchObject({ streaming: true });
   expect(lastAnswer(restored)?.text).toBe(reply.slice(0, 120));
   held.release();
-  // Both views end with the stored final reply, every stored event once and in order.
   await vi.waitFor(() => expect(lock(h.folders.a)).toBe(false));
   const stored = (await (async () => {
     await h.runtimes.open(h.folders.a);
@@ -300,7 +279,6 @@ it("keeps a subscription across a foreground change and restores the streamed te
     );
     expect(lastAnswer(final)).toEqual(lastAnswer(stored.snapshot));
   }
-  // The released runtime ended both subscriptions: a change of the session in the reopened A reaches neither.
   const delivered = h.emitted.length;
   await h.router.inSession(sessionA, (service) => service.rename(sessionA, "Renamed"));
   expect((await h.snapshot(sessionA)).snapshot.title).toBe("Renamed");
@@ -311,7 +289,6 @@ it("keeps a subscription across a foreground change and restores the streamed te
   });
 });
 
-// REQ-REL-6e1454c1
 it("refuses a routed request whose runtime closed its workbench before the request ran", async () => {
   const h = await harness();
   await h.runtimes.create(h.folders.a, "A");

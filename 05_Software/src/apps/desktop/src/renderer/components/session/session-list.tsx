@@ -1,5 +1,3 @@
-// REQ-UX-4bea0001 REQ-UX-9a0489f1
-
 import { useQuery } from "@tanstack/react-query";
 import { type SessionSummary, visibleParent } from "@vera/shared";
 import { ChevronRight, CircleAlert, Ellipsis, Search } from "lucide-react";
@@ -15,10 +13,6 @@ import { useDelegatedStatusLabels } from "./delegation-links.js";
 import { SessionAdvancedDialog } from "./session-advanced.js";
 
 type Tree = { roots: SessionSummary[]; children: Map<string, SessionSummary[]> };
-/**
- * The rows of one sidebar section (REQ-UX-a6ba4f23): a session nests under its delegation parent when that
- * parent is listed in the same section, in list order; any other session is a top-level row.
- */
 function sessionTree(list: readonly SessionSummary[]): Tree {
   const byId = new Map(list.map((s) => [s.id, s]));
   const children = new Map<string, SessionSummary[]>();
@@ -28,7 +22,6 @@ function sessionTree(list: readonly SessionSummary[]): Tree {
     if (parent) children.set(parent, [...(children.get(parent) ?? []), s]);
     else roots.push(s);
   }
-  // Inconsistent relationship metadata (a cycle) must not hide a session: unreached rows become top-level.
   const reached = new Set<string>();
   const visit = (s: SessionSummary) => {
     if (reached.has(s.id)) return;
@@ -49,10 +42,8 @@ function sessionTree(list: readonly SessionSummary[]): Tree {
   }
   return { roots, children };
 }
-/** How long typing must pause before the sessions are searched. */
 const SEARCH_DELAY_MS = 250;
 const treeKey = (workbenchId: string) => `vera.sessionTree.${workbenchId}`;
-/** Collapsed parents of a workbench; parents start expanded (REQ-UX-f025500b). */
 function readCollapsed(workbenchId: string | undefined): Set<string> {
   if (!workbenchId) return new Set();
   try {
@@ -64,9 +55,7 @@ function readCollapsed(workbenchId: string | undefined): Set<string> {
 }
 type RowStatus = SessionSummary["status"] | "awaiting_question";
 const rowStatus = (s: SessionSummary): RowStatus => (s.pendingQuestionId ? "awaiting_question" : s.status);
-/** The child states a collapsed parent shows, most urgent first (REQ-UX-2feba215). */
 const urgency = ["awaiting_question", "awaiting_approval", "error", "running"] as const;
-/** How long the export outcome stays above the session list. */
 export const EXPORT_NOTICE_MS = 5000;
 
 export function SessionList({
@@ -84,23 +73,18 @@ export function SessionList({
   disabled,
   error,
 }: {
-  /** Keeps the collapsed parents of this workbench across restarts. */
   workbenchId?: string | undefined;
   sessions: SessionSummary[];
   active?: string | undefined;
   select: (id: string) => void;
-  /** Opens a delegated child's Chat transcript, as the parent link in a child chat does. */
   openLinked?: ((id: string) => void) | undefined;
   create: () => void;
   rename: (id: string, title: string) => Promise<boolean>;
   remove: (id: string) => Promise<boolean>;
   archive: (id: string, archived: boolean) => Promise<boolean>;
-  /** Moves a non-archived session one place; false when nothing moved. */
   move?: (id: string, offset: -1 | 1) => Promise<boolean>;
-  /** The order cannot be saved, for example while the user settings are read-only. */
   moveDisabled?: boolean;
   disabled: boolean;
-  /** The last failed session operation (rename, archive, move, delete), shown above the rows. */
   error?: unknown;
 }) {
   const { t } = useTranslation();
@@ -109,7 +93,6 @@ export function SessionList({
   const searchInput = useRef<HTMLInputElement>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState("");
-  // Searched once typing pauses, not per keystroke: each search scans every session's messages (3.4).
   const [sessionQuery, setSessionQuery] = useState("");
   useEffect(() => {
     const query = search.trim();
@@ -125,7 +108,6 @@ export function SessionList({
     queryKey: ["session.search", workbenchId, sessionQuery],
     queryFn: () => api.invoke("session.search", { query: sessionQuery, workbenchId }),
     enabled: filtering,
-    // The previous results of this workbench stay while the next search runs, so the list does not flash empty.
     placeholderData: (previous, query) => (query?.queryKey[1] === workbenchId ? previous : undefined),
   });
   const sessions = filtering ? (found.data ?? []) : allSessions;
@@ -150,7 +132,6 @@ export function SessionList({
   const [exporting, setExporting] = useState(false);
   const [exportResult, setExportResult] = useState<boolean>();
   const [exportError, setExportError] = useState<unknown>();
-  // "Exported" (or "canceled") goes after a few seconds instead of staying until the next export (U18).
   useEffect(() => {
     if (exportResult === undefined) return;
     const timer = setTimeout(() => setExportResult(undefined), EXPORT_NOTICE_MS);
@@ -219,14 +200,11 @@ export function SessionList({
   const saveCollapsed = (next: Set<string>) => {
     setCollapsed(next);
     if (!workbenchId) return;
-    // A full list drops the ids of deleted sessions; search results are partial and keep them.
     const kept = filtering ? [...next] : [...next].filter((id) => sessions.some((s) => s.id === id));
     try {
       localStorage.setItem(treeKey(workbenchId), JSON.stringify(kept));
     } catch {}
   };
-  // Opening a child from activity, a notification, a link or search expands its parents once
-  // (REQ-UX-3ff00682); the user can collapse them again while it stays open.
   const revealed = useRef<string | undefined>(undefined);
   useEffect(() => {
     const current = sessions.find((s) => s.id === active);
@@ -253,18 +231,15 @@ export function SessionList({
     }
   });
   const section = useRef<HTMLElement>(null);
-  // React may move the focused row's node while reordering, so focus is put back by id once the
-  // list is current and enabled again.
   const refocus = useRef<{ id: string; menu: boolean } | null>(null);
   useEffect(() => {
-    void sessions; // runs again once the reordered list arrives
+    void sessions;
     const target = refocus.current;
     if (!target || disabled) return;
     refocus.current = null;
     const row = section.current?.querySelector<HTMLElement>(`[data-session="${target.id}"]`);
     (target.menu ? row?.closest(".session-entry")?.querySelector<HTMLElement>("summary") : row)?.focus();
   }, [sessions, disabled]);
-  // A session moves among its siblings: the rows under the same parent, or the top-level rows.
   const listedById = new Map(listed.map((row) => [row.id, row]));
   const siblingsOf = (s: SessionSummary) => {
     const parent = visibleParent(s, listedById);
@@ -282,7 +257,6 @@ export function SessionList({
       index + offset >= siblings.length
     )
       return;
-    // Kept after a failed move too: the row then gets its focus back once it is enabled again.
     refocus.current = { id: s.id, menu };
     void move(s.id, offset);
   };
@@ -316,11 +290,9 @@ export function SessionList({
     nested: boolean,
   ) => {
     const sessionStatus = rowStatus(s);
-    // Rename, Archive and Delete wait for the turn; their tooltip says why (U18).
     const busy = s.status === "running" || s.status === "awaiting_approval";
     const busyReason = busy ? t("chat.sessionBusy") : undefined;
     const name = s.title || t("chat.untitled");
-    // Search results and archived sessions keep their order.
     const movable = !!move && !s.archived && !filtering;
     const siblings = movable ? siblingsOf(s) : [];
     const index = siblings.indexOf(s);
@@ -366,7 +338,6 @@ export function SessionList({
           onClick={() => (nested && openLinked ? openLinked(s.id) : select(s.id))}
           onKeyDown={rowKeys(false)}
         >
-          {/* A title cut by the sidebar width shows whole on hover. */}
           <strong title={name}>{name}</strong>
           <span className="session-row-status">
             {attention && (
@@ -415,11 +386,9 @@ export function SessionList({
               event.currentTarget.open = false;
               event.currentTarget.querySelector("summary")?.focus();
             }
-            // The menu trigger and its items move the row as well.
             rowKeys(true)(event);
           }}
         >
-          {/* Named by its hidden text too: a summary has no button role in every accessibility tree (F9). */}
           <summary
             aria-label={t("chat.actionsNamed", { title: s.title || t("chat.untitled") })}
             title={t("chat.actionsNamed", { title: s.title || t("chat.untitled") })}
@@ -560,7 +529,6 @@ export function SessionList({
                 onChange={(e) => setTitle(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key !== "Escape") return;
-                  // Kept from the chat's own Escape, which offers to stop a running turn.
                   e.preventDefault();
                   e.stopPropagation();
                   finishEdit();
@@ -619,7 +587,6 @@ export function SessionList({
           }}
         />
       )}
-      {/* Above the rows, where the row's action was taken, not past a long list (E6). */}
       {error !== undefined && <ErrorMessage error={error} />}
       {exportResult !== undefined && (
         <p role="status">{exportResult ? t("chat.exported") : t("chat.exportCanceled")}</p>

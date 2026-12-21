@@ -11,7 +11,6 @@ export const nextStepSchema = z
 export const nextStepsSchema = z.array(nextStepSchema).max(nextStepsLimit);
 export const nextStepsPreferenceSchema = z.enum(["inherit", "on", "off"]);
 
-/** A workbench override takes precedence over the app's preference for new sessions. */
 export function resolveNextSteps(
   app: boolean | undefined,
   workbench: z.infer<typeof nextStepsPreferenceSchema> | undefined,
@@ -19,7 +18,6 @@ export function resolveNextSteps(
   return workbench === "on" || (workbench !== "off" && app === true);
 }
 
-/** Keep stored suggestions valid: each within the length limit and none repeated. */
 export function projectNextSteps(steps: readonly string[]): string[] {
   return [
     ...new Set(

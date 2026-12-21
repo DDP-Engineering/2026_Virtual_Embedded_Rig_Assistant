@@ -13,7 +13,6 @@ import {
 } from "@vera/shared";
 import type { CredentialFile } from "./credentials.js";
 
-/** The secret and optional username a save request of each scope carries. */
 function parseSave(
   scope: PluginCredentialScope,
   request: unknown,
@@ -30,11 +29,6 @@ function parseSave(
   return parsed.success ? { ...parsed.data, secret: parsed.data.token } : undefined;
 }
 
-/**
- * Main owns plugin credentials of one scope (spec REQ-DATA-96d18686 section 1): MQTT broker logins, Wokwi CI
- * tokens or CODESYS device users. The renderer stores and removes them and sees only references and storage; approved plugin runs read them
- * through `programCredentials`.
- */
 export class PluginCredentialService {
   private readonly prefix: string;
   constructor(
@@ -45,7 +39,6 @@ export class PluginCredentialService {
   }
   async list(): Promise<PluginCredentialList> {
     const { credentials } = this.host;
-    // A saved credential this computer cannot decrypt is listed too, so it can be entered again (U11).
     const refs = [
       ...(await credentials.list()).map((entry) => entry.providerId),
       ...credentials.unreadableEntries(),
@@ -99,16 +92,12 @@ export class PluginCredentialService {
   private notify() {
     try {
       this.host.changed?.();
-    } catch {
-      /* A stored credential cannot be undone by an observer. */
-    }
+    } catch {}
   }
 }
 
-/** The ProgramHost credential port over the main-process store, for every scope. */
 export function programCredentials(credentials: CredentialFile): ProgramCredentials {
   return {
-    // Existence only: prepare (before approval) never asks the store for the secret.
     has: async (scope, ref, signal) =>
       (await credentials.list(signal ? { signal } : undefined)).some(
         (entry) => entry.providerId === pluginCredentialId(scope, ref) && entry.type === "api_key",

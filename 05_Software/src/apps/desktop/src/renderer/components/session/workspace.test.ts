@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-4bea0001 REQ-UX-4bea0002 REQ-UX-4bea0003 REQ-REL-4bea0004 REQ-UX-4bea0005 REQ-REL-4bea0006 REQ-UX-4bea0007 REQ-TEST-4bea0008
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import {
@@ -61,7 +60,6 @@ async function settle() {
     await new Promise((resolve) => setTimeout(resolve, 30));
   });
 }
-/** Opens every collapsed disclosure now shown; their content mounts only when open (PERF-03). */
 async function expandAll() {
   for (const toggle of container.querySelectorAll<HTMLButtonElement>(
     '.disclosure-toggle[aria-expanded="false"]',
@@ -93,7 +91,6 @@ afterEach(async () => {
   localStorage.clear();
 });
 
-// Users choose their own workbench and explicitly compose requests.
 test("sidebar action menus are exclusive across session and workbench triggers, with outside and Escape dismissal", async () => {
   await api.invoke("workbench.create", { folder: "/mock/exclusive-menus", name: "Menus" });
   await api.invoke("session.create", {});
@@ -114,17 +111,14 @@ test("sidebar action menus are exclusive across session and workbench triggers, 
   await act(async () => user.keyboard("{Escape}"));
   expect(bench.open).toBe(false);
   expect(document.activeElement).toBe(trigger(bench));
-  // Native summary Enter/Space activation is verified in Electron, not emulated by jsdom.
   await act(async () => user.click(trigger(bench)));
   expect(bench.open).toBe(true);
   await act(async () => user.click(container.querySelector("main") as HTMLElement));
   expect(bench.open).toBe(false);
 });
-// REQ-UX-ab0d5e61 REQ-FUNC-df70c1c8 REQ-FUNC-7871b582
 test("Move up and Move down reorder workbenches within their pinned group and sessions, by menu and Alt+Shift+Arrow", async () => {
   for (const name of ["A", "B", "C"])
     await api.invoke("workbench.create", { folder: `/mock/order-${name}`, name: `Order ${name}` });
-  // Order C is active; pinning Order A puts it in the pinned group above C and B.
   await api.invoke("workbench.recent", { pin: { folder: "/mock/order-A", value: true } });
   const created: string[] = [];
   for (const title of ["First", "Second", "Third", "Stored"]) {
@@ -155,7 +149,6 @@ test("Move up and Move down reorder workbenches within their pinned group and se
       (e) => e.querySelector("[data-session] strong")?.textContent === title,
     ) as HTMLElement;
   expect(benches().slice(0, 3)).toEqual(["Order A", "Order C", "Order B"]);
-  // The only pinned entry and the first unpinned one cannot move up; C can move down past B.
   expect(item(heading("Order A"), "Move up")?.disabled).toBe(true);
   expect(item(heading("Order A"), "Move down")?.disabled).toBe(true);
   expect(item(heading("Order C"), "Move up")?.disabled).toBe(true);
@@ -165,7 +158,6 @@ test("Move up and Move down reorder workbenches within their pinned group and se
   await settle();
   expect(benches().slice(0, 3)).toEqual(["Order A", "Order B", "Order C"]);
   expect(heading("Order C").contains(document.activeElement)).toBe(true);
-  // The keyboard moves the focused workbench row back and keeps focus on it.
   const name = heading("Order C").querySelector<HTMLButtonElement>(
     ".workbench-group-name",
   ) as HTMLButtonElement;
@@ -183,7 +175,6 @@ test("Move up and Move down reorder workbenches within their pinned group and se
   expect(sessions()).toEqual(["First", "Second", "Third"]);
   expect(item(entry("First"), "Move up")?.disabled).toBe(true);
   expect(item(entry("Third"), "Move down")?.disabled).toBe(true);
-  // Archived sessions have no move items.
   expect(item(entry("Stored"), "Move up")).toBeUndefined();
   const sessionMenu = entry("Third").querySelector(".session-options") as HTMLDetailsElement;
   await act(async () => user.click(sessionMenu.querySelector("summary") as HTMLElement));
@@ -197,7 +188,6 @@ test("Move up and Move down reorder workbenches within their pinned group and se
   await settle();
   expect(sessions()).toEqual(["Third", "First", "Second"]);
   expect(document.activeElement?.getAttribute("data-session")).toBe(created[2]);
-  // At the top edge the shortcut changes nothing.
   await act(async () => keys("ArrowUp"));
   await settle();
   expect(sessions()).toEqual(["Third", "First", "Second"]);
@@ -208,7 +198,6 @@ test("Move up and Move down reorder workbenches within their pinned group and se
     "Stored",
   ]);
 });
-// REQ-UX-ab0d5e61
 test("search results get no move items or shortcut, and row menu triggers take Alt+Shift+Arrow, even for a missing workbench", async () => {
   const bench = await api.invoke("workbench.create", { folder: "/mock/order-search", name: "Order search" });
   const first = await api.invoke("session.create", { workbenchId: bench.config.id });
@@ -235,7 +224,6 @@ test("search results get no move items or shortcut, and row menu triggers take A
   await act(async () => user.click(search));
   const searches = vi.spyOn(api, "invoke");
   await act(async () => user.keyboard("Matching"));
-  // 3.4: one search once typing pauses, not one per letter.
   await vi.waitFor(() =>
     expect(searches.mock.calls.filter(([name]) => name === "session.search")).toEqual([
       ["session.search", { query: "Matching", workbenchId: bench.config.id }],
@@ -255,14 +243,12 @@ test("search results get no move items or shortcut, and row menu triggers take A
   summary().focus();
   await act(async () => keys("ArrowUp"));
   expect(move).not.toHaveBeenCalled();
-  // Without a search, the row's menu trigger moves it too.
   await act(async () => user.click(search));
   summary().focus();
   await act(async () => keys("ArrowUp"));
   expect(move).toHaveBeenCalledWith(second.id, -1);
   await act(async () => root.unmount());
   container.remove();
-  // A missing workbench's toggle and name are disabled; its menu trigger still takes the keys.
   const moveBench = vi.fn(async () => true);
   const entries = [
     {
@@ -380,7 +366,6 @@ test("removing the only selected session leaves New session usable without a sta
     container.querySelector<HTMLButtonElement>('[data-action="confirm-delete"]')?.click(),
   );
   await settle();
-  // The chat mock seeds demonstration rows again after its last row is deleted.
   expect((await api.invoke("session.list", {})).some((row) => row.id === session.id)).toBe(false);
   expect(container.querySelector('[data-action="new-session"]')).toBeTruthy();
   await act(async () => button("New session").click());
@@ -483,7 +468,6 @@ test("shows elapsed wait time until the first streamed reply", async () => {
   }
 });
 
-// REQ-UX-8b320385 REQ-UX-3001bd00: authored; execution deferred.
 test("running composer accepts unchanged steering and keeps the model picker editable", async () => {
   const state = emptySessionState();
   state.activeTurnId = "turn";
@@ -501,7 +485,6 @@ test("running composer accepts unchanged steering and keeps the model picker edi
   );
   const input = container.querySelector<HTMLTextAreaElement>("textarea") as HTMLTextAreaElement;
   expect(input.disabled).toBe(false);
-  // REQ-UX-0165dafe: the one working status of a running turn, under the composer.
   expect(container.querySelectorAll("[data-chat-working]")).toHaveLength(1);
   expect(container.querySelector("[data-chat-working]")?.textContent).toContain("VERA is working");
   expect(container.querySelector<HTMLSelectElement>('select[aria-label="Model"]')?.disabled).toBe(false);
@@ -599,7 +582,6 @@ test.each(["unchanged", "appended", "rewritten"] as const)(
     }
     await act(async () => finish());
     await settle();
-    // The sent "First" is not left behind to be sent twice; a rewritten draft is kept whole.
     expect(editor().value).toBe({ unchanged: "", appended: "more", rewritten: "Rewritten" }[editDraft]);
     expect(model()?.disabled).toBe(false);
   },
@@ -622,7 +604,6 @@ test("renderer reload of a read-only workbench disables session mutations", asyn
 test("Welcome creation draft survives Settings navigation while viewer scope changes", async () => {
   await mount();
   const user = userEvent.setup();
-  // The form stays mounted but hidden until New Workbench shows it; a hidden field takes no focus.
   await act(async () => button("New Workbench").click());
   const name = container.querySelector<HTMLInputElement>("#workbench-name");
   if (!name) throw Error("Missing workbench form");
@@ -635,14 +616,12 @@ test("Welcome creation draft survives Settings navigation while viewer scope cha
     false,
   );
 });
-// REQ-UX-2c674629 REQ-UX-56c8cefc REQ-UX-7f289a2c
 test("New Workbench creates only and submits the configured draft with prefilled name", async () => {
   await mount();
   await act(async () => button("New Workbench").click());
   const page = container.querySelector<HTMLElement>("[data-workbench-create]");
   if (!page) throw Error("Missing creation page");
   expect(container.querySelector('[data-action="open-workbench"], [data-action="open-recent"]')).toBeNull();
-  // Before a folder is chosen only General is available.
   expect(
     [...page.querySelectorAll<HTMLButtonElement>("[data-project-section]:not(:disabled)")].map(
       (b) => b.dataset.projectSection,
@@ -665,7 +644,6 @@ test("New Workbench creates only and submits the configured draft with prefilled
     "plugins",
   ]);
   await act(async () => page.querySelector<HTMLButtonElement>('[data-project-section="tools"]')?.click());
-  // The Tools list shows ten rows per page by default: page forward to the tool.
   for (let step = 0; step < 10 && !page.querySelector('[data-tool-toggle="web_search"]'); step++)
     await act(async () =>
       page.querySelector<HTMLButtonElement>(".workbench-tools [data-pager-next]")?.click(),
@@ -686,7 +664,6 @@ test("New Workbench creates only and submits the configured draft with prefilled
   expect((await api.invoke("workbench.pinned.get", {})).content).toContain("STM32G474 bench");
   expect(container.querySelector('[data-workbench="active"] h3')?.textContent).toBe("new-board");
 });
-/** Makes the mock folder picker return a test-owned folder, optionally listing extra skills for it. */
 function pickFolder(folder: string, skills: { name: string; description: string }[] = []) {
   const invoke = api.invoke.bind(api);
   vi.spyOn(api, "invoke").mockImplementation((async (channel: string, request: unknown) => {
@@ -705,7 +682,6 @@ async function keyDown(target: Element, key: string) {
     target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
   });
 }
-// REQ-UX-56c8cefc REQ-UX-68353a4e
 test("New Workbench keeps a typed name and offers Open for an existing workbench folder", async () => {
   await api.invoke("workbench.create", { folder: "/mock/existing-board", name: "Existing board" });
   await api.invoke("workbench.close", {});
@@ -728,7 +704,6 @@ test("New Workbench keeps a typed name and offers Open for an existing workbench
   await settle();
   expect(container.querySelector('[data-workbench="active"] h3')?.textContent).toBe("Existing board");
 });
-// REQ-UX-7f289a2c
 test("New Workbench prefills Instructions from the folder's agent instructions file and names it", async () => {
   const invoke = api.invoke.bind(api);
   vi.spyOn(api, "invoke").mockImplementation((async (channel: string, request: unknown) => {
@@ -757,7 +732,6 @@ test("New Workbench prefills Instructions from the folder's agent instructions f
   await settle();
   expect((await api.invoke("workbench.pinned.get", {})).content).toBe("# Bench rules\nUse 3V3.\n");
 });
-// M9 of the 2026-12-19 review: the model gets only the first 16 KiB of a larger agent file.
 test("New Workbench says when the agent instructions are larger than the model gets", async () => {
   const invoke = api.invoke.bind(api);
   const large = `# Bench rules\n${"Use 3V3 on every rail.\n".repeat(1_000)}`;
@@ -812,7 +786,6 @@ test("New Workbench drops instructions edited from one folder's agent file when 
   expect(field()?.value).toBe("Board B rules\n");
   expect(page.querySelector("[data-agent-instructions]")?.textContent).toContain("CLAUDE.md");
 });
-// REQ-UX-7f289a2c REQ-FUNC-3815bacc
 test("New Workbench drafts skills, keeps existing instructions, ignores Enter and resets after Create", async () => {
   pickFolder("/mock/with-notes", [{ name: "flash-esp32", description: "Flash ESP32 boards" }]);
   await api.invoke("providers.save", { provider: "openai", apiKey: "fixture-key", model: "mock-openai" });
@@ -854,7 +827,6 @@ test("New Workbench drafts skills, keeps existing instructions, ignores Enter an
   expect(fresh?.querySelector("[data-selected-folder]")).toBeNull();
   expect(fresh?.querySelectorAll("[data-project-section]:not(:disabled)")).toHaveLength(1);
 });
-/** Makes the mock folder picker return the given folders in order; returns the requests it got. */
 function pickFolders(...folders: string[]) {
   const invoke = api.invoke.bind(api);
   const requests: unknown[] = [];
@@ -871,7 +843,6 @@ async function openDocuments(page: HTMLElement) {
 }
 const docsFolder = (page: HTMLElement, path: string) =>
   page.querySelector<HTMLInputElement>(`[data-docs-folder="${path}"] input[type="checkbox"]`);
-// REQ-UX-64605f7e REQ-UX-5b390823 REQ-UX-b7002720 REQ-UX-ff645484
 test("New Workbench preselects detected documentation folders and previews what they index", async () => {
   pickFolders("/mock/docs-board");
   await mount();
@@ -897,7 +868,6 @@ test("New Workbench preselects detected documentation folders and previews what 
   expect(includeField?.value).toBe("Manuals [(]RM0440[)]/**\ndatasheets/**\nnotes/**");
   await act(async () => docsFolder(page, "datasheets")?.click());
   expect(docsFolder(page, "datasheets")?.checked).toBe(false);
-  // The preview recomputes once the selection has been still for its debounce interval.
   await act(async () => new Promise((resolve) => setTimeout(resolve, 400)));
   await settle();
   expect(page.querySelector("[data-docs-preview]")?.textContent).toContain("Documents to index: 3 (");
@@ -927,7 +897,6 @@ test("New Workbench preselects detected documentation folders and previews what 
   expect(saved.include).toEqual(["datasheets/**"]);
   expect(saved.exclude).toEqual(["datasheets/old/**"]);
 });
-// REQ-UX-64605f7e REQ-UX-b96730c7
 test("Documents keeps defaults without detections and adds picked folders inside the workbench only", async () => {
   const picks = pickFolders("/mock/empty-board", "/mock/empty-board/manuals/st", "/mock/elsewhere");
   await mount();
@@ -940,7 +909,6 @@ test("Documents keeps defaults without detections and adds picked folders inside
   const include = () => page.querySelector<HTMLTextAreaElement>("[data-project-include]")?.value;
   expect(include()).toBe("docs/**");
   expect(page.querySelector("[data-docs-none]")).toBeTruthy();
-  // An undetected listed folder stays listed after unchecking, so it can be checked again.
   await act(async () => docsFolder(page, "docs")?.click());
   expect(include()).toBe("");
   expect(docsFolder(page, "docs")?.checked).toBe(false);
@@ -950,14 +918,12 @@ test("Documents keeps defaults without detections and adds picked folders inside
   await settle();
   expect(docsFolder(page, "manuals/st")?.checked).toBe(true);
   expect(include()).toBe("docs/**\nmanuals/st/**");
-  // Choosing the workbench folder starts anywhere; Add folder starts in the workbench root.
   expect(picks.slice(0, 2)).toEqual([{}, { start: "/mock/empty-board" }]);
   await act(async () => page.querySelector<HTMLButtonElement>('[data-action="add-docs-folder"]')?.click());
   await settle();
   expect(page.querySelector('[data-docs] [data-i18n="errors.DENIED"]')).toBeTruthy();
   expect(include()).toBe("docs/**\nmanuals/st/**");
 });
-// REQ-UX-64605f7e
 test("a failing documentation scan keeps the defaults and still allows creation", async () => {
   pickFolders("/mock/locked-board");
   await mount();
@@ -972,7 +938,6 @@ test("a failing documentation scan keeps the defaults and still allows creation"
   expect(page.querySelector('[data-docs] [data-i18n="errors.DENIED"]')).toBeTruthy();
   expect(page.querySelector<HTMLButtonElement>('[data-action="create-workbench"]')?.disabled).toBe(false);
 });
-// REQ-UX-d048dbdd
 test("Indexing offers retrieval defaults that New Workbench creates and the editor saves", async () => {
   pickFolders("/mock/retrieval-board");
   await mount();
@@ -1023,7 +988,6 @@ test("Indexing offers retrieval defaults that New Workbench creates and the edit
     mode: "semantic",
   });
 });
-// REQ-UX-5b390823 REQ-UX-3d0691bc
 test("workbench editor shows the creation page's sections and the open workbench's documentation folders", async () => {
   await api.invoke("workbench.create", { folder: "/mock/docs-editor", name: "Docs board" });
   await api.invoke("workbench.config.update", { patch: { docs: { include: ["datasheets/**"] } } });
@@ -1047,7 +1011,6 @@ test("workbench editor shows the creation page's sections and the open workbench
     "tools",
     "plugins",
   ]);
-  // The workbench Memory group ends the Agent and chat section.
   await act(async () => editor.querySelector<HTMLButtonElement>('[data-project-section="agent"]')?.click());
   await settle();
   const memory = editor.querySelector<HTMLElement>(".workbench-editor-content")?.lastElementChild;
@@ -1058,7 +1021,6 @@ test("workbench editor shows the creation page's sections and the open workbench
   expect(docsFolder(editor, "notes")?.checked).toBe(false);
   expect(editor.querySelector("[data-docs-preview]")?.textContent).toContain("Documents to index: 2 (");
 });
-// REQ-UX-1d6c940b REQ-UX-efb3e4fb
 test("sidebar Edit of another workbench loads its own values and Close asks before dropping edits", async () => {
   await api.invoke("workbench.create", { folder: "/mock/edit-a", name: "Edit A" });
   await api.invoke("workbench.pinned.update", { content: "Context A" });
@@ -1097,7 +1059,6 @@ test("sidebar Edit of another workbench loads its own values and Close asks befo
   expect(container.querySelector(".workbench-editor")).toBeNull();
   expect(container.querySelector('[data-workbench="active"]')).toBeNull();
 });
-// REQ-UX-1d6c940b REQ-UX-efb3e4fb
 test("workbench editor page closes on Escape with focus restored and guards unsaved edits", async () => {
   await api.invoke("workbench.create", { folder: "/mock/editor-page", name: "Editor page" });
   await mount();
@@ -1135,7 +1096,6 @@ test("workbench editor page closes on Escape with focus restored and guards unsa
   expect(container.querySelector(".workbench-editor")).toBeNull();
   expect(container.querySelector(".page-title")?.textContent).toBe("App settings");
 });
-// REQ-UX-efb3e4fb
 test("Ctrl+/ asks once and keeps the workbench draft when cancelled", async () => {
   await api.invoke("workbench.create", { folder: "/mock/editor-shortcuts", name: "Editor shortcuts" });
   await mount();
@@ -1190,7 +1150,6 @@ test("New session with unsaved editor edits confirms once and creates nothing wh
   expect(container.querySelector(".workbench-editor")).toBeNull();
   expect(container.querySelector('[data-session][aria-current="page"]')).toBeTruthy();
 });
-// REQ-UX-e5d617d7: Plugins is a reversible installation detour, not a draft discard.
 test("global Plugins detour retains the owner draft, section and hidden selections on return", async () => {
   const reviewed = await api.invoke("plugins.review", { path: "/mock/plugins/detour-tools" });
   await api.invoke("plugins.install", { path: reviewed.path, sha256: reviewed.sha256 });
@@ -1441,7 +1400,6 @@ test("composer completes paths with keyboard, preserves Shift+Enter and Stop res
     key(input, "Enter");
   });
   expect(input.value).toContain(".vera/WORKBENCH.md");
-  // A11: when more files match than the list shows, a note beside the list says so.
   const typed = input.value;
   invoke.mockImplementationOnce(async () => ({ paths: ["docs/pinout.csv"], truncated: true }) as never);
   await typeText(input, `${typed} @pin`);
@@ -1468,7 +1426,6 @@ test("composer completes paths with keyboard, preserves Shift+Enter and Stop res
   );
   await settle();
   expect(container.textContent).toContain("Streaming mock answer");
-  // A chosen session takes typing in its message box, not on its list row.
   expect(document.activeElement?.id).toBe("chat-message");
   expect(container.querySelector(".reasoning button")).toBeTruthy();
   expect(button("Stop").disabled).toBe(false);
@@ -1477,19 +1434,17 @@ test("composer completes paths with keyboard, preserves Shift+Enter and Stop res
   reasoning.focus();
   await act(async () => user.keyboard(" "));
   expect(reasoning.getAttribute("aria-expanded")).toBe("true");
-  // Escape in the model picker leaves the picker; it does not ask to stop the turn.
   container.querySelector<HTMLSelectElement>("[data-model-picker]")?.focus();
   await act(async () => user.keyboard("{Escape}"));
   expect(container.querySelector("dialog[open]")).toBeNull();
   button("Stop").focus();
   await act(async () => user.keyboard("{Escape}"));
   expect(container.querySelector("dialog[open]")).toBeTruthy();
-  // The dialog opens on Stop, so Esc then Enter stops; Cancel is one Shift+Tab away.
   await act(async () => user.tab({ shift: true }));
-  await act(async () => user.keyboard("{Enter}")); // Cancel
+  await act(async () => user.keyboard("{Enter}"));
   expect(button("Stop")).toBe(document.activeElement);
   await act(async () => user.keyboard("{Escape}"));
-  await act(async () => user.keyboard("{Enter}")); // confirmed Stop
+  await act(async () => user.keyboard("{Enter}"));
   await settle();
   expect(container.querySelector<HTMLTextAreaElement>('textarea[aria-label="Message"]')?.disabled).toBe(
     false,
@@ -1508,7 +1463,6 @@ test("transcript search marks rows once typing pauses, and Enter applies what wa
   await vi.waitFor(() =>
     expect(container.querySelector('[data-message-kind="user"]')?.textContent).toContain("Needle"),
   );
-  // The mock turn ends before searching, so no turn outlives this test.
   await vi.waitFor(() => expect(button("Send")).toBeTruthy(), { timeout: 5000 });
   await settle();
   const scrolled = vi.fn(function (this: Element) {
@@ -1516,7 +1470,6 @@ test("transcript search marks rows once typing pauses, and Enter applies what wa
   });
   const original = Element.prototype.scrollIntoView;
   Element.prototype.scrollIntoView = scrolled;
-  // jsdom has no CSS highlights: a stand-in registry records what the search marks.
   const highlights = new Map<string, { ranges: Range[] }>();
   const globals = globalThis as Record<string, unknown>;
   const saved = { CSS: globals.CSS, Highlight: globals.Highlight };
@@ -1537,16 +1490,13 @@ test("transcript search marks rows once typing pauses, and Enter applies what wa
   ) as HTMLInputElement;
   const marked = () => container.querySelectorAll('[data-search-match="true"]').length;
   await act(async () => user.type(box, "Needle"));
-  // Typed, not yet applied: no row is re-rendered for each key.
   expect(marked()).toBe(0);
   await vi.waitFor(() => expect(marked()).toBeGreaterThan(0));
   await act(async () => user.type(box, " zzz"));
   await vi.waitFor(() => expect(marked()).toBe(0));
   await act(async () => user.clear(box));
   await act(async () => user.type(box, "Needle{Enter}"));
-  // Enter did not wait for the pause: it stepped to a match of "Needle".
   expect(marked()).toBeGreaterThan(0);
-  // The word itself is marked and scrolled to, not the middle of the whole message (U6).
   const ranges = highlights.get("transcript-search")?.ranges ?? [];
   expect(ranges.map((range) => range.toString())).toContain("Needle");
   const target = scrolled.mock.contexts.at(-1) as Element;
@@ -1605,7 +1555,7 @@ test("session list creation, rename, confirmed delete and tool details work by k
   deletion.focus();
   await act(async () => user.keyboard("{Enter}"));
   expect(container.querySelector("dialog[open]")).toBeTruthy();
-  await act(async () => user.keyboard("{Enter}")); // initially focused Cancel
+  await act(async () => user.keyboard("{Enter}"));
   expect((await api.invoke("session.list", {})).some((s) => s.id === id)).toBe(true);
   expect(document.activeElement).toBe(actions);
   await act(async () => user.keyboard("{Enter}"));
@@ -1676,7 +1626,6 @@ test("context-limit retains full history and accepts another instruction; Contex
   const code = container.querySelector("code.language-c .hljs-type");
   expect(code?.textContent).toBe("int");
 });
-// REQ-FUNC-701b5178
 test("model picker offers only the ticked models of a provider", async () => {
   await api.invoke("workbench.open", { folder: "/mock/demo-board" });
   const profile = (id: string) => ({
@@ -1705,7 +1654,6 @@ test("model picker offers only the ticked models of a provider", async () => {
     ...(container.querySelector<HTMLSelectElement>('select[aria-label="Model"]') as HTMLSelectElement)
       .options,
   ].map((option) => option.value);
-  // A new connection ticks only its chosen model; the provider's other model stays out of the picker.
   expect(values).toContain("custom:ticked-bench/first-model");
   expect(values).not.toContain("custom:ticked-bench/second-model");
 });
@@ -1868,8 +1816,6 @@ test("a page opened while a workbench closes stays open when the close completes
   await act(async () =>
     container.querySelector<HTMLButtonElement>('[data-action="close-workbench"]')?.click(),
   );
-  // The close is still pending when the user opens New Workbench.
-  // The creation page stays mounted while hidden, so only a shown page counts.
   const shown = () => {
     const page = container.querySelector("[data-workbench-create]");
     return !!page && !page.closest("[hidden]");
@@ -1879,7 +1825,6 @@ test("a page opened while a workbench closes stays open when the close completes
   await act(async () => finish());
   await settle();
   expect(shown()).toBe(true);
-  // The workbench did close.
   await expect(api.invoke("workbench.config.get", {})).rejects.toMatchObject({ code: "NOT_FOUND" });
 });
 
@@ -1890,7 +1835,6 @@ test("Settings selects one page with vertical tabs, including placeholders and k
   await settle();
   expect(container.querySelector("#sidebar")?.getAttribute("data-collapsed")).toBe("false");
   const tabs = [...container.querySelectorAll<HTMLButtonElement>('[role="tablist"] [role="tab"]')];
-  // Parts search, MQTT and Wokwi are configured on their plugins (PLG-05 #266), not in Settings; there is no Logins section.
   expect(tabs.map((tab) => tab.dataset.section)).toEqual([
     "providers",
     "web",
@@ -2175,7 +2119,6 @@ test.each([false, true])(
         root.render(createElement(QueryClientProvider, { client }, render(next, controlsDisabled))),
       );
     const held = () => container.querySelector("[data-next-turn-send]");
-    // Send during the turn holds the draft with its next-turn choices; it cannot join the active turn.
     expect(button("Send").disabled).toBe(false);
     await act(async () => button("Send").click());
     expect(send).not.toHaveBeenCalled();
@@ -2184,7 +2127,6 @@ test.each([false, true])(
     await act(async () => button(i18n.t("chat.nextTurnSendCancel")).click());
     expect(held()).toBeNull();
     expect(button("Send").disabled).toBe(false);
-    // Stop (an action settling) releases a held draft unsent.
     await act(async () => button("Send").click());
     expect(held()).toBeTruthy();
     await rerender(state, true);
@@ -2199,7 +2141,6 @@ test.each([false, true])(
     await act(async () => userEvent.selectOptions(picker, "high"));
     await act(async () => button("Send").click());
     expect(send).not.toHaveBeenCalled();
-    // The turn ends: the held draft starts the next turn with its choices.
     await rerender({ ...state, activeTurnId: null, status: "idle" });
     await settle();
     expect(send).toHaveBeenCalledTimes(1);
@@ -2217,7 +2158,6 @@ test.each([false, true])(
   },
 );
 
-// REQ-UX-712804c9 REQ-UX-37821e01 REQ-UX-d64f086f REQ-UX-388cf31a
 test("citations and Files rows open documents as tabs of the chat area, never in the right panel", async () => {
   await api.invoke("workbench.open", { folder: "/mock/demo-board" });
   await mount();
@@ -2239,7 +2179,6 @@ test("citations and Files rows open documents as tabs of the chat area, never in
   chip()?.focus();
   await act(async () => chip()?.click());
   await settle();
-  // Other app dialogs exist closed; no dialog is shown for the document, and no right panel opens.
   expect(container.querySelector("dialog[open], .document-dialog")).toBeNull();
   expect(panel()).toBeNull();
   expect(tabs()).toEqual([
@@ -2257,7 +2196,6 @@ test("citations and Files rows open documents as tabs of the chat area, never in
   expect(tabs()[0]).toEqual(["Chat", "true"]);
   expect(container.querySelector('textarea[aria-label="Message"]')?.hasAttribute("disabled")).toBe(false);
   expect(document.activeElement).toBe(chip());
-  // A Files row opened while New Workbench is shown brings the chat area back with its tab.
   await act(async () => button("New Workbench").click());
   expect(container.querySelector("[data-document-tabs]")).toBeNull();
   await act(async () => container.querySelector<HTMLButtonElement>('[data-toggle="right"]')?.click());
@@ -2279,7 +2217,6 @@ test("citations and Files rows open documents as tabs of the chat area, never in
   expect(container.querySelector('[data-source-current] [data-heading="power"]')).not.toBeNull();
 });
 
-// REQ-UX-5fc1d7d3
 test("each session keeps its own document tabs while the user moves between sessions", async () => {
   await api.invoke("workbench.open", { folder: "/mock/demo-board" });
   await mount();
@@ -2384,7 +2321,6 @@ test("enables and saves the question timeout from one settings row", async () =>
   await click('[data-action="edit-workbench-overview"]');
   await click('[data-project-section="agent"]');
   const row = container.querySelector(".workbench-question-setting");
-  // REQ-UX-0e2aa50e: the unit is in the label; the row shows no other text.
   expect(row?.textContent).toBe("Use recommended answers after a timeout (min)");
   for (const language of ["en", "ro", "de", "fr"]) {
     const question = i18n.getResourceBundle(language, "translation").question as Record<string, string>;
@@ -2585,7 +2521,6 @@ test("adopts the edited folder lease and discards Files results from a copied wo
   expect(client.getQueryData(tree)).toBeUndefined();
 });
 
-// REQ-UX-6a1c936e
 test("keeps the Settings guard after a confirmed leave that does not happen, and on keyboard tab moves", async () => {
   await mount();
   await act(async () => container.querySelector<HTMLButtonElement>('[data-i18n="nav.settings"]')?.click());
@@ -2597,7 +2532,6 @@ test("keeps the Settings guard after a confirmed leave that does not happen, and
   const channel = container.querySelector<HTMLSelectElement>("#update-channel") as HTMLSelectElement;
   const other = [...channel.options].find((option) => option.value !== channel.value) as HTMLOptionElement;
   await act(async () => userEvent.setup().selectOptions(channel, other.value));
-  // Discard, then cancel the folder picker: Settings stays with its draft, so the guard stays.
   pickFolders();
   await act(async () => {
     window.dispatchEvent(
@@ -2607,7 +2541,6 @@ test("keeps the Settings guard after a confirmed leave that does not happen, and
   await settle();
   await answerConfirmation(true);
   expect(tab("updates").getAttribute("aria-selected")).toBe("true");
-  // Stay on an arrow-key tab move keeps the page and the focus on its tab.
   tab("updates").focus();
   await act(async () => {
     tab("updates").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
@@ -2645,7 +2578,6 @@ test("asks before leaving a Settings page with unsaved changes and keeps the dra
   await settle();
   const tab = (id: string) =>
     container.querySelector<HTMLButtonElement>(`[data-section="${id}"]`) as HTMLButtonElement;
-  // Without changes no prompt appears.
   await act(async () => tab("updates").click());
   await act(async () => tab("appearance").click());
   expect(container.querySelector("[data-confirmation]")).toBeNull();
@@ -2656,12 +2588,9 @@ test("asks before leaving a Settings page with unsaved changes and keeps the dra
   await answerConfirmation(false);
   expect(tab("appearance").getAttribute("aria-selected")).toBe("true");
   expect(container.querySelector<HTMLSelectElement>("#appearance-theme")?.value).toBe("dark");
-  // The draft is previewed on the whole window before Save (REQ-UX-58a693f3).
   expect(document.documentElement.dataset.theme).toBe("dark");
-  // Opening Settings again leaves nothing, so it does not ask.
   await act(async () => container.querySelector<HTMLButtonElement>('[data-i18n="nav.settings"]')?.click());
   expect(container.querySelector("[data-confirmation]")).toBeNull();
-  // Help unmounts the page, so it asks too; Stay keeps Settings open.
   await act(async () => container.querySelector<HTMLButtonElement>('[data-action="show-help"]')?.click());
   await answerConfirmation(false);
   expect(container.querySelector('[data-action="leave-settings"]')).not.toBeNull();
@@ -2674,7 +2603,6 @@ test("asks before leaving a Settings page with unsaved changes and keeps the dra
   await answerConfirmation(true);
   expect(tab("updates").getAttribute("aria-selected")).toBe("true");
   await act(async () => tab("appearance").click());
-  // Discarded: the saved theme is back and no further prompt appears.
   expect(container.querySelector<HTMLSelectElement>("#appearance-theme")?.value).toBe("system");
   expect(document.documentElement.dataset.theme).toBe("light");
   expect(container.querySelector("[data-confirmation]")).toBeNull();
@@ -2700,7 +2628,6 @@ test("Stop returns focus to the draft, and a settling action keeps the draft edi
   await act(async () => button("Stop").click());
   expect(stop).toHaveBeenCalledOnce();
   expect(document.activeElement).toBe(textarea());
-  // While the stop settles, only the action controls wait.
   await act(async () => root.unmount());
   container.remove();
   await mount(composer(true));
@@ -2725,7 +2652,6 @@ test("the draft stays editable and keeps what is typed while a model change relo
   const textarea = () => container.querySelector<HTMLTextAreaElement>("#chat-message") as HTMLTextAreaElement;
   const sendButton = () =>
     container.querySelector<HTMLButtonElement>('[data-action="send-message"]') as HTMLButtonElement;
-  // Hold the snapshot the reload asks for, so the view stays away while the user types.
   let release = () => {};
   const held = new Promise<void>((resolve) => {
     release = resolve;
@@ -3035,7 +2961,6 @@ test("inspector discards stale OpenAI limit reads on credential invalidation and
   expect(container.textContent).toContain("Provider limits unavailable");
 });
 
-/** Restarts the renderer: a new mount and query cache over the same localStorage, nothing open in main. */
 async function restart() {
   await act(async () => root.unmount());
   container.remove();
@@ -3062,7 +2987,6 @@ test("a start reopens the workbench open at the last run, expanded, on its last 
   expect(heading?.textContent).toContain("VERA-DEMO-01");
   expect(heading?.querySelector(".workbench-sessions-toggle")?.getAttribute("aria-expanded")).toBe("true");
   expect((await api.invoke("workbench.config.get", {})).folder).toBe("/mock/demo-board");
-  // A workbench the engineer closed stays closed at the next start.
   await act(async () =>
     container.querySelector<HTMLButtonElement>('[data-action="close-workbench"]')?.click(),
   );
@@ -3091,7 +3015,6 @@ test("Settings, Help and Plugins hide the chat without unmounting it: search and
   const box = () => container.querySelector<HTMLInputElement>('.transcript-search input[type="search"]');
   await act(async () => user.type(box() as HTMLInputElement, "board"));
   const workspace = container.querySelector(".session-workspace");
-  /** Hidden by the Activity boundary: display none keeps it out of the focus order and the a11y tree. */
   const chatHidden = () => !!workspace?.closest('[style*="display: none"]');
   const detours: [string, () => Promise<void>, string][] = [
     [
@@ -3121,8 +3044,6 @@ test("Settings, Help and Plugins hide the chat without unmounting it: search and
     await settle();
     expect(workspace?.isConnected, page).toBe(true);
     expect(chatHidden(), page).toBe(true);
-    // The hidden chat's window shortcuts are released: Find does not reach its search box. (A browser
-    // blurs an element that display none hides; jsdom does not.)
     (document.activeElement as HTMLElement | null)?.blur();
     await act(async () => user.keyboard("{Control>}f{/Control}"));
     expect(workspace?.contains(document.activeElement), page).toBe(false);
@@ -3139,7 +3060,6 @@ test("sidebar menu triggers and icon-only buttons have names; summaries carry th
   await api.invoke("workbench.open", { folder: "/mock/demo-board" });
   await mount();
   await vi.waitFor(() => expect(container.querySelector(".session-options")).toBeTruthy());
-  /** The text a role-less summary is named by: its content without aria-hidden children. */
   const text = (node: Element) =>
     [...node.childNodes]
       .map((child) =>
@@ -3162,7 +3082,6 @@ test("sidebar menu triggers and icon-only buttons have names; summaries carry th
   for (const control of container.querySelectorAll<HTMLButtonElement>("#sidebar button"))
     expect(control.getAttribute("aria-label") || text(control), control.outerHTML).toBeTruthy();
 });
-// U7 of the 2026-12-19 review: New Workbench reopened on the folder of the workbench just created.
 test("New Workbench starts empty after a workbench created from Open Workbench's folder", async () => {
   pickFolder("/mock/u7-plain");
   await mount();

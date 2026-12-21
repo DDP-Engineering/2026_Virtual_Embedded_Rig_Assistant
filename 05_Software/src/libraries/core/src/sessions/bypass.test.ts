@@ -1,4 +1,3 @@
-// REQ-FUNC-a7ad5920
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

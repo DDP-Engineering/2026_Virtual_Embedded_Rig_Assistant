@@ -37,7 +37,6 @@ async function openArtifact(url: URL, signal: AbortSignal, transfer: typeof fetc
   throw new ModelDownloadError("network");
 }
 
-/** Stream and verify a pinned artifact in its unpublished staging directory. */
 export async function downloadModelFile(
   spec: DictationModelSpec,
   file: DictationModelFile,

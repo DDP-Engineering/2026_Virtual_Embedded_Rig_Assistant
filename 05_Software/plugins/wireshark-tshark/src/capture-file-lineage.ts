@@ -54,7 +54,6 @@ const storedLineage = z.strictObject({
 });
 type Output = z.infer<typeof storedLineage>["outputs"][number];
 
-/** Stage all verified mappings in the same private directory as the corresponding captures. */
 export async function stageCaptureLineage(
   directory: string,
   sources: CaptureReference[],

@@ -1,9 +1,3 @@
-"""Arguments, dispatch and the one JSON document of circuitpython-tool (spec REQ-DATA-8f309a53).
-
-There is no REPL, exec, eval, firmware, UF2, install, update or update-all operation, and no argument is run as code
-(REQ-SEC-a6773cd2): deploy takes workbench files and a library set, which VERA's approval binds by hash.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -18,8 +12,6 @@ VOLUME = ("identify", "inspect-code", "inspect-libraries", "deploy")
 
 
 class Parser(argparse.ArgumentParser):
-    """argparse that refuses with a JSON document instead of printing usage."""
-
     def error(self, message: str) -> None:  # type: ignore[override]
         raise Refused([problem("arguments", f"{self.prog}: {message}")])
 
@@ -137,7 +129,7 @@ def _volume(cwd: Path, spelled: Path, args: Any, document: dict[str, Any]) -> in
                 deploy.run(cwd, spelled, folder, entry, firmware, document, args)
         except (Refused, Ended):
             raise
-        except Exception as error:  # noqa: BLE001 - the run folder gets the same document as stdout
+        except Exception as error:  # noqa: BLE001
             raise Ended("error", "internal", f"{type(error).__name__}: {str(error)[:300]}") from error
     except (Refused, Ended) as stop:
         stop.folder = folder  # type: ignore[attr-defined]
@@ -215,9 +207,8 @@ def main(argv: list[str]) -> int:
         document["errors"] = [end.problem]
         code = report.EXIT[end.status]
     except SystemExit as exit_:
-        # --version and --help print their text and exit 0.
         return int(exit_.code or 0)
-    except Exception as error:  # noqa: BLE001 - one JSON document on every path
+    except Exception as error:  # noqa: BLE001
         document["status"] = "error"
         document["errors"] = [problem("internal", f"{type(error).__name__}: {str(error)[:300]}")]
         code = 3

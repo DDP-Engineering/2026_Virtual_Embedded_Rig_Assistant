@@ -55,7 +55,6 @@ async function source({
   };
   for (const [folder, manifest] of Object.entries(plugins))
     await write(`${folder}/plugin.yaml`, typeof manifest === "string" ? manifest : stringify(manifest));
-  // null leaves the file out (undefined takes the default).
   if (packs !== null) await write("packs.yaml", stringify(packs));
   if (catalog !== undefined) await write("catalog.yaml", stringify(catalog));
   for (const [path, text] of Object.entries(files)) await write(path, text);
@@ -64,7 +63,6 @@ async function source({
 const codes = (issues: { where: string; code: string }[]) =>
   issues.map(({ where, code }) => `${where} ${code}`);
 
-// REQ-FUNC-3b9f62f8
 it("finds no issue in the official plugins folder and ignores other root files and dot folders", async () => {
   expect(await checkCatalogSource(official)).toEqual([]);
   const root = await source({
@@ -73,7 +71,6 @@ it("finds no issue in the official plugins folder and ignores other root files a
   expect(await checkCatalogSource(root)).toEqual([]);
 }, 30_000);
 
-// REQ-FUNC-3b9f62f8
 it("reports source files, manifests and references that are missing or invalid", async () => {
   const duplicate = await source({ plugins: { alpha: plugin("alpha"), copy: plugin("alpha") }, packs: [] });
   const issues = await checkCatalogSource(duplicate);
@@ -125,7 +122,6 @@ it("reports each plugin of a requires cycle and no plugin outside it", async () 
   expect(issues[0]?.detail).toBe("requires gamma, which requires alpha again");
 });
 
-// REQ-SEC-dfc6a26d
 it("reports a program that no rule names", async () => {
   const programs = {
     tool: { install: { pip: "tool" }, version: { args: ["--version"], match: "(\\S+)" } },
@@ -145,7 +141,6 @@ it("reports a program that no rule names", async () => {
   expect(issues[0]?.detail).toContain("other");
 });
 
-// REQ-SEC-5fa5cd5e
 it("reports dangerous tokens below device-write unless a maintainer marked the rule reviewed", async () => {
   const rules = [
     { match: "tool * burn *", risk: "device-read" },
@@ -194,7 +189,6 @@ it("requires an exact maintainer review for dangerous tokens in effective subcom
   expect(await checkCatalogSource(root)).toEqual([]);
 });
 
-// REQ-FUNC-f4381792
 it("builds deterministic zips and an index that the store installs", async () => {
   const root = await source({
     plugins: {
@@ -268,7 +262,6 @@ it("builds deterministic zips and an index that the store installs", async () =>
     });
 });
 
-// REQ-FUNC-f4381792
 it("writes nothing when the source has an issue or the output folder is not empty", async () => {
   const root = await source({
     plugins: { alpha: plugin("alpha", { rules: [{ match: "tool burn", risk: "safe" }] }) },
@@ -289,7 +282,6 @@ it("writes nothing when the source has an issue or the output folder is not empt
   expect(await readdir(out)).toEqual(["old.txt"]);
 });
 
-// REQ-FUNC-6542e772 REQ-DATA-9b62ba69
 it("publishes discovery metadata deterministically and refuses dangling metadata references", async () => {
   const metadata = {
     activities: ["communication", "debug"],
@@ -327,7 +319,6 @@ it("publishes discovery metadata deterministically and refuses dangling metadata
   await expect(readdir(refusedOut)).rejects.toMatchObject({ code: "ENOENT" });
 });
 
-// REQ-DATA-b40d3f9b REQ-DATA-9b62ba69
 it("refuses a metadata-heavy UTF-8 index before writing any release output", async () => {
   const keywords = Array.from({ length: 32 }, (_, i) => `${"界".repeat(78)}${String(i).padStart(2, "0")}`);
   const plugins = Object.fromEntries(Array.from({ length: 560 }, (_, i) => [`p${i}`, plugin(`p${i}`)]));
@@ -356,7 +347,6 @@ const releaseOut = (root: string) => {
 const readIndex = async (out: string, name: string) =>
   catalogIndexSchema.parse(JSON.parse(await readFile(join(out, name), "utf8")));
 
-// REQ-DATA-78f62129
 it("writes a stable channel index with the 1.0.0 plugins and a pre-release index with every plugin", async () => {
   const root = await source({
     plugins: {
@@ -410,7 +400,6 @@ it("writes a stable channel index with the 1.0.0 plugins and a pre-release index
   });
 });
 
-// REQ-SEC-bd56a6c0
 it("generates an Ed25519 key pair and never overwrites an existing key file", async () => {
   const folder = await mkdtemp(join(tmpdir(), "vera-catalog-keys-"));
   roots.push(folder);
@@ -429,7 +418,6 @@ it("generates an Ed25519 key pair and never overwrites an existing key file", as
   expect((await readdir(folder)).sort()).toEqual(["private.pem", "public.pem"]);
 });
 
-// REQ-SEC-daf01d33
 it("signs both channel indexes of a release and refuses a key that is not the pinned one", async () => {
   const root = await source();
   const out = releaseOut(root);
@@ -463,7 +451,6 @@ it("signs both channel indexes of a release and refuses a key that is not the pi
   expect(await readdir(empty)).toEqual([]);
 });
 
-// REQ-DATA-b8d0a387, REQ-DATA-9cdef3e8
 it("packs plugin help into the zip and carries catalog translations into the index", async () => {
   const translations = { fr: { summary: "Plugin de test alpha.", description: "Un plugin de test." } };
   const root = await source({

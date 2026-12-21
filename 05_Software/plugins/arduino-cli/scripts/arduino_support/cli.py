@@ -1,12 +1,3 @@
-"""Command line of arduino-tool (spec REQ-DATA-e444904d).
-
-inspect, boards list|details|search, cores list|search, libraries list|search, examples list|copy,
-install index|core|library, attach, compile (with --upload and --watch: build, upload and read the board's serial
-output in one call), upload (serial, or --network for OTA), decode (a crash's addresses as sketch lines), report, clean, and cli -- <any other arduino-cli command>
-in VERA's own Arduino environment. One JSON document on stdout; exit 0 pass, 2 refused before arduino-cli acted,
-3 failed.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -24,8 +15,6 @@ LIST_LIMIT = 500
 
 
 class Parser(argparse.ArgumentParser):
-    """argparse that refuses with a JSON document instead of printing usage."""
-
     def error(self, message: str) -> None:  # type: ignore[override]
         raise Refused([problem("arguments", f"{self.prog}: {message}")])
 
@@ -134,7 +123,6 @@ _query = compile.query
 
 
 def _search_text(text: str) -> str:
-    """Search text that arduino-cli can never read as an option."""
     if text.startswith("-") or len(text) > 200 or not workspace.control_free(text):
         raise Refused([problem("arguments", "The search text must not start with '-', hold control characters or exceed 200 characters.")])
     return text
@@ -243,7 +231,6 @@ def _cores(environment: Environment, args, document: dict) -> int:
     except ToolMissing:
         if args.action == "list":
             raise
-        # A search answers from the index alone; without arduino-cli nothing is installed.
         document["platforms"] = [{**item, "installed": None} for item in found]
     return 0
 
@@ -289,7 +276,6 @@ def _update_indexes(cli: Cli, document: dict) -> bool:
 
 
 def _attach(cwd: Path, spelled: Path, environment: Environment, args, document: dict) -> int:
-    """Writes the sketch's board and port into its sketch.yaml with arduino-cli's own `board attach`."""
     the_sketch = sketch.load(cwd, spelled, args.sketch)
     if not args.fqbn and not args.port:
         raise Refused([problem("arguments", "attach needs --fqbn, --port or both.")])
@@ -339,7 +325,6 @@ def _install(environment: Environment, args, document: dict) -> int:
     index = environment.data / ("package_index.json" if args.kind == "core" else "library_index.json")
 
     def act(cli: Cli, stage) -> None:
-        # The first install fetches the indexes by itself.
         if not index.is_file() and not _update_indexes(cli, document):
             return
         listed = compile.installed_platforms if args.kind == "core" else compile.installed_libraries
@@ -365,7 +350,6 @@ def _install(environment: Environment, args, document: dict) -> int:
 
 
 def _compile(cwd: Path, spelled: Path, environment: Environment, args, document: dict) -> int:
-    """compile, and with --upload the upload of that build (and the board's serial output) in the same call."""
     if not args.upload and any(value not in (None, False) for value in (args.port, args.identity, args.programmer, args.verify, args.watch, args.baud, args.network, args.password_file)):
         raise Refused([problem("arguments", "--port, --identity, --programmer, --verify, --watch, --baud, --network and --password-file belong to an upload; add --upload.")])
     code = compile.run(cwd, spelled, environment, args, document)
@@ -393,7 +377,6 @@ def _compile(cwd: Path, spelled: Path, environment: Environment, args, document:
         sent["status"], sent["errors"], code = "error", [problem("tool-failed", str(error))], 3
     sent.setdefault("finishedAt", report.stamp())
     document["upload"] = {key: sent[key] for key in ("status", "runId", "port", "identity", "board", "binary", "verified", "programmer", "serial", "log") if key in sent}
-    # The build stands as compiled; the call's outcome is the upload's.
     document["status"] = sent["status"]
     document["errors"] += sent["errors"]
     document["warnings"] += sent["warnings"]
@@ -484,9 +467,8 @@ def main(argv: list[str]) -> int:
         document["errors"] = [problem("tool-failed", str(error))]
         code = 3
     except SystemExit as exit_:
-        # --version and --help print their text and exit 0.
         return int(exit_.code or 0)
-    except Exception as error:  # noqa: BLE001 - one JSON document on every path
+    except Exception as error:  # noqa: BLE001
         document["status"] = "error"
         document["errors"] = [problem("internal", f"{type(error).__name__}: {str(error)[:300]}")]
         code = 3

@@ -1,4 +1,3 @@
-// REQ-FUNC-bc5072f7
 import { expect, it } from "vitest";
 import type { LlmEvent, LlmGateway, LlmRequest } from "../llm/gateway.js";
 import type { DiagnosticEvent } from "./events.js";

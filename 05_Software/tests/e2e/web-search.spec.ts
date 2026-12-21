@@ -1,4 +1,3 @@
-// REQ-FUNC-39dc23b2 REQ-FUNC-a0ed7785 REQ-REL-ee363d68 REQ-UX-442043ad
 import { once } from "node:events";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -95,7 +94,6 @@ test("native agent searches and reads via Exa adapter, presents sources/tool cal
   });
   try {
     await installNetworkGuard(app);
-    // Only this owned test redirects the fixed production endpoint to a loopback MCP server.
     await app.evaluate(({ shell }, base) => {
       const original = globalThis.fetch;
       globalThis.fetch = (input, init) => {
@@ -112,7 +110,6 @@ test("native agent searches and reads via Exa adapter, presents sources/tool cal
     const page = await app.firstWindow();
     const ids = await page.evaluate(async (folder) => {
       const api = (window as unknown as { vera: VeraBridge }).vera;
-      // Verbose lists every tool call in the transcript.
       const bench = await api.invoke("workbench.create", {
         folder,
         name: "Web research",
@@ -121,7 +118,7 @@ test("native agent searches and reads via Exa adapter, presents sources/tool cal
       const session = await api.invoke("session.create", { modelRef: "replay/web" });
       return { workbench: bench.config.id, session: session.id };
     }, folder);
-    expect(requests).toHaveLength(0); // No background search or sign-in.
+    expect(requests).toHaveLength(0);
     await page.reload();
     await page.locator(`[data-session="${ids.session}"]`).click();
     const editor = page.getByRole("textbox", { name: "Message", exact: true });
@@ -130,7 +127,6 @@ test("native agent searches and reads via Exa adapter, presents sources/tool cal
     const source = page.locator('[data-web-source="https://example.com/guide"]');
     await expect(source).toBeVisible();
     expect(requests.map((r) => r.name)).toEqual(["web_search_exa", "web_fetch_exa"]);
-    // The whole page is asked for; web_read cuts its 2 000-character window locally.
     expect(requests[1]!.args).toEqual({ urls: ["https://example.com/guide"], maxCharacters: 4_000_000 });
     if (process.env.VERA_WEB_SCREENSHOT)
       await page.screenshot({ path: process.env.VERA_WEB_SCREENSHOT.replace(".png", "-sources.png") });

@@ -30,7 +30,6 @@ function validateAssets(manifest) {
   const upstream = `https://huggingface.co/${manifest.modelId}/resolve/${manifest.revision}/`;
   const seen = new Set();
   if (!/^[a-f0-9]{40}$/.test(manifest.revision)) throw new Error("Model revision must be immutable");
-  // Validate the entire manifest before any download or filesystem mutation.
   for (const file of manifest.files) {
     confinedPath(file.path);
     if (

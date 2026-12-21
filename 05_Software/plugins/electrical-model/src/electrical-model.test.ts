@@ -1,6 +1,3 @@
-// The electrical model tools under the session's permission modes: approved or denied in ask mode, applied by
-// auto-edit, the change tool hidden in read-only mode, the model tools offered only with an electrical or automation
-// plugin loaded and each plugin tool only with its own plugin.
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

@@ -66,7 +66,6 @@ it("reuses context after cancellation, releases the workbench, and rejects stale
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
     await resume(workbench, async (current) => {
       expect(current.id).toBe(previous.id);
-      // send prepares the first request asynchronously, so a stale session refuses it as a rejection.
       await expect(previous.send("stale")).rejects.toMatchObject({ code: "CONFLICT" });
       expect(() => previous.subscribe(() => {})).toThrow();
       await current.send("Reopened.");
@@ -91,7 +90,6 @@ it("reuses context after cancellation, releases the workbench, and rejects stale
       session.stop();
       expect((await session.waitIdle())?.stopReason).toBe("aborted");
       await session.send("Request the write again.");
-      // Closing while another turn is in flight must drain the engine before releasing its database.
     });
     await expect(readFile(join(workbench, "pending.txt"))).rejects.toMatchObject({ code: "ENOENT" });
   } finally {

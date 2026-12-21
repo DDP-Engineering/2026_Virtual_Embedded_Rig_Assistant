@@ -87,7 +87,6 @@ describe("application settings persistence", () => {
   it("applies a save to the settings another process saved meanwhile instead of undoing them", async () => {
     const desktop = harness();
     await desktop.service.load();
-    // The CLI shares the same file and saves its own change after the desktop loaded.
     const cli = new SettingsService({
       files: desktop.fileAccess,
       paths: { userData: "/data", settings: "/data/settings.json", logs: "/data/logs" },
@@ -101,7 +100,6 @@ describe("application settings persistence", () => {
     expect(saved).toMatchObject({ theme: "soft-crt", notifications: { sound: "harp" } });
     expect(desktop.service.get().settings.theme).toBe("soft-crt");
     expect(desktop.changed).toHaveBeenCalledTimes(1);
-    // A file another process left invalid is not adopted: the save keeps the settings in memory.
     desktop.files.set("/data/settings.json", "{broken");
     await desktop.service.update({ theme: "dark" });
     expect(JSON.parse(desktop.files.get("/data/settings.json") ?? "{}")).toMatchObject({
@@ -251,7 +249,6 @@ describe("application settings persistence", () => {
       language: "de",
       advanced: { toolCallsPerTurn: 30 },
     });
-    // REQ-DATA-96ef3dd6: the stored file carries the app value across a reload.
     expect(JSON.parse(h.files.get("/data/settings.json") ?? "").advanced).toEqual({ toolCallsPerTurn: 30 });
     expect(h.changed).toHaveBeenCalledTimes(2);
     const detached = h.service.get();
@@ -324,8 +321,6 @@ describe("application settings persistence", () => {
     const shared = await import("@vera/shared");
     const defaults = { ...shared.defaultSettings("00000000-0000-4000-8000-000000000001"), language: "de" };
     const { webAccess: _webAccess, ...withoutWebAccess } = defaults;
-    // One stale, unknown or mistyped key must not stop the application: it starts with every valid
-    // stored value and defaults for the rest.
     for (const raw of [
       JSON.stringify({ ...defaults, schemaVersion: 99 }),
       JSON.stringify({ ...defaults, extension: { kept: true } }),

@@ -1,4 +1,3 @@
-/** Built-in execution catalog shared by the runtime and workbench editor. */
 export const builtinToolNames = [
   "read",
   "view_image",
@@ -32,7 +31,6 @@ export const builtinToolNames = [
 
 export type BuiltinToolName = (typeof builtinToolNames)[number];
 
-/** Runtime built-ins bound to an owning parent session. */
 export const delegatedSessionToolNames = [
   "session_launch",
   "session_status",

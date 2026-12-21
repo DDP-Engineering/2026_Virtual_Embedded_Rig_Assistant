@@ -9,7 +9,6 @@ import { strToU8, zipSync } from "fflate";
 import { expect, it, vi } from "vitest";
 import { z } from "zod";
 
-// Counts the source checks only; the real check still runs.
 vi.mock("./processor.js", async (original) => {
   const actual = await original<typeof import("./processor.js")>();
   return { ...actual, verifyDocumentSource: vi.fn(actual.verifyDocumentSource) };
@@ -87,7 +86,6 @@ async function harness() {
     rows.replaceChunks(doc.id, result.chunks ?? [], result.derived);
     return doc;
   };
-  /** Index a committed office fixture with the real in-process office extraction. */
   const addOffice = async (path: string, source: string | Uint8Array) => {
     const bytes =
       typeof source === "string"
@@ -121,7 +119,6 @@ async function harness() {
   };
   return { root, db, port, vectors, rows, knowledge, signal, add, addOffice, close };
 }
-// REQ-FUNC-51165496
 it("preserves prior opening-bracket paths in precise read and search refs", async () => {
   const h = await harness();
   try {
@@ -231,7 +228,6 @@ it("validates all issued document kinds against current extraction bounds indepe
       ...valid.map((ref) => ({ ref, valid: true })),
       ...invalid.map((ref) => ({ ref, valid: false })),
     ]);
-    // A single page inside an issued page range (p=2-2) was read by the model and may be cited alone.
     expect(await check(["docs/a.pdf#p=2", "docs/a.md#h=reset"])).toEqual([
       { ref: "docs/a.pdf#p=2", valid: true },
       { ref: "docs/a.md#h=reset", valid: false },
@@ -304,7 +300,6 @@ it("hashes and loads locator bounds once per source for all citations in one fin
     expect(checked.map((c) => c.valid)).toEqual([true, true, true, false, true]);
     expect(reads).toHaveBeenCalledTimes(2);
     expect(extraction).toHaveBeenCalledTimes(2);
-    // The next message starts without earlier checks, so a source changed meanwhile is refused.
     await writeFile(join(h.root, "docs/a.pdf"), "changed");
     expect(await h.knowledge.validDocumentRef("docs/a.pdf#p=1", new Map())).toBe(false);
     expect(reads).toHaveBeenCalledTimes(3);
@@ -585,8 +580,6 @@ it.each(["semantic", "hybrid"] as const)("cancels blocked %s ranking without fal
 it("shows the passage that holds the searched terms, not the start of the fragment", async () => {
   const h = await harness();
   try {
-    // A datasheet page: common words of the question ("of", "the") occur in its first line, the answer
-    // far below it.
     const filler =
       "This section of the datasheet describes the electrical characteristics of the device. " +
       "Values apply over the full temperature range unless a note states otherwise. ".repeat(8);
@@ -598,7 +591,6 @@ it("shows the passage that holds the searched terms, not the start of the fragme
     );
     expect(hits.results[0]?.snippet).toContain("maximum SPI clock frequency of the sensor is 10 MHz");
     expect(hits.results[0]?.snippet.length).toBeLessThanOrEqual(300);
-    // An identifier outweighs the common words around it.
     await h.add("docs/regs.pdf", "regs pdf source", [
       `${"The value of the field is in the table of the register map. ".repeat(12)}Set I2C1_CR1 bit 0 to enable the peripheral.`,
     ]);
@@ -660,7 +652,6 @@ it("pins one-based fusion ties/dedup, modes, pre-top50 glob filtering and bounde
 it("hashes a document source once while its file is untouched and again after any write", async () => {
   const h = await harness();
   try {
-    // Pages with enough text to be indexed, not sent to OCR.
     await h.add("docs/a.pdf", "fixture PDF source", [
       `First ${"a".repeat(2000)}`,
       `Second ${"b".repeat(2000)}`,
@@ -672,7 +663,6 @@ it("hashes a document source once while its file is untouched and again after an
         ref: `docs/a.pdf#p=${page}`,
       });
     expect(reads).toHaveBeenCalledTimes(1);
-    // Same size and modification time: only the change time tells the write apart.
     const path = join(h.root, "docs/a.pdf");
     const before = await stat(path);
     await writeFile(path, "fixture PDF sourcf");
@@ -686,7 +676,6 @@ it("hashes a document source once while its file is untouched and again after an
 it("names the scanned pages of a mostly text PDF in the pages it returns", async () => {
   const h = await harness();
   try {
-    // Two text pages carry the average over the OCR threshold, so the document is indexed whole.
     await h.add("docs/mixed.pdf", "fixture PDF source", [
       `First ${"a".repeat(400)}`,
       " 2 ",
@@ -742,7 +731,6 @@ it("returns full extraction with exact reduced refs; rejects mixed/out-of-range/
     await h.add("docs/large.pdf", "other PDF source", ["x".repeat(13000)]);
     expect(await h.knowledge.validDocumentRef("docs/large.pdf#p=1")).toBe(true);
     expect(await h.knowledge.validDocumentRef("docs/large.pdf#p=2")).toBe(false);
-    // A page over the read budget is read in parts, each citing the page.
     expect(await h.knowledge.read({ path: "docs/large.pdf", page: 1 }, h.signal)).toEqual({
       path: "docs/large.pdf",
       text: "x".repeat(12000),
@@ -796,7 +784,6 @@ it("says why a document cannot be read, by its index state", async () => {
       return h.knowledge.read({ path, page: 1 }, h.signal);
     };
     await expect(state("docs/waiting.pdf", "pending", null)).rejects.toThrow(/waiting to be indexed/);
-    // A scanned datasheet is in the workbench already: the advice is OCR, not adding its folder.
     await expect(state("docs/scan.pdf", "needs_ocr", "NEEDS_OCR")).rejects.toThrow(/scanned pages.*OCR/);
     await expect(state("docs/broken.pdf", "failed", "PROCESSING")).rejects.toThrow(
       /indexing this file failed \(PROCESSING\)/,
@@ -866,7 +853,6 @@ it("omits changed and missing sources while keeping current hits in every rankin
     const changed = await h.add("docs/changed.txt", "rail old value 12");
     const gone = await h.add("docs/gone.txt", "rail removed");
     const path = join(h.root, changed.path);
-    // Leave the length unchanged to exercise the indexed timestamp check.
     await writeFile(path, "rail new value 24");
     const later = new Date(Date.parse(changed.mtime ?? "") + 60000);
     await utimes(path, later, later);
@@ -1043,7 +1029,6 @@ it("SessionService persists every issued citation kind and invalid chips through
     expect(answer.citations.filter((c) => c.valid)).toHaveLength(6);
     expect(answer.citations.filter((c) => !c.valid)).toHaveLength(7);
     expect(answer.citations.slice(0, 6).every((c) => c.valid)).toBe(true);
-    // REQ-FUNC-28ad0001: real session provenance, locator and snippet; no client content.
     expect(await service.openCitation(session.id, answer.id, "docs/a.pdf#p=1")).toMatchObject({
       kind: "pdf",
       page: 1,
@@ -1091,7 +1076,6 @@ it("SessionService persists every issued citation kind and invalid chips through
     await h.close();
   }
 });
-// REQ-FUNC-724d3fcc
 it("uses the workbench retrieval defaults when search_docs omits k or mode", async () => {
   const h = await harness();
   try {
@@ -1124,7 +1108,6 @@ it("uses the workbench retrieval defaults when search_docs omits k or mode", asy
   }
 });
 
-// REQ-FUNC-56b34eec REQ-FUNC-58cba7fd REQ-FUNC-bc730650
 it("cites, reads and searches office documents by slide number and heading slug only", async () => {
   const h = await harness();
   try {
@@ -1151,8 +1134,6 @@ it("cites, reads and searches office documents by slide number and heading slug 
       ref: "docs/report.xlsx#h=timing",
       text: "Timing\n\nReset pulse\t200",
     });
-    // A read without a heading lists the headings; a read by heading names the next one, so a Word file
-    // or a workbook can be read from start to end without a search.
     const opening = await read({ path: "docs/review.docx" });
     expect(opening.headings).toEqual(expect.arrayContaining(["power", "reset"]));
     expect(opening).not.toHaveProperty("headingsTruncated");
@@ -1235,7 +1216,6 @@ const rels = (target: string, type: string) =>
   strToU8(
     `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${type}" Target="${target}"/></Relationships>`,
   );
-/** One worksheet named Timing with `rows` inline-string rows of about 40 characters. */
 const timingWorkbook = (rows: number) =>
   zipSync({
     "_rels/.rels": rels("xl/workbook.xml", "officeDocument"),
@@ -1262,7 +1242,6 @@ const issuedBy = (refs: string[]) => [
   },
 ];
 
-// REQ-FUNC-2a51bc39 REQ-FUNC-845e3114
 it("issues and validates #h= refs for untitled leading sections of HTML and office sources", async () => {
   const h = await harness();
   try {
@@ -1311,7 +1290,6 @@ it("issues and validates #h= refs for untitled leading sections of HTML and offi
   }
 });
 
-// REQ-FUNC-3b70651a
 it("reads sections over the output budget in line-bounded parts that rebuild the section", async () => {
   const h = await harness();
   try {
@@ -1362,7 +1340,6 @@ it("reads sections over the output budget in line-bounded parts that rebuild the
   }
 });
 
-// REQ-FUNC-91405ce5
 it("rejects parts outside the section, page or line with actionable errors", async () => {
   const h = await harness();
   try {
@@ -1378,7 +1355,6 @@ it("rejects parts outside the section, page or line with actionable errors", asy
       await expect(
         h.knowledge.read({ path: "docs/report.xlsx", heading: "timing", part }, h.signal),
       ).rejects.toThrow(`1-${parts}`);
-    // A page that fits is its own single part; the rest of the range is left to the next read.
     expect(
       await h.knowledge.read({ path: "docs/a.pdf", page: 1, pageEnd: 2, part: 1 }, h.signal),
     ).toMatchObject({
@@ -1391,7 +1367,6 @@ it("rejects parts outside the section, page or line with actionable errors", asy
     await expect(h.knowledge.read({ path: "docs/a.pdf", part: 2 }, h.signal)).rejects.toThrow(
       "Part 2 is outside this page's parts 1-1.",
     );
-    // A line over the read budget is read in parts too.
     await h.add("docs/wide.log", `${"w".repeat(13000)}\nshort`);
     expect(await h.knowledge.read({ path: "docs/wide.log" }, h.signal)).toMatchObject({
       text: "w".repeat(12000),
@@ -1417,7 +1392,6 @@ it("rejects parts outside the section, page or line with actionable errors", asy
   }
 });
 
-// REQ-FUNC-3b70651a
 it("splits sections into budgeted parts without stub heading parts, broken surrogates or oversized JSON", () => {
   const within = (part: string) =>
     part.length <= 12000 &&
@@ -1435,20 +1409,16 @@ it("splits sections into budgeted parts without stub heading parts, broken surro
     `\n${"a".repeat(20000)}`,
     `${"row\tvalue\n".repeat(3000)}`,
   ];
-  // A line that fits a part by itself is never cut, even when it ends the window early.
   expect(sectionParts(twoLines).map((p) => p.length)).toEqual([3001, 10000]);
-  // A rejected newline still leaves the surrogate guard in force.
   expect(sectionParts(mixed)[0]).toHaveLength(11999);
   for (const text of cases) {
     const parts = sectionParts(text);
     expect(parts.join("")).toBe(text);
     expect(parts.every(within)).toBe(true);
   }
-  // A heading line before one long paragraph stays with the paragraph's first part.
   expect(sectionParts(titled)[0]?.startsWith("Title\n\naaaa")).toBe(true);
   expect(sectionParts(`${"x".repeat(11999)}\u{1F600}tail`)[0]).toHaveLength(11999);
   expect(sectionParts("\u0001".repeat(10000))[0]).toHaveLength(4664);
-  // Rows end their parts at a newline.
   expect(sectionParts("row\tvalue\n".repeat(3000)).every((p) => p.endsWith("\n"))).toBe(true);
   expect(sectionParts("")).toEqual([""]);
 });
@@ -1539,7 +1509,6 @@ it("keeps an in-flight keyword result coherent while publishing new model chunk 
   }
 });
 
-// RULING-005 (TASK-f09609fd)
 it("falls back to keyword results when the indexer cannot rank, and still fails other ranking errors", async () => {
   const h = await harness();
   try {
@@ -1568,7 +1537,6 @@ it("falls back to keyword results when the indexer cannot rank, and still fails 
       usage: { mode: "keyword", fallbackReason: "semantic-unavailable" },
       results: [{ path: "docs/a.md" }],
     });
-    // Missing or altered model files reject with this code from the embedding worker.
     const noModel = new DocumentKnowledge(h.root, h.db, () =>
       failing(
         Object.assign(Error("The local embedding model files are missing."), {
@@ -1591,7 +1559,6 @@ it("falls back to keyword results when the indexer cannot rank, and still fails 
   }
 });
 
-// REQ-SEC-3856567c
 it("agent document reads and every ranking mode exclude indexed application data and aliases", async () => {
   const h = await harness();
   try {
@@ -1630,7 +1597,6 @@ it("agent document reads and every ranking mode exclude indexed application data
         expect(result.text).not.toContain("APP_PRIVATE_TOKEN");
       }
     }
-    // User-owned index/extraction storage is unchanged and remains available to its internal reader.
     expect(await h.knowledge.read({ path: "data/private.txt" }, h.signal)).toMatchObject({
       text: expect.stringContaining("APP_PRIVATE_TOKEN"),
     });

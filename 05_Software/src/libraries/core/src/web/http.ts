@@ -1,11 +1,9 @@
 class WebHttpFailure extends Error {}
-/** Fixed-service JSON transport; never fetches a source URL or returns response/error bodies. */
 export type WebHttpOptions = {
   apiKey?: string;
   fetch?: typeof fetch;
   timeoutMs?: number;
   now?: () => Date;
-  /** The largest reply read; 1 MiB unless a page's whole text is expected. */
   maxBytes?: number;
 };
 export async function webJson(

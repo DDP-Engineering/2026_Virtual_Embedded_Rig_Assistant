@@ -1,5 +1,3 @@
-"""SARIF 2.1.0 for a run manifest (spec REQ-DATA-4dccfd8a section 4.3)."""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -27,7 +25,6 @@ def _location(file: str, line: int, column: int, snippet: str | None = None) -> 
 
 
 def document(manifest: dict[str, Any], project: Path) -> dict[str, Any]:
-    """One SARIF run per engine of the analysis."""
     engines = manifest.get("engines") or [{"name": "clang-tidy", "version": (manifest.get("engine") or {}).get("version")}]
     runs = [_run(manifest, project, e["name"], e.get("version"), [f for f in manifest.get("findings") or [] if f.get("engine", "clang-tidy") == e["name"]])
             for e in engines]

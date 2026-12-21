@@ -20,19 +20,12 @@ export interface IndexerServices {
   release: (root: string) => Promise<void>;
 }
 type Request = { id?: unknown; type?: unknown; [key: string]: unknown };
-/** Thrown by the lazy rows of a rank request when the worker's epoch cache misses. */
 class NeedRows extends Error {}
 const requestModel = z.enum(embeddingModelIds);
 
-/**
- * The indexer protocol inside the utility process (TASK-f09609fd). Every request with an id gets
- * one reply, `{id, ok: true, value}` or `{id, ok: false, error}`; `cancel` aborts a running one.
- * Only data crosses the boundary: signals are made here and ownership stays checked in main.
- */
 export function createIndexerHandler(
   services: IndexerServices,
   send: (message: unknown) => void,
-  /** Receives the application's document limits each message carries, before the message runs. */
   limits?: (next: DocumentLimits) => void,
 ) {
   const running = new Map<number, AbortController>();
@@ -54,7 +47,6 @@ export function createIndexerHandler(
               ? { aborted: true }
               : {
                   message: error instanceof Error ? error.message : String(error),
-                  // Errno codes (ENOENT...) let ingest retry a vanished source instead of failing it.
                   ...(typeof (error as { code?: unknown } | null)?.code === "string"
                     ? { code: (error as { code: string }).code }
                     : {}),
@@ -87,7 +79,6 @@ export function createIndexerHandler(
         return answer(request.id, (signal) => {
           const embeddings = workbenchEmbeddingsSchema.optional().parse(input.embeddings);
           const extraction = extractionSchema.optional().parse(input.extraction);
-          // A cancelled request (workbench closed or switched) may not write its cache any more.
           return services.process({
             ...input,
             embeddings,
@@ -111,8 +102,6 @@ export function createIndexerHandler(
           epoch = String(request.epoch);
         const rows = request.rows as VectorRow[] | undefined;
         return answer(request.id, async (signal) => {
-          // Vectors cross the boundary once per epoch: the worker reads these rows only when its
-          // cache misses at execution time, and then main is asked for them.
           const lazy = () => {
             throw new NeedRows();
           };

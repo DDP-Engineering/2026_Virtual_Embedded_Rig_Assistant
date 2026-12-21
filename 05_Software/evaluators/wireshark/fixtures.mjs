@@ -10,7 +10,6 @@ import { sha256 } from "../shared/identity.mjs";
 
 export const auxiliary = new Set(["list", "load_skill", "help", "discover_tools"]);
 
-/** Install the same authenticated package that the CLI reads from its bundled catalog. */
 export async function installFixturePlugin(id, data) {
   const { PluginStore } = await import("../../src/libraries/core/dist/plugins/store.js");
   const { plugins } = await prepareBundledPlugins();
@@ -23,7 +22,6 @@ export async function installFixturePlugin(id, data) {
   });
 }
 
-/** Snapshot synthetic input bytes once, before a runner or model process starts. */
 export async function freezeFixtures(cases, shared, local) {
   const files = new Map();
   for (const item of cases)

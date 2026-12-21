@@ -1,4 +1,3 @@
-// REQ-TEST-df5ff0ba REQ-TEST-58d27601 REQ-TEST-c0e68f23 REQ-TEST-7cc7bf91 REQ-TEST-5c4d259f REQ-SEC-4bebe590
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -215,7 +214,6 @@ it("checks stream cases on their own metrics and gap budgets", () => {
   delete missing.samples[0]!.metrics.streamMs;
   expect(() => validateReport(missing)).toThrow();
 });
-// REQ-FUNC-a8ca0721: the expected projection is the bounded snapshot main sends to the renderer.
 it("expects every fixture snapshot bounded, with the payload previews cut to 8 KiB", () => {
   for (const session of fixtures().sessions) {
     const snapshot = boundSessionState(session.events.reduce(applySessionEvent, emptySessionState()));

@@ -28,15 +28,12 @@ import {
   hilPlanSchema,
 } from "./hil-plan.js";
 
-/** Firmware and plan files larger than this are refused. */
 export const HIL_FIRMWARE_BYTES = 64 * 1024 * 1024;
-/** A generated lab-validate request is at most this long (JSON). */
 const REQUEST_BYTES = 1024 * 1024;
 const RISKS: readonly PluginRisk[] = ["safe", "device-read", "device-write", "irreversible", "blocked"];
 export const higherRisk = (a: PluginRisk, b: PluginRisk): PluginRisk =>
   RISKS.indexOf(a) >= RISKS.indexOf(b) ? a : b;
 
-/** A plan VERA refuses, with every problem's path into the plan. */
 export class HilPlanError extends Error {
   constructor(readonly problems: readonly HilProblem[]) {
     super(problems.map((problem) => (problem.path ? `${problem.path}: ` : "") + problem.message).join(" "));
@@ -60,21 +57,15 @@ export interface HilOperation {
   readonly adapter: HilAdapter;
   // biome-ignore lint/suspicious/noExplicitAny: the adapter's own parameter type.
   readonly params: any;
-  /** The prepared program call; absent for executor steps (`await`). */
   readonly call?: PreparedCall | undefined;
   readonly risk: PluginRisk;
-  /** Seconds: the step's timeout, else the operation's cap (for `await`, the awaited step's). */
   readonly timeout: number;
   readonly repeat: number;
   readonly retries: number;
   readonly background: boolean;
-  /** Resource keys the operation uses (registry identities, serial ports, probes). */
   readonly keys: readonly string[];
-  /** Workbench-relative folder of the step's own results. */
   readonly folder: string;
-  /** `lab-validate.compare`: sources bound to earlier capture steps, by source id. */
   readonly sources?: Readonly<Record<string, string>>;
-  /** `lab-validate.compare`: sha256 of path sources, by source id. */
   readonly sourceHashes?: Readonly<Record<string, string>>;
 }
 export interface CompiledHilPlan {
@@ -86,12 +77,10 @@ export interface CompiledHilPlan {
   readonly firmware: HilPlan["firmware"];
   readonly steps: readonly HilOperation[];
   readonly cleanup: readonly HilOperation[];
-  /** The `hil report` call run after the plan. */
   readonly report: PreparedCall;
   readonly risk: PluginRisk;
   readonly trial: boolean;
   readonly confirm: string | null;
-  /** A step flashes or resets the target, so the firmware runs. */
   readonly startsFirmware: boolean;
   readonly files: readonly HilBoundFile[];
   readonly resources: readonly ProgramResource[];
@@ -102,13 +91,10 @@ export interface CompiledHilPlan {
 export interface HilCompileInput {
   readonly workbench: string;
   readonly excludedRoots?: readonly string[];
-  /** The `hil run|check` call itself (risk, trial and file binding of its own arguments). */
   readonly own: PreparedCall;
   readonly planArg: string;
   readonly runId: string;
-  /** Prepares one program call exactly as run_program does; throws an Error naming the problem. */
   prepare(program: string, args: string[]): Promise<PreparedCall>;
-  /** A program call's timeout cap in seconds. */
   cap(call: PreparedCall): number;
   readonly signal?: AbortSignal | undefined;
 }
@@ -121,7 +107,6 @@ async function hashFile(path: string, limit: number): Promise<string> {
   return sha256(await readFile(path));
 }
 
-/** The first key repeated inside one object of a JSON text, or undefined; the text must already parse. */
 export function duplicateJsonKey(text: string): string | undefined {
   const frames: (Set<string> | null)[] = [];
   let expectKey = false;
@@ -148,7 +133,6 @@ export function duplicateJsonKey(text: string): string | undefined {
   return undefined;
 }
 
-/** Reads and validates a plan document; HilPlanError with every problem. */
 export async function readHilPlan(
   workbench: string,
   planArg: string,
@@ -196,15 +180,10 @@ export async function readHilPlan(
   return { plan: hilPlanSchema.parse(value), path: relative, bytes, sha256: sha256(bytes) };
 }
 
-/** Relative inputs use the approved HIL working directory; outputs remain workbench-owned. */
 function inputPath(own: PreparedCall, path: string): string {
   return isAbsolute(path) || own.prepared.cwd === "." ? path : `${own.prepared.cwd}/${path}`;
 }
 
-/**
- * Compiles a plan into its operations (spec REQ-DATA-5f714098 §4): every refusal before any process starts. The
- * same run id compiles the same requests, so an approval can be re-checked when it is consumed.
- */
 export async function compileHilPlan(input: HilCompileInput): Promise<CompiledHilPlan> {
   const {
     plan,
@@ -223,14 +202,12 @@ export async function compileHilPlan(input: HilCompileInput): Promise<CompiledHi
   input.signal?.throwIfAborted();
   guard.assertAuthorized();
 
-  // Firmware retains the same host path authority and approved bytes.
   let firmware: HilPlan["firmware"];
   if (plan.firmware) {
     let firmwarePath = plan.firmware.path;
     try {
       const resolved = await guard.resolve(inputPath(input.own, plan.firmware.path));
       firmwarePath = resolved.relative;
-      // The adapters pass the path as an argument: one that reads as an option is never a file to them.
       if (firmwarePath.startsWith("-"))
         problem("firmware.path", "The firmware path must not start with '-'; rename the file or its folder.");
       const digest = await hashFile(resolved.absolute, HIL_FIRMWARE_BYTES);
@@ -264,7 +241,6 @@ export async function compileHilPlan(input: HilCompileInput): Promise<CompiledHi
   for (const [group, steps] of groups) {
     for (const [index, step] of steps.entries()) {
       const at = `${group}.${index}`;
-      // Cleanup steps carry none of the step-only fields (the schema refuses them).
       const full = step as HilStep;
       const adapter = hilAdapter(step.use);
       if (!adapter) {
@@ -338,7 +314,6 @@ export async function compileHilPlan(input: HilCompileInput): Promise<CompiledHi
         continue;
       }
 
-      // Bind lab-validate sources: earlier capture steps or hashed workbench files and run folders.
       let sources: Record<string, string> | undefined;
       let sourceHashes: Record<string, string> | undefined;
       if (adapter.use === "lab-validate.compare") {
@@ -429,7 +404,6 @@ export async function compileHilPlan(input: HilCompileInput): Promise<CompiledHi
         ...serialPorts(args).map(serialPortKey),
         ...adapter.probes(params).map((selector) => `probe:${selector.toLowerCase()}`),
       ];
-      // No interleaving: a still-running background step's resources belong to it.
       if (group === "steps")
         for (const [id, other] of background) {
           const shared = keys.find((key) => other.keys.includes(key));
@@ -461,11 +435,9 @@ export async function compileHilPlan(input: HilCompileInput): Promise<CompiledHi
       operations.push(operation);
       if (operation.background) background.set(step.id, operation);
     }
-    // Background steps still running at the end of the steps are stopped before the cleanup.
     background.clear();
   }
 
-  // One registry for the whole plan.
   const registries = new Set(
     operations.flatMap((op) => (op.call?.prepared.registry ? [op.call.prepared.registry.sha256] : [])),
   );
@@ -524,7 +496,6 @@ export async function compileHilPlan(input: HilCompileInput): Promise<CompiledHi
   };
 }
 
-/** Checks that the plan file and the firmware still have the compiled bytes; false on any difference. */
 export async function planFilesUnchanged(
   workbench: string,
   compiled: CompiledHilPlan,
@@ -548,7 +519,6 @@ export async function planFilesUnchanged(
   return true;
 }
 
-/** Run folders inside a step folder, for finding the one an attempt created. */
 export async function runFolders(workbench: string, folder: string): Promise<string[]> {
   try {
     return (await readdir(join(workbench, folder), { withFileTypes: true }))
@@ -576,7 +546,6 @@ const describeOp = (op: HilOperation, n: number) => {
     ...(op.call?.prepared.notes ?? []).map((note) => `  ${op.id}: ${note}`),
   ];
 };
-/** The approval notes of a compiled plan, in the spec's order (REQ-DATA-5f714098 §5). */
 export function hilNotes(compiled: CompiledHilPlan): string[] {
   const { plan } = compiled;
   return [
@@ -601,7 +570,6 @@ export function hilNotes(compiled: CompiledHilPlan): string[] {
   ];
 }
 
-/** The hashed binding of a plan approval: everything the run uses beyond the call's own arguments. */
 export function hilBinding(compiled: CompiledHilPlan): Readonly<Record<string, unknown>> {
   const op = (operation: HilOperation) => ({
     id: operation.id,
@@ -630,7 +598,6 @@ export function hilBinding(compiled: CompiledHilPlan): Readonly<Record<string, u
   };
 }
 
-/** The `hil check` expansion (spec REQ-DATA-5f714098 §4). */
 export function hilExpansion(compiled: CompiledHilPlan): Record<string, unknown> {
   const op = (operation: HilOperation) => ({
     id: operation.id,
@@ -682,7 +649,6 @@ export function hilExpansion(compiled: CompiledHilPlan): Record<string, unknown>
   };
 }
 
-/** The request a plan approval covers: the `hil run` call with the plan's risk, notes, resources and binding. */
 export function hilRequest(own: ProgramChangeRequest, compiled: CompiledHilPlan): ProgramChangeRequest {
   return Object.freeze({
     ...own,

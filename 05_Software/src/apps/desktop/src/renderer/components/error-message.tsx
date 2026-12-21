@@ -8,7 +8,6 @@ import {
 import { useTranslation } from "react-i18next";
 import { browserFailureText } from "../lib/browser-failure.js";
 
-/** Asks the application to show Settings > Providers. */
 export const OPEN_PROVIDERS = "vera:open-providers";
 
 export function ErrorMessage({ error }: { error: unknown }) {
@@ -55,8 +54,6 @@ export function ErrorMessage({ error }: { error: unknown }) {
     "chatActions.shellMismatch": t("chatActions.shellMismatch"),
     "chatActions.shellUnavailable": t("chatActions.shellUnavailable", options),
     "errors.INVALID": t("errors.INVALID", options),
-    // Most NOT_FOUND errors (a moved folder, a deleted session) name no operation: "The requested
-    // operation  was not found." would misdescribe them.
     "errors.NOT_FOUND": options.operation ? t("errors.NOT_FOUND", options) : t("errors.notFound"),
     "errors.CONFLICT": t("errors.CONFLICT", options),
     "errors.BUSY": t("errors.BUSY", options),
@@ -106,7 +103,6 @@ export function ErrorMessage({ error }: { error: unknown }) {
     "provider.context": t("provider.context", options),
     "provider.requestTooLarge": t("provider.requestTooLarge"),
     "provider.emptyReply": t("provider.emptyReply"),
-    // A provider can fail without a message; "Provider error:" alone would say nothing.
     "provider.failure": options.message.trim()
       ? t("provider.failure", options)
       : t("provider.failureNoDetail"),
@@ -122,13 +118,11 @@ export function ErrorMessage({ error }: { error: unknown }) {
     "plugins.catalogError.downgrade": t("plugins.catalogError.downgrade"),
     "plugins.catalogError.download": t("plugins.catalogError.download"),
   };
-  // A key this list does not know still says what kind of error it is, by its code.
   const key = Object.hasOwn(messages, sent)
     ? sent
     : parsed.success
       ? `errors.${parsed.data.code}`
       : "errors.INTERNAL";
-  // These errors are fixed on one page; the button takes the user there.
   const providers = [
     "provider.noModel",
     "provider.noProvider",

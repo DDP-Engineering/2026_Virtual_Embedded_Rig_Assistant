@@ -1,5 +1,3 @@
-"""Signals: a source channel normalized to SI with its declared sign and scale, then preprocessed in declared order."""
-
 from __future__ import annotations
 
 import math
@@ -24,7 +22,7 @@ class Signal:
     original: dict[str, Any]
     mapping: dict[str, Any]
     preprocessing: list[dict[str, Any]] = field(default_factory=list)
-    diagnostics: list[str] = field(default_factory=list)  # limiting, apply to every value of the signal
+    diagnostics: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     filter_rise: float = 0.0
 

@@ -1,4 +1,3 @@
-// REQ-FUNC-f9d5ae8d REQ-FUNC-362ebed9 REQ-FUNC-276a5da8 REQ-REL-6a962d80 REQ-REL-08946818 REQ-REL-4761ac1e
 import { existsSync } from "node:fs";
 import { defaultEmbeddingModelId } from "@vera/shared";
 import { beforeAll, expect, it, vi } from "vitest";
@@ -10,7 +9,6 @@ beforeAll(async () => {
 });
 
 type Message = { id?: number; type: string; [key: string]: unknown };
-/** A scripted indexer endpoint: records requests and lets the test reply, crash or stay silent. */
 function endpoint() {
   const listeners = { message: [] as ((m: unknown) => void)[], exit: [] as ((code: number) => void)[] };
   const sent: Message[] = [];
@@ -75,7 +73,6 @@ const input = (signal = new AbortController().signal) => ({
   assertWritable: () => {},
 });
 
-// REQ-FUNC-aa35b135 REQ-FUNC-bfbd70b6
 it("sends the host's current document limits with every indexer message", async () => {
   let limits = { extractionMs: 900_000, embeddingIdleMs: 30_000 };
   const endpoints: ReturnType<typeof endpoint>[] = [];
@@ -114,7 +111,6 @@ it("runs document processing, selection and inspection in the indexer and return
     type: "process",
     input: { root: "/bench", path: "docs/a.pdf", kind: "pdf" },
   });
-  // Functions and signals stay in main; only data crosses the boundary.
   expect(JSON.stringify(Object.keys(request.input as object).sort())).toBe(
     JSON.stringify(["embeddings", "kind", "path", "root", "sha256"]),
   );
@@ -192,9 +188,7 @@ it("cancels an aborted call, ignores its late result and releases a workbench's 
   controller.abort();
   await expect(pending).rejects.toThrow();
   expect(h.latest().sent.at(-1)).toEqual({ type: "cancel", id });
-  // A result that arrives after the cancel is dropped without error.
   h.latest().reply(id, { status: "indexed", chunks: [] });
-  // Release is asked for but not awaited: closing a workbench never waits for the indexer.
   await h.host.processor.release?.("/bench");
   expect(h.latest().sent.at(-1)).toMatchObject({ type: "release", root: "/bench" });
 });
@@ -223,7 +217,6 @@ it("fails calls in flight with a retry error and restarts after a crash", async 
   const pending = h.host.processor(input());
   await flush();
   h.latest().crash();
-  // Marked as lost to a crash, which ingest counts per document (RULING-006).
   await expect(pending).rejects.toMatchObject({ retry: true, crashed: true });
   expect(h.endpoints).toHaveLength(2);
   expect(h.host.state()).toBe("running");
@@ -236,7 +229,6 @@ it("fails calls in flight with a retry error and restarts after a crash", async 
 
 it("stops after three crashes within a minute until restarted, and keeps restarting slower crashes", async () => {
   const h = harness(1000);
-  // The indexer starts on the first call (utilityProcess needs a ready app).
   expect(h.endpoints).toHaveLength(0);
   void h.host.processor(input()).catch(() => {});
   expect(h.endpoints).toHaveLength(1);
@@ -255,7 +247,6 @@ it("stops after three crashes within a minute until restarted, and keeps restart
   expect(h.host.state()).toBe("running");
   expect(h.states.at(-1)).toBe("running");
   expect(h.endpoints).toHaveLength(spawned + 1);
-  // Crashes spread over more than a minute keep restarting.
   for (let n = 0; n < 4; n++) {
     h.advance(31_000);
     h.latest().crash();
@@ -294,7 +285,6 @@ it("ignores messages and exits of a replaced indexer and fails a call it cannot 
   old.crash();
   const next = h.host.processor(input());
   await flush();
-  // The dead endpoint's late reply and repeated exit change nothing.
   old.reply(1, { status: "indexed", chunks: [] });
   old.crash();
   expect(h.endpoints).toHaveLength(2);

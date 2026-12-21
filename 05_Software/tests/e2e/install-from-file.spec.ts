@@ -11,7 +11,6 @@ const electron = resolve(
   process.platform === "win32" ? "electron.exe" : "electron",
 );
 
-// REQ-REL-5b7d34d9, REQ-SEC-92a60a12, REQ-SEC-a255c261
 test("Install from file starts nothing when the picker closes and refuses a wrong file offline", async () => {
   test.setTimeout(60_000);
   const scratch = await mkdtemp(join(tmpdir(), "vera-install-file-e2e-"));
@@ -24,7 +23,6 @@ test("Install from file starts nothing when the picker closes and refuses a wron
       executablePath: electron,
       chromiumSandbox: true,
       args: [resolve("src/apps/desktop"), `--user-data-dir=${userData}`],
-      // An empty value is the instrumented picker closed without a file.
       env: { ...process.env, VERA_TEST: "1", VERA_TEST_COMPONENT_FILE: "" },
     });
     await installNetworkGuard(app);

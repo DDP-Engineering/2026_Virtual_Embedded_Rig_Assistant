@@ -1,7 +1,6 @@
 import { HEX_WINDOW_BYTES, type HexFile, HexSource } from "./hex-source.js";
 import { yieldTextScan } from "./large-text-source.js";
 
-/** Transient metadata only; the mounted image view owns bytes and its Blob URL. */
 export interface ImageFile extends HexFile {
   mime: string;
 }
@@ -13,7 +12,6 @@ export function imageMime(extension: string) {
       : `image/${extension.slice(1)}`;
 }
 
-/** Browser decoding needs the complete encoded resource; IPC and cancellation remain windowed. */
 export async function readImageBlob(file: ImageFile, signal: AbortSignal) {
   const source = new HexSource(file);
   const parts: BlobPart[] = [];

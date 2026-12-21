@@ -1,10 +1,3 @@
-"""One CODESYS launch with the fixed adapter script (spec REQ-DATA-8443e166 sections 3 and 8).
-
-The packaged script must have the pinned SHA-256; its copy and the JSON request go into `<run>/.work/`. CODESYS starts
-once with `--profile`, `--noUI` and `--runscript` only, stdin closed and its output in `codesys.log`. A stop request
-or the deadline kills the whole process tree; nothing is ever started again in the same call.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -29,7 +22,7 @@ KILL_WAIT = 20
 
 
 class Interrupted(BaseException):
-    """SIGTERM on Linux: the engine kills CODESYS, then the run ends incomplete."""
+    pass
 
 
 def script_path() -> Path:
@@ -41,7 +34,6 @@ def script_sha256() -> str:
 
 
 def check_script() -> str:
-    """The script's SHA-256 when it is the shipped one; refused script-modified otherwise (before any process)."""
     try:
         digest = script_sha256()
     except OSError as error:
@@ -94,7 +86,6 @@ INCOMPLETE = ("incomplete deferred plug-in installations", "is required by the c
 
 
 def _incomplete(log: Path) -> bool:
-    """Whether CODESYS refused to start because its installation is unfinished (wording of CODESYS 3.5.22.50)."""
     try:
         text = log.read_bytes()[-LOG_LIMIT:].decode("utf-8", "replace").lower()
     except OSError:
@@ -103,7 +94,6 @@ def _incomplete(log: Path) -> bool:
 
 
 def run(environment: Environment, folder: Path, request: dict[str, Any], timeout: float, lifecycle: Lifecycle, secrets: dict[str, str] | None = None) -> dict[str, Any]:
-    """Runs the operation in `request` once and returns the script's response document."""
     work = folder / ".work"
     work.mkdir()
     try:
@@ -125,20 +115,15 @@ def _launch(environment: Environment, folder: Path, work: Path, request: dict[st
         newline="\n",
     )
     argv = [str(environment.install.executable), f"--profile={environment.profile}", "--noUI", f"--runscript={script}"]
-    # CODESYS reads its own command line and takes a quoted value after the equals sign (--profile="<name>"), not a
-    # whole argument in quotes; profile names and Windows paths hold no quotation mark.
     command: str | list[str] = argv
     if os.name == "nt":
         command = f'"{argv[0]}" --profile="{environment.profile}" --noUI --runscript="{script}"'
-    # VERA's runner passes a reduced environment; CODESYS finds its device and library repositories through the
-    # Windows folder variables, so those absent are restored from the known folders.
     env = {**os.environ}
     present = {name.upper() for name in env}
     env.update({name: value for name, value in folder_environment().items() if name.upper() not in present})
     for name in [name for name in env if name.upper() in ("VERA_CODESYS_DEVICE_USER", "VERA_CODESYS_DEVICE_PASSWORD")]:
         del env[name]
     env["VERA_CODESYS_REQUEST"] = str(request_path)
-    # The device user reaches CODESYS only in this child's environment: never in the request file, argv, log or result.
     env.update(secrets)
     log = folder / "codesys.log"
     ended: Ended | None = None
@@ -184,7 +169,6 @@ def _launch(environment: Environment, folder: Path, work: Path, request: dict[st
 
 
 def outcome(response: dict[str, Any]) -> None:
-    """Raises the refusal or end a response reports; returns for `ok`."""
     status = response.get("status")
     code = str(response.get("code") or "script-error")[:64]
     message = str(response.get("message") or "")[:1000]

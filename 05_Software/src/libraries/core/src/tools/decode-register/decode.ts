@@ -1,7 +1,6 @@
 import type { DecodeRegisterArgs, DecodeRegisterDefinition, DecodeRegisterResult } from "@vera/shared";
 import { DecodeFailure } from "./definition.js";
 
-/** Pure exact arithmetic on a validated definition; no diagnosis is inferred from flags. */
 export function decodeRegister(
   definition: DecodeRegisterDefinition,
   args: DecodeRegisterArgs,
@@ -17,7 +16,6 @@ export function decodeRegister(
       "device_mismatch",
       "Use the device id and revision from the definition.",
     );
-  // The exact name, else the one name that differs only in letter case (CTRL for ctrl).
   const named = definition.registers.filter(
     (register) => register.name.toLowerCase() === args.register.toLowerCase(),
   );

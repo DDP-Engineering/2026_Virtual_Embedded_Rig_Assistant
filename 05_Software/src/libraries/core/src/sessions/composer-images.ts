@@ -1,4 +1,3 @@
-// REQ-FUNC-c1af1946 REQ-SEC-a86087cf REQ-SEC-2beadc98
 import { randomUUID } from "node:crypto";
 import { lstat, mkdir, open, realpath, unlink } from "node:fs/promises";
 import { basename, join, posix } from "node:path";
@@ -73,7 +72,6 @@ async function storeOriginal(guard: PathGuard, sessionId: string, name: string, 
   }
 }
 
-/** Decode a validated raster to a bounded, metadata-free PNG thumbnail. */
 export async function rasterThumbnail(
   bytes: Buffer,
   format: NonNullable<ReturnType<typeof composerRasterFormat>>,
@@ -90,7 +88,6 @@ export async function rasterThumbnail(
   }
 }
 
-/** Stage a validated raster for the composer and return a bounded preview alongside its durable path. */
 export async function attachComposerImage(
   root: string,
   sessionId: string,

@@ -1,5 +1,3 @@
-// REQ-UX-4bea0001 REQ-REL-4bea0006 REQ-REL-4bea0004 REQ-UX-f20cb322
-
 import {
   type ChatDetail,
   type DictationRecordingMode,
@@ -30,15 +28,9 @@ import { searchMatch } from "./transcript-projection.js";
 import { ContextIndicator } from "./usage-meter.js";
 
 const pendingSends = new Set<string>();
-/** A transcript search mounts and marks every row, so it follows the typing once it pauses (3.4). */
 const SEARCH_DELAY_MS = 250;
-/** The CSS highlight that marks the searched text (`::highlight(transcript-search)` in styles.css). */
 const SEARCH_HIGHLIGHT = "transcript-search";
 
-/**
- * Marks each occurrence of the searched text in a matching message and scrolls to the first one.
- * Scrolling the whole message to the middle left the word off screen in a long reply (U6).
- */
 function revealMatch(message: HTMLElement, term: string): void {
   const needle = term.toLocaleLowerCase();
   const ranges: Range[] = [];
@@ -46,7 +38,6 @@ function revealMatch(message: HTMLElement, term: string): void {
   for (let node = walker.nextNode(); node && needle; node = walker.nextNode()) {
     const text = node.textContent ?? "";
     const lower = text.toLocaleLowerCase();
-    // Lower case can change a text's length (rarely); its offsets then do not map back.
     if (lower.length !== text.length) continue;
     for (let at = lower.indexOf(needle); at >= 0; at = lower.indexOf(needle, at + needle.length)) {
       const range = document.createRange();
@@ -57,17 +48,14 @@ function revealMatch(message: HTMLElement, term: string): void {
   }
   if (typeof Highlight !== "undefined" && typeof CSS !== "undefined" && CSS.highlights)
     CSS.highlights.set(SEARCH_HIGHLIGHT, new Highlight(...ranges));
-  // A match split by formatting has no single text node: the message itself is then scrolled to.
   (ranges[0]?.startContainer.parentElement ?? message).scrollIntoView({ block: "center" });
 }
 function clearMatch(): void {
   if (typeof CSS !== "undefined" && CSS.highlights) CSS.highlights.delete(SEARCH_HIGHLIGHT);
 }
-/** Controls where Escape already means "leave this control": there it never asks to stop the turn. */
 const OWN_ESCAPE =
   "select, input, textarea:not(#chat-message), [contenteditable], [role=combobox], [role=listbox], [role=menu], [role=menuitem], details[open]";
 
-/** Escape asks to stop the running turn from the conversation, not from a picker, field or menu. */
 function escapeStopsTurn(target: EventTarget | null): boolean {
   return !(target instanceof Element) || !target.closest(OWN_ESCAPE);
 }
@@ -107,9 +95,7 @@ export function SessionWorkspace({
   questionFocusId?: string | undefined;
   transcriptOpened?: (id: string) => void;
   composerFocusRequest?: number;
-  /** The request focuses the message box only when the Chat tab is already shown. */
   composerFocusQuiet?: boolean;
-  /** Called once a focus request is taken, so the app drops it and never replays it. */
   composerFocused?: () => void;
 }) {
   const { t } = useTranslation();
@@ -119,7 +105,6 @@ export function SessionWorkspace({
   const insertNextStep = useCallback((step: string) => nextStepInput.current?.(step), []);
   const [failure, setFailure] = useState<unknown>();
   const turns = useTurnCapacity();
-  // A send refused at the turn limit shows the limit until capacity frees, then that a turn can start.
   const turnSlotFree =
     veraErrorSchema.safeParse(failure).data?.code === "TURN_LIMIT" &&
     !!turns.capacity &&
@@ -142,7 +127,7 @@ export function SessionWorkspace({
   const scopeGeneration = useRef(0);
   useEffect(() => {
     void id;
-    void workbenchId; // Also invalidate coincident session IDs in a replacement workbench.
+    void workbenchId;
     scopeGeneration.current++;
     restoring.current = false;
     setPending(false);
@@ -153,7 +138,6 @@ export function SessionWorkspace({
     };
   }, [id, workbenchId]);
   const [search, setSearch] = useState("");
-  /** The query the transcript shows; the box stays responsive while a long transcript re-renders. */
   const [appliedSearch, setAppliedSearch] = useState("");
   useEffect(() => {
     if (!search) {
@@ -163,7 +147,6 @@ export function SessionWorkspace({
     const timer = window.setTimeout(() => setAppliedSearch(search), SEARCH_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [search]);
-  /** The match Enter last scrolled to; -1 before the first step of a query. */
   const searchStep = useRef(-1);
   const [searching, setSearching] = useState(false);
   const [inspector, setInspector] = useState(false);
@@ -176,7 +159,6 @@ export function SessionWorkspace({
   >(undefined);
   if (view && id) {
     const { mode, modelRef, status, activeTurnId, reasoning } = view.state;
-    // Retain control metadata while a reload (a model change, a retry) hides the view.
     composerView.current = {
       id,
       workbenchId,
@@ -191,8 +173,6 @@ export function SessionWorkspace({
   const activeReview = controls?.reviewing ?? false;
   const activeTurnId = controls?.state.activeTurnId;
   const composerReady = !!view && !readOnly && !pending && !activeReview;
-  // Behind a document tab (TASK-79f6ffd3) the conversation is hidden: a composer focus request
-  // (Attach as context) shows the Chat tab first; window shortcuts wait until it is shown.
   const tabs = useDocumentTabs();
   const shown = useChatVisible(tabs?.active);
   const latestReply =
@@ -213,13 +193,11 @@ export function SessionWorkspace({
       questionId: questionFocusId,
       checking: false,
     };
-    // An explicit Chat selection, even while Chat is shown, so stored document tabs restored
-    // afterwards for a session opened the first time do not replace it.
     selectTab?.(CHAT);
     transcriptOpened?.(id);
   }, [id, workbenchId, focusTranscript, questionFocusId, selectTab, transcriptOpened]);
   useEffect(() => {
-    void focusTranscript; // A new request can arrive in an already loaded conversation.
+    void focusTranscript;
     const target = pendingTranscriptFocus.current;
     if (!target || !id || !view || !shown || target.checking) return;
     if (target.sessionId !== id || target.workbenchId !== workbenchId) {
@@ -256,7 +234,6 @@ export function SessionWorkspace({
     : waitingFocus?.sessionId === id && waitingFocus?.workbenchId === workbenchId
       ? waitingFocus.questionId
       : undefined;
-  // A request is taken once: it shows the Chat tab once and focuses the composer when it can.
   const pendingFocus = useRef(false);
   useEffect(() => {
     if (!composerFocusRequest || composerFocusRequest === lastComposerFocus.current) return;
@@ -335,7 +312,6 @@ export function SessionWorkspace({
       return true;
     } catch (e) {
       if (generation !== scopeGeneration.current) return false;
-      // At the Concurrent turns limit the message stays unsent in the composer (REQ-UX-f20cb322).
       const refusal = veraErrorSchema.safeParse(e);
       if (refusal.success && refusal.data.code === "TURN_LIMIT")
         turns.refused(Number(refusal.data.params?.limit) || 1);
@@ -496,7 +472,6 @@ export function SessionWorkspace({
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.nativeEvent.isComposing) {
                   e.preventDefault();
-                  // Enter before the pause ends still steps through the matches of what was typed.
                   if (appliedSearch !== search) flushSync(() => setAppliedSearch(search));
                   const matches = workspace.current?.querySelectorAll<HTMLElement>(
                     '[data-search-match="true"]',
@@ -532,7 +507,6 @@ export function SessionWorkspace({
         </div>
       )}
       {view && (
-        // A transcript that fails to render leaves the composer usable.
         <ErrorBoundary panel>
           <Transcript
             workbenchId={workbenchId}
@@ -597,9 +571,6 @@ export function SessionWorkspace({
             view ? <ContextIndicator state={view.state} open={() => setInspector(true)} /> : undefined
           }
           disabled={readOnly}
-          // While the view reloads (a model change) or an action settles (Stop, a
-          // model or mode change), the draft stays editable, so keys typed meanwhile are kept; only
-          // sending and the action's own controls wait.
           draftDisabled={activeReview}
           controlsDisabled={actionPending}
           sendDisabled={pending || !view}

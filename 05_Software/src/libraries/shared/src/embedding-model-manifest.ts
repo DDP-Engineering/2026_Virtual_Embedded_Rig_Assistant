@@ -21,7 +21,6 @@ export const embeddingModelDescriptorSchema = z.object({
   }),
 });
 
-/** On-disk descriptor, including the acquisition metadata stripped from the worker model identity. */
 export const embeddingModelManifestSchema = embeddingModelDescriptorSchema.extend({
   schema: z.literal(1),
   license: z.string().min(1),

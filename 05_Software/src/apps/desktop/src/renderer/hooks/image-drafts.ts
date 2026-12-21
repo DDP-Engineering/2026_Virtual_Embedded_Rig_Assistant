@@ -1,4 +1,3 @@
-// REQ-UX-c3961c76 REQ-FUNC-4436607c
 import { type ComposerImage, type ComposerImageSource, veraError } from "@vera/shared";
 import { useCallback, useRef, useState } from "react";
 import { api } from "../api/index.js";
@@ -30,7 +29,6 @@ async function imageSource(file: File): Promise<ComposerImageSource> {
   return { name: file.name, data };
 }
 
-/** App-owned image drafts stay with the originating workbench and session. */
 export function useImageDrafts() {
   const drafts = useRef(new Map<string, Draft>());
   const [, setRevision] = useState(0);

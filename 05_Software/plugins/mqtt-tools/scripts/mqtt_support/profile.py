@@ -1,10 +1,3 @@
-"""The broker profile of mqtt-tool (spec REQ-DATA-96d18686 section 3, REQ-DATA-96d18686).
-
-Validated in full before any connection: an unknown field, a value out of range or a rule broken (QoS 2, a
-wildcard publish topic, an unbounded filter, a retained command, a Will on a command topic, a credential over
-plaintext to another host) refuses the whole profile with `profile-invalid` naming the field.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -114,7 +107,6 @@ class Profile:
         return {"path": self.path, "sha256": self.sha256, "name": self.name}
 
     def effective(self) -> dict[str, Any]:
-        """The profile as checked, with the CA's hash; the credential is a reference only."""
         return {**self.data, "tls": {**self.data["tls"], **({"caSha256": self.ca_sha256} if self.ca_sha256 else {})}}
 
 
@@ -140,7 +132,6 @@ def _schemas(value: Any, max_payload: int) -> dict[str, dict[str, Any]]:
 
 
 def validate(data: Any, cwd: Path, spelled: Path) -> tuple[dict[str, Any], Path | None]:
-    """The checked profile and its CA file; Refused (profile-invalid or path) otherwise."""
     _object(data, "", FIELDS, {"format", "kind", "name", "broker", "tls", "client", "limits", "subscribe", "publish"})
     if data["format"] != 1 or data["kind"] != PROFILE_KIND:
         raise _invalid("kind", f"must be format 1 and kind {PROFILE_KIND}.")

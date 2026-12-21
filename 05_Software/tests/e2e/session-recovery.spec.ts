@@ -42,8 +42,6 @@ test("native session recovers missed completion, error and cancellation without 
     const page = await app.firstWindow();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    // firstWindow can precede the initial document's load; wait for the application UI before
-    // creating the workbench and deliberately reloading its authoritative state.
     await expect(page.locator('[data-i18n="nav.settings"]')).toBeVisible();
     await page.evaluate(() => (window as unknown as { vera: VeraBridge }).vera.invoke("app.info", {}));
     await page.evaluate(async (folder) => {
@@ -71,7 +69,6 @@ test("native session recovers missed completion, error and cancellation without 
         },
         { id, kind },
       );
-      // Disconnect only session notifications after the first tool starts. IPC queries still work.
       await app.evaluate(({ BrowserWindow }, id) => {
         const contents = BrowserWindow.getAllWindows()[0]?.webContents;
         if (!contents) throw Error("Missing renderer");
@@ -116,7 +113,6 @@ test("native session recovers missed completion, error and cancellation without 
     console.log(`Session recovery screenshots: ${root}`);
   } finally {
     await app.close();
-    // Owned scratch only; screenshots are consumed during the visual verification run.
     if (!process.env.VERA_KEEP_RECOVERY_PROOF) await rm(root, { recursive: true, force: true });
   }
 });

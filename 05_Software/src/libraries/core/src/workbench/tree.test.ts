@@ -1,4 +1,3 @@
-// REQ-FUNC-889beffd REQ-FUNC-2e3fad2d REQ-FUNC-70dc2e8f REQ-FUNC-98e9d760 REQ-FUNC-aad416b5
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -44,9 +43,7 @@ async function bench(extra: Record<string, string | Buffer> = {}) {
       process.platform === "win32" ? "junction" : "dir",
     );
     linked = true;
-  } catch {
-    // Links may be unavailable; the other cases still run.
-  }
+  } catch {}
   return { root, linked };
 }
 
@@ -65,7 +62,6 @@ it("lists every entry but links, folders first, in natural name order, marking i
     ],
     truncated: false,
   });
-  // Everything inside an ignored folder is ignored too.
   expect((await tree.listFolder(b.root, ".git", true)).entries).toEqual([
     { name: "config", path: ".git/config", type: "file", ignored: true },
   ]);
@@ -117,7 +113,6 @@ it("finds visible files by a case-insensitive name fragment, at most 200 with a 
   expect(hits.paths[0]).toBe("hits/hit0.txt");
 });
 
-// REQ-FUNC-ed6a4de8
 it("marks .gitignored entries as ignored and leaves them out of the search while the switch is on", async () => {
   const b = await bench({ ".gitignore": "build/\n*.log\n", "build/out.md": "# out", "run.log": "log" });
   const marks = async (gitignore: boolean) =>

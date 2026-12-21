@@ -1,4 +1,3 @@
-// REQ-FUNC-362ebed9 REQ-FUNC-f9d5ae8d REQ-REL-6a962d80
 import { randomUUID } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -86,7 +85,6 @@ it("selects and inspects documents through the processor's ports when they are s
     status: "indexed",
     sha256: expect.stringMatching(/^[a-f0-9]{64}$/),
   });
-  // The selection port decides what is selected: a scripted selection drops b.txt.
   select.mockImplementation(async () => ({
     paths: [{ path: "docs/a.md", size: 3 }],
     skipped: [],
@@ -110,7 +108,6 @@ it("keeps a document pending and retries it when the processor reports an interr
   const h = await harness(process);
   await writeFile(join(h.folder, "docs/a.md"), "# A");
   await h.service.reindexDocuments();
-  // Not stored as failed: the reconciliation it requested indexes it.
   expect(h.rows().get("docs/a.md")?.status).not.toBe("failed");
   await vi.waitFor(() => expect(h.rows().get("docs/a.md")?.status).toBe("indexed"), {
     timeout: 6000,
@@ -141,7 +138,6 @@ it("inspects a source in-process with identity, binary and change checks", async
   expect(
     await inspectSource({ root, path: "b.txt", kind: "text", identity: await identity("b.txt"), signal }),
   ).toMatchObject({ status: "ok", binary: true });
-  // A different file identity than the one main checked means the source changed.
   expect(
     await inspectSource({ root, path: "a.txt", kind: "text", identity: await identity("b.txt"), signal }),
   ).toEqual({ status: "changed" });
@@ -191,7 +187,6 @@ it("keeps the index when a reindex cannot obtain the selection", async () => {
   expect(h.rows().get("docs/a.md")?.status).toBe("indexed");
 });
 
-// RULING-006
 it("stores a document as failed after two indexer crashes while it was processed, until it changes", async () => {
   await load();
   let crashes = 0;
@@ -213,11 +208,9 @@ it("stores a document as failed after two indexer crashes while it was processed
   expect(h.rows().get("docs/poison.md")?.error).toBe("PROCESSING");
   expect(crashes).toBe(2);
   expect(h.rows().get("docs/fine.md")?.status).toBe("indexed");
-  // Not retried while unchanged...
   h.service.refreshDocuments();
   await new Promise((resolve) => setTimeout(resolve, 1500));
   expect(crashes).toBe(2);
-  // ...but a changed file is processed again.
   await writeFile(join(h.folder, "docs/poison.md"), "# Poison v2");
   await h.service.reindexDocuments();
   expect(crashes).toBeGreaterThan(2);
@@ -237,7 +230,6 @@ it("persists the chunks and vectors a processor port returns", async () => {
     rank: async () => [],
     release: async () => {},
   };
-  // The indexer's real processor output, returned through the port as the desktop host does.
   const real = createDocumentProcessor(async () => ({ kind: "pdf", pages: [] }), port);
   const process = Object.assign((input: Parameters<DocumentProcessor>[0]) => real(input), {
     modelId: () => port.modelId,
@@ -333,8 +325,6 @@ it("keeps failed watcher generations blocked even after ready and recovers on Re
   const ingest = (h.service as unknown as { ingest: Ingester }).ingest;
   const watcher = () => (ingest as unknown as { watcher: FSWatcher }).watcher;
   await writeFile(join(h.folder, "docs/source.txt"), "one");
-  // An explicit pass: the watcher may not have reported the new file yet, and an idle indexer is then
-  // ready with nothing searchable.
   await h.service.reindexDocuments();
   await ingest.waitIdle();
   expect(status()).toMatchObject({ state: "ready", searchable: 1 });

@@ -1,8 +1,6 @@
-// REQ-UX-1676bc64
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-/** Controls the native transcript viewport; content, wheel and touch keep their usual ownership. */
 export function TranscriptScroll({
   viewport,
   content,

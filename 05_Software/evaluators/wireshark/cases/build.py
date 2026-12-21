@@ -1,5 +1,3 @@
-"""Generate the evaluator's two synthetic saved captures."""
-
 from base64 import b64encode
 from pathlib import Path
 import runpy

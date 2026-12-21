@@ -1,6 +1,3 @@
-"""FreeCAD's console program (spec REQ-DATA-10208140 §1, §3): locate it, and run the adaptor's worker in safe mode in a
-staging folder with a time limit. FreeCAD never sees the source file: the worker opens a copy."""
-
 from __future__ import annotations
 
 import json
@@ -23,7 +20,6 @@ BELOW = (27, 0)
 LOG_LIMIT = 1024 * 1024
 WORKER = Path(__file__).resolve().parent / "worker"
 TEMPLATES = Path(__file__).resolve().parent / "templates.py"
-# The Python environment of VERA's runtime must not reach FreeCAD's own interpreter.
 _SCRUBBED = ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE", "PYTHONSAFEPATH", "PYTHONNOUSERSITE",
              "VIRTUAL_ENV", "CONDA_PREFIX", "UV", "UV_INTERNAL__PARENT_INTERPRETER")
 
@@ -35,8 +31,6 @@ class Engine:
 
 
 class Failed(Exception):
-    """FreeCAD failed, crashed or ran past the time limit; `code` is timeout, engine or output."""
-
     def __init__(self, code: str, message: str) -> None:
         super().__init__(message)
         self.code = code
@@ -74,7 +68,6 @@ def candidates() -> list[str]:
 
 
 def locate() -> Engine:
-    """The FreeCAD VERA resolved (VERA_PROGRAM_FREECADCMD), else the usual places; 1.1 or newer, below 27."""
     given = os.environ.get("VERA_PROGRAM_FREECADCMD")
     for candidate in candidates():
         if not os.path.isfile(candidate):
@@ -95,7 +88,6 @@ def install_root(executable: str) -> Path:
 
 
 def prepare(work: Path) -> None:
-    """Copies the worker and the template rules into the staging folder: FreeCAD imports only these copies."""
     shutil.copytree(WORKER, work / "worker", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     shutil.copy2(TEMPLATES, work / "worker" / "vera_templates.py")
     (work / "tmp").mkdir()
@@ -127,8 +119,6 @@ def _kill(process: subprocess.Popen[bytes]) -> None:
 
 
 def run(engine: Engine, work: Path, request: dict[str, Any], log: Path, time_limit: float) -> dict[str, Any]:
-    """One FreeCAD process: writes request.json, runs `freecadcmd --safe-mode worker/worker_main.py` in `work` and
-    returns response.json. Appends the command line and FreeCAD's output (bounded) to `log`."""
     (work / "request.json").write_text(json.dumps(request), encoding="utf-8")
     response = work / "response.json"
     response.unlink(missing_ok=True)
@@ -175,7 +165,6 @@ def run(engine: Engine, work: Path, request: dict[str, Any], log: Path, time_lim
 
 def _append_log(log: Path, output: Path) -> None:
     data = output.read_bytes() if output.exists() else b""
-    # FreeCAD's progress bar writes carriage returns and tabs; keep the log readable.
     data = re.sub(rb"[\t ]*\r[\t ]*", b"\n", data)
     data = re.sub(rb"\n{3,}", b"\n\n", data)
     if len(data) > LOG_LIMIT:

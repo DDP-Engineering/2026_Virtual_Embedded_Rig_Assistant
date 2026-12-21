@@ -103,7 +103,6 @@ it("completes manual sign-in, clears secret draft/caches, offers subscription mo
   expect([...container.querySelectorAll("button")].some((button) => button.textContent === "Sign out")).toBe(
     false,
   );
-  // A selected session reference remains visible as a fallback after sign-out.
   expect(container.querySelectorAll('option[value="chatgpt/mock-subscription"]')).toHaveLength(1);
 });
 it("cancel clears pending manual input and disabled settings prevent start", async () => {

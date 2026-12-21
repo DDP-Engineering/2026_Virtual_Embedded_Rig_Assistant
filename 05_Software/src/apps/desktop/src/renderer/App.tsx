@@ -64,14 +64,12 @@ import { screenHelpPage } from "./lib/help-pages.js";
 import { playNotificationSound } from "./lib/notification-sound.js";
 import { globalShortcutBlocked, ShortcutContext, shortcutCommand } from "./lib/shortcuts.js";
 
-// Loaded on first open, not at start (D4): Settings and its panels, and the terminal with xterm.
 const Settings = lazy(() =>
   import("./components/settings.js").then(({ Settings }) => ({ default: Settings })),
 );
 const TerminalTab = lazy(() =>
   import("./components/terminal-tab.js").then(({ TerminalTab }) => ({ default: TerminalTab })),
 );
-/** The folder of the workbench open when VERA last ran; the next start reopens it (F9). */
 const LAST_WORKBENCH_KEY = "vera.workbench.last";
 
 export function App() {
@@ -79,7 +77,6 @@ export function App() {
   const { confirm, confirmation } = useConfirmation();
   const [settings, setSettings] = useState(false);
   const [plugins, setPlugins] = useState(false);
-  /** The open help page; Help is a detour like Plugins, so hidden drafts survive it. */
   const [help, setHelp] = useState<string>();
   const [newWorkbench, setNewWorkbench] = useState(false);
   const [editor, setEditor] = useState<WorkbenchSnapshot>();
@@ -101,17 +98,11 @@ export function App() {
     () => confirm({ title: t("projects.discardChanges"), accept: t("projects.discard") }),
     [confirm, t],
   );
-  /**
-   * False when the engineer keeps unsaved workbench editor or Settings page edits instead of navigating away
-   * (REQ-UX-6a1c936e). Confirming discards once the page with the draft unmounts; its unmount reports it
-   * clean, so a navigation that does not happen after all (a cancelled folder picker) keeps the guard.
-   */
   const leaveEditor = useCallback(
     () =>
       !attentionNavigation.current && ((!editorDirty.current && !settingsDirty.current) || confirmDiscard()),
     [confirmDiscard],
   );
-  /** Help is a detour that keeps the workbench editor mounted, but it unmounts a Settings page. */
   const leaveSettings = useCallback(() => !settingsDirty.current || confirmDiscard(), [confirmDiscard]);
   const openEditor = useCallback((value: WorkbenchSnapshot, section?: ConfigSection) => {
     editorOrigin.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -127,13 +118,11 @@ export function App() {
     restoreEditorFocus.current = false;
     const origin = editorOrigin.current;
     editorOrigin.current = null;
-    // A menu item that opened the editor is gone once its menu closed; fall back to the overview Edit.
     if (origin && origin !== document.body && origin.isConnected && origin.getClientRects().length > 0)
       origin.focus();
     else document.querySelector<HTMLElement>('[data-action="edit-workbench-overview"]')?.focus();
   }, [editor]);
   const [section, setSettingsSection] = useState("appearance");
-  /** Another Settings page asks first while the open one has unsaved changes. */
   const setSection = useCallback(
     async (next: string) => {
       if (next === section) return true;
@@ -162,7 +151,6 @@ export function App() {
   }>();
   const [composerFocus, setComposerFocus] = useState<{ id: string; request: number; quiet?: boolean }>();
   const composerFocusSequence = useRef(0);
-  // Docs tree entries attached to each session's next message (TASK-2fef1397).
   const [attached, setAttached] = useState<Record<string, readonly string[]>>({});
   const [sessionError, setSessionError] = useState<unknown>();
   const [sessionErrorAt, setSessionErrorAt] = useState<"list" | "navigation">("navigation");
@@ -225,7 +213,6 @@ export function App() {
       if (!configOnly) {
         setLinkedTranscript(undefined);
         if (active) {
-          // A copied workbench can reuse the stored id, but its Files data belongs to the old folder.
           client.removeQueries({
             predicate: ({ queryKey: [channel, owner] }) =>
               owner === active.config.id &&
@@ -244,17 +231,10 @@ export function App() {
     },
     [client, changed],
   );
-  /**
-   * After the active workbench closes only what belonged to it goes (its session and chat). A page
-   * the user opened while the close was pending, such as New Workbench or Plugins, stays open.
-   */
   const benchClosed = useCallback(() => {
-    // A workbench the engineer closed is not reopened at the next start.
     try {
       localStorage.removeItem(LAST_WORKBENCH_KEY);
-    } catch {
-      /* Disabled storage. */
-    }
+    } catch {}
     setLinkedTranscript(undefined);
     setActiveSession(undefined);
     setChat(false);
@@ -279,10 +259,6 @@ export function App() {
     const folder = bench.data?.folder ?? recent.data?.find((entry) => entry.id === benchId)?.folder;
     return bench.data && folder ? { ...bench.data, folder, readOnly } : undefined;
   }, [bench.data, benchId, recent.data, readOnly]);
-  /**
-   * Shows a session of the shown workbench, or of `workbenchId` when the caller has just brought that one
-   * forward; callers have already confirmed leaving a dirty editor.
-   */
   const openSession = useCallback(
     (id: string, linked = false, workbenchId = benchId, questionId?: string) => {
       setLinkedTranscript(linked ? { sessionId: id, workbenchId, questionId } : undefined);
@@ -297,9 +273,7 @@ export function App() {
       if (workbenchId)
         try {
           localStorage.setItem(`vera.session.${workbenchId}`, id);
-        } catch {
-          /* Disabled storage. */
-        }
+        } catch {}
     },
     [benchId],
   );
@@ -307,8 +281,6 @@ export function App() {
     async (id: string) => {
       if (!(await leaveEditor())) return;
       openSession(id);
-      // A chosen session is read and answered: typing goes to its message box, not the list row.
-      // Quiet: a session showing one of its documents keeps that tab.
       setComposerFocus({ id, request: ++composerFocusSequence.current, quiet: true });
     },
     [leaveEditor, openSession],
@@ -325,19 +297,15 @@ export function App() {
   useEffect(() => {
     if (!benchId || !sessions.data) return;
     if (activeSession && sessions.data.some((s) => s.id === activeSession)) return;
-    // A session opened in a workbench just brought forward may be newer than its cached list.
     if (activeSession && sessions.isFetching) return;
     let remembered: string | null = null;
     try {
       remembered = localStorage.getItem(`vera.session.${benchId}`);
-    } catch {
-      /* Disabled storage. */
-    }
+    } catch {}
     const id = sessions.data.find((s) => s.id === remembered)?.id ?? sessions.data[0]?.id;
     setActiveSession(id);
   }, [benchId, sessions.data, sessions.isFetching, activeSession]);
   const operation = useCallback(
-    /** `at` places a failure: a session list action shows it above the rows it acted on. */
     async (action: () => Promise<void>, at: "list" | "navigation" = "navigation") => {
       if (operationBusy.current) return false;
       operationBusy.current = true;
@@ -358,17 +326,13 @@ export function App() {
     },
     [changed],
   );
-  // F9: a start reopens the workbench that was open when VERA last ran, and its last session.
   const lastFolder = activeWorkbench?.folder;
   useEffect(() => {
     if (!lastFolder) return;
     try {
       localStorage.setItem(LAST_WORKBENCH_KEY, lastFolder);
-    } catch {
-      /* Disabled storage. */
-    }
+    } catch {}
   }, [lastFolder]);
-  /** A page the engineer opened while the start was reopening the workbench; it stays shown. */
   const otherPage = useRef(false);
   otherPage.current = settings || plugins || help !== undefined || newWorkbench || !!editor;
   const restoreStarted = useRef(false);
@@ -380,15 +344,11 @@ export function App() {
     let folder: string | null = null;
     try {
       folder = localStorage.getItem(LAST_WORKBENCH_KEY);
-    } catch {
-      /* Disabled storage. */
-    }
-    // Only a listed workbench whose folder is still there; a missing one stays listed for removal.
+    } catch {}
     const entry = recent.data.find((row) => row.folder === folder && !row.missing);
     if (!entry) return;
     void operation(async () => {
       const opened = await api.invoke("workbench.open", { folder: entry.folder }).catch(() => undefined);
-      // A workbench the engineer opened meanwhile stays the shown one.
       if (!opened || client.getQueryData(["workbench.active"])) return;
       benchChanged(opened, true);
       if (!otherPage.current) setRestoreChat(true);
@@ -406,7 +366,6 @@ export function App() {
   ]);
   useEffect(() => {
     if (!restoreChat || !benchId || !sessions.data) return;
-    // Waits for the effect above that selects the remembered session.
     if (sessions.data.length > 0 && !activeSession) return;
     setRestoreChat(false);
     if (!activeSession || otherPage.current) return;
@@ -456,7 +415,6 @@ export function App() {
       if (target) showVerifiedSession(target, target.questionId);
     });
   }, [notificationToken, activityOpen, sessionPending, navigateToAttention, showVerifiedSession]);
-  /** Creates (or reuses an empty) session and opens it; `then` receives its id. */
   const createWith = useCallback(
     async (then?: (id: string) => void) => {
       if (!benchId || readOnly || sessionPending || !(await leaveEditor())) return;
@@ -505,7 +463,6 @@ export function App() {
       clear: (id, paths) =>
         setAttached((all) => ({ ...all, [id]: (all[id] ?? []).filter((p) => !paths.includes(p)) })),
       full: !!activeSession && (attached[activeSession]?.length ?? 0) >= ATTACHMENT_LIMIT,
-      // A chat opens to take the entry: the active session's, or a new or reused empty one.
       attach:
         benchId && !readOnly
           ? (path) =>
@@ -542,11 +499,9 @@ export function App() {
     !snapshot.isPending &&
     !info.isError &&
     !snapshot.isError;
-  // First run, or every provider removed: the empty screen says what is missing.
   const noModel = !!snapshot.data && !snapshot.data.settings.defaultModel;
   const sections = useSettingsSections();
 
-  /** False when the engineer stays; opening Settings while it is shown leaves nothing, so it never asks. */
   const navigate = useCallback(
     async (value: boolean, nextSection?: string) => {
       if (value && settings && nextSection !== undefined) return setSection(nextSection);
@@ -563,13 +518,11 @@ export function App() {
       setHelp(undefined);
       setNewWorkbench(false);
       setEditor(undefined);
-      // Settings is a detour: leaving it shows the conversation again when one was open.
       if (!value && !settings) setChat(false);
       return true;
     },
     [leaveEditor, leaveSettings, help, plugins, settings, setSection],
   );
-  // An error about the model or its credential offers a button to the page that fixes it.
   useEffect(() => {
     const open = () => {
       void navigate(true, "providers");
@@ -578,7 +531,6 @@ export function App() {
     return () => window.removeEventListener(OPEN_PROVIDERS, open);
   }, [navigate]);
   const clearComposerFocus = useCallback(() => setComposerFocus(undefined), []);
-  // Documents open as tabs of the chat area, so opening one shows it (TASK-79f6ffd3).
   const revealChat = useCallback(async () => {
     if (!(await leaveEditor())) return;
     setChat(true);
@@ -599,7 +551,6 @@ export function App() {
   }, [leaveEditor]);
   const showPlugins = async () => {
     if (attentionNavigation.current || (settings && !(await leaveSettings()))) return;
-    // Installing a package is a reversible detour; the editor remains its draft owner.
     setPlugins(true);
     setHelp(undefined);
     setSettings(false);
@@ -612,7 +563,6 @@ export function App() {
     }));
     void showPlugins();
   };
-  /** Opens Help as a detour: hidden drafts (New Workbench, the workbench editor) stay mounted. */
   const showHelp = useCallback(
     async (page: string) => {
       if (attentionNavigation.current || !(await leaveSettings())) return;
@@ -646,7 +596,6 @@ export function App() {
       if (!result.folder) return;
       const found = await api.invoke("workbench.inspect", { folder: result.folder });
       if (!found.existing) {
-        // A plain project folder is not a workbench yet: New Workbench continues with it.
         setCreateFolder((current) => ({ path: found.folder, request: (current?.request ?? 0) + 1 }));
         setNewWorkbench(true);
         setEditor(undefined);
@@ -812,11 +761,7 @@ export function App() {
         openSession={openActivitySession}
         activity={sessionActivity.data}
         stopSession={(id) => {
-          // Stop leaves the sidebar usable and the shown workbench and session as they are.
           setSessionError(undefined);
-          // Stop withdraws the session's queued messages. Only the shown session's subscription puts
-          // their text back in its composer, so for another session the text is read first (U4).
-          // A session of a background workbench is out of reach of session.get and of this composer.
           const own = sessionActivity.data?.some(
             (row) => row.workbenchId === benchId && row.sessions.some((session) => session.id === id),
           );
@@ -882,7 +827,6 @@ export function App() {
             move={(id, offset) =>
               operation(async () => {
                 await api.invoke("session.move", { workbenchId: benchId, sessionId: id, offset });
-                // Refresh before the list is enabled again so focus returns to the moved row.
                 await client.invalidateQueries({ queryKey: ["session.list", benchId] });
               }, "list")
             }
@@ -911,7 +855,6 @@ export function App() {
           </button>
         </>
       )}
-      {/* A session list action's failure shows above its rows instead (E6). */}
       {sessionError !== undefined && !(benchId && sessionErrorAt === "list") && (
         <ErrorMessage error={sessionError} />
       )}
@@ -930,12 +873,9 @@ export function App() {
             gitLease={bench.data?.config.interface.git_status ? indexLease : undefined}
             reveal={revealChat}
           >
-            {/* One session view per window (PERF-05): the chat and its side tabs share one read. */}
             <SessionViewProvider
               key={`${bench.data?.folder ?? ""}/${benchId ?? ""}`}
               workbenchId={benchId}
-              // Kept while Settings, Help or Plugins cover the chat, so returning shows it at once
-              // instead of reading and folding the whole session again.
               id={benchId ? activeSession : undefined}
               changed={changed}
             >
@@ -1013,7 +953,6 @@ export function App() {
                         readOnly={readOnly}
                         editExclusions={async () => {
                           if (!activeWorkbench || !(await leaveSettings())) return;
-                          // Like Edit in the workbench list: the editor replaces the other views.
                           setNewWorkbench(false);
                           setPlugins(false);
                           setHelp(undefined);
@@ -1149,7 +1088,6 @@ export function App() {
                         />
                       </Suspense>
                     )}
-                    {/* Stays mounted while hidden so an unsaved draft survives navigation. */}
                     <div hidden={settings || plugins || help !== undefined || !newWorkbench}>
                       <WorkbenchCreate
                         key={createdCount}
@@ -1157,10 +1095,8 @@ export function App() {
                         shown={!settings && !plugins && help === undefined && newWorkbench}
                         created={(value) => {
                           setCreatedCount((count) => count + 1);
-                          // The folder Open Workbench handed over is used: the next New Workbench starts empty (U7).
                           setCreateFolder(undefined);
                           benchChanged(value);
-                          // The next thing a user does with a new workbench is ask something.
                           const workbenchId = value.config.id;
                           void operation(async () => {
                             const session = await api.invoke("session.create", {
@@ -1253,10 +1189,6 @@ export function App() {
                       <ErrorMessage error={{ code: "INVALID", messageKey: "provider.noProvider" }} />
                     </div>
                   )}
-                  {/* Settings, Help and Plugins hide the conversation instead of unmounting it (F9): its
-                      search, open disclosures and place survive, while hidden it is out of the focus
-                      order and the accessibility tree, and its effects (shortcuts, timers, observers)
-                      are released until it shows again. */}
                   {chat && benchId && !newWorkbench && !editor && (
                     <KeepMounted mode={chatShown ? "visible" : "hidden"}>
                       <DocumentTabs

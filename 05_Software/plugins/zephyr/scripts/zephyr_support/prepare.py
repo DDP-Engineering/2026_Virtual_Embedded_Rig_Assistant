@@ -1,11 +1,3 @@
-"""prepare-workspace: the only operation that contacts the network (spec REQ-DATA-d8ecee6a section 3,
-REQ-FUNC-cf1cadee).
-
-`west init -l` creates `.west/config` from the local manifest folder when it is missing (no network); `west update
---narrow -o=--depth=1` then fetches exactly the manifest's projects. Afterwards every checkout must be at the request's
-revision, otherwise the run is `error` naming the projects.
-"""
-
 from __future__ import annotations
 
 import sys

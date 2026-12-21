@@ -7,7 +7,6 @@ import { useIndexedDocuments, useReindexDocuments } from "./document-index-queri
 import { useDescribeDocument } from "./file-actions.js";
 import { IndexStatusSummary, useDocumentIndexStatus } from "./index-status.js";
 
-/** Shows measured indexing status and exceptional records on the visible overview page. */
 export function WorkbenchIndexDetails({
   workbenchId,
   indexLease,

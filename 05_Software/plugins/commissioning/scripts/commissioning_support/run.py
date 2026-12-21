@@ -1,10 +1,3 @@
-"""The run folder and its state machine: start, gate, attempts, evidence, confirmations, holds, nonconformities, stop,
-report and sign-off (spec REQ-DATA-dbe88ed7 sections 2.4-2.10).
-
-All state lives in run.json, rewritten atomically while run.lock is held. Nothing here opens a connection or starts a
-process: device commands are only printed (REQ-SEC-3a045171).
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -48,8 +41,6 @@ def _open_runs(results: Path) -> Iterator[dict[str, Any]]:
 
 
 def _finished(data: dict[str, Any]) -> bool:
-    """An open run that holds its resources no longer: every step and precondition has a verdict other than
-    awaiting-confirmation, no attempt is prepared without evidence and no point is held (REQ-REL-f828ff0e)."""
     try:
         if data.get("holds"):
             return False
@@ -143,7 +134,6 @@ class Run:
         loaded = load(file, workspace.relative(cwd, file), 64 * 1024 * 1024, "run-unknown", "commissioning-run")
         return Run(cwd, spelled, folder, loaded.data)
 
-    # -- files ----------------------------------------------------------------------------------------------------
 
     def save(self) -> None:
         report.write_json(self.folder / RUN_FILE, self.data)
@@ -160,7 +150,6 @@ class Run:
             ) from error
         os.close(handle)
         try:
-            # Read again under the lock: another call may have changed the run since this one opened it.
             self.data = load(self.folder / RUN_FILE, self.relative(self.folder / RUN_FILE), 64 * 1024 * 1024, "run-unknown", "commissioning-run").data
             yield
         finally:
@@ -197,7 +186,6 @@ class Run:
     def touch(self) -> None:
         self.data["revision"] += 1
 
-    # -- gate (2.5) -----------------------------------------------------------------------------------------------
 
     def gate(self, step: dict[str, Any]) -> None:
         if self.data["state"] != "open" and step["list"] != "cleanup":
@@ -211,7 +199,6 @@ class Run:
             raise refused("dependency-open", f"Step {step['id']} waits for {', '.join(waiting)} to pass.")
         action = step.get("action") or {}
         if action.get("operation") == "write" and step["list"] != "cleanup":
-            # Cleanup writes bring the plant to its declared safe state and are always handed out.
             if self.data["holds"]:
                 points = ", ".join(f"{hold['resource']}/{hold['point']}" for hold in self.data["holds"])
                 raise refused(
@@ -226,7 +213,6 @@ class Run:
                 )
 
     def attempt(self, step: dict[str, Any], retest: bool) -> dict[str, Any]:
-        """The step's pending attempt, or a new one when the step has none or a failed or blocked one is retested."""
         attempts = self.state(step["id"])["attempts"]
         if attempts and attempts[-1].get("verdict") is None:
             return attempts[-1]
@@ -241,7 +227,6 @@ class Run:
         return entry
 
     def pending_writes(self) -> list[dict[str, Any]]:
-        """Steps whose write was handed out and whose result is not recorded: the device may have acted."""
         out = []
         for step in self.plan.steps:
             attempts = self.state(step["id"])["attempts"]
@@ -251,14 +236,12 @@ class Run:
         return out
 
     def hold_pending(self, step: dict[str, Any], attempt: dict[str, Any], reason: str) -> None:
-        """A handed-out write closed without its result: its point's state is unknown (REQ-REL-8446497e)."""
         action = step["action"]
         self.data["holds"].append(
             {"step": step["id"], "attempt": attempt["n"], "resource": action["resource"], "point": action["point"], "reason": reason, "physical": "unknown"}
         )
 
     def fresh(self, step: dict[str, Any]) -> None:
-        """The inputs on disk are still the frozen ones (REQ-SEC-65ee5b7e)."""
         frozen = self.data["inputs"]
         for key, code in INPUT_CODES.items():
             if key in frozen and _sha(self.cwd / frozen[key]["path"]) != frozen[key]["sha256"]:
@@ -269,7 +252,6 @@ class Run:
             if _sha(self.cwd / profile["path"]) != profile["sha256"]:
                 raise refused("profile-changed", f"{profile['path']} changed after the run started; start a new run for the new profile.")
 
-    # -- operations -----------------------------------------------------------------------------------------------
 
     def prepare(self, ident: str, retest: bool) -> dict[str, Any]:
         with self.locked():
@@ -442,7 +424,6 @@ class Run:
             self.save()
             return entry
 
-    # -- verdicts and nonconformities (2.8) -----------------------------------------------------------------------
 
     def conclude(self, step: dict[str, Any], attempt: dict[str, Any], verdict: str, reason: str) -> None:
         attempt["verdict"] = verdict
@@ -471,7 +452,6 @@ class Run:
             current["closedBy"] = {"step": step["id"], "attempt": attempt["n"]}
             current["closedAt"] = attempt["at"]
 
-    # -- views ----------------------------------------------------------------------------------------------------
 
     def step_view(self, ident: str) -> dict[str, Any]:
         step = self.definition(ident)
@@ -505,7 +485,6 @@ class Run:
         return out
 
     def next_steps(self) -> list[dict[str, Any]]:
-        """Steps that still take an action, each with what it waits for; concluded and closed steps are left out."""
         out = []
         for step in self.plan.steps:
             verdict = self.verdict(step["id"])
@@ -517,7 +496,7 @@ class Run:
             try:
                 if verdict != "awaiting-confirmation":
                     self.gate(step)
-            except Exception as error:  # noqa: BLE001 - a Refused names what the step waits for
+            except Exception as error:  # noqa: BLE001
                 problems = getattr(error, "problems", None)
                 waiting = problems[0]["code"] if problems else "refused"
             if waiting == "run-closed":

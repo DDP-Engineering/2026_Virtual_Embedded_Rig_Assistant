@@ -1,13 +1,3 @@
-"""Writes tests/fixtures/freecad/fit-board/fit-board.kicad_pcb from KiCad 10's own footprint libraries.
-
-    python make-freecad-fit-board.py <KiCad share/kicad folder> <output folder>
-
-A 60 x 40 mm board (Edge.Cuts 100,100 .. 160,140) for the enclosure fixture of tests/fixtures/freecad: four M3
-mounting holes 3.5 mm from the corners, a USB-C receptacle at the front edge (KiCad y = 140), a tall 8 mm radial
-electrolytic capacitor and a 0603 resistor whose 3D model is left out (a component VERA cannot see in the STEP).
-The header comes from tests/fixtures/kicad/board/clean.kicad_pcb (KiCad 10, version 20260206).
-"""
-
 import re
 import sys
 import uuid
@@ -18,7 +8,6 @@ here = Path(__file__).resolve().parent.parent
 template = (here / "fixtures/kicad/board/clean.kicad_pcb").read_text(encoding="utf-8")
 header = template[: template.index("\t(footprint ")]
 
-# (reference, library, footprint, KiCad x, KiCad y, rotation, keep the 3D model)
 PARTS = [
     ("H1", "MountingHole", "MountingHole_3.2mm_M3", 103.5, 136.5, 0, True),
     ("H2", "MountingHole", "MountingHole_3.2mm_M3", 156.5, 136.5, 0, True),
@@ -43,7 +32,6 @@ def footprint(ref, lib, name, x, y, rotation, model):
         text = re.sub(r"\n\t\(model .*?\n\t\)", "", text, flags=re.S)
     text = text.replace('"REF**"', f'"{ref}"', 1)
     text = text.replace('\t(layer "F.Cu")', f'\t(layer "F.Cu")\n\t(uuid "{stable_uuid(ref)}")\n\t(at {x} {y}{f" {rotation}" if rotation else ""})', 1)
-    # Library footprints carry no uuids on their items; KiCad assigns them on load.
     out_lines = [f'(footprint "{lib}:{name}"'] + text.splitlines()
     return "\n".join("\t" + line if line else line for line in out_lines) + "\n"
 

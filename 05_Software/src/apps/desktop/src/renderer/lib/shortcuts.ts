@@ -7,7 +7,6 @@ import {
 import { createContext } from "react";
 export const ShortcutContext = createContext<ShortcutOverrides | undefined>(undefined);
 
-/** Local dialogs, recording controls, IME and handled/repeated events retain ownership. */
 export function globalShortcutBlocked(event: KeyboardEvent, allowModifiers = false): boolean {
   return (
     event.defaultPrevented ||
@@ -27,10 +26,7 @@ export function bindingFromEvent(event: KeyboardEvent): string | undefined {
     event.getModifierState("AltGraph")
   )
     return;
-  // Digits and comma/slash use their physical base positions, including shifted symbols.
-  // Letters follow event.key so a layout's letter names stay meaningful.
   let key = event.key;
-  // Some Windows-injected events omit code; use the standard shifted symbol's base.
   const shifted: Record<string, string> = {
     "!": "1",
     "@": "2",
@@ -65,7 +61,6 @@ export function shortcutCommand(
 export function displayBinding(binding: string): string {
   return binding.replace("Mod", "Ctrl");
 }
-/** Alt+Shift+ArrowUp/ArrowDown on a sidebar row moves it one place (TASK-c99ca08c). */
 export function reorderOffset(event: {
   key: string;
   altKey: boolean;

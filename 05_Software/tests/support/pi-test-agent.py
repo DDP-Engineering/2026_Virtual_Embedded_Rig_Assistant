@@ -1,10 +1,3 @@
-"""A minimal SSH agent for the raspberry-pi-linux tests: holds one generated key and signs with it.
-
-Serves the agent protocol (identities and sign requests only) on a Windows named pipe or a Unix socket given as
---path, prints {"ready": true} when listening and logs every request as one JSON line to --log, so a test can show that
-the client authenticated through an agent and offered which key. It holds no key from the user's own agent.
-"""
-
 from __future__ import annotations
 
 import argparse

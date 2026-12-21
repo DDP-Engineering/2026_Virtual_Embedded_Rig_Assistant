@@ -9,7 +9,6 @@ import {
   veraError,
 } from "@vera/shared";
 
-/** Only scalar preferences cross the profile connection. Dedicated managers own sensitive operations. */
 export function profileRows(s: Settings): TerminalRow[] {
   const values: Record<TerminalProfileKey, TerminalRow["value"]> = {
     language: s.language,

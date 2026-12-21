@@ -1,11 +1,3 @@
-"""Discovery of CODESYS Development System installs and the workbench pin (spec REQ-DATA-8443e166 section 2).
-
-Only the file system is read; CODESYS is never started here. The standard distribution installs into
-`%ProgramFiles%/CODESYS <a.b.c.d>/` with `CODESYS/Common/CODESYS.exe`, `CODESYS/Profiles/<name>.profile.xml` and the
-scripting stubs in `CODESYS/ScriptLib` (an inferred layout, unproven until a real install is seen). Other folders and
-OEM distributions are not searched.
-"""
-
 from __future__ import annotations
 
 import json
@@ -76,8 +68,6 @@ def supported_text() -> str:
     return f">={'.'.join(map(str, low))},<{'.'.join(map(str, high[:2]))}"
 
 
-# Known folders (FOLDERID_*): VERA's runner passes no ProgramFiles or ProgramData to a program, so they are asked from
-# Windows itself, as the kicad plugin does.
 KNOWN = {
     "ProgramFiles": (0x905E63B6, 0xC1BF, 0x494E, (0xB2, 0x9C, 0x65, 0xB7, 0x32, 0xD3, 0xD2, 0x1A)),
     "ProgramData": (0x62AB5D82, 0xFDC1, 0x4DC3, (0xA9, 0xDD, 0x07, 0x0D, 0x1D, 0x49, 0x5D, 0x97)),
@@ -87,7 +77,6 @@ KNOWN = {
 
 
 def known_folder(name: str) -> str | None:
-    """A Windows known folder by the environment name it usually has; None elsewhere or on failure."""
     if sys.platform != "win32" or name not in KNOWN:
         return None
     try:
@@ -111,7 +100,6 @@ def known_folder(name: str) -> str | None:
 
 
 def folder_environment() -> dict[str, str]:
-    """The folder variables CODESYS needs to find its repositories, for a launch from VERA's reduced environment."""
     found: dict[str, str] = {}
     for name in KNOWN:
         value = known_folder(name)
@@ -134,11 +122,8 @@ def _has_entries(folder: Path) -> bool:
 
 
 def installs() -> list[Install]:
-    """The installs under %ProgramFiles%, newest version first; empty on another operating system."""
     if os.name != "nt":
         return []
-    # The Program Files known folder; VERA's runner passes no ProgramFiles variable. VERA_CODESYS_PROGRAM_FILES is the
-    # tests' seam: the runner passes only its allow-listed variables and the manifest's env, so no call can set it.
     base = os.environ.get("VERA_CODESYS_PROGRAM_FILES") or known_folder("ProgramFiles") or os.environ.get("ProgramFiles", "")
     if not base or not os.path.isabs(base):
         return []
@@ -177,7 +162,6 @@ def installs() -> list[Install]:
 
 
 def pin() -> dict[str, str] | None:
-    """The workbench pin codesys/environment.json ($CODESYS_ENVIRONMENT), or None when there is none."""
     raw = os.environ.get("CODESYS_ENVIRONMENT", "")
     if not raw:
         return None
@@ -208,7 +192,6 @@ def pin() -> dict[str, str] | None:
 
 
 def _check(install: Install, profile: str | None) -> str:
-    """The profile to use, or a refusal naming the first missing part."""
     where = f"CODESYS {install.version} in {install.root}"
     if not install.supported:
         raise refused("version-unsupported", f"{where} is outside the supported range {supported_text()}.")
@@ -228,7 +211,6 @@ def _check(install: Install, profile: str | None) -> str:
 
 
 def select(found: list[Install] | None = None) -> Environment:
-    """The environment every CODESYS operation uses; refused before any process starts."""
     if os.name != "nt":
         raise refused("codesys-absent", "The CODESYS Development System runs on Windows only; this is another operating system.")
     found = installs() if found is None else found

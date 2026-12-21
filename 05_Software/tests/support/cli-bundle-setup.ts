@@ -11,7 +11,6 @@ declare module "vitest" {
   }
 }
 
-/** Compile once per integration run; each consumer copies before modifying its private fixture. */
 export default async function setup(project: TestProject) {
   const root = resolve(import.meta.dirname, "../..");
   await mkdir(join(root, "node_modules/.cache"), { recursive: true });

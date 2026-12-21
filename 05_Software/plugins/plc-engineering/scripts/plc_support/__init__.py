@@ -1,5 +1,3 @@
-"""Support package of plc-tool (plc-engineering plugin); standard library only, no device access."""
-
 FORMAT = 1
 KIND = "plc-tool-result"
 TOOL = "plc-tool"

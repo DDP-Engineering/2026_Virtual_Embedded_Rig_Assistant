@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-e0e51891 REQ-UX-25921e97 REQ-UX-93fd56dc
 import { focusManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import type { ProgramRunInfo, RightPanelTab } from "@vera/shared";
@@ -129,7 +128,6 @@ it("follows live output only while the view is at its end", async () => {
   const state = stub([{ ...serve, command: { text: "node server.cjs", cwd: "D:/b" } }], "line 1\n");
   await render();
   await vi.waitFor(() => expect($("[data-run-output]")?.textContent).toBe("line 1\n"));
-  // jsdom has no layout: give the view a 100-pixel window on 1000 pixels of output.
   const view = $("[data-run-output]");
   let top = 0;
   Object.defineProperties(view, {
@@ -147,12 +145,10 @@ it("follows live output only while the view is at its end", async () => {
   };
   await print("line 2\n");
   expect(top).toBe(900);
-  // Reading back: new output arrives every second and leaves the view where the user put it.
   await scrollTo(200);
   await print("line 3\n");
   await print("line 4\n");
   expect(top).toBe(200);
-  // Back within a few pixels of the end: following resumes.
   await scrollTo(897);
   await print("line 5\n");
   expect(top).toBe(900);
@@ -166,7 +162,6 @@ it("reads only a short tail for a row, once for a finished run, and the whole lo
   await render();
   await vi.waitFor(() => expect($("[data-run-output]")?.textContent).toBe("boot\n"));
   expect(reads().map(([, request]) => request)).toEqual([{ workbenchId, id: serve.id, preview: true }]);
-  // Returning to the window does not read a finished run's log again.
   await act(async () => {
     focusManager.setFocused(false);
     focusManager.setFocused(true);
@@ -180,7 +175,6 @@ it("reads only a short tail for a row, once for a finished run, and the whole lo
 });
 
 it("starts a row's short tail at a whole line", async () => {
-  // 1003 rows: a 12,000-character window starts inside row 603.
   const lines = Array.from({ length: 1003 }, (_, row) => `row ${row} : the quick brown fox\n`).join("");
   stub(
     [{ ...serve, state: "exited", exitCode: 0, durationMs: 5, command: { text: "make", cwd: "D:/b" } }],

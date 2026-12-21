@@ -1,10 +1,3 @@
-"""prepare-libraries: a library set from a pinned Adafruit bundle tag (spec REQ-DATA-8f309a53).
-
-REQ-FUNC-37730607 (resolution and library set), REQ-REL-33085a32 (incompatible .mpy), REQ-REL-ca9500d0 (unknown
-library, failed download), REQ-SEC-15d58156 (pinned release assets, verified cache). No CircuitPython volume is read
-or written here: this is the only operation that may reach the network.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -83,7 +76,6 @@ def _save_record(tag: str, name: str, record: dict[str, Any]) -> None:
 
 
 def fetch(tag: str, name: str) -> dict[str, Any]:
-    """The cached zip `name` of `tag`, downloaded and recorded when absent (REQ-SEC-15d58156)."""
     base = _base()
     folder = home() / "bundles" / tag
     path = folder / name
@@ -100,7 +92,7 @@ def fetch(tag: str, name: str) -> dict[str, Any]:
     size = 0
     try:
         request = urllib.request.Request(url, headers={"User-Agent": f"{TOOL}/{VERSION}"})
-        with urllib.request.urlopen(request, timeout=TIMEOUT) as response, open(partial, "wb") as handle:  # noqa: S310 - fixed https base
+        with urllib.request.urlopen(request, timeout=TIMEOUT) as response, open(partial, "wb") as handle:  # noqa: S310
             while chunk := response.read(1 << 16):
                 size += len(chunk)
                 if size > ZIP_LIMIT:
@@ -125,8 +117,6 @@ def _safe(member: str) -> bool:
 
 
 class Archive:
-    """One bundle zip, read by member name and never extracted."""
-
     def __init__(self, path: Path) -> None:
         try:
             self.zip = zipfile.ZipFile(path)
@@ -143,7 +133,6 @@ class Archive:
         return self.zip.read(info)
 
     def library_index(self) -> dict[str, list[str]]:
-        """Library name -> its members below <root>/lib/."""
         prefix = f"{self.root}/lib/"
         index: dict[str, list[str]] = {}
         for member in self.members:
@@ -153,7 +142,7 @@ class Archive:
             head = rest.split("/", 1)[0]
             name = head if "/" in rest else re.sub(r"\.(mpy|py)$", "", head)
             if "/" not in rest and name == head:
-                continue  # a loose non-module file in lib/
+                continue
             index.setdefault(name, []).append(member)
         return index
 
@@ -207,7 +196,6 @@ def prepare(cwd: Path, folder: Path, document: dict[str, Any], requested: list[s
                 queue.append(dependency)
             if library not in required_by[dependency] and dependency not in requested:
                 required_by[dependency].append(library)
-    # Read and check every file before anything is written (REQ-REL-33085a32).
     contents: dict[str, list[tuple[str, bytes]]] = {}
     bad: list[str] = []
     total = 0

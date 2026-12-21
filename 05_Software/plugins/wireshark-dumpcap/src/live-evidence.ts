@@ -32,7 +32,6 @@ function digest(bytes: Buffer) {
   return { bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") };
 }
 
-/** Open a bounded ordinary file from the private native capture directory. */
 async function readNative(path: string, limit: number) {
   const before = await lstat(path);
   if (!before.isFile() || before.nlink !== 1 || before.size > limit || (await realpath(path)) !== path)
@@ -96,7 +95,6 @@ async function verifySegment(input: string, sequence: number, limit: number, sig
   return { segment, input, reference };
 }
 
-/** The length of the leading complete PCAPNG blocks: what a stopped dumpcap had written in full. */
 export function completePcapngLength(bytes: Buffer) {
   if (bytes.length < 12) return 0;
   const little = bytes.readUInt32LE(8) === 0x1a2b3c4d;
@@ -111,10 +109,6 @@ export function completePcapngLength(bytes: Buffer) {
   return offset;
 }
 
-/**
- * The segment dumpcap was writing when VERA stopped it. Dumpcap writes each packet as it captures it, but a stop
- * on Windows ends the process without a close, so the file keeps its complete blocks and loses a torn last one.
- */
 async function salvageSegment(input: string, sequence: number, limit: number, signal: AbortSignal) {
   const bytes = await readNative(input, limit);
   const length = completePcapngLength(bytes);
@@ -230,8 +224,6 @@ export async function finalizeLiveCapture(
   for (const { name, sequence } of entries) {
     const input = join(folder, name);
     const final = sequence === lastSequence;
-    // Dumpcap can receipt a failed terminal close. A later attempted member corroborates that an
-    // earlier receipted member had already closed through rotation.
     const closed = limits.rotation ? receipts.has(receiptPath(input)) : result.exitCode === 0;
     if (closed && (!final || result.exitCode === 0)) {
       try {
@@ -241,7 +233,6 @@ export async function finalizeLiveCapture(
         signal.throwIfAborted();
       }
     }
-    // A stopped or timed-out run never closes its last segment; keep its complete packets as a partial segment.
     if (final && (result.stopped || result.timedOut)) {
       try {
         verified.push(await salvageSegment(input, sequence, limits.maxSegmentBytes, signal));

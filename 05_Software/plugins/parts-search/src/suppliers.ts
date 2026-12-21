@@ -19,11 +19,9 @@ import {
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 const list = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
-/** An answer that is not the supplier's documented shape: the supplier is reported `failed`, never "nothing found". */
 const unexpected = (): SupplierAnswer => ({ items: [], partial: false, errors: ["unexpected-answer"] });
 const breaks = (values: unknown[], read: (entry: Record<string, unknown>) => PriceBreak | null) =>
   values.map((entry) => read(object(entry))).filter((entry): entry is PriceBreak => entry !== null);
-/** Collects readable items; an item without a part number or supplier part number makes the answer partial. */
 function collect(
   values: unknown[],
   read: (entry: Record<string, unknown>) => PartsItem | null,
@@ -181,7 +179,6 @@ const digikey: SupplierAdapter = {
             Keywords: request.text,
             Limit: request.limit,
             Offset: 0,
-            // Product Information v4 KeywordRequest.FilterOptionsRequest.SearchOptions (not confirmed live).
             ...(request.inStock ? { FilterOptionsRequest: { SearchOptions: ["InStock"] } } : {}),
           }),
         },
@@ -207,7 +204,6 @@ const digikey: SupplierAdapter = {
         skipped = true;
         continue;
       }
-      // `limit` counts products; every packaging variation of a counted product is an offer.
       if (!counted.has(mpn.toLowerCase()) && counted.size >= request.limit) break;
       counted.add(mpn.toLowerCase());
       for (const variation of variations) {
@@ -248,9 +244,6 @@ const digikey: SupplierAdapter = {
       }
     }
     if (!request.alternates || request.by !== "mpn") return { items, partial: skipped, errors: [] };
-    // Substitutes of the part number: Product Information v4 `search/{productNumber}/substitutions`, read from
-    // DigiKey's public documentation and not confirmed against the live API. A failure other than a refused
-    // credential leaves the search result as it is, with a note.
     try {
       const found = object(
         await partsJson(
@@ -311,7 +304,6 @@ const tme: SupplierAdapter = {
     );
   },
   async search(request, { token }, signal, http) {
-    // TME's phrase is 2..40 characters (OpenAPI v2): a longer query is cut at the last word that fits, and said so.
     const phrase = shorten(request.text, 40);
     const notes = phrase === request.text ? [] : [`TME searched the first 40 characters: '${phrase}'.`];
     const headers = {
@@ -348,7 +340,6 @@ const tme: SupplierAdapter = {
           if (symbol) offers.set(symbol, element);
         }
       } catch (error) {
-        // A refused credential still refreshes the token; any other failure keeps the products without prices.
         if (error instanceof PartsHttpError && ["auth", "cancelled"].includes(error.kind)) throw error;
         notes.push("TME's prices and stock could not be read; its products are listed without them.");
       }
@@ -399,10 +390,6 @@ const tme: SupplierAdapter = {
   },
 };
 
-/**
- * The currency a Farnell / element14 / Newark store prices in; the API states none. Stores not listed stay null.
- * From the stores' public sites, not confirmed against the live API.
- */
 const FARNELL_CURRENCIES: Record<string, string> = {
   "uk.farnell.com": "GBP",
   "ie.farnell.com": "EUR",
@@ -432,7 +419,6 @@ const FARNELL_CURRENCIES: Record<string, string> = {
 export function farnellCurrency(store: string): string | null {
   return FARNELL_CURRENCIES[store.toLowerCase()] ?? null;
 }
-/** A query cut to `max` characters at the last whole word that fits. */
 function shorten(value: string, max: number): string {
   if (value.length <= max) return value;
   const cut = value.slice(0, max + 1).lastIndexOf(" ");
@@ -451,7 +437,6 @@ const farnell: SupplierAdapter = {
     url.searchParams.set("resultsSettings.responseGroup", "large");
     const answer = object(await partsJson(url, { headers: { Accept: "application/json" } }, signal, http));
     const root = object(Object.entries(answer).find(([key]) => key.endsWith("Return"))?.[1]);
-    // No `*Return` root, or one with results but no product list, is not the documented answer.
     if (!Object.keys(root).length || (!Array.isArray(root.products) && Number(root.numberOfResults) !== 0))
       return unexpected();
     const { items, skipped } = collect(

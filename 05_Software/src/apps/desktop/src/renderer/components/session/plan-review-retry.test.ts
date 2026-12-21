@@ -199,7 +199,6 @@ it("retains the unsent composer while the view reloads without retaining disclos
   shared.state = undefined;
   await render();
   expect(input.isConnected).toBe(true);
-  // The draft stays editable; only sending waits for the view.
   expect(input.disabled).toBe(false);
   expect(send()?.disabled).toBe(true);
   expect(container.querySelector("[data-message-kind]")).toBeNull();

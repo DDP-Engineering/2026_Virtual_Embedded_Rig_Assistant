@@ -15,19 +15,9 @@
 #   "dbus-fast==5.2.0; sys_platform == 'linux'",
 # ]
 # ///
-"""Bounded BLE discovery and profile-bound GATT operations for VERA (program `ble-tool` of the ble-tools plugin).
-
-Operations: capabilities, scan, identify, discover-services, read-characteristic, subscribe-notifications,
-write-characteristic, release, report. The engine is Bleak 3.1.0 (WinRT on Windows 11, BlueZ on Linux) in the central
-role only; a device is a `ble-device` entry of lab/resources.json ($BLE_REGISTRY) checked against a profile file. Exit
-codes: 0 pass, 1 fail, 2 blocked, 3 incomplete or error.
-"""
-
 import os
 import sys
 
-# VERA hashes every file of the installed plugin folder: Python must not write a bytecode cache next to the
-# support package. Set before the first import of it.
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 

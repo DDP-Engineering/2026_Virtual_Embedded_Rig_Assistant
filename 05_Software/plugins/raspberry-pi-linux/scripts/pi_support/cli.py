@@ -1,5 +1,3 @@
-"""Arguments, dispatch and the one JSON document of pi-tool (spec REQ-DATA-44547a17 section 2)."""
-
 from __future__ import annotations
 
 import argparse
@@ -18,13 +16,10 @@ BOARD_OPERATIONS = (
     "run-task", "exec", "task-status", "stop-owned", "service-status", "service-start", "service-stop", "collect-logs", "fetch",
 )
 OPERATIONS = ("capabilities", "inspect-project", "report", *BOARD_OPERATIONS)
-# Looks at the board and leaves no files behind: no run folder.
 WITHOUT_RUN_FOLDER = ("check-host-key", "trust-host-key", "identify", "compare", "task-status", "service-status")
 
 
 class Parser(argparse.ArgumentParser):
-    """argparse that refuses with a JSON document instead of printing usage."""
-
     def error(self, message: str) -> None:  # type: ignore[override]
         raise Refused([problem("usage", f"{self.prog}: {message}")])
 
@@ -123,7 +118,6 @@ def main(argv: list[str]) -> int:
     document = report.header(operation if operation in OPERATIONS else "arguments", started)
     lifecycle = Lifecycle()
     if hasattr(signal, "SIGTERM") and os.name != "nt":
-        # VERA's Stop on Linux: finish at the next safe point like a stop request.
         signal.signal(signal.SIGTERM, lambda *_: setattr(lifecycle, "stopped", True))
     folder: Path | None = None
     supervised = operation in BOARD_OPERATIONS
@@ -146,8 +140,6 @@ def main(argv: list[str]) -> int:
             asyncio.run(_board(args, document, lifecycle, folder, cwd, spelled))
         code = 0
     except Refused as refusal:
-        # The helper refuses before it acts, so a refusal leaves the board as it was; only a helper that failed
-        # without its own document (remote-error) may have stopped halfway.
         if lifecycle.physical == "pending" and refusal.problems[0]["code"] != "remote-error":
             lifecycle.physical = "unchanged"
         document.update(refusal.fields)
@@ -160,9 +152,8 @@ def main(argv: list[str]) -> int:
         document["errors"] = [end.problem]
         code = report.EXIT[end.status]
     except SystemExit as exit_:
-        # --version and --help print their text and exit 0.
         return int(exit_.code or 0)
-    except Exception as error:  # noqa: BLE001 - one JSON document on every path
+    except Exception as error:  # noqa: BLE001
         document["status"] = "error"
         document["errors"] = [problem("internal", f"{type(error).__name__}: {str(error)[:300]}")]
         code = 3

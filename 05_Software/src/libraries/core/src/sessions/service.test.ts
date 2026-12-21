@@ -38,7 +38,6 @@ it("reports the durable cursor without projecting the transcript", async () => {
     expect.objectContaining({ code: "NOT_FOUND" }),
   );
 });
-// REQ-FUNC-5e2438d5 REQ-FUNC-2b462360 (PERF-05: stored events are trusted after write-time validation)
 it("reads a session without re-validating each stored event and leaves corrupt rows to the response check", async () => {
   const { service, handle } = await setup();
   const s = service.create();
@@ -65,16 +64,12 @@ it("reads a session without re-validating each stored event and leaves corrupt r
   parse.mockRestore();
   expect(read).toEqual({ snapshot: validated, seq: rows.at(-1)?.seq });
   expect(sessionStateSchema.safeParse(read.snapshot).success).toBe(true);
-  // A manual edit that breaks the state is caught by the router's response validation (INTERNAL).
   const update = handle.db.prepare("UPDATE events SET payload_json=? WHERE session_id=? AND seq=?");
   update.run(JSON.stringify({ type: "session.updated", title: 42 }), s.id, rows.at(-1)?.seq);
   expect(sessionStateSchema.safeParse(service.get(s.id).snapshot).success).toBe(false);
-  // A row that is not JSON makes the handler throw, which the router also maps to INTERNAL. SQLite's JSON5
-  // parser accepts this text for the turn-outcome index; JSON.parse does not.
   update.run("{broken:1}", s.id, rows.at(-1)?.seq);
   expect(() => service.get(s.id)).toThrow(SyntaxError);
 });
-// REQ-FUNC-acaeb296 REQ-SEC-bde59b0b
 it("returns one item's full stored field and refuses items, fields and sessions it does not have", async () => {
   const { service, handle } = await setup();
   const s = service.create();
@@ -106,7 +101,6 @@ it("returns one item's full stored field and refuses items, fields and sessions 
   const other = await setup();
   expect(() => other.service.itemDetail(s.id, "big", "preview")).toThrow(notFound);
 });
-// REQ-FUNC-9a6da7bb
 it("reuses a renamed unused session without changing its configuration and serializes repeated reuse requests", async () => {
   const { service } = await setup();
   const empty = service.create("replay/read-then-answer", "auto-edit");
@@ -216,7 +210,6 @@ it("keeps the creation-time next-step preference and saves suggestions outside t
     nextSteps: ["Run the missing tests", "Verify private-value"],
   });
 });
-// REQ-FUNC-1b882a4b REQ-FUNC-70479d66; runtime execution deferred by user.
 it("searches full persisted and pending messages literally and exports their ordered events", async () => {
   const { service, handle } = await setup();
   const s = service.create();
@@ -265,7 +258,6 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-// REQ-FUNC-e5b6a1c9: authored for deferred runtime verification.
 it("keeps full durable history and restart transcript while compacting only provider views", async () => {
   const { service, gateway, handle, host } = await setup({ registry: new core.ToolRegistry([]) });
   host.advanced = conservativeCounting;
@@ -311,7 +303,6 @@ it("keeps full durable history and restart transcript while compacting only prov
   for (let turn = 0; turn < 5; turn++) {
     service.send(session.id, `Use 3.3V; measure reset ${"u".repeat(850)}`);
     expect(await service.waitIdle(session.id)).toEqual({ stopReason: "end" });
-    // A turn ending above the trigger compacts in the background (REQ-FUNC-99acfc19).
     await service.waitCompaction(session.id);
   }
   expect(requests.some((r) => r.system.includes("Return only JSON:"))).toBe(true);
@@ -550,11 +541,9 @@ it("keeps the widened tool offer for later turns of the session after discovery"
   expect(offers[0]).toEqual(expect.arrayContaining(["read", "glob", "discover_tools"]));
   service.send(session.id, "Next turn");
   expect(await service.waitIdle(session.id)).toEqual({ stopReason: "end" });
-  // The next turn starts with the widened offer: no discovery step, the tools found before.
   expect(offers[2]).not.toContain("discover_tools");
   expect(offers[2]).toEqual(offers[1]);
   expect(offers[2]?.length).toBeGreaterThan((offers[0]?.length ?? 0) - 1);
-  // Another session starts with the starter list again.
   const other = service.create(null, "ask");
   service.send(other.id, "Fresh session");
   expect(await service.waitIdle(other.id)).toEqual({ stopReason: "end" });
@@ -598,7 +587,6 @@ it("stores every tool result of a step without copying the transcript per result
   const session = service.create();
   service.send(session.id, "Read four times");
   expect(await service.waitIdle(session.id)).toEqual({ stopReason: "end" });
-  // message.user, two message.done and turn.done copy it; the four tool.done events reuse the reply's copy.
   expect(copies).toBe(4);
   const rows = handle.db
     .prepare("SELECT content_json FROM messages WHERE session_id=? ORDER BY seq")
@@ -615,7 +603,6 @@ it("stores every tool result of a step without copying the transcript per result
   ]);
   expect(stored.flatMap((m) => (m.role === "toolResult" ? [m.toolCallId] : []))).toEqual(calls);
 });
-// REQ-FUNC-d8eb63f8
 it.each([null, "high"])(
   "replays encrypted reasoning only in the same session and route with effort %s",
   async (effort) => {
@@ -779,7 +766,6 @@ it("withholds browser tools if access changes before the session gateway sends t
   expect(dispatched.flat().filter((name) => name.startsWith("browser_"))).toEqual([]);
 });
 
-// REQ-FUNC-2e1261c2
 it("validates and opens a cited line range inside the read window", async () => {
   const { service } = await setup({ model: () => "replay/read-then-cite-range" });
   const session = service.create();
@@ -806,7 +792,6 @@ it("read-then-answer persists two tool pairs, valid citation and same live/durab
   const off = service.subscribe(session.id, 0, (_seq, event) => live.push(event));
   service.send(session.id, "Read the board");
   expect(await service.waitIdle(session.id)).toEqual({ stopReason: "end" });
-  // The prompt profile is recorded before the first request (REQ-FUNC-396279ff).
   expect(live[1]).toMatchObject({ type: "session.updated", promptRoles: ["electronics"] });
   expect(live[2]).toMatchObject({ type: "message.user" });
   expect(live.filter((e) => e.type === "tool.started")).toHaveLength(2);
@@ -821,7 +806,6 @@ it("read-then-answer persists two tool pairs, valid citation and same live/durab
     ),
   ).toBe(false);
   expect(live.some((e) => e.type === "message.delta")).toBe(true);
-  // The arguments the model writes reach subscribers live (A10), never the stored history.
   expect(live.some((e) => e.type === "tool.input" && e.chars > 0)).toBe(true);
   expect(stored.map((e) => e.seq)).toEqual(stored.map((_e, i) => i + 1));
   expect(live.reduce(applySessionEvent, emptySessionState())).toEqual(service.get(session.id).snapshot);
@@ -867,7 +851,6 @@ it("queues active sends, protects stopped turns and emits one aborted completion
   expect(service.get(s.id).snapshot.turns).toHaveLength(1);
 });
 
-// REQ-FUNC-63733e2c: authored integration Done scenario; execution deferred.
 it("delivers steering sent between ordered tools once before the next model dispatch", async () => {
   let release: () => void = () => {};
   let enter: () => void = () => {};
@@ -985,7 +968,6 @@ it("withdraws the undelivered queue on Stop and refuses undecided approval admis
   await service.close();
   const restarted = new core.SessionService(host);
   try {
-    // Stop ended what the user asked for, the waiting message included: it is not delivered later.
     expect(restarted.get(session.id).snapshot.items.map((item) => item.id)).not.toContain(queued.messageId);
     const requests: core.LlmRequest[] = [];
     gateway.stream = async function* (request) {
@@ -1017,7 +999,6 @@ it("withdraws the undelivered queue on Stop and refuses undecided approval admis
     await restarted.close();
   }
 });
-// REQ-FUNC-63733e2c: rejected preparation settles only its matching gate; execution deferred.
 it("accepts steering after failed write preparation while the same turn continues", async () => {
   const registry = new core.ToolRegistry([
     {
@@ -1097,7 +1078,6 @@ it("configured tool-call cap ends limit with valid retained call/result pairs", 
   const calls = messages.flatMap((m) =>
     m.role === "assistant" ? m.content.filter((c) => c.type === "toolCall") : [],
   );
-  // The script's next step still calls a tool in the final no-tool request: it is paired, not executed.
   expect(calls).toHaveLength(2);
   const results = messages.filter((m) => m.role === "toolResult");
   expect(results.map((m) => m.toolCallId)).toEqual(calls.map((c) => c.id));
@@ -1105,7 +1085,6 @@ it("configured tool-call cap ends limit with valid retained call/result pairs", 
   expect(JSON.stringify(results.at(-1))).toContain("tool-call limit for this turn was reached");
   expect(service.get(s.id).snapshot.items.filter((i) => i.kind === "tool")).toHaveLength(1);
 });
-// REQ-FUNC-0a886b84
 it("summarizes without tools when a turn reaches its tool-call limit and marks the stop", async () => {
   const { service, gateway, handle } = await setup({ maxToolCallsPerTurn: 1 });
   const requests: { tools: number; system: string }[] = [];
@@ -1113,7 +1092,6 @@ it("summarizes without tools when a turn reaches its tool-call limit and marks t
   gateway.stream = async function* (request) {
     requests.push({ tools: request.tools?.length ?? 0, system: request.system });
     for await (const event of original(request)) {
-      // The final request offers no tools: answer it with a summary instead of the script's next call.
       if (!request.tools?.length && event.type === "tool") continue;
       if (!request.tools?.length && event.type === "done")
         event.message.content = [
@@ -1143,7 +1121,6 @@ it("summarizes without tools when a turn reaches its tool-call limit and marks t
     limit: "toolCalls",
   });
 });
-// REQ-FUNC-0a886b84: a failed summary request leaves the turn at its tool-call limit, not in error.
 it("ends at the tool-call limit without an error when the summary request fails", async () => {
   const { service, gateway } = await setup({ maxToolCallsPerTurn: 1 });
   const original = gateway.stream.bind(gateway);
@@ -1175,7 +1152,6 @@ it("long mandatory first instruction makes no provider call; model switch recalc
   service.send(s.id, oversized);
   expect(await service.waitIdle(s.id)).toEqual({ stopReason: "limit" });
   expect(calls).toBe(0);
-  // A context-budget stop is not a tool-call limit.
   expect(service.get(s.id).snapshot.turns.at(-1)?.limit).toBeUndefined();
   expect(service.get(s.id).snapshot.items).toContainEqual(
     expect.objectContaining({ kind: "user", text: oversized }),
@@ -1312,7 +1288,6 @@ it("recovery leaves the stored transcript of a settled session unread and the ru
   expect(list).not.toHaveBeenCalledWith(settled.id);
   list.mockRestore();
   expect(messages.list(settled.id)).toHaveLength(1);
-  // A pending call row marks the session interrupted, so it is repaired as before.
   handle.db
     .prepare(
       "INSERT INTO tool_calls (id, session_id, name, args_json, status, started_at) VALUES ('unanswered', ?, 'read', '{}', 'pending', '')",
@@ -1340,14 +1315,11 @@ it("recovery keeps the other sessions when one has a damaged message or event ro
   }
   const messages = new core.MessagesRepository(handle.db);
   messages.create({ session_id: damaged.id, seq: 1, role: "assistant", content_json: "{", created_at: "" });
-  // A damaged message row: the transcript stays as stored and both interrupted turns are closed.
   const recovered = new core.SessionService(host);
   for (const s of [damaged, healthy])
     expect(recovered.get(s.id).snapshot).toMatchObject({ status: "idle", activeTurnId: null });
   expect(messages.list(damaged.id).map((r) => r.content_json)).toEqual(["{"]);
-  // A damaged event log: that session stays as stored, the other one still recovers.
   for (const s of [damaged, healthy]) run.run(s.id);
-  // JSON5 that the turn-outcome index accepts and JSON.parse refuses.
   handle.db
     .prepare("UPDATE events SET payload_json='{broken:1}' WHERE session_id=? AND seq=1")
     .run(damaged.id);
@@ -1370,10 +1342,8 @@ it("permission port denies execution and no-output timeout terminates stalled st
   const s2 = next.service.create();
   next.service.send(s2.id, "Read");
   expect(await next.service.waitIdle(s2.id)).toEqual({ stopReason: "error" });
-  // REQ-FUNC-25254fe8: the stored error names the limit, here the injected 10 ms rounded up to 1 s.
   const stored = next.service.get(s2.id).snapshot.items.findLast((i) => i.kind === "error");
   expect(stored).toMatchObject({ code: "PROVIDER", messageKey: "provider.timeout" });
-  // Only the limit is kept: no reason, provider text or endpoint reaches the stored event.
   expect(stored && "params" in stored ? stored.params : undefined).toEqual({ seconds: 1 });
 });
 it("retains large first-turn tool results while every gateway request fits a transient input view", async () => {
@@ -1444,7 +1414,6 @@ it("excess calls in one response get source-order error results and only the per
   const messages = new core.MessagesRepository(handle.db)
     .list(s.id)
     .map((r) => JSON.parse(r.content_json) as Message);
-  // list runs; the excess call and both calls of the final no-tool answer get error results in order.
   const results = messages.filter((m) => m.role === "toolResult");
   expect(results).toHaveLength(4);
   expect(results[1]).toMatchObject({ toolCallId: "excess", isError: true });
@@ -1684,7 +1653,6 @@ it("restores reasoning on a cold gateway before budgeting and sending, without o
   expect(seen.length).toBeGreaterThan(0);
   expect(seen.every((level) => level === "high")).toBe(true);
 });
-// REQ-FUNC-0dfa01fd: a host releasing an idle workbench learns when its owned work settles.
 it("reports active work as unsettled and signals the host once the turn settles", async () => {
   let signalSettled = () => {};
   const signalled = new Promise<void>((resolve) => {
@@ -1708,7 +1676,6 @@ it("reports active work as unsettled and signals the host once the turn settles"
   await service.close();
   expect(service.isSettled()).toBe(true);
 });
-// REQ-FUNC-a6aa5e7c
 it("tells the host when a session's activity changes, never for live text", async () => {
   const seen: string[] = [];
   let watched: core.SessionService | undefined;
@@ -1722,7 +1689,6 @@ it("tells the host when a session's activity changes, never for live text", asyn
   watched = service;
   let session: SessionSummary | undefined;
   session = service.create();
-  // Counted from after creation: a new idle session is stored without being published.
   const published: SessionEvent[] = [];
   const off = service.subscribe(session.id, service.revision(session.id).seq, (_seq, event) =>
     published.push(event),
@@ -1743,12 +1709,10 @@ it("tells the host when a session's activity changes, never for live text", asyn
   expect(seen.slice(before)).toEqual(["own:running"]);
   expect(await service.waitIdle(session.id)).toEqual({ stopReason: "end" });
   expect(seen.at(-1)).toBe("own:idle");
-  // A title change counts too.
   const calls = seen.length;
   service.rename(session.id, "Renamed");
   expect(seen).toHaveLength(calls + 1);
   off();
-  // Exactly one call per stored turn, approval, title or status event, and none for the streamed text.
   const counted = published.filter(
     (event) =>
       ["turn.started", "turn.done", "session.interrupted", "approval.requested", "approval.decided"].includes(
@@ -1779,14 +1743,12 @@ it("stores a reply's message row and its message.done event together or not at a
     const roles = new core.MessagesRepository(handle.db)
       .list(session.id)
       .map((row) => (JSON.parse(row.content_json) as Message).role);
-    // The failed event rolled back the final reply's row with it.
     expect(roles.at(-1)).not.toBe("assistant");
   } finally {
     spy.mockRestore();
   }
 });
 
-// G2: some servers number tool calls per reply, so the same identity returns in another session.
 it("runs a tool call whose provider identity another session already stored", async () => {
   const registry = new core.ToolRegistry([
     {
@@ -1832,7 +1794,6 @@ it("runs a tool call whose provider identity another session already stored", as
   ]);
 });
 
-// U5 of the 2026-12-19 review: a queued message stayed "Pending delivery" after a failed turn.
 it("withdraws the messages still waiting when the turn ends in an error, as Stop does", async () => {
   const { service, gateway } = await setup();
   let release: () => void = () => {};

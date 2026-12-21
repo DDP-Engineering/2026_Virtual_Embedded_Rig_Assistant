@@ -1,11 +1,3 @@
-"""Exact board identifiers checked against Zephyr's board.yml files (spec REQ-DATA-d8ecee6a section 4, REQ-REL-cb83210f).
-
-Hardware model v2: `name[@revision][/soc[/cluster][/variant...]]`. Only the boards of the Zephyr tree itself are
-known (a board root of the application or of a module is a preflight finding, not a board source). A revision must
-be one the board lists exactly; qualifiers must be a SoC/cluster/variant path the board declares; a board with one
-SoC may omit them. The architecture comes from the board's Twister metadata, so the SDK toolchain can be checked.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass

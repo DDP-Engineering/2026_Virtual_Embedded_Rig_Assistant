@@ -1,5 +1,3 @@
-"""Support package of wokwi-tool (wokwi plugin); the pinned wokwi-cli 0.29.1 reaches Wokwi's cloud."""
-
 FORMAT = 1
 TOOL = "wokwi-tool"
 VERSION = "0.3.0"

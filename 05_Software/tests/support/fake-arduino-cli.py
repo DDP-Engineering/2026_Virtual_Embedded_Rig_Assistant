@@ -1,10 +1,3 @@
-"""A scripted stand-in for arduino-cli 1.6.0, for tests/plugins/arduino-cli.test.ts.
-
-The test launches it through a generated wrapper named arduino-cli(.cmd). VERA_FAKE_ARDUINO names a scenario JSON file;
-every call is appended to `<scenario>.calls.jsonl` with its argv and the text of the configuration it received, so a
-test can check what arduino-tool asked for. Output shapes follow the real arduino-cli 1.6.0 `--json` documents.
-"""
-
 import json
 import os
 import sys
@@ -28,7 +21,6 @@ def main(argv):
         except OSError:
             config_text = "<unreadable>"
         argv = argv[2:]
-    # The recorded argv leaves out --json and the end-of-options separator, wherever arduino-tool put them.
     argv = [value for value in argv if value not in ("--json", "--")]
     record = {"argv": argv, "config": config_text}
     if argv[:1] == ["upload"] and Path(argv[-1]).is_dir():
@@ -47,7 +39,6 @@ def main(argv):
         out({"error": "scripted failure after the upload"}, 1)
     if " ".join(argv[:2]) in scenario.get("fail", []):
         out({"error": "scripted failure"}, 1)
-    # Installs of this scenario add to what the lists show.
     cores = {**scenario.get("cores", {}), **state.get("cores", {})}
     libraries = {**scenario.get("libraries", {}), **state.get("libraries", {})}
     latest = scenario.get("latest", {})
@@ -61,15 +52,12 @@ def main(argv):
         if spec.get("error"):
             sys.stderr.write(spec["error"])
             sys.exit(1)
-        # Like arduino-cli, the monitor ends when its standard input ends, and a board prints only some time after
-        # the port opens: a caller that closes the input at once (as communicate() does) reads nothing.
         import threading
 
         ended = threading.Event()
         threading.Thread(target=lambda: (sys.stdin.read(), ended.set()), daemon=True).start()
         if ended.wait(float(spec.get("delay", 0.3))):
             sys.exit(0)
-        # The board's bytes as they are, without the text mode's line-end translation.
         sys.stdout.buffer.write(spec.get("text", "").encode("utf-8"))
         sys.stdout.buffer.flush()
         ended.wait()
@@ -143,7 +131,6 @@ def main(argv):
             "build_platform": {"id": spec.get("platform", "arduino:avr"), "version": spec.get("platformVersion", "1.8.8")},
             "build_properties": spec.get("build_properties", ["recipe.c.o.pattern=avr-gcc -c {source_file}"]),
         }
-        # Like arduino-cli, the build path holds the compilation database and, once the program linked, its ELF.
         build_path = Path(builder["build_path"])
         build_path.mkdir(parents=True, exist_ok=True)
         if spec.get("database") is not None:

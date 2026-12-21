@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-bc9adf3a
 import { emptySessionState } from "@vera/shared";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -48,7 +47,6 @@ it.each([
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
-    // Each question shows its own usage line in the chat (one PromptUsage per user item).
     const users = state.items.filter((item) => item.kind === "user");
     await act(async () =>
       root.render(

@@ -24,11 +24,9 @@ export function scoped(path: string, prefix: string) {
 
 export const parentOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
 
-/** Ordinary outer index paths must never drive Git into a newly embedded repository. */
 export async function checkIndexScope(repo: GitRepository, output: Buffer, signal: AbortSignal) {
   const records = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(output).split("\0");
   if (records.pop() !== "") throw new GitReadError("failed");
-  // More tracked files than VERA reads is a size limit, reported as such, not a broken repository.
   if (records.length > 100_000) throw new GitReadError("output-limit");
   const tracked = new Set<string>();
   const gitlinks = new Set<string>();
@@ -74,10 +72,7 @@ export async function checkIndexScope(repo: GitRepository, output: Buffer, signa
   return { tracked, gitlinks, unmerged };
 }
 
-/** Match a whole file path, including characters with pathspec meaning. */
 export function exactFilePathspec(path: string): string {
-  // An escaped first character forces wildcard matching of the entire file name.
-  // Escape each wildcard token so a valid Git file name is matched literally.
   return `:(top,glob)${path.replace(/^.|[\\?*[\]]/gsu, (literal) => `\\${literal}`)}`;
 }
 
@@ -108,7 +103,6 @@ export async function checkedPath(
   return { location, stat: undefined };
 }
 
-/** On Windows a case-insensitive lookup can return the other spelling of a staged rename. */
 export async function exactWorktreeFile(
   repo: GitRepository,
   path: string,

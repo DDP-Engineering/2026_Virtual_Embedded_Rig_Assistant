@@ -1,4 +1,3 @@
-// REQ-FUNC-aa99a848 REQ-FUNC-a1e31edc REQ-FUNC-0ef7d67c REQ-SEC-b1761fc4 REQ-SEC-47ea29c4
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -89,7 +88,6 @@ it("returns a stored plugin credential's user name and password by scope and ref
     username: "admin",
     password: "plc-password-4",
   });
-  // The forms a model plainly means: an environment variable's spelling or a scoped id.
   expect(await run(context(), { ref: " MQTT:BENCH " })).toMatchObject({
     scope: "mqtt",
     password: "broker-password-2",
@@ -129,7 +127,6 @@ it("never reads provider keys, sign-in tokens, web or parts keys", async () => {
   expect(read.sort()).toEqual(["codesys:plc", "mqtt:bench", "wokwi:ci"]);
   expect(() => credentialGetTool.params.parse(credentialGetTool.repair?.({ ref: "openai:key" }))).toThrow();
   expect(() => credentialGetTool.params.parse({ scope: "parts", ref: "digikey" })).toThrow();
-  // Stored logins are no longer a scope: a login reference, alone or scoped, is refused as invalid arguments.
   for (const args of [
     { ref: "bench-pi" },
     { scope: "login", ref: "bench-pi" },
@@ -143,7 +140,6 @@ it("never reads provider keys, sign-in tokens, web or parts keys", async () => {
   expect(() =>
     credentialGetTool.params.parse(credentialGetTool.repair?.({ ref: "login:bench-pi" })),
   ).toThrow();
-  // A provider id under a plugin scope is simply not stored there, and nothing of the provider key leaks.
   const probe = await run(ctx, { scope: "mqtt", ref: "openai" }).catch((failure: unknown) => String(failure));
   expect(probe).toMatch(/No mqtt credential openai is stored/);
   expect(probe).not.toContain("sk-provider-key-5");

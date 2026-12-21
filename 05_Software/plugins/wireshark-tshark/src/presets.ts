@@ -1,9 +1,5 @@
 import type { CapturePreset } from "@vera/shared";
 
-/**
- * The filter and the fields a query takes when it names a protocol preset and neither of its own. The names are
- * those of current TShark releases; a field an older release lacks is left out of the query.
- */
 export const capturePresets: Record<CapturePreset, { filter: string; fields: string[] }> = {
   mqtt: {
     filter: "mqtt",

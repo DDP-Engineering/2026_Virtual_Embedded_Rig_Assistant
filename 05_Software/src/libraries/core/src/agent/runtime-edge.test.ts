@@ -134,7 +134,6 @@ it("measures the request view once per model step and sends the counted view (V1
   );
   expect((await f.runtime.send("Read twice")).stopReason).toBe("end");
   expect(f.requests).toHaveLength(2);
-  // One count per step: the compaction view is the request view when nothing changed in between.
   expect(prepare).toHaveBeenCalledTimes(2);
   const counted = f.events.filter((event) => event.type === "usage.updated" && event.contextTokens);
   expect(counted.map((event) => event.type === "usage.updated" && event.contextTokens)).toEqual(
@@ -285,7 +284,6 @@ it("keeps the offered snapshot and approval gate when discovery expands the turn
   expect(
     f.events.flatMap((event) => (event.type === "tool.done" && !event.ok ? [event.callId] : [])),
   ).toEqual(["hidden", "denied", "revoked"]);
-  // The refused call says how to reach the tool instead of calling it unknown.
   expect(f.events).toContainEqual(
     expect.objectContaining({
       type: "tool.done",
@@ -438,13 +436,11 @@ it("never executes truncated model tool arguments", async () => {
   expect((await f.runtime.send("truncated")).stopReason).toBe("limit");
   expect(executions).toBe(0);
   expect(f.runtime.messages().at(-1)).toMatchObject({ role: "toolResult", isError: true });
-  // The model learns that the output limit cut the call, and how to avoid it next time.
   expect(JSON.stringify(f.runtime.messages().at(-1))).toMatch(
     /reached the output limit of \d+ tokens[\s\S]*smaller calls/,
   );
 });
 it("tells only the tool call written when the output limit hit that it was cut", async () => {
-  // H4: every call of the reply was told it was cut, including the complete ones before it.
   const complete = { ...call, id: "complete" };
   const last = { ...call, id: "last", arguments: { path: "b" } };
   const f = fixture(async function* () {
@@ -456,7 +452,6 @@ it("tells only the tool call written when the output limit hit that it was cut",
   expect(text("last")).toMatch(/before this tool call was complete[\s\S]*smaller calls/);
   expect(text("complete")).toMatch(/this tool call was complete[\s\S]*Call it again when you continue/);
   expect(text("complete")).not.toMatch(/before this tool call was complete/);
-  // A reply that ended in text after its calls cut none of them.
   const g = fixture(async function* () {
     yield { type: "done", message: message([complete, { type: "text", text: "and then" }], "length") };
   });
@@ -597,7 +592,6 @@ it("empty terminal stream yields an error and tool cap closes all unexecuted pai
   capped.setBudget(32768, 1000);
   expect((await capped.runtime.send("cap")).stopReason).toBe("limit");
   expect(executions).toBe(cap);
-  // Every call keeps its result; with this small budget the summary request does not fit and is skipped.
   const messages = capped.runtime.messages();
   const calls = messages.flatMap((m) =>
     m.role === "assistant" ? m.content.filter((c) => c.type === "toolCall") : [],
@@ -606,7 +600,6 @@ it("empty terminal stream yields an error and tool cap closes all unexecuted pai
   expect(capped.events.filter((event) => event.type === "error")).toEqual([]);
 });
 it("reports a provider it cannot reach as offline, not as an internal error", async () => {
-  // An OAuth token refresh that fails on the network, wrapped by the model library before any stream starts.
   const refresh: LlmGateway["stream"] = () => {
     throw Error("OAuth refresh failed for openai", { cause: new TypeError("fetch failed") });
   };
@@ -651,7 +644,6 @@ it("hands swallowed turn-loop exceptions to the host log and survives a failing 
   expect((await stream.runtime.send("go")).stopReason).toBe("error");
   expect(logged).toHaveLength(1);
   expect(logged[0]).toContain("Model stream failed: Error: socket closed");
-  // The keys the renderer translates (`errors.<CODE>`), not a key of their own.
   expect(stream.events).toContainEqual({
     type: "error",
     code: "PROVIDER",
@@ -696,7 +688,6 @@ it.each([
         selectedModel: () => "scenario",
         models: async () => ({ reachability: "pass", models: [] }),
         capabilities: () => capabilities,
-        // A signed-out ChatGPT model fails here, before any request is sent.
         prepareModel: async () => {
           throw { code: "PROVIDER", messageKey: key };
         },
@@ -739,10 +730,8 @@ it("keeps the start and the end of an unshaped result over the limit", () => {
   expect(cut.length).toBeLessThanOrEqual(8000);
   expect(cut.startsWith("BUILD START\n")).toBe(true);
   expect(cut.endsWith("error: missing symbol\nFAILED")).toBe(true);
-  // The kept characters and the reported omission add up to the whole text.
   const marker = /\n\[truncated: tool result limit; (\d+) characters omitted here\]\n/.exec(cut);
   expect(cut.length - (marker?.[0].length ?? 0) + Number(marker?.[1])).toBe(text.length);
-  // Never half of a surrogate pair on either side of the marker.
   expect(cutMiddle("😀".repeat(10_000), 8001)).not.toMatch(/[\uD800-\uDBFF]\n\[|\]\n[\uDC00-\uDFFF]/);
 });
 
@@ -842,9 +831,7 @@ it("gives repeated, empty and already stored tool-call identities one of their o
   expect(started[1]).toMatch(/^functions\.read:0_id\d+$/);
   expect(started[2]).toMatch(/^call_id\d+$/);
   expect(started[3]).toMatch(/^stored_id\d+$/);
-  // A provider's own unique identity is kept: ChatGPT pairs it with the reply's reasoning.
   expect(started[4]).toBe("call_abc|fc_def");
-  // The next request pairs every call with its result under the same identity.
   const sent = f.requests[1]?.messages ?? [];
   const calls = sent.flatMap((m) =>
     m.role === "assistant" ? m.content.flatMap((c) => (c.type === "toolCall" ? [c.id] : [])) : [],

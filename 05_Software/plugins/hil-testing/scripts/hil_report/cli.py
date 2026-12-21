@@ -1,5 +1,3 @@
-"""`hil report --run DIR`: report.html, report.md and junit.xml of a finished HIL run (spec REQ-DATA-5f714098 §8)."""
-
 from __future__ import annotations
 
 import html
@@ -20,7 +18,7 @@ USAGE = "usage: hil report --run DIR | hil --version"
 
 
 class Refused(Exception):
-    """A request the helper refuses before writing anything."""
+    pass
 
 
 def _inside(root: Path, path: Path) -> bool:
@@ -43,7 +41,6 @@ def _run_folder(raw: str) -> Path:
 
 
 def _load(folder: Path) -> tuple[dict[str, Any], list[dict[str, Any]], int]:
-    """The result, the first events of the timeline and how many event lines were skipped as not a JSON object."""
     path = folder / "result.json"
     try:
         if not path.is_file() or path.stat().st_size > RESULT_BYTES:
@@ -58,7 +55,6 @@ def _load(folder: Path) -> tuple[dict[str, Any], list[dict[str, Any]], int]:
     events: list[dict[str, Any]] = []
     skipped = 0
     try:
-        # A line that is not text or not a JSON object is skipped and counted; the timeline goes on after it.
         with (folder / "events.jsonl").open(encoding="utf-8", errors="replace") as stream:
             for line in stream:
                 if len(events) >= EVENTS_SHOWN:
@@ -79,7 +75,6 @@ def _load(folder: Path) -> tuple[dict[str, Any], list[dict[str, Any]], int]:
 
 
 def _object(result: dict[str, Any], key: str) -> dict[str, Any]:
-    """A field of the result that holds an object; any other value reads as an empty one."""
     value = result.get(key)
     return value if isinstance(value, dict) else {}
 
@@ -102,7 +97,6 @@ def _seconds(step: dict[str, Any]) -> float:
 
 
 def _link(folder: Path, target: Any) -> str:
-    """A relative link from the report to a workbench path the result names; empty for anything else."""
     if not isinstance(target, str) or not target:
         return ""
     cwd = Path(os.path.realpath(os.getcwd()))
@@ -113,7 +107,6 @@ def _link(folder: Path, target: Any) -> str:
 
 
 def _option(args: Any, flag: str) -> str | None:
-    """The value after an option of the step's command, else None."""
     if isinstance(args, list) and flag in args:
         index = args.index(flag)
         if index + 1 < len(args):
@@ -122,7 +115,6 @@ def _option(args: Any, flag: str) -> str | None:
 
 
 def _received(log: Any) -> list[str]:
-    """The first lines the device sent in an attempt's log, without serial-monitor's own trailer lines."""
     if not isinstance(log, str) or not log:
         return []
     cwd = Path(os.path.realpath(os.getcwd()))
@@ -139,7 +131,6 @@ def _received(log: Any) -> list[str]:
 
 
 def why(step: dict[str, Any]) -> str:
-    """For a failed or errored step: what it waited for and what came back, from its command and its last attempt."""
     if step.get("status") not in ("fail", "error"):
         return ""
     attempts = [attempt for attempt in step.get("attempts") or [] if isinstance(attempt, dict)]
@@ -292,7 +283,6 @@ def report_html(result: dict[str, Any], events: list[dict[str, Any]], skipped: i
 def report(folder: Path) -> dict[str, Any]:
     result, events, skipped = _load(folder)
     for name in OUTPUTS:
-        # lexists: a link (even a dangling one) in place of a report file counts as present.
         if os.path.lexists(folder / name):
             raise Refused(f"{name} already exists in the run folder; a report is written once.")
     contents = {
@@ -307,7 +297,6 @@ def report(folder: Path) -> dict[str, Any]:
                 written.append(name)
                 stream.write(contents[name])
     except OSError as error:
-        # All or nothing: remove what this call created before refusing.
         for name in written:
             try:
                 (folder / name).unlink()

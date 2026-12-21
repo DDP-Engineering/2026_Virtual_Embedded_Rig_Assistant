@@ -22,7 +22,6 @@ export interface LargeTextMatches {
 const cachedMatches = new WeakMap<LargeTextSource, { key: string; hits: LargeTextMatch[] }>();
 const MAX_CACHED_HITS = 10_000;
 
-/** Counts matching source lines with scalar first/last/selected hits, wrapping without a file-wide list. */
 export async function findLargeText(
   source: LargeTextSource,
   index: LargeTextIndex,

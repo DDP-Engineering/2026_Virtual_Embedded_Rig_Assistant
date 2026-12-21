@@ -50,7 +50,6 @@ export type ProviderKeyScope = "model-studio" | "alibaba-coding" | "mimo-api" | 
 export const isMiMoKeyScope = (scope: ProviderKeyScope | undefined) =>
   scope === "mimo-api" || scope === "mimo-token";
 
-// Only a single namespace label from the workspace console is allowed into a host.
 export const validWorkspaceId = (id: string) => /^llm-[a-z0-9]{1,59}$/.test(id);
 
 export function bindProviderWorkspace(
@@ -121,7 +120,6 @@ export type CuratedProviderPreset = {
   | { readonly protocol: "anthropic-messages"; readonly authentication: "x-api-key" }
 );
 
-// Both QwenCloud plans document these exact chat IDs in Singapore.
 const qwenCloudModels: readonly CuratedModel[] = [
   {
     id: "qwen3.8-flash",
@@ -303,7 +301,6 @@ const regionalPresets: readonly CuratedProviderPreset[] = [
   },
 ];
 
-/** Curated network services enter this list after their VERA acceptance. */
 export const curatedProviderPresets: readonly CuratedProviderPreset[] = [
   {
     id: "opencode-console",

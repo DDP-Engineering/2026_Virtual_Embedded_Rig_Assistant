@@ -1,10 +1,3 @@
-"""The outcome of one wokwi-cli run, from its exit record and output (spec REQ-DATA-d985bb3d section 7;
-REQ-FUNC-4ba54556, REQ-REL-85779c4c, REQ-DATA-6e0fbd5a, REQ-REL-01c5b557).
-
-The texts are wokwi-cli 0.29.1's own (commands/simulate.ts, transport/WebSocketTransport.ts, TestScenario.ts); another
-CLI version is refused before a run, so a changed text can never turn into a pass.
-"""
-
 from __future__ import annotations
 
 import re
@@ -46,7 +39,6 @@ def _remote(state: str, cancel: str) -> dict[str, Any]:
 
 
 def derive(exit_record: dict[str, Any] | None, stdout: str, stderr: str, timeout_ms: int) -> dict[str, Any]:
-    """`{outcome, status, message, remote, reachedNs, connectRetries, api}` of one run."""
     text = stdout + "\n" + stderr
     connected = CONNECTED.search(stdout)
     retries = text.count(RETRY)

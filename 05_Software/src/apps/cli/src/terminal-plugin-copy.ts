@@ -206,7 +206,6 @@ export const pluginSetupCopy = {
   },
 };
 
-/** The reason a plugin action failed: its message key first, then its code; CONFLICT means the package changed. */
 export function pluginFailureText(copy: (typeof pluginSetupCopy)["en"], error: unknown): string {
   const failure =
     error && typeof error === "object" ? (error as { code?: unknown; messageKey?: unknown }) : {};

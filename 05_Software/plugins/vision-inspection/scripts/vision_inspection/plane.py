@@ -1,10 +1,3 @@
-"""From image pixels to the fixture plane (spec REQ-DATA-945323e2 section 2).
-
-Pixels are those of the image as captured. With a calibration a pixel is first undistorted (the camera matrix kept),
-then the plane homography maps it to millimetres. The reference region is where that mapping was established: the
-convex hull of the reference points, grown; an object outside it is not measured.
-"""
-
 from __future__ import annotations
 
 import cv2
@@ -12,8 +5,6 @@ import numpy as np
 
 
 class Space:
-    """Measurement space: millimetres on a plane, or the image's own pixels (`units: px`)."""
-
     def __init__(self, matrix: np.ndarray | None, distortion: np.ndarray | None, homography: np.ndarray | None,
                  region: np.ndarray | None, source: dict[str, object]) -> None:
         self.matrix = matrix
@@ -30,14 +21,12 @@ class Space:
         return cv2.undistortPoints(points, self.matrix, self.distortion, P=self.matrix).reshape(-1, 2)
 
     def map(self, points: np.ndarray) -> np.ndarray:
-        """Image pixels (N x 2) -> plane mm, or the pixels themselves without a plane."""
         points = np.asarray(points, np.float64).reshape(-1, 2)
         if self.homography is None:
             return points
         return cv2.perspectiveTransform(self.undistort(points).reshape(-1, 1, 2), self.homography).reshape(-1, 2)
 
     def area_scale(self, point: tuple[float, float]) -> float:
-        """mm2 per image pixel at `point`: the determinant of the mapping's Jacobian (1 in pixel units)."""
         if self.homography is None:
             return 1.0
         x, y = point
@@ -52,21 +41,17 @@ class Space:
 
 
 def oriented(corners: np.ndarray, image: np.ndarray, cols: int, rows: int) -> np.ndarray:
-    """Chessboard corners in a fixed order: x along the `cols` corners, y along the `rows` corners, right-handed as
-    seen in the image, origin at the inner corner diagonally next to a black corner square. OpenCV may return the
-    same board starting at another corner; the frame of a recipe must not depend on that."""
     grid = corners.reshape(rows, cols, 2).astype(np.float64)
     x_axis, y_axis = grid[0, 1] - grid[0, 0], grid[1, 0] - grid[0, 0]
-    if x_axis[0] * y_axis[1] - x_axis[1] * y_axis[0] < 0:  # mirrored order: reverse the rows
+    if x_axis[0] * y_axis[1] - x_axis[1] * y_axis[0] < 0:
         grid = grid[::-1]
     grey = image if image.ndim == 2 else cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-    if _outer_level(grid, grey) > _outer_level(grid[::-1, ::-1], grey):  # the origin's outer square is the lighter
+    if _outer_level(grid, grey) > _outer_level(grid[::-1, ::-1], grey):
         grid = grid[::-1, ::-1]
     return grid.reshape(-1, 2)
 
 
 def _outer_level(grid: np.ndarray, grey: np.ndarray) -> float:
-    """Grey level at the centre of the square diagonally outside the first corner."""
     point = grid[0, 0] - (grid[0, 1] - grid[0, 0]) / 2 - (grid[1, 0] - grid[0, 0]) / 2
     x = int(round(min(max(point[0], 0), grey.shape[1] - 1)))
     y = int(round(min(max(point[1], 0), grey.shape[0] - 1)))

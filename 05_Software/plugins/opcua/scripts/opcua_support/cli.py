@@ -1,9 +1,3 @@
-"""Arguments, dispatch and the one JSON document of opcua-tool (spec REQ-DATA-cc17ab09).
-
-There is no raw service, node id option, scan or administration operation (REQ-SEC-daaa82ea): every server call names
-a registry alias, and every node a profile declares.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -38,7 +32,7 @@ LIMITS = {
 
 
 class Interrupted(BaseException):
-    """SIGTERM on Linux: ends the run as incomplete; VERA's cleanup run records the server state."""
+    pass
 
 
 def _terminate(_signum: int, _frame: Any) -> None:
@@ -46,8 +40,6 @@ def _terminate(_signum: int, _frame: Any) -> None:
 
 
 class Parser(argparse.ArgumentParser):
-    """argparse that refuses with a JSON document instead of printing usage."""
-
     def error(self, message: str) -> None:  # type: ignore[override]
         raise Refused([problem("arguments", f"{self.prog}: {message}")])
 
@@ -160,12 +152,11 @@ def _server(cwd: Path, spelled: Path, args: Any, document: dict[str, Any], lifec
     except (Refused, Ended, Interrupted) as stop:
         stop.folder = folder  # type: ignore[attr-defined]
         raise
-    except Exception as error:  # noqa: BLE001 - the run folder gets the same document as stdout
+    except Exception as error:  # noqa: BLE001
         end = Ended("error", "internal", f"{type(error).__name__}: {str(error)[:300]}")
         end.folder = folder  # type: ignore[attr-defined]
         raise end from error
     finally:
-        # The loop removed its SIGTERM handler on closing; the document is still to be written.
         if hasattr(signal, "SIGTERM") and os.name != "nt":
             signal.signal(signal.SIGTERM, _terminate)
     return folder
@@ -188,8 +179,6 @@ def main(argv: list[str]) -> int:
         if args.operation == "capabilities":
             _capabilities(args, document, cwd, spelled)
         elif args.operation == "release":
-            # VERA's cleanup after an interrupted run: a write or call may have been applied, so the server state is
-            # recorded unknown; nothing is opened (REQ-FUNC-a5b25613).
             document["server"] = {"alias": args.server}
             lifecycle.report("cleaning", "unknown")
         else:
@@ -212,9 +201,8 @@ def main(argv: list[str]) -> int:
         document["errors"] = [problem("stopped", "VERA ended the run (SIGTERM).")]
         code = 3
     except SystemExit as exit_:
-        # --version and --help print their text and exit 0.
         return int(exit_.code or 0)
-    except Exception as error:  # noqa: BLE001 - one JSON document on every path
+    except Exception as error:  # noqa: BLE001
         document["status"] = "error"
         document["errors"] = [problem("internal", f"{type(error).__name__}: {str(error)[:300]}")]
         code = 3

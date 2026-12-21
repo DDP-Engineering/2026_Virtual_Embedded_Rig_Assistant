@@ -2,7 +2,6 @@ import type { Response } from "@vera/shared";
 import { useTranslation } from "react-i18next";
 import { PatchDocument } from "./patch-document.js";
 
-/** Use only the currently Display-projected comparison tips in tab labels. */
 export function gitComparisonLabel(
   { base, head }: Pick<Response<"git.branchPatch">, "base" | "head">,
   commits: boolean,
@@ -13,7 +12,6 @@ export function gitComparisonLabel(
     : `${short(base.label)} → ${short(head.label)}`;
 }
 
-/** A pinned tree comparison uses the same central patch layout as local diffs. */
 export function GitBranchPatchView({
   response,
   identity,

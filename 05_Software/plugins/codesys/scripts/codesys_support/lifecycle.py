@@ -1,10 +1,3 @@
-"""The run's side of VERA's supervision (spec REQ-DATA-f2cbfc23 section 6, REQ-DATA-8443e166 section 7), as modbus keeps it.
-
-VERA gives a supervised run (login, download, start, stop, release) a control folder ($VERA_RUN_CONTROL): the helper
-reports its phase and the runtime's physical state in `state.json` and stops at the next safe point when VERA creates
-`stop` there. The engine polls it while CODESYS runs and kills CODESYS's process tree on a stop request.
-"""
-
 from __future__ import annotations
 
 import json

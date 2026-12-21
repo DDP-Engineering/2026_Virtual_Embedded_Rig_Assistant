@@ -1,10 +1,3 @@
-"""The second engine: the pinned cppcheck (spec REQ-DATA-4dccfd8a section 9).
-
-cppcheck reads a compile database the helper writes from the queued units and their rebuilt arguments, so it sees
-exactly what clang-tidy sees and never a recorded flag the allow-list refused. One run per analysis, XML version 2 on
-stderr, the active checkers from its checkers report. Never through a shell.
-"""
-
 from __future__ import annotations
 
 import json
@@ -28,7 +21,7 @@ UNIT_FAILURES = {"missingInclude": "missing-include", "syntaxError": "parse-erro
 NOTES = {"missingIncludeSystem", "checkersReport", "toomanyconfigs", "normalCheckLevelMaxBranches", "noValidConfiguration",
          "unmatchedSuppression", "information"}
 MAX_SECONDS = 3600
-MIN_SECONDS = 60  # cppcheck's start-up and whole-program pass on a single small unit
+MIN_SECONDS = 60
 XML_BYTES = 200 * 1024 * 1024
 
 
@@ -47,7 +40,7 @@ def locate() -> list[str]:
             return [given]
         raise refuse("engine-missing", "STATIC_ANALYSIS_CPPCHECK does not name a file.")
     try:
-        import cppcheck  # type: ignore[import-not-found]  # noqa: PLC0415 - only when the engine is selected
+        import cppcheck  # type: ignore[import-not-found]  # noqa: PLC0415
     except ImportError as error:
         raise refuse("engine-missing", "The pinned cppcheck package is not installed; choose Install dependencies on the plugin page.") from error
     path = Path(str(cppcheck.__file__ or ".")).parent / "Cppcheck" / ("cppcheck.exe" if os.name == "nt" else "cppcheck")
@@ -85,7 +78,6 @@ def _key(path: str | Path) -> str:
 
 
 def run(argv_prefix: list[str], folder: Path, queue: list[Unit], profile: str, jobs: int, unit_timeout: int) -> dict[str, Any]:
-    """Run cppcheck over the queued units; return per-unit results, located diagnostics, active checkers and notes."""
     platforms = Counter(platform_of(u) for u in queue)
     platform = platforms.most_common(1)[0][0] if platforms else "native"
     project = folder / "cppcheck-project.json"
@@ -144,8 +136,6 @@ def run(argv_prefix: list[str], folder: Path, queue: list[Unit], profile: str, j
                 if target is not None:
                     fail(target, UNIT_FAILURES[id_], error)
                 else:
-                    # Reported in a header or without a location: every unit could depend on it, so none counts as
-                    # analysed by cppcheck.
                     for u in queue:
                         fail(u, UNIT_FAILURES[id_], error)
                 continue
@@ -174,7 +164,6 @@ def run(argv_prefix: list[str], folder: Path, queue: list[Unit], profile: str, j
 
 
 def _processed(build_dir: Path) -> set[str] | None:
-    """Sources cppcheck processed: files.txt of its build folder lists `<dump>:::<source>` and the dump must exist."""
     listing = build_dir / "files.txt"
     if not listing.is_file():
         return None
@@ -187,7 +176,6 @@ def _processed(build_dir: Path) -> set[str] | None:
 
 
 def checks(argv: list[str]) -> list[str]:
-    """Every check id this cppcheck can report (`--errorlist`)."""
     try:
         done = subprocess.run([*argv, "--errorlist"], capture_output=True, timeout=120, check=False, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired) as error:

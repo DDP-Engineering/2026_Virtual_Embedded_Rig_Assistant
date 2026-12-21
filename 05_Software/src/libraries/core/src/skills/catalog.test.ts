@@ -201,7 +201,6 @@ it("loads body and extra files, rejects escapes, and refreshes invalid shadowing
 it("trusts a user data root redirected above it but still refuses links inside the skills tree", async () => {
   const f = await fixture();
   await f.skill("user", "flash-esp32", "Flash ESP32 boards");
-  // A junctioned parent stands in for OS folder redirection or MSIX file virtualization.
   const alias = join(f.workbench, "..", "alias");
   try {
     await symlink(join(f.userData, ".."), alias, process.platform === "win32" ? "junction" : "dir");

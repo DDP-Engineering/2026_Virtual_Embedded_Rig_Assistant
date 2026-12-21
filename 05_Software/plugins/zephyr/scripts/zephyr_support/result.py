@@ -1,11 +1,3 @@
-"""Run folders, the progressive zephyr-result document and supervised steps (spec REQ-DATA-d8ecee6a section 7).
-
-A run folder `embedded-lab-results/<run-id>/` is created exclusively once every check passed. result.json is written
-at once with state `running`, rewritten with a heartbeat while a step runs and finally with state `done`. Build and
-test runs reserve no bench resource, so VERA's Stop and timeout kill the process tree at once: a `running` document
-whose heartbeat is older than STALE_SECONDS reads as `stopped` (REQ-REL-274a88e6).
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -45,7 +37,6 @@ def parse_time(text: str | None) -> float | None:
 
 
 def ulid() -> str:
-    """A ULID-like run id: 48-bit milliseconds and 80 random bits in Crockford base 32."""
     value = (int(time.time() * 1000) << 80) | secrets.randbits(80)
     return "".join(ALPHABET[(value >> shift) & 31] for shift in range(125, -1, -5))
 
@@ -59,7 +50,6 @@ def sha256(path: Path) -> str:
 
 
 def emit(document: dict[str, Any]) -> None:
-    """Prints one JSON line within VERA's output limit (the full document stays in result.json)."""
     text = json.dumps(document, ensure_ascii=False)
     if utf16_length(text) > OUTPUT_LIMIT:
         keep = ("format", "kind", "operation", "runId", "status", "code", "reason", "result")
@@ -77,7 +67,6 @@ def refuse(error: Refused, operation: str) -> int:
 
 
 def read_run(folder: Path) -> dict[str, Any]:
-    """A run folder's result.json; an unfinished run with a stale heartbeat reads as stopped."""
     try:
         document = json.loads((folder / "result.json").read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
@@ -94,9 +83,7 @@ def read_run(folder: Path) -> dict[str, Any]:
 
 
 def kill_tree(process: subprocess.Popen[bytes]) -> None:
-    """Ends a step's process and what it started, so a stopped run leaves no programmer running."""
     if os.name == "nt":
-        # terminate() would end only the first process; taskkill /T ends the tree.
         taskkill = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "taskkill.exe")
         try:
             subprocess.run([taskkill, "/T", "/F", "/PID", str(process.pid)], stdin=subprocess.DEVNULL,
@@ -104,8 +91,6 @@ def kill_tree(process: subprocess.Popen[bytes]) -> None:
         except (OSError, subprocess.TimeoutExpired):
             pass
     elif os.getpgrp() == os.getpid():
-        # VERA starts the helper as the leader of its own process group: the signal reaches every process of the
-        # step, and the helper ignores it to finish its result.
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         os.killpg(os.getpgrp(), signal.SIGTERM)
     else:
@@ -118,8 +103,6 @@ def kill_tree(process: subprocess.Popen[bytes]) -> None:
 
 
 class Run:
-    """A run folder and its progressively written result.json."""
-
     def __init__(self, operation: str, evidence: str) -> None:
         self.started = time.monotonic()
         self.last_write = 0.0
@@ -158,7 +141,6 @@ class Run:
         self.document[key] = value
 
     def set_status(self, status: str, code: str | None = None, reason: str | None = None) -> None:
-        """Raises the status when `status` is more severe; the first code and reason of that status stay."""
         current = self.document["status"]
         if ORDER.index(status) > ORDER.index(current) or (status == current and self.document["code"] is None and code):
             self.document["status"] = status
@@ -205,10 +187,6 @@ class Run:
 
     def step(self, name: str, argv: list[str], cwd: Path, env: dict[str, str],
              stop_requested: Callable[[], bool] | None = None) -> tuple[int, Path]:
-        """Runs one process with its output in `<name>.log`, closed stdin, no shell; returns the exit code.
-
-        With `stop_requested` (a supervised run) the process tree is ended as soon as VERA asks the run to stop.
-        """
         assert self.folder is not None
         log = self.folder / f"{name}.log"
         entry: dict[str, Any] = {"name": name, "command": [str(part) for part in argv], "cwd": str(cwd),

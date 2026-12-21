@@ -184,7 +184,6 @@ it("never preapproves draft installations or trial commands through --approve al
     expect(flagDecision(pending, "none", true)).toBe("denied");
   }
 });
-// REQ-FUNC-7cf311ae
 it("asks for the typed word before approving an irreversible program command", async () => {
   const input = new PassThrough(),
     output = new PassThrough();
@@ -217,7 +216,6 @@ it("denies a typed confirmation under approval flags or without a terminal, and 
   const flash = { ...burn, program: { ...burn.program, risk: "device-write" as const, confirm: null } };
   expect(flagDecision(flash, "all", false)).toBe("approved");
 });
-// REQ-UX-73dd7a9b
 it("shows the reserved bench resources and the registry hash", async () => {
   const output = new PassThrough();
   const input = new PassThrough();

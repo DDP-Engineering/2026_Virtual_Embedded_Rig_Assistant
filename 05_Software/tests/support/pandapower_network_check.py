@@ -1,17 +1,3 @@
-"""Independent fault-current references for the electrical-network tests (REQ-TEST-e3eb9076).
-
-Builds a pandapower network from a plain JSON description (not from VERA's model) and prints the IEC 60909
-fault currents pandapower computes. Run it with a Python that has pandapower 3.1.2 installed, outside the
-repository (scratch or uv environment):
-
-    python -I pandapower_network_check.py network.json
-
-Input: {"un": V, "tolerance": 6|10, "transformer": {"sn": VA, "uk": %, "pk": W, "hv": V, "skMax": VA,
-"skMin": VA, "rx": R/X} | "supply": absent here, "lines": [{"name", "from", "to", "length": m, "r": ohm/km,
-"x": ohm/km, "rPe": ohm/km, "endTemp": degC}]}; the transformer's LV bus is "origin".
-Output: {"pandapower": version, "buses": {name: {"ik3Max", "ip", "ik3Min", "ik1Min"}}} in kA.
-"""
-
 import json
 import sys
 

@@ -5,7 +5,6 @@ import { api } from "../../api/index.js";
 import { ErrorMessage } from "../error-message.js";
 import { PatchDocument } from "./patch-document.js";
 
-/** Shows the recorded edit in the document area and keeps reveal feedback with that edit. */
 export function SessionChangeDiff({ change, identity }: { change: ChangeDetail; identity: string }) {
   const { t, i18n } = useTranslation();
   const reveal = useMutation({

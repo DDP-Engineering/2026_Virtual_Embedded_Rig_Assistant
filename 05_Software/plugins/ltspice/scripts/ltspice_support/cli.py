@@ -1,5 +1,3 @@
-"""Command line of ltspice-tool (spec REQ-DATA-0f9e36a3 §2): validate, convert, run, sweep, measure, compare, report."""
-
 from __future__ import annotations
 
 import argparse
@@ -19,7 +17,7 @@ from .request import PROFILES, Problem, Refused, Request, load_json, read
 INPUT_LIMIT = 1024 * 1024
 OUTPUT_LIMIT = 11000
 DEFAULT_RESULTS = "electronics-results"
-NOISE_COLUMNS = 64  # the data limit's column count for a noise raw file (one column per noise source)
+NOISE_COLUMNS = 64
 REQUEST_HELP = """
 request (the same as ngspice-tool's): {"netlist": FILE (.cir/.net/... or an .asc schematic), "analysis": {"kind": op |
   dc {source, start, stop, step} | ac {sweep: dec|oct|lin, points, start, stop} | tran {step, stop, start?, maxStep?} |
@@ -148,12 +146,10 @@ def _run_folder(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str)
 
 
 def _errors(problems: list[Problem]) -> list[dict[str, str]]:
-    """Problems as printed, as their checks wrote them."""
     return [p.json() for p in problems[:40]]
 
 
 def _base_vectors(columns: list[str], axis: bool) -> list[str]:
-    """The vectors of a series: complex columns `<name> re`/`<name> im` count once, as `<name>`."""
     names: list[str] = []
     for column in columns[1 if axis else 0:]:
         name = column[:-3] if column.endswith((" re", " im")) else column
@@ -163,7 +159,6 @@ def _base_vectors(columns: list[str], axis: bool) -> list[str]:
 
 
 def _not_applicable(request: Request, columns: list[str], rows: list[list[float]]) -> bool:
-    """A noise analysis whose output noise is zero everywhere: the circuit has no noise generators to analyse."""
     if request.analysis["kind"] != "noise":
         return False
     index = columns.index("onoise_spectrum")
@@ -171,8 +166,6 @@ def _not_applicable(request: Request, columns: list[str], rows: list[list[float]
 
 
 class _Plan:
-    """The run's overrides and `.step` card, and which raw step belongs to which requested point."""
-
     def __init__(self, request: Request, temperature: float | None) -> None:
         self.overrides = {name: engine.number(value) for name, value in request.parameters.items()}
         self.step_card = ""
@@ -183,7 +176,7 @@ class _Plan:
             return
         self.points = sweep.points(request.sweep, request.parameters, temperature)
         if request.sweep["kind"] == "values" and request.sweep["parameter"] == "temperature":
-            ordered = sorted(request.sweep["values"])  # LTspice runs the first .step dimension in ascending order
+            ordered = sorted(request.sweep["values"])
             self.step_card = ".step temp list " + " ".join(engine.number(v) for v in ordered)
             self.step_of_point = [ordered.index(p["temperature"]) for p in self.points]
             self.temperature = None
@@ -285,15 +278,13 @@ def main(argv: list[str]) -> int:
         _emit({**report.header(operation, run_id, _stamp(started), "error", request_info),
                "errors": [Problem("output", "", f"The run could not be prepared: {error.strerror or error}.").json()]})
         return 3
-    # From here on the run folder exists: a refusal or failure removes everything the run created, except an engine
-    # failure or timeout, whose folder keeps the log for the user.
     try:
         return _after_folder(operation, args, cwd, spelled, run_id, started, request_info, request, sch, chain, lt, run_dir)
     except Refused as error:
         engine.remove(run_dir)
         _emit({**report.header(operation, run_id, _stamp(started), "error", request_info), "errors": _errors(error.problems)})
         return 2 if error.problems and error.problems[0].code != "output" else 3
-    except Exception as error:  # noqa: BLE001 - a run never leaves a partial folder behind
+    except Exception as error:  # noqa: BLE001
         engine.remove(run_dir)
         message = error.strerror if isinstance(error, OSError) and error.strerror else f"The run failed: {type(error).__name__}."
         _emit({**report.header(operation, run_id, _stamp(started), "error", request_info),
@@ -381,7 +372,7 @@ def _after_folder(operation: str, args: argparse.Namespace, cwd: Path, spelled: 
     if outcome.status == "ok" and outcome.data is not None:
         source = request.analysis.get("source", "")
         try:
-            steps = outcome.data.steps or [(0, 0)]  # no data: the vector lookup names what is missing
+            steps = outcome.data.steps or [(0, 0)]
             wanted = plan.step_of_point if request.sweep else [0]
             series_by_point = [engine.series(outcome.data, steps[k][0], steps[k][1], request.vectors, kind, source) for k in wanted]
         except KeyError as error:

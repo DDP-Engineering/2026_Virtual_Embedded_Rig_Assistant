@@ -18,7 +18,6 @@ export function NotificationControls({
 }: {
   preferences: NotificationPreferences;
   disabled: boolean;
-  /** The Windows portable build presents no desktop alerts, so these settings would have no effect. */
   nativeUnavailable?: boolean;
   change: (patch: Partial<NotificationPreferences>) => void;
 }) {

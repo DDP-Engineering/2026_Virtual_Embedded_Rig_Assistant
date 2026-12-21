@@ -1,12 +1,3 @@
-"""The industrial catalog file (kind vera-industrial-catalog, format 1), read only (spec REQ-DATA-24a47b35 3.2;
-REQ-DATA-8b17aca8).
-
-Only confirmed, non-null values decide; they are converted with the electrical unit table (core
-electrical/units.ts, same names and scales). Absent, extracted, null and other-dimension values are unknown with
-their reason - never a pass, never zero. Attributes (signalType, signalRange, isolation, networks) are the item's
-stated data.
-"""
-
 from __future__ import annotations
 
 import math
@@ -18,7 +9,6 @@ from .jsonfile import Loaded, load, refused
 
 CATALOG_LIMIT = 32 * 1024 * 1024
 CATEGORIES = ("plc-cpu", "plc-io-module", "plc-power-supply")
-# unit -> (dimension, scale to the base unit); the subset of core's unit table plc-tool reads.
 UNITS = {
     "V": ("voltage", 1.0), "kV": ("voltage", 1e3), "mV": ("voltage", 1e-3),
     "A": ("current", 1.0), "kA": ("current", 1e3), "mA": ("current", 1e-3),
@@ -30,8 +20,6 @@ UNITS = {
 
 @dataclass
 class Value:
-    """A confirmed value in base units with its citation, or the reason it is unknown."""
-
     value: float | None
     reason: str | None
     evidence: dict[str, Any] | None
@@ -90,7 +78,6 @@ class Catalog:
 
 
 def values(item: dict[str, Any], name: str, dimension: str) -> list[Value]:
-    """Every value of a parameter: confirmed in base units with evidence, or the unknown reason."""
     found: list[Value] = []
     for parameter in item.get("parameters", []):
         if not isinstance(parameter, dict) or parameter.get("name") != name:
@@ -114,8 +101,6 @@ def values(item: dict[str, Any], name: str, dimension: str) -> list[Value]:
 
 
 def confirmed(item: dict[str, Any], name: str, dimension: str, conservative: str) -> Value:
-    """The deciding value: the smallest confirmed one for a lower bound (`min`), the largest for an upper bound
-    (`max`); without any confirmed value the first unknown reason."""
     found = values(item, name, dimension)
     known = [value for value in found if value.value is not None]
     if not known:
@@ -124,7 +109,6 @@ def confirmed(item: dict[str, Any], name: str, dimension: str, conservative: str
 
 
 def attribute(item: dict[str, Any], name: str) -> list[str] | None:
-    """A comma-separated attribute as normalised entries, or None when the item states none."""
     value = (item.get("attributes") or {}).get(name)
     if not isinstance(value, str):
         return None

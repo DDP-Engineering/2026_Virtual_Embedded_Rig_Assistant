@@ -18,8 +18,6 @@ const statusParams = childParams.extend({ messageId: z.string().min(1).max(200).
 const sendParams = delegatedSendRequestSchema.omit({ requestId: true }).extend(child);
 const configureParams = delegatedConfigureRequestSchema.omit({ requestId: true }).extend(child);
 const maxWaitMs = 600_000;
-// A wait returns as soon as the turn ends or asks for an approval, so a long default costs nothing; a
-// short one made the parent spend a tool call every few seconds of a child's work.
 const defaultWaitMs = 300_000;
 const waitParams = childParams.extend({
   waitMs: z
@@ -46,7 +44,6 @@ const failureText = {
   INTERNAL: "The delegated session operation failed.",
 } as const;
 
-/** Bind the core authority before exposing any tools to the model. */
 export function bindDelegatedSessionHost(
   service: Pick<
     SessionService,
@@ -67,7 +64,6 @@ export function bindDelegatedSessionHost(
     if (!turnId || !callId) throw veraError("INVALID");
     return delegationDigest([turnId, callId]);
   };
-  // Approvals this binding has already returned from a wait: the next wait stays with the child.
   const reportedApprovals = new Set<string>();
   return {
     async launch(args: z.infer<typeof launchParams>, signal: AbortSignal, callId?: string) {

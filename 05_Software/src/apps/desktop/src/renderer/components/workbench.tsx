@@ -9,7 +9,6 @@ import { ErrorMessage } from "./error-message.js";
 import { Pager, usePaged } from "./pager.js";
 import { WorkbenchFolders } from "./workbench-folders.js";
 
-/** Bytes in the largest unit (binary steps) with a localized unit name: "840 kB", "2.4 MB". */
 export function formatBytes(bytes: number | undefined, language: string): string {
   if (bytes === undefined) return "—";
   const units = ["byte", "kilobyte", "megabyte", "gigabyte"] as const;
@@ -40,7 +39,6 @@ export function Workbench({
 }: {
   active: WorkbenchSnapshot | undefined;
   changed: (active?: WorkbenchSnapshot, configOnly?: boolean) => void;
-  /** The workbench closed, from here or elsewhere; a page the user opened meanwhile stays. */
   closed: () => void;
   sessionPending?: boolean;
   showIndexDetails?: boolean;
@@ -71,7 +69,6 @@ export function Workbench({
   const language = i18n.resolvedLanguage ?? i18n.language;
   const number = new Intl.NumberFormat(language);
   const { rows: sessionRows, pager: sessionPager } = usePaged(sessions ?? []);
-  // Refetched whenever a session of the list changes, so sizes follow new activity.
   const revision = (sessions ?? []).map((session) => session.updatedAt).join();
   const sizes = useQuery({
     queryKey: ["session.sizes", activeId, revision],

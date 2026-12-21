@@ -1,5 +1,3 @@
-// tshark 4.6.8 option arity, measured with `tshark -r <file> -<letter>` and `--<name>`. Short letters are
-// case-sensitive (-x hex dump, -X extension options), so roles are projected before the matcher lowercases.
 const shortValues = new Set("abcdefijorstuwyzABCEFGHJKMNORSTUWXY");
 const shortFlags = new Set("ghlnpqvxDILPQV2");
 const longOptions: Readonly<Record<string, boolean>> = {
@@ -66,7 +64,6 @@ const shortLong: Readonly<Record<string, string>> = {
   X: "extension",
 };
 const info = new Set(["help", "version", "list-interfaces", "list-sources", "report"]);
-/** Options of a live capture; `-A` passes the credentials of a remote RPCAP capture. */
 const capture = new Set([
   "interface",
   "source",
@@ -75,23 +72,16 @@ const capture = new Set([
   "list-time-stamp-types",
   "rpcap-auth",
 ]);
-/** Options whose value names a file or folder tshark writes (tshark -h, 4.6.8); `-w -` is standard output. */
 const writes = new Set(["w", "export-objects", "export-tls-session-keys", "log-file"]);
 const roles = ["<info>", "<file>", "<write>", "<capture>", "<unknown>", "<execute>"] as const;
 type Role = (typeof roles)[number];
 
-/** getopt_long resolution: an exact name, else the only name it abbreviates. */
 function longName(name: string): string | undefined {
   if (Object.hasOwn(longOptions, name)) return name;
   const matches = Object.keys(longOptions).filter((option) => option.startsWith(name));
   return name && matches.length === 1 ? matches[0] : undefined;
 }
 
-/**
- * Project tshark's option roles for rules only; the original argv is executed unchanged. tshark stops
- * parsing at the first non-option or `--` and treats the rest as filter text. The rest is still read as
- * options for roles that raise risk, never for `<info>` or `<file>`, so a filter cannot lower a command.
- */
 export function tsharkRuleArguments(args: readonly string[]): string[] {
   const found = new Set<Role>();
   let tail = false;
@@ -103,7 +93,6 @@ export function tsharkRuleArguments(args: readonly string[]): string[] {
     else if (info.has(name)) found.add("<info>");
     else if (name === "read-file") found.add("<file>");
   };
-  // A leading -G may stand alone (default report); what follows it is only checked for raised roles.
   if (args[0] === "-G") {
     found.add("<info>");
     tail = true;

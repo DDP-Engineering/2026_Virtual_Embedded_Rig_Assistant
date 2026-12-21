@@ -1,4 +1,3 @@
-// REQ-UX-032aab57
 import { defaultMemoryEnabled, type Settings, type SettingsPatch } from "@vera/shared";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -18,7 +17,6 @@ export function PrivacySettings({
   notifications: Settings["notifications"];
   appPreferences: Pick<Settings, "keepComputerAwake" | "minimizeToTrayOnClose" | "memoryEnabled">;
   traySupported?: boolean;
-  /** Desktop notifications and their sounds do nothing in the Windows portable build. */
   notificationsUnavailable?: boolean;
   saving: boolean;
   update: (patch: SettingsPatch) => Promise<boolean>;

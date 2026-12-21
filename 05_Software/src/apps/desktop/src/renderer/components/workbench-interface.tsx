@@ -8,7 +8,6 @@ import { type Dispatch, type SetStateAction, useId } from "react";
 import { useTranslation } from "react-i18next";
 import { rightPanelTabs } from "./right-panel-tabs.js";
 
-/** Presentation preferences in the parent's Save/Cancel workbench draft. */
 export function WorkbenchInterface({
   config,
   setConfig,

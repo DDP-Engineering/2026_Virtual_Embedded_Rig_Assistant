@@ -1,5 +1,3 @@
-// Measurement, not a regression test: runs only with VERA_DIAGNOSTICS_MEASURE=1 and writes its figures to
-// test-outputs/diagnostics-overhead/. It drives the real hub, logger and file system with synthetic turns.
 import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -107,7 +105,6 @@ async function scenario(mode: "off" | "extended" | "capture", burst = false) {
           ...(kind === "end" ? { end: "exited" as const, exitCode: 1, durationMs: 4 } : {}),
         });
     syncMs += performance.now() - before;
-    // A real turn awaits the model and the tools between its events (far longer than 1 ms); a burst never yields.
     if (!burst) await new Promise((resolve) => setTimeout(resolve, 1));
   }
   const loopMs = performance.now() - started;
@@ -135,7 +132,7 @@ it.skipIf(process.env.VERA_DIAGNOSTICS_MEASURE !== "1")(
   async () => {
     const results = [];
     for (const mode of ["off", "extended", "capture"] as const) {
-      await scenario(mode); // warm-up
+      await scenario(mode);
       results.push(await scenario(mode));
     }
     const burst = await scenario("capture", true);
@@ -147,7 +144,6 @@ it.skipIf(process.env.VERA_DIAGNOSTICS_MEASURE !== "1")(
       `${JSON.stringify({ platform: process.platform, node: process.version, results }, null, 2)}\n`,
     );
     console.log(JSON.stringify(results, null, 2));
-    // Turns that yield lose nothing; a burst that never yields overflows the bounded queue and is counted.
     expect(results.filter((result) => result !== burst).every((result) => result.lost === 0)).toBe(true);
     expect(burst.lost).toBeGreaterThan(0);
   },

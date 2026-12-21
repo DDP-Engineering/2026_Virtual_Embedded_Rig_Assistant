@@ -6,7 +6,6 @@ import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-// Node ESM evaluator modules; their behavior is what these tests check.
 const load = (path: string) => import(pathToFileURL(join(root, path)).href);
 const cases = await load("evaluators/shared/cases.mjs");
 const events = await load("evaluators/shared/events.mjs");

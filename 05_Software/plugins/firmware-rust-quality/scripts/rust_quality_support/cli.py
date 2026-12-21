@@ -1,6 +1,3 @@
-"""Command line of rust-quality (spec REQ-DATA-47799708): inspect, fetch, clippy, fixes, compare, report, fuzz,
-reproduce."""
-
 from __future__ import annotations
 
 import argparse
@@ -198,11 +195,7 @@ BUILD_KEYS = ("target", "package", "features", "allFeatures", "noDefaultFeatures
 
 
 def _same_build(a: dict[str, Any], b: dict[str, Any]) -> bool:
-    """Same target, package and features: other ones can compile other code (cfg), so a missing finding is unknown."""
     return all(a.get(k) == b.get(k) for k in BUILD_KEYS)
-
-
-# ---- inspect and fetch -------------------------------------------------------------------------------------------
 
 
 def _package_json(cwd: Path, p: dict[str, Any]) -> dict[str, Any]:
@@ -220,8 +213,6 @@ def _inspect(cwd: Path, spelled: Path, args: argparse.Namespace) -> int:
     fuzz = cargo.fuzz_folder(project)
     toolchain: dict[str, Any] | None = None
     rustup: dict[str, Any] = {"rustup": False}
-    # The probes run in a neutral folder: in the project folder its .cargo/config.toml aliases and rust-toolchain file
-    # would apply, and an alias can turn `cargo clippy --version` into a build of project code (inspect is safe).
     neutral = Path(tempfile.gettempdir())
     try:
         argv = cargo.locate()
@@ -248,7 +239,6 @@ def _inspect(cwd: Path, spelled: Path, args: argparse.Namespace) -> int:
 def _fetch(cwd: Path, spelled: Path, args: argparse.Namespace) -> int:
     project = cargo.load(cwd, spelled, args.manifest)
     cargo.refuse_alias(project, ("fetch",))
-    # fetch is the one network operation: a missing Cargo.lock is created here (cargo generate-lockfile), once.
     manifests = [(project.manifest, project.root / "Cargo.lock")]
     if args.fuzz:
         fuzz = cargo.fuzz_folder(project)
@@ -287,9 +277,6 @@ def _fetch(cwd: Path, spelled: Path, args: argparse.Namespace) -> int:
     ok = all(r["exitCode"] == 0 for r in results)
     _emit({"format": FORMAT, "kind": "vera-rust-fetch", "state": "completed" if ok else "error", "results": results})
     return 0 if ok else 3
-
-
-# ---- clippy ------------------------------------------------------------------------------------------------------
 
 
 def _check_options(args: argparse.Namespace) -> None:
@@ -375,7 +362,7 @@ def _clippy(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str, sta
         command += ["--", *lint_args]
         code, timed_out = cargo.run(command, project.folder, cargo.environment(), args.timeout, folder / "clippy.jsonl", folder / "clippy.log")
         return _finish_clippy(cwd, project, folder, manifest, args, code, timed_out, rules, baseline, base)
-    except Exception as error:  # noqa: BLE001 - the run folder must end with a manifest that says what happened
+    except Exception as error:  # noqa: BLE001
         manifest.update({"state": "error", "verdict": "not-evaluated", "finishedAt": _stamp(),
                          "error": (str(error) if isinstance(error, (OSError, Refused)) else f"{type(error).__name__}: {error}")[:600]})
         try:
@@ -534,9 +521,6 @@ def _compare(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str, st
     return 1 if document["findings"]["new"] or newly_failed else 0
 
 
-# ---- fuzzing (Linux) ---------------------------------------------------------------------------------------------
-
-
 def _fuzz_project(cwd: Path, spelled: Path, args: argparse.Namespace) -> tuple[cargo.Project, dict[str, Any]]:
     if WINDOWS:
         raise refuse("unsupported-platform", "cargo-fuzz runs on Linux only here (on Windows it needs the MSVC toolchain and AddressSanitizer "
@@ -558,8 +542,6 @@ def _fuzz_project(cwd: Path, spelled: Path, args: argparse.Namespace) -> tuple[c
 
 
 def _check_fuzz_lock(argv: list[str], project: cargo.Project, fuzz: dict[str, Any]) -> None:
-    """cargo-fuzz has no --locked: before it builds, `cargo metadata --locked --offline` proves that fuzz/Cargo.lock
-    is complete and its packages are in cargo's cache, so the build has nothing to resolve or rewrite."""
     code, text = cargo.capture([*argv, "+nightly", "metadata", "--locked", "--offline", "--format-version", "1",
                                 "--manifest-path", str(fuzz["folder"] / "Cargo.toml")], project.folder, cargo.environment(), 300)
     if code != 0:
@@ -569,8 +551,6 @@ def _check_fuzz_lock(argv: list[str], project: cargo.Project, fuzz: dict[str, An
 
 
 def _new_folders(fuzz: dict[str, Any], target: str) -> list[Path]:
-    """The folders cargo-fuzz creates in the fuzz folder although the run passes its own corpus and artifact folders;
-    those missing now are removed after the run when they are still empty."""
     candidates = [fuzz["folder"] / "artifacts" / target, fuzz["folder"] / "artifacts", fuzz["folder"] / "corpus" / target, fuzz["folder"] / "corpus"]
     return [c for c in candidates if not c.exists()]
 
@@ -578,7 +558,7 @@ def _new_folders(fuzz: dict[str, Any], target: str) -> list[Path]:
 def _remove_empty(folders: list[Path]) -> None:
     for folder in folders:
         try:
-            folder.rmdir()  # only an empty folder; anything cargo-fuzz put there stays
+            folder.rmdir()
         except OSError:
             pass
 
@@ -666,7 +646,7 @@ def _fuzz(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str) -> in
             _remove_empty(created)
         parsed = fuzzing.parse(_tail(folder / "fuzz.log", 512 * 1024), project.folder, fuzz["folder"])
         if code == 0:
-            parsed["findings"] = []  # a panic text in a clean run is the code's own output, not an ending
+            parsed["findings"] = []
         _artifact(parsed, folder, args, cwd)
         doc["findings"] = parsed["findings"]
         doc["stats"] = {**parsed["stats"], "corpusFiles": sum(1 for p in (folder / "corpus").iterdir() if p.is_file()),
@@ -688,7 +668,7 @@ def _fuzz(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str) -> in
         doc["finishedAt"] = _stamp()
         _write_json(folder / "fuzz.json", doc)
         (folder / "report.md").write_text(report.fuzz_markdown("run", doc), encoding="utf-8", newline="\n")
-    except Exception as error:  # noqa: BLE001 - the run folder ends with a record that says what happened
+    except Exception as error:  # noqa: BLE001
         return _fuzz_failed(folder, "fuzz.json", doc, error, "run")
     _emit({"format": FORMAT, "kind": "vera-rust-fuzz-summary", "runId": run_id, "folder": workspace.relative(cwd, folder), "state": doc["state"],
            "outcome": doc["outcome"], "verdict": doc["verdict"], "stats": doc["stats"],
@@ -746,9 +726,6 @@ def _reproduce(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str) 
     return 1 if finding else 0
 
 
-# ---- report and main ---------------------------------------------------------------------------------------------
-
-
 def _report(cwd: Path, spelled: Path, args: argparse.Namespace) -> int:
     folder = _run_folder(cwd, spelled, args.results_dir, args.run)
     if (folder / "manifest.json").is_file():
@@ -801,6 +778,6 @@ def main(argv: list[str]) -> int:
     except Refused as error:
         _emit({"format": FORMAT, "kind": "vera-rust-error", "operation": operation, "errors": [p.json() for p in error.problems[:20]]})
         return 2
-    except Exception as error:  # noqa: BLE001 - an error document, never a traceback
+    except Exception as error:  # noqa: BLE001
         _emit({"format": FORMAT, "kind": "vera-rust-error", "operation": operation, "errors": [Problem("internal", f"{type(error).__name__}: {error}").json()]})
         return 3

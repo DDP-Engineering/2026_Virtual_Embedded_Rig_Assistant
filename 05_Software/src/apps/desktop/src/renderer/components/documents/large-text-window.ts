@@ -25,7 +25,6 @@ export function decodeTextChunk(
   return text;
 }
 
-/** Maps decoded UTF16 character positions back to physical bytes, including replacement sequences. */
 export function textByteOffset(
   bytes: Uint8Array,
   encoding: TextEncoding,
@@ -56,7 +55,6 @@ export function textByteOffset(
   return low;
 }
 
-/** Reads a bounded fragment, preserving codepoint boundaries without fetching an entire long line. */
 export async function readTextWindow(
   source: LargeTextSource,
   encoding: TextEncoding,

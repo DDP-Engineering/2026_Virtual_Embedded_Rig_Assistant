@@ -1,4 +1,3 @@
-// REQ-UX-b2f6ffa8 REQ-UX-a3be2b11 REQ-UX-7b49305a REQ-FUNC-1219a1e4 REQ-UX-2bbfd052
 import { expect, it } from "vitest";
 import {
   currentIndex,

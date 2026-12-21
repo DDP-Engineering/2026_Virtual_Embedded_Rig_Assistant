@@ -1,4 +1,3 @@
-// REQ-UX-f261c988 REQ-UX-f5d6e9e4
 import { useQuery } from "@tanstack/react-query";
 import { type DocsOpener, type DocsTreeEntry, type DocumentRecord, rasterExtension } from "@vera/shared";
 import { useCallback, useState } from "react";
@@ -8,16 +7,13 @@ import { useAttachments } from "../session/attachments.js";
 import { canOpenExternally } from "./open-externally.js";
 import type { TreeMenuItem } from "./tree-menu.js";
 
-/** Program names are proper nouns and stay untranslated. */
 const programNames: Record<Exclude<DocsOpener, "terminal" | "other">, string> = {
   vscode: "VS Code",
   cursor: "Cursor",
   notepadpp: "Notepad++",
 };
-/** The kinds of entries each detected program opens (TASK-eae3a69e). */
 const opens = (app: DocsOpener, type: DocsTreeEntry["type"]) =>
   app === "terminal" ? type === "folder" : app === "notepadpp" ? type === "file" : true;
-/** Programs listed by name; the Windows Open with dialog has its own item at the end. */
 const named = (app: DocsOpener): app is Exclude<DocsOpener, "other"> => app !== "other";
 
 function defineTranslationKeys<const T extends readonly string[]>(keys: T): T {
@@ -49,7 +45,6 @@ const reasonIndex = {
   NEEDS_OCR: 5,
   NAME_UNSUPPORTED: 6,
 } as const;
-/** The localized index status (and reason) of a document, as Files shows it. */
 export function useDescribeDocument() {
   const { t } = useTranslation();
   return (doc: DocumentRecord) =>
@@ -63,12 +58,6 @@ export interface FileTarget {
   ignored: boolean;
 }
 
-/**
- * The file actions of a workbench entry, shared by the Files tree row menu and the document tab
- * menu (TASK-6c4aeed8): Attach as context, Open in (default app, detected editors, the system's
- * applications on Linux, the Open with dialog), Show in Explorer/Finder/folder, Copy and Properties.
- * `menuFor` names the file whose menu is open, so Linux reads its registered applications then.
- */
 export function useFileActions(workbenchId: string, menuFor: string | undefined) {
   const { t } = useTranslation();
   const [error, setError] = useState<unknown>();
@@ -77,7 +66,6 @@ export function useFileActions(workbenchId: string, menuFor: string | undefined)
   const info = useQuery({ queryKey: ["app.info"], queryFn: () => api.getAppInfo() });
   const openers = useQuery({
     queryKey: ["docs.openers"],
-    // Detected once per start in main.
     staleTime: Number.POSITIVE_INFINITY,
     queryFn: async () => (await api.invoke("docs.openers", {})).apps,
   });
@@ -89,7 +77,6 @@ export function useFileActions(workbenchId: string, menuFor: string | undefined)
     gcTime: 0,
     queryFn: async () => (await api.invoke("docs.systemApps", { workbenchId, path: menuFor as string })).apps,
   });
-  /** Runs an action; its failure is shown by the caller and a success may say so. */
   const perform = (action: Promise<unknown>, done?: string) => {
     setError(undefined);
     setNotice(undefined);
@@ -104,7 +91,6 @@ export function useFileActions(workbenchId: string, menuFor: string | undefined)
   const items = (entry: FileTarget, properties: () => void): TreeMenuItem[] => {
     const safeAttachment = !entry.ignored && !/__vera_display_[A-Za-z0-9_-]+\.(?:\/|$)/.test(entry.path);
     const openIn: TreeMenuItem[] = [
-      // The default application is reached through PathGuard, which refuses what VERA ignores.
       ...(entry.type === "file" && !entry.ignored && canOpenExternally(entry.displayPath ?? entry.path)
         ? [
             {
@@ -149,7 +135,6 @@ export function useFileActions(workbenchId: string, menuFor: string | undefined)
         perform(api.invoke("docs.copyPath", { workbenchId, path: entry.path, form }), t("documents.copied")),
     });
     return [
-      // Only where a chat can take entries (inside the app); ignored entries stay out of the agent's reach.
       ...(attachments
         ? [
             {
@@ -188,7 +173,6 @@ export function useFileActions(workbenchId: string, menuFor: string | undefined)
       { action: "properties", label: t("documents.properties"), run: properties },
     ];
   };
-  /** A managed download has only Show in Explorer: its folder belongs to VERA. */
   const downloadItems = (downloadId: string): TreeMenuItem[] => [
     {
       action: "reveal-download",
@@ -196,7 +180,6 @@ export function useFileActions(workbenchId: string, menuFor: string | undefined)
       run: () => perform(api.invoke("downloads.reveal", { downloadId })),
     },
   ];
-  /** Drops the last action's message, as when another tab is selected. */
   const clear = useCallback(() => {
     setError(undefined);
     setNotice(undefined);

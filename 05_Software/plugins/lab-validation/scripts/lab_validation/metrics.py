@@ -1,9 +1,3 @@
-"""Metrics, a registry (spec section 4). Every measurement runs over its declared window on the signal's own time axis.
-
-A metric declares its unit, whether it is an amplitude statistic or an event metric (edges, levels), its request
-fields and the definition printed in --help and in every result. Later plans add metrics with `register`.
-"""
-
 from __future__ import annotations
 
 import math
@@ -20,9 +14,9 @@ LEVELS = "derived: the medians of the window's samples below and at or above its
 class Job:
     series: Series
     win: Window
-    params: dict[str, Any]  # bound values: levels (low, high), percent, band, final, from, edge, reference...
-    bandwidth: float | None  # Hz of the signal's source; math.inf = unlimited; None = unknown
-    filter_rise: float  # 10-90 % time of the signal's own filtering, s
+    params: dict[str, Any]
+    bandwidth: float | None
+    filter_rise: float
     reference: Series | None = None
     reference_win: Window | None = None
 
@@ -30,18 +24,18 @@ class Job:
 @dataclass
 class Outcome:
     value: float | None
-    status: str = "ok"  # ok | bound | unknown
+    status: str = "ok"
     reason: str | None = None
     levels: dict[str, Any] | None = None
     details: dict[str, Any] = field(default_factory=dict)
-    diagnostics: list[str] = field(default_factory=list)  # limiting codes found by the metric itself
+    diagnostics: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
 class Metric:
     name: str
     unit: Callable[[str], str]
-    kind: str  # amplitude | event
+    kind: str
     fields: dict[str, str]
     required: frozenset[str]
     definition: str
@@ -60,20 +54,15 @@ def register(name: str, unit: Callable[[str], str], kind: str, definition: str, 
     return wrap
 
 
-SAME = lambda unit: unit  # noqa: E731 - the signal's own unit
+SAME = lambda unit: unit  # noqa: E731
 SECONDS = lambda _unit: "s"  # noqa: E731
 HERTZ = lambda _unit: "Hz"  # noqa: E731
 PERCENT = lambda _unit: "%"  # noqa: E731
 LEVEL_FIELDS = {"levels": "levels"}
 
 
-# ---- Levels and edges ----
-
-
 def levels(job: Job, values: list[float] | None = None, declared: tuple[float, float] | None = None,
            own: bool = True) -> dict[str, Any] | None:
-    """Declared levels, else derived from `values` (default: the window). `own=False` is another signal (a delay's
-    reference): it never takes the measured signal's declared levels."""
     if declared is None and own:
         declared = job.params.get("levels")
     if declared is not None:
@@ -99,8 +88,6 @@ def derive(values: list[float]) -> dict[str, Any] | None:
 
 
 def edges(win: Window, low: float, high: float) -> list[tuple[float, str]]:
-    """Edges by a state machine with hysteresis: high at 75 %, low at 25 % of (high - low) above low; the edge time
-    is the last 50 % crossing before the switch, interpolated linearly, never across a gap."""
     amplitude = high - low
     upper, lower, mid = low + 0.75 * amplitude, low + 0.25 * amplitude, low + 0.5 * amplitude
     state: str | None = None
@@ -137,9 +124,6 @@ def _aliasing(job: Job, frequency: float, outcome: Outcome) -> None:
     if rate and rate / frequency < 4:
         outcome.diagnostics.append("aliasing-suspect")
         outcome.details["samplesPerPeriod"] = rate / frequency
-
-
-# ---- Amplitude statistics ----
 
 
 @register("min", SAME, "amplitude", "the smallest value in the window (samples and the edges interpolated linearly)")
@@ -192,9 +176,6 @@ def _p2p(job: Job) -> Outcome:
 @register("ripple", SAME, "amplitude", "max - min over the window, which the request declares as steady state (no detrending)")
 def _ripple(job: Job) -> Outcome:
     return Outcome(max(job.win.v) - min(job.win.v), details={"steadyState": "the declared window"})
-
-
-# ---- Event metrics ----
 
 
 @register("frequency", HERTZ, "event", "(n - 1) / (t_n - t_1) over the n >= 2 rising edges in the window; edges at the 50 % level "

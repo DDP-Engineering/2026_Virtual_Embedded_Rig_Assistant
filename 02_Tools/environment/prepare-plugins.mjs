@@ -9,10 +9,8 @@ import { importSoftware, software } from "./software.mjs";
 const { parse } = await importSoftware("yaml");
 const { build } = await importSoftware("esbuild");
 const root = software;
-/** Where the official plugins' catalog release is built: the repository's delivery folder (git-ignored). */
 export const bundledPluginsFolder = resolve(root, "..", "07_Delivery", "plugins");
 
-/** Each zip of a bundled catalog release has the size and SHA-256 its index lists; returns the index. */
 export async function checkBundledPlugins(folder) {
   const index = JSON.parse(await readFile(join(folder, "index.json"), "utf8"));
   for (const entry of index.plugins) {
@@ -23,10 +21,6 @@ export async function checkBundledPlugins(folder) {
   return index;
 }
 
-/**
- * The files below a bundled catalog release that none of its indexes lists, as sorted `/` paths. The folder
- * is copied into the installer as a whole, so such a file would ship without any check.
- */
 export async function unlistedBundledFiles(folder) {
   const indexes = ["index.json", "index-stable.json", "index-pre-release.json"];
   const listed = new Set([...indexes, ...indexes.map((name) => `${name}.sig`)]);
@@ -46,10 +40,6 @@ export async function unlistedBundledFiles(folder) {
     .sort();
 }
 
-/**
- * A private build of the CLI in node_modules/.cache (external packages resolve from the workspace), so the
- * shared `src/apps/cli/dist` that `npm run vera` and other suites run is never rewritten underneath them.
- */
 async function buildCli() {
   await mkdir(join(root, "node_modules/.cache"), { recursive: true });
   const outdir = await mkdtemp(join(root, "node_modules/.cache/vera-prepare-plugins-"));
@@ -75,7 +65,6 @@ async function buildCli() {
   return outdir;
 }
 
-/** Compiles a self-contained tool module for a portable plugin package. */
 export async function bundleToolModule(folder, outfile) {
   await mkdir(dirname(outfile), { recursive: true });
   const output = await build({
@@ -83,7 +72,6 @@ export async function bundleToolModule(folder, outfile) {
     entryPoints: [join(folder, "src/index.ts")],
     outfile,
     bundle: true,
-    // Importing authenticated bytes uses a data URL. Node builtins are the only external modules.
     banner: {
       js: 'import { createRequire as createRequireForVeraPlugin } from "node:module"; const require = createRequireForVeraPlugin(process.execPath);',
     },
@@ -101,7 +89,6 @@ export async function bundleToolModule(folder, outfile) {
   await writeFile(outfile, output.outputFiles[0].contents);
 }
 
-/** Copies catalog sources and bundles their tool modules before the catalog command reads them. */
 export async function prepareSource(source, staging) {
   const built = join(staging, "source");
   await cp(source, built, {
@@ -120,11 +107,6 @@ export async function prepareSource(source, staging) {
   return built;
 }
 
-/**
- * Builds the official plugins (`plugins/`, a catalog source) into a catalog release with
- * `vera catalog build`: `07_Delivery/plugins/` by default, which development runs read and packaging
- * ships as `<resources>/plugins/`. The folder is replaced as a whole.
- */
 export async function prepareBundledPlugins({
   source = join(root, "plugins"),
   target = bundledPluginsFolder,

@@ -1,8 +1,3 @@
-// STM32_Programmer_CLI 2.23.0 commands (from its --help, probed without a board): several commands per line, run in
-// order; the words after a command are its arguments. Measured parsing: names are case-insensitive, any number of
-// leading dashes is accepted (`--rdu`, `---fchecksum`), surrounding spaces are trimmed, and other spellings are either
-// rejected, ignored, crash the CLI or (`-file-checksum`) reach another command. The help spellings map to canonical
-// short names; any other dash word is <unknown> plus every command its dash-stripped name or its parts could mean.
 const aliases: Readonly<Record<string, string>> = {
   "-?": "-h",
   "--help": "-h",
@@ -62,27 +57,19 @@ const commands = new Set([
   ),
 ]);
 const listOnly = new Set(["st-link-only", "stlink-only", "uart", "usb"]);
-/** Help spellings (lower case) and the canonical names they mean. */
 const documented = new Map<string, string>([
   ...[...commands].map((name): [string, string] => [name, name]),
   ...Object.entries(aliases),
 ]);
-/** The same names without their dashes, for spellings the help does not list. */
 const byName = new Map(
   [...documented].map(([spelling, name]): [string, string] => [spelling.replace(/^-+/, ""), name]),
 );
 
-/**
- * Readout protection level 2 among the joined words of an option-byte write (the CLI ignores inner spaces): hex with
- * or without `0x`, or decimal. A longer value also matches, which only fails closed.
- */
 const rdpLevel2 = /rdp=(?:0x0*cc|cc|204)/;
 
-/** A word the CLI may take as a command: any dash word except a number (`-1`, `-0.5`, `-0x10` are arguments). */
 const commandLike = (word: string) =>
   word.startsWith("-") && !/^-(?:\d+(?:\.\d*)?|\.\d+|0x[0-9a-f]+)$/.test(word);
 
-/** The canonical commands a dash word can mean, with `<unknown>` first unless the help spells it this way. */
 function meanings(word: string): string[] {
   const exact = documented.get(word);
   if (exact) return [exact];
@@ -91,15 +78,6 @@ function meanings(word: string): string[] {
   return ["<unknown>", ...new Set(parts.flatMap((part) => byName.get(part) ?? []))];
 }
 
-/**
- * Project an STM32_Programmer_CLI line for rules only; the original argv is executed unchanged. Every command
- * becomes its canonical name, with a qualifier where one name has two risks: `-ob`/`-otp`/`-psrss` `displ` or
- * `<write>` (`word=` is allowed only after `-otp displ`), `rdp=0xcc` after an `-ob` that names readout protection
- * level 2 in any value spelling, `-corereg <write>` for an assignment and `debugauth` for
- * any word starting `debugauth` except `debugauth=2`, wherever it stands; a board-free listing (`-l st-link-only`)
- * becomes `<list-only>` instead of `-l`. Words are lower-cased and, failing closed, split at white space (the CLI
- * trims words and ignores inner spaces); a word before the first command is <unknown>.
- */
 export function stm32RuleArguments(args: readonly string[]): string[] {
   const words = args.flatMap((arg) => arg.toLowerCase().split(/\s+/).filter(Boolean));
   const result: string[] = [];
@@ -127,7 +105,6 @@ export function stm32RuleArguments(args: readonly string[]): string[] {
       } else if (name === "-corereg" && values.some((value) => value.includes("="))) result.push("<write>");
     }
   }
-  // Debug authentication is a -c parameter; recognizing it anywhere, with any value but 2, fails closed.
   const bare = words.map((word) => word.replace(/^-+/, ""));
   if (bare.some((word) => word.startsWith("debugauth") && word !== "debugauth=2")) result.push("debugauth");
   return result;

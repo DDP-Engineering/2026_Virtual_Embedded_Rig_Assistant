@@ -4,7 +4,6 @@ import { sessionSummarySchema } from "./session.js";
 
 export const sessionSearchQuerySchema = z.string().trim().min(1).max(1000);
 export const sessionExportFormatSchema = z.enum(["md", "json"]);
-/** Archival durable events; identities and sequence order survive JSON serialization. */
 export const sessionExportSchema = z.strictObject({
   schemaVersion: z.literal(1),
   session: sessionSummarySchema,

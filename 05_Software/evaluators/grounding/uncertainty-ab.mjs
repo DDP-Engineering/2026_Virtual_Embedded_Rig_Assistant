@@ -75,7 +75,6 @@ function ruleMessage(body, rule) {
   return system[0];
 }
 
-/** Reconstruct the reference rule and leave all other request fields intact. */
 export function prepareGroundingRuleRequest(body, arm, rules) {
   if (!Object.hasOwn(rules, arm)) throw Error("Unknown prompt-rule arm.");
   if ((body.max_completion_tokens ?? body.max_tokens) !== maxOutputTokens)

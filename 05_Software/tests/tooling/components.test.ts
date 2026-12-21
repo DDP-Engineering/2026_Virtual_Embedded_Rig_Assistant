@@ -67,7 +67,6 @@ const delivery = () => ({
 const write = (options: { replace?: boolean; fetch?: ReturnType<typeof served> } = {}) =>
   components.writeComponentsPart(delivery(), { pins, apache, fetch: served(), ...options });
 
-// REQ-FUNC-102c1232
 test("the components part holds the pinned Chrome ZIPs, one ZIP per model, notices and SHA256SUMS", async () => {
   const files = await write();
   const part = join(folder, "components");
@@ -103,7 +102,6 @@ test("the components part holds the pinned Chrome ZIPs, one ZIP per model, notic
   expect(existsSync(join(folder, ".staging-components"))).toBe(false);
 });
 
-// REQ-DATA-4365c89e
 test("the notices name each component with its version, source and licence and carry the Apache text", async () => {
   await write();
   const notices = await readFile(join(folder, "components", "THIRD-PARTY-NOTICES.md"), "utf8");
@@ -120,7 +118,6 @@ test("the notices name each component with its version, source and licence and c
   expect(notices.endsWith(apache)).toBe(true);
 });
 
-// REQ-REL-2bd264e3
 test.each([
   [
     "a changed byte",
@@ -161,7 +158,6 @@ test.each([
   },
 );
 
-// REQ-REL-596aeb8a
 test("verification names a part that differs from the Desktop pins", async () => {
   await write();
   const part = join(folder, "components");

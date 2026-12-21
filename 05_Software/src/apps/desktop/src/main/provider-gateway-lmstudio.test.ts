@@ -20,7 +20,6 @@ const reply = () =>
     { headers: { "content-type": "text/event-stream" } },
   );
 
-// H2 of the 2026-12-18 review: the setup saved the model's maximum; the server loaded it with far less.
 test("reads LM Studio's loaded context in the background and budgets the next request with it", async () => {
   let loaded: number | undefined;
   const fetcher = vi.fn(async (input: string | URL | Request) => {
@@ -63,10 +62,8 @@ test("reads LM Studio's loaded context in the background and budgets the next re
   const reference = "custom:lm-studio/qwen/big";
   const discoveries = () =>
     vi.mocked(fetcher).mock.calls.filter(([url]) => String(url).endsWith("/api/v1/models"));
-  // Not loaded yet: the saved value stands, and reading the limits asks the server in the background.
   expect(gateway.api.capabilities(reference).contextWindow).toBe(1048576);
   await vi.waitFor(() => expect(discoveries()).toHaveLength(1));
-  // The request makes LM Studio load the model; when it ends, the loaded context is read again.
   loaded = 96000;
   for await (const _event of gateway.api.stream({
     model: reference,
@@ -76,7 +73,6 @@ test("reads LM Studio's loaded context in the background and budgets the next re
     messages: [{ role: "user", content: "hi", timestamp: 0 }],
   }));
   await vi.waitFor(() => expect(gateway.api.capabilities(reference).contextWindow).toBe(96000));
-  // A server that stops answering keeps the last known value.
   vi.mocked(fetcher).mockImplementation(async () => {
     throw Error("offline");
   });

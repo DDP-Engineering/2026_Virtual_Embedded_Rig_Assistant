@@ -9,7 +9,6 @@ import { Pager, usePaged } from "./pager.js";
 import { type ProgramReadiness, pluginProgramsKey } from "./plugin-library.js";
 import { Programs } from "./plugins.js";
 
-/** Setup stays available independently of the plugin selection draft. */
 export function WorkbenchPluginSetup({
   plugin,
   workbenchId,

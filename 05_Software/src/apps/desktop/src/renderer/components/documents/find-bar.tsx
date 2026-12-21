@@ -1,11 +1,5 @@
-// REQ-UX-58cf59b2 REQ-UX-fe9ec5c2 REQ-UX-3eb27a6c
 import { useEffect, useRef } from "react";
 
-/**
- * The small field a document shows only when asked (Ctrl+F to find, Ctrl+G to go to a line;
- * TASK-4c04273a). Enter and Shift+Enter step forward and back; Escape closes it and hands focus
- * back to the document instead of leaving the tab.
- */
 export function FindBar({
   label,
   value,
@@ -17,7 +11,6 @@ export function FindBar({
 }: {
   label: string;
   value: string;
-  /** "3 of 12" and the like, read out politely. */
   status?: string | undefined;
   numeric?: boolean;
   change: (value: string) => void;

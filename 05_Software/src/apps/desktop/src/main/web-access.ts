@@ -16,7 +16,6 @@ import type { CredentialFile } from "./credentials.js";
 
 const credentialId = (provider: WebProviderId) => `web:${provider}`;
 type TestAttempt = { id: string; controller: AbortController; done?: Promise<WebAccessTestResult> };
-/** Main owns keys, authority changes, rollback and temporary connection tests. */
 export class WebAccessService {
   readonly provider: ConfiguredWebProvider;
   private queue: Promise<void> = Promise.resolve();
@@ -50,7 +49,6 @@ export class WebAccessService {
         return value?.type === "api_key" ? value.key : undefined;
       },
       ...(host.create ? { create: host.create } : {}),
-      // The application's Web request timeout, read at each request (REQ-FUNC-5e129df5).
       timeoutMs: () =>
         resolveAdvanced("webTimeout", { app: host.settings.get().settings.advanced }).value * 1000,
     });
@@ -122,9 +120,7 @@ export class WebAccessService {
       }
       try {
         this.host.changed();
-      } catch {
-        /* Committed preferences cannot be undone by an observer. */
-      }
+      } catch {}
       this.version++;
       return { status: "saved" as const };
     });
@@ -156,9 +152,7 @@ export class WebAccessService {
       }
       try {
         this.host.changed();
-      } catch {
-        /* Delivery is best effort after a committed removal. */
-      }
+      } catch {}
       this.version++;
       return {};
     });

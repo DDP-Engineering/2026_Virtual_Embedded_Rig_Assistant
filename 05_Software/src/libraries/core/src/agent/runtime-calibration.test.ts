@@ -1,4 +1,3 @@
-// REQ-NFR-4721c12f
 import type { AssistantMessage } from "@earendil-works/pi-ai";
 import { expect, it } from "vitest";
 import type { LlmGateway, LlmRequest } from "../llm/gateway.js";
@@ -26,7 +25,6 @@ const reply = (input: number): AssistantMessage => ({
   provider: "replay",
   model: "scenario",
 });
-/** By default the provider reports a quarter of the conservative estimate, a plausible ratio. */
 function fixture(
   compactor: ContextCompactor,
   model = "replay/scenario",
@@ -82,7 +80,6 @@ it("calibrates later requests from the reported input of the previous one and ke
   const first = raw(f.requests[0] as LlmRequest);
   const ratio = Math.ceil(first / 4) / first;
   expect(report).toMatchObject({ calibration: { modelRef: "replay/scenario", ratio } });
-  // Before any report the count is the cold ratio of the conservative estimate.
   expect(preflights(f.events)[0]?.contextTokens).toBe(Math.ceil(first * COLD_CALIBRATION_RATIO));
   expect(JSON.stringify(f.events)).not.toContain("rawTokens");
 
@@ -103,7 +100,6 @@ it("counts another model cold again and never keeps a ratio above one", async ()
   const other = fixture(compactor, "replay/other");
   other.start(f.runtime.messages());
   await other.runtime.send("Again");
-  // The first model's ratio does not carry over: the other model starts at the cold ratio.
   expect(preflights(other.events)[0]?.contextTokens).toBe(
     Math.ceil(raw(other.requests[0] as LlmRequest) * COLD_CALIBRATION_RATIO),
   );
@@ -116,7 +112,6 @@ it("counts a changed model with the ratio saved for it, while the session ratio 
   compactor.applicationCalibration = { modelRef: "replay/other", ratio: 0.2 };
   expect(compactor.scale("replay/other")).toBeCloseTo(0.22);
   expect(compactor.scale("replay/scenario")).toBeCloseTo(0.33);
-  // A report of the new model replaces both.
   compactor.calibrate("replay/other", 25, 100);
   expect(compactor.scale("replay/other")).toBeCloseTo(0.275);
   expect(compactor.scale("replay/scenario")).toBe(COLD_CALIBRATION_RATIO);
@@ -134,8 +129,6 @@ it("counts conservatively, cold or measured, while provider token counts are off
 });
 
 it("lets a first request that the conservative estimate refused reach a 32K model", async () => {
-  // A plain session's system prompt and tool schemas alone are about 27 000 bytes, against an input budget
-  // of 27 033 tokens: at one token per byte a small WORKBENCH.md was enough to refuse every first message.
   const window = { ...caps, contextWindow: 32_768, maxOutputTokens: 4_096 };
   const request = { system: "s".repeat(30_000), tools: [], messages: [] };
   const policy = new ContextPolicy();

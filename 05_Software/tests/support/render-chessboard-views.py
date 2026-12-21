@@ -1,15 +1,3 @@
-"""Render chessboard views through a known camera model: the ground truth of the vision-camera calibration tests.
-
-Each view places a printed chessboard (white paper margin around it) at a deterministic pose and renders it through
-the pinhole matrix K and the distortion coefficients given, by inverse mapping: every output pixel (2x supersampled)
-is undistorted to a camera ray, intersected with the board plane through the pose's homography and looked up in a
-high-resolution texture; the result is reduced with area averaging and given mild noise. The true intrinsics,
-distortion and each view's projected inner corners go to truth.json.
-
-Usage: python render-chessboard-views.py --out <dir> [--size 960x540] [--board 9x6] [--square 20] [--views 15]
-       [--seed 1] [--fx 700] [--distortion k1,k2,p1,p2,k3] [--cluster] [--blank <n>] [--prefix view]
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -25,7 +13,6 @@ BACKGROUND = 90
 
 
 def texture(cols: int, rows: int, size: float) -> np.ndarray:
-    """Paper from (-2s, -2s) to ((C+1)s, (R+1)s) in board millimetres; squares from (-s, -s) to (Cs, Rs)."""
     width = round((cols + 3) * size * PX_PER_MM)
     height = round((rows + 3) * size * PX_PER_MM)
     paper = np.full((height, width), 245, np.uint8)
@@ -70,7 +57,6 @@ def main() -> None:
     rng = np.random.default_rng(args.seed)
     paper = texture(cols, rows, size)
 
-    # The undistorted ray of every supersampled pixel is the same for all views: computed once.
     scale = 2
     big = matrix.copy()
     big[0, 0] *= scale
@@ -118,7 +104,6 @@ def main() -> None:
         if not args.cluster and not (np.all(outline[:, 0] > -40) and np.all(outline[:, 0] < width + 40)):
             continue
         index += 1
-        # Board millimetres of each pixel's ray: invert the plane homography [r1 r2 t] in normalized coordinates.
         plane = np.column_stack([rot[:, 0], rot[:, 1], translation])
         board = homogeneous @ np.linalg.inv(plane).T
         w = board[:, 2]

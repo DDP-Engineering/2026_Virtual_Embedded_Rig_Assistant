@@ -1,9 +1,3 @@
-"""One VISA session through PyVISA, with distinct diagnostics (spec REQ-DATA-b3e2930f section 4).
-
-PyVISA is imported here only, when an operation opens an instrument, so `--version`, `capabilities` and `decode`
-run without it. Every session and resource manager opened is closed on every path (`close`).
-"""
-
 from __future__ import annotations
 
 from typing import Any
@@ -13,25 +7,23 @@ from .lifecycle import Lifecycle
 from .profiles import Identity, Profile, matches, parse_identity
 from .waveform import BlockError, parse_header
 
-# VISA status codes (VISA specification, signed 32-bit).
-TIMEOUT = -1073807339  # VI_ERROR_TMO
-NOT_FOUND = -1073807343  # VI_ERROR_RSRC_NFOUND
-CONNECTION_LOST = -1073807194  # VI_ERROR_CONN_LOST
-IO_ERROR = -1073807298  # VI_ERROR_IO
-LIBRARY_MISSING = -1073807202  # VI_ERROR_LIBRARY_NFOUND
+TIMEOUT = -1073807339
+NOT_FOUND = -1073807343
+CONNECTION_LOST = -1073807194
+IO_ERROR = -1073807298
+LIBRARY_MISSING = -1073807202
 DRIVER_HINTS = ("install", "not supported", "pyusb", "libusb", "no backend", "could not locate", "could not open visa")
 
 
 def import_pyvisa() -> Any:
     try:
-        import pyvisa  # noqa: PLC0415 - imported only when an instrument is used
+        import pyvisa  # noqa: PLC0415
     except ImportError as error:
         raise Blocked("driver-missing", f"PyVISA is not installed for this program ({error}); install the plugin's programs again.") from error
     return pyvisa
 
 
 def versions() -> dict[str, str | None]:
-    """The PyVISA and pyvisa-py versions, without importing their transports."""
     found: dict[str, str | None] = {"pyvisa": None, "pyvisaPy": None}
     try:
         from importlib.metadata import PackageNotFoundError, version  # noqa: PLC0415
@@ -54,7 +46,6 @@ def versions() -> dict[str, str | None]:
 
 
 def classify(error: BaseException, action: str) -> Problem:
-    """A VISA or driver exception as a distinct problem."""
     code = getattr(error, "error_code", None)
     text = f"{type(error).__name__}: {error}"[:300]
     if code == TIMEOUT:
@@ -73,8 +64,6 @@ def classify(error: BaseException, action: str) -> Problem:
 
 
 class Session:
-    """A PyVISA session to one declared resource, opened with the profile's terminators and timeout."""
-
     def __init__(self, resource: str, backend: str, profile: Profile, lifecycle: Lifecycle) -> None:
         self.resource = resource
         self.backend = backend
@@ -89,7 +78,7 @@ class Session:
         pyvisa = import_pyvisa()
         try:
             self.manager = pyvisa.ResourceManager("@py" if self.backend == "py" else "@ivi")
-        except Exception as error:  # noqa: BLE001 - every library failure is a diagnosis
+        except Exception as error:  # noqa: BLE001
             raise Blocked("driver-missing", f"The VISA backend cannot start ({type(error).__name__}: {error})"[:300]) from error
         transport = self.profile.transport
         try:
@@ -108,7 +97,7 @@ class Session:
             if target is not None:
                 try:
                     target.close()
-                except Exception:  # noqa: BLE001, S110 - closing is best effort
+                except Exception:  # noqa: BLE001, S110
                     pass
         self.instrument = None
         self.manager = None
@@ -128,7 +117,6 @@ class Session:
             raise classify(error, f"querying {command!r}") from error
 
     def query_value(self, command: str) -> tuple[float, str]:
-        """A numeric reply and its raw text; `unexpected-reply` when it is not a finite number."""
         reply = self.query(command)
         try:
             value = float(reply)
@@ -142,8 +130,6 @@ class Session:
         return self.query_value(command)[0]
 
     def block(self, command: str, limit: int) -> bytes:
-        """Sends a query and reads its IEEE 488.2 definite-length block in chunks; a short block is truncated, a block
-        announcing more than `limit` bytes is refused before its data is read."""
         self.write(command)
         try:
             head = bytes(self.instrument.read_bytes(2, break_on_termchar=False))
@@ -174,12 +160,11 @@ class Session:
         if self.profile.transport.get("blockTerminator"):
             try:
                 self.instrument.read_bytes(len(self.profile.transport["readTermination"]), break_on_termchar=False)
-            except Exception:  # noqa: BLE001, S110 - a missing terminator after a complete block is harmless
+            except Exception:  # noqa: BLE001, S110
                 pass
         return bytes(data)
 
     def identify(self, entry_serial: str | None) -> Identity:
-        """`*IDN?` checked against the profile and the declared serial number; Blocked on any mismatch."""
         identity = parse_identity(self.query("*IDN?"))
         self.identity = identity
         reason = matches(self.profile, identity)

@@ -1,6 +1,3 @@
-// REQ-UX-c28dde55 REQ-UX-795a7f61 REQ-UX-775eb693 REQ-UX-9f16abf2 REQ-UX-2d9cdf43 REQ-UX-fdd495b8
-// REQ-UX-541a5bee REQ-UX-4d1b3324 REQ-UX-ed65cbbc REQ-UX-d455531b
-// REQ-UX-25c814e1 REQ-UX-3a3d67c1 REQ-UX-ef3e2304 REQ-UX-b5edf930
 import { useQueries, useQuery } from "@tanstack/react-query";
 import {
   type DocsTreeEntry,
@@ -32,12 +29,10 @@ const statusIcons = {
   unsupported: Ban,
   needs_ocr: ScanText,
 } as const;
-/** A saved folder that no longer exists or became a link; its expansion is dropped quietly. */
 const gone = (error: unknown) => {
   const code = (error as { code?: unknown } | null)?.code;
   return code === "NOT_FOUND" || code === "DENIED";
 };
-/** Documents in the index beneath each folder, and whether any of them needs attention. */
 export function folderSummaries(documents: readonly Pick<DocumentRecord, "path" | "status">[]) {
   const summaries = new Map<string, Summary>();
   for (const doc of documents) {
@@ -53,7 +48,6 @@ export function folderSummaries(documents: readonly Pick<DocumentRecord, "path" 
   }
   return summaries;
 }
-/** The entries of each folder from a filter's matching file paths; every folder is open. */
 function filteredFolders(
   paths: readonly string[],
   labels: Record<string, string> = {},
@@ -71,7 +65,6 @@ function filteredFolders(
         ...(labels[entryPath] === undefined ? {} : { displayPath: labels[entryPath] }),
         path: entryPath,
         type: folder ? "folder" : "file",
-        // Name matches never come from ignored folders.
         ignored: false,
       });
       if (folder && !folders.has(entryPath)) folders.set(entryPath, new Map());
@@ -92,7 +85,6 @@ export interface TreeExpansion {
   expanded: ReadonlySet<string>;
   save: (next: Set<string>) => void;
 }
-/** The expanded folders of a workbench's Docs tree, remembered per workbench in localStorage. */
 export function useTreeExpansion(workbenchId: string): TreeExpansion {
   const [expanded, setExpanded] = useState<Set<string>>(() => loadExpanded(workbenchId));
   const save = (next: Set<string>) => {
@@ -107,13 +99,6 @@ export function useTreeExpansion(workbenchId: string): TreeExpansion {
 type Row = FileTreeEntry & { level: number; parent: string; expanded: boolean };
 const canActOnDisk = (entry: FileTreeEntry) => !entry.gitVirtual && !entry.unverified;
 
-/**
- * The workbench folder as a tree in Docs (TASK-66b7d4aa): folders load their entries when
- * expanded, documents show their index status, other files open as text. A flat ARIA tree with
- * aria-level and one roving tab stop; keys move through the rendered rows in order. A row's
- * context menu offers Open, Attach as context, Open in, Show in Explorer, Copy and Properties. Entries VERA ignores are listed
- * fainter (TASK-b34f2cc7); a non-empty `query` shows only the files whose names match.
- */
 export function DocsTree({
   workbenchId,
   documents,
@@ -127,9 +112,7 @@ export function DocsTree({
 }: {
   workbenchId: string;
   documents: readonly DocumentRecord[];
-  /** The localized status (and reason) of an indexed document. */
   describe: (doc: DocumentRecord) => string;
-  /** The Docs search box's debounced text; empty shows the browsing tree. */
   query: string;
   expansion: TreeExpansion;
   fileOpenMode: FileOpenMode;
@@ -180,7 +163,6 @@ export function DocsTree({
   const found = useQuery({
     queryKey: ["docs.find", workbenchId, query],
     enabled: !!query,
-    // A filter typed again later reads the disk again.
     gcTime: 0,
     queryFn: async () => {
       const result = await api.invoke("docs.find", { workbenchId, query });
@@ -213,7 +195,6 @@ export function DocsTree({
     if (row.type === "folder") return toggle(row.path, !row.expanded);
     if (!canActOnDisk(row) || git?.byPath.get(row.path)?.virtual) return;
     const doc = byPath.get(row.path);
-    // Ordinary text goes straight to bytes; rendered documents retain their indexed viewer.
     open?.(
       doc && doc.kind !== "text" && (doc.status === "indexed" || doc.status === "needs_ocr")
         ? { path: row.path }
@@ -234,12 +215,10 @@ export function DocsTree({
   };
   const canOpenMenu = (row: Row) => canActOnDisk(row) || gitItems(row).length > 0;
   const openMenu = (row: Row, x: number, y: number) => {
-    // A keyboard-opened menu may be followed by the browser's own contextmenu event on the row.
     if (menu?.row.path === row.path || !canOpenMenu(row)) return;
     setActive(row.path);
     setMenu({ row, x, y, id: crypto.randomUUID() });
   };
-  // Linux registers applications per file type; read them when a file's menu opens (TASK-c49f03d5).
   const menuRow = menu && rows.find(({ path }) => path === menu.row.path);
   const historyPath =
     gitLease !== undefined &&
@@ -483,7 +462,6 @@ export function DocsTree({
     </section>
   );
 }
-/** Attribute value escaping without CSS.escape (absent in jsdom): quotes and backslashes only. */
 function CSS_ESCAPE(value: string): string {
   return value.replace(/["\\]/g, "\\$&");
 }

@@ -13,7 +13,6 @@ export function createTextDecoder(
   options?: TextDecoderOptions,
 ): { decode(input?: Uint8Array, options?: TextDecodeOptions): string } {
   if (encoding !== "latin1") return new TextDecoder(encoding, options);
-  // The platform aliases ISO-8859-1 to Windows-1252. File tools preserve the actual Latin-1 bytes.
   return {
     decode(input?: Uint8Array) {
       if (!input) return "";
@@ -25,14 +24,12 @@ export function createTextDecoder(
   };
 }
 
-/** BOM wins on first open; an explicit encoding subsequently owns decoding. */
 export function detectTextEncoding(bytes: Uint8Array): TextEncoding {
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return "utf-16le";
   if (bytes[0] === 0xfe && bytes[1] === 0xff) return "utf-16be";
   return "utf-8";
 }
 
-/** Null requests explicit Show as text; replacement decoding is opt-in. */
 export function decodeTextLines(bytes: Uint8Array, encoding: TextEncoding, replace = false): string[] | null {
   try {
     const text = createTextDecoder(encoding, { fatal: !replace }).decode(bytes);

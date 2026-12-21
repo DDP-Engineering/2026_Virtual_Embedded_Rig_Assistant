@@ -1,11 +1,3 @@
-"""`platformio boards` and `platformio size`: offline reads of the core folder and of build run folders.
-
-boards lists the boards of the platforms installed in the request's core folder from their JSON files, never their
-Python code. size reads one or two passed build runs: PlatformIO's RAM/Flash summary and the ELF sections they
-recorded, and from the run's copy of the GNU ld map (firmware.map) the bytes each library or object file contributes;
-with --against, the differences.
-"""
-
 from __future__ import annotations
 
 import json
@@ -22,7 +14,6 @@ from .result import emit
 BOARD_LIMIT = 200
 OWNER_LIMIT = 30
 MAP_LIMIT = 64 * 1024 * 1024
-# An input section of a GNU ld map: optional section name, address, size, the object (wrapped names continue here).
 ENTRY = re.compile(r"^\s+(?:(\.\S+)\s+)?0x([0-9a-fA-F]+)\s+0x([0-9a-fA-F]+)\s+(\S.*)$")
 ARCHIVE = re.compile(r"([^/\\]+\.a)\((.+)\)$")
 
@@ -86,7 +77,6 @@ def _owner(source: str) -> str:
 
 
 def loaded_sections(elf_path: Path) -> set[str] | None:
-    """The output sections the image loads (SHF_ALLOC); None without a readable ELF."""
     try:
         image = elf.read(elf_path)
     except (elf.ElfError, OSError):
@@ -95,8 +85,6 @@ def loaded_sections(elf_path: Path) -> set[str] | None:
 
 
 def contributions(map_path: Path, loaded: set[str] | None) -> dict[str, int]:
-    """Bytes per library (`libX.a`) or object file that the image loads, from a GNU ld map. Only input sections of
-    output sections the ELF allocates count: debug and Xtensa property sections carry addresses in the map too."""
     sums: dict[str, int] = defaultdict(int)
     if loaded is None or not map_path.is_file() or map_path.stat().st_size > MAP_LIMIT:
         return {}
@@ -107,7 +95,6 @@ def contributions(map_path: Path, loaded: set[str] | None) -> dict[str, int]:
             if not started:
                 started = line.startswith("Linker script and memory map")
                 continue
-            # An output section starts at column 0; its input sections are indented below it.
             if line[:1] not in ("", " ", "\t", "\n", "\r"):
                 output = line.split()[0]
             if output not in loaded:
@@ -116,7 +103,6 @@ def contributions(map_path: Path, loaded: set[str] | None) -> dict[str, int]:
             if not match:
                 continue
             address, size, source = int(match.group(2), 16), int(match.group(3), 16), match.group(4)
-            # Discarded sections sit at address 0; fill and linker-generated entries name no object.
             if address == 0 or size == 0 or source.startswith(("*", "0x")):
                 continue
             if not (ARCHIVE.search(source) or source.rstrip().endswith((".o", ".obj"))):
@@ -126,7 +112,7 @@ def contributions(map_path: Path, loaded: set[str] | None) -> dict[str, int]:
 
 
 def _run(cwd: Path, raw: str) -> tuple[Path, dict[str, Any]]:
-    from .ops import evidence_run  # noqa: PLC0415 - ops imports this module
+    from .ops import evidence_run  # noqa: PLC0415
 
     folder, document = evidence_run(cwd, raw)
     if document.get("kind") != "platformio-result" or document.get("operation") != "build" or document.get("status") != "pass":

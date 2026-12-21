@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
-/** Asks before saving a model change that replaces the workbench's vectors. */
 export function EmbeddingSwitchDialog({
   count,
   cancel,

@@ -1,11 +1,3 @@
-"""run-scenario: one wokwi-cli run of a verified job (spec REQ-DATA-d985bb3d section 6).
-
-Order: job checks (REQ-SEC-450de6ab), account (REQ-SEC-fa87b102), CLI version, then the stdin token, then the run
-folder with result.json `incomplete/running`, then wokwi-cli on the job's send/ folder (REQ-SEC-11ca382d) with the
-token only in its environment (REQ-SEC-3ab66bb9). A watch loop bounds real time and output and forwards a stop
-(REQ-REL-fb090330, REQ-REL-88c06ac8, REQ-REL-6d7d4558); the run is never repeated (REQ-REL-01c5b557).
-"""
-
 from __future__ import annotations
 
 import os
@@ -40,7 +32,6 @@ def _on_signal(_signum: int, _frame: Any) -> None:
 
 
 def install_signals() -> None:
-    """SIGTERM (VERA's Stop on Linux), SIGINT and, on Windows, SIGBREAK end the run at the next watch step."""
     for name in ("SIGTERM", "SIGINT", "SIGBREAK"):
         number = getattr(signal, name, None)
         if number is not None:
@@ -51,8 +42,6 @@ def install_signals() -> None:
 
 
 class Capture(threading.Thread):
-    """Copies one output pipe of wokwi-cli into a file as printed, up to `limit` bytes; drains the rest."""
-
     def __init__(self, pipe: IO[bytes], path: Path, limit: int) -> None:
         super().__init__(daemon=True)
         self.pipe, self.path, self.limit = pipe, path, limit
@@ -79,7 +68,6 @@ class Capture(threading.Thread):
 
 
 def argv(cli: str, job: dict[str, Any], folder: Path) -> list[str]:
-    """The one wokwi-cli command line of a job; the token is never in it."""
     limits, assertions, outputs = job["limits"], job["assertions"], job["outputs"]
     command = [
         cli,
@@ -104,7 +92,6 @@ def argv(cli: str, job: dict[str, Any], folder: Path) -> list[str]:
 
 
 def _ask_to_stop(process: subprocess.Popen[bytes]) -> None:
-    """The CLI closes its WebSocket on SIGBREAK (Windows, its own process group) or SIGTERM: the only end it can send."""
     try:
         if WINDOWS:
             process.send_signal(signal.CTRL_BREAK_EVENT)  # type: ignore[attr-defined]
@@ -213,7 +200,6 @@ def run_scenario(args: Any, document: dict[str, Any], cwd: Path, spelled: Path) 
             elif time.monotonic() > stop_at:
                 _kill(process)
                 break
-        # A stop signal that arrived while the CLI was ending (VERA signals the whole group on Linux) is a stop.
         if reason == "exited" and STOP.requested:
             reason = "stopped"
         try:
@@ -221,7 +207,6 @@ def run_scenario(args: Any, document: dict[str, Any], cwd: Path, spelled: Path) 
         except subprocess.TimeoutExpired:
             _kill(process)
     finally:
-        # Whatever happened above, no wokwi-cli is left running with the token.
         _kill(process)
     for capture in outputs:
         capture.join(timeout=10)

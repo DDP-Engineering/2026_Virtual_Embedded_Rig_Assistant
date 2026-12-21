@@ -1,13 +1,3 @@
-"""Fabrication-package presets (spec REQ-DATA-c32834e3 §6.6, kind `fab`).
-
-Each preset writes the Gerber and drill files into one zip (what a board house uploads) and a BOM and a placement
-(CPL) file with the columns the house documents publicly for its assembly service: JLCPCB "Comment, Designator,
-Footprint, LCSC Part #" and "Designator, Mid X, Mid Y, Layer, Rotation"; PCBWay "Item #, Designator, Qty,
-Manufacturer, Mfg Part #, Description / Value, Package/Footprint, Type"; generic: kicad-tool's own BOM and
-KiCad's position file. Rotations are KiCad's: no rotation-offset database is applied, so a house may still have
-to turn parts whose library zero differs from its own.
-"""
-
 from __future__ import annotations
 
 import csv
@@ -36,7 +26,6 @@ def _write(rows: list[list[Any]]) -> str:
 
 
 def bom(preset: str, rows: list[dict[str, Any]], instances: list[dict[str, Any]]) -> str:
-    """The preset's BOM from kicad-tool's BOM rows (DNP rows left out)."""
     fitted = [row for row in rows if not row["dnp"]]
     if preset == "jlcpcb":
         lcsc: dict[str, str] = {}
@@ -57,7 +46,6 @@ def bom(preset: str, rows: list[dict[str, Any]], instances: list[dict[str, Any]]
 
 
 def placement(pos_csv: str) -> str:
-    """KiCad's position CSV (Ref, Val, Package, PosX, PosY, Rot, Side) as Designator, Mid X, Mid Y, Layer, Rotation."""
     reader = csv.DictReader(io.StringIO(pos_csv))
     out: list[list[Any]] = [["Designator", "Mid X", "Mid Y", "Layer", "Rotation"]]
     rows = sorted(reader, key=lambda row: natural(row.get("Ref", "")))

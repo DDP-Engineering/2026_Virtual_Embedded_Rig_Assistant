@@ -1,5 +1,3 @@
-"""power-profile: the live JS220 operations (spec REQ-DATA-dd3e4fe1 sections 2 and 5)."""
-
 from __future__ import annotations
 
 import argparse
@@ -75,7 +73,7 @@ def tools(list_devices: bool) -> int:
         try:
             driver = module.Driver()
             out["devices"] = sorted(str(path) for path in driver.device_paths())
-        except Exception as error:  # the driver's own error types are not stable
+        except Exception as error:
             out["devices"] = None
             out["problem"] = f"listing failed: {error}"
             code = 4

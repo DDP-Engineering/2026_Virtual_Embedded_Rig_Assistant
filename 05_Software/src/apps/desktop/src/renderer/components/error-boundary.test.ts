@@ -10,7 +10,6 @@ vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 
 it("replaces a failed render with a message and a Reload button", async () => {
   await i18n.changeLanguage("en");
-  // React logs the error it hands to the boundary.
   vi.spyOn(console, "error").mockImplementation(() => {});
   const reload = vi.fn();
   vi.stubGlobal("location", { reload });

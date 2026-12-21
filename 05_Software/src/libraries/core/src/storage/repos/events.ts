@@ -15,9 +15,7 @@ export interface EventRow {
   payload_json: string;
   created_at: string | null;
 }
-/** The insert of each connection, compiled once: repositories are created per use. */
 const inserts = new WeakMap<Database.Database, Database.Statement>();
-/** Persisted-event rows; replay/live semantics belong to the session engine. */
 export class EventsRepository {
   constructor(private readonly db: Database.Database) {}
   create(row: EventRow): EventRow {
@@ -31,7 +29,6 @@ export class EventsRepository {
       inserts.set(this.db, insert);
     }
     insert.run(row);
-    // Every column was given, so the stored row is this one: no read back.
     const { session_id, seq, type, payload_json, created_at } = row;
     return { session_id, seq, type, payload_json, created_at };
   }
@@ -53,10 +50,6 @@ export class EventsRepository {
       .get(sessionId) as { reasoning: string | null } | undefined;
     return row?.reasoning ?? null;
   }
-  /**
-   * The prompt roles the session recorded at its first request (none or one), if any; a session that
-   * recorded the older profile reads core as no role and policy as Electronics assistant (REQ-FUNC-1d0e3cf1).
-   */
   promptRoles(sessionId: string): PromptRole[] | undefined {
     const row = this.db
       .prepare(
@@ -71,10 +64,6 @@ export class EventsRepository {
     const profile = promptProfileSchema.safeParse(row.profile);
     return profile.success ? promptRolesOfProfile(profile.data) : undefined;
   }
-  /**
-   * The Environment context choice recorded at the session's first request, with its snapshot when it is on
-   * (REQ-FUNC-a1cd50fc); undefined when none was recorded. A recorded "on" without a valid snapshot reads as off.
-   */
   environmentChoice(sessionId: string): { on: false } | { on: true; snapshot: MachineSnapshot } | undefined {
     const row = this.db
       .prepare(
@@ -86,13 +75,11 @@ export class EventsRepository {
     const parsed = machineSnapshotSchema.safeParse(JSON.parse(row.snapshot));
     return parsed.success ? { on: true, snapshot: parsed.data } : { on: false };
   }
-  /** The session has started a turn: a session from before prompt profiles has one and no recorded choice. */
   hasTurn(sessionId: string): boolean {
     return !!this.db
       .prepare("SELECT 1 FROM events WHERE session_id=? AND type='turn.started' LIMIT 1")
       .get(sessionId);
   }
-  /** The preference captured by the first session event, before any turn. */
   initialNextSteps(sessionId: string): boolean {
     const row = this.db
       .prepare(
@@ -101,7 +88,6 @@ export class EventsRepository {
       .get(sessionId) as { enabled: string | null } | undefined;
     return row?.enabled === "true";
   }
-  /** Checks the durable marker even if the corresponding session is archived. */
   hasExternalImport(key: string): boolean {
     return !!this.db
       .prepare(`SELECT 1 FROM sessions s WHERE EXISTS (
@@ -110,14 +96,9 @@ export class EventsRepository {
       ) LIMIT 1`)
       .get(key);
   }
-  /**
-   * The message texts of a session. With `fragment` (printable ASCII), only the rows whose text can
-   * contain it without regard to case are read and parsed: a superset the caller checks again.
-   */
   messageTexts(sessionId: string, fragment?: string): string[] {
     const messages =
       "SELECT payload_json FROM events WHERE session_id=? AND type IN ('message.user','message.queued','message.done')";
-    // The fragment as the stored JSON spells it, with the LIKE wildcards taken literally.
     const stored = JSON.stringify(fragment ?? "")
       .slice(1, -1)
       .replace(/[\\%_]/g, "\\$&");
@@ -126,8 +107,6 @@ export class EventsRepository {
         ? this.db.prepare(`${messages} ORDER BY seq`).all(sessionId)
         : this.db
             .prepare(
-              // LIKE folds ASCII case only; U+212A and U+0130 are the two other characters whose
-              // JavaScript lower case contains an ASCII letter, so their rows are always kept.
               `${messages} AND (payload_json LIKE ? ESCAPE '\\' OR instr(payload_json,char(8490)) OR instr(payload_json,char(304))) ORDER BY seq`,
             )
             .all(sessionId, `%${stored}%`);

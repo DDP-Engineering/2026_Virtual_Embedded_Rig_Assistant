@@ -1,4 +1,3 @@
-// REQ-FUNC-da6632e8 REQ-SEC-aacbd514 REQ-REL-c097dfac
 import type { Stats } from "node:fs";
 import {
   GIT_DIFF_LINE_LIMIT,
@@ -17,7 +16,6 @@ const decode = (bytes: Buffer) => new TextDecoder("utf-8", { fatal: true, ignore
 type Index = {
   gitlinks: ReadonlySet<string>;
   unmerged: ReadonlySet<string>;
-  /** Tracked scoped paths and their folders. */
   tracked: ReadonlySet<string>;
 };
 type Change = {
@@ -102,7 +100,6 @@ export function patchResult(
   if (!isText(patchBytes)) return { ...context, state: "binary" };
   const lines = decode(patchBytes).split("\n");
   const firstHunk = lines.findIndex((line) => line.startsWith("@@ "));
-  // Git's path headers may quote or escape original names. Only the typed Display labels carry paths.
   const modes = lines
     .slice(1, firstHunk < 0 ? undefined : firstHunk)
     .filter((line) => /^(?:old mode|new mode|new file mode|deleted file mode) [0-7]{6}$/.test(line));
@@ -112,10 +109,6 @@ export function patchResult(
   return patch ? { ...context, state: "patch", patch } : { ...context, state: "empty" };
 }
 
-/**
- * A new file that Git does not track or ignore, compared with the index: every line is added. Read
- * from the checked worktree path within the source limit, and only while the file stays unchanged.
- */
 async function untrackedDiff(
   repo: GitRepository,
   path: string,
@@ -131,7 +124,6 @@ async function untrackedDiff(
     64 * 1024,
     "exact-file-paths",
   );
-  // An ignored file (a local .env, build output) stays out of the comparison.
   if (decode(others) !== `${literal}\0`) return { state: "empty", base };
   const stat = selected.stat as Stats;
   if (stat.size > sourceLimit) return { state: "too-large", base };
@@ -166,7 +158,6 @@ async function untrackedDiff(
   return { state: "patch", base, patch };
 }
 
-/** Reads a single path comparison inside the isolated Git metadata snapshot. */
 export async function readPathDiff(
   repo: GitRepository,
   path: string,

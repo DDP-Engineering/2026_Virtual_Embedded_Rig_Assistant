@@ -1,6 +1,3 @@
-"""Finite element analysis (spec REQ-DATA-623a6410; runs inside FreeCAD): linear static and steady thermal analyses of one
-solid with CalculiX through FreeCAD's FEM objects, meshed by Gmsh, over a refinement study. Faces are chosen by
-geometry, never by a bare name; a named face carries its fingerprint and fails when the topology moved it."""
 import math
 import os
 import re
@@ -15,7 +12,7 @@ from femtools import ccxtools
 
 import vera_facts as facts
 
-PLACEHOLDER_E = "1000 MPa"  # thermal runs use CalculiX's coupled step; with no expansion the mechanics stay out
+PLACEHOLDER_E = "1000 MPa"
 
 
 class FeaRefusal(Exception):
@@ -31,7 +28,7 @@ def _r(value, digits=6):
 def _q(text, kind, path):
     try:
         q = FreeCAD.Units.Quantity(str(text))
-    except Exception as error:  # noqa: BLE001 - FreeCAD's parser explains
+    except Exception as error:  # noqa: BLE001
         raise FeaRefusal("unit", f"{path}: '{text}' is not a quantity FreeCAD reads.") from error
     if kind and q.Unit.Type != kind:
         raise FeaRefusal("unit", f"{path}: '{text}' must be a {kind.lower() or 'number'}, not {q.Unit.Type or 'a number without unit'}.")
@@ -42,7 +39,6 @@ _TEMPERATURE = re.compile(r"\s*([-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?)\s
 
 
 def _temperature(text, path):
-    """FreeCAD has no Celsius unit (and reads "C" as coulomb): degC, °C or K, as kelvin."""
     match = _TEMPERATURE.fullmatch(str(text))
     if not match:
         raise FeaRefusal("unit", f"{path}: '{text}' must be a temperature in degC or K, such as \"85 degC\".")
@@ -107,7 +103,6 @@ def _material(doc, req, an):
     m = req["material"]
     mat = ObjectsFem.makeMaterialSolid(doc, "Material")
     values = dict(mat.Material)
-    # The deck gets a fixed name: request text never reaches CalculiX; the report keeps the user's name.
     values.update({"Name": "VeraMaterial", "Density": "7850 kg/m^3", "ThermalExpansionCoefficient": "0 um/m/K", "SpecificHeat": "500 J/kg/K"})
     if req["analysis"] == "static":
         values.update({"YoungsModulus": str(_q(m["youngsModulus"], "Pressure", "material.youngsModulus")),
@@ -142,7 +137,6 @@ def _setup(doc, obj, req, size, level, workdir):
             if "force" in load:
                 force = ObjectsFem.makeConstraintForce(doc, f"Load{index + 1}_{level}")
                 force.Force = _q(load["force"], "Force", f"loads[{index}].force")
-                # FreeCAD takes a force direction only from a geometric reference: a helper line along the vector.
                 line = doc.addObject("Part::Line", f"Direction{index + 1}_{level}")
                 d = Vector(*load["direction"])
                 d.normalize()
@@ -160,7 +154,6 @@ def _setup(doc, obj, req, size, level, workdir):
                 pressure.References = [(obj, names)]
                 an.addObject(pressure)
     else:
-        # The coupled step needs the mechanics to be determinate: one face fixed, no thermal expansion.
         anchor = req["_faces"]["temperatures[0]"] if req["temperatures"] else req["_faces"]["convection[0]"]
         fix = ObjectsFem.makeConstraintFixed(doc, f"Anchor_{level}")
         fix.References = [(obj, anchor)]
@@ -231,7 +224,6 @@ def _extreme(result, mesh, values, pick):
 
 
 def _probe(result, mesh, values, point):
-    """The value at the mesh node nearest to `point`, the node's position and its distance (no interpolation)."""
     nodes = mesh.FemMesh.Nodes
     best, distance, at = None, math.inf, None
     for i, node in enumerate(result.NodeNumbers):
@@ -292,7 +284,6 @@ def _level(doc, obj, req, size, level, out):
         item["maxTemperature"] = {"value": _r(value), "unit": "degC", "at": at}
         value, at = _extreme(r, mesh, temps, "min")
         item["minTemperature"] = {"value": _r(value), "unit": "degC", "at": at}
-        # CalculiX's RFL totals are in mW (t, mm, s); positive heat enters the part at that set.
         item["heatFlow"] = [{"set": name, "value": None if name.upper() not in heat else _r(heat[name.upper()] / 1000.0), "unit": "W"}
                             for name in sets["temperatures"]]
         for probe in req["probes"]:
@@ -366,8 +357,7 @@ def fea(req):
                     if not isinstance(face.Surface, Part.Plane):
                         curved = True
                         continue
-                    n = face.normalAt(0, 0)  # outward already, also for reversed faces (FreeCAD 1.1.4)
-                    # A pressure pushes into the face: against its outward normal.
+                    n = face.normalAt(0, 0)
                     applied = [applied[i] - p * face.Area * (n.x, n.y, n.z)[i] for i in range(3)]
         reaction = finest["reaction"]["value"]
         if reaction is None or curved:
@@ -377,7 +367,6 @@ def fea(req):
         else:
             imbalance = math.dist([a + r for a, r in zip(applied, reaction)], [0, 0, 0])
             scale = max(math.dist(applied, [0, 0, 0]), 1e-9)
-            # Load on nodes of a support goes straight into the constraint; CalculiX's reaction total leaves it out.
             support_edges = [e for name in (n for k, v in faces.items() if k.startswith("supports") for n in v)
                              for e in shape.Faces[int(name[4:]) - 1].Edges]
             touching = any(e.isSame(s) for k, v in faces.items() if k.startswith("loads") for name in v

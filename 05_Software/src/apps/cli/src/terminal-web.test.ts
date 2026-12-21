@@ -109,7 +109,6 @@ it("masks pending keys, discards them on provider changes and tests without savi
   expect(JSON.stringify(writes)).not.toContain(token);
   expect(session.send).not.toHaveBeenCalled();
 });
-// REQ-SEC-bf8ce9cc, REQ-SEC-cd819f3a
 it("replaces a stored key without a confirmation and confirms removal", async () => {
   const { press, screen, control } = await open(true, false);
   await press(...Array(6).fill(down), enter, esc);

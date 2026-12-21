@@ -58,7 +58,6 @@ export function validateFixture(yaml, chunks) {
   return fixture;
 }
 
-/** Reciprocal rank fusion uses one-based ranks and stable numeric chunk ids. */
 export function fuse(lists, limit = 50) {
   const scores = new Map();
   for (const list of lists) {
@@ -74,7 +73,6 @@ export function fuse(lists, limit = 50) {
     .slice(0, limit)
     .map(([id]) => id);
 }
-/** Isolated spike baseline only; creates no workbench migration or persisted index. */
 export function keywordIndex(chunks) {
   const db = new Database(":memory:");
   db.exec(`CREATE VIRTUAL TABLE words USING fts5(text, tokenize = "unicode61 remove_diacritics 2 tokenchars '_'");

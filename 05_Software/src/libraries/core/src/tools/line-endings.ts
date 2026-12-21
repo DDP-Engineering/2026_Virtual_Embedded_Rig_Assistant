@@ -1,13 +1,7 @@
-/**
- * The non-overlapping matches of `search` in `text` with CRLF and LF taken as the same line break, as
- * ranges of `text`. edit uses it when neither the exact text nor its CRLF form matches: a passage of a
- * file with mixed line endings that crosses from CRLF lines into LF lines.
- */
 export function lineEndingMatches(text: string, search: string): { start: number; end: number }[] {
   const flat = text.replace(/\r\n/g, "\n");
   const needle = search.replace(/\r\n/g, "\n");
   if (!needle) return [];
-  // Where each character of the flat text starts in the original text.
   const at = new Int32Array(flat.length + 1);
   let source = 0;
   for (let index = 0; index < flat.length; index++) {
@@ -21,7 +15,6 @@ export function lineEndingMatches(text: string, search: string): { start: number
   return matches;
 }
 
-/** The non-overlapping matches of `search` in `text`, as written, as ranges of `text`. */
 export function exactMatches(text: string, search: string): { start: number; end: number }[] {
   const matches: { start: number; end: number }[] = [];
   if (!search) return matches;
@@ -30,12 +23,6 @@ export function exactMatches(text: string, search: string): { start: number; end
   return matches;
 }
 
-/**
- * Replaces the given ranges. The n-th line break of the replacement takes the ending of the n-th line it
- * replaces; one beyond those takes the last ending of the replaced text. A replaced text without a line
- * break gives the ending of the line it is in, so new lines in an LF part of a file stay LF (G6). Text
- * outside the ranges is kept as it is.
- */
 export function replaceKeepingLineEndings(
   text: string,
   matches: readonly { start: number; end: number }[],

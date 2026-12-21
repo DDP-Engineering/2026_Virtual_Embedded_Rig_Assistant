@@ -1,8 +1,3 @@
-"""Operation `tolerance`: worst-case corners and seeded Monte Carlo over a target model (spec REQ-DATA-3d15fdfc §5.6).
-
-The statistics never replace the corners: both are computed whenever a Monte Carlo section is present.
-"""
-
 from __future__ import annotations
 
 import copy
@@ -25,20 +20,17 @@ from .quantities import (
 )
 
 MAX_PARAMETERS = 12
-MAX_OUTPUTS = 6  # Thirteen results per output must still fit the output limit of a document.
+MAX_OUTPUTS = 6
 SAMPLES = (100, 100_000)
 MAX_SEED = 2**63 - 1
-MAX_REDRAWS = 100  # Of one Monte Carlo sample whose draws fall outside the target's domain.
-# Result unit -> the dimension and temperature role a limit of that output is read with.
+MAX_REDRAWS = 100
 LIMIT_KINDS: dict[str, tuple[str, str]] = {
     unit: (dimension, "plain") for dimension, unit in RESULT_UNITS.items() if dimension not in ("temperature", "temperature-difference", "angle", "decibel")
 }
 LIMIT_KINDS[DEGREE_C] = ("temperature", "absolute")
 LIMIT_KINDS["K"] = ("temperature", "difference")
-# Outputs that are not quantities of a dimension: a limit is a number with this unit, or a bare number.
 PLAIN_LIMITS = {"dB": ("dB",), "deg": ("deg", "°")}
 DEFAULT_SEED = 1
-# The dimension a field's recorded unit stands for: the nominal of a parameter is read as its field reads it.
 UNIT_DIMENSIONS = {unit: dimension for dimension, unit in RESULT_UNITS.items() if dimension in NAMES}
 UNIT_DIMENSIONS["K"] = "temperature"
 
@@ -47,33 +39,28 @@ Evaluate = Callable[[str, dict[str, Any], bool], Result]
 
 @dataclass
 class Parameter:
-    """One varied quantity: where it lives in the target input and its range in working units."""
-
     name: str
     container: Any
     key: Any
     nominal: float
     low: float
     high: float
-    unit: str  # the unit written back with each varied value
+    unit: str
     metadata: dict[str, str]
     distribution: str | None = None
     sigmas: float | None = None
-    defaulted: bool = False  # the distribution was not given and is uniform
+    defaulted: bool = False
 
     def write(self, value: float) -> None:
         self.container[self.key] = {"value": value, "unit": self.unit, **self.metadata}
 
 
 def _locate(document: Any, path: str) -> tuple[Any, Any] | None:
-    """The container and key of a dot path (list items by index), or None when it does not exist."""
     node = document
     parts = path.split(".")
     for position, part in enumerate(parts):
         key: Any = part
         if isinstance(node, list):
-            # A list index is canonical ASCII digits: "1", never "01" or the digit of another script.
-            # At most nine digits: a longer one names no item and may exceed what `int` reads.
             canonical = part.isascii() and part.isdigit() and len(part) <= 9 and part == str(int(part))
             if not canonical or int(part) >= len(node):
                 return None
@@ -87,7 +74,6 @@ def _locate(document: Any, path: str) -> tuple[Any, Any] | None:
 
 
 def _working(quantity: Quantity) -> tuple[float, str]:
-    """A temperature varies on the scale it was given in; every other quantity in its SI unit."""
     if quantity.dimension == "temperature":
         return quantity.scaled, DEGREE_C if quantity.celsius else "K"
     return quantity.scaled, RESULT_UNITS[quantity.dimension]
@@ -144,7 +130,6 @@ def _parameter(
                 spec.forget_input()
                 spec.fail("unit", end, "Give min and max on the same temperature scale (°C or K) as the nominal value.")
                 continue
-            # A temperature limit is recorded on the scale it varies on, not as a difference.
             spec.inputs[-1]["unit"] = unit
             ends.append(found.scaled)
         if len(ends) == 2:
@@ -174,7 +159,6 @@ def _parameter(
 
 
 def _plain_limit(limit: Reader, end: str, unit: str) -> float | None:
-    """A limit of a decibel or degree output: "-3 dB", {"value": -3, "unit": "dB"} or a bare number."""
     raw = limit.raw(end)
     if raw is MISSING:
         return None
@@ -218,8 +202,6 @@ def _percentile(ordered: Sequence[float], fraction: float) -> float:
 
 
 def _mostly_rejected(last: Problem, varied: Sequence[Parameter], rejected: int, drawn: int) -> CalcError:
-    """The refusal of a Monte Carlo run whose draws mostly leave the target's domain: the last rejected draw's
-    own refusal (its path names the input), followed by the share of rejected draws and that input's range."""
     named = [item for item in varied if last.path == f"target.input.{item.name}"] or list(varied)
     ranges = "; ".join(
         f"{item.name} from {item.low:g} to {item.high:g} {item.unit}"
@@ -255,7 +237,6 @@ def run(document: dict[str, Any], operations: Sequence[str], evaluate: Evaluate)
     reader.check()
     assert outputs is not None and parameters_node is not None
 
-    # The nominal target first: its refusals carry their own paths under target.input.
     try:
         nominal = evaluate(operation, target_input, True)
     except CalcError as error:
@@ -330,7 +311,6 @@ def run(document: dict[str, Any], operations: Sequence[str], evaluate: Evaluate)
     nominal_values = _values(nominal, outputs, lambda: "At the nominal values")
     units = [nominal.values[name][1] for name in outputs]
 
-    # Worst case: every combination of the range ends.
     lowest = [math.inf] * len(outputs)
     highest = [-math.inf] * len(outputs)
     corner_low: list[dict[str, str]] = [{} for _ in outputs]
@@ -345,13 +325,11 @@ def run(document: dict[str, Any], operations: Sequence[str], evaluate: Evaluate)
             if value > highest[index]:
                 highest[index], corner_high[index] = value, ends
 
-    # Three-point monotonicity: each parameter alone at its two ends, the others nominal.
     bends: list[str] = []
     inner: list[str] = []
     nominal_point = {item.name: "nominal" for item in varied}
 
     def widen(values: list[float], point: dict[str, str]) -> None:
-        # A non-monotonic output can be more extreme at an evaluated point that is not a corner.
         for index, value in enumerate(values):
             if value < lowest[index]:
                 lowest[index], corner_low[index] = value, point
@@ -444,13 +422,10 @@ def run(document: dict[str, Any], operations: Sequence[str], evaluate: Evaluate)
                     values = attempt(setting, lambda: f"At Monte Carlo sample {sample} {setting}")
                     break
                 except CalcError as error:
-                    # A wide normal distribution reaches values the target has no result for (R <= 0): that
-                    # draw is replaced. Any other refusal still ends the request.
                     if any(problem.code != "domain" for problem in error.problems):
                         raise
                     rejected += 1
                     redraws += 1
-                    # More rejected draws than samples means over half of all draws are outside the domain.
                     if redraws > MAX_REDRAWS or rejected > samples:
                         raise _mostly_rejected(error.problems[0], varied, rejected, sample + rejected) from error
             for column, value in zip(columns, values):
@@ -461,7 +436,6 @@ def run(document: dict[str, Any], operations: Sequence[str], evaluate: Evaluate)
             spread = math.sqrt(math.fsum((value - mean) ** 2 for value in ordered) / (samples - 1))
             unit = units[index]
             result.put(f"{name}.mean", mean, unit)
-            # A standard deviation of an absolute temperature is a difference.
             result.put(f"{name}.stdDev", spread, "K" if unit == DEGREE_C else unit)
             result.put(f"{name}.sampleMin", ordered[0], unit)
             result.put(f"{name}.sampleMax", ordered[-1], unit)

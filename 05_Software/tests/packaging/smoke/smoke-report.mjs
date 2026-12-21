@@ -1,4 +1,3 @@
-// REQ-TEST-b111844b
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -52,10 +51,6 @@ export function upgradeSummary(proof) {
       "Original WP31 instrumented connected-host proof; no release, signing, clean/offline or separate-kernel upgrade claim.",
   };
 }
-/**
- * The Windows egress proof: manual Sandbox evidence (networking Disabled) or the automated pktmon capture of an
- * elevated run (method pktmon, networking Enabled); without either it stays pending with `reason`.
- */
 export function windowsEvidence(
   proof,
   artifactSHA256,

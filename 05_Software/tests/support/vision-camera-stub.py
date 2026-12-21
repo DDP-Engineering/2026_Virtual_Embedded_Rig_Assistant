@@ -1,22 +1,3 @@
-"""Run the vision-camera helper with a scripted camera in place of cv2.VideoCapture (vision-camera plugin tests).
-
-Usage: python vision-camera-stub.py <scenario> <frames-dir> <camera args...>
-
-Only `devices.open_capture` is replaced; enumeration comes from the scripted cv2_enumerate_cameras on PYTHONPATH and
-everything else is the helper's own code. Scenarios:
-  hang        - two frames, then a read that never returns (the frame timeout path)
-  dshow       - a camera like the DirectShow webcam of the bench: auto exposure and auto focus read -1 (absent),
-                exposure and gain are set and read back
-  crash       - calibration's corner detection raises, an error the helper does not expect
-  leds        - a 320x240 bench scene at exactly 30 fps on a controlled clock (watch.clock), see `scene`
-  leds-gap    - as leds, with the clock skipping 0.5 s once (after read 100)
-  leds-stop   - as leds, creating VERA's stop file at read 60
-  leds-budget - as leds, with watch's frame budget lowered to 40 frames
-  leds-resize - as leds, with frames of half the size from read 100 on
-  still       - the leds scene with every light steady
-The scripted camera's calls go to stderr as JSON lines.
-"""
-
 from __future__ import annotations
 
 import json
@@ -46,15 +27,6 @@ def log(**entry: object) -> None:
 
 
 def scene(n: int) -> np.ndarray:
-    """Read n of the bench scene (n = 0 is the first read, warm-up included; t = n / 30 s):
-    A (40, 60)  red, 2 Hz, on 4.5 of every 15 frames (duty 0.3)
-    B (100, 60) green, steady on
-    C (160, 60) white, 3 short (0.1 s on, 0.1 s off) and 1 long (0.6 s on, 0.6 s off): a 1.8 s cycle
-    D (220, 60) blue, 12 Hz with duty 0.5 - faster than 30 fps resolves
-    E (280, 60) yellow, off until read 65, then on
-    H (100, 120) orange, a one-frame flash every 30 reads: 1 Hz with duty 1/30
-    F a 64 x 60 rectangle (5 % of the frame) switching between dark and bright every second
-    G a dim 6 x 6 patch at (250, 150) switching between levels 30 and 90 every 10 reads - not a light"""
     frame = np.full((240, 320, 3), 30, np.uint8)
     noise = np.random.default_rng(n).integers(-2, 3, frame.shape)
     frame = np.clip(frame.astype(np.int16) + noise, 0, 255).astype(np.uint8)
@@ -85,7 +57,7 @@ class Camera:
                        cv2.CAP_PROP_AUTO_WB: 1.0, cv2.CAP_PROP_FPS: float(FPS),
                        cv2.CAP_PROP_FRAME_WIDTH: float(width), cv2.CAP_PROP_FRAME_HEIGHT: float(height)}
 
-    def isOpened(self) -> bool:  # noqa: N802 - OpenCV's name
+    def isOpened(self) -> bool:  # noqa: N802
         return True
 
     def getBackendName(self) -> str:  # noqa: N802
@@ -133,5 +105,4 @@ if scenario == "crash":
 code = cli.main(args)
 sys.stdout.flush()
 sys.stderr.flush()
-# A read may still hang in its daemon thread: leave without waiting for it, as camera_tool.py does.
 os._exit(code)

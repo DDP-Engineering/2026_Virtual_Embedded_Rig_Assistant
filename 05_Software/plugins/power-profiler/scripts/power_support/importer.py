@@ -1,8 +1,3 @@
-"""import: a power export file as a normalized capture folder (spec REQ-DATA-dd3e4fe1 sections 2 and 6,
-REQ-FUNC-f22a86bb). The file is read as other instruments write it: the delimiter, a decimal comma, lines before the
-header, a units row, unit suffixes in cells and date-time stamps are detected and recorded. An empty cell stays a
-missing sample; the meter identity is recorded as declared, never as measured."""
-
 from __future__ import annotations
 
 import csv
@@ -19,9 +14,9 @@ from .errors import Refused
 from .workspace import PathRefused, regular_file, relative
 
 CSV_LIMIT = 256 * 1024 * 1024
-ROW_LIMIT = 5_000_000  # rows read from the file
-SAMPLE_LIMIT = 1_000_000  # samples a capture keeps: the budget of every analysis and of lab-validate
-PEEK = 200  # lines searched for the header
+ROW_LIMIT = 5_000_000
+SAMPLE_LIMIT = 1_000_000
+PEEK = 200
 TIME_UNITS = {"s": 1.0, "ms": 1e-3, "us": 1e-6, "ns": 1e-9}
 CURRENT_UNITS = {"A": 1.0, "mA": 1e-3, "uA": 1e-6, "nA": 1e-9}
 VOLTAGE_UNITS = {"V": 1.0, "mV": 1e-3}
@@ -33,12 +28,10 @@ RATE_HINT = "give --rate <Hz> instead of --time-column when the file's time stam
 
 
 def significant(value: float, digits: int = 7) -> float:
-    """A rate to 1e-6 relative: two imports of one instrument never differ by the noise of their time stamps."""
     return float(f"{value:.{digits}g}")
 
 
 def _unit_name(text: str, units: dict[str, float]) -> str | None:
-    """`mA` from `mA`, `ma`, `(mA)` or `[µA]`; None when it is no unit of the table."""
     name = text.strip().strip("()[]").strip().replace("\u00b5", "u").replace("\u03bc", "u")
     if name in units:
         return name
@@ -56,18 +49,16 @@ def _unit(value: str | None, units: dict[str, float], option: str) -> float | No
 
 
 class _Column:
-    """One quantity column: its position, the unit of plain numbers and what its cells showed."""
-
     def __init__(self, index: int, name: str, units: dict[str, float], factor: float | None, option: str) -> None:
         self.index, self.name, self.units, self.factor, self.option = index, name, units, factor, option
         self.comma = False
         self.suffix = False
-        self.hint = ""  # what to do instead, for the time column
+        self.hint = ""
 
     def value(self, text: str, line: int) -> float | None:
         cell = text.strip()
         try:
-            number = float(cell)  # the usual cell; everything below is for other instruments' spellings
+            number = float(cell)
         except ValueError:
             if cell == "":
                 return None
@@ -92,7 +83,6 @@ class _Column:
         digits, suffix = found.group(1), found.group(2)
         if "," in digits:
             self.comma = True
-            # The last separator is the decimal one; several commas alone are thousands.
             if "." in digits:
                 digits = (digits.replace(".", "").replace(",", ".") if digits.rfind(",") > digits.rfind(".")
                           else digits.replace(",", ""))
@@ -113,10 +103,9 @@ class _Column:
 
 
 def _stamp(cell: str) -> tuple[str, Any] | None:
-    """A date-time or a time of day, or None."""
     text = cell.strip()
     if re.fullmatch(r".*\d:\d\d,\d+", text):
-        text = text.replace(",", ".")  # 10:00:01,250
+        text = text.replace(",", ".")
     try:
         return "date-time", datetime.fromisoformat(text)
     except ValueError:
@@ -139,7 +128,6 @@ def _split(line: str, delimiter: str) -> list[str]:
 
 
 def _position(header: list[str], name: str) -> int | None:
-    """A column by its name as written, or by the one name that differs only in letter case."""
     if header.count(name) == 1:
         return header.index(name)
     folded = [k for k, cell in enumerate(header) if cell.casefold() == name.casefold()]
@@ -147,7 +135,6 @@ def _position(header: list[str], name: str) -> int | None:
 
 
 def _header(lines: list[str], wanted: list[tuple[str, str]], delimiter: str | None) -> tuple[str, int, list[str]]:
-    """The delimiter and the line that holds every named column; a refusal shows the header that was found."""
     choices = [DELIMITERS[delimiter]] if delimiter else list(DELIMITERS.values())
     for choice in choices:
         for number, line in enumerate(lines):
@@ -174,7 +161,6 @@ def _header(lines: list[str], wanted: list[tuple[str, str]], delimiter: str | No
 
 
 def _markers(items: list[str] | None) -> dict[int, tuple[str, int | None]]:
-    """`<n>=<column>` or `<n>=<column>:<position>` (one character of a bit string such as the PPK2's D0-D7)."""
     found: dict[int, tuple[str, int | None]] = {}
     for item in items or []:
         number, sep, name = item.partition("=")
@@ -207,7 +193,6 @@ def _level(text: str, position: int | None, line: int, column: str) -> int | Non
 
 
 def _scan(path: Path) -> tuple[str, int, int]:
-    """SHA-256, size and line count without holding the file in memory."""
     digest = hashlib.sha256()
     size = lines = 0
     last = b"\n"
@@ -274,7 +259,6 @@ def read(cwd: Path, spelled: Path, args: Any) -> dict[str, Any]:
     gpi_columns = {number: (_position(header, name), position) for number, (name, position) in sorted(markers.items())}
     needed = max([c.index for c in (t_column, i_column, v_column, p_column) if c is not None]
                  + [index for index, _position_ in gpi_columns.values() if index is not None])
-    # Rows per stored sample: asked for, or as many as keep the capture inside its budget.
     estimate = max(line_count - header_at - 1, 0)
     asked = args.decimate or 1
     bin_rows = max(asked, math.ceil(estimate / SAMPLE_LIMIT))
@@ -285,8 +269,8 @@ def read(cwd: Path, spelled: Path, args: Any) -> dict[str, Any]:
     power: list[float | None] = []
     gpi: dict[int, list[int | None]] = {number: [] for number in gpi_columns}
     counts: list[int] = []
-    sums = [0.0, 0.0, 0.0, 0.0]  # time, current, voltage, power of the open bin
-    lacks = [False, False, False]  # a missing current, voltage or power cell in the open bin
+    sums = [0.0, 0.0, 0.0, 0.0]
+    lacks = [False, False, False]
     levels: dict[int, int | None] = {}
     filled = 0
     rows = repeats = 0
@@ -322,7 +306,6 @@ def read(cwd: Path, spelled: Path, args: Any) -> dict[str, Any]:
                     raise Refused("source", f"row {line} holds {len(row)} cells, fewer than the header's columns need.")
                 first = row[i_column.index].strip()
                 if rows == 0 and not units_row and first and first.lower() != "nan" and not any(ch.isdigit() for ch in first):
-                    # A units row under the header: skipped, and its units stand in for an option not given.
                     units_row = True
                     for item in (t_column, i_column, v_column, p_column):
                         name = _unit_name(row[item.index], item.units) if item is not None else None
@@ -355,7 +338,7 @@ def read(cwd: Path, spelled: Path, args: Any) -> dict[str, Any]:
                             raise Refused("source", f"row {line}: time stamps with and without a time zone are mixed; "
                                           f"{RATE_HINT}.") from error
                         if time_format == "time of day" and moment < last_time - 43200:
-                            days += 86400.0  # past midnight
+                            days += 86400.0
                             moment += 86400.0
                     if rows > 1 and moment < last_time:
                         raise Refused("source", f"row {line}: the time goes back ({moment:g} s after {last_time:g} s); "
@@ -377,7 +360,6 @@ def read(cwd: Path, spelled: Path, args: Any) -> dict[str, Any]:
                 for number, (index, position) in gpi_columns.items():
                     assert index is not None
                     level = _level(row[index], position, line, header[index])
-                    # High when any row of the bin is high; missing when any is missing.
                     if number in levels and levels[number] is None:
                         continue
                     levels[number] = None if level is None else max(level, levels.get(number) or 0)
@@ -396,7 +378,6 @@ def read(cwd: Path, spelled: Path, args: Any) -> dict[str, Any]:
         raise Refused("source", "--csv needs a header and at least two rows.")
     rebuilt = None
     if t_column is None or repeats:
-        # Evenly spaced rows: by the declared rate, or over the file's span when its stamps repeat.
         if t_column is None:
             raw_rate, start = float(args.rate), 0.0
         else:
@@ -483,7 +464,6 @@ def write(folder: Path, imported: dict[str, Any]) -> Path:
 
 
 def gaps(imported: dict[str, Any], uniform: bool) -> list[dict[str, Any]]:
-    """Missing current samples, and on a uniform import the steps longer than 1.5 x the median step."""
     t, current = imported["t"], imported["current"]
     found: list[dict[str, Any]] = []
     k = 0

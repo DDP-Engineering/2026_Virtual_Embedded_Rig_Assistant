@@ -1,6 +1,3 @@
-"""String and inverter limits from datasheet values (spec REQ-DATA-0bd14a9e "Engine", limit criteria). A criterion
-whose datum is missing is not-evaluated and names that datum; it never passes."""
-
 from __future__ import annotations
 
 import math
@@ -10,7 +7,6 @@ from .engine import Simulation
 
 
 def design_minimum(sim: Simulation) -> tuple[float | None, str | None]:
-    """The design minimum ambient temperature and, when taken from the weather, the assumption that says so."""
     given = sim.project.data.get("design", {}).get("minimumTemperature")
     if given is not None:
         return float(given), None
@@ -27,7 +23,6 @@ def criteria(sim: Simulation) -> tuple[list[dict[str, Any]], list[str]]:
     assumptions = [assumption] if assumption else []
     assumptions.append("The maximum-power voltage follows gammaPmax - alphaIsc (%/K), the usual estimate of its "
                        "coefficient when the datasheet gives none; it falls faster with temperature than Voc.")
-    # Short-circuit current per inverter input: every array on the input with its own module and cell temperature.
     inputs: dict[tuple[str, int], list[dict[str, Any]]] = {}
     for array in project.data["arrays"]:
         inputs.setdefault((array["inverter"], array.get("input", 1)), []).append(array)
@@ -49,7 +44,6 @@ def criteria(sim: Simulation) -> tuple[list[dict[str, Any]], list[str]]:
         inverter = project.inverter(array["inverter"])
         count = array["modulesPerString"]
         beta = module.get("betaVoc")
-        # Vmp = Pmax / Imp: its coefficient is about gammaPmax - alphaImp, with alphaIsc standing in for alphaImp.
         beta_mp = module["gammaPmax"] - (module.get("alphaIsc") or 0.0)
         hot = sim.tcell_max(array["id"])
         current, current_needs, current_note = input_current((array["inverter"], array.get("input", 1)))
@@ -77,7 +71,6 @@ def criteria(sim: Simulation) -> tuple[list[dict[str, Any]], list[str]]:
 def _criterion(ident: str, title: str, subject: str, module: str, inverter: dict[str, Any], needs: dict[str, Any],
                stc: float, coefficient: float | None, temperature: float | None, limit_key: str, unit: str,
                below: bool, note: str) -> dict[str, Any]:
-    """One limit check: the STC value corrected by its temperature coefficient (%/K) against the inverter limit."""
     limit = inverter.get(limit_key)
     missing = [name for name, value in {**needs, limit_key: limit}.items() if value is None]
     if missing or coefficient is None or temperature is None:

@@ -1,7 +1,6 @@
 const phrase = "Check the serial output before continuing.";
 const keyDelayMs = 35;
 
-/** Nearest-rank percentiles, in milliseconds. */
 export function summarizeTyping(values) {
   const sorted = [...values].sort((a, b) => a - b);
   if (!sorted.length || sorted.some((n) => !Number.isFinite(n) || n < 0))
@@ -10,7 +9,6 @@ export function summarizeTyping(values) {
   return { median: rank(0.5), p95: rank(0.95), max: rank(1) };
 }
 
-/** Exercise a real textarea via Chromium keyboard events, never via fill for the measured text. */
 export async function measureTyping(page) {
   const field = page.locator("#chat-message:not(:disabled)");
   await field.fill("");

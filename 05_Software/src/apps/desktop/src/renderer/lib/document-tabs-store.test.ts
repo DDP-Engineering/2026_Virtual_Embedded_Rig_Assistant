@@ -1,4 +1,3 @@
-// REQ-DATA-3b6664f9 REQ-REL-f19a4bc2 REQ-FUNC-d9d16533
 import { expect, it } from "vitest";
 import { readTabs, removeTabs, type StoredTabs, tabStorageKey, writeTabs } from "./document-tabs-store.js";
 
@@ -109,7 +108,6 @@ it("leaves out tabs it cannot store, keeps the newest 200 and never rewrites a d
   expect(saved?.active).toBe("chat");
   expect(saved?.tabs).toHaveLength(200);
   expect(saved?.tabs[0]?.target).toEqual({ path: "docs/5.md" });
-  // A save still pending when the session is deleted must not bring its record back.
   removeTabs(storage, owner("wb_1", "s_3"));
   writeTabs(storage, owner("wb_1", "s_3"), record);
   expect(readTabs(storage, owner("wb_1", "s_3"))).toBeUndefined();

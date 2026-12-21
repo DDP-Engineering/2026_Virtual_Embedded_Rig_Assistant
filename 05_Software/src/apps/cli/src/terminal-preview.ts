@@ -27,7 +27,6 @@ import { cliVersion } from "./version.js";
 
 const plain = (value: string) => value;
 
-/** "Message too long" with the limit written for the chat's language. */
 function promptTooLongText(language: PreviewLanguage) {
   return previewCopy[language].promptTooLong.replace("{{limit}}", terminalPromptMax.toLocaleString(language));
 }
@@ -43,7 +42,6 @@ function displayText(value: string): string {
 }
 
 class PreviewScreen extends TuiMainScreen {
-  // Pi schedules frames on its own timers. Return render errors to the command's cleanup path.
   onRenderError?: (error: unknown) => void;
 
   protected override doRender() {
@@ -56,7 +54,6 @@ class PreviewScreen extends TuiMainScreen {
   }
 }
 
-/** Own the terminal for a sample or workbench-backed session. */
 export async function runPreview(
   language: PreviewLanguage,
   signal: AbortSignal,
@@ -64,7 +61,6 @@ export async function runPreview(
   session?: CliSession,
 ) {
   if (signal.aborted) return;
-  // Pi's developer traces include the draft. VERA's offline preview keeps it in memory.
   delete process.env.PI_TUI_WRITE_LOG;
   delete process.env.PI_TUI_DEBUG;
   delete process.env.PI_TUI_DEBUG_REDRAW;
@@ -207,10 +203,6 @@ export async function runPreview(
     activity = setInterval(paint, 1000);
   }
   let statusLoading = false;
-  /**
-   * One status request at a time: a burst of events (a step with many parallel tool calls) marks the
-   * status stale and asks once more when the request in flight returns, instead of once per event.
-   */
   function refreshStatus() {
     if (!session?.control || closed) return;
     const request = ++revision;
@@ -244,7 +236,6 @@ export async function runPreview(
   let reply: Text | undefined;
   let messageId: string | undefined;
   let text = "";
-  /** The current turn's last error event, for the status line when it ends. */
   let failure: TurnFailure | undefined;
   const pending = new Map<string, TerminalDecision>();
   const calls = new Map<string, { name: string; view: Text }>();
@@ -291,7 +282,6 @@ export async function runPreview(
   }
   function clearDecisions() {
     pending.clear();
-    // Desktop can finish a turn while a local panel owns hidden credential input.
     if (reviewing) focusDecision();
     else paintPanel();
   }
@@ -348,7 +338,6 @@ export async function runPreview(
         response.disableSubmit = false;
       });
   };
-  /** The status line asks for a model because a prompt was kept back. */
   let awaitingModel = false;
   function introduction() {
     const ready = Boolean(model || footer?.model);
@@ -464,7 +453,6 @@ export async function runPreview(
         working();
         break;
       case "error":
-        // Kept for the status line when the turn ends: the reason, not just "Turn failed".
         failure = event;
         return;
       default:
@@ -523,7 +511,6 @@ export async function runPreview(
             return result;
           });
       } else if (session.control && !model && !footer?.model) {
-        // Nothing can answer yet: keep the prompt in the composer to send once a model is selected.
         editor.setText(input);
         introduction();
         status.setText(copyControl.navigation.start);
@@ -550,7 +537,6 @@ export async function runPreview(
     screen.requestRender();
   };
   screen.addInputListener((data) => {
-    // Raw listeners run before pi-tui filters key releases for the focused editor.
     if (isKeyRelease(data)) return { consume: true };
     if (!menu && data.startsWith("\x1b[200~") && data.endsWith("\x1b[201~")) {
       return { data: `\x1b[200~${displayText(data.slice(6, -6))}\x1b[201~` };
@@ -572,7 +558,6 @@ export async function runPreview(
       return { consume: true };
     }
     if (menu) {
-      // Holding Enter to open a picker must not confirm the next page.
       if (isKeyRepeat(data) && (matchesKey(data, "enter") || matchesKey(data, "space")))
         return { consume: true };
       if ("input" in menu) {

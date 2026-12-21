@@ -30,7 +30,6 @@ export class TavilyWebProvider implements WebProvider {
       new URL(`https://api.tavily.com/${path}`),
       { method: "POST", headers, body: JSON.stringify(body) },
       signal,
-      // An extraction carries the page's whole text, of which web_read keeps one window.
       path === "extract" ? { ...this.options, maxBytes: WEB_PAGE_BYTES } : this.options,
     );
   }
@@ -90,7 +89,6 @@ export class TavilyWebProvider implements WebProvider {
       if (!source) throw Error("Web service could not extract the requested page. Try another source.");
       return source.raw_content;
     };
-    // Later windows of the same page reuse the extracted text (V4).
     const text = this.options.pages
       ? await this.options.pages.get(`tavily:${page}`, extract)
       : await extract();

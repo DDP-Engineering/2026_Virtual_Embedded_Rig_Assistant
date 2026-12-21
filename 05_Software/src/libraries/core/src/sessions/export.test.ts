@@ -1,4 +1,3 @@
-// REQ-FUNC-70479d66: authored fixture; runtime execution deferred by user.
 import { applySessionEvent, emptySessionState, sessionExportSchema } from "@vera/shared";
 import { expect, it } from "vitest";
 import { buildSessionMarkdown } from "./export.js";
@@ -17,7 +16,6 @@ const fixture = {
   },
   events: [
     { type: "message.user", messageId: "u", text: "Historical instruction" },
-    // A tool-only model step: its empty assistant message is left out of the Markdown.
     { type: "message.done", messageId: "e", text: "", citations: [] },
     { type: "tool.started", callId: "c", name: "read", args: { path: "board.txt" } },
     { type: "tool.done", callId: "c", ok: true, summary: "2 lines", durationMs: 1 },

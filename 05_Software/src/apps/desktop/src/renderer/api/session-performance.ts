@@ -1,4 +1,3 @@
-// REQ-TEST-a14f8f9b REQ-SEC-4bebe590
 import { channels } from "@vera/shared";
 import type { VeraApi } from "./client.js";
 
@@ -16,7 +15,6 @@ export function instrumentSessionApi(api: VeraApi) {
     if (target) maxGap = Math.max(maxGap, now - last);
     last = now;
   }, 20);
-  // The renderer's one response validation of session.get (PERF-05), part of ipcMs.
   const sessionGet = channels["session.get"].response;
   const safeParse = sessionGet.safeParse.bind(sessionGet);
   sessionGet.safeParse = (value, params) => {
@@ -41,7 +39,6 @@ export function instrumentSessionApi(api: VeraApi) {
     return result;
   };
   let streamStart = 0;
-  /** Final render: the last assistant message shows the marker that only `message.done` carries. */
   const lastAssistantHas = (marker: string) => {
     const messages = document.querySelectorAll('[data-transcript] [data-message-kind="assistant"]');
     return !!messages[messages.length - 1]?.textContent?.includes(marker);

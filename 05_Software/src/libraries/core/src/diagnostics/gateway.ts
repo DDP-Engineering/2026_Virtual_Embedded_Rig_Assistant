@@ -1,13 +1,7 @@
-// REQ-FUNC-bc5072f7 REQ-DATA-c4be21a4
 import { monotonicFactory } from "ulid";
 import type { LlmEvent, LlmGateway, LlmRequest } from "../llm/gateway.js";
 import type { DiagnosticEvent } from "./events.js";
 
-/**
- * The gateway with one start and one end event per model request, under a new request id. The events carry
- * the model reference, sizes, timings and the outcome; never the system prompt, messages or reply text.
- * Observer errors are ignored, so a request never fails because of them.
- */
 export function observeGateway(
   gateway: LlmGateway,
   observe: (event: DiagnosticEvent) => void,

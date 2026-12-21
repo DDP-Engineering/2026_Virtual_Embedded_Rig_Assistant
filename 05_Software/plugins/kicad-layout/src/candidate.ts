@@ -49,11 +49,6 @@ async function boardBytes(path: string, label: string): Promise<Buffer> {
     throw Error(`The ${label} is not a KiCad board file.`);
   return bytes;
 }
-/**
- * Prepares writing a kicad-layout candidate over its source board: the run folder, its state, the candidate and the
- * target are checked here, and the apply step (the write flow's commitChange) checks the hashes and KiCad's lock file
- * again right before it writes.
- */
 export async function prepareKicad(
   ctx: ToolContext,
   raw: unknown,
@@ -73,7 +68,6 @@ export async function prepareKicad(
   if (!parsed.success) throw noState();
   const state = parsed.data;
   if (args.target !== undefined) throw Error("A target is given only for a generated FreeCAD candidate.");
-  // state.json is a workbench file the agent can write: these gates catch a failed run, the approval is the control.
   if (state.edits < 1) throw Error("The candidate has no edit to apply.");
   if (state.objectives.status !== "pass")
     throw Error(
@@ -136,7 +130,6 @@ export async function prepareKicad(
       added,
       removed,
       result: { path: changePath, sha256: afterSha256, bytes: after.length, run: run.relative },
-      // The approval covers these bytes: a candidate changed since then, or a board opened in KiCad, stops the write.
       check: async () => {
         workbench.assertAuthorized();
         const guard = await toolPathGuard(ctx);

@@ -40,9 +40,7 @@ function next(item, messages, tools) {
   for (const outcome of outcomes) {
     try {
       frameEvidence(withPackets(JSON.parse(text(outcome))), evidence);
-    } catch {
-      // A plain-text failure issues no frame reference.
-    }
+    } catch {}
   }
   const answer = Object.entries(oracle.facts).map(([label, [value]]) => {
     const frames = oracle.frames.filter((frame) => frame.fact === label);
@@ -94,7 +92,6 @@ async function respond(req, res, cases) {
   res.end("data: [DONE]\n\n");
 }
 
-/** Replay fixed calls through the gateway and bind citations to the tool's actual emitted locators. */
 export async function startReplay(cases) {
   const server = createServer((req, res) => {
     respond(req, res, cases).catch(() => {

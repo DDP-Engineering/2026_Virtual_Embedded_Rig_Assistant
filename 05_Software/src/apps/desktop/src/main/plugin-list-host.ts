@@ -1,7 +1,6 @@
 import { Worker } from "node:worker_threads";
 import { type PluginInstalled, pluginInstalledSchema, veraError } from "@vera/shared";
 
-/** Full integrity listing off main; shares only identical pending reads, never stale completed results. */
 export class PluginListingHost {
   private readonly pending = new Map<
     string,

@@ -1,11 +1,3 @@
-"""`kicad-tool query`: pages through one list of a run's result.json (spec REQ-DATA-c32834e3 §6.11).
-
-A section is a dotted path to a list (`summary.nets`, `summary.erc.violations`, `project.files`) or the last name
-of one (`nets`, `violations`). Items can be filtered by a text anywhere in them (`--filter`, any case) or by an
-exact value such as a reference or net name (`--ref`, `--net`, `--match`). Each page fits the printed bound; `next`
-gives the offset of the following page. A query reads only; it writes no run folder.
-"""
-
 from __future__ import annotations
 
 import json

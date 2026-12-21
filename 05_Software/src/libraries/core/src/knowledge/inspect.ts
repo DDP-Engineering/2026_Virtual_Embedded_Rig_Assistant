@@ -10,17 +10,11 @@ export interface InspectInput {
   root: string;
   path: string;
   kind: Exclude<DocumentKind, "other">;
-  /** The file identity main saw before asking; another identity means the file was replaced. */
   identity: { ino: number; dev: number };
   signal: AbortSignal;
 }
 export type SourceInspection = { status: "changed" } | { status: "ok"; sha256: string; binary: boolean };
 
-/**
- * Streams the SHA-256 of an ordinary source opened without following links. A replaced file, a
- * read beyond the kind's limit or a change of size or times during the read report "changed".
- * Runs in the desktop indexer process.
- */
 export async function inspectSource(input: InspectInput): Promise<SourceInspection> {
   const handle = await open(join(input.root, input.path), constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   const hash = createHash("sha256");

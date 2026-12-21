@@ -21,22 +21,16 @@ interface Download {
   bytes: number;
   receivedBytes: number;
   controller: AbortController;
-  /** A picked local archive; without it the files come from the pinned model source. */
   file?: string;
   publishing: boolean;
   done: Promise<void>;
 }
 
-/** Verified inputs for the trusted local transcription host. */
 export interface LocalDictationModel {
   id: DictationModelId;
   directory: string;
   dtype: DictationModelSpec["dtype"];
   language: DictationLanguage;
-  /**
-   * The file identities (device, inode, size, times) the model had when its hashes last matched. The
-   * worker loads it only while they are unchanged, so a press no longer re-reads ~250 MB twice.
-   */
   fingerprint: string;
 }
 
@@ -169,7 +163,6 @@ export class DictationModels {
     };
   }
 
-  /** Recover abandoned staging and removal directories without loading any model weights. */
   recover(): Promise<void> {
     return this.run(() => undefined);
   }
@@ -207,7 +200,6 @@ export class DictationModels {
     });
   }
 
-  /** Install a model from a local archive the user picked, with the same checks as a download and no network. */
   installArchive(id: DictationModelId, file: string): Promise<DictationSnapshot> {
     return this.run(async () => {
       const spec = this.catalog.find((item) => item.id === id);
@@ -222,8 +214,6 @@ export class DictationModels {
     return this.run(async () => {
       const { selectedModel, language } = this.settings.get().settings.dictation ?? dictationDefaults;
       const spec = this.catalog.find(({ id }) => id === selectedModel);
-      // The cached verdict holds only while every file keeps the identity it had when hashed; any write,
-      // replacement or extra file changes the fingerprint and hashes the model again.
       if (!spec || this.job?.spec.id === spec.id || (await this.availability(spec)) !== "installed")
         return null;
       const fingerprint = this.verified.get(spec.id)?.fingerprint;
@@ -232,7 +222,6 @@ export class DictationModels {
     });
   }
 
-  /** Start an installation of a model that is not installed; an installed model stays as it is. */
   private async begin(spec: DictationModelSpec, file?: string) {
     if ((await this.availability(spec)) === "installed") return;
     if (await modelStat(this.temporary(spec.id, "removed"))) throw veraError("BUSY");
@@ -324,7 +313,6 @@ export class DictationModels {
       await rm(removed, { recursive: true, force: true });
       return true;
     } catch {
-      // A locked directory stays in the removal state so Settings can retry cleanup.
       return false;
     }
   }

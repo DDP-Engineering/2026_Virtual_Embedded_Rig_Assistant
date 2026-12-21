@@ -1,12 +1,3 @@
-"""Operation `report` and the path guards (spec REQ-DATA-3d15fdfc §1 and §8).
-
-A report is all or nothing: every calculation is validated and computed before anything is written, the run
-folder and its files are created exclusively, and whatever a failed run created is removed again.
-
-Every command of the program runs without approval, so a path is judged from its text first: network, device
-and other-drive paths are refused before the file system is asked anything about them.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -18,7 +9,7 @@ from typing import Any, Callable
 
 from . import FORMAT, TOOL, VERSION, workspace
 from .contract import CalcError, Problem, Reader, Result, refuse, result_document, stamp
-from .workspace import DEVICES, PATH_TEXT_LIMIT, RUN_ID, is_device, valid_run_id  # noqa: F401 - the program's API
+from .workspace import DEVICES, PATH_TEXT_LIMIT, RUN_ID, is_device, valid_run_id  # noqa: F401
 
 INPUT_LIMIT = 1024 * 1024
 MAX_CALCULATIONS = 32
@@ -26,21 +17,17 @@ MAX_NOTES = 16
 MAX_REPORT_SAMPLES = 1_000_000
 DEFAULT_RESULTS = "electronics-results"
 CALCULATION_ID = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
-# The path rules live in workspace.py, shared with the kicad plugin; these names keep their callers unchanged.
 _relative = workspace.relative
 _allowed_output = workspace.allowed_output
 
 
 class OutputFailure(Exception):
-    """An input or output failure after the request was accepted (exit code 3)."""
-
     def __init__(self, message: str) -> None:
         super().__init__(message)
         self.problem = Problem("output", "", message)
 
 
 def _confined(cwd: Path, raw: str, option: str, spelled: Path | None = None) -> Path:
-    """workspace.confined with its refusal as this program's `path` problem."""
     try:
         return workspace.confined(cwd, raw, option, spelled)
     except workspace.PathRefused as error:
@@ -48,7 +35,6 @@ def _confined(cwd: Path, raw: str, option: str, spelled: Path | None = None) -> 
 
 
 def read_input(cwd: Path, raw: str, spelled: Path | None = None) -> tuple[bytes, str]:
-    """The bytes of an `--input` file inside the working directory and its path relative to it."""
     try:
         resolved = workspace.regular_file(cwd, raw, "--input", spelled)
     except workspace.PathRefused as error:
@@ -64,7 +50,6 @@ def read_input(cwd: Path, raw: str, spelled: Path | None = None) -> tuple[bytes,
 
 
 def results_directory(cwd: Path, raw: str, spelled: Path | None = None) -> Path:
-    """Where reports go: inside the working directory, never inside `.vera`, never below or over a file."""
     try:
         return workspace.results_directory(cwd, raw, spelled)
     except workspace.PathRefused as error:
@@ -88,7 +73,6 @@ def _bullets(title: str, items: list[str], code: bool = False) -> list[str]:
 
 
 def markdown(report: dict[str, Any]) -> str:
-    """The readable form of a report: per calculation its inputs, formulas, assumptions, results, checks and limits."""
     request = report["request"]
     origin = f"file `{request['path']}`" if request["origin"] == "file" else "inline request"
     lines = [
@@ -137,8 +121,6 @@ def markdown(report: dict[str, Any]) -> str:
 
 
 def _references(node: Any, path: str, done: dict[str, Result], order: list[str]) -> tuple[Any, list[Problem]]:
-    """The request with every {"ref": "<id>.<result>"} replaced by that earlier result as a quantity; the
-    reference itself becomes the quantity's source, so the inputs show where the value came from."""
     if isinstance(node, list):
         items, problems = [], []
         for index, item in enumerate(node):
@@ -190,7 +172,6 @@ def run(
     unchanged: Callable[[], bool],
     finished: Callable[[], datetime],
 ) -> dict[str, Any]:
-    """Computes every calculation, writes report.json and report.md, and returns the summary fields."""
     reader = Reader(document)
     title = reader.text("title")
     notes_raw = reader.array("notes", low=0, high=MAX_NOTES, required=False) or []
@@ -199,7 +180,6 @@ def run(
     planned: list[tuple[int, str, str, dict[str, Any], str | None]] = []
     seen: set[str] = set()
     for index, entry in enumerate(entries):
-        # An id names a calculation for its section and for references; without one it is numbered.
         identifier = entry.text("id", required=False)
         if identifier is None and "id" not in entry.data:
             identifier = f"calculation-{index + 1}"
@@ -220,7 +200,6 @@ def run(
             seen.add(identifier)
         if identifier is not None and operation is not None and isinstance(body, dict):
             planned.append((index, identifier, operation, body, note))
-    # A report must finish inside its rule timeout: the Monte Carlo work of all calculations is bounded.
     samples = 0
     for _, _, operation, body, _ in planned:
         section = body.get("monteCarlo") if operation == "tolerance" else None
@@ -292,7 +271,6 @@ def run(
         ),
         "report.md": ("report-markdown", markdown(report).encode("utf-8")),
     }
-    # Everything this run creates, deepest last, so that a failure can take it away again.
     made: list[Path] = []
     folder = results_dir
     while not folder.exists() and folder != folder.parent:
@@ -306,8 +284,6 @@ def run(
         except FileExistsError as error:
             raise exists from error
         made.append(run_dir)
-        # The check of the results directory is as old as the computation: a link put in its place meanwhile
-        # must not carry the report out of the working directory or into .vera.
         if not _allowed_output(cwd, run_dir):
             raise OutputFailure("The results directory changed while the report ran; the report was discarded.")
         for name, (_, data) in files.items():
@@ -353,7 +329,6 @@ def run(
                     "fail": sum(1 for check in result.checks if check["status"] == "fail"),
                     "unknown": sum(1 for check in result.checks if check["status"] == "unknown"),
                     "notEvaluated": sum(1 for check in result.checks if check["status"] == "not-evaluated"),
-                    # The agent sees the summary only: name the checks that need its attention.
                     "failed": [check["id"] for check in result.checks if check["status"] == "fail"],
                     "unknownIds": [check["id"] for check in result.checks if check["status"] == "unknown"],
                 },

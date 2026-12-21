@@ -12,7 +12,6 @@ import type { RunPreparation, SessionsHost } from "./sessions.js";
 type Database = ReturnType<WorkbenchService["getDatabase"]>;
 type SubscriptionResult = Awaited<ReturnType<SessionsHost["subscription"]>>;
 
-/** What routing needs of a workbench runtime: its open workbench and its session host. */
 export interface RoutedRuntime {
   readonly workbench: Pick<WorkbenchService, "getSnapshot" | "getDatabase">;
   readonly sessions: Pick<
@@ -21,14 +20,12 @@ export interface RoutedRuntime {
   >;
 }
 
-/** A runtime and the workbench it had open when a request was routed to it. */
 export interface SessionRoute<R extends RoutedRuntime> {
   readonly runtime: R;
   readonly snapshot: WorkbenchSnapshot;
   readonly db: Database;
 }
 
-/** One open workbench runtime with its running top-level sessions and pending requests. */
 export interface RuntimeActivity {
   readonly snapshot: WorkbenchSnapshot;
   readonly foreground: boolean;
@@ -36,7 +33,6 @@ export interface RuntimeActivity {
 }
 
 const membership = new WeakMap<Database, { get(id: string): unknown }>();
-/** Membership in one exact workbench database. */
 export function holdsSession(db: Database, sessionId: string): boolean {
   if (!db.open) return false;
   let statement = membership.get(db);
@@ -47,7 +43,6 @@ export function holdsSession(db: Database, sessionId: string): boolean {
   return statement.get(sessionId) !== undefined;
 }
 
-/** The runtime's open workbench and database; undefined while it has none open. */
 function opened<R extends RoutedRuntime>(runtime: R): SessionRoute<R> | undefined {
   try {
     const db = runtime.workbench.getDatabase();
@@ -63,26 +58,13 @@ function failure(error: unknown): SubscriptionResult {
   return { ok: false, error: known.success ? known.data : veraError("INTERNAL") };
 }
 
-/**
- * Sends each session request to the workbench runtime that owns it, whichever workbench is in the
- * foreground: a request naming a session goes to the open runtime whose database holds that session, and a
- * request naming a workbench goes to the open runtime with that ID. Runtimes are searched foreground first,
- * so when a copied folder and its original both hold a session, the shown one wins.
- */
 export class SessionRouter<R extends RoutedRuntime> {
-  constructor(
-    /** The open runtimes, foreground first. */
-    private readonly runtimes: () => readonly R[],
-  ) {}
+  constructor(private readonly runtimes: () => readonly R[]) {}
   private open(): SessionRoute<R>[] {
     return this.runtimes()
       .map((runtime) => opened(runtime))
       .filter((route) => route !== undefined);
   }
-  /**
-   * The runtime holding `sessionId`, which must have `workbenchId` when one is named. NOT_FOUND when no
-   * open workbench holds the session; CONFLICT when the named workbench is not open or does not hold it.
-   */
   session(sessionId: string, workbenchId?: string): SessionRoute<R> {
     const open = this.open();
     const holders = open.filter((route) => holdsSession(route.db, sessionId));
@@ -97,10 +79,6 @@ export class SessionRouter<R extends RoutedRuntime> {
       throw veraError("CONFLICT");
     throw veraError("NOT_FOUND");
   }
-  /**
-   * The open runtime with `workbenchId`, foreground first; without an ID, the foreground. NOT_FOUND while no
-   * workbench is open; CONFLICT when the named workbench is not open.
-   */
   workbench(workbenchId?: string): SessionRoute<R> {
     const open = this.open();
     if (!open.length) throw veraError("NOT_FOUND");
@@ -114,7 +92,6 @@ export class SessionRouter<R extends RoutedRuntime> {
     if (!named) throw veraError("CONFLICT");
     return named;
   }
-  /** The routed runtime's current snapshot, when it still has the same workbench open; CONFLICT otherwise. */
   verify(route: SessionRoute<R>): WorkbenchSnapshot {
     const now = opened(route.runtime);
     if (
@@ -126,7 +103,6 @@ export class SessionRouter<R extends RoutedRuntime> {
       throw veraError("CONFLICT");
     return now.snapshot;
   }
-  /** Runs on the routed runtime's session host once its queued slot comes, if its workbench is unchanged. */
   run<T>(
     route: SessionRoute<R>,
     operation: (service: SessionService, owner: WorkbenchSnapshot) => T | Promise<T>,
@@ -141,7 +117,6 @@ export class SessionRouter<R extends RoutedRuntime> {
       },
     );
   }
-  /** Routes by session, then runs; see session() for the refusals. */
   async inSession<T>(
     sessionId: string,
     operation: (service: SessionService, owner: WorkbenchSnapshot) => T | Promise<T>,
@@ -150,7 +125,6 @@ export class SessionRouter<R extends RoutedRuntime> {
   ): Promise<T> {
     return this.run(this.session(sessionId, workbenchId), operation, preparation);
   }
-  /** Routes by workbench, then runs; see workbench() for the refusals. */
   async inWorkbench<T>(
     workbenchId: string | undefined,
     operation: (service: SessionService, owner: WorkbenchSnapshot) => T | Promise<T>,
@@ -158,10 +132,6 @@ export class SessionRouter<R extends RoutedRuntime> {
   ): Promise<T> {
     return this.run(this.workbench(workbenchId), operation, preparation);
   }
-  /**
-   * Session subscription control. A subscription opens in the runtime that holds its session and stays
-   * there across foreground changes; unsubscribe reaches every runtime, and each ends only its own.
-   */
   async subscription(event: InvokeSender, action: unknown, raw: unknown): Promise<SubscriptionResult> {
     const runtimes = this.runtimes();
     const foreground = runtimes[0];
@@ -186,7 +156,6 @@ export class SessionRouter<R extends RoutedRuntime> {
       return failure(error);
     }
   }
-  /** Every open runtime, foreground first, with its running top-level sessions and pending requests. */
   async activity(): Promise<RuntimeActivity[]> {
     const foreground = this.runtimes()[0];
     return Promise.all(
@@ -194,9 +163,7 @@ export class SessionRouter<R extends RoutedRuntime> {
         let sessions: SessionSummary[] = [];
         try {
           sessions = await route.runtime.sessions.activity();
-        } catch {
-          /* a runtime closing meanwhile shows no sessions */
-        }
+        } catch {}
         return { snapshot: route.snapshot, foreground: route.runtime === foreground, sessions };
       }),
     );

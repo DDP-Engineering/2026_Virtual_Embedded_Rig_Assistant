@@ -1,6 +1,3 @@
-// Prepares ONE new electrical result file electrical-automation-results/<run-id>/result.json through the write flow
-// (approval, before hash = absent, write queue) for the engines that store results: electrical_network and
-// protection_coordination, motor_drives, power_quality and lighting_design. The model is never written here.
 import { createHash, randomBytes } from "node:crypto";
 import {
   assertAgentWritable,
@@ -24,13 +21,11 @@ import { fileDiff } from "./tools.js";
 const hash = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 const two = (value: number) => String(value).padStart(2, "0");
 
-/** A run ID `YYYYMMDD-HHMMSS-<4 hex>` (UTC) and the run time without milliseconds. */
 export function newRun(now = new Date()): { runId: string; now: string } {
   const runId = `${now.getUTCFullYear()}${two(now.getUTCMonth() + 1)}${two(now.getUTCDate())}-${two(now.getUTCHours())}${two(now.getUTCMinutes())}${two(now.getUTCSeconds())}-${randomBytes(2).toString("hex")}`;
   return { runId, now: now.toISOString().replace(/\.\d{3}Z$/, "Z") };
 }
 
-/** Checks the result and prepares its new file; apply returns {path, runId, sha256, bytes, status, criteria, report}. */
 export async function prepareResultChange(options: {
   ctx: ToolContext;
   signal: AbortSignal;
@@ -42,10 +37,8 @@ export async function prepareResultChange(options: {
     | "lighting_design";
   args: Record<string, unknown>;
   result: ElectricalResult;
-  /** null when the run read no model (a lighting design without one). */
   model: ElectricalModel | null;
   label: string;
-  /** Extra fields of the applied change's answer (a proposed follow-up call). */
   extra?: Record<string, unknown> | undefined;
 }): Promise<PreparedChange> {
   const { ctx, signal, result } = options;

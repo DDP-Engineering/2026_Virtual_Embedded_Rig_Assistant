@@ -1,12 +1,3 @@
-"""The PLCopen TC6 XML files codesys-tool reads itself (spec REQ-DATA-8443e166 section 5): 2.01 as plc-engineering
-writes it, and 2.00, which CODESYS 3.5.22.50 writes on export.
-
-Before an import: the names of the `pou` and `dataType` elements the file adds, and the `addData` entries VERA does not
-map (left to CODESYS, never removed). A file with a PLCopen configuration is imported in CODESYS's own form
-(`for_codesys`): its global variables as global variable lists, its tasks reported as not imported. After an export: the object names the exported file holds. A DOCTYPE or entity
-declaration is refused before parsing, so no entity is ever expanded. The file is data; nothing in it is executed.
-"""
-
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET
@@ -21,7 +12,7 @@ MAX_NAMES = 2000
 
 
 class _Declared(Exception):
-    """A DOCTYPE or entity declaration met by the pre-scan."""
+    pass
 
 
 def parse(raw: bytes, shown: str) -> ET.Element:
@@ -59,7 +50,6 @@ def _all(root: ET.Element, name: str) -> list[ET.Element]:
 
 
 def import_names(root: ET.Element, shown: str) -> tuple[list[str], list[str]]:
-    """The POU and data type names the file adds, and its unmapped addData entries by name."""
     names: list[str] = []
     for tag in ("pou", "dataType"):
         for element in _all(root, tag):
@@ -80,14 +70,6 @@ GLOBALVARS = "http://www.3s-software.com/plcopenxml/globalvars"
 
 
 def for_codesys(root: ET.Element) -> tuple[bytes | None, dict[str, Any]]:
-    """The file in the form CODESYS imports into an application, and what that form changed.
-
-    CODESYS refuses a PLCopen `configuration` under an application ("not accepted by parent object") and keeps an
-    application's global variables in `addData` (`GLOBALVARS`), as its own export writes them. Every `globalVars` of a
-    configuration or resource becomes such a global variable list, named by its `name` or GVL_<resource or
-    configuration>. Tasks and anything else in a configuration are not imported: they are listed so the user sets them
-    up in CODESYS's Task Configuration. Without a configuration the file is imported unchanged (None).
-    """
     namespace = root.tag[: -len("project")]
     adapted: dict[str, Any] = {"globalVars": [], "tasks": [], "notImported": []}
     holders = [element for element in root.iter(f"{namespace}configurations")]
@@ -138,7 +120,6 @@ def for_codesys(root: ET.Element) -> tuple[bytes | None, dict[str, Any]]:
         project_add = root.find(f"{namespace}addData")
         if project_add is None:
             project_add = ET.Element(f"{namespace}addData")
-            # TC6 orders a project's children fileHeader, contentHeader, types, instances, addData, documentation.
             documentation = root.find(f"{namespace}documentation")
             index = list(root).index(documentation) if documentation is not None else len(root)
             root.insert(index, project_add)
@@ -150,7 +131,6 @@ def for_codesys(root: ET.Element) -> tuple[bytes | None, dict[str, Any]]:
 
 
 def exported_names(root: ET.Element) -> set[str]:
-    """Every POU, data type and global variable list name in an exported file (GVLs sit in CODESYS's addData)."""
     found: set[str] = set()
     for element in root.iter():
         if _local(element) in ("pou", "dataType", "globalVars") and element.get("name"):

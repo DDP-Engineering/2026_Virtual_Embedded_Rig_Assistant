@@ -1,4 +1,3 @@
-// REQ-UX-492e89fb REQ-UX-157f139c
 import { type PluginParameters, type PluginProgramStatus, requiredPrograms } from "@vera/shared";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -7,23 +6,17 @@ import { automaticProgram } from "./plugin-dependencies.js";
 import type { ProgramReadiness } from "./plugin-library.js";
 
 export type CheckState = "ready" | "missing" | "unavailable" | "external" | "unchecked";
-/** One check of the status block, with the names it reports (programs, plugins or parameters). */
 export interface StatusCheck {
   state: CheckState;
   names: string[];
 }
 
-/**
- * Unavailable when the check failed or a program is unavailable; missing when a required plugin is not installed or
- * a program VERA installs is missing; external when only vendor programs are missing; unchecked before a check.
- */
 export function dependencyCheck(
   statuses: readonly PluginProgramStatus[] | undefined,
   failed: boolean,
   missingPlugins: readonly string[],
 ): StatusCheck {
   if (failed) return { state: "unavailable", names: [] };
-  // A missing optional program (another chip family's toolchain) is no dependency problem.
   const named = (keep: (status: PluginProgramStatus) => boolean) =>
     requiredPrograms(statuses ?? [])
       .filter(keep)
@@ -40,7 +33,6 @@ export function dependencyCheck(
   return { state: statuses ? "ready" : "unchecked", names: [] };
 }
 
-/** Ready without parameters; missing names the parameters that need configuration; unchecked until checked. */
 export function configurationCheck(
   settings: PluginParameters | undefined,
   view: ConfigurationView | undefined,
@@ -48,7 +40,6 @@ export function configurationCheck(
   if (!settings || !Object.keys(settings).length) return { state: "ready", names: [] };
   if (view?.needs.length) return { state: "missing", names: [...view.needs] };
   if (!view?.states) return { state: view?.error !== undefined ? "unavailable" : "unchecked", names: [] };
-  // A required workbench file stays unchecked while no workbench is open.
   const unchecked = view.states
     .filter((state) => {
       const setting = settings[state.name];
@@ -58,10 +49,6 @@ export function configurationCheck(
   return { state: unchecked.length ? "unchecked" : "ready", names: unchecked };
 }
 
-/**
- * One status block per installed plugin: Dependencies, Configuration and Use, each with its state and action. Ready
- * only when all three are ready; otherwise the summary names the checks that are not.
- */
 export function PluginStatus({
   dependencies,
   programs,
@@ -71,13 +58,10 @@ export function PluginStatus({
   readiness,
 }: {
   dependencies?: StatusCheck | undefined;
-  /** The program summary: checking, n/m ready, no programs or not checked. */
   programs: string | undefined;
   configuration: StatusCheck;
-  /** The manifest declares parameters: Configure opens them. */
   declared: boolean;
   configure: () => void;
-  /** The library readiness (filter Needs configuration), kept on the block for the library and its tests. */
   readiness: ProgramReadiness;
 }) {
   const { t } = useTranslation();
@@ -101,7 +85,6 @@ export function PluginStatus({
       : []),
   ];
   const pending = open.map((entry) => entry.label);
-  // A check that has not run yet is not a problem: the summary says so instead of "Not ready".
   const attention = open.filter((entry) => entry.check.state !== "unchecked").map((entry) => entry.label);
   const names = dependencies?.names.join(", ") ?? "";
   const dependencyText =

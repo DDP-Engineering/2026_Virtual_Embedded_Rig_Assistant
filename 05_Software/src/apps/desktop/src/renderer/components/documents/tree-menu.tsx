@@ -1,28 +1,16 @@
-// REQ-UX-541a5bee REQ-UX-89cdb49d REQ-UX-c514899c
 import { ChevronRight } from "lucide-react";
 import { type KeyboardEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export interface TreeMenuItem {
   action: string;
   label: string;
-  /** Accessible name when it says more than the label, such as the file it acts on. */
   name?: string;
-  /** Shown but inert (`aria-disabled`), still reachable by the arrow keys (TASK-2fef1397). */
   disabled?: boolean;
-  /** The command's shortcut in `aria-keyshortcuts` form ("Control+F"), shown after the label. */
   keys?: string;
-  /** A submenu's items (TASK-eae3a69e); an item has either these or `run`. */
   items?: readonly TreeMenuItem[];
   run?: () => void;
 }
 
-/**
- * The context menu of a Docs tree row (TASK-66b7d4aa), placed at a viewport point and kept inside
- * the window. Focus starts on the first item; arrow keys wrap, Home and End jump, Enter or Space
- * runs an item, Escape and Tab close. A press outside, a window blur or resize, or scrolling what
- * holds the menu closes it as well. An item with `items` opens one submenu beside it by click,
- * hover, Enter, Space or ArrowRight; ArrowLeft or Escape closes it and focus returns to its item.
- */
 export function TreeMenu({
   label,
   x,
@@ -36,14 +24,12 @@ export function TreeMenu({
   y: number;
   items: readonly TreeMenuItem[];
   anchor?: HTMLElement;
-  /** Closes the menu; with `restore` focus goes back to the row. */
   close: (restore: boolean) => void;
 }) {
   const menu = useRef<HTMLDivElement>(null);
   const closing = useRef(close);
   closing.current = close;
   const [open, setOpen] = useState<string>();
-  // Set when a submenu opens from the keyboard, so its first item takes focus.
   const focusSubmenu = useRef(false);
   const childCount = items.find((item) => item.action === open)?.items?.length;
   useLayoutEffect(() => {
@@ -60,7 +46,6 @@ export function TreeMenu({
     if (open === undefined || childCount === undefined) return;
     const submenu = menu.current?.querySelector<HTMLElement>(`[data-submenu="${open}"]`);
     if (!submenu) return;
-    // The Docs panel sits at the window's right edge, so a submenu often opens to the left.
     submenu.style.top = "";
     delete submenu.dataset.side;
     const rect = submenu.getBoundingClientRect();
@@ -81,7 +66,6 @@ export function TreeMenu({
       )
         closing.current(false);
     };
-    // Only scrolling that moves the rows under the fixed menu closes it, not a chat streaming elsewhere.
     const scroll = (event: Event) => {
       if (event.target instanceof Node && menu.current && event.target.contains(menu.current))
         closing.current(false);
@@ -100,14 +84,12 @@ export function TreeMenu({
   }, [anchor]);
   const find = (action: string | undefined) =>
     [...items, ...items.flatMap((item) => item.items ?? [])].find((item) => item.action === action);
-  // The row gets focus back before the item runs, so a dialog it opens returns focus to the row.
   const run = (item: TreeMenuItem) => {
     if (item.disabled) return;
     closing.current(true);
     item.run?.();
   };
   const openSubmenu = (item: TreeMenuItem, fromKeyboard: boolean) => {
-    // An open submenu re-renders nothing, so its first item is focused here instead.
     focusSubmenu.current = fromKeyboard && open !== item.action;
     if (open === item.action && fromKeyboard)
       menu.current?.querySelector<HTMLElement>(`[data-submenu="${item.action}"] [role="menuitem"]`)?.focus();
@@ -121,7 +103,6 @@ export function TreeMenu({
   const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const owner = focused?.closest('[role="menu"]');
-    // The items of the menu that holds focus, without those of a nested submenu.
     const buttons = [...(owner?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? [])].filter(
       (button) => button.closest('[role="menu"]') === owner,
     );
@@ -181,9 +162,7 @@ export function TreeMenu({
             aria-keyshortcuts={item.keys}
             aria-haspopup={item.items ? "menu" : undefined}
             aria-expanded={item.items ? open === item.action : undefined}
-            // A pointer reaches an item before clicking it, so the click must not close what hover opened.
             onClick={() => (item.items ? openSubmenu(item, false) : run(item))}
-            // Pointing at another item closes an open submenu, or opens this item's own.
             onMouseEnter={() => setOpen(item.items ? item.action : undefined)}
           >
             <span>{item.label}</span>

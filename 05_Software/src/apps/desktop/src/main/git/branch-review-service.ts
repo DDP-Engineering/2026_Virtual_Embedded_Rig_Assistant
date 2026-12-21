@@ -1,4 +1,3 @@
-// REQ-SEC-c10a8e90
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { type GitDiffResult, type Request, type Response, veraError } from "@vera/shared";
 import type { BranchChange } from "./branch-review.js";
@@ -12,7 +11,6 @@ const same = (a: Scope | undefined, b: Scope | undefined) =>
 const limited = (error: unknown) => error instanceof GitReadError && error.reason === "output-limit";
 const notice = (error: unknown) => ({ state: limited(error) ? "truncated" : "unavailable" }) as const;
 
-/** Keeps raw refs, pinned object IDs and paths in main; IPC selects only issued handles. */
 export class BranchReviewService {
   private owner: Scope | undefined;
   private readonly pending = new Set<AbortController>();

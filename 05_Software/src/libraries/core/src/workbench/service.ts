@@ -79,7 +79,6 @@ import { workbenchStorageBytes } from "./storage-size.js";
 import { FIND_WALK_LIMIT, findFiles, listFolder, locateEntry, readText, statEntry } from "./tree.js";
 import { WriteQueue } from "./write-queue.js";
 
-/** Checks a staged open before it can replace the active workbench or update recents. */
 export type WorkbenchOpenGuard = (snapshot: WorkbenchSnapshot, db: Database.Database | undefined) => void;
 
 function requireJson(value: unknown, ancestors = new Set<object>()): void {
@@ -138,7 +137,6 @@ export function isNetworkShare(folder: string): boolean {
 export function pinnedTemplate(name: string): string {
   return workbenchTemplate(name);
 }
-/** A recent-workbench folder as compared: Windows paths ignore case. */
 export function folderKey(folder: string, platform: NodeJS.Platform = process.platform): string {
   return platform === "win32" ? folder.toLowerCase() : folder;
 }
@@ -156,7 +154,6 @@ async function ordinary(path: string, directory: boolean): Promise<boolean> {
     throw error;
   }
 }
-/** Agent instructions files, in the order a new workbench takes them from; the folder is a root folder. */
 const AGENT_INSTRUCTIONS: readonly (readonly [folder: string, file: string])[] = [
   ["", "AGENTS.md"],
   ["", "CLAUDE.md"],
@@ -164,24 +161,16 @@ const AGENT_INSTRUCTIONS: readonly (readonly [folder: string, file: string])[] =
   ["", "GEMINI.md"],
   [".github", "copilot-instructions.md"],
 ];
-/** The largest pinned-context limit a workbench can set: a longer file is not instructions. */
 const AGENT_INSTRUCTIONS_BYTES = 128 * 1024;
 
-/** The entries of `names` matching `name` without regard to case: the conventional spelling first. */
 function spellings(names: readonly string[], name: string): string[] {
   const lower = name.toLowerCase();
   const found = names.filter((entry) => entry !== name && entry.toLowerCase() === lower).sort();
   return names.includes(name) ? [name, ...found] : found;
 }
 
-/** The same entry, unchanged: a swapped link, file or folder fails the comparison. */
 const sameEntry = (a: Stats, b: Stats) => a.dev === b.dev && a.ino === b.ino;
 
-/**
- * The text of the regular file at `path` when it is UTF-8 and within the bound, else undefined. It is
- * opened without following links and read through that handle only, never past the bound, and it must
- * be the entry that `lstat` saw (Windows has no O_NOFOLLOW: the identity check stands in for it).
- */
 async function boundedText(path: string): Promise<string | undefined> {
   const info = await lstat(path);
   if (!info.isFile() || info.size > AGENT_INSTRUCTIONS_BYTES) return undefined;
@@ -200,7 +189,6 @@ async function boundedText(path: string): Promise<string | undefined> {
       if (bytesRead === 0) break;
       length += bytesRead;
     }
-    // A file that grew past the bound meanwhile is skipped too.
     if (length > AGENT_INSTRUCTIONS_BYTES) return undefined;
     return new TextDecoder("utf-8", { fatal: true }).decode(buffer.subarray(0, length));
   } finally {
@@ -208,10 +196,6 @@ async function boundedText(path: string): Promise<string | undefined> {
   }
 }
 
-/**
- * The first usable agent instructions file in the root of `folder`, with its root-relative name. A link,
- * a non-file, a file over the size bound or one that is not UTF-8 is skipped; nothing here fails.
- */
 async function agentInstructions(folder: string): Promise<{ file: string; text: string } | null> {
   const list = (path: string) => readdir(path).catch(() => [] as string[]);
   const root = await list(folder);
@@ -224,18 +208,12 @@ async function agentInstructions(folder: string): Promise<{ file: string; text: 
         for (const file of spellings(directory ? await list(base) : root, name)) {
           try {
             const text = await boundedText(join(base, file));
-            // An empty file holds no instructions: the next file may (an empty AGENTS.md beside CLAUDE.md).
             if (text === undefined || !text.trim()) continue;
-            // The subfolder must still be the one checked: a folder swapped for a link reads outside.
             if (folderInfo && !sameEntry(folderInfo, await lstat(base))) continue;
             return { file: directory ? `${directory}/${file}` : file, text };
-          } catch {
-            // Unreadable or not UTF-8: the next spelling or file.
-          }
+          } catch {}
         }
-      } catch {
-        // An unreadable subfolder: the next candidate.
-      }
+      } catch {}
     }
   }
   return null;
@@ -287,7 +265,6 @@ type WorkbenchOwner = {
   releaseGuard: () => Promise<void>;
   releasing?: boolean;
 };
-// A foreground switch may replace the WorkbenchService with a different runtime.
 let nextIndexLease = 0;
 
 export class WorkbenchService {
@@ -373,10 +350,6 @@ export class WorkbenchService {
         : [],
     });
   }
-  /**
-   * The enabled plugins of the open workbench that load: installed, issue-free and unchanged since
-   * review, in plugins.enabled order. Others never load and are skipped.
-   */
   async loadPlugins(id: string, signal?: AbortSignal, program?: string): Promise<LoadedPlugin[]> {
     return this.loadEnabled(this.enabledPlugins(id), this.current().folder, signal, program);
   }
@@ -394,20 +367,16 @@ export class WorkbenchService {
       signal?.throwIfAborted();
       try {
         loaded.push(await store.load(plugin, program));
-      } catch {
-        // Not installed, invalid or changed since review: the plugin stays unavailable.
-      }
+      } catch {}
     }
     signal?.throwIfAborted();
     return loaded;
   }
-  /** Plugins enabled in the current configuration of the open workbench. */
   enabledPlugins(id: string): string[] {
     const state = this.current();
     if (state.config.id !== id) throw veraError("CONFLICT");
     return [...state.config.plugins.enabled];
   }
-  /** Plugin enablement is opt-in and stored per workbench in plugins.enabled. */
   togglePlugin(
     id: string,
     plugin: string,
@@ -497,7 +466,6 @@ export class WorkbenchService {
           target = await catalog.path(source, name);
           catalog.check();
         }
-        // Prepare bytes first, then repeat ownership/path/hash admission at publication.
         const temporaryName = `.skill-${randomUUID()}.tmp`;
         const temporary = await catalog.path(source, name, temporaryName);
         let prepared = false;
@@ -541,7 +509,6 @@ export class WorkbenchService {
     private readonly processDocument?: DocumentProcessor,
   ) {}
   private startIngest(): void {
-    // A closed database cannot index; a refused close then reports its own error, not this one.
     if (!this.state || this.state.readOnly || !this.database?.db.open || this.ingest) return;
     const state = this.state;
     this.ingest = new Ingester({
@@ -570,7 +537,6 @@ export class WorkbenchService {
     if (this.state) await this.processDocument?.release?.(this.state.folder);
   }
   reindexDocuments(workbenchId?: string, failedOnly = false): Promise<void> {
-    // Admit on the lifecycle queue, then wait outside it so close/switch can abort processing.
     return this.run(async () => {
       if (workbenchId && this.current().config.id !== workbenchId) throw veraError("CONFLICT");
       this.assertSessionWritable();
@@ -578,7 +544,6 @@ export class WorkbenchService {
       return { completion: this.ingest.reindex(failedOnly) };
     }).then(({ completion }) => completion);
   }
-  /** "Index anyway" for the active workbench's guarded selection of `files` documents. */
   approveDocuments(workbenchId: string, files: number): Promise<void> {
     return this.run(async () => {
       if (this.current().config.id !== workbenchId) throw veraError("CONFLICT");
@@ -587,7 +552,6 @@ export class WorkbenchService {
       this.ingest.approve(files);
     });
   }
-  /** Serialize reads against workbench close/switch, rechecking identity and current ownership. */
   readDocuments<T>(id: string, read: (root: string, db: Database.Database) => Promise<T>): Promise<T> {
     return this.run(async () => {
       const state = this.current();
@@ -598,27 +562,22 @@ export class WorkbenchService {
       return value;
     });
   }
-  /** One folder of the active workbench for the Docs tree (TASK-66b7d4aa). */
   listFolder(workbenchId: string, path: string) {
     return this.run(async () =>
       listFolder(this.activeFolder(workbenchId), path, this.current().config.docs.gitignore),
     );
   }
-  /** Visible files of the active workbench whose path contains the fragment (first 200). */
   findFiles(workbenchId: string, query: string) {
     return this.run(async () =>
       findFiles(this.activeFolder(workbenchId), query, this.current().config.docs.gitignore),
     );
   }
-  /** A text file of the active workbench, ignored or not, for the Source tab. */
   readText(workbenchId: string, path: string) {
     return this.run(async () => readText(this.activeFolder(workbenchId), path));
   }
-  /** Physical bytes, always confined to the owning workbench. */
   readBytes(workbenchId: string, path: string, offset: number, length: number) {
     return this.run(async () => readBytes(this.activeFolder(workbenchId), path, offset, length));
   }
-  /** Type, size and modified time of a file or folder of the active workbench, ignored or not. */
   statEntry(workbenchId: string, path: string) {
     return this.run(async () => {
       const root = this.activeFolder(workbenchId);
@@ -637,8 +596,6 @@ export class WorkbenchService {
           (doc.status === "indexed" || doc.status === "needs_ocr") &&
           (!!db.prepare("SELECT 1 FROM document_extractions WHERE doc_id=?").get(doc.id) ||
             (doc.kind === "pdf" && doc.status === "needs_ocr" && (doc.pages ?? 0) > 0));
-        // A PDF renders from its own bytes, so it needs no index row: pending, failed, changed or
-        // unselected datasheets open as pages, not as a hex dump.
         if (
           !rendered &&
           extname(path).toLowerCase() === ".pdf" &&
@@ -650,7 +607,6 @@ export class WorkbenchService {
       return { ...properties, rendered };
     });
   }
-  /** The absolute path and kind of an entry of the active workbench for the Docs tree's OS actions. */
   locateEntry(workbenchId: string, path: string) {
     return this.run(async () => locateEntry(this.activeFolder(workbenchId), path));
   }
@@ -659,17 +615,14 @@ export class WorkbenchService {
     if (state.config.id !== workbenchId) throw veraError("CONFLICT");
     return state.folder;
   }
-  /** Asks the active workbench's ingest to reconcile, for example after the indexer restarted. */
   refreshDocuments(): void {
     this.ingest?.request();
   }
-  /** Reflects the host indexer's state in the active lease and resumes reconciliation on restart. */
   setDocumentIndexerStopped(stopped: boolean): void {
     this.documentIndexerStopped = stopped;
     this.ingest?.setIndexerStopped(stopped);
   }
 
-  /** Current indexing state for one active lease, independent of document search. */
   documentIndexStatus(workbenchId: string, indexLease: number): DocumentIndexStatus {
     const state = this.current();
     if (state.config.id !== workbenchId || state.indexLease !== indexLease) throw veraError("CONFLICT");
@@ -687,12 +640,10 @@ export class WorkbenchService {
     };
   }
 
-  /** The active workbench's last document selection volume; null before its first selection. */
   documentVolume(workbenchId?: string): DocumentVolume | null {
     if (workbenchId && this.current().config.id !== workbenchId) throw veraError("CONFLICT");
     return this.ingest?.volume() ?? null;
   }
-  /** The active workbench's count guard; null when its last selection was indexed. */
   documentGuard(workbenchId?: string): DocumentGuard | null {
     if (workbenchId && this.current().config.id !== workbenchId) throw veraError("CONFLICT");
     return this.ingest?.guard() ?? null;
@@ -700,7 +651,6 @@ export class WorkbenchService {
   listDocuments(id: string) {
     return this.readDocuments(id, async (_root, db) => new DocumentsRepository(db).list());
   }
-  /** Live retrieval phase for the active workbench and, when supplied, its exact database lease. */
   documentIndexPhase(id: string, db?: Database.Database): DocumentIndexPhase {
     const state = this.current();
     if (state.config.id !== id || (db !== undefined && this.database?.db !== db)) throw veraError("CONFLICT");
@@ -805,10 +755,6 @@ export class WorkbenchService {
       if (code(error) !== "EEXIST") throw error;
     }
   }
-  /**
-   * The folder's own ignore rules, as ingest applies them, with its .gitignore files when `gitignore`
-   * is on; unreadable or redirected rules hide everything.
-   */
   private async ignoreRules(folder: string, gitignore = false): Promise<(path: string) => boolean> {
     const git = gitignore ? readGitignores(folder) : undefined;
     try {
@@ -820,34 +766,23 @@ export class WorkbenchService {
       return () => true;
     }
   }
-  // Scans and previews only read directory entries, so they stay outside the lifecycle queue and
-  // never hold up create, open or saves.
-  /** Documentation folders below a chosen folder; reads directory entries only. */
   async scanDocuments(input: string, gitignore: boolean): Promise<DocumentScan> {
     const folder = await this.folder(input);
     return scanDocuments(folder, await this.ignoreRules(folder, gitignore));
   }
-  /**
-   * What a documentation selection would index in a chosen folder, counted by the indexer's own
-   * selection within PREVIEW_TIME_LIMIT_MS. The active workbench's own folder applies its "Index
-   * anyway" approval, as its indexing does.
-   */
   async previewDocuments(
     input: string,
     docs: Pick<WorkbenchConfig["docs"], "include" | "exclude" | "gitignore" | "maxFileMB" | "maxFiles">,
   ): Promise<DocumentPreview> {
     const folder = await this.folder(input);
-    // Read synchronously, so a workbench closing meanwhile cannot interleave.
     const open = this.state?.folder === folder ? this.state : undefined;
     const approved = open ? (this.ingest?.approved() ?? null) : null;
-    // The preview request carries only docs: the open workbench's saved text size applies (RULING-001).
     const selection = selectionDocs({ docs, ...(open ? { advanced: open.config.advanced } : {}) });
     return previewDocuments(folder, selection, {
       signal: AbortSignal.timeout(PREVIEW_TIME_LIMIT_MS),
       approved,
     });
   }
-  /** A picked folder as a path relative to a workbench folder; ignored folders are refused. */
   async relativeFolder(rootInput: string, input: string): Promise<string> {
     const root = await this.folder(rootInput);
     const path = await relativeFolder(root, input);
@@ -855,7 +790,6 @@ export class WorkbenchService {
     if (ignored(path) || ignored(`${path}/`)) throw veraError("DENIED");
     return path;
   }
-  /** Reads what creation would start from; never writes to the folder. */
   inspect(input: string): Promise<WorkbenchInspection> {
     return this.run(async () => {
       const folder = await this.folder(input);
@@ -864,7 +798,6 @@ export class WorkbenchService {
       const instructions = (await ordinary(pinned, false))
         ? ((await this.host.files.read(pinned)) ?? null)
         : null;
-      // Skills are an optional part of the draft: an unreadable catalog must not block creating.
       const skills = await new SkillCatalog({
         root: folder,
         ...(this.host.userData ? { userData: this.host.userData } : {}),
@@ -877,7 +810,6 @@ export class WorkbenchService {
         name: basename(folder),
         existing: await ordinary(join(folder, ".vera/workbench.yaml"), false),
         instructions,
-        // A kept WORKBENCH.md wins; otherwise the instructions written for another coding agent.
         agentInstructions: instructions === null ? await agentInstructions(folder) : null,
         skills,
       };
@@ -922,7 +854,6 @@ export class WorkbenchService {
   open(input: string, guard?: WorkbenchOpenGuard): Promise<WorkbenchSnapshot> {
     return this.run(async () => this.openFolder(await this.folder(input), input, guard));
   }
-  /** The canonical folder that open uses for `input` (INVALID relative, NOT_FOUND missing); reads nothing inside it. */
   locate(input: string): Promise<string> {
     return this.folder(input);
   }
@@ -940,7 +871,6 @@ export class WorkbenchService {
     const databasePath = join(folder, ".vera/vera.db");
     if (guard && !existsSync(databasePath)) throw veraError("NOT_FOUND");
     const storageOptions = { workbenchId: config.id, appVersion: this.host.appVersion };
-    // An owned database opens in place and is checked before writes; a read-only one is copied first.
     const acquired = await this.acquire(folder, warnings);
     const newlyOwned = acquired.owned !== undefined && acquired.owned !== this.owned;
     const next = { folder, config, warnings, readOnly: acquired.readOnly, indexLease: ++nextIndexLease };
@@ -958,8 +888,6 @@ export class WorkbenchService {
             : undefined;
       guard?.(next, database?.db);
       const snapshot = this.host.settings.get();
-      // A listed workbench keeps the place the user gave it; a new one goes first. Windows paths are
-      // case-insensitive: an entry written `D:\Temp\wb` is the workbench opened as `D:\TEMP\wb`.
       const recent = snapshot.settings.recentWorkbenches;
       const key = folderKey(folder);
       const index = recent.findIndex((entry) => folderKey(entry.folder) === key);
@@ -1009,21 +937,17 @@ export class WorkbenchService {
   private emit(id: string, event: WorkbenchEvent): void {
     try {
       this.host.changed({ topic: "workbench", id, event });
-    } catch {
-      /* observers never undo saves */
-    }
+    } catch {}
   }
   private current(): WorkbenchSnapshot {
     if (!this.state) throw veraError("NOT_FOUND");
     return this.state;
   }
-  /** Core-only storage access; a foreign owner supplies a read-only snapshot. */
   getDatabase(): Database.Database {
     this.current();
     if (!this.database) throw veraError("NOT_FOUND");
     return this.database.db;
   }
-  /** Bind memory operations to the currently opened workbench and its storage handle. */
   memoryNotes(): MemoryNotesRepository {
     const state = this.current();
     const db = this.getDatabase();
@@ -1045,7 +969,6 @@ export class WorkbenchService {
   getSnapshot(): WorkbenchSnapshot {
     return structuredClone(this.current());
   }
-  /** Counts local workbench storage without holding the workbench lifecycle queue. */
   async storageSize(id: string): Promise<{ workbenchId: string; bytes: number }> {
     const state = this.current();
     const database = this.database;
@@ -1057,7 +980,6 @@ export class WorkbenchService {
     check();
     return { workbenchId: id, bytes: await workbenchStorageBytes(state.folder, check) };
   }
-  /** Sessions recheck ownership immediately before synchronous SQLite mutations. */
   assertSessionWritable(): void {
     const state = this.current();
     const owned = this.owned;
@@ -1096,7 +1018,6 @@ export class WorkbenchService {
     this.state = { ...state, config };
     return config;
   }
-  /** Read current validated configuration without skill/plugin warning discovery. Host-only. */
   readConfig(): Promise<WorkbenchConfig> {
     return this.run(() => this.refreshConfig());
   }
@@ -1135,7 +1056,6 @@ export class WorkbenchService {
         if (expectedId !== undefined && state.config.id !== expectedId) throw veraError("CONFLICT");
         const current = await this.config(state.folder);
         if (current.id !== state.config.id) throw veraError("CONFLICT");
-        // Check a pending editor's observed value inside the write queue.
         if (validateCurrent) await validateCurrent(current);
         const currentIds = current.agent.allowed_commands.map(commandPrefixId);
         if (removals.data.some((id) => !currentIds.includes(id))) throw veraError("CONFLICT");
@@ -1209,7 +1129,6 @@ export class WorkbenchService {
       }),
     );
   }
-  /** Native user selection is staged as an opaque identity until editor Save. */
   chooseAdditionalFolder(path: string, expectedId: string): Promise<{ id: string; path: string }> {
     return this.run(async () => {
       const state = await this.writable();
@@ -1230,19 +1149,16 @@ export class WorkbenchService {
       return { id, path: canonical };
     });
   }
-  /** Additional folder grants with their opaque identities. */
   async listAdditionalFolders(expectedId: string): Promise<{ id: string; path: string }[]> {
     const { config } = await this.getConfig();
     if (config.id !== expectedId) throw veraError("CONFLICT");
     return config.additional_folders.map((path) => ({ id: folderId(path), path }));
   }
-  /** Allowed command prefixes with their opaque identities. */
   async listCommandPrefixes(expectedId: string): Promise<{ id: string; prefix: string }[]> {
     const { config } = await this.getConfig();
     if (config.id !== expectedId) throw veraError("CONFLICT");
     return config.agent.allowed_commands.map((prefix) => ({ id: commandPrefixId(prefix), prefix }));
   }
-  /** Add a user-selected prefix without overwriting concurrent configuration changes. */
   allowCommandPrefix(prefix: string, expectedId: string): Promise<void> {
     return this.run(() =>
       this.writes.run(async () => {
@@ -1324,10 +1240,6 @@ export class WorkbenchService {
       );
     });
   }
-  /**
-   * Workbench files whose path contains `query`, for the composer's @ completion: at most 50, and
-   * `truncated` when the limit or the walk bound left matches out (A11).
-   */
   files(query: string): Promise<{ paths: string[]; truncated: boolean }> {
     return this.run(async () => {
       if (typeof query !== "string") throw veraError("INVALID");
@@ -1346,7 +1258,6 @@ export class WorkbenchService {
         const entries = await readdir(join(folder, relative), { withFileTypes: true });
         entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
         for (const entry of entries) {
-          // The Docs tree's bound: a query with few matches must not walk a huge folder to its end.
           if (paths.length >= 50 || ++visited > FIND_WALK_LIMIT) {
             truncated = true;
             return;
@@ -1375,7 +1286,6 @@ export class WorkbenchService {
       }),
     );
   }
-  /** The lock's owner; none when there is no lock or it does not parse (a crash can leave it empty). */
   private async lock(folder: string): Promise<{ pid: number; token: string | undefined } | undefined> {
     const path = join(folder, ".vera/lock");
     if (!(await ordinary(path, false))) return undefined;
@@ -1391,7 +1301,6 @@ export class WorkbenchService {
       if (this.owned.releasing) return { readOnly: true };
       if (observed?.token === this.owned.token && observed.pid === this.host.pid)
         return { readOnly: false, owned: this.owned };
-      // Re-create only a missing marker while we still hold the cross-process guard.
       const path = join(folder, ".vera/lock");
       if (!observed && !(await ordinary(path, false))) {
         this.restoreLock(this.owned);
@@ -1408,7 +1317,6 @@ export class WorkbenchService {
     }
     try {
       await mkdir(join(folder, ".vera"), { recursive: true });
-      // The native guard lives as long as the owner. A remaining file alone may have a reused PID.
       await rm(join(folder, ".vera/lock"), { force: true });
       await this.prepare(folder);
       const metadata = await lstat(join(folder, ".vera"), { bigint: true });
@@ -1445,7 +1353,6 @@ export class WorkbenchService {
     }
   }
   private async release(owned: WorkbenchOwner, beforeRelease?: () => void): Promise<void> {
-    // The marker can be absent while the native guard is being released.
     owned.releasing = true;
     try {
       if ((await ordinary(owned.folder, true)) && (await ordinary(join(owned.folder, ".vera"), true))) {

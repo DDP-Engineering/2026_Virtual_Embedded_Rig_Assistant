@@ -25,7 +25,6 @@ test("invalid keys, native editing combinations, duplicate/default conflicts and
   ).toBe(true);
 });
 
-// REQ-UX-17662553
 test("bookmark commands have valid distinct defaults and editable serialized bindings", async () => {
   const { commandBindings, shortcutOverridesSchema } = await import("./keyboard-shortcuts.js");
   expect(commandBindings("nextBookmark")).toEqual(["Mod+Alt+N"]);

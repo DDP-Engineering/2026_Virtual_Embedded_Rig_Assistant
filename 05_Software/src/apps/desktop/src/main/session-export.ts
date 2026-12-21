@@ -1,9 +1,7 @@
-// REQ-SEC-17075aa1 REQ-FUNC-70479d66
 import { buildSessionMarkdown, type SessionService } from "@vera/core";
 import { type SessionExportFormat, sessionExportSchema } from "@vera/shared";
 import { exportDestination } from "./artifacts.js";
 
-/** Called within SessionsHost.run; the desktop picks the path before it queues, so `choose` returns at once. */
 export async function exportSession(
   service: SessionService,
   id: string,

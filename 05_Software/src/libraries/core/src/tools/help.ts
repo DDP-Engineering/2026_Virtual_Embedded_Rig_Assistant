@@ -12,12 +12,9 @@ import { type HelpLibrary, readPluginHelp } from "../help/library.js";
 import type { ToolDefinition } from "./context.js";
 import { textPage } from "./text-page.js";
 
-/** What the help tool may read: the app help, the user's language and the workbench's enabled plugins. */
 export interface HelpHost {
   app: HelpLibrary;
-  /** The user's interface language, the default language of help reads. */
   language(): HelpLanguage;
-  /** The plugins enabled in the session's workbench, with their package folders. */
   plugins(signal?: AbortSignal): Promise<readonly { id: string; folder: string }[]>;
 }
 
@@ -34,7 +31,6 @@ const params = z
     "Use offset when reading a page or plugin.",
   );
 
-/** The page the model plainly meant: its name in another letter case, with spaces or with `.md`. */
 function repairHelpCall(raw: unknown): unknown {
   if (typeof raw !== "object" || raw === null) return raw;
   const { page } = raw as { page?: unknown };
@@ -49,7 +45,6 @@ function repairHelpCall(raw: unknown): unknown {
   };
 }
 
-/** Read-only VERA help for questions about the application itself (REQ-FUNC-2a87401e, REQ-SEC-3cb78ea6). */
 export const helpTool: ToolDefinition = {
   name: "help",
   class: "read",
@@ -66,7 +61,6 @@ export const helpTool: ToolDefinition = {
     if (args.page) {
       const page = await host.app.read(args.page, language, signal).catch(async (error: unknown) => {
         if (veraErrorSchema.safeParse(error).data?.code !== "NOT_FOUND") throw error;
-        // The names are few: giving them here saves the call that would list them.
         const pages = (await host.app.list(language, signal)).map((entry) => entry.page);
         throw Error(`Help page ${args.page} does not exist. Pages: ${pages.join(", ")}.`);
       });

@@ -1,4 +1,3 @@
-// First import, so the opt-out is set while the main module loads, before any inference host or worker exists.
 import "./inference-telemetry.js";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -178,21 +177,14 @@ declare const __VERA_TEST__: boolean;
 declare const __VERA_SESSION_PERF__: boolean;
 if (__VERA_SESSION_PERF__) installSessionPerformance();
 declare const __VERA_UPDATE_URL__: string;
-/** The default plugin catalog folder (build input VERA_PLUGIN_CATALOG_URL); empty when none. */
 declare const __VERA_PLUGIN_CATALOG_URL__: string;
-/** The catalog signing public key (build input VERA_PLUGIN_CATALOG_KEY); remote indexes must verify with it. */
 declare const __VERA_PLUGIN_CATALOG_KEY__: string;
 declare const __VERA_SIGNED__: boolean;
 app.setName(__VERA_TEST__ ? "VERA Test" : "VERA");
-// Match the installed NSIS shortcut. An unpackaged dev process must not take over that shortcut.
 if (process.platform === "win32" && app.isPackaged)
   app.setAppUserModelId(windowsNotificationAppId(__VERA_TEST__));
-// Datasheet CDNs can reject Chromium HTTP/2 streams, so downloads stay on HTTP/1.1. Chromium offers the
-// switch only for the whole process: catalog, plugin program and update requests lose HTTP/2 multiplexing
-// too, which costs a little speed and no function. Model calls use Node's network stack, not this one.
 app.commandLine.appendSwitch("disable-http2");
 installSessionPolicy(app);
-// pi-ai's public standalone entrypoint makes its variable OAuth imports available in bundles.
 registerBunOAuthFlows();
 const initialTerminal = app.commandLine.hasSwitch("vera-terminal")
   ? terminalInvitationSchema.parse(JSON.parse(process.env.VERA_TERMINAL_INVITATION ?? "null"))
@@ -208,8 +200,6 @@ const dataLocations = configureDataLocations(
 const wiresharkSnapshots = new WiresharkFrameSnapshots(dataLocations.paths.userData);
 const notificationSounds = new NotificationSounds(dataLocations.paths.userData);
 const allowDelegatedFullAccess = () => delegatedFullAccessEnabled(dataLocations.paths.userData);
-// Electron keys the lock on the user data folder, so it follows the data locations. A second instance
-// leaves here, before it opens the first one's stores, key files, workers or native modules.
 const firstInstance = app.requestSingleInstanceLock(initialTerminal ? { veraTerminal: initialTerminal } : {});
 if (!firstInstance) app.exit(0);
 
@@ -220,11 +210,6 @@ protocol.registerSchemesAsPrivileged([
 let window: BrowserWindow | undefined;
 let quitting = false;
 
-/**
- * The offline component archive (browser runtime or dictation model) the user picks; undefined when the picker
- * closes without a file. Instrumented builds take `VERA_TEST_COMPONENT_FILE`, where an empty value is a closed
- * picker. The renderer never supplies the path.
- */
 async function pickComponentArchive(): Promise<string | undefined> {
   if (__VERA_TEST__ && process.env.VERA_TEST_COMPONENT_FILE !== undefined)
     return process.env.VERA_TEST_COMPONENT_FILE || undefined;
@@ -258,14 +243,10 @@ function applySavedTheme(theme: Settings["theme"]) {
   syncWindowTheme();
 }
 nativeTheme.on("updated", syncWindowTheme);
-// IPC waits for this before dispatch, so handlers see every stored credential. It never rejects;
-// a credential file that fails to load leaves credential operations failing, not the window (PERF-11).
 let credentialsReady: Promise<void> = Promise.resolve();
-/** An application Advanced value for the app-wide services (worker pool, program runner, web provider). */
 function appAdvanced<K extends AdvancedKey>(key: K) {
   return resolveAdvanced(key, { app: settings.get().settings.advanced }).value;
 }
-// The application's Worker deadline, read as each grep or parse_log task starts (REQ-FUNC-5eacaf9f).
 const fileWorkers = createDesktopWorkerPool({ deadlineMs: () => appAdvanced("workerDeadline") * 1000 });
 const pluginListings = new PluginListingHost(join(dataLocations.paths.userData, "plugins"));
 const downloadTransfer = createDesktopDownloadTransfer();
@@ -292,12 +273,9 @@ let browserNoticeSince = performance.now();
 const models = app.isPackaged
   ? join(process.resourcesPath, "models")
   : join(here, "../../../../../src/models");
-/** App help pages, read-only: <resources>/help when packaged, 05_Software/help in development. */
 const help = new HelpLibrary(
   app.isPackaged ? join(process.resourcesPath, "help") : join(here, "../../../../../help"),
 );
-// Selection, hashing, extraction, chunking and embeddings run in the VERA Indexer process; main
-// keeps every SQLite write (TASK-f09609fd).
 const indexer = new IndexerHost({
   spawn: () =>
     utilityProcess.fork(
@@ -313,7 +291,6 @@ const indexer = new IndexerHost({
       if (state === "running") workbench.refreshDocuments();
     }
   },
-  // The application's extraction time limit and embedding idle time travel with each message.
   limits: () => ({
     extractionMs: appAdvanced("extractionTimeout") * 1000,
     embeddingIdleMs: appAdvanced("embeddingIdle") * 1000,
@@ -323,10 +300,6 @@ if (__VERA_TEST__) Object.assign(globalThis, { veraTestIndexerPid: () => indexer
 let closeFileProbe: (() => Promise<void>) | undefined;
 let rendererUrl = "vera://app/index.html";
 let updates: Updates | undefined;
-/**
- * Makes an event safe for the renderer. Session events carry image identities for `owner`, the workbench
- * holding the session; index events use the shown workbench's Display identities.
- */
 function projectEvent(envelope: EventEnvelope, owner: () => WorkbenchSnapshot): EventEnvelope {
   if (envelope.topic === "workbench" && envelope.event.type === "index.document") {
     const event = envelope.event;
@@ -367,24 +340,17 @@ const eventTarget = () => window?.webContents;
 export const emitAppEvent = createEventEmitter(eventTarget, (envelope) =>
   projectEvent(envelope, () => workbench().getSnapshot()),
 );
-/** The events of one runtime's sessions, projected for that runtime's workbench whatever the foreground. */
 function runtimeEvents(owner: WorkbenchService) {
   return createEventEmitter(eventTarget, (envelope) => projectEvent(envelope, () => owner.getSnapshot()));
 }
-/** Activity readers refresh after live session events, acknowledgements or workbench transitions. */
 function announceActivity(): void {
   emitAppEvent({ topic: "app", id: "app", event: { type: "session.activity" } });
 }
-/**
- * One count of active turns over every open workbench, bounded by the Concurrent turns setting read at each
- * admission (REQ-FUNC-52e97b95, REQ-FUNC-56f63014); every change is announced to the renderer (REQ-FUNC-33cd5f9f).
- */
 const turnLimit = new TurnLimit({
   limit: () => appAdvanced("concurrentTurns"),
   changed: (state) =>
     emitAppEvent({ topic: "app", id: "app", event: { type: "session.capacity", ...state } }),
 });
-// The logger exists before the settings service: until they load, its Log retention getter throws and nothing is pruned.
 const logger = createLogger(dataLocations.paths.logs, systemClock, () => appAdvanced("logDays"));
 const credentials = new CredentialFile({
   file: join(dataLocations.paths.userData, "credentials.json"),
@@ -399,7 +365,6 @@ const settings = new SettingsService({
   paths: dataLocations.paths,
   uuid: randomUUID,
   changed: () => {
-    // Compared with the settings last announced, so only a changed language or browser choice acts.
     const next = settings.get().settings;
     if (!quitting) {
       setKeepAwake(next.keepComputerAwake === true);
@@ -417,7 +382,6 @@ const settings = new SettingsService({
     announcedSettings = next;
     turnLimit.refresh();
     if (window) updates?.settingsChanged();
-    // Settings change only after load, inside app.whenReady, when the catalog checks exist.
     catalogChecks.settingsChanged();
   },
 });
@@ -433,7 +397,6 @@ const focusedRenderer = () =>
     ? { webContents: window.webContents, url: rendererUrl }
     : undefined;
 const sessionOrder = createSessionOrder(settings);
-/** Shared by every workbench runtime; each WorkbenchService owns one workbench's lock, database and indexing. */
 const workbenchHost: Omit<WorkbenchHost, "changed"> = {
   userData: dataLocations.paths.userData,
   files: createFileAccess(systemClock),
@@ -467,20 +430,16 @@ function workbenchChanged(source: WorkbenchService, event: Parameters<WorkbenchH
     type === "index.status" ||
     type === "index.guard"
   ) {
-    // The renderer treats these as events of the shown workbench. Background retirement reports via session.activity.
     return;
   }
   emitAppEvent(eventEnvelopeSchema.parse(event));
 }
-/** The workbench service of the foreground runtime: the workbench the window shows. */
 function workbench(): WorkbenchService {
   return runtimes.foreground.workbench;
 }
-/** The session host of the foreground runtime. */
 function sessions(): SessionsHost {
   return runtimes.foreground.sessions;
 }
-/** Message image identities of a session held by `owner`; they resolve while that workbench is shown. */
 function sessionImageIdentity(owner: WorkbenchSnapshot): (path: string) => string {
   return (path) => display.sessionImagePath(owner, path);
 }
@@ -552,7 +511,6 @@ const gitStatus = new GitStatusService({
   checked: (owner) =>
     emitAppEvent({ topic: "workbench", id: owner.workbenchId, event: { type: "git.status.checked", owner } }),
 });
-/** Installed plugins live under userData; enablement is per workbench (workbench.yaml). */
 const plugins = new PluginStore({ root: join(dataLocations.paths.userData, "plugins") });
 const processHost = createDesktopProcessHost();
 const terminals = new TerminalService({
@@ -582,17 +540,12 @@ const terminals = new TerminalService({
   ),
   changed: (workbenchId, id) =>
     emitAppEvent({ topic: "workbench", id: workbenchId, event: { type: "terminal.output.changed", id } }),
-  // Read as a terminal opens (count, buffer) and as the agent reads one (output size).
   limits: () => ({
     terminals: appAdvanced("terminals"),
     bufferChars: appAdvanced("terminalBufferK") * 1024,
     agentChars: appAdvanced("terminalAgentChars"),
   }),
 });
-/**
- * Baseline and extended logging and the per-workbench diagnostic captures (REQ-FUNC-3d74b52d,
- * REQ-FUNC-c3ab7fe5): sessions, model requests and runs of every open workbench pass through it.
- */
 const diagnostics = new DiagnosticsHub({
   logger,
   extended: () => appAdvanced("extendedLogging"),
@@ -606,8 +559,6 @@ const diagnostics = new DiagnosticsHub({
   userData: dataLocations.paths.userData,
   logs: dataLocations.paths.logs,
 });
-// A monitor only observes: the runtime's own handling of an uncaught exception (or of an unhandled rejection
-// it reports as one) stays unchanged.
 process.on("uncaughtExceptionMonitor", (error, origin) =>
   diagnostics.global("app.uncaughtException", "main.uncaughtException", {
     name: error instanceof Error ? error.name : typeof error,
@@ -622,11 +573,9 @@ app.on("child-process-gone", (_event, details) => {
     exitCode: details.exitCode,
   });
 });
-/** Plugin program runs; session stop, workbench close and app exit kill their process trees. */
 const programs = new ProgramRunner({
   host: processHost,
   clock: systemClock,
-  // Bench resources are leased in the per-user folder the CLI also uses (spec REQ-DATA-f2cbfc23 Â§5).
   leases: new ResourceLeases({
     root: leaseRoot({
       platform: process.platform,
@@ -637,24 +586,20 @@ const programs = new ProgramRunner({
     app: "desktop",
     processStarted: (pid) => processStartTime(processHost, pid),
   }),
-  // The application's run limits, read at each start, hold and prune (REQ-FUNC-dd50ebed).
   limits: () => ({
     maxBackground: appAdvanced("backgroundPrograms"),
     logsKept: appAdvanced("runLogsKept"),
     logBytes: appAdvanced("runLogMB") * 1024 * 1024,
   }),
-  // A successful run keeps its output unless the user turned that off and no capture is running (REQ-DATA-4b201b44).
   keepLog: (workbench) => diagnostics.keepRunLog(workbench),
   observe: (run) => diagnostics.run(run),
 });
-/** The pinned uv of the package, or the one prepare:uv placed in the source tree for development. */
 const uvBinary = join(
   app.isPackaged
     ? join(process.resourcesPath, "uv")
     : join(here, "../../../../../src/uv", pluginPlatform(process.platform, process.arch) ?? "unsupported"),
   process.platform === "win32" ? "uv.exe" : "uv",
 );
-/** Installs programs only on plugins.provision; resolves them for sessions without installing anything. */
 function createProvisioner(store: ProvisionerStore): Provisioner {
   return new Provisioner({
     store,
@@ -671,22 +616,18 @@ function createProvisioner(store: ProvisionerStore): Provisioner {
 const provisioner = createProvisioner(plugins);
 const scopedProvisioners = new ProvisionerHosts(createProvisioner);
 const provisionJobs = new PluginProvisionJobs((event) => emitAppEvent({ topic: "app", id: "app", event }));
-/** The official plugins as a catalog release: <resources>/plugins, or prepare:plugins in development. */
 const bundledPlugins =
   __VERA_TEST__ && process.env.VERA_TEST_BUNDLED_PLUGINS !== undefined
     ? process.env.VERA_TEST_BUNDLED_PLUGINS || undefined
     : app.isPackaged
       ? join(process.resourcesPath, "plugins")
       : join(here, "../../../../../../07_Delivery/plugins");
-/** The catalog folder from settings, else the build default; the bundled release stands in without one. */
 const catalogLocation = () =>
   settings.get().settings.plugins?.catalog ?? (__VERA_PLUGIN_CATALOG_URL__ || undefined);
-// Test builds may pin a throwaway key, so end-to-end tests can sign a loopback catalog.
 const catalogPublicKey =
   __VERA_TEST__ && process.env.VERA_TEST_CATALOG_KEY !== undefined
     ? process.env.VERA_TEST_CATALOG_KEY
     : __VERA_PLUGIN_CATALOG_KEY__;
-/** The plugin catalog: verified downloads for review, installs only on the user's action. */
 const catalog = new PluginCatalog({
   store: plugins,
   root: join(dataLocations.paths.userData, "plugins", "catalog"),
@@ -696,7 +637,6 @@ const catalog = new PluginCatalog({
   ...(bundledPlugins ? { bundled: bundledPlugins } : {}),
   fetch: (url, { signal }) => net.fetch(url, signal ? { signal } : {}),
 });
-/** Catalog checks at start and every Plugin catalog check interval read the index only, while updates are not Off. */
 const catalogChecks = new CatalogChecks({
   enabled: () => settings.get().settings.updates.mode !== "off" && Boolean(catalogLocation()),
   intervalMs: () => appAdvanced("catalogInterval") * 60 * 60 * 1000,
@@ -705,9 +645,7 @@ const catalogChecks = new CatalogChecks({
     emitAppEvent({ topic: "app", id: "app", event: { type: "plugins.catalog" } });
   },
 });
-/** The workbench a snapshot names: its ID and folder, since clones of one folder share the ID. */
 const workbenchKey = (snapshot: WorkbenchSnapshot) => `${snapshot.config.id}\n${snapshot.folder}`;
-/** The workbench the window shows; undefined while none is open. */
 function foregroundKey(): string | undefined {
   try {
     return workbenchKey(workbench().getSnapshot());
@@ -715,10 +653,6 @@ function foregroundKey(): string | undefined {
     return undefined;
   }
 }
-/**
- * Opens or creates a workbench. User terminals belong to the shown workbench: they close only when another
- * workbench takes its place, so a failed open or a reopen in place keeps them.
- */
 async function replaceForeground(operation: () => Promise<WorkbenchSnapshot>): Promise<WorkbenchSnapshot> {
   const before = foregroundKey();
   const snapshot = await operation();
@@ -729,7 +663,6 @@ async function replaceForeground(operation: () => Promise<WorkbenchSnapshot>): P
   }
   return snapshot;
 }
-/** Suspend new resource ownership while replacing the current workbench. */
 async function workbenchTransition<T>(operation: () => Promise<T>): Promise<T> {
   browserHost.suspend();
   terminals.suspend();
@@ -747,9 +680,7 @@ const providers = new ProviderSettings(settings, credentials, undefined, (modelR
       id: "app",
       event: { type: "provider.openaiRateLimits.changed", ...(modelRef === undefined ? {} : { modelRef }) },
     });
-  } catch {
-    // A closing renderer must not interrupt inference or credential changes.
-  }
+  } catch {}
 });
 const partsAccess = new PartsAccessService({
   createProvider: (host) =>
@@ -779,7 +710,6 @@ const webAccess = new WebAccessService({
   settings,
   credentials,
   changed: () => {
-    // Web access gates parts search too: a change ends supplier calls in flight.
     partsAccess.revoke();
     emitAppEvent({ topic: "app", id: "app", event: { type: "settings.changed" } });
   },
@@ -792,7 +722,6 @@ let chatgpt = new ChatgptAuth({
   },
 });
 let modelGateway = new ProviderGateway(settings, credentials, providers, systemClock);
-/** The interface language the user sees: the setting, else the system locale, else English. */
 function interfaceLanguage(): HelpLanguage {
   const language = settings.get().settings.language;
   return language !== "system"
@@ -824,7 +753,6 @@ const sessionNotifications = new SessionNotifications({
     emitAppEvent({ topic: "app", id: "app", event: { type: "session.notification.sound", sound } }),
   failed: () => logger.log("warn", "session.notification.failed"),
 });
-/** Brings forward only the exact workbench and session, including an idle workbench that retired. */
 async function openActivitySession(target: ActivitySessionTarget & { pending?: () => boolean }) {
   if (quitting) return null;
   return workbenchTransition(async () => {
@@ -852,7 +780,6 @@ async function openActivitySession(target: ActivitySessionTarget & { pending?: (
     }
   });
 }
-/** What every workbench runtime's session host shares; each runtime adds its own WorkbenchService. */
 const sessionOptions: Omit<
   ConstructorParameters<typeof SessionsHost>[0],
   "workbench" | "settled" | "emit" | "activity"
@@ -875,7 +802,6 @@ const sessionOptions: Omit<
   terminals: (workbenchId) => terminals.reader(workbenchId),
   processes: processHost,
   help: { app: help, language: interfaceLanguage },
-  // The agent's credential_get reads plugin credentials here (spec REQ-FUNC-aa99a848).
   storedCredentials: credentials,
   pluginBuilder: plugins,
   managedRoots: [dataLocations.paths.userData],
@@ -922,12 +848,9 @@ const sessionOptions: Omit<
     window && !window.isDestroyed() ? { webContents: window.webContents, url: rendererUrl } : undefined,
   canConfirmMemory: () =>
     !!window && !window.isDestroyed() && !window.webContents.isDestroyed() && !window.webContents.isCrashed(),
-  // Instrumented builds may resolve fixture plugins from VERA_TEST_PROGRAMS for e2e; otherwise provisioning does.
   programs: {
     runner: programs,
     shell: createCommandShellHost(processHost, () => settings.get().settings.shell),
-    // Approved runs of the plugins that declare credentials (mqtt-tools, wokwi, codesys), of any tier, read their
-    // stored credentials here (spec REQ-DATA-96d18686 section 1).
     credentials: programCredentials(credentials),
     resolver:
       __VERA_TEST__ && process.env.VERA_TEST_PROGRAMS
@@ -938,10 +861,6 @@ const sessionOptions: Omit<
     ? { permissions: { allow: () => true } }
     : {}),
 };
-/**
- * The open workbench runtimes: the foreground one the window shows and the previous ones that still
- * finish their turns in the background. Releasing a runtime stops its program runs (REQ-FUNC-39d5e6d9).
- */
 const runtimes = new WorkbenchRuntimes({
   create: (settled) => {
     const service: WorkbenchService = new WorkbenchService(
@@ -976,7 +895,6 @@ const runtimes = new WorkbenchRuntimes({
     announceActivity();
   },
 });
-/** Session requests reach the runtime holding their session or named workbench, whichever is shown. */
 const router = new SessionRouter(() => runtimes.all());
 const chatImports = new ChatImports({
   roots: chatImportRoots(),
@@ -1030,7 +948,6 @@ async function browserSettings() {
   };
 }
 
-/** Resolve a BrowserOwner against the serialized active workbench and session store. */
 function ownedBrowser<T>(
   owner: BrowserOwner,
   act: (browser: AgentBrowser | undefined, canGrant: boolean) => T | Promise<T>,
@@ -1058,19 +975,16 @@ function browserIpcError(error: unknown): never {
 
 const emptyBrowserView = { busy: false, open: false, currentUrl: null, failure: null };
 
-/** The shown workbench as a diagnostic owner; another workbench id is CONFLICT. */
 function diagnosticOwner(workbenchId: string) {
   const snapshot = workbench().getSnapshot();
   if (snapshot.config.id !== workbenchId) throw veraError("CONFLICT");
   return { folder: snapshot.folder, workbenchId, readOnly: snapshot.readOnly };
 }
-/** The folder of the open workbench when `workbenchId` names it; CONFLICT otherwise. */
 function openWorkbenchFolder(workbenchId: string): string {
   const snapshot = workbench().getSnapshot();
   if (snapshot.config.id !== workbenchId) throw veraError("CONFLICT");
   return snapshot.folder;
 }
-/** The help pages of the installed plugins without issues that ship help, by title (REQ-FUNC-559bba00). */
 async function pluginHelpPages(language: HelpLanguage): Promise<HelpPageSummary[]> {
   const store = activePluginStore();
   const pages: HelpPageSummary[] = [];
@@ -1098,7 +1012,6 @@ async function pluginHelpPage(
   if (!found) throw veraError("NOT_FOUND");
   return { page: id, plugin: id, ...found };
 }
-/** Workbench-bound view for user plugin actions; explicit ids reject stale windows. */
 function activePluginStore(workbenchId?: string): PluginStore {
   if (workbenchId) return plugins.forWorkbench(openWorkbenchFolder(workbenchId));
   try {
@@ -1111,20 +1024,17 @@ const runPresentation = new RunPresentation({
   current: () => workbench().getSnapshot(),
   runner: programs,
 });
-/** A native save dialog. Exports open it outside the session queue: held inside, an open dialog stalls every session call and the quit drain. */
 async function chooseSavePath(options: SaveDialogOptions): Promise<string | null> {
   if (__VERA_TEST__ && process.env.VERA_TEST_DIALOG_PATH) return process.env.VERA_TEST_DIALOG_PATH;
   if (!window || window.isDestroyed()) return null;
   const result = await dialog.showSaveDialog(window, options);
   return result.canceled ? null : (result.filePath ?? null);
 }
-/** `id` limits the forgotten program resolutions to that plugin; found programs stay stored by file stamp. */
 function pluginsChanged(id?: string): void {
   provisioner.invalidate(id);
   invalidatePrograms();
 }
 
-/** Reuse only references queried within a single plugin settings request. */
 function pluginSecretLookup() {
   const scopes = new Map<string, Promise<readonly string[]>>();
   const secrets = (scope: "mqtt" | "wokwi" | "codesys" | "parts") => {
@@ -1144,11 +1054,9 @@ function pluginSecretLookup() {
   };
   return secrets;
 }
-/** Every open workbench, background ones included, recomputes its program prompt entries on its next session call. */
 function invalidatePrograms(): void {
   for (const runtime of runtimes.all()) runtime.sessions.invalidatePrograms();
 }
-/** Reads the enabled plugins' program statuses in the background, so later reads and runs find a warm cache. */
 function warmPrograms(snapshot: WorkbenchSnapshot): WorkbenchSnapshot {
   const store = plugins.forWorkbench(snapshot.folder);
   for (const id of snapshot.config.plugins.enabled)
@@ -1156,7 +1064,6 @@ function warmPrograms(snapshot: WorkbenchSnapshot): WorkbenchSnapshot {
   return snapshot;
 }
 
-/** The first message of an open workbench loads its embedding model in the indexer (PERF-11). */
 const embeddingWarmup = createEmbeddingWarmup({
   hasVectors: (workbenchId) =>
     workbench().readDocuments(workbenchId, async (root, db) => {
@@ -1167,11 +1074,9 @@ const embeddingWarmup = createEmbeddingWarmup({
   embed: ({ root, embeddings }, signal) => embeddings.embed(root, ["warm-up"], signal),
 });
 
-// Programs that open Docs tree entries, detected once per start on first use (TASK-eae3a69e).
 let detected: Map<OpenerId, Opener> | undefined;
 const openers = () =>
   (detected ??= detectOpeners({ platform: process.platform, env: process.env, exists: pathExists }));
-/** Linux applications registered for a file type (TASK-c49f03d5); the UI language picks their names. */
 const systemAppDeps = (): SystemAppDeps => {
   return {
     platform: process.platform,
@@ -1181,7 +1086,6 @@ const systemAppDeps = (): SystemAppDeps => {
       ...(process.env.XDG_DATA_DIRS || "/usr/local/share:/usr/share").split(":").filter(Boolean),
     ],
     readText: readOptionalText,
-    // The names follow the UI language, which falls back to English like the renderer does.
     lang: interfaceLanguage(),
     openers: openers(),
   };
@@ -1523,8 +1427,6 @@ ipcMain.handle(
           pluginsChanged();
         }
       },
-      // Parameter states from the stores behind the moved Settings pages: references and supplier ids, never a
-      // secret (REQ-FUNC-cbdb46ac). Workbench files are checked in the open workbench only.
       "plugins.configuration": async ({ workbenchId, plugins: declared }) => {
         const snapshot = workbenchId ? workbench().getSnapshot() : undefined;
         if (workbenchId && snapshot?.config.id !== workbenchId) throw veraError("CONFLICT");
@@ -1565,7 +1467,6 @@ ipcMain.handle(
         diagnostics.preview(diagnosticOwner(workbenchId), captureId, runId),
       "diagnostics.capture.export": async ({ workbenchId, captureId, excerpts }) => {
         const owner = diagnosticOwner(workbenchId);
-        // Refused before the dialog opens when the capture is unknown or still running.
         const bundle = await diagnostics.exportBundle(
           { ...owner, db: workbench().getDatabase() },
           captureId,
@@ -1595,7 +1496,6 @@ ipcMain.handle(
         display.readBytes(workbenchId, path, offset, length, revision),
       "docs.stat": ({ workbenchId, path }) => display.stat(workbenchId, path),
       "docs.imageThumbnail": ({ workbenchId, path }) => display.imageThumbnail(workbenchId, path),
-      // The Docs tree's OS actions go through the tree's confinement first (TASK-eae3a69e).
       "docs.openers": () => ({ apps: [...openers().keys()] }),
       "docs.openWith": ({ workbenchId, path, app }) =>
         openWith(
@@ -1742,7 +1642,6 @@ ipcMain.handle(
             (absolute) => shell.showItemInFolder(absolute),
           ),
         ),
-      // Projected like any other failure: name and the message's first line, never a stack.
       "app.renderError": ({ name, message, components, panel }) => {
         logger.log("error", "renderer.error", { ...logFailureDetails({ name, message }), components, panel });
         return {};
@@ -1778,7 +1677,6 @@ ipcMain.handle(
           reveal: (absolute) => shell.showItemInFolder(absolute),
         });
       },
-      // Session requests run in the workbench holding the session, or the named one (REQ-FUNC-038c9b9b).
       "session.list": async ({ workbenchId }) => {
         const route = router.workbench(workbenchId);
         const rows = await route.runtime.sessions.list(workbenchId, () => {
@@ -1805,9 +1703,7 @@ ipcMain.handle(
               holdsSession(route.db, session.sessionId)
             )
               shownSession = session;
-          } catch {
-            // The view can change while its old workbench is closing.
-          }
+          } catch {}
         } else {
           shownSession = undefined;
         }
@@ -1818,7 +1714,6 @@ ipcMain.handle(
         if (!target) return null;
         const opened = await openActivitySession(target);
         if (!opened) return null;
-        // If settlement raced workbench promotion, keep the session route without a card focus request.
         return target.questionId && target.pending?.()
           ? { ...opened, questionId: target.questionId }
           : opened;
@@ -1851,7 +1746,6 @@ ipcMain.handle(
           })),
         })),
       "session.export": async ({ sessionId, format }) => {
-        // An unknown session is refused before the dialog opens.
         const route = router.session(sessionId);
         await router.run(route, (s) => {
           s.get(sessionId);
@@ -1911,7 +1805,6 @@ ipcMain.handle(
           ),
         );
       },
-      // Plan feedback and review reach the runtime holding the session in the named workbench.
       ...planReviewHandlers(
         (workbenchId, sessionId) => router.session(sessionId, workbenchId).runtime.sessions,
       ),
@@ -1955,7 +1848,6 @@ ipcMain.handle(
           { purpose: "metadata" },
         ),
       "session.compact": async ({ sessionId }) => {
-        // Only the admission runs on the host queue: a summary may take minutes and must not hold other calls.
         const { completion } = await router.inSession(
           sessionId,
           (s) => ({ completion: s.compactNow(sessionId) }),
@@ -2011,7 +1903,6 @@ ipcMain.handle(
         router.inSession(
           sessionId,
           async (s, owner) => {
-            // Image identities resolve only while the session's workbench is shown (Display identities).
             const paths = images?.map((path) => display.resolveSessionImagePath(owner.config.id, path));
             const sent = configuration
               ? await s.sendConfigured(sessionId, text, configuration, paths)
@@ -2089,7 +1980,6 @@ ipcMain.handle(
       "providers.minimaxQuota": ({ id, observationId }) => providers.miniMaxQuota(id, observationId),
       "providers.save": async (request) => {
         const result = await providers.save(request);
-        // A replaced key leaves the settings as they were; provider views still read the new key state.
         if (request.apiKey && result.status === "saved")
           emitAppEvent({ topic: "app", id: "app", event: { type: "settings.changed" } });
         if (
@@ -2174,7 +2064,6 @@ ipcMain.handle(
       "app.settings.update": async (patch) => {
         const result = await settings.update(patch);
         if (result.settings.theme !== savedTheme) applySavedTheme(result.settings.theme);
-        // The package index and proxy reach uv-run programs through their resolved environment.
         if (patch.plugins) pluginsChanged();
         return result;
       },
@@ -2196,7 +2085,6 @@ ipcMain.handle(
       "workbench.relativeFolder": async ({ root, folder }) => ({
         path: await workbench().relativeFolder(root, folder),
       }),
-      // A previous workbench with turns still running stays open in the background (WorkbenchRuntimes).
       "workbench.create": ({ folder, name, config, instructions }) =>
         workbenchTransition(async () => {
           embeddingWarmup.cancel();
@@ -2285,7 +2173,6 @@ ipcMain.handle(
   }),
 );
 
-/** The window's session subscriptions end with its document, in every workbench runtime. */
 function clearSubscriptions(): void {
   for (const runtime of runtimes.all()) runtime.sessions.clearSubscriptions();
 }
@@ -2301,7 +2188,6 @@ const desktopTray = new DesktopTray(
     if (!quitting && window) revealWindow(window);
   },
   () => {
-    // A deferred update may need a response in VERA before the app can quit.
     if (updates?.hasDownloaded && !updates.shuttingDown && window) revealWindow(window);
     app.quit();
   },
@@ -2314,7 +2200,6 @@ async function createWindow(state: WindowState): Promise<void> {
     title: "VERA",
     titleBarStyle: "hidden",
     titleBarOverlay: titleBarOverlay(nativeTheme.shouldUseDarkColors, savedTheme),
-    // nativeTheme.themeSource holds the saved theme here, so the first frame is not white in dark mode.
     backgroundColor: windowBackground(nativeTheme.shouldUseDarkColors, savedTheme),
     ...state.bounds,
     minWidth: 1024,
@@ -2327,7 +2212,6 @@ async function createWindow(state: WindowState): Promise<void> {
       nodeIntegration: false,
       webSecurity: true,
       webviewTag: false,
-      // Chromium otherwise downloads Hunspell dictionaries from an external CDN.
       spellcheck: false,
     },
   });
@@ -2402,7 +2286,6 @@ async function createWindow(state: WindowState): Promise<void> {
     for (const runtime of runtimes.all()) runtime.sessions.reconcileMemory();
   });
   window.once("ready-to-show", () => window?.show());
-  // electron-vite supplies this only to the development launch.
   const devUrl = process.env.ELECTRON_RENDERER_URL;
   if (__VERA_DEV__ && devUrl && !app.isPackaged) {
     const url = new URL(devUrl);
@@ -2426,7 +2309,6 @@ if (!firstInstance) {
   void startup.promise.catch(() => {});
   let wantWindow = !initialTerminal;
   let draining = false;
-  /** VERA was started again while this instance was closing: open it once this instance has quit. */
   let relaunchRequested = false;
   function attach(invitation: TerminalInvitation) {
     if (draining) return;
@@ -2514,7 +2396,6 @@ if (!firstInstance) {
     terminals.suspend();
     catalogChecks.close();
     void drainShutdown(
-      // Installs and probes stop with the app; their uv and tar process trees are killed.
       [
         [
           "profile terminals",
@@ -2532,7 +2413,6 @@ if (!firstInstance) {
         ["browserRuntime", () => browserRuntime.shutdown()],
       ],
       [
-        // Every workbench runtime, the background ones included (REQ-REL-436f00da).
         ["sessions", () => runtimes.closeSessions()],
         ["workbench", () => runtimes.closeWorkbenches()],
         ["fileWorkers", () => fileWorkers.dispose()],
@@ -2550,7 +2430,6 @@ if (!firstInstance) {
         ["settings", () => settings.close()],
         ["log", () => logger.flush()],
       ],
-      // Logged before the log step flushes; the will-quit flush below covers a failed log step.
       (step, reason) => logger.log("error", "app.shutdown.step.failed", { step, reason }),
     ).then(async (clean) => {
       if (clean)
@@ -2558,14 +2437,12 @@ if (!firstInstance) {
       drained = true;
       setKeepAwake(false);
       try {
-        // A failed drain must never start the installer.
         if (clean && updates?.finishShutdown()) return;
       } catch {
         clean = false;
       }
       if (!clean) console.error("VERA shutdown persistence failed");
       updates?.close();
-      // Its invitation was consumed at startup, so a terminal-started instance reopens as the desktop app.
       if (relaunchRequested)
         app.relaunch({ args: process.argv.slice(1).filter((arg) => !arg.startsWith("--vera-terminal")) });
       app.quit();
@@ -2604,7 +2481,6 @@ if (!firstInstance) {
       if (invitation.success) attach(invitation.data);
       return;
     }
-    // The second instance exits at once because this one still holds the lock; start VERA after the drain.
     if (draining) {
       relaunchRequested = true;
       return;
@@ -2624,8 +2500,6 @@ if (!firstInstance) {
         target: focusedRenderer,
         permit: (request) => capture.permitAudio(request),
       });
-      // Credentials decrypt through safeStorage (the desktop keyring on Linux) while settings and the window
-      // state load; the window does not wait for them, IPC does (credentialsReady).
       credentialsReady = credentials.load().then(
         () => {},
         () => logger.log("error", "credentials.load.failed"),
@@ -2786,8 +2660,7 @@ if (!firstInstance) {
       const known = veraErrorSchema.safeParse(error).data;
       const detail = known
         ? { code: known.code, ...known.params }
-        : // The dialog named only the error type; its cleaned message says what failed (U21).
-          {
+        : {
             type: error instanceof Error ? error.name : typeof error,
             message: String((logFailureDetails(error) as { message?: unknown }).message ?? ""),
           };
@@ -2795,7 +2668,6 @@ if (!firstInstance) {
         ...detail,
         ...(known ? { messageKey: known.messageKey } : logFailureDetails(error)),
       });
-      // Without this the application exits with no window and no reason.
       if (!__VERA_TEST__ && wantWindow)
         dialog.showErrorBox(
           app.getName(),

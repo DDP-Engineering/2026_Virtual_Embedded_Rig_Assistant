@@ -9,12 +9,6 @@ import {
 const MQTT_PASSWORD = /^VERA_MQTT_PASSWORD_([A-Z0-9_]{1,64})$/;
 const WOKWI_TOKEN = /^VERA_WOKWI_TOKEN_([A-Z0-9_]{1,64})$/;
 const CODESYS_PASSWORD = /^VERA_CODESYS_PASSWORD_([A-Z0-9_]{1,64})$/;
-/**
- * Puts plugin credentials from the environment into memory-only entries (spec REQ-DATA-96d18686 §1):
- * `VERA_MQTT_PASSWORD_<REF>` (with `VERA_MQTT_USERNAME_<REF>`) as `mqtt:<ref>` and `VERA_WOKWI_TOKEN_<REF>` as
- * `wokwi:<ref>`, and `VERA_CODESYS_PASSWORD_<REF>` with `VERA_CODESYS_USERNAME_<REF>` (required) as `codesys:<ref>`, where `<REF>` is the reference upper-cased with `-` as `_`. The MQTT username is a broker
- * identifier. Returns the stored ids, sorted.
- */
 export async function pluginCredentialsFromEnvironment(
   env: Record<string, string | undefined>,
   store: CredentialStore,
@@ -47,7 +41,6 @@ export async function pluginCredentialsFromEnvironment(
   return ids.sort();
 }
 
-/** The ProgramHost credential port over the CLI's memory store. */
 export function cliProgramCredentials(store: CredentialStore): ProgramCredentials {
   const read = async (scope: PluginCredentialScope, ref: string, signal?: AbortSignal) => {
     const value = await store.read(pluginCredentialId(scope, ref), signal ? { signal } : undefined);
@@ -55,7 +48,6 @@ export function cliProgramCredentials(store: CredentialStore): ProgramCredential
     return { password: value.key, ...(value.env?.username ? { username: value.env.username } : {}) };
   };
   return {
-    // Existence only, as on the desktop: prepare never reads the secret.
     has: async (scope, ref, signal) =>
       (await store.list(signal ? { signal } : undefined)).some(
         (entry) => entry.providerId === pluginCredentialId(scope, ref) && entry.type === "api_key",

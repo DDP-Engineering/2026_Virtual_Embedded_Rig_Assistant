@@ -58,7 +58,6 @@ interface Host extends TerminalPluginHost, TerminalProviderHost {
   auth: () => ChatgptAuth;
   project(owner: WorkbenchSnapshot, id: string, event: SessionEvent): SessionEvent;
 }
-/** Requests one terminal may have running at once. */
 const maxPending = 32;
 const promptTooLong = {
   ...veraError("INVALID"),
@@ -69,12 +68,10 @@ const sendShape = z.strictObject({
   n: z.int().positive(),
   call: z.strictObject({ op: z.literal("send"), text: z.string() }),
 });
-/** The number of an otherwise well-formed send request whose text is over the limit. */
 function oversizedPrompt(value: unknown) {
   const request = sendShape.safeParse(value).data;
   return request && request.call.text.length > terminalPromptMax ? request.n : undefined;
 }
-/** Serve a single authenticated client from the owner of the VERA profile. */
 export async function connectProfileTerminal(invite: TerminalInvitation, host: Host, shutdown: AbortSignal) {
   const socket = connect(terminalAddress(invite.id));
   const closed = new AbortController();
@@ -104,7 +101,6 @@ export async function connectProfileTerminal(invite: TerminalInvitation, host: H
     }
     const request = terminalRequestSchema.safeParse(value);
     if (!request.success) {
-      // An over-long prompt is the user's mistake, not a protocol violation: refuse it and keep the chat.
       const n = oversizedPrompt(value);
       if (n === undefined || n <= last) throw veraError("INVALID");
       last = n;
@@ -114,7 +110,6 @@ export async function connectProfileTerminal(invite: TerminalInvitation, host: H
     const { n, call } = request.data;
     if (n <= last) throw veraError("BUSY");
     last = n;
-    // Too much work in flight: refuse this request, not the connection, so the chat and its turn go on.
     if (pending.size >= maxPending) {
       emit({ type: "error", n, error: veraError("BUSY") });
       return;
@@ -337,7 +332,6 @@ class BoundSession {
       case "releases":
         return this.host.releases(call.language);
       case "update":
-        // A slow feed must never keep the terminal session alive after disconnection.
         return new Promise<string | null>((resolve) => {
           const end = () => resolve(null);
           this.signal.addEventListener("abort", end, { once: true });
@@ -392,7 +386,6 @@ class BoundSession {
       }
       case "compact": {
         let reason: CompactionReason | "model" | undefined;
-        // The summary calls the provider. Keep only admission on the workbench queue, as in Desktop.
         const { completion } = await sessions.run(
           (service) => {
             if (

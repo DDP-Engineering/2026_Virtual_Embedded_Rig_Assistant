@@ -51,7 +51,6 @@ const entry = (id: string, more: Partial<CatalogPlugin> = {}): CatalogPlugin => 
   update: false,
   ...more,
 });
-// The Arduino pack as plugins/packs.yaml defines it.
 const arduino: CatalogPack = {
   id: "arduino",
   name: "Arduino",
@@ -111,7 +110,6 @@ const arduinoDefaults = [
   "ble-tools",
 ];
 
-// REQ-FUNC-0817ec80
 it("plans the default Arduino groups with the required plugins first and skips installed plugins", () => {
   const plan = packPlan(catalog(), arduino, defaults(arduino), "windows-x64");
   expect(ids(plan)).toEqual(arduinoDefaults);
@@ -130,7 +128,6 @@ it("plans the default Arduino groups with the required plugins first and skips i
   expect(partial.installed.map((item) => item.id)).toEqual(["bus-tools"]);
 });
 
-// REQ-UX-21440e02
 it("leaves out a plugin of another platform, one that requires it and one missing from the catalog", () => {
   const all = new Set(electronics.groups.map((group) => group.name));
   const plan = packPlan(catalog(), electronics, all, "linux-x64");
@@ -139,7 +136,6 @@ it("leaves out a plugin of another platform, one that requires it and one missin
     { id: "ltspice", name: "Name ltspice", reason: "platform", detail: "windows-x64" },
     { id: "ltspice-library", name: "Name ltspice-library", reason: "requires", detail: "ltspice" },
   ]);
-  // Unknown host platform: nothing is skipped for its platform.
   expect(ids(packPlan(catalog(), electronics, all, undefined))).toEqual([
     "ngspice",
     "ltspice",
@@ -236,7 +232,6 @@ const calls = (channel: string) =>
     .mock.calls.filter(([name]) => name === channel)
     .map(([, request]) => (request as { id: string }).id);
 
-// REQ-UX-5d984350, REQ-FUNC-0817ec80
 it.each(["en", "ro", "de"])(
   "installs the Arduino pack with its default groups after one review (%s)",
   async (language) => {
@@ -254,7 +249,6 @@ it.each(["en", "ro", "de"])(
       i18n.t("plugins.packs.reviewTitle", { name: "Arduino" }),
     );
     expect($$("[data-pack-plugin]").map((item) => item.dataset.packPlugin)).toEqual(arduinoDefaults);
-    // Each plugin shows its risk and dependencies from the index.
     expect($('[data-pack-plugin="arduino-cli"] [data-catalog-warning="risk"]')).not.toBeNull();
     expect($('[data-pack-plugin="arduino-cli"] [data-dependency="arduino-cli"]')).not.toBeNull();
     expect($('[data-pack-plugin="serial-monitor"]').textContent).toContain(
@@ -273,7 +267,6 @@ it.each(["en", "ro", "de"])(
   },
 );
 
-// REQ-UX-21440e02
 it("reports a plugin not available on this platform and installs only the others after Install", async () => {
   await i18n.changeLanguage("en");
   stub({ host: { platform: "linux", arch: "x64" } });
@@ -298,7 +291,6 @@ it("reports a plugin not available on this platform and installs only the others
   expect(calls("plugins.catalogInstall")).toEqual(["ngspice"]);
 });
 
-// REQ-REL-baf16878
 it("stops a pack install at the first failure and still installs the programs of the plugins before it", async () => {
   await i18n.changeLanguage("en");
   stub({ fail: "arduino-cli" });
@@ -312,7 +304,6 @@ it("stops a pack install at the first failure and still installs the programs of
   await vi.waitFor(() => expect(calls("plugins.provision")).toEqual(["serial-monitor"]));
 });
 
-// REQ-UX-5d984350
 it("offers no pack install when the catalog has no packs", async () => {
   await i18n.changeLanguage("en");
   stub({ view: catalog({ packs: [] }) });

@@ -51,7 +51,6 @@ async function source(plugins: Record<string, unknown>, official: string[], pack
   roots.push(root);
   for (const [id, manifest] of Object.entries(plugins)) {
     await mkdir(join(root, id, "scripts"), { recursive: true });
-    // Manifests refuse YAML aliases, which stringify would write for shared fixture objects.
     await writeFile(join(root, id, "plugin.yaml"), stringify(manifest, { aliasDuplicateObjects: false }));
     await writeFile(
       join(root, id, "scripts", "tool.py"),
@@ -85,7 +84,6 @@ async function output() {
   return join(root, "kit-windows-x64");
 }
 
-// REQ-DATA-532b02f5
 it("builds a platform kit of the official plugins' pinned files, wheels and CPython with an index and README", async () => {
   const shared = { ...windowsZip, "linux-x64": { url: urls.elf, sha256: sha(elf), bytes: elf.length } };
   const root = await source(
@@ -118,7 +116,6 @@ it("builds a platform kit of the official plugins' pinned files, wheels and CPyt
   const { fake, fetched, resolved } = tools();
   const { issues, kit } = await buildDependencyKit(root, "windows-x64", out, fake);
   expect(issues).toEqual([]);
-  // One download shared by two programs is fetched and stored once; other platforms and community plugins are left out.
   expect(fetched).toEqual([urls.zip, urls.python]);
   expect(resolved).toEqual([
     ["windows-x64", "cantools>=45,<46"],
@@ -159,7 +156,6 @@ it("builds a platform kit of the official plugins' pinned files, wheels and CPyt
   expect((await readdir(dirname(out))).sort()).toEqual(["kit-windows-x64"]);
 });
 
-// REQ-DATA-532b02f5
 it("builds a Linux kit without Windows-only plugins and without CPython when no program needs it", async () => {
   const root = await source(
     {
@@ -177,7 +173,6 @@ it("builds a Linux kit without Windows-only plugins and without CPython when no 
   expect(kit?.downloads[0]?.file).toBe(`files/${sha(elf)}/tool-linux`);
 });
 
-// REQ-REL-7d6dc443
 it("names a download that does not match its pin and leaves no kit or staging folder", async () => {
   const root = await source(
     {
@@ -192,7 +187,6 @@ it("names a download that does not match its pin and leaves no kit or staging fo
   expect(await readdir(dirname(out))).toEqual([]);
 });
 
-// REQ-REL-7d6dc443
 it("names a program whose wheels cannot be resolved and leaves no kit", async () => {
   const root = await source(
     { alpha: plugin("alpha", { cantools: { install: { pip: "cantools" }, version } }) },
@@ -210,7 +204,6 @@ it("names a program whose wheels cannot be resolved and leaves no kit", async ()
   expect(await readdir(dirname(out))).toEqual([]);
 });
 
-// REQ-REL-7d6dc443
 it("refuses a non-empty output folder before fetching anything", async () => {
   const root = await source({ alpha: plugin("alpha", { tool: tool(windowsZip) }) }, ["alpha"]);
   const out = await output();
@@ -223,7 +216,6 @@ it("refuses a non-empty output folder before fetching anything", async () => {
   expect(existsSync(`${out}.staging`)).toBe(false);
 });
 
-// REQ-DATA-532b02f5
 it("reports catalog source issues and builds nothing", async () => {
   const root = await source({ alpha: plugin("alpha", { tool: tool(windowsZip) }) }, ["missing"]);
   const out = await output();
@@ -233,7 +225,6 @@ it("reports catalog source issues and builds nothing", async () => {
   expect(existsSync(out)).toBe(false);
 });
 
-// REQ-DATA-532b02f5
 it("leaves skipped official plugins out, lists them, and refuses an unknown skipped id", async () => {
   const root = await source(
     {
@@ -265,7 +256,6 @@ const otherZip = "other zip bytes";
 const otherUrl = "https://h.test/r/other_1.0_Windows_64bit.zip";
 served[otherUrl] = otherZip;
 
-// REQ-FUNC-e2fd9600, REQ-REL-1f8cd6d9
 it("builds a kit for chosen packs with the plugins they require and refuses an unknown pack", async () => {
   const pip = (requirement: string) => ({ install: { pip: requirement }, version });
   const root = await source(
@@ -303,8 +293,6 @@ it("builds a kit for chosen packs with the plugins they require and refuses an u
   );
   const ids = (kit: { plugins: { id: string }[] } | undefined) => kit?.plugins.map((entry) => entry.id);
 
-  // One pack: its groups, a required plugin and that plugin's own requirement; not the other pack's download, not a
-  // community member or what it requires.
   const out = await output();
   const one = tools();
   const { kit } = await buildDependencyKit(root, "windows-x64", out, one.fake, { packs: ["one"] });
@@ -313,11 +301,9 @@ it("builds a kit for chosen packs with the plugins they require and refuses an u
   expect(kit?.packs).toEqual(["one"]);
   expect(await readFile(join(out, "README.md"), "utf8")).toContain("Packs: one.");
 
-  // A plugin the platform leaves out brings none of its requirements.
   const linux = await buildDependencyKit(root, "linux-x64", await output(), tools().fake, { packs: ["one"] });
   expect(ids(linux.kit)).toEqual(["alpha", "base", "beta", "core"]);
 
-  // Both packs hold both downloads; --skip applies after the selection.
   const both = tools();
   const all = await buildDependencyKit(root, "windows-x64", await output(), both.fake, {
     packs: ["two", "one"],

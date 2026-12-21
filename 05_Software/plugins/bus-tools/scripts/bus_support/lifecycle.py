@@ -1,10 +1,3 @@
-"""The run's side of VERA's supervision (spec REQ-DATA-f2cbfc23 section 6), as the scpi helper keeps it.
-
-VERA gives a supervised run a control folder ($VERA_RUN_CONTROL): the helper reports its phase and the resource's
-physical state in `state.json` and stops at the next safe point when VERA creates `stop` there. A state VERA recorded as unknown
-needs no release first: every bus operation begins with a whole configuration that is read back.
-"""
-
 from __future__ import annotations
 
 import json
@@ -45,7 +38,6 @@ class Lifecycle:
         return self.stopped
 
     def wait(self, seconds: float) -> bool:
-        """Sleeps up to `seconds`; True as soon as a stop is requested."""
         end = time.monotonic() + seconds
         while time.monotonic() < end:
             if self.stop_requested():

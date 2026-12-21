@@ -25,21 +25,10 @@
 #   "wsproto==1.3.2",
 # ]
 # ///
-"""Uploads of owned PlatformIO builds for VERA (program `platformio-upload` of the platformio plugin).
-
-Operations: tools, upload, release (VERA's cleanup). Verified protocols: `stlink` through a `probe` entry of
-lab/resources.json (PLATFORMIO_UPLOAD_REGISTRY, `--probe`) and `esptool` through a serial port (`--port`); VERA
-reserves the probe or the port for the run. Exit codes: 0 pass,
-1 fail, 2 refused (nothing opened), 3 stopped or error.
-"""
-
 import os
 import sys
 
-# VERA hashes every file of the installed plugin folder: Python must not write a bytecode cache next to the
-# support package. Set before the first import of it.
 sys.dont_write_bytecode = True
-# Paths and project names may hold any Unicode letter: the one JSON line is UTF-8 whatever the console code page.
 sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 

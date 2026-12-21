@@ -1,5 +1,3 @@
-"""Markdown reports of supply-chain runs (spec REQ-DATA-fdc4b47f section 8)."""
-
 from __future__ import annotations
 
 from typing import Any

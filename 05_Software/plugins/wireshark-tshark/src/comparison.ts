@@ -181,7 +181,6 @@ function compareSides(
   };
 }
 
-/** Compare immutable snapshots within the declared saved-capture scope. */
 export async function compareCaptures(
   ctx: ToolContext,
   args: Args,

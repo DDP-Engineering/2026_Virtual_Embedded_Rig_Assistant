@@ -1,5 +1,3 @@
-"""Refusals: a problem the user can act on, raised before anything is written (exit 2)."""
-
 from __future__ import annotations
 
 from dataclasses import dataclass

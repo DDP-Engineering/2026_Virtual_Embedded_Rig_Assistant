@@ -6,7 +6,6 @@ import type { TextEncoding } from "./text-encoding.js";
 export const TEXT_WINDOW_BYTES = 64 * 1024;
 export const TEXT_SCAN_BYTES = 256 * 1024;
 
-/** Transient host-owned identity and opening metadata; never persisted with tabs. */
 export interface LargeTextFile {
   workbenchId: string;
   path: string;
@@ -21,14 +20,12 @@ export function checkTextAbort(signal: AbortSignal) {
   signal.throwIfAborted();
 }
 
-/** Gives input, paint and cancellation a turn between bounded scan chunks. */
 export async function yieldTextScan(signal: AbortSignal) {
   checkTextAbort(signal);
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
   checkTextAbort(signal);
 }
 
-/** A four-window LRU; scan chunks are transient and never enter the cache. */
 export class LargeTextSource {
   private cache = new Map<string, TextBytes>();
   private pending = Promise.resolve();
@@ -129,7 +126,6 @@ export function textUnit(encoding: TextEncoding) {
   return encoding.startsWith("utf-16") ? 2 : 1;
 }
 
-/** LF byte positions, aligned to UTF16 code units where applicable. */
 export function forTextNewlines(bytes: TextBytes, encoding: TextEncoding, visit: (end: number) => void) {
   if (bytes.lineEnds) {
     for (const end of bytes.lineEnds) visit(end);

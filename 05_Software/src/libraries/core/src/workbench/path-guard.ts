@@ -5,23 +5,18 @@ import { createIgnoreRules } from "./ignore.js";
 export interface GuardedPath {
   absolute: string;
   relative: string;
-  /** Canonical session fingerprint key; Windows aliases share this key. */
   key: string;
 }
 
-/** Captured host root identity transferred to isolated file workers. */
 export interface PathRootBinding {
   readonly lexical: string;
   readonly canonical: string;
 }
 
-// The session image channels may access only this managed namespace inside .vera.
 const sessionAttachmentLocation = (relative: string) =>
   relative === ".vera" || /^\.vera\/attachments(?:\/ses_[0-9A-HJKMNP-TV-Z]{26}(?:\/[^/]+)?)?$/.test(relative);
 
-// The full log of a command the agent ran: run_command returns only its tail and names this file.
 export const runLogLocation = (relative: string) => /^\.vera\/runs\/[A-Za-z0-9_-]+\.log$/.test(relative);
-// A file web_download saved: the tool returns this path so the agent can read what it fetched.
 export const downloadLocation = (relative: string) =>
   /^\.vera\/downloads\/[A-Za-z0-9_-]+\/[^/]+$/.test(relative);
 
@@ -45,14 +40,12 @@ async function canonicalPath(path: string) {
   return { canonical: join(await realpath(ancestor), ...tail), exists: tail.length === 0 };
 }
 
-/** A host-owned boundary that program argument binding must never downgrade to an unbound argument. */
 export class ApplicationDataAccessError extends Error {
   constructor() {
     super("Agent access to VERA application data is refused in every permission mode.");
   }
 }
 
-/** A path the workbench's ignore rules leave out; list skips such a link without naming it. */
 export class IgnoredPathError extends Error {
   constructor() {
     super("Path is ignored by the workbench.");
@@ -62,10 +55,6 @@ export class IgnoredPathError extends Error {
 export const windowsNameAlias = (part: string) =>
   /[ .]$/.test(part) || /^(con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])\s*(\.|$)/i.test(part);
 
-/**
- * A short sentence for a name Windows refuses, instead of the long system error of the rename or open
- * that would otherwise fail on it (U19).
- */
 function assertWindowsName(part: string): void {
   if (/[<>"|?*]/.test(part))
     throw Error(`The name "${part}" contains characters Windows does not allow in file names: < > : " | ? *`);
@@ -73,8 +62,6 @@ function assertWindowsName(part: string): void {
 
 export function validateRelativePath(path: string): string {
   const slash = path.replaceAll("\\", "/");
-  // Colons, device names and trailing dots or spaces are Windows hazards; on Linux they are ordinary
-  // file names (capture_12:30.log, aux.c) the agent must be able to open.
   const windows = process.platform === "win32";
   if (
     !path ||
@@ -92,7 +79,6 @@ export function validateRelativePath(path: string): string {
   return slash;
 }
 
-/** Canonical ordinary file resolution, confined by default; full scope is explicitly host-selected. */
 export class PathGuard {
   private constructor(
     readonly root: string,
@@ -106,7 +92,6 @@ export class PathGuard {
     private readonly allowRunLogs = false,
   ) {}
 
-  /** A separately confined skill root may use its owning project's ignore policy. */
   static async create(
     root: string,
     policyRoot = root,
@@ -119,7 +104,6 @@ export class PathGuard {
     if (!isAbsolute(root)) throw Error("Workbench root must be absolute.");
     const canonical = await realpath(root);
     if (!(await lstat(canonical)).isDirectory()) throw Error("Workbench root must be a directory.");
-    // The managed capture namespace is reserved without following any workbench-authored redirect.
     const excluded = [pathIdentity(join(canonical, ".vera", "captures"))];
     for (const root of excludedRoots) {
       if (!isAbsolute(root)) throw Error("Application data root must be absolute.");
@@ -196,7 +180,6 @@ export class PathGuard {
     }
   }
 
-  /** Checks only host exclusions; this grants no scope or file binding to an outside program argument. */
   async assertNotExcluded(path: string): Promise<void> {
     if (!this.excludedRoots.length) return;
     const lexical = resolve(this.root, path);
@@ -210,21 +193,16 @@ export class PathGuard {
     if (path && (this.ignored(path) || this.ignored(`${path}/`))) throw new IgnoredPathError();
   }
 
-  /** Rechecks host authority synchronously at the final side-effect boundary. */
   assertAuthorized(): void {
     this.authorize?.();
   }
 
   async resolve(quoted: string): Promise<GuardedPath> {
     this.authorize?.();
-    // A path copied from a shell often keeps its quotes ("C:\My docs\a.txt"). Windows names cannot
-    // contain `"`, so one surrounding pair is never part of the path there; elsewhere it could be (E6).
-    // Every check below still runs on the unquoted path.
     const given =
       process.platform === "win32" && quoted.length > 2 && quoted.startsWith('"') && quoted.endsWith('"')
         ? quoted.slice(1, -1)
         : quoted;
-    // An absolute path inside the workbench, as compilers print it, is that workbench-relative path.
     const path =
       this.scope !== "filesystem" &&
       !this.additionalRoots.length &&

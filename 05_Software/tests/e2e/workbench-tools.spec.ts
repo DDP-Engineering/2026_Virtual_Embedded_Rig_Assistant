@@ -1,4 +1,3 @@
-// REQ-UX-0f1a32c4 REQ-FUNC-37261edc
 import { cp, mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -63,7 +62,6 @@ test("native tool checkbox configuration persists, cancels drafts and translates
         await api.invoke("plugins.install", { path, sha256 });
       }
     }, packages);
-    // The starter session loads the provider catalog when the workbench is created.
     await page.evaluate(() =>
       (window as unknown as { vera: VeraBridge }).vera.invoke("providers.save", {
         provider: "custom",

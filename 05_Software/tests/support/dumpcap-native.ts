@@ -132,7 +132,6 @@ export async function nativeDumpcapInventory(options: NativeOptions) {
   }
 }
 
-/** Packet counts per interface from the installed Dumpcap's statistics mode; no packet is read. */
 export async function nativeDumpcapActivity(options: NativeOptions) {
   const rig = await nativeRig(options);
   try {
@@ -142,7 +141,6 @@ export async function nativeDumpcapActivity(options: NativeOptions) {
   }
 }
 
-/** Opt-in proof with real Dumpcap and TShark, confined to bounded UDP traffic on loopback. */
 export async function proveNativeDumpcap(options: NativeOptions) {
   const interfaceId = options.interfaceId;
   assert(interfaceId === (process.platform === "win32" ? "\\Device\\NPF_Loopback" : "lo"));
@@ -240,7 +238,6 @@ export async function proveNativeDumpcap(options: NativeOptions) {
     const shortCapture = capture(shortInput, "short").finally(() => {
       shortActive = false;
     });
-    // Start sending during preparation and keep sending through the kernel capture window.
     const [short] = await Promise.all([shortCapture, sendSynthetic(400, () => shortActive)]);
     const shortManifest = await assertReadable(short, "short");
     assert.equal(shortManifest.status, "expired");

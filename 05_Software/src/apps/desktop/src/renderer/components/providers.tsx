@@ -1,4 +1,3 @@
-// REQ-UX-fe31a037
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   curatedProviderPresets,
@@ -70,14 +69,12 @@ export function Providers({
     [client],
   );
   const connected = subscription.data?.connected === true;
-  // Signing out removes the subscription card, so its pending ticks go too.
   useEffect(() => {
     if (!connected) {
       setTicks(({ chatgpt: _signedOut, ...rest }) => rest);
       setDraftDefault((current) => (current?.startsWith("chatgpt/") ? undefined : current));
     }
   }, [connected]);
-  // A sign-in started from the dialog closes it once the subscription is connected.
   useEffect(() => {
     if (connected && editing?.kind === "new" && editing.preset === "chatgpt") {
       setSelectedId("chatgpt");
@@ -88,7 +85,6 @@ export function Providers({
     setPending(true);
     setError(undefined);
     try {
-      // Keys stay in the imperative call and local draft, outside Query mutation caches.
       await api.invoke("providers.save", request);
       done();
       const fresh = await list.refetch();
@@ -424,7 +420,6 @@ export function Providers({
   );
 }
 
-/** A modal for one connection; Escape or the editor's Cancel closes it and focus returns to its opener. */
 function ProviderDialog({
   title,
   busy,
@@ -455,7 +450,6 @@ function ProviderDialog({
       data-provider-dialog
       onCancel={(event) => {
         event.preventDefault();
-        // A save in progress finishes before the dialog can close.
         if (!busy) close();
       }}
     >

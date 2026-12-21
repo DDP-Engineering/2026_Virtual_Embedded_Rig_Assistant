@@ -1,4 +1,3 @@
-// REQ-FUNC-68b75ba4: account catalog owns model IDs and native reasoning levels.
 import type { Model } from "@earendil-works/pi-ai";
 import { modelReferenceSchema, reasoningOptionSchema } from "@vera/shared";
 import { z } from "zod";
@@ -25,7 +24,6 @@ export function parseChatGptCatalog(value: unknown, known: (id: string) => Model
   for (const item of catalog.parse(value).models) {
     if (item.visibility !== "list") continue;
     const previous = known(item.slug);
-    // Codex Ultra orchestrates subagents; public Responses does not accept it as effort.
     const options = [
       ...new Set(
         item.supported_reasoning_levels?.map((r) => r.effort).filter((effort) => effort !== "ultra") ?? [],
@@ -43,11 +41,7 @@ export function parseChatGptCatalog(value: unknown, known: (id: string) => Model
         provider: "openai",
         baseUrl: "https://api.openai.com/v1",
         reasoning: options.length > 0,
-        // Default must let the server choose, rather than the SDK inserting effort=none.
         thinkingLevelMap: { off: null },
-        // Responses defaults omitted strict to true and makes every parameter required.
-        // Tell pi this endpoint supports the flag so it explicitly sends strict:false,
-        // preserving the optional fields of VERA's zod tool contracts.
         compat: { supportsStrictMode: true },
         input: input.length ? input : ["text"],
         contextWindow: item.context_window,

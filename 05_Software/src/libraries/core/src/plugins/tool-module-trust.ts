@@ -88,7 +88,6 @@ function contains(indexBytes: Uint8Array, { record }: LoadedPlugin): boolean {
   }
 }
 
-/** An install record is editable metadata. Authenticate the package against a trusted catalog index. */
 export async function trustedToolModule(plugin: LoadedPlugin, trust: ToolModuleTrust): Promise<boolean> {
   const { record } = plugin;
   if (plugin.verify || record.tier !== "official" || record.source.kind !== "catalog") return false;

@@ -15,7 +15,6 @@ interface CaptureJob {
   result?: Record<string, unknown>;
 }
 
-/** Run handles and finalization belong to one workbench service and its individual sessions. */
 export class LiveCaptureSessions {
   private readonly jobs = new Map<string, CaptureJob>();
 
@@ -24,7 +23,6 @@ export class LiveCaptureSessions {
     launch: (stop: AbortSignal) => Promise<ProgramRun>,
     finalize: (result: Awaited<ProgramRun["done"]>) => Promise<FinalCapture>,
     cleanup: () => Promise<void>,
-    /** Wait for the capture's end and return its manifest; otherwise return its ID once it runs. */
     wait = !identity.limits.rotation,
   ): Promise<Record<string, unknown>> {
     const active = [...this.jobs.values()].filter((job) => job.phase !== "finished");

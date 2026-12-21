@@ -1,4 +1,3 @@
-/** Official built-in skill; bundled as code so it is available offline and cannot be agent-edited. */
 export const createPluginSkill = {
   name: "create-plugin",
   description:

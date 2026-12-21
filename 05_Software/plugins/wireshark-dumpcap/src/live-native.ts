@@ -52,7 +52,6 @@ export function officialDumpcapPlugin({ manifest, record }: Pick<LoadedPlugin, "
   return manifest.id === dumpcapPluginId && record.tier === "official";
 }
 
-/** Recognize the machine-readable inventory, intersected with actual kernel devices on Linux. */
 export function dumpcapInterfaces(stdout: string, platform: NodeJS.Platform, localNames?: Set<string>) {
   const interfaces = new Map<string, LiveCaptureInterface>();
   const duplicates = new Set<string>();
@@ -111,7 +110,6 @@ function inventoryRecords(stdout: string) {
   });
 }
 
-/** The interface a call names: by its exact ID, else by the name discover lists for it. */
 export function selectInterface(interfaces: readonly LiveCaptureInterface[], requested: string) {
   const wanted = requested.trim().toLowerCase();
   const exact = interfaces.find((entry) => entry.id === requested);
@@ -122,7 +120,6 @@ export function selectInterface(interfaces: readonly LiveCaptureInterface[], req
   return partial.length === 1 ? partial[0] : undefined;
 }
 
-/** Compile safe native limits before the request reaches the approval gate. */
 export function liveCapturePlan(input: LiveCaptureStart): LiveCaptureManifest["limits"] {
   const { rotation } = input;
   const durationSeconds = input.durationSeconds ?? liveCaptureLimits.defaultSeconds;
@@ -295,10 +292,6 @@ export async function compileDumpcapFilter(
     throw liveFailure(diagnostic);
 }
 
-/**
- * Packets seen on each interface during a few seconds, from dumpcap's statistics mode (`-S -M`: one line per
- * interface every second with its running packet and drop counts). No packet is read or kept.
- */
 export async function dumpcapActivity(
   host: ProgramHost,
   resolved: ResolvedProgram,

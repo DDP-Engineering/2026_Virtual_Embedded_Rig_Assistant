@@ -1,12 +1,3 @@
-"""Packs fake_codesys.py into an executable named CODESYS.exe for tests/plugins/codesys.test.ts.
-
-Usage: python make_exe.py <launcher t64.exe> <output CODESYS.exe>
-
-On Windows the output is pip's distlib console launcher followed by a shebang naming this Python and a zip whose
-__main__.py runs the stand-in: a real executable that CreateProcess starts like CODESYS.exe. Elsewhere the output is
-the zip behind a `#!` line, made executable.
-"""
-
 import io
 import os
 import stat

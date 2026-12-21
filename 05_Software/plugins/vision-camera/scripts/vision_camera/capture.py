@@ -1,11 +1,3 @@
-"""The live operations: inspect, capture and the cleanup release (spec REQ-DATA-2be517ef sections 3-5).
-
-A camera is opened only after its alias resolved to exactly one device. Every read waits at most --frame-timeout; a
-capture reads at most the warm-up and the requested frames (and three failed reads in a row end it). Controls a
-capture changes are read before, set, read back and restored to the earlier value at the end, on Stop and on errors.
-Frames go only to the run folder as lossless PNG.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -32,12 +24,9 @@ CONTROLS = {
     "focus": cv2.CAP_PROP_FOCUS,
     "autoWhiteBalance": cv2.CAP_PROP_AUTO_WB,
 }
-# The value each backend takes for manual and automatic exposure (OpenCV's own conventions); auto focus is 0 or 1.
 EXPOSURE_MODE = {"msmf": (0.0, 1.0), "dshow": (0.25, 0.75), "v4l2": (1.0, 3.0), "images": (0.0, 1.0)}
 FOCUS_MODE = (0.0, 1.0)
-# DirectShow and Video4Linux2 read -1 for a property the camera does not expose: such an automatic mode is absent.
 ABSENT = -1.0
-# Larger sizes only on request: a UVC webcam left in its largest mode at close stopped opening until replugged.
 DEFAULT_RESOLUTIONS = [(640, 480), (1280, 720), (1920, 1080)]
 FAILED_IN_A_ROW = 3
 RELEASE_WAIT = 15.0
@@ -56,13 +45,11 @@ def fourcc(value: float) -> str | None:
 
 
 class Reader:
-    """Frame reads bounded by a timeout: a driver that stops answering never hangs the run."""
-
     def __init__(self, capture: Any, timeout: float) -> None:
         self.capture = capture
         self.timeout = timeout
-        self.hung = False  # a read did not return within the timeout
-        self.stuck = False  # the camera did not close within RELEASE_WAIT
+        self.hung = False
+        self.stuck = False
         self.reads = 0
 
     def read(self) -> tuple[str, np.ndarray | None]:
@@ -71,7 +58,7 @@ class Reader:
         def work() -> None:
             try:
                 box["value"] = self.capture.read()
-            except cv2.error as error:  # a driver error ends this read only
+            except cv2.error as error:
                 box["error"] = error
 
         self.reads += 1
@@ -87,18 +74,16 @@ class Reader:
         return "ok", frame
 
     def restore_size(self, size: tuple[int, int] | None) -> None:
-        """Switch the camera back to the size it opened with before it is closed (never while a read hangs)."""
         if self.hung or size is None:
             return
         try:
             if [int(self.capture.get(cv2.CAP_PROP_FRAME_WIDTH)), int(self.capture.get(cv2.CAP_PROP_FRAME_HEIGHT))] != list(size):
                 self.capture.set(cv2.CAP_PROP_FRAME_WIDTH, size[0])
                 self.capture.set(cv2.CAP_PROP_FRAME_HEIGHT, size[1])
-        except Exception:  # noqa: BLE001 - closing matters more than the size
+        except Exception:  # noqa: BLE001
             pass
 
     def release(self) -> None:
-        """Close the camera, unless a read still hangs in the driver (closing would hang too)."""
         if self.hung:
             return
         done = threading.Event()
@@ -108,15 +93,11 @@ class Reader:
             done.set()
 
         threading.Thread(target=work, daemon=True).start()
-        # A DirectShow graph can take seconds to stop; a process that exits during the teardown can leave the camera's
-        # driver unusable until it is plugged in again.
         if not done.wait(RELEASE_WAIT):
             self.stuck = True
 
 
 def resolve(alias: str, backend: str | None) -> tuple[registry.Camera, devices.Device, str, str]:
-    """The declared camera, its one matching device, the backend name and the registry hash; refusals before any
-    device is opened."""
     camera, digest = registry.read(alias)
     name = devices.backend_name(backend)
     device = devices.select(camera, devices.enumerate_devices(name))
@@ -139,7 +120,6 @@ def controls(capture: Any) -> dict[str, float]:
 
 def _start(result: Result, args: argparse.Namespace, cwd: Path, spelled: Path, operation: str
            ) -> tuple[registry.Camera, devices.Device, str]:
-    """Resolve the camera (refusals first), then create the run folder; `operation` names the run in errors."""
     camera, device, backend, digest = resolve(args.camera, args.backend)
     result.create_folder(cwd, spelled, args.results_dir)
     result.engines(opencv=cv2.__version__, numpy=np.__version__)
@@ -193,9 +173,6 @@ def inspect(args: argparse.Namespace, cwd: Path, spelled: Path) -> int:
 
 
 def _apply(capture: Any, backend: str, requested: dict[str, float], result: Result, before: dict[str, float]) -> None:
-    """Set the manual controls. `before` receives the earlier value of every control this run may touch, read before the
-    first change, so a failure part-way still restores them. An automatic mode the camera reports as absent is left
-    alone and noted; only the value is set."""
     manual, _ = EXPOSURE_MODE.get(backend, EXPOSURE_MODE["msmf"])
     plan: list[tuple[str, float]] = []
     if "exposure" in requested:
@@ -224,8 +201,6 @@ def _apply(capture: Any, backend: str, requested: dict[str, float], result: Resu
 
 
 def _restore(capture: Any, before: dict[str, float]) -> tuple[dict[str, float], bool]:
-    """Set every touched control back (values first, modes last); True when all read back their earlier value. A driver
-    error on one control leaves it unconfirmed and goes on with the others."""
     restored: dict[str, float] = {}
     confirmed = True
     for name in sorted(before, key=lambda name: name.startswith("auto")):
@@ -233,15 +208,13 @@ def _restore(capture: Any, before: dict[str, float]) -> tuple[dict[str, float], 
             capture.set(CONTROLS[name], before[name])
             restored[name] = float(capture.get(CONTROLS[name]))
             confirmed = confirmed and _close(restored[name], before[name])
-        except Exception:  # noqa: BLE001 - the restore must reach every control and the release
+        except Exception:  # noqa: BLE001
             confirmed = False
     return restored, confirmed
 
 
 def configure(handle: Any, args: argparse.Namespace, backend: str, requested: dict[str, float], result: Result,
               before: dict[str, float], life: Lifecycle) -> None:
-    """The resolution and manual settings of a capture or watch, then the negotiated stream; `before` receives the
-    earlier value of each control so close() can restore it."""
     if args.resolution:
         width, height = args.resolution
         handle.set(cv2.CAP_PROP_FRAME_WIDTH, width)
@@ -258,12 +231,9 @@ def configure(handle: Any, args: argparse.Namespace, backend: str, requested: di
 
 def close(handle: Any, reader: Reader, life: Lifecycle, result: Result, requested: dict[str, float],
           before: dict[str, float], opened: tuple[int, int] | None) -> None:
-    """End of a capture or watch on every path: restore the changed controls, the size the camera opened with (when
-    `opened` is given) and close it; records settings.restored, physical and reads."""
     life.report("restoring")
     physical = "unchanged"
     if requested:
-        # A run that asked for a manual setting changed the camera unless every touched control reads back.
         physical = "unknown"
         if before and not reader.hung:
             restored, confirmed = _restore(handle, before)
@@ -344,7 +314,7 @@ def capture(args: argparse.Namespace, cwd: Path, spelled: Path) -> int:
         quality.flag_blur(frames)
     except Problem as problem:
         result.fail(problem)
-    except Exception as error:  # noqa: BLE001 - any failure still restores the camera and keeps the frames
+    except Exception as error:  # noqa: BLE001
         result.problem("error", f"{type(error).__name__}: {error}", "error")
     finally:
         close(handle, reader, life, result, requested, before, opened if args.resolution else None)
@@ -378,7 +348,6 @@ def _judge(result: Result, frames: list[dict[str, Any]], args: argparse.Namespac
 
 
 def release(args: argparse.Namespace) -> int:
-    """VERA's cleanup: automatic exposure and focus back on, read back, camera closed; nothing written."""
     life = Lifecycle()
     life.report("opening")
     document: dict[str, Any] = {"format": 1, "kind": "camera-release", "status": "completed", "problems": []}
@@ -409,7 +378,7 @@ def release(args: argparse.Namespace) -> int:
                 continue
             handle.set(CONTROLS[name], value)
             readback[name] = float(handle.get(CONTROLS[name]))
-    except Exception as error:  # noqa: BLE001 - the cleanup reports, it never ends in a traceback
+    except Exception as error:  # noqa: BLE001
         document["problems"].append({"code": "error", "message": f"{type(error).__name__}: {error}"[:400]})
     finally:
         try:

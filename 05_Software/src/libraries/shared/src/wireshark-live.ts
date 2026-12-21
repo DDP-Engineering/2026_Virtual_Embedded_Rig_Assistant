@@ -5,7 +5,6 @@ export const dumpcapPluginId = "wireshark-dumpcap";
 export const liveCaptureLimits = {
   seconds: 3600,
   defaultSeconds: 30,
-  /** A capture without rotation that lasts longer runs in the background and returns its ID. */
   waitSeconds: 60,
   activitySeconds: 5,
   minimumBytes: 16_000,
@@ -15,7 +14,6 @@ export const liveCaptureLimits = {
   segments: 120,
   snapshotBytes: 4096,
   packetsPerSegment: captureLimits.scanFrames,
-  // One maximum-sized packet plus PCAPNG framing and the final interface statistics block.
   segmentReserveBytes: 8192,
 } as const;
 
@@ -30,7 +28,6 @@ const captureFilter = z
   .max(256)
   .regex(/^[\x20-\x7e]+$/);
 export const liveCaptureStartSchema = z.strictObject({
-  /** An interface ID, or the name discover lists for it. */
   interfaceId: z.string().min(1).max(160),
   filter: captureFilter.optional(),
   durationSeconds: seconds.optional(),

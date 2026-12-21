@@ -19,7 +19,6 @@ interface DesktopFrame {
 
 const epoch = (time: string | null) => time?.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "") ?? null;
 
-/** Copy the exact cited file, then verify the referenced frame and display settings on that copy. */
 export async function prepareWiresharkFrame(
   context: ToolContext,
   evidence: DesktopFrame,

@@ -142,14 +142,11 @@ test("native session exposes live tools/context and durable sidebar archive with
     await installNetworkGuard(app);
     const page = await app.firstWindow();
     await page.waitForFunction(() => !!(window as unknown as { vera?: VeraBridge }).vera);
-    // The renderer reads the active workbench once when it starts: let it start, create the
-    // workbench, then reload so it shows the created one.
     await expect(page.locator('[data-i18n="nav.welcome"]')).toBeVisible();
     await page.evaluate(async (folder) => {
       await (window as unknown as { vera: VeraBridge }).vera.invoke("workbench.create", {
         folder,
         name: "Native layout",
-        // Verbose shows every tool call with its arguments and result in the transcript.
         config: { chat: { detail: "verbose" } },
       });
     }, folder);
@@ -181,7 +178,6 @@ test("native session exposes live tools/context and durable sidebar archive with
       )
       .toBeNull();
     const history = await transcript.textContent();
-    // The read call shows its arguments and result once expanded; the answer cites the source line.
     const read = transcript.locator('[data-tool-row="read"]');
     await read.locator("button.disclosure-toggle").click();
     await expect(read).toContainText("board.txt");

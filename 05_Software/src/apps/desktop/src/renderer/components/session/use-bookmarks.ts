@@ -3,7 +3,6 @@ import { api } from "../../api/index.js";
 
 type Override = { value: boolean; pending: boolean };
 
-/** Shares optimistic state until the durable event arrives, isolating obsolete session requests. */
 export function useBookmarks(sessionId: string | undefined, ids: readonly string[], disabled: boolean) {
   const scope = useMemo(() => ({ sessionId, active: true, pending: new Set<string>() }), [sessionId]);
   const [overlay, setOverlay] = useState({ scope, values: new Map<string, Override>() });
@@ -69,10 +68,6 @@ export function useBookmarks(sessionId: string | undefined, ids: readonly string
     },
     [sessionId, scope],
   );
-  /**
-   * Removes the named bookmarks, or all of them, in one request. Rows leave at once; a failure restores
-   * every one of them (the request is atomic in core).
-   */
   const remove = useCallback(
     (target: readonly string[] | "all") => {
       if (!sessionId || latest.current.disabled) return;

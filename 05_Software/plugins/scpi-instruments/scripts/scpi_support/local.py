@@ -1,8 +1,3 @@
-"""Local enumeration for `discover-configured --list-local`: serial ports through pyserial and USBTMC devices through
-pyusb, as VISA resource names. VISA's own resource listing is never used: pyvisa-py asks every transport for its
-resources before filtering, and its TCPIP transport broadcasts on the network.
-"""
-
 from __future__ import annotations
 
 import os
@@ -14,7 +9,7 @@ USBTMC_SUBCLASS = 0x03
 
 
 def serial_resources() -> list[str]:
-    from serial.tools import list_ports  # noqa: PLC0415 - imported only for --list-local
+    from serial.tools import list_ports  # noqa: PLC0415
 
     names = []
     for port in list_ports.comports():
@@ -30,13 +25,12 @@ def _usbtmc(device: Any) -> bool:
             for interface in configuration:
                 if interface.bInterfaceClass == USBTMC_CLASS and interface.bInterfaceSubClass == USBTMC_SUBCLASS:
                     return True
-    except Exception:  # noqa: BLE001 - a device whose descriptors cannot be read is not listed
+    except Exception:  # noqa: BLE001
         return False
     return False
 
 
 def usb_resources() -> tuple[list[str], list[str]]:
-    """USBTMC resources, and notes for devices whose serial number cannot be read (no access rights)."""
     import usb.core  # noqa: PLC0415
 
     names, notes = [], []

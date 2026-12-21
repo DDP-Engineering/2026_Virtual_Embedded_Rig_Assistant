@@ -1,11 +1,3 @@
-"""Board and probe profiles of the gdb-debug package (spec REQ-DATA-d7da2a71 section 3, REQ-SEC-593220cf).
-
-A profile is data: the OpenOCD interface and target script names (from OpenOCD's own scripts folder, never a project
-file), the transport when the interface does not choose one, the GDB architecture, the expected core, its fault model
-and the memory regions GDB may read. The probe it is for is a USB vendor with listed products (ST-LINK), a vendor
-with any product (J-Link) or any USB ID at all (CMSIS-DAP, a class many vendors build).
-"""
-
 from __future__ import annotations
 
 import json
@@ -21,7 +13,6 @@ SCRIPT = re.compile(r"(?:interface|target|board)/[a-z0-9_][a-z0-9_.-]{0,63}\.cfg
 HEX4 = re.compile(r"[0-9a-f]{4}")
 TRANSPORTS = ("swd", "jtag")
 ARCHITECTURES = {"armv6-m", "armv7-m", "armv7e-m", "armv8-m.base", "armv8-m.main"}
-# ELF Tag_CPU_arch names each profile architecture can run.
 RUNS = {
     "v6-M": {"v6-M", "v6S-M"},
     "v7-M": {"v6-M", "v6S-M", "v7-M"},
@@ -37,7 +28,6 @@ class Profile:
     id: str
     status: str
     description: str
-    # None: any USB ID (CMSIS-DAP). An empty `pids`: any product of the vendor (J-Link).
     vid: str | None
     pids: tuple[str, ...]
     interface: str

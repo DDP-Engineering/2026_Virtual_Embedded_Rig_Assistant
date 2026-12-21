@@ -1,16 +1,3 @@
-// The circuitpython plugin without a board. Default tests check the package, the risk rules and circuitpython-tool
-// against simulated CircuitPython boards: host folders stand for CIRCUITPY drives (VERA_CIRCUITPYTHON_FAKE_BENCH), a
-// fake pyserial console (tests/fixtures/circuitpython/fake-serial) reruns code.py like the firmware's autoreload, a
-// fake circup (fake-circup) supplies the bundle conventions, and fixture bundle zips (tests/support/
-// make-circuitpython-bundle.py) are served from 127.0.0.1 - offline evidence only, never proof of a real board.
-// VERA_CIRCUITPYTHON_UV names a real uv: the opt-in test installs the pinned circup through VERA's provisioner;
-// with VERA_CIRCUITPYTHON_BUNDLE_TAG as well it downloads that real bundle tag from github.com.
-// VERA_TEST_CIRCUITPY_VOLUME and VERA_TEST_CIRCUITPY_IDENTITY name a real board for the hardware test.
-// REQ-DATA-8f309a53 REQ-SEC-a6773cd2 REQ-FUNC-1bb6b2bb REQ-FUNC-3f98ad97 REQ-SEC-b561dad0 REQ-SEC-8ddddfbb
-// REQ-REL-e00b3fb2 REQ-FUNC-96d699ae REQ-FUNC-33fb01a8 REQ-FUNC-e51d0294 REQ-FUNC-37730607 REQ-REL-33085a32
-// REQ-REL-ca9500d0 REQ-SEC-15d58156 REQ-SEC-1d4b7f0a REQ-FUNC-5a6f4aec REQ-SEC-a59697a3 REQ-REL-aa8de0c7
-// REQ-REL-3542e56c REQ-REL-dff06f35 REQ-REL-b71b5cab REQ-FUNC-9845bd14 REQ-FUNC-3371a413 REQ-FUNC-52e12d99
-// REQ-SEC-1102b4a6 REQ-FUNC-998ebdb7 REQ-FUNC-96c2f1de REQ-TEST-5af7bf4a
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -157,7 +144,6 @@ const vol = (operation: string, ...rest: string[]) => [
 const prepare = (...rest: string[]) =>
   cpy(["prepare-libraries", "--circuitpython", "9", "--bundle-tag", TAG, ...rest]);
 
-// The fixture bundles are served by a separate process: the helper runs under spawnSync, which blocks this one.
 const SERVER = String.raw`
 import http.server, os, re, sys
 folder, log = sys.argv[1], sys.argv[2]
@@ -222,7 +208,6 @@ describe("package", () => {
     });
     expect(Object.keys(m.programs)).toEqual(["circuitpython-tool"]);
     expect(m.programs["circuitpython-tool"]?.install).toEqual({ script: "scripts/circuitpython_tool.py" });
-    // The CIRCUITPY drive (G:\, /media/...) and paths on it are the board's: VERA never refuses them as outside paths.
     expect(m.programs["circuitpython-tool"]?.deviceOptions).toEqual(["--volume", "--target"]);
     expect(readFileSync(script, "utf8")).toContain('dependencies = ["circup==3.1.0", "pyserial==3.5"]');
     const catalog = parse(readFileSync(join(software, "plugins", "catalog.yaml"), "utf8"));
@@ -544,7 +529,6 @@ describe("identify and inspection", () => {
     const folder = join(root, run.json.resultPath, "..");
     expect(readFileSync(join(folder, "files", "code.py"), "utf8")).toBe("print('code')\n");
     expect(readFileSync(join(folder, "files", "boot.py"), "utf8")).toBe("import storage\n");
-    // Only the startup file and boot.py are copied.
     expect(readdirSync(join(folder, "files")).sort()).toEqual(["boot.py", "code.py"]);
     await rm(join(paths().vol, "code.py"));
     expect(cpy(vol("inspect-code")).json.startup).toBe("/main.py");
@@ -835,7 +819,6 @@ describe("deploy", () => {
       expect(cpy(vol("deploy", "--source", "b.py", "--target", target)).json.errors[0].code).toBe(
         "target-path",
       );
-    // Windows would write these as boot.py, below the --boot guard.
     for (const target of ["/boot.py.", "/boot.py ", "/boot.py::$DATA", "/lib./a.py"]) {
       const refused = cpy(vol("deploy", "--source", "b.py", "--target", target)).json.errors[0];
       expect(refused.code, target).toBe("target-path");
@@ -909,7 +892,6 @@ describe("deploy", () => {
       application: "unknown",
     });
     expect(run.json.files.map((file: Json) => file.state)).toEqual(["confirmed", "unconfirmed"]);
-    // A Linux mount point can outlive the device: a write failing with EIO is a lost board, not a write failure.
     await setBench({ faults: { ioErrorAtFile: 2 } });
     const eio = cpy(
       vol("deploy", "--source", "a.py", "--target", "/a.py", "--source", "code.py", "--target", "/code.py"),
@@ -970,7 +952,6 @@ describe("deploy", () => {
     );
     expect(stale.json).toMatchObject({ status: "blocked", errors: [{ code: "conflict" }] });
     expect(volText("/code.py")).toBe("print('editor')\n");
-    // A rewrite of settings.toml that keeps its size is a change too: its hash is compared.
     await volFile("/settings.toml", 'WIFI = "aaaa"\n');
     const before = cpy(vol("inspect-code", "--run-id", "settings"));
     await volFile("/settings.toml", 'WIFI = "bbbb"\n');
@@ -1067,7 +1048,6 @@ describe("console", { timeout: 60_000 }, () => {
       vol("deploy", "--source", "ok.py", "--target", "/code.py", "--capture", "2", "--port", "COM7"),
     );
     expect(off.code).toBe(3);
-    // With autoreload off the firmware prints no banner, so the state is not observable from the writes alone.
     expect(off.json).toMatchObject({
       status: "incomplete",
       errors: [{ code: "no-run-observed" }],
@@ -1175,16 +1155,12 @@ reportSkip(
   "set VERA_CIRCUITPYTHON_UV to a uv executable",
 );
 
-// Opt-in: the real circup 3.1.0 and pyserial 3.5 from PyPI (VERA_CIRCUITPYTHON_UV = a real uv), installed by VERA's
-// provisioner. The fixture bundle and simulated volume stay; only circup's conventions are real. With
-// VERA_CIRCUITPYTHON_BUNDLE_TAG the real Adafruit bundle of that tag is downloaded from github.com as well.
 describe.skipIf(!process.env.VERA_CIRCUITPYTHON_UV)("real circup (opt-in)", { timeout: 900_000 }, () => {
   it("installs the pinned packages through VERA's provisioner and prepares, inspects and deploys", async () => {
     const data = join(root, "data");
     const store = new core.PluginStore({ root: join(data, "plugins") });
     await store.install(pluginFolder);
     const host = new core.NodeProcessHost(spawn);
-    // VERA_CIRCUITPYTHON_PYTHON_SEED: a uv python folder whose cpython-3.13.* install is copied in, so only PyPI is reached.
     const seed = process.env.VERA_CIRCUITPYTHON_PYTHON_SEED;
     if (seed)
       for (const name of readdirSync(seed))
@@ -1259,8 +1235,6 @@ reportSkip(
   "set VERA_TEST_CIRCUITPY_VOLUME and VERA_TEST_CIRCUITPY_IDENTITY",
 );
 
-// Hardware: a real CircuitPython board named by VERA_TEST_CIRCUITPY_VOLUME and VERA_TEST_CIRCUITPY_IDENTITY, with
-// circup and pyserial importable by the Python in VERA_TEST_PYTHON. Writes only /vera-test.py on that drive.
 describe.skipIf(!process.env.VERA_TEST_CIRCUITPY_VOLUME || !process.env.VERA_TEST_CIRCUITPY_IDENTITY)(
   "real CircuitPython board (hardware)",
   { timeout: 300_000 },

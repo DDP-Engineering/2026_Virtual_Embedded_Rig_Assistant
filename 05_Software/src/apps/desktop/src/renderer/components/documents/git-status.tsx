@@ -17,20 +17,13 @@ import { api } from "../../api/index.js";
 const sameView = (one: GitStatusOwner, two: GitStatusOwner) =>
   one.indexLease === two.indexLease && one.workbenchId === two.workbenchId && one.viewId === two.viewId;
 
-/**
- * How long a Git view outlives a hidden Files tab. Opening a view scans the repository and installs a
- * recursive watch, so switching to another panel tab and back within this time reuses the open view
- * (its watch kept it current) instead of reading everything again.
- */
 export const GIT_VIEW_KEEP_MS = 60_000;
 
 interface GitConnection {
   owner: GitStatusOwner;
   update: GitStatusUpdate | undefined;
   busy: boolean;
-  /** Counts ready statuses and checks, so a local review knows when to read its changes again. */
   revision: number;
-  /** The mounted hook to re-render; none while no view shows it. */
   listener: (() => void) | undefined;
   timer: ReturnType<typeof setTimeout> | undefined;
   refresh: () => void;
@@ -38,7 +31,6 @@ interface GitConnection {
 }
 let kept: GitConnection | undefined;
 
-/** Closes the Git view kept for a hidden Files tab now (a workbench change, a test). */
 export function closeKeptGitStatus(): void {
   kept?.close();
   kept = undefined;
@@ -96,10 +88,6 @@ function connectGitStatus(workbenchId: string, indexLease: number): GitConnectio
   return connection;
 }
 
-/**
- * "on" shows the view; "idle" (hidden, or another source shows it) leaves a kept view to its timer;
- * "off" (Git status turned off) closes it now. Leaving "on" keeps the view for GIT_VIEW_KEEP_MS.
- */
 type SourceState = "on" | "idle" | "off";
 
 function useGitStatusSource(workbenchId: string, indexLease: number, state: SourceState) {
@@ -118,7 +106,6 @@ function useGitStatusSource(workbenchId: string, indexLease: number, state: Sour
       clearTimeout(connection.timer);
       connection.timer = undefined;
     } else {
-      // The main process keeps one view: another workbench's kept view goes first.
       closeKeptGitStatus();
       connection = connectGitStatus(workbenchId, indexLease);
       kept = connection;
@@ -136,7 +123,6 @@ function useGitStatusSource(workbenchId: string, indexLease: number, state: Sour
     };
   }, [workbenchId, indexLease, state]);
 
-  // Until the effect runs, a changed workbench or lease must not show the previous view's status.
   const connection =
     state === "on" &&
     active.current?.owner.workbenchId === workbenchId &&
@@ -155,11 +141,9 @@ const SharedGitStatus = createContext<{
   lease: number | undefined;
   workbenchId: string;
   git: ReturnType<typeof useGitStatusSource>;
-  /** Shows the view until the returned release; `keep` is false when Git status was turned off. */
   watch: () => (keep: boolean) => void;
 } | null>(null);
 
-/** Files and the active local review share one status view for the foreground workbench. */
 export function GitStatusProvider({
   children,
   workbenchId,
@@ -189,12 +173,10 @@ export function GitStatusProvider({
   );
 }
 
-/** Subscribes while an opted-in view is mounted, and for GIT_VIEW_KEEP_MS after it hides. */
 export function useGitStatus(workbenchId: string, indexLease: number, enabled: boolean) {
   const context = useContext(SharedGitStatus);
   const shared = context?.lease === indexLease && context.workbenchId === workbenchId ? context : null;
   const watch = shared?.watch;
-  // Read at release: still true when the view unmounts (keep it), false when Git status was turned off.
   const stillEnabled = useRef(enabled);
   stillEnabled.current = enabled;
   useEffect(() => {

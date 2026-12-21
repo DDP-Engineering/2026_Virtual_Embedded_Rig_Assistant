@@ -80,13 +80,11 @@ export function documentRef(path: string, locator: Chunk["locator"]): string {
   if (locator.type === "page") return formatRef({ kind: "page", path, page: locator.page });
   if (locator.type === "lines")
     return formatRef({ kind: "lines", path, start: locator.start, end: locator.end });
-  // Only Markdown has line ranges for the untitled preamble.
   return !locator.slug && locator.start && locator.end
     ? formatRef({ kind: "lines", path, start: locator.start, end: locator.end })
     : formatRef({ kind: "heading", path, slug: locator.slug });
 }
 
-/** Reciprocal-rank fusion of ranked id lists; keeps at least 50 ids, more when `limit` asks for them. */
 export function fuseRanks(
   lists: readonly (readonly number[])[],
   limit = 50,
@@ -110,13 +108,6 @@ export function fuseRanks(
 const SNIPPET_CHARS = 300;
 const SNIPPET_LEAD = 80;
 
-/**
- * The 300 characters of a fragment that hold the most of the query: every place a query term occurs is a
- * candidate window, scored by the distinct terms inside it. A term counts by its length, and twice when it
- * is an identifier (digits, an underscore or all capitals), so `I2C1_CR1` or `SPI` outweighs the common
- * words around it in any language. The first occurrence of any term used to decide, and that was nearly
- * always "the" or "of" in the first line.
- */
 function snippet(text: string, query: string): string {
   const lower = text.toLowerCase();
   const weights = new Map<string, number>();
@@ -217,9 +208,7 @@ async function semanticRank(
     return await port.rank(root, key, loadVectors, query, signal);
   } catch (error) {
     signal.throwIfAborted();
-    // Deadlines cross the desktop indexer boundary as a code; host interruptions carry retry.
     const failure = error as { retry?: unknown; code?: unknown } | null;
-    // A missing or altered model keeps the keyword results, as when no vectors exist.
     if (
       failure?.retry === true ||
       failure?.code === embeddingDeadlineCode ||
@@ -269,7 +258,6 @@ async function rankWithinBudget(
       warming: false,
     };
     pendingHybridRank.set(options.db, pending);
-    // Let a bounded rank finish warming the model after its caller returns keyword results.
     const hits = await Promise.race([rank, budget]);
     pending.warming = hits === null;
     return performance.now() < deadline ? hits : null;
@@ -306,7 +294,6 @@ async function attemptSearch(
   const assertSemanticCurrent = () => {
     signal.throwIfAborted();
     if (embeddingEpoch(db) === semanticEpoch) return;
-    // A semantic retry at a new revision may reload the entire vector cache.
     const preferKeyword =
       started !== undefined &&
       performance.now() - started >= SEMANTIC_RETRY_BUDGET_MS &&
@@ -340,7 +327,6 @@ async function attemptSearch(
   const passage =
     db.prepare(`SELECT c.id,d.path,c.text,c.locator_json AS locatorJson,d.bytes,d.mtime FROM chunks c
       JOIN documents d ON d.id=c.doc_id WHERE c.id=? AND d.status='indexed'`);
-  // A model-only rechunk does not invalidate an already captured lexical candidate.
   const candidates = ranked.map(({ id, score }) => {
     const row = passage.get(id) as Row | undefined;
     return { score, row: row && (!acceptPath || acceptPath(row.path)) ? row : undefined };
@@ -413,7 +399,6 @@ async function validateCandidates(
   return { results, sourceChanged };
 }
 
-/** Search bounded coherent revisions without taking a lock across ranking and source checks. */
 export async function searchPublishedDocuments(options: SearchOptions): Promise<DocumentSearchResponse> {
   const deadline = options.mode === "hybrid" ? performance.now() + HYBRID_SEMANTIC_BUDGET_MS : undefined;
   let fallback: FallbackReason | undefined;

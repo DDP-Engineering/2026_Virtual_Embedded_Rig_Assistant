@@ -1,21 +1,3 @@
-"""A reader for KiCad's S-expression files (spec REQ-DATA-c32834e3 §4).
-
-A file is one top-level list. Lists become Python lists; a quoted string becomes `str`; any other token becomes
-`Atom` (a `str` subclass), so a caller can tell `"10"` from `10`. Errors name the 1-based line and column.
-
-KiCad 10 reads its files in two ways (observed with 10.0.8), and so does this reader. Both split tokens at space,
-tab, CR and LF (schematics also at NUL); an unquoted token starts with any other character but a quote and runs to
-the next split or parenthesis, quotes included.
-- Schematics, boards and netlists: a line whose first character after blanks (NUL included) is `#` is a comment;
-  a quoted string ends on its own line and undoes the escapes backslash, quote, a b f n r t v, `x` with one or two
-  hex digits (a lone `x` stays `x`) and one to three octal digits; a backslash before anything else stays.
-- Library tables (`raw`): no comments and no escapes; a string runs to the next quote, line breaks included.
-Other characters outside quoted strings (a Unicode space, a control character) stay part of the token: the reader
-is tolerant and leaves any disagreement to KiCad, which reads the files itself.
-
-`iterate` reads a file one top-level item at a time, so a board of any size is read with little memory.
-"""
-
 from __future__ import annotations
 
 import math
@@ -40,11 +22,11 @@ def _unescape(escape: re.Match[str]) -> str:
 
 
 class Atom(str):
-    """An unquoted token: a keyword, a number or a symbol name."""
+    pass
 
 
 class SexprError(Exception):
-    """Text that is not one well-formed S-expression; `message` already names the position."""
+    pass
 
 
 def _position(text: str, offset: int) -> str:
@@ -54,7 +36,6 @@ def _position(text: str, offset: int) -> str:
 
 
 def _tokens(text: str, raw: bool) -> Iterator[tuple[int, int, Any]]:
-    """(kind, offset, value) for every token but blanks: 2 open, 3 close, 4 string, 5 atom."""
     for match in (_RAW_TOKEN if raw else _TOKEN).finditer(text):
         kind = match.lastindex
         if kind == 1:
@@ -73,11 +54,10 @@ def _tokens(text: str, raw: bool) -> Iterator[tuple[int, int, Any]]:
 
 
 def _prepare(text: str, raw: bool) -> str:
-    return text if raw else _COMMENT.sub(lambda comment: " " * len(comment.group(0)), text)  # Keeps lines and columns.
+    return text if raw else _COMMENT.sub(lambda comment: " " * len(comment.group(0)), text)
 
 
 def iterate(text: str, raw: bool = False) -> Iterator[Any]:
-    """The head atom of the top-level list, then each of its items in turn (lists parsed whole)."""
     text = _prepare(text, raw)
     stack: list[tuple[list[Any], int]] = []
     done = False
@@ -114,12 +94,10 @@ def iterate(text: str, raw: bool = False) -> Iterator[Any]:
 
 
 def parse(text: str, raw: bool = False) -> list[Any]:
-    """The top-level list of `text`; `raw` reads it as KiCad reads a library table."""
     return list(iterate(text, raw))
 
 
 def version(text: str) -> int | None:
-    """The `(version N)` near the start of a file, read without parsing the rest."""
     found = _VERSION.search(text[:4096])
     return int(found.group(1)) if found else None
 
@@ -140,13 +118,11 @@ def child(node: list[Any] | None, name: str) -> list[Any] | None:
 
 
 def value(node: list[Any] | None, name: str, default: Any = None) -> Any:
-    """The first value of the child list `name`, e.g. `value(sym, "lib_id")`."""
     found = child(node, name) if node is not None else None
     return found[1] if found is not None and len(found) > 1 else default
 
 
 def flag(node: list[Any] | None, name: str) -> bool | None:
-    """A `(name yes)` / `(name no)` flag, or a bare `(name)`; None when absent."""
     found = child(node, name)
     if found is None:
         return None
@@ -154,7 +130,6 @@ def flag(node: list[Any] | None, name: str) -> bool | None:
 
 
 def number(token: Any, default: float | None = None) -> float | None:
-    """A finite number token; anything else gives `default`."""
     try:
         found = float(token)
     except (TypeError, ValueError):
@@ -163,7 +138,6 @@ def number(token: Any, default: float | None = None) -> float | None:
 
 
 def integer(token: Any, default: int = 0) -> int:
-    """An integer token; anything else (also `inf` or a huge exponent) gives `default`."""
     try:
         return int(float(token))
     except (TypeError, ValueError, OverflowError):
@@ -171,7 +145,6 @@ def integer(token: Any, default: int = 0) -> int:
 
 
 def prop(node: list[Any], name: str) -> str | None:
-    """The value of `(property "name" "value" ...)`."""
     for item in children(node, "property"):
         if len(item) > 2 and item[1] == name:
             return str(item[2])

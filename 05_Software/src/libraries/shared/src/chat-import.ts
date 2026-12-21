@@ -36,10 +36,6 @@ export const chatImportResultSchema = z.array(
   z.strictObject({
     id: z.uuid(),
     status: z.enum(["imported", "duplicate", "failed"]),
-    /**
-     * Why a chat failed, when it is something the user can act on: past the import limits (A11),
-     * still being written by its tool, or a rewound Claude chat whose surviving branch is broken.
-     */
     reason: z.enum(["too-large", "in-progress", "rewound"]).optional(),
   }),
 );

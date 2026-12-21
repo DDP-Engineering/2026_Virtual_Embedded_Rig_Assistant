@@ -1,5 +1,4 @@
 import { spawnSync } from "node:child_process";
-// REQ-TEST-df5ff0ba REQ-TEST-c0e68f23 REQ-TEST-7cc7bf91
 import { access, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -64,7 +63,6 @@ export async function main(args) {
     console.log(target);
     return 0;
   }
-  // Without --output a run gets its own folder: session-<mode>, session-calibration or session-comparison.
   const subject =
     command === "run"
       ? `session-${values.mode ?? "quick"}`
@@ -80,7 +78,6 @@ export async function main(args) {
     throw Error("output already exists");
   }
   if (command === "run") {
-    // Read reference before spending time on a build; comparison still validates its full provenance.
     const reference = values.reference ? await json(values.reference) : undefined;
     const { run } = await import("./runner.mjs");
     const report = await run(values);
@@ -140,7 +137,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.error(
       "Invalid performance arguments/evidence or preparation failure; no passing comparison produced.",
     );
-    // The stack names the failing step; the line above alone hides whether it was an argument or the run.
     console.error(error instanceof Error ? (error.stack ?? error.message) : error);
     process.exitCode = 2;
   }

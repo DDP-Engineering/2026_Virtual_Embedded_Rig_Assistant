@@ -1,5 +1,3 @@
-"""result.json and report.md (spec REQ-DATA-891d5b5d §8), and the bounded document the helper prints."""
-
 from __future__ import annotations
 
 import copy
@@ -21,7 +19,6 @@ def now() -> str:
 
 
 def shown_id(run_id: str | None) -> str | None:
-    """A run id as documents repeat it: at most 64 characters (a longer --run argument is cut)."""
     return run_id if run_id is None or len(run_id) <= 64 else run_id[:61] + "..."
 
 
@@ -31,7 +28,6 @@ def base(operation: str | None, run_id: str | None, started: str) -> dict[str, A
 
 
 def artifacts(folder: Path, paths: list[str]) -> list[dict[str, str]]:
-    """Files of the run folder with their SHA-256 (paths relative to the run folder)."""
     return [{"path": path, "sha256": hashlib.sha256((folder / path).read_bytes()).hexdigest()} for path in paths]
 
 
@@ -48,7 +44,6 @@ def nets(touched: set[str], before: dict[str, Any], after: dict[str, Any]) -> li
 
 
 def footprint_changes(opened: dict[str, Any], current: dict[str, Any]) -> list[dict[str, Any]]:
-    """Footprints whose position or orientation differs from the board as opened."""
     before = {f["uuid"]: f for f in opened["footprints"]}
     out = []
     for fp in current["footprints"]:
@@ -108,7 +103,6 @@ def markdown(doc: dict[str, Any]) -> str:
 
 
 def printed(doc: dict[str, Any]) -> str:
-    """The JSON document on stdout, within STDOUT_LIMIT characters; long lists are cut (result.json is whole)."""
     text = json.dumps(doc, ensure_ascii=False)
     if len(text) <= STDOUT_LIMIT:
         return text

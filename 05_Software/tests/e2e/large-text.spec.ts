@@ -51,7 +51,6 @@ async function acceptance(page: Page, cdp: CDPSession, platform: string, target:
     await expect(panel.locator('[data-line="1"]')).toContainText("Row 00000001");
     const firstScreenMs = Date.now() - started;
     console.log(`${platform}: first screen ${firstScreenMs}ms`);
-    // The repository defers a calibrated session budget; retain an explicit upper guard and raw latency.
     expect(firstScreenMs).toBeLessThan(2000);
     await sample("first");
     await panel.press("Control+g");
@@ -169,7 +168,6 @@ async function acceptance(page: Page, cdp: CDPSession, platform: string, target:
       clearInterval(state.timer);
       return state.gaps;
     });
-    // Screenshot capture is diagnostic; functional geometry and heap bounds are asserted independently.
     await page
       .screenshot({ path: join(evidence, `${platform}-large.png`), timeout: 5000 })
       .catch(async (error: Error) => {

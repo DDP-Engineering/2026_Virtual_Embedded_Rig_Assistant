@@ -1,4 +1,3 @@
-// REQ-REL-3cbc93f2 REQ-REL-92f883f5
 import {
   type GitStatus,
   type GitStatusOwner,
@@ -32,7 +31,6 @@ function sameActivation(one: Omit<GitStatusOwner, "viewId">, other: Omit<GitStat
 const debounceMs = 350;
 const maxDelayMs = 1500;
 
-/** Keeps one renderer view, one workbench lease and one Git refresh together. */
 export class GitStatusService {
   private view: View | undefined;
 
@@ -144,7 +142,6 @@ export class GitStatusService {
         const watch = await view.watch.sync(result, signal);
         watchLimited = watch.limited;
         if (status.state !== "ready" || !watch.added) break;
-        // A new watch may have missed a change between the scan and its installation.
         if (attempt === 1) view.pending = true;
       }
     } catch {
@@ -161,14 +158,12 @@ export class GitStatusService {
     const fingerprint = JSON.stringify(update);
     try {
       if (fingerprint === view.published) {
-        // An identical porcelain snapshot can still have different patch bytes.
         if (status.state === "ready") this.options.checked?.(view.owner);
         return;
       }
       view.published = fingerprint;
       this.options.publish(update);
     } catch {
-      // A renderer can disappear between validation and sending its update.
       this.stop();
     }
   }

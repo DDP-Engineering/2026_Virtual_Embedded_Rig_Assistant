@@ -1,4 +1,3 @@
-// REQ-NFR-935d7356
 import {
   DIAGNOSTIC_QUEUE_ENTRIES,
   DIAGNOSTIC_TIMELINE_BYTES,
@@ -8,14 +7,11 @@ import {
 import type { DiagnosticEvent } from "./events.js";
 
 export interface CaptureRecorderOptions {
-  /** Appends lines to the timeline; a rejection counts the batch as lost. */
   append(text: string): Promise<void>;
   now?: () => Date;
   maxQueue?: number;
   maxBytes?: number;
-  /** Called once when the timeline would pass `maxBytes`; the recorder has stopped accepting entries. */
   onLimit?: () => void;
-  /** Counts of an existing timeline this recorder continues (none for a new capture). */
   counts?: DiagnosticCounts;
 }
 
@@ -31,12 +27,6 @@ function entryData(data: DiagnosticEvent["data"]): DiagnosticEntry["data"] | und
   return Object.keys(out).length ? out : undefined;
 }
 
-/**
- * The timeline writer of one capture. `push` is synchronous and constant-time: it serializes the entry and
- * queues it, so a turn never waits for the disk. One drain loop appends everything queued in one write. A full
- * queue, a failed write or a push after `close` counts entries as lost and marks the capture incomplete; a
- * timeline that would pass the byte limit stops the recorder and calls `onLimit`.
- */
 export class CaptureRecorder {
   private readonly queue: string[] = [];
   private queuedBytes = 0;
@@ -55,7 +45,6 @@ export class CaptureRecorder {
     this.counts = { events: 0, global: 0, lost: 0, bytes: 0, writeErrors: 0, ...options.counts };
   }
 
-  /** Entries were lost, a write failed, or the size limit stopped the timeline. */
   get incomplete(): boolean {
     return this.counts.lost > 0 || this.counts.writeErrors > 0 || this.limited;
   }
@@ -116,11 +105,9 @@ export class CaptureRecorder {
   private async drain(): Promise<void> {
     try {
       while (this.queue.length) {
-        // Everything queued goes in one write: the queue bound already limits its size.
         const batch = this.queue.splice(0);
         const text = batch.join("");
         const bytes = Buffer.byteLength(text);
-        // The batch stays counted as queued until written, so the size limit also covers lines in flight.
         try {
           await this.options.append(text);
           this.counts.bytes += bytes;
@@ -137,12 +124,10 @@ export class CaptureRecorder {
     }
   }
 
-  /** Stops accepting entries; later pushes count as lost. */
   close(): void {
     this.closed = true;
   }
 
-  /** Resolves when every queued line has been written or counted as lost. */
   async flush(): Promise<void> {
     while (this.draining) await this.draining;
   }

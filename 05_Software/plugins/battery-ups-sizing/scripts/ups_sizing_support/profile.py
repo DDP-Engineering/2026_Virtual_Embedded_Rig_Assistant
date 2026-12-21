@@ -1,6 +1,3 @@
-"""The load profile as steps of known (or unknown) active and apparent power; the last step holds until the battery is
-exhausted (spec REQ-DATA-1f9962ef "Sizing project file", Step)."""
-
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -12,8 +9,8 @@ from .project import Project
 
 @dataclass
 class Resolved:
-    start: float  # min
-    duration: float  # min
+    start: float
+    duration: float
     watts: float | None
     va: float | None
     label: str
@@ -41,7 +38,6 @@ def known(steps: list[Resolved]) -> bool:
 
 
 def segments(steps: list[Resolved], tau: float, value: Callable[[float], float]) -> list[tuple[float, float]]:
-    """(duration, value(watts)) of the profile cut at `tau` minutes, the last step extended when `tau` lies beyond."""
     out: list[tuple[float, float]] = []
     for index, step in enumerate(steps):
         if step.start >= tau:
@@ -54,5 +50,4 @@ def segments(steps: list[Resolved], tau: float, value: Callable[[float], float])
 
 
 def energy(steps: list[Resolved], tau: float, value: Callable[[float], float]) -> float:
-    """Wh of value(watts) over the first `tau` minutes."""
     return sum(duration * level for duration, level in segments(steps, tau, value)) / 60

@@ -1,4 +1,3 @@
-// REQ-FUNC-39dc23b2 REQ-FUNC-a0ed7785 REQ-REL-ee363d68 REQ-SEC-6cf2d0e1
 import { expect, it, vi } from "vitest";
 import * as api from "../index.js";
 
@@ -139,7 +138,6 @@ it("reads one public page through MCP and supports a different provider behind t
   );
   expect(fixture.calls[0]).toEqual({
     name: "web_fetch_exa",
-    // The whole page is asked for; the window is cut locally.
     args: { urls: ["https://example.com/"], maxCharacters: api.WEB_PAGE_CHARACTERS },
   });
   expect(result.sources[0]).toMatchObject({ url: "https://example.com/", content: "Public page." });
@@ -201,12 +199,10 @@ it("reads later windows of a page from the recently fetched text instead of fetc
   expect((await read(0)).sources[0]?.content).toBe("a".repeat(1000));
   expect((await read(1000)).sources[0]?.content).toBe("b".repeat(1000));
   expect(fixture.calls).toHaveLength(1);
-  // Another page is fetched; an invalid reply is not kept, so the next read fetches again.
   reply = "no header";
   await expect(read(0, "https://example.com/other")).rejects.toThrow(/invalid response/);
   await expect(read(0, "https://example.com/other")).rejects.toThrow(/invalid response/);
   expect(fixture.calls).toHaveLength(3);
-  // After ten minutes the page is fetched again.
   reply = `# Long\nURL: https://example.com/long.pdf\n\n${"c".repeat(2000)}`;
   clock = 10 * 60_000;
   expect((await read(1000)).sources[0]?.content).toBe("c".repeat(1000));
@@ -217,7 +213,6 @@ it("keeps only the last few pages", async () => {
   const pages = new api.WebPageCache(2);
   const fetchPage = vi.fn(async () => "text");
   for (const key of ["a", "b", "a", "c", "a", "b"]) await pages.get(key, fetchPage);
-  // "a" stays the most recent; "b" fell out when "c" came in.
   expect(fetchPage).toHaveBeenCalledTimes(4);
 });
 
@@ -262,7 +257,6 @@ it.each([402, 429, 401, 503])(
     expect(error).toBeInstanceOf(Error);
     expect(String(error)).not.toContain("sensitive");
     expect(String(error)).toMatch(
-      // No key is configured here: the limit is that of access without one.
       status === 402 || status === 429
         ? /limit reached for access without an API key/i
         : status === 401

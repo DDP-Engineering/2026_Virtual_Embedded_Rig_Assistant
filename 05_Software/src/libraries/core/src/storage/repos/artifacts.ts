@@ -12,12 +12,10 @@ export interface ArtifactRow {
 }
 
 export interface ArtifactPage {
-  /** Part of the name, matched anywhere in it and without regard to letter case; empty lists all. */
   nameContains: string;
   offset: number;
   limit: number;
 }
-/** Existing schema1 storage; session FK cascades and unique(session_id,name). */
 export class ArtifactsRepository {
   constructor(private readonly db: Database.Database) {}
   get(id: string): ArtifactRow | undefined {
@@ -28,10 +26,6 @@ export class ArtifactsRepository {
       | ArtifactRow
       | undefined;
   }
-  /**
-   * The artifact of that name, or the one whose name differs only in letter case: Windows and macOS keep
-   * one file for both, and an artifact exported from Linux must not collide there.
-   */
   aliased(sessionId: string, name: string): ArtifactRow | undefined {
     return (
       this.named(sessionId, name) ??

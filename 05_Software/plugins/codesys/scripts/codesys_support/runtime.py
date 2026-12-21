@@ -1,13 +1,3 @@
-"""login, download, start and stop on a declared codesys-runtime lab target (spec REQ-DATA-8443e166 section 7).
-
-Each is its own call, rule and approval. All four name a passing build (`--build DIR`): its saved project copy, boot
-application and boot application CRC must still have the SHA-256 build.json recorded; the copy is copied again into
-this run folder and only that copy is opened. The script finds the target through the named gateway, checks the
-scanned device name and type, and compares the runtime's boot application CRC with the build's; start needs them to
-match and never downloads. A device user comes from VERA's credential store on stdin (`--credential REF`) and reaches
-CODESYS only in its environment.
-"""
-
 from __future__ import annotations
 
 import json
@@ -30,7 +20,6 @@ HEX = set("0123456789abcdef")
 
 
 def build_record(cwd: Path, spelled: Path, raw: str) -> dict[str, Any]:
-    """The build folder's record with absolute paths, or refused build-invalid / build-changed."""
     try:
         folder = workspace.confined(cwd, raw, "--build", spelled)
     except workspace.PathRefused as error:
@@ -67,7 +56,6 @@ def build_record(cwd: Path, spelled: Path, raw: str) -> dict[str, Any]:
 
 
 def credential(ref: str | None) -> dict[str, str]:
-    """The device user VERA hands an approved run on stdin for `--credential REF` (spec REQ-DATA-96d18686 section 1)."""
     if ref is None:
         return {}
     missing = refused("credential-missing", f"No stored device user {ref} reached codesys-tool: VERA hands it only to an approved run, from the codesys plugin's Configuration on the Plugins page or VERA_CODESYS_USERNAME_<REF>/VERA_CODESYS_PASSWORD_<REF> for the CLI.")
@@ -124,7 +112,6 @@ def run(environment: Environment, cwd: Path, folder: Path, target: Target, regis
     try:
         response = engine.run(environment, folder, request, args.timeout, lifecycle, secrets)
     except Refused:
-        # Refused before the script ran (installation-incomplete, a changed script copy): nothing reached the runtime.
         lifecycle.physical = "unchanged"
         raise
     except BaseException:
@@ -137,10 +124,8 @@ def run(environment: Environment, cwd: Path, folder: Path, target: Target, regis
         document["reportedDeviceName"] = response["deviceName"]
     status = response.get("status")
     if status == "refused":
-        # The script refuses before any effect on the runtime.
         lifecycle.physical = "unchanged"
     elif status != "ok" and acting:
-        # The script reports whether it got as far as connecting; before that the runtime was not touched.
         lifecycle.physical = "unchanged" if response.get("reachedRuntime") is False else "unknown"
     engine.outcome(response)
     runtime = document.get("runtime") or {}

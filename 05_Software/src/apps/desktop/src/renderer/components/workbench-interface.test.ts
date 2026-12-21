@@ -171,7 +171,6 @@ it("wraps the chosen folder after its separators, not inside a folder name (F9)"
     await click('[data-action="choose-create"]');
     const path = container.querySelector("[data-selected-folder]") as HTMLElement;
     expect(path.textContent).toBe(chosen);
-    // A line break opportunity follows each separator and nothing else.
     const parts = path.innerHTML.split("<wbr>");
     expect(parts).toEqual(breaks);
   }

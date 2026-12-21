@@ -1,7 +1,6 @@
 import { escapeHtml as esc } from "../report-html.mjs";
 import { keyOf } from "./catalog.mjs";
 
-// Percentage bands flag measurements for review. They are not release gates.
 function band(family, key) {
   if (!["tui", "performance"].includes(family)) return;
   if (/ready|streamMs|-gap-|callGapMs/.test(key)) return [10, 20];

@@ -1,6 +1,3 @@
-"""Refusals, bounded JSON files and field checks shared by the plan, the contracts and the run (spec REQ-DATA-dbe88ed7
-section 2.1)."""
-
 from __future__ import annotations
 
 import hashlib
@@ -17,8 +14,6 @@ _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 
 
 class Refused(Exception):
-    """Refused before anything changed: `{code, message}` problems, exit 2."""
-
     def __init__(self, problems: list[dict[str, Any]]) -> None:
         super().__init__(problems[0]["message"] if problems else "refused")
         self.problems = problems
@@ -41,7 +36,6 @@ class Loaded:
 
 
 def load(file: Path, shown: str, limit: int, code: str, kind: str | None = None) -> Loaded:
-    """A UTF-8 JSON object of at most `limit` bytes with `format` 1 (and `kind`, when given)."""
     try:
         size = file.stat().st_size
         if size > limit:
@@ -63,8 +57,6 @@ def load(file: Path, shown: str, limit: int, code: str, kind: str | None = None)
 
 
 class Fields:
-    """Typed reads of one JSON object; every violation is refused with `code` and the field's path."""
-
     def __init__(self, data: Any, where: str, code: str, allowed: tuple[str, ...] | None = None) -> None:
         if not isinstance(data, dict):
             raise refused(code, f"{where} must be an object.")
@@ -150,7 +142,6 @@ class Fields:
 
 
 def clean_text(value: str, option: str, high: int) -> str:
-    """A text option: 1-`high` characters without control characters."""
     if not 1 <= len(value) <= high or _CONTROL.search(value):
         raise refused("arguments", f"{option} takes 1-{high} characters without control characters.")
     return value

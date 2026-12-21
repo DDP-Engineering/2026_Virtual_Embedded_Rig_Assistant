@@ -1,10 +1,3 @@
-"""Power monitors of the workbench registry `lab/resources.json` (spec REQ-DATA-dd3e4fe1 section 4).
-
-VERA validates the whole document and reserves the meter before the helper starts; the helper reads the same file
-(from $POWER_PROFILE_REGISTRY), checks it is the approved one ($VERA_REGISTRY_SHA256) and takes the power-monitor entry
-it was given. Entries of other kinds belong to other plugins and are not interpreted here.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -31,7 +24,6 @@ class Meter:
 
 
 def read(alias: str) -> tuple[Meter, str]:
-    """The power-monitor entry `alias` and the registry's SHA-256."""
     if not ALIAS.fullmatch(alias):
         raise Refused("request", f"--meter {alias[:40]!r} is not a registry alias.")
     location = os.environ.get("POWER_PROFILE_REGISTRY")

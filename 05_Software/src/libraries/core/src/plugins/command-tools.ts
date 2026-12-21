@@ -14,7 +14,6 @@ import type { ProgramChangeRequest } from "./program-request.js";
 import { foreground, outputChars, programTimeout } from "./program-tools.js";
 import { commandInvocation, shellArguments } from "./shell.js";
 
-/** Explains PowerShell's exit code 1 when nothing says why (S9). */
 const SILENT_FAILURE =
   "Exit code 1 without output: the last PowerShell statement failed silently, such as a cmdlet whose error -ErrorAction SilentlyContinue hid, or a program that exited with code 1.";
 
@@ -37,12 +36,10 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
     throw Error("Shell commands are unavailable.");
   if (ctx.permissionMode?.() === "read-only") throw Error("Shell commands are unavailable in Read-only.");
   const consume = programs.consume;
-  // The run record names the call and turn that prepared it (REQ-DATA-a539f49a).
   const origin = { toolCallId: programs.callId, turnId: programs.turnId };
   const epoch = ctx.permissionMode?.() === "bypass" ? ctx.bypassSignal?.() : undefined;
   if (epoch) signal = AbortSignal.any([signal, epoch]);
   const background = args.background === true;
-  // The ceiling is bound into the approval request with the timeout (REQ-FUNC-ae2806b9).
   const timeoutMs = programTimeout({
     rule: null,
     requested: args.timeout,
@@ -96,7 +93,6 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
       const prepared = await current(admission);
       if (requestSha256(prepared.request) !== requestSha256(first.request)) throw veraError("CONFLICT");
       const lifetime = background ? revocation : admission;
-      // The approval names the shell and the command; the process may wrap it (see commandInvocation).
       const launch = commandInvocation(
         prepared.shell,
         args.command,
@@ -116,9 +112,6 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
         ...(launch.trimLineEnds ? { trimLineEnds: true } : {}),
         cwd: originalCwd,
         ...(launch.cwd ? { launcherCwd: launch.cwd } : {}),
-        // Output is a pipe, where Python would write in the ANSI code page and fail on other characters,
-        // and would hold its own lines in a block buffer: they arrived after a child's output, and a
-        // timeout lost them. The user's own values win.
         commandEnvironment: () => ({
           PYTHONIOENCODING: "utf-8",
           PYTHONUNBUFFERED: "1",
@@ -145,7 +138,6 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
         timeoutMs,
         requested: args.timeout,
       });
-      // PowerShell's status is that of the last statement, also when its error was hidden (S9).
       if (
         prepared.shell.kind === "powershell" &&
         result.exitCode === 1 &&

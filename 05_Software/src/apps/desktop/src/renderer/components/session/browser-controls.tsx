@@ -30,15 +30,12 @@ export function BrowserControls({
   const query = useQuery({
     queryKey: ["browser.session.get", workbenchId, sessionId],
     queryFn: () => api.invoke("browser.session.get", owner),
-    // Fast only while the browser is open or busy; paused while VERA is hidden or minimized, and
-    // refreshed when the window is focused again.
     refetchInterval: ({ state: { data } }) => (data?.open || data?.busy ? 500 : 2000),
     gcTime: 0,
     retry: false,
     networkMode: "always",
   });
 
-  // Invoke grants during the input event so preload can verify the live user gesture.
   async function act(action: Action) {
     if (pending) return;
     setPending(true);

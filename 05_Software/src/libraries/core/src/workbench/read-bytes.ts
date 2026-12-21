@@ -5,7 +5,6 @@ import { DOCS_BYTE_CONTEXT_LIMIT, docsByteWindowSchema, veraError, veraErrorSche
 import { fileRevision } from "./file-revision.js";
 import { locateEntry } from "./tree.js";
 
-/** Raw host-only bytes include matching context; never transport this object to the renderer. */
 export interface ByteReadSource {
   path: string;
   offset: number;
@@ -24,7 +23,6 @@ const sameFile = (a: Stats, b: Stats) =>
   a.mtimeMs === b.mtimeMs &&
   a.ctimeMs === b.ctimeMs;
 
-/** Bounded positional bytes of an ordinary workbench file, with fixed secret-matching context. */
 export async function readBytes(
   root: string,
   path: string,
@@ -73,8 +71,6 @@ export async function readBytes(
       throw error;
     }
     try {
-      // Before and after the read the path is checked first: unlinking changes the open file's
-      // ctime on Linux, and a removed file is reported as missing, not as a conflict.
       await checkPath();
       if (!sameFile(info, await handle.stat())) throw veraError("CONFLICT");
       const count = Math.min(length, Math.max(0, info.size - offset));

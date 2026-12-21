@@ -20,13 +20,11 @@ from . import TOOL, VERSION, workspace
 from . import ses as specctra
 
 SCRIPTS = Path(__file__).resolve().parent.parent
-MAX_OPERATIONS = 1024  # kicad-layout's limit per request
+MAX_OPERATIONS = 1024
 _RULE = re.compile(r"\(rule\s+(\"[^\"]*\"|[^\s()]+)")
 
 
 class Stop(Exception):
-    """A refusal (exit 2) or a failure (exit 3) with one problem."""
-
     def __init__(self, status: str, kind: str, where: str, message: str):
         super().__init__(message)
         self.status, self.kind, self.where, self.message = status, kind, where, message
@@ -45,7 +43,7 @@ class Usage(Exception):
 
 
 class _Parser(argparse.ArgumentParser):
-    def error(self, message: str) -> NoReturn:  # noqa: D401 - argparse hook
+    def error(self, message: str) -> NoReturn:  # noqa: D401
         raise Usage(message)
 
 
@@ -84,7 +82,7 @@ def _run_folder(cwd: Path, raw: str) -> tuple[Path, dict[str, Any], Path]:
         folder = workspace.confined(cwd, raw, "--run", workspace.entered_directory())
     except workspace.PathRefused as error:
         raise refuse("run", "--run", str(error)) from error
-    if not workspace.allowed_output(cwd, folder):  # route writes below the run folder
+    if not workspace.allowed_output(cwd, folder):
         raise refuse("run", "--run", "--run must not lie inside .vera; that folder belongs to VERA.")
     try:
         state = json.loads((folder / "state.json").read_text(encoding="utf-8"))
@@ -122,11 +120,10 @@ def _kicad_python(kicad_cli: str) -> str:
         if found.is_file():
             return str(found)
         raise fail("kicad", "kicad-cli", f"KiCad's Python was not found next to kicad-cli ({found.name}).")
-    return "/usr/bin/python3"  # the distribution's Python, which holds KiCad's pcbnew module
+    return "/usr/bin/python3"
 
 
 def _export(kicad_cli: str, candidate: Path, work: Path) -> Path:
-    """The DSN of a copy of the candidate (with its project file, for the net classes)."""
     board_dir = work / "board"
     board_dir.mkdir()
     for suffix in (".kicad_pcb", ".kicad_pro", ".kicad_dru"):
@@ -147,7 +144,6 @@ def _export(kicad_cli: str, candidate: Path, work: Path) -> Path:
 
 
 def _route(java: str, jar: str, dsn: Path, work: Path, passes: int, seconds: int) -> tuple[Path, float, str]:
-    """Freerouting's CLI entry, headless and offline: only localhost resolves, its settings and logs stay in work/."""
     hosts = work / "hosts"
     hosts.write_text("127.0.0.1 localhost\n", encoding="utf-8")
     (work / "home").mkdir()
@@ -158,7 +154,6 @@ def _route(java: str, jar: str, dsn: Path, work: Path, passes: int, seconds: int
                "--usage_and_diagnostic_data.disable_analytics=true", "--api_server.enabled=false", "--mcp_server.enabled=false"]
     started = time.monotonic()
     with (work / "freerouting.log").open("wb") as log:
-        # Freerouting prefers these over user.home for its settings and logs: without them they stay in work/home.
         own = {k: v for k, v in os.environ.items() if k.upper() not in ("APPDATA", "LOCALAPPDATA") and not k.upper().startswith("XDG_")}
         process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT, cwd=work, env=own)
         try:
@@ -169,7 +164,7 @@ def _route(java: str, jar: str, dsn: Path, work: Path, passes: int, seconds: int
             ses.unlink(missing_ok=True)
             raise fail("router", "freerouting", f"Freerouting did not finish within {seconds} s; it was stopped. Give a larger --max-seconds or fewer --max-passes.") from None
     elapsed = time.monotonic() - started
-    test_ses = os.environ.get("FREEROUTING_TEST_SES")  # test seam; VERA never passes it to programs
+    test_ses = os.environ.get("FREEROUTING_TEST_SES")
     if test_ses:
         shutil.copyfile(test_ses, ses)
     log_text = (work / "freerouting.log").read_text(encoding="utf-8", errors="replace")
@@ -235,7 +230,6 @@ def _route_operation(args: argparse.Namespace, cwd: Path, started: str) -> dict[
         if _sha(candidate) != state["candidate"]["sha256"]:
             raise fail("router", "candidate", "The candidate changed while routing; nothing was written for it.")
         request = {"format": 1, "candidate": state["candidate"]["sha256"], "units": "mm", "operations": operations}
-        # Compact: kicad-layout reads at most 1 MiB per request.
         (work / "request.json").write_text(json.dumps(request, separators=(",", ":")) + "\n", encoding="utf-8", newline="\n")
         unrouted = re.findall(r"\((\d+) unrouted and \d+ violations\)", log_text)
         rel = lambda p: p.relative_to(cwd).as_posix()  # noqa: E731

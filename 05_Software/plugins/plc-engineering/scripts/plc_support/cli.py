@@ -1,9 +1,3 @@
-"""Arguments, dispatch and the one JSON document of plc-tool (spec REQ-DATA-24a47b35 section 1).
-
-No operation reaches a PLC, opens a socket or starts a process (REQ-SEC-2b08bf5f): this module and the ones it
-imports use neither sockets nor subprocesses.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -27,8 +21,6 @@ VOCABULARY = {
 
 
 class Parser(argparse.ArgumentParser):
-    """argparse that refuses with a JSON document instead of printing usage."""
-
     def error(self, message: str) -> None:  # type: ignore[override]
         raise Refused([problem("arguments", f"{self.prog}: {message}")])
 
@@ -116,9 +108,8 @@ def main(argv: list[str]) -> int:
         document["status"] = "refused"
         document["errors"] = refusal.problems
     except SystemExit as exit_:
-        # --version and --help print their text and exit 0.
         return int(exit_.code or 0)
-    except Exception as error:  # noqa: BLE001 - one JSON document on every path
+    except Exception as error:  # noqa: BLE001
         document["status"] = "error"
         document["errors"] = [problem("internal", f"{type(error).__name__}: {str(error)[:300]}")]
     document["finishedAt"] = report.stamp()

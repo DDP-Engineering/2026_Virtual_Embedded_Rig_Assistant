@@ -1,12 +1,3 @@
-"""KiCad's netlist (kicadsexpr) as instances, components and nets (spec REQ-DATA-c32834e3 §6.1, §6.2).
-
-Connectivity comes from KiCad itself: the helper never derives a net from schematic geometry. A placed symbol unit
-is identified by its sheet's UUID path followed by the symbol UUID; in a repeated sheet the reference alone does
-not identify it. The field names that give a part's MPN and manufacturer are the parts-search plugin's
-(`parts_support/kicad.py`, compared without case, spaces or punctuation), so its `bom-import` reads kicad-tool's
-bom.csv as it is; a test keeps both lists equal.
-"""
-
 from __future__ import annotations
 
 import re
@@ -14,13 +5,11 @@ from typing import Any
 
 from . import sexpr
 
-# Identical to parts-search's _COLUMNS["mpn"] and _COLUMNS["manufacturer"] (tests/plugins/kicad.test.ts pins both).
 MPN_FIELDS = ("mpn", "manufacturerpartnumber", "mfrpartnumber", "mfrno", "mfrpn", "partnumber", "manufacturerpn", "pn")
 MANUFACTURER_FIELDS = ("manufacturer", "mfr", "mfg", "maker", "manufacturername")
 
 
 def key(name: str) -> str:
-    """A field name as parts-search compares it: lower case, letters and digits only."""
     return re.sub(r"[^a-z0-9]", "", name.casefold())
 
 
@@ -40,13 +29,11 @@ def _fields(component: list[Any]) -> dict[str, str]:
 
 
 def _given(text: Any) -> str | None:
-    """A field text, or None when empty or KiCad's `~` (no value)."""
     found = str(text).strip() if text is not None else ""
     return found if found and found != "~" else None
 
 
 def pick(fields: dict[str, str], names: tuple[str, ...]) -> str | None:
-    """The first non-empty field whose name is one of `names` (in the order of `names`)."""
     for wanted in names:
         for name, text in fields.items():
             if key(name) == wanted and text.strip():
@@ -55,7 +42,6 @@ def pick(fields: dict[str, str], names: tuple[str, ...]) -> str | None:
 
 
 def read(tree: list[Any]) -> dict[str, Any]:
-    """`instances`, `components` (by reference) and `nets` of a parsed netlist."""
     instances: list[dict[str, Any]] = []
     components: list[dict[str, Any]] = []
     for component in sexpr.children(sexpr.child(tree, "components"), "comp"):
@@ -92,7 +78,6 @@ def read(tree: list[Any]) -> dict[str, Any]:
             item: dict[str, str | None] = {"reference": str(sexpr.value(node, "ref", "")), "pin": pin}
             function = sexpr.value(node, "pinfunction")
             item["pinFunction"] = str(function) if function is not None else None
-            # KiCad 10 writes a pin's function as <name>_<number> (observed); the name alone is the pin's name.
             name = str(function) if function is not None else ""
             suffix = "_" + pin
             name = name[: -len(suffix)] if pin and name.endswith(suffix) else name
@@ -112,7 +97,6 @@ def read(tree: list[Any]) -> dict[str, Any]:
 
 
 def apply(data: dict[str, Any], units: dict[str, int], overrides: dict[str, dict[str, dict[str, Any]]], variant: str | None) -> None:
-    """Adds each instance's unit (from the schematic) and, for a variant, its DNP, BOM and field changes."""
     for instance in data["instances"]:
         instance["unit"] = units.get(instance["uuidPath"], 1)
         changes = overrides.get(instance["uuidPath"], {}).get(variant or "", {}) if variant else {}
@@ -138,5 +122,4 @@ def apply(data: dict[str, Any], units: dict[str, int], overrides: dict[str, dict
 
 
 def single_node(net: dict[str, Any]) -> bool:
-    """A net with one node that KiCad did not name itself after an unconnected pin (`unconnected-(...)`)."""
     return len(net["nodes"]) == 1 and not net["name"].startswith("unconnected-(")

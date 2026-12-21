@@ -1,23 +1,3 @@
-"""A Modbus TCP and RTU server for the modbus plugin tests, written from the protocol specification without pymodbus.
-
-It listens on 127.0.0.1 only: one port speaks Modbus TCP (MBAP header), the other speaks Modbus RTU framing (unit,
-PDU, CRC-16) over a TCP stream, which the tests' serial stand-in connects COM ports to. It prints
-`READY {"tcp": port, "rtu": port}` once both listen.
-
-The control file (JSON, re-read before every request) holds:
-- `generation`: when it changes, the data store is rebuilt from `data`;
-- `data`: {table: {address: value}} with tables coil, discrete-input, holding-register, input-register (registers
-  0..65535, coils 0/1); addresses outside 0..`size`-1 (default 1000) answer illegal-data-address;
-- `units`: the unit ids that answer (others get no answer, as on a serial line);
-- `identity`: {"vendor", "product", "revision"} for FC 43/14, or null to answer illegal-function;
-- `faults`: [{"function": n, "action": "drop" | "exception" | "delay" | "mismatch", "code": n, "ms": n, "times": n}]; a
-  matching fault is applied `times` times (default 1, -1 forever). A dropped write is applied, then not answered; a
-  mismatch answers with the function code of another read (3 <-> 4), as a late answer to an earlier request would;
-- `clamp`: {"address": n, "max": n}: holding-register writes to that address keep at most `max`.
-
-Every request is appended to the log file as one JSON line {transport, unit, function, address, count, values, action}.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -79,7 +59,6 @@ class Sim:
         return None
 
     def handle(self, transport: str, unit: int, pdu: bytes) -> bytes | None:
-        """The response PDU, or None for no answer."""
         with LOCK:
             control = self.control()
             store = self.store(control)
@@ -183,7 +162,6 @@ class Sim:
 
 
 def rtu_length(buffer: bytes) -> int | None:
-    """The length of the request frame at the start of `buffer`, or None while too short to tell."""
     if len(buffer) < 2:
         return None
     function = buffer[1]

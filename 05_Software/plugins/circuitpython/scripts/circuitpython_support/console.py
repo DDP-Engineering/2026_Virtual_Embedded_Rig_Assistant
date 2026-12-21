@@ -1,9 +1,3 @@
-"""The CircuitPython serial console: bounded capture and transcript parsing (spec REQ-DATA-8f309a53, capture-output).
-
-REQ-FUNC-9845bd14 (capture-output), REQ-FUNC-3371a413 (the run an autoreload starts after a deploy). Nothing is sent
-to the board except Ctrl-C and Ctrl-D for --reload.
-"""
-
 from __future__ import annotations
 
 import re
@@ -23,13 +17,11 @@ _DONE = "Code done running."
 
 
 def clean(data: bytes) -> str:
-    """Console bytes as text: CR LF normalized, terminal title and colour sequences removed."""
     text = data.decode("utf-8", "replace").replace("\r\n", "\n").replace("\r", "\n")
     return _ESCAPES.sub("", text)
 
 
 def parse(text: str) -> dict[str, Any]:
-    """Autoreload state and the last run: {file, output, state finished|exception|running, traceback, exception}."""
     on, off = text.rfind("Auto-reload is on"), text.rfind("Auto-reload is off")
     autoreload = "unknown" if on < 0 and off < 0 else ("on" if on > off else "off")
     starts = list(_RUN.finditer(text))
@@ -54,8 +46,6 @@ def parse(text: str) -> dict[str, Any]:
 
 
 class Reader:
-    """Reads a serial port into memory on a thread until stopped (at most LIMIT bytes kept)."""
-
     def __init__(self, address: str) -> None:
         import serial
 
@@ -76,7 +66,7 @@ class Reader:
             try:
                 waiting = self.port.in_waiting
                 chunk = self.port.read(waiting or 1)
-            except Exception as error:  # noqa: BLE001 - a lost port ends the capture
+            except Exception as error:  # noqa: BLE001
                 self.lost = error
                 return
             if chunk:
@@ -111,14 +101,12 @@ class Reader:
 
 
 def reload(reader: Reader) -> None:
-    """Ctrl-C ends the running code.py, Ctrl-D restarts it (CircuitPython's own reload keys)."""
     reader.send(b"\x03")
     time.sleep(0.5)
     reader.send(b"\x04")
 
 
 def wait_for_run(reader: Reader, offset: int, seconds: float) -> None:
-    """Reads until `seconds` pass or a run that started after `offset` has finished or raised."""
     end = time.monotonic() + seconds
     while time.monotonic() < end and reader.lost is None:
         seen = parse(reader.since(offset))["run"]
@@ -129,7 +117,6 @@ def wait_for_run(reader: Reader, offset: int, seconds: float) -> None:
 
 
 def record(cwd: Path, folder: Path, document: dict[str, Any], reader: Reader, offset: int = 0) -> dict[str, Any]:
-    """Writes console.txt and puts autoreload, run and the console path into the document."""
     data = reader.close()
     local = folder / "console.txt"
     local.write_bytes(data)

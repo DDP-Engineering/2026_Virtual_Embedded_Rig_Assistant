@@ -1,10 +1,3 @@
-"""The west workspace as it is on disk, read offline (spec REQ-DATA-d8ecee6a section 4).
-
-The manifest is resolved with west's own Manifest class. Imports are read from the imported project's working tree
-(ImportFlag.FORCE_PROJECTS with a file importer), so no git process runs; checked-out heads are read from the `.git`
-files. Global and system west configuration files are replaced by empty files before west is imported.
-"""
-
 from __future__ import annotations
 
 import configparser
@@ -50,7 +43,6 @@ class Workspace:
 
 
 def isolate_west_config(folder: Path | None = None) -> None:
-    """Points WEST_CONFIG_GLOBAL/SYSTEM at empty files so only the workspace's own .west/config counts."""
     base = folder or Path(tempfile.mkdtemp(prefix="vera-zephyr-west-"))
     for name in ("WEST_CONFIG_GLOBAL", "WEST_CONFIG_SYSTEM"):
         target = base / f"{name.lower()}.ini"
@@ -63,7 +55,6 @@ def isolate_west_config(folder: Path | None = None) -> None:
 
 
 def read_head(project_path: Path) -> str | None:
-    """The commit a checkout's HEAD names, from the .git files only (a link file, loose refs, packed-refs)."""
     git = project_path / ".git"
     try:
         if git.is_file():
@@ -144,7 +135,6 @@ def _version(zephyr: Path) -> str:
 
 
 def load(topdir: Path, manifest: str, config_required: bool = True) -> Workspace:
-    """Resolves the workspace; `config_required` is false only before prepare-workspace creates .west."""
     from west.configuration import Configuration  # noqa: PLC0415
     from west.manifest import ImportFlag, Manifest, ManifestImportFailed, MalformedManifest  # noqa: PLC0415
 

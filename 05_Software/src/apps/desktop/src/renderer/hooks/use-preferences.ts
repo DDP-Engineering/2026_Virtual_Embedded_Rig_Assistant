@@ -8,7 +8,6 @@ import { setAppAdvanced } from "./app-advanced.js";
 import { useAppearancePreview } from "./appearance-preview.js";
 
 const settingsKey = ["app.settings"];
-/** Shared confirmed snapshot; a late read cannot replace a newer confirmed update. */
 export function useSettingsSnapshot() {
   const client = useQueryClient();
   return useQuery({
@@ -40,7 +39,6 @@ export function usePreferences(locale: string) {
       }),
     [client],
   );
-  // An unsaved Appearance draft is shown over the saved values (REQ-UX-58a693f3).
   const preview = useAppearancePreview();
   const theme = preview?.theme ?? snapshot.data?.settings.theme ?? "system";
   const scale = preview?.textScale ?? snapshot.data?.settings.textScale ?? 1;
@@ -67,7 +65,6 @@ export function usePreferences(locale: string) {
     document.documentElement.style.setProperty("--code-font-size", `${codeFontSize}px`);
   }, [chatFontSize, codeFontSize]);
   const advanced = snapshot.data?.settings.advanced;
-  // Lists, transcripts and terminal views read the saved application Advanced values from this store.
   useLayoutEffect(() => setAppAdvanced(advanced), [advanced]);
   useLayoutEffect(() => {
     document.documentElement.lang = language;

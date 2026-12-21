@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-e07790cb REQ-FUNC-41f5c03b REQ-UX-840fad9c REQ-UX-e5d617d7 REQ-UX-69b54580
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import {
@@ -149,7 +148,7 @@ it.each(["en", "ro", "de"])(
     await mount(createElement(WorkbenchEditor, { workbench: wb, saved, close: vi.fn() }));
     await click('[data-project-section="plugins"]');
     await vi.waitFor(() => expect(toggle()).not.toBeNull());
-    expect(toggle()?.checked).toBe(false); // Ignore a global list's enabled flag: the draft owns selection.
+    expect(toggle()?.checked).toBe(false);
     await click('[data-workbench-plugin="echo-tools"] input');
     expect(toggle()?.checked).toBe(true);
     expect(calls("plugins.toggle")).toHaveLength(0);
@@ -403,7 +402,6 @@ it("retains private presentation state across section navigation and pending cat
   await click('[data-action="library-next"]');
   expect(toggle("tool-06")).not.toBeNull();
   await click('[data-project-section="general"]');
-  // Evict metadata to model a pending reload when this section remounts.
   client.removeQueries({ queryKey: catalogKey });
   let settle: (result: unknown) => void = () => {};
   const pending = new Promise((resolve) => {
@@ -492,7 +490,6 @@ it.each([false, true])(
   },
 );
 
-// REQ-UX-adae0c2f
 it("saves the Use .gitignore switch with the editor's patch", async () => {
   const wb = snapshot();
   stub(wb);
@@ -558,7 +555,6 @@ async function enterLimit(field: "max-file-mb" | "max-files", text: string) {
   if (text) await act(async () => user.type(limitInput(field), text));
 }
 
-// REQ-UX-b189ed46 REQ-UX-4c2257b2
 it("saves the file size and count limits with the editor's patch and blocks Save while one is invalid", async () => {
   const wb = snapshot();
   wb.config.docs.maxFileMB = 40;
@@ -580,7 +576,6 @@ it("saves the file size and count limits with the editor's patch and blocks Save
   });
 });
 
-// REQ-UX-b189ed46 REQ-UX-4c2257b2
 it("creates a workbench with the file size and count limits and blocks Create while one is invalid", async () => {
   stub(snapshot());
   await mount(createElement(WorkbenchCreate, { created: vi.fn() }));
@@ -597,7 +592,6 @@ it("creates a workbench with the file size and count limits and blocks Create wh
   });
 });
 
-// REQ-UX-597b7c82
 it("opens the editor at Documents & RAG when asked, and switches there again on a new request", async () => {
   await i18n.changeLanguage("en");
   const wb = snapshot();
@@ -616,7 +610,6 @@ it("opens the editor at Documents & RAG when asked, and switches there again on 
   await vi.waitFor(() => expect(container.querySelector("[data-docs-gitignore]")).not.toBeNull());
   await click('[data-project-section="general"]');
   expect(current()).toBe("general");
-  // "Edit exclusions" again while the editor is open: a new request object switches back.
   await act(async () =>
     root.render(
       createElement(
@@ -634,7 +627,6 @@ it("opens the editor at Documents & RAG when asked, and switches there again on 
   expect(current()).toBe("documents");
 });
 
-// REQ-UX-c44bc346 REQ-UX-8d82a10a
 it("warns before Save and Create when the preview selects more than the file limit, as at least when stopped", async () => {
   const guard = {
     files: 12001,
@@ -699,14 +691,11 @@ it("warns before Save and Create when the preview selects more than the file lim
       );
       expect(status()).toContain(count as string);
     }
-    // A warning, not a block: a changed draft can be saved while it shows.
     await click("[data-docs-gitignore] input");
     await vi.waitFor(() => expect(warning()).not.toBeNull());
     expect(container.querySelector<HTMLButtonElement>("[data-project-save]")?.disabled).toBe(false);
-    // The preview sends the draft's limits, as indexing applies them.
     expect(calls("workbench.previewDocs").at(-1)?.[1]).toMatchObject({ maxFiles: 10000 });
 
-    // Stopped by its time limit, neither the count nor the warning claims an exact number.
     await act(async () => root.unmount());
     container.remove();
     preview = { files: 12001, bytes: 5, officePending: 0, truncated: true, guard };
@@ -722,7 +711,6 @@ it("warns before Save and Create when the preview selects more than the file lim
       await i18n.changeLanguage("en");
     });
 
-    // New Workbench shows the same warning before Create, which stays available.
     await act(async () => root.unmount());
     container.remove();
     preview = { files: 12001, bytes: 5, officePending: 0, truncated: false, guard };
@@ -733,7 +721,6 @@ it("warns before Save and Create when the preview selects more than the file lim
     expect(container.querySelector<HTMLButtonElement>('[data-action="create-workbench"]')?.disabled).toBe(
       false,
     );
-    // Within the limit there is no warning.
     preview = { files: 10000, bytes: 5, officePending: 0, truncated: false, guard: null };
     await act(async () => root.unmount());
     container.remove();

@@ -138,7 +138,6 @@ it("validates calls, returns actionable errors and preserves the runtime error o
     isError: true,
   });
   expect(await registry.execute(ctx, "missing", {}, signal)).toMatchObject({ isError: true });
-  // The schema accepts up to the Read window lines setting's largest value (REQ-FUNC-150dcb0b).
   expect(await registry.execute(ctx, "read", { path: "x", limit: 10001 }, signal)).toMatchObject({
     isError: true,
     text: expect.stringMatching(/Invalid arguments/),
@@ -159,7 +158,6 @@ it("validates calls, returns actionable errors and preserves the runtime error o
     text: expect.stringMatching(/Choose another file/),
   });
   await expect(broken.bind(ctx)[0]?.execute({}, signal)).rejects.toThrow(/Choose another file/);
-  // E6: the runtime reads this before calling a tool; it named no field for most tools.
   const read = registry.bind(ctx).find((tool) => tool.name === "read");
   const issues = read?.params.safeParse({ path: 7 }).error?.issues ?? [];
   expect(read?.invalidArguments?.(issues)).toMatch(/^Invalid arguments for read: path: /);
@@ -179,7 +177,6 @@ it("caps nested text and arrays to valid JSON within32000 characters with trunca
   expect(api.capToolResult({ x: 1 })).toMatchObject({ text: '{"x":1}', truncated: false });
 });
 it("shortens the one element an array cannot drop and counts the dropped elements", () => {
-  // H4: one very long grep match returned {"matches":[]}.
   const match = {
     path: "logs/boot.log",
     line: 7,
@@ -197,7 +194,6 @@ it("shortens the one element an array cannot drop and counts the dropped element
   expect(first.matches).toHaveLength(1);
   expect(first.matches[0].text).toMatch(/\[truncated\]$/);
   expect(first.matchesOmitted).toBe(5);
-  // An array that only needed fewer elements says how many it lost.
   const rows = JSON.parse(
     api.capToolResult({ rows: Array.from({ length: 100 }, (_, i) => ({ text: "d".repeat(100), i })) }, 4_000)
       .text,
@@ -216,7 +212,6 @@ it("removes only the excess when a result is slightly over the limit", () => {
     api.capToolResult({ text: lines, totalLines: 900, ref: "notes.txt#L1-L900" }, 32_000, "read").text,
   );
   expect(read.nextOffset).toBeGreaterThan(600);
-  // Two large fields share the cut instead of one of them being emptied.
   const shared = JSON.parse(api.capToolResult({ a: "a".repeat(40_000), b: "b".repeat(39_000) }).text);
   expect(shared.a.length).toBeGreaterThan(8_000);
   expect(shared.b.length).toBeGreaterThan(8_000);
@@ -296,7 +291,6 @@ it("keeps delegated session tools unavailable without a host authority", async (
   }
 });
 
-// REQ-FUNC-19554499
 it("describes tools without a limit number that an Advanced setting changes", () => {
   const descriptions = new Map(
     new api.ToolRegistry().available().map((tool) => [tool.name, tool.description]),

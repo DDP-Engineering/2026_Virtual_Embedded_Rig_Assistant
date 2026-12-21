@@ -1,4 +1,3 @@
-// REQ-UX-ab0d5e61 REQ-FUNC-df70c1c8 REQ-FUNC-2b3ff3a8 REQ-FUNC-7871b582
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -49,7 +48,6 @@ test("native sidebar reorders workbenches and sessions by menu and keyboard and 
     let page = await app.firstWindow();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    // Gamma is created last, so it is active and first; its sessions are listed newest first.
     await page.evaluate(async (folders) => {
       const api = (window as unknown as { vera: VeraBridge }).vera;
       for (const [index, folder] of folders.entries())
@@ -63,7 +61,6 @@ test("native sidebar reorders workbenches and sessions by menu and keyboard and 
     await expect.poll(() => benches(page)).toEqual(["Gamma", "Beta", "Alpha"]);
     await expect.poll(() => sessions(page)).toEqual(["Third", "Second", "First"]);
 
-    // Menu: Alpha up one place; the first entry cannot move up.
     await group(page, "Gamma").locator(".workbench-menu > summary").click();
     await expect(group(page, "Gamma").locator('[data-action="move-workbench-up"]')).toBeDisabled();
     await page.keyboard.press("Escape");
@@ -71,14 +68,12 @@ test("native sidebar reorders workbenches and sessions by menu and keyboard and 
     await group(page, "Alpha").locator('[data-action="move-workbench-up"]').click();
     await expect.poll(() => benches(page)).toEqual(["Gamma", "Alpha", "Beta"]);
     await expect(group(page, "Alpha").locator(".workbench-menu > summary")).toBeFocused();
-    // Keyboard: Gamma down one place, focus stays on its row.
     const gamma = group(page, "Gamma").locator(".workbench-group-name");
     await gamma.focus();
     await page.keyboard.press("Alt+Shift+ArrowDown");
     await expect.poll(() => benches(page)).toEqual(["Alpha", "Gamma", "Beta"]);
     await expect(gamma).toBeFocused();
 
-    // Sessions of the active workbench: First up by menu, then up again by keyboard.
     const first = page
       .locator(".session-entry")
       .filter({ has: page.locator("[data-session] strong", { hasText: "First" }) });
@@ -91,7 +86,6 @@ test("native sidebar reorders workbenches and sessions by menu and keyboard and 
     await expect.poll(() => sessions(page)).toEqual(["First", "Third", "Second"]);
     await expect(first.locator("[data-session]")).toBeFocused();
 
-    // Opening workbenches keeps their places.
     await group(page, "Beta").locator(".workbench-group-name").click();
     await expect(page.locator('[data-workbench="active"]')).toContainText("Beta");
     await group(page, "Gamma").locator(".workbench-group-name").click();

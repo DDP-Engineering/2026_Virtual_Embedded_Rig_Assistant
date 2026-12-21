@@ -1,6 +1,3 @@
-// REQ-UX-c28dde55 REQ-UX-775eb693 REQ-FUNC-889beffd REQ-FUNC-70dc2e8f REQ-FUNC-2e3fad2d
-// REQ-UX-541a5bee REQ-FUNC-98e9d760 REQ-UX-4d1b3324 REQ-UX-ed65cbbc REQ-UX-9f16abf2 REQ-UX-3a3d67c1
-// REQ-UX-b5edf930
 import { copyFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -77,7 +74,6 @@ test("native Docs tree browses the workbench, marks what VERA ignores, opens fil
       docs
         .locator('[role="treeitem"]')
         .evaluateAll((items) => items.map((item) => item.getAttribute("data-tree-path")));
-    // Everything but links is listed; what VERA ignores is marked (TASK-b34f2cc7).
     await expect.poll(rows).toEqual([".git", ".vera", "docs", "firmware", "ignored", "node_modules"]);
     for (const path of [".git", ".vera", "ignored", "node_modules"])
       await expect(docs.locator(`[data-tree-path="${path}"]`)).toHaveAttribute("data-ignored", "true");
@@ -90,7 +86,6 @@ test("native Docs tree browses the workbench, marks what VERA ignores, opens fil
     await expect(docs.locator('[data-tree-path="docs"] [data-folder-count]')).toHaveText("2");
     await docs.locator('[data-tree-path="docs"]').click();
     await expect(docs.locator('[data-tree-path="docs/a.pdf"]')).toHaveAttribute("data-status", "indexed");
-    // The row's context menu replaces the Open in default app button; Properties reads the disk.
     expect(await docs.locator('[role="tree"] button').count()).toBe(0);
     await docs.locator('[data-tree-path="docs/a.pdf"]').click({ button: "right" });
     const menu = docs.locator("[data-tree-menu]");
@@ -134,7 +129,6 @@ test("native Docs tree browses the workbench, marks what VERA ignores, opens fil
     await page.keyboard.press("Enter");
     await expect(source).toContainText("int main(void) {");
     await page.locator("#tab-docs").click();
-    // Copy puts the path on the clipboard through main; the previous clipboard text comes back.
     const saved = await app.evaluate(({ clipboard }) => clipboard.readText());
     try {
       for (const [action, expected] of [
@@ -153,10 +147,8 @@ test("native Docs tree browses the workbench, marks what VERA ignores, opens fil
     }
     await docs.locator("[data-docs-search]").fill("main");
     await expect.poll(rows).toEqual(["firmware", "firmware/main.c"]);
-    // Ignored folders stay outside the filter.
     await docs.locator("[data-docs-search]").fill("z.md");
     await expect.poll(rows).toEqual([]);
-    // Attach as context opens a chat (a new session here) with the entry as a chip (TASK-2fef1397).
     await docs.locator("[data-docs-search]").fill("");
     await docs.locator('[data-tree-path="firmware/main.c"]').click({ button: "right" });
     await menu.locator('[data-menu-action="attach"]').click();
@@ -165,7 +157,6 @@ test("native Docs tree browses the workbench, marks what VERA ignores, opens fil
     expect(await outboundAttempts(app)).toEqual([]);
   } finally {
     await app.close();
-    // Windows may hold the indexed files briefly after the app exits.
     await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 });

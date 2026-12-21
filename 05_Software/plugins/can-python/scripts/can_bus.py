@@ -22,18 +22,11 @@ import time
 from typing import NoReturn
 
 VERSION = "0.2.2"
-# The first argument must name the command: VERA's rules classify it, and argparse would otherwise accept a
-# leading "--" before the subcommand.
 FIRST = {"list", "capture", "send", "replay", "--version", "--help", "-h"}
-# udp_multicast joins processes on one host without hardware; it is passed directly rather than listed.
 INTERFACES = ["pcan", "vector", "kvaser", "slcan", "gs_usb", "socketcan"]
 LOG_SUFFIXES = (".asc", ".blf", ".log")
-# Buses without a physical node: nothing acknowledges frames, so a capture is passive by nature.
 SOFTWARE = {"virtual", "udp_multicast"}
-# python-can opens these at 500 kbit/s when no bitrate is given; never let that happen silently.
 BITRATE_REQUIRED = {"pcan", "kvaser", "gs_usb"}
-# A capture bounded only by --max-messages would wait forever on a quiet bus. It ends before the program's 300 s
-# timeout in plugin.yaml, so the log file is closed and the summary printed.
 DEFAULT_DURATION = 240.0
 FD_LENGTHS = {0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24, 32, 48, 64}
 HINTS = {
@@ -81,7 +74,6 @@ def positive_int(text):
 
 
 def driver_status(interface):
-    """Whether the driver library or package a backend loads is present; no bus is opened."""
     windows = sys.platform == "win32"
     if interface == "pcan":
         return bool(ctypes.util.find_library("PCANBasic" if windows else "pcanbasic"))
@@ -121,7 +113,6 @@ def list_command(args):
 
 
 def socketcan_listen_only(channel):
-    """True when `ip` reports the SocketCAN link in listen-only mode."""
     ip = shutil.which("ip")
     if not ip:
         return False
@@ -141,7 +132,6 @@ def socketcan_listen_only(channel):
 
 
 def listen_only(interface, channel):
-    """(python-can arguments that keep the adapter silent, mode label), or None without such a switch."""
     import can
 
     if interface in SOFTWARE or (interface == "socketcan" and channel.startswith("vcan")):
@@ -160,8 +150,6 @@ def listen_only(interface, channel):
 def open_bus(args, extra=None):
     import can
 
-    # ignore_config: no ~/.canrc, can.ini or CAN_* variable may add settings the approval did not show. It also
-    # skips python-can's string casting, so a numeric channel (vector, kvaser, gs_usb index) is converted here.
     channel = int(args.channel) if re.fullmatch(r"\d+", args.channel) else args.channel
     options = {"interface": args.interface, "channel": channel, "ignore_config": True, **(extra or {})}
     if args.bitrate:
@@ -172,7 +160,7 @@ def open_bus(args, extra=None):
             options["data_bitrate"] = args.data_bitrate
     try:
         return can.Bus(**options)
-    except Exception as error:  # Every backend reports open failures differently.
+    except Exception as error:
         fail(3, f"cannot open {args.interface} channel {args.channel}: {error}", HINTS.get(args.interface))
 
 
@@ -182,7 +170,6 @@ def check_bitrate(args):
 
 
 def line(message):
-    """A candump-style line: (timestamp) channel ID#DATA, or ID##<flags>DATA for CAN FD."""
     width = 8 if message.is_extended_id else 3
     data = "R" if message.is_remote_frame else message.data.hex().upper()
     if message.is_fd:
@@ -309,7 +296,7 @@ def replay_command(args):
         fail(2, f"no such log file: {args.input}")
     try:
         reader = can.LogReader(args.input)
-    except Exception as error:  # Unknown suffixes and unreadable files.
+    except Exception as error:
         fail(2, f"cannot read {args.input}: {error}")
     check_bitrate(args)
     bus = open_bus(args)
@@ -322,7 +309,7 @@ def replay_command(args):
             count += 1
             if args.max_messages is not None and count >= args.max_messages:
                 break
-    except Exception as error:  # A send failure or a log that turns unreadable after frames went out.
+    except Exception as error:
         fail(3, f"replay on {args.interface} channel {args.channel} stopped after {count} frame(s): {error}",
              HINTS.get(args.interface) if isinstance(error, can.CanError) else None)
     finally:

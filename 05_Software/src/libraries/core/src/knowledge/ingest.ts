@@ -61,21 +61,14 @@ export interface DocumentResult {
   reason?: DocumentReason;
   chunks?: Chunk[];
   derived?: DocumentDerived;
-  /**
-   * Indexed for keyword search only, for this reason: the local embedding model is unavailable, or
-   * (`failed`) embedding this document failed for another reason.
-   */
   semantic?: { unavailable: string; failed?: true };
 }
 export type DocumentProcessor = ((input: DocumentInput) => Promise<DocumentResult>) & {
   modelId?(model: EmbeddingModelId): string;
   release?(root: string): Promise<void>;
-  /** Document selection; the desktop app runs it in its indexer process (TASK-f09609fd). */
   select?(input: SelectInput): Promise<Selection>;
-  /** Source hashing; the desktop app runs it in its indexer process (TASK-f09609fd). */
   inspect?(input: InspectInput): Promise<SourceInspection>;
 };
-/** Live selection phase, scoped by WorkbenchService to the workbench that owns the ingester. */
 export type DocumentIndexPhase =
   | "scanning"
   | "indexing"
@@ -95,25 +88,15 @@ export interface IngestOptions {
   statusChanged?: () => void;
   indexerStopped?: boolean;
   process?: DocumentProcessor;
-  /** The application's Indexing pause in ms, read at each request (REQ-FUNC-2fba7b9c); 1000 when absent. */
   pauseMs?: () => number;
-  /**
-   * Why a document ended "failed · PROCESSING": the row keeps only the code, so the application log
-   * gets the kind, the stage and the error text, with the workbench folder replaced (never the content).
-   */
   failed?: (detail: {
     kind: string;
     stage: "process" | "crash" | "result" | "embedding";
     error: string;
   }) => void;
-  /**
-   * The local embedding model is missing or altered, so documents are indexed for keyword search only.
-   * Called once per ingester: an installation problem, not one per document.
-   */
   semanticUnavailable?: (reason: string) => void;
 }
 
-/** A short, single-line description of a processing failure for the application log. */
 function failureText(error: unknown, root: string): string {
   const text =
     error instanceof Error
@@ -123,20 +106,14 @@ function failureText(error: unknown, root: string): string {
         : String(error);
   return text.split(root).join("<workbench>").replace(/\s+/g, " ").slice(0, 300);
 }
-/** Literal include prefixes bound recursive monitoring; policy files stay live independently. */
 function watchTargets(root: string, docs: WorkbenchConfig["docs"]): string[] {
   let include: string[] = [];
   try {
     include = documentSelection(docs).include;
-  } catch {
-    // Invalid selection remains a reconcile error; never expand its monitoring outside the root.
-  }
-  // The .gitignore files in the folders above each target apply to it; the ones inside a target
-  // are watched with it.
+  } catch {}
   const gitignores = docs.gitignore ? [join(root, ".gitignore")] : [];
   const roots = include.map((pattern) => {
     const parts = picomatch.scan(pattern).base.split("/").filter(Boolean);
-    // An explicit nested target must not bypass followSymlinks=false on its ancestors.
     for (let i = 1; i < parts.length; i++) {
       const ancestor = join(root, ...parts.slice(0, i));
       try {
@@ -159,25 +136,15 @@ function watchTargets(root: string, docs: WorkbenchConfig["docs"]): string[] {
   ].sort();
 }
 const isGitignore = (rel: string) => rel === ".gitignore" || rel.endsWith("/.gitignore");
-/** The coarsest file time step in use (FAT): closer than this, two writes can share one time. */
 const RACY_MS = 2000;
-/** The longest a run of changes defers indexing, or the Indexing pause when that is longer. */
 const MAX_DEFER_MS = 10_000;
-/**
- * How long an unchanged document whose embedding failed keeps its keyword-only index before the next try
- * (P3 of the 2026-12-18 review): without a model every pass re-read, re-chunked and re-embedded them all.
- */
 const EMBEDDING_RETRY_MS = 10 * 60_000;
 const embeddingFailureKey = (path: string, sha256: string | null, modelId: string) =>
   JSON.stringify([path, sha256, modelId]);
 
-/** One serial ingest queue owned by one writable workbench, independent of session writes. */
 export class Ingester {
-  /** Whether the unavailable embedding model was already reported. */
   private semanticReported = false;
-  /** The last document that reached the embedding model found it unavailable; shown in the index status. */
   private semanticUnavailable = false;
-  /** When the embedding of a document content failed for a model, by `embeddingFailureKey`. */
   private readonly embeddingFailures = new Map<string, number>();
   private readonly rows: DocumentsRepository;
   private readonly queue = new WriteQueue();
@@ -190,7 +157,6 @@ export class Ingester {
   private watcherUpdates: Promise<void> = Promise.resolve();
   private watcherFailed = false;
   private timer: ReturnType<typeof setTimeout> | undefined;
-  /** When the first change of the current burst asked for a pass. */
   private deferredSince: number | undefined;
   private closed = false;
   private active = false;
@@ -203,30 +169,15 @@ export class Ingester {
   private closePromise: Promise<void> | undefined;
   private ignored = createIgnoreRules();
   private ignoreText = "";
-  /** Counts .gitignore edits, so the watcher registers the folders an edit lets back in. */
   private gitignoreEdits = 0;
   private patterns = "";
   private matches = (_path: string) => false;
   private excluded = (_path: string) => false;
   private selectedVolume: DocumentVolume | null = null;
   private selectedGuard: DocumentGuard | null = null;
-  /** Indexer crashes per document content while it was processed (RULING-006). */
   private readonly crashes = new Map<string, number>();
-  /**
-   * Document content processed since this workbench opened. A failure stored by an earlier open
-   * gets one more try, so a transient one (worker crash, deadline on a busy machine) heals itself.
-   */
   private readonly attempted = new Set<string>();
-  /**
-   * When this open last confirmed a document's result that is not an index (needs OCR, failed, binary)
-   * for its content. The size-and-time shortcut covered indexed documents only, so every pass read
-   * and hashed these again (G8).
-   */
   private readonly settled = new Map<string, number>();
-  /**
-   * True for a folder the walk and the watcher must not enter, or a file that is no document:
-   * neither is listed further, opened or recorded (TASK-e5310cdb).
-   */
   private skipped(rel: string, directory: boolean): boolean {
     return skipEntry(rel, directory, this.ignored, this.excluded);
   }
@@ -284,10 +235,8 @@ export class Ingester {
         if (!rel || targets.includes(path)) return false;
         if (this.options.config().docs.gitignore && isGitignore(rel) && !stats?.isDirectory())
           return this.ignored(rel);
-        // Excluded folders are never registered, so their contents are not walked or watched.
         if (stats?.isDirectory()) return this.skipped(rel, true);
         if (stats?.isFile()) return this.skipped(rel, false);
-        // Type not known yet: only skip what is ignored both as a file and as a folder.
         return this.ignored(rel) && this.ignored(`${rel}/`);
       },
     });
@@ -298,7 +247,6 @@ export class Ingester {
       settleReady = resolve;
       watcher.once("ready", () => {
         resolve();
-        // Chokidar can report ready after an error from the same registration.
         if (cancelled || failed || this.watcher !== watcher) return;
         this.watcherFailed = false;
         this.request();
@@ -334,11 +282,7 @@ export class Ingester {
     return { watcher, ready, cancelReady };
   }
   private watchKey = "";
-  /** Targets plus the pruning policy: a policy change re-registers newly allowed folders. */
   private watcherKey(targets: string[]): string {
-    // A root can appear after Chokidar's initial stat but before its parent listener is ready.
-    // Its ready reconciliation then sees files without having registered their change listeners.
-    // Rebinding when target kinds change closes that gap through the existing readiness queue.
     const roots = targets.map((target) => {
       try {
         const info = lstatSync(target);
@@ -379,9 +323,7 @@ export class Ingester {
     if (this.closed) return;
     try {
       this.options.emit(event);
-    } catch {
-      /* observers cannot undo storage */
-    }
+    } catch {}
   }
   private mutation<T>(action: () => T): T {
     if (this.closed) throw veraError("DENIED");
@@ -400,8 +342,6 @@ export class Ingester {
     const configured = this.options.pauseMs?.();
     const pause =
       configured !== undefined && Number.isFinite(configured) && configured >= 0 ? configured : 1000;
-    // Each change restarts the pause, but a file written without a break (a log a program keeps
-    // appending to) must not hold every other change back: a burst waits at most MAX_DEFER_MS.
     const now = Date.now();
     this.deferredSince ??= now;
     const left = this.deferredSince + Math.max(MAX_DEFER_MS, pause) - now;
@@ -420,8 +360,6 @@ export class Ingester {
     void this.queue.run(async () => {
       this.requested = false;
       try {
-        // A missing root can appear after the ready event, while this debounce is pending.
-        // Register it and await that generation before publishing rows from its first scan.
         this.refreshWatcher();
         await this.waitForWatcher();
         await this.runPass(false);
@@ -435,12 +373,10 @@ export class Ingester {
       }
     });
   }
-  /** Keep the indexed document count stable during confirmation validation and saving. */
   withStableDocuments<T>(action: () => Promise<T>): Promise<T> {
     return this.publications.run(action);
   }
 
-  /** Discard this workbench's old vectors and admit replacement work in the background. */
   embeddingModelChanged(): void {
     try {
       this.mutation(() => {
@@ -477,7 +413,6 @@ export class Ingester {
     if (changedModel) this.rebuilding = true;
   }
 
-  /** Explicit reindex executes in the same queue as background batches. */
   reindex(failedOnly = false): Promise<void> {
     if (this.closed) return Promise.reject(veraError("DENIED"));
     this.reindexRuns++;
@@ -501,7 +436,6 @@ export class Ingester {
     });
   }
 
-  /** Initial watcher readiness and queued reconciliation are unsettled selection states. */
   phase(): DocumentIndexPhase {
     if (this.closed) return "unknown";
     if (this.stopped || this.watcherFailed) return "blocked";
@@ -530,11 +464,9 @@ export class Ingester {
   private async runPass(clear: boolean): Promise<void> {
     if (this.closed) return;
     this.passPhase = "scanning";
-    // A prior guard describes its own selection, not a failed attempt to measure a new one.
     this.selectedGuard = null;
     this.status.notify();
     try {
-      // Select before a full reindex so an unavailable indexer or guard leaves the old index intact.
       await this.reconcile(clear ? await this.selected() : undefined, clear);
     } catch (error) {
       this.passPhase = "blocked";
@@ -542,10 +474,6 @@ export class Ingester {
     }
   }
 
-  /**
-   * "Index anyway": stores the approved selection count in the workbench database, where it
-   * survives Reindex, and reconciles again (TASK-4321c06b).
-   */
   approve(files: number): void {
     this.mutation(() => {
       this.options.db
@@ -554,7 +482,6 @@ export class Ingester {
     });
     this.request();
   }
-  /** The count approved with "Index anyway"; null without an approval. */
   approved(): number | null {
     const value = this.options.db
       .prepare("SELECT value FROM meta WHERE key='index_approved_files'")
@@ -563,7 +490,6 @@ export class Ingester {
     const files = Number(value);
     return typeof value === "string" && Number.isSafeInteger(files) && files > 0 ? files : null;
   }
-  /** The count guard of the last selection; null when it was indexed or before the first one. */
   guard(): DocumentGuard | null {
     return this.selectedGuard && structuredClone(this.selectedGuard);
   }
@@ -586,7 +512,6 @@ export class Ingester {
     }
     await this.queue.drain();
   }
-  /** The selected paths and the skipped ones; the volume counts only what gets indexed. */
   private async selected(): Promise<{ guard: PathGuard; paths: string[]; skipped: string[]; bytes: number }> {
     const guard = await PathGuard.create(this.options.root);
     const select = this.options.process?.select ?? selectDocuments;
@@ -603,11 +528,9 @@ export class Ingester {
       bytes: selection.paths.reduce((sum, entry) => sum + entry.size, 0),
     };
   }
-  /** The last selection's document count and source bytes; null before the first one. */
   volume(): DocumentVolume | null {
     return this.selectedVolume && { ...this.selectedVolume };
   }
-  /** Unlike tool reads, ingest follows no file/directory aliases, even within the root. */
   private async ordinary(guard: PathGuard, path: string) {
     return (await ordinaryFile(this.options.root, guard, path)).target;
   }
@@ -624,15 +547,12 @@ export class Ingester {
     this.status.seed(this.options.db);
     this.selectedVolume = { files: paths.length, bytes };
     this.emit({ type: "index.volume", files: paths.length, bytes });
-    // Above the file limit nothing is indexed, changed or removed until the user decides; the
-    // selection is never cut to an arbitrary first part (TASK-4321c06b).
     this.selectedGuard = documentGuard(paths, this.options.config().docs.maxFiles, this.approved());
     this.emit({ type: "index.guard", guard: this.selectedGuard });
     if (this.selectedGuard) {
       this.passPhase = "blocked";
       return;
     }
-    // Skipped documents keep a row, so the Files tab shows them with their reason.
     const selected = new Set([...paths, ...skipped]);
     await this.publications.run(async () => {
       if (this.closed) return;
@@ -676,11 +596,9 @@ export class Ingester {
         this.rebuilding = rebuildingEmbeddings(this.options.db);
       }
     });
-    // A quiet moment: every selected document has its row and no further run is queued.
     if (!this.closed && !this.requested) await this.pruneCache();
     this.passPhase = incomplete ? "blocked" : exceptions ? "settled-with-exceptions" : "settled";
   }
-  /** Drops cached extractions that no stored document refers to; a failure only leaves files behind. */
   private async pruneCache(): Promise<void> {
     try {
       this.options.assertWritable();
@@ -689,9 +607,7 @@ export class Ingester {
         .pluck()
         .all() as string[];
       await pruneExtractionCache(this.options.root, new Set(hashes));
-    } catch {
-      /* the cache only saves a repeated extraction */
-    }
+    } catch {}
   }
   private publish(
     record: Omit<DocumentRecord, "id">,
@@ -716,12 +632,10 @@ export class Ingester {
     return this.publications.run(async () => this.publish(record, true));
   }
 
-  /** Whether the unchanged document lacks vectors for a model the processor can identify. */
   private needsEmbedding(doc: DocumentRecord): boolean {
     const modelId = this.embeddingModelId();
     const db = this.options.db;
     if (!modelId && !rebuildingEmbeddings(db)) return false;
-    // A recent failure for this content and model waits for the retry time; an explicit rebuild does not.
     const failedAt =
       modelId && this.embeddingFailures.get(embeddingFailureKey(doc.path, doc.sha256, modelId));
     if (failedAt && this.options.now().getTime() - failedAt < EMBEDDING_RETRY_MS && !rebuildingEmbeddings(db))
@@ -740,14 +654,12 @@ export class Ingester {
     try {
       return this.options.process?.modelId?.(this.options.config().embeddings.model);
     } catch {
-      // Keep the existing index. An explicit rebuild still reports the unavailable model in progress.
       return undefined;
     }
   }
   private async ingest(guard: PathGuard, path: string): Promise<DocumentStatus> {
     const status = await this.ingestOnce(guard, path);
     const row = this.rows.get(path);
-    // A content-hashed result that processing will not change until the file does.
     if (row?.sha256 && ["needs_ocr", "failed", "unsupported"].includes(row.status))
       this.settled.set(path, this.options.now().getTime());
     else this.settled.delete(path);
@@ -767,7 +679,6 @@ export class Ingester {
       error: null,
       indexedAt: null,
     };
-    // The path guard refuses this name on every platform; the row says why and the file is not opened.
     if (!portablePath(path)) {
       if (old?.status !== "unsupported" || old.error !== "NAME_UNSUPPORTED")
         await this.publishStatus({ ...record, status: "unsupported", error: "NAME_UNSUPPORTED" });
@@ -796,13 +707,10 @@ export class Ingester {
           await this.publishStatus({ ...record, status: "unsupported", error: "SIZE_LIMIT" });
         return "unsupported";
       }
-      // Selection admits documents only; a stray other path is recorded without being read.
       if (kind === "other") {
         await this.publishStatus({ ...record, status: "unsupported", error: "TYPE_UNSUPPORTED" });
         return "unsupported";
       }
-      // An indexed file with the same size and time is not read again. A time too close to the
-      // indexing could hide a second write of the same size, so that file is read.
       if (
         old?.status === "indexed" &&
         old.kind === kind &&
@@ -813,14 +721,12 @@ export class Ingester {
         !this.needsEmbedding(old)
       )
         return "indexed";
-      // The same for a result that is not an index, once this open has confirmed it for this content.
       const settledAt = this.settled.get(path);
       if (
         old &&
         settledAt !== undefined &&
         old.status !== "indexed" &&
         old.status !== "pending" &&
-        // A failure is tried once per open and again under other embedding settings, as below.
         (old.status !== "failed" || (!!old.sha256 && this.attempted.has(attemptKey(old.sha256)))) &&
         old.kind === kind &&
         old.bytes === before.size &&
@@ -857,14 +763,11 @@ export class Ingester {
       preserveOnInspectionFailure = false;
       retainIndex = unchanged && old.status === "indexed" && this.needsEmbedding(old);
       attemptedSettings = this.options.config().embeddings;
-      // A document that crashed the indexer twice stays failed until its content changes.
       if ((this.crashes.get(attemptKey(record.sha256)) ?? 0) >= 2) {
         if (!retainIndex && (old?.status !== "failed" || old.sha256 !== record.sha256))
           await this.publishStatus({ ...record, status: "failed", error: "PROCESSING" });
         return "failed";
       }
-      // Unchanged content keeps its result. That includes a failure, once it was tried since the
-      // workbench opened: after that it waits for a content change or Reindex, which clears the rows.
       const attempt = attemptKey(record.sha256);
       if (
         unchanged &&
@@ -929,8 +832,6 @@ export class Ingester {
           this.semanticReported = true;
           this.options.semanticUnavailable?.(result.semantic.unavailable);
         }
-        // Only a result that reached the model says whether it is there: vectors clear the notice, a
-        // missing model sets it; another embedding failure or a document with nothing to embed leaves it.
         const unavailable = result.semantic
           ? !result.semantic.failed || this.semanticUnavailable
           : result.chunks?.length && result.derived?.vectors
@@ -941,7 +842,6 @@ export class Ingester {
           this.status.notifySoon();
         }
         if (retainIndex) {
-          // Its keyword index stays; the vectors are added when the model is available again.
           if (result.semantic) return "indexed";
           if (
             result.status !== "indexed" ||
@@ -983,7 +883,6 @@ export class Ingester {
           this.request();
           return "pending";
         }
-        // A lost indexer process is retried by the next reconciliation (TASK-f09609fd).
         const lost = error as { retry?: unknown; crashed?: unknown } | null;
         const preserve =
           retainIndex || (preserveOnInspectionFailure && rebuildingEmbeddings(this.options.db));

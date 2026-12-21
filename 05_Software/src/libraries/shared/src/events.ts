@@ -58,7 +58,6 @@ export const appEventSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("provider.quota.changed"), id: customProviderIdSchema }),
   z.strictObject({
     type: z.literal("provider.openaiRateLimits.changed"),
-    // Omitted only when a credential change invalidates every model.
     modelRef: openAiRateLimitModelSchema.optional(),
   }),
   z.strictObject({ type: z.literal("settings.changed") }),
@@ -68,7 +67,6 @@ export const appEventSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({ type: z.literal("update.changed"), snapshot: updateSnapshotSchema }),
   z.strictObject({ type: z.literal("indexer.status"), state: indexerStateSchema }),
-  /** The plugin catalog was read again (an update check); the Plugins page reloads its view. */
   z.strictObject({ type: z.literal("plugins.catalog") }),
   z.strictObject({
     type: z.literal("plugins.provision.progress"),
@@ -77,13 +75,10 @@ export const appEventSchema = z.discriminatedUnion("type", [
     program: z.string().max(64).optional(),
   }),
   z.strictObject({ type: z.literal("dictation.interrupted"), id: dictationJobIdSchema }),
-  /** A session's turn, approval, title or status, or the set of open workbenches changed: read session.activity. */
   z.strictObject({ type: z.literal("session.activity") }),
   z.strictObject({ type: z.literal("session.notification.clicked"), token: z.uuid() }),
   z.strictObject({ type: z.literal("session.notification.sound"), sound: notificationSampleSchema }),
-  /** A turn was admitted or ended, or the Concurrent turns limit changed (REQ-FUNC-33cd5f9f). */
   z.strictObject({ type: z.literal("session.capacity"), ...turnCapacitySchema.shape }),
-  /** A workbench's diagnostic capture started, stopped or expired: read diagnostics.capture.status. */
   z.strictObject({ type: z.literal("diagnostics.capture"), workbenchId: workbenchIdSchema }),
 ]);
 export type AppEvent = z.infer<typeof appEventSchema>;
@@ -104,7 +99,6 @@ export const workbenchEventSchema = z.discriminatedUnion("type", [
     failed: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER),
   }),
   z.strictObject({ type: z.literal("index.volume"), ...documentVolumeSchema.shape }),
-  /** The count guard of the last selection; null when it indexes (TASK-4321c06b). */
   z.strictObject({ type: z.literal("index.guard"), guard: documentGuardSchema.nullable() }),
   z.strictObject({ type: z.literal("opened"), workbench: workbenchSnapshotSchema }),
   z.strictObject({ type: z.literal("closed") }),
@@ -117,7 +111,6 @@ export const workbenchEventSchema = z.discriminatedUnion("type", [
 ]);
 export type WorkbenchEvent = z.infer<typeof workbenchEventSchema>;
 const count = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
-/** What a chat request's context is made of, in display order (REQ-FUNC-d1ba52d3). */
 export const contextCategories = [
   "system",
   "workbench",
@@ -137,14 +130,12 @@ export const contextCategories = [
   "images",
 ] as const;
 export type ContextCategory = (typeof contextCategories)[number];
-/** Estimated tokens per category of one request; they add up to its counted context. Absent = none. */
 export const contextBreakdownSchema = z.partialRecord(z.enum(contextCategories), count);
 export type ContextBreakdown = z.infer<typeof contextBreakdownSchema>;
 export const usageEventSchema = z.strictObject({
   type: z.literal("usage.updated"),
   inputTokens: count,
   outputTokens: count,
-  /** User messages whose processing owns the newly reported consumption. */
   promptIds: z.array(z.string().min(1)).min(1).optional(),
   contextTokens: count.optional(),
   contextWindow: count.optional(),
@@ -154,9 +145,7 @@ export const usageEventSchema = z.strictObject({
   estimated: z.boolean().optional(),
   compactionStatus: z.enum(["none", "running", "completed", "unavailable", "failed"]).optional(),
   requestViewTokens: count.optional(),
-  /** The categories of the chat request this update prepared; summary requests carry none. */
   breakdown: contextBreakdownSchema.optional(),
-  /** Reported input tokens per conservatively estimated token of the request just answered. */
   calibration: z
     .strictObject({ modelRef: z.string().min(1), ratio: z.number().positive().max(1) })
     .optional(),
@@ -188,15 +177,10 @@ export const sessionEventSchema = z.discriminatedUnion("type", [
     mode: permissionModeSchema.optional(),
     reasoning: reasoningOptionSchema.nullable().optional(),
     suggestNextSteps: z.literal(true).optional(),
-    /** Recorded before roles existed; read only when no promptRoles is recorded (REQ-FUNC-1d0e3cf1). */
     promptProfile: promptProfileSchema.optional(),
-    /** Recorded once, before the session's first request; every later request uses them (REQ-FUNC-396279ff). */
     promptRoles: promptRolesSchema.optional(),
-    /** Recorded with the profile: the workbench's Environment context choice (REQ-FUNC-a1cd50fc). */
     environmentContext: z.boolean().optional(),
-    /** The machine snapshot recorded when environmentContext is true (REQ-FUNC-4f6389c5). */
     environment: machineSnapshotSchema.optional(),
-    /** Session-scope Advanced values; null clears one (REQ-DATA-96ef3dd6). */
     advanced: z.record(z.string().max(64), z.union([z.number(), z.boolean(), z.null()])).optional(),
   }),
   z.strictObject({ type: z.literal("session.imported"), key: externalChatImportKeySchema }),
@@ -206,7 +190,6 @@ export const sessionEventSchema = z.discriminatedUnion("type", [
     type: z.literal("turn.done"),
     turnId: z.string(),
     stopReason: stopReasonSchema,
-    /** Present when a limit stop came from the turn's tool-call limit, not a context or output limit. */
     limit: z.enum(["toolCalls", "output"]).optional(),
   }),
   z.strictObject({
@@ -215,10 +198,8 @@ export const sessionEventSchema = z.discriminatedUnion("type", [
     text: z.string(),
     parentSessionId: sessionIdSchema.optional(),
     images: messageImagesSchema.optional(),
-    /** Send time in epoch milliseconds; absent on events recorded before send times existed. */
     timestamp: count.optional(),
   }),
-  /** A derived history summary the agent request uses instead of the covered messages; not chat content. */
   z.strictObject({
     type: z.literal("context.compacted"),
     covered: count,
@@ -241,7 +222,6 @@ export const sessionEventSchema = z.discriminatedUnion("type", [
     timestamp: count,
   }),
   z.strictObject({ type: z.literal("message.delivered"), messageIds: z.array(z.string()).min(1) }),
-  /** The user stopped the turn before these queued messages were delivered; they leave the transcript. */
   z.strictObject({ type: z.literal("message.withdrawn"), messageIds: z.array(z.string()).min(1) }),
   z.strictObject({ type: z.literal("message.delta"), messageId: z.string(), text: z.string() }),
   z.strictObject({ type: z.literal("reasoning.delta"), messageId: z.string(), text: z.string() }),
@@ -257,26 +237,19 @@ export const sessionEventSchema = z.discriminatedUnion("type", [
     callId: z.string(),
     name: z.string(),
     args: z.unknown(),
-    /** Set only on events sent to the renderer (PERF-06): full UTF-8 size of the cut args JSON. */
     truncated: z.strictObject({ args: count }).optional(),
   }),
   z.strictObject({ type: z.literal("tool.update"), callId: z.string(), text: z.string() }),
-  /**
-   * Live: how many characters of the arguments of a reply's tool call at `index` the model has written
-   * since the previous event, before the call runs. A count, not the text: the call shows its arguments.
-   */
   z.strictObject({ type: z.literal("tool.input"), messageId: z.string(), index: count, chars: count }),
   z.strictObject({
     type: z.literal("tool.done"),
     callId: z.string(),
     ok: z.boolean(),
     summary: z.string(),
-    /** Canonical paths of an outside program call, independent of approval policy and output truncation. */
     program: programApprovalSchema.optional(),
     documentSearch: documentSearchMetadataSchema.optional(),
     preview: z.string().optional(),
     durationMs: count,
-    /** Set only on events sent to the renderer (PERF-06): full UTF-8 size of the cut preview. */
     truncated: z.strictObject({ preview: count }).optional(),
   }),
   z
@@ -306,7 +279,6 @@ export const sessionEventSchema = z.discriminatedUnion("type", [
       bytes: count,
       download: downloadApprovalSchema.optional(),
       program: programApprovalSchema.optional(),
-      /** Set only on events sent to the renderer (PERF-06): full UTF-8 size of the cut diff. */
       truncated: z.strictObject({ diff: count }).optional(),
     })
     .refine(validDownloadApproval)
@@ -321,7 +293,6 @@ export const sessionEventSchema = z.discriminatedUnion("type", [
     type: z.literal("change.recorded"),
     changeId: count,
     path: z.string(),
-    // A diff that ran out of its calculation budget has no counts: diffIncomplete replaces them.
     added: count.optional(),
     removed: count.optional(),
     diffIncomplete: z.literal(true).optional(),

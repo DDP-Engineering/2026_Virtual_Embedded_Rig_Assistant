@@ -1,5 +1,3 @@
-// REQ-FUNC-a1cd50fc, REQ-FUNC-4f6389c5, REQ-REL-88f80f78, REQ-FUNC-90aa3568, REQ-FUNC-ccb22310,
-// REQ-UX-2ebed62c, REQ-UX-843f200d, REQ-FUNC-23917ffb
 import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -32,7 +30,6 @@ const immediate: MachineSnapshot = {
   serial: { state: "unavailable" },
 };
 
-/** A session service over a replay gateway whose host reports `workbench.environment` as the current setting. */
 async function harness(model = "replay/read-then-answer", collect?: () => Promise<MachineSnapshot>) {
   const root = await mkdtemp(join(tmpdir(), "vera-environment-"));
   await mkdir(join(root, ".vera"));
@@ -54,7 +51,6 @@ async function harness(model = "replay/read-then-answer", collect?: () => Promis
     collect: vi.fn(collect ?? (async () => snapshot(++collected))),
     immediate: vi.fn(() => immediate),
   };
-  /** The machine snapshot of each prompt the service asked the host for, in order. */
   const machines: (MachineSnapshot | undefined)[] = [];
   const time = { now: NOW };
   const host = (db = storage.db): SessionHost => ({
@@ -142,7 +138,6 @@ it("records one snapshot at the first request and reuses it for later turns, Com
   expect(h.environment.collect).toHaveBeenCalledTimes(1);
   expect(h.recorded(id)).toHaveLength(1);
 
-  // A new session takes a new snapshot.
   const other = h.state.service.create().id;
   expect((await h.turn(other, "Read the board")).system).toContain("COM2");
   expect(h.environment.collect).toHaveBeenCalledTimes(2);
@@ -163,7 +158,6 @@ it("follows the current setting until the first request and ignores later change
   expect(userTexts(offAgain).every((text) => !String(text).startsWith("[Local time:"))).toBe(true);
   expect(h.environment.collect).not.toHaveBeenCalled();
 
-  // Created while off, first request after the setting was turned on.
   expect((await h.turn(later, "Read the board")).system).toContain(renderMachineBlock(snapshot(1)));
 });
 
@@ -205,7 +199,6 @@ it("starts the model's copy of each user message with its recorded local time an
   await h.reopen();
   const third = await h.turn(id, "Once more");
   expect(userTexts(third).slice(0, 2)).toEqual(userTexts(second));
-  // The transcript shows the user's own text.
   const texts = h.state.service
     .get(id)
     .snapshot.items.filter((item) => item.kind === "user")

@@ -1,4 +1,3 @@
-// REQ-FUNC-39dc23b2 REQ-FUNC-a0ed7785 REQ-REL-ee363d68 REQ-SEC-6cf2d0e1
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
@@ -30,7 +29,6 @@ interface ExaConnection {
   request?: { signal: AbortSignal; reused: boolean; fail: (error: WebFailure) => WebFailure };
 }
 
-/** Restricted Exa client: no configurable server, OAuth, billing, sampling or server instructions. */
 export class ExaWebProvider implements WebProvider {
   private idle?: ExaConnection;
   private closed = false;
@@ -46,7 +44,6 @@ export class ExaWebProvider implements WebProvider {
     } = {},
   ) {}
 
-  /** Release the idle connection when the owning Web access configuration changes. */
   async close() {
     this.closed = true;
     const idle = this.idle;
@@ -76,7 +73,6 @@ export class ExaWebProvider implements WebProvider {
         /^Title:\s*([^\n]*)\nURL:\s*(\S+)[^\n]*\n(?:(?!Highlights:|Text:|Content:)[^\n]*\n)*(?:Highlights:|Text:|Content:)\s*\n?([\s\S]*)$/.exec(
           block.trim(),
         );
-      // One malformed block never discards the sources that did parse.
       if (!match) {
         malformed++;
         continue;
@@ -90,9 +86,7 @@ export class ExaWebProvider implements WebProvider {
           content: content.slice(0, 3500),
         });
         truncated ||= content.length > 3500;
-      } catch {
-        /* Never pass a local or credential-bearing source URL to the agent. */
-      }
+      } catch {}
     }
     if (!sources.length)
       throw new WebFailure(
@@ -107,12 +101,9 @@ export class ExaWebProvider implements WebProvider {
     const args = readSchema.parse(request);
     const requested = webUrl(args.url);
     const fetchPage = async () => {
-      // The whole page is requested and the window cut here: Exa has no start position, and its text can
-      // end short of the size asked for, which hid that a page went on.
       const text = (
         await this.call("web_fetch_exa", { urls: [requested], maxCharacters: WEB_PAGE_CHARACTERS }, signal)
       ).trim();
-      // The title and URL lines, then lines such as Published and Author, end at the first blank line.
       const blank = text.search(/\n[ \t]*\n/);
       const match = /^#\s*([^\n]*)\nURL:\s*(\S+)/.exec(blank < 0 ? "" : text.slice(0, blank));
       if (!match)
@@ -120,7 +111,6 @@ export class ExaWebProvider implements WebProvider {
       const [, title = "", url = ""] = match;
       return { title, url, body: text.slice(blank).trim() };
     };
-    // Later windows of the same page reuse the fetched text (V4).
     const { title, url, body } = this.options.pages
       ? await this.options.pages.get(`exa:${requested}`, fetchPage)
       : await fetchPage();
@@ -188,7 +178,6 @@ export class ExaWebProvider implements WebProvider {
               throw new WebFailure(
                 "Web search authentication failed. Check the selected access mode or API key.",
               );
-            // An optional SSE listening stream is not supported by stateless Exa.
             if (request.method === "GET" && response.status === 405) return response;
             throw new WebFailure("Web search service is unavailable. Try again later.");
           }
@@ -260,7 +249,6 @@ export class ExaWebProvider implements WebProvider {
     const { client, transport } = connection;
     connection.request = { signal, reused: idle !== undefined, fail };
     let reusable = false;
-    // Ensure pending initialize/stream reads terminate even if the server never responds.
     const abort = () => {
       void client.close().catch(() => {});
     };

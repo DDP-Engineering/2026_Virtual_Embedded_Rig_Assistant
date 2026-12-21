@@ -24,7 +24,6 @@ export function rasterSignature(bytes: Uint8Array): RasterFormat | undefined {
   if (at(0, [82, 73, 70, 70]) && at(8, [87, 69, 66, 80])) return "webp";
 }
 
-/** Allows unnamed clipboard payloads and checks any supplied filename extension against the bytes. */
 export function composerRasterFormat(name: string, bytes: Uint8Array, requireExtension: boolean) {
   const signature = rasterSignature(bytes);
   return requireExtension || /\.[^./\\]+$/.test(name)

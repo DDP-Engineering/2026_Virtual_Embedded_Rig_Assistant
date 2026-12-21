@@ -30,7 +30,6 @@ def positive(text: str) -> int:
 
 
 def value_text(value, unit):
-    # 15 significant digits keep every scaled value exact without float noise such as 0.30000000000000004.
     text = format(value, ".15g") if isinstance(value, float) else str(value)
     return f"{text} {unit}" if unit else text
 
@@ -58,11 +57,11 @@ def main():
 
     try:
         database = cantools.database.load_file(args.dbc, strict=not args.no_strict)
-    except Exception as error:  # cantools raises parser-specific errors.
+    except Exception as error:
         fail(f"cannot load {args.dbc}: {error}")
     try:
         reader = can.LogReader(args.input)
-    except Exception as error:  # Unknown suffixes and unreadable files.
+    except Exception as error:
         fail(f"cannot read {args.input}: {error}")
     decoded = collections.Counter()
     unknown = collections.Counter()
@@ -80,7 +79,7 @@ def main():
             continue
         try:
             signals = definition.decode(message.data, decode_choices=not args.no_choices)
-        except Exception as error:  # Wrong length or a malformed multiplexer.
+        except Exception as error:
             errors[definition.name] += 1
             print(f"{message.timestamp:.6f} {message.arbitration_id:03X} {definition.name} error: {error}")
             continue

@@ -105,7 +105,6 @@ it("refuses retargeted saved workbench and additional-folder roots", async () =>
   }
 });
 
-// F9: the user clicked the link to open the report, so Enter opens it; Escape still cancels.
 it("shows the canonical report path, defaults to Open and cancels on Escape", () => {
   const path = "D:\\swap\\Vision-C\\Raport.html";
   expect(chatHtmlConfirmation("ro", path)).toMatchObject({

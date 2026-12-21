@@ -17,7 +17,6 @@ vi.mock("chokidar", async (original) => {
       const ready = new Promise<void>((resolve) => {
         watcher.once("ready", resolve);
         watcher.once("error", () => resolve());
-        // A watcher closed during its first scan never reports ready.
         const close = watcher.close.bind(watcher);
         watcher.close = () => {
           resolve();
@@ -42,7 +41,6 @@ function latestWatcher() {
   if (!current) throw Error("No watcher was started");
   return current;
 }
-/** The watcher in use once it is ready; the ingester may replace its first one while it starts. */
 async function readyWatcher() {
   for (;;) {
     const current = latestWatcher();
@@ -311,7 +309,6 @@ it("debounces bursts for one second and skips identical hashes without processin
   await expect.poll(() => calls, { timeout: 7000 }).toBe(2);
 }, 25000);
 
-// REQ-FUNC-2fba7b9c
 it("waits the application's Indexing pause before it indexes a change", async () => {
   const h = await harness(async () => ({ status: "indexed" }));
   const pauses = () =>
@@ -333,16 +330,13 @@ it("starts a pass at most 10 s after the first of a run of changes that never pa
   const spy = vi.spyOn(globalThis, "setTimeout");
   const clock = vi.spyOn(Date, "now");
   const start = Date.now();
-  // The last pause the ingest service asked for (its other timers use other delays).
   const delays = () => spy.mock.calls.map(([, delay]) => delay).filter((delay) => typeof delay === "number");
   try {
     clock.mockReturnValue(start);
     await h.service.updateConfig({ name: "Burst one" });
     expect(delays().at(-1)).toBe(1000);
-    // Changes keep coming every 0.9 s: each restarts the pause, until the burst reaches 10 s.
     clock.mockReturnValue(start + 9_500);
     await h.service.updateConfig({ name: "Burst two" });
-    // The harness's own first request may have opened the burst a few ms before the clock was set.
     expect(delays().at(-1)).toBeLessThanOrEqual(500);
     expect(delays().at(-1)).toBeGreaterThan(400);
     clock.mockReturnValue(start + 10_400);
@@ -354,7 +348,6 @@ it("starts a pass at most 10 s after the first of a run of changes that never pa
   }
 });
 
-// REQ-FUNC-ad5868a2
 it("documentation preview counts exactly the documents ingest admits for the same selection", async () => {
   const h = await harness(async () => ({ status: "indexed", chunks: [] }));
   const files: Record<string, string> = {
@@ -397,7 +390,6 @@ it("documentation preview counts exactly the documents ingest admits for the sam
 
 it("enforces inclusive PDF/text limits, records binary text as unsupported and ignores other types", async () => {
   const h = await harness();
-  // PDF bytes are opaque to ingest; sparse files exercise actual sizes cheaply.
   for (const [name, bytes] of [
     ["exact.pdf", PDF_LIMIT],
     ["large.pdf", PDF_LIMIT + 1],
@@ -416,7 +408,6 @@ it("enforces inclusive PDF/text limits, records binary text as unsupported and i
   expect(rows.get("docs/exact.txt")).toMatchObject({ status: "pending", bytes: TEXT_LIMIT });
   for (const path of ["docs/large.pdf", "docs/large.txt"])
     expect(rows.get(path)).toMatchObject({ status: "unsupported", error: "SIZE_LIMIT", sha256: null });
-  // Files of other types are not selected, so they get no row (TASK-e5310cdb).
   expect(rows.get("docs/blob.bin")).toBeUndefined();
   expect(rows.get("docs/blob.txt")).toMatchObject({ status: "unsupported", error: "BINARY" });
 }, 15000);
@@ -666,7 +657,6 @@ it.each(["docs", "docs/"])(
     await h.service.updateConfig({ docs: { include: [include] } });
     await writeFile(join(h.folder, "docs/board.md"), "one");
     await h.service.reindexDocuments();
-    // Let startup/config batches settle before proving file-event admission.
     await new Promise((resolve) => setTimeout(resolve, 1300));
     const hash = h.row()?.sha256;
     await writeFile(join(h.folder, "docs/board.md"), "two");
@@ -750,7 +740,6 @@ it("rebuilds chunks when workbench embedding settings change without source edit
   expect(h.db.prepare("SELECT max(chars) FROM chunks").pluck().get()).toBeLessThanOrEqual(400);
 });
 
-// REQ-REL-2512a455: a root created after readiness must keep real change listeners too.
 it("observes rewrites when the selected source directory appears after watcher readiness", async () => {
   const h = await harness(undefined, undefined, false);
   await readyWatcher();
@@ -843,7 +832,6 @@ it.each(["rebind", "close"])("settles startup waitIdle when %s cancels readiness
     emit: () => {},
   });
   cleanup.push(() => ingest.close());
-  // Fault injection over a real watcher: startup IO hasn't delivered readiness yet.
   latestWatcher().watcher.removeAllListeners("ready");
   const pending = ingest.waitIdle();
   await Promise.resolve();
@@ -854,7 +842,6 @@ it.each(["rebind", "close"])("settles startup waitIdle when %s cancels readiness
   await pending;
 });
 
-// REQ-REL-7a48f161 REQ-SEC-58c879e8
 it("fails unreadable or oversized office files one by one while the rest of the folder indexes", async () => {
   const h = await harness(
     createDocumentProcessor(async () => {
@@ -864,7 +851,6 @@ it("fails unreadable or oversized office files one by one while the rest of the 
   const fixture = await readFile(
     new URL("../../../../../tests/fixtures/documents/office/review.docx", import.meta.url),
   );
-  // One stored entry whose central directory record declares 2 GiB uncompressed.
   const declaredHuge = zipSync({ "xl/workbook.xml": strToU8("<workbook/>") }, { level: 0 });
   const end = new DataView(declaredHuge.buffer, declaredHuge.byteOffset, declaredHuge.byteLength);
   end.setUint32(end.getUint32(declaredHuge.length - 22 + 16, true) + 24, 0x7fffffff, true);

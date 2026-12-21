@@ -39,7 +39,6 @@ export function parseSkill(content: string, folder: string) {
     throw Error("description");
   return { name: folder, description: data.description.trim(), body: match[2] ?? "" };
 }
-/** The installed folder of an enabled plugin whose skills/<name>/SKILL.md folders join the catalog. */
 export interface SkillPluginRoot {
   id: string;
   folder: string;
@@ -47,10 +46,6 @@ export interface SkillPluginRoot {
 }
 type Selection = { source: "plugin"; plugin: SkillPluginRoot } | { source: Exclude<SkillSource, "plugin"> };
 const byId = (a: SkillPluginRoot, b: SkillPluginRoot) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-/**
- * Separately authorized roots; callers supply names rather than filesystem authority. A name resolves
- * to the workbench skill, else the user skill, else the skill of the enabled plugin with the lowest id.
- */
 export class SkillCatalog {
   constructor(
     private readonly options: {
@@ -59,7 +54,6 @@ export class SkillCatalog {
       disabled: () => readonly string[];
       assertCurrent?: () => void;
       refresh?: (signal?: AbortSignal) => Promise<void>;
-      /** Enabled, issue-free plugins of the workbench. */
       plugins?: (signal?: AbortSignal) => Promise<readonly SkillPluginRoot[]>;
     },
   ) {}
@@ -88,7 +82,6 @@ export class SkillCatalog {
     if (this.options.refresh) await waitForAbort(this.options.refresh(signal), signal);
     this.check(signal);
   }
-  /** The enabled plugin with the lowest id that has a skills/<name> entry. */
   private async pluginOf(name: string, signal?: AbortSignal): Promise<SkillPluginRoot | undefined> {
     for (const plugin of await this.plugins(signal)) {
       this.check(signal);
@@ -127,9 +120,6 @@ export class SkillCatalog {
     const root = resolve(base);
     const parts = ["skills", name, ...slash.split("/")];
     let target = root;
-    // The host-chosen root may live behind an OS redirection above it (folder redirection, an MSIX
-    // container, a junctioned parent); it is trusted where it resolves. Below it, every segment must
-    // resolve to itself, so links inside the skills tree are still refused.
     let canonical = "";
     for (const [i, part] of ["", ...parts].entries()) {
       if (part) target = join(target, part);
@@ -192,8 +182,6 @@ export class SkillCatalog {
       )
         throw veraError("CONFLICT");
       const contentBytes = bytes.subarray(0, count);
-      // A skill written by hand on Windows is often UTF-16 (PowerShell's redirection) or in the ANSI code
-      // page (Set-Content, an older editor): it is read the way workbench documents are.
       if (isBinaryDocumentText(contentBytes)) throw veraError("INVALID");
       const content = decodeDocumentText(contentBytes);
       return { content, sha256: createHash("sha256").update(contentBytes).digest("hex") };
@@ -284,7 +272,6 @@ export class SkillCatalog {
     for (const source of ["workbench", "user"] as const) {
       this.check(signal);
       if (source === "user" && !this.options.userData) continue;
-      // An existing workbench folder shadows the user skill even if its content is invalid.
       await this.pathAt(this.root(source), name, "SKILL.md");
       try {
         await lstat(join(this.root(source), "skills", name));

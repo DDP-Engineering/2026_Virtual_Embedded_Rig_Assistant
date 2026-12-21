@@ -42,7 +42,6 @@ type Pending = {
   enabled: boolean;
 };
 
-/** Only the server can authorize an operation. The terminal returns a single-use receipt. */
 export class TerminalPluginSetup {
   private pending?: Pending | undefined;
   async call(
@@ -134,7 +133,6 @@ export class TerminalPluginSetup {
       } = previous;
       if (previous.enabled !== config.plugins.enabled.includes(id)) throw veraError("CONFLICT");
       if (source === "provision") {
-        // The provisioning queue may open the package much later. Guard every load inside that queue.
         const store: ProvisionerStore = {
           async load(key) {
             const loaded = await scoped.load(key);
@@ -178,7 +176,6 @@ export class TerminalPluginSetup {
   }
 }
 
-/** Saves like the Desktop settings: encrypted when the system can, otherwise unprotected (REQ-SEC-47e726a7). */
 async function saveCredential({ ref, secret, scope, username }: Save, host: TerminalPluginHost) {
   if (scope === "parts") {
     const parsed = partsSupplierIdSchema.safeParse(ref);

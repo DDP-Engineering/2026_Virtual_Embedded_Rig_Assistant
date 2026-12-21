@@ -1,11 +1,3 @@
-"""The BLE devices of the workbench registry `lab/resources.json` (spec REQ-DATA-f2cbfc23 section 1, kind ble-device),
-read from $BLE_REGISTRY.
-
-VERA validates the whole document before it reserves the device; ble-tool validates its own entries again (it runs
-without VERA in tests) and ignores entries of other kinds. A registry whose bytes differ from the approved hash
-($VERA_REGISTRY_SHA256) is refused before the radio is used (REQ-SEC-ad7b56a7).
-"""
-
 from __future__ import annotations
 
 import hashlib

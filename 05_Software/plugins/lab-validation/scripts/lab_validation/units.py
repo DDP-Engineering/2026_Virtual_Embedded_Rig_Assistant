@@ -1,5 +1,3 @@
-"""Quantities with SI prefixes (spec REQ-DATA-53797d16 section 2). Values are converted to the base unit once, here."""
-
 from __future__ import annotations
 
 import math
@@ -25,7 +23,6 @@ def number(text: str) -> float:
 
 
 def quantity(text: object) -> tuple[float, str]:
-    """`<number> [<prefix>]<unit>` -> (value in the base unit, base unit); a bare number has unit ''."""
     if not isinstance(text, str):
         raise QuantityError("a quantity is text such as '50 mV'")
     match = _QUANTITY.fullmatch(text)
@@ -46,7 +43,6 @@ def quantity(text: object) -> tuple[float, str]:
 
 
 def expect(text: object, unit: str, field: str) -> float:
-    """A quantity that must be in `unit` (base unit)."""
     try:
         value, found = quantity(text)
     except QuantityError as error:
@@ -57,7 +53,6 @@ def expect(text: object, unit: str, field: str) -> float:
 
 
 def scaled_unit(text: object, field: str) -> tuple[float, str]:
-    """A column unit such as 'mV' or 'uA' -> (factor to the base unit, base unit V, A or W)."""
     if not isinstance(text, str):
         raise QuantityError(f"{field} must be a unit such as V, mV, A or mA")
     for base in SIGNAL_UNITS:
@@ -73,7 +68,6 @@ def time_unit(text: object, field: str) -> float:
 
 
 def amount(text: object, unit: str, field: str) -> tuple[float, bool]:
-    """A quantity in `unit` or a percentage: (value, is_percent). With a % unit, '%' is the unit itself."""
     try:
         value, found = quantity(text)
     except QuantityError as error:
@@ -86,7 +80,6 @@ def amount(text: object, unit: str, field: str) -> tuple[float, bool]:
 
 
 def same_condition(left: str, right: str) -> bool:
-    """Condition texts are equal as quantities of one unit (5 V == 5000 mV) or, otherwise, as words."""
     try:
         a, unit_a = quantity(left)
         b, unit_b = quantity(right)
@@ -96,7 +89,6 @@ def same_condition(left: str, right: str) -> bool:
 
 
 def show(value: float | None, unit: str) -> str:
-    """A value for reports, with an engineering prefix: 2.19722e-05 s -> '21.9722 us'."""
     if value is None:
         return "unknown"
     if unit not in ("Hz", "V", "A", "W", "C", "J", "s", "ohm"):

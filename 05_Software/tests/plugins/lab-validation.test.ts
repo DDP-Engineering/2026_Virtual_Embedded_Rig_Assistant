@@ -1,9 +1,3 @@
-// The lab-validation plugin. Default tests check the package, catalog, pack and rules, and run the lab-validate script
-// on the toolchain's Python against synthetic signals whose solutions tests/fixtures/lab-validation/README.md derives
-// by hand, against a real scpi-instruments capture folder (the real scpi helper on its fake PyVISA, offline) and
-// against ngspice-tool/ltspice-tool run folders written to their contract; a replay session runs it through the real
-// store, provisioner (uv stand-in) and runner. VERA_LABVAL_UV names a real uv: the opt-in test provisions the script
-// on uv's managed Python and runs compare offline.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -31,7 +25,6 @@ const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).
 const manifest = (): PluginManifest => parse(readFileSync(join(pluginFolder, "plugin.yaml"), "utf8"));
 const OUTPUT_LIMIT = 11_000;
 
-/** The toolchain's Python (3.11 or newer), which runs the script; the script itself needs no package. */
 const python = (() => {
   const name = process.env.VERA_TEST_PYTHON ?? (windows ? "python" : "python3");
   const found = spawnSync(name, ["-c", "import sys; print(sys.executable)"], { encoding: "utf8" });
@@ -62,7 +55,6 @@ function lv(root: string, args: string[], extra: Record<string, string> = {}): R
     maxBuffer: 64 * 1024 * 1024,
   });
   const stdout = result.stdout ?? "";
-  // No input may end in a Python traceback or in a document the runner would cut.
   expect([0, 1, 2, 3], `exit ${result.status}: ${(result.stderr ?? "").slice(-1500)}`).toContain(
     result.status,
   );
@@ -80,7 +72,6 @@ const resultOf = (root: string, run: Run): Json =>
 const close = (actual: number, expected: number, rel: number) =>
   Math.abs(actual - expected) <= Math.max(Math.abs(expected) * rel, 1e-15);
 
-// ---- Signals (closed forms of the fixture README; never computed by the plugin) ----
 type Rows = number[][];
 const grid = (start: number, dt: number, steps: number) =>
   Array.from({ length: steps + 1 }, (_, i) => start + i * dt);
@@ -127,14 +118,12 @@ const pulse = (t: number) => {
 };
 const referenceGrid = () => [...grid(-50e-6, 1e-7, 2000), ...grid(150e-6, 5e-7, 300).slice(1)];
 
-// ---- Files ----
 async function writeText(root: string, rel: string, text: string) {
   await mkdir(dirname(join(root, rel)), { recursive: true });
   await writeFile(join(root, rel), text);
 }
 const csvText = (header: string[], rows: Rows, delimiter = ",") =>
   `${[header.join(delimiter), ...rows.map((row) => row.map((value) => String(value)).join(delimiter))].join("\n")}\n`;
-/** An ngspice-tool or ltspice-tool run folder as spec REQ-DATA-29b9a988 section 6 describes it. */
 async function spiceFolder(
   root: string,
   rel: string,
@@ -195,7 +184,6 @@ async function treeHashes(dir: string): Promise<Record<string, string>> {
   return out;
 }
 
-// ---- A real scpi-instruments capture folder (fake PyVISA, offline) ----
 const SCOPE = "TCPIP0::10.0.0.5::INSTR";
 async function scpiCapture(root: string, runId: string, faults: Json = {}, expected = 0) {
   await writeText(
@@ -233,11 +221,9 @@ function scpiRun(root: string, args: string[]) {
     },
   });
 }
-/** The fake scope's samples: raw 255 and 0, then 127 + round(50 sin(2 pi i / 100)); v = (raw - 127) * 0.04 V. */
 const capturedVolts = (i: number) => {
   if (i === 0) return (255 - 127) * 0.04;
   if (i === 1) return (0 - 127) * 0.04;
-  // Python's round() rounds halves to even; no sample of this sine sits on a half.
   return Math.round(50 * Math.sin((2 * Math.PI * i) / 100)) * 0.04;
 };
 
@@ -295,13 +281,11 @@ beforeAll(async () => {
     columns: ["time", "V(out)"],
     rows: referenceGrid().map((t) => [t, pulse(t)]),
   });
-  // A simulation that starts at t = 0, as ngspice and LTspice runs do.
   await spiceFolder(root, "electronics-results/sim0", {
     analysis: ".tran 1e-07 0.0003",
     columns: ["time", "v(out)"],
     rows: [...grid(0, 1e-7, 1500), ...grid(150e-6, 5e-7, 300).slice(1)].map((t) => [t, pulse(t)]),
   });
-  // Two steps of one source: in 0 -> 10 V at 20 us, out 0 -> 1 V at 50 us, the same RC shape (tau 10 us).
   const rc = (t: number, start: number, high: number) =>
     t < start ? 0 : high * (1 - Math.exp(-(t - start) / TAU));
   await writeText(
@@ -312,7 +296,6 @@ beforeAll(async () => {
       Array.from({ length: 2001 }, (_, i) => [i * 1e-7, rc(i * 1e-7, 20e-6, 10), rc(i * 1e-7, 50e-6, 1)]),
     ),
   );
-  // 1000 samples, a 20 s gap, 1000 more: the correlation work must not grow with the gap.
   await writeText(
     root,
     "data/xgap.csv",
@@ -321,7 +304,6 @@ beforeAll(async () => {
       [...grid(0, 1e-6, 999), ...grid(20, 1e-6, 999)].map((t) => [t, Math.sin(2 * Math.PI * 7e3 * t)]),
     ),
   );
-  // 5 V plus a 1 uV sine at 10 kHz; m lags r by 40 us.
   await writeText(
     root,
     "data/dc.csv",
@@ -426,7 +408,6 @@ describe("package", () => {
       if (!["--version", "--help", "-h"].includes(args[0] as string))
         expect(decision.notes.join(" ")).not.toBe("");
     }
-    // An unknown first argument matches no rule and falls to the default, which is not safe.
     expect(classifyCommand(rules, "lab-validate", ["shell"]).risk).toBe("device-write");
   });
 
@@ -596,7 +577,6 @@ describe("importers", { timeout: 120_000 }, () => {
     expect(byId.f.diagnostics).toEqual([]);
     expect(byId.early.diagnostics).toContain("clipped");
     expect(run.code).toBe(3);
-    // A folder of another kind is refused.
     await spiceFolder(root, "embedded-lab-results/not-a-capture", {
       columns: ["time", "v(a)"],
       rows: [[0, 0]],
@@ -677,7 +657,6 @@ describe("importers", { timeout: 120_000 }, () => {
     expect(signals.miss.points).toBe(2);
     expect(signals.miss.gaps).toEqual([[0, 0.003]]);
     expect(close(result.measurements[0].value, 1000, 1e-6)).toBe(true);
-    // A sigrok logic export without columns: the channels come from its '; Channels' comment, as states 0/1.
     const edges = Array.from({ length: 400 }, (_, i) => [
       i % 100 < 25 ? 1 : 0,
       (i - 2) % 100 < 25 && i >= 2 ? 1 : 0,
@@ -1138,7 +1117,6 @@ describe("alignment, decisions and diagnostics", { timeout: 180_000 }, () => {
       expect(existsSync(join(root, "embedded-lab-results/lag", file)), file).toBe(true);
     const csv = readFileSync(join(root, "embedded-lab-results/lag/compare-xc.csv"), "utf8").split("\n");
     expect(csv[0]).toBe("time_s,measured,reference,difference");
-    // Without a criterion on its lag, a cross-correlation adds lag-unjudged; a bound at maxLag gives lag-at-limit.
     const unjudged = await requestFile(
       root,
       "requests/unjudged.json",
@@ -1173,7 +1151,6 @@ describe("alignment, decisions and diagnostics", { timeout: 180_000 }, () => {
           window: { from: "0 s", to: "250 us" },
           alignment: {
             method: "marker",
-            // One absolute level on both sides: a percentage is of each signal's own derived levels, which differ.
             measured: { signal: "out", level: "2.5 V", edge: "rising" },
             reference: { signal: "ref", level: "2.5 V", edge: "rising" },
           },
@@ -1351,7 +1328,6 @@ describe("alignment, decisions and diagnostics", { timeout: 180_000 }, () => {
     }
     expect(result.verdict).toBe("incomplete");
     expect(run.code).toBe(3);
-    // missingData "exclude" computes the mean over the samples present and lets the gap stop limiting.
     const excluded = JSON.parse(readFileSync(join(root, request), "utf8"));
     excluded.missingData = "exclude";
     const second = lv(root, [
@@ -1365,7 +1341,6 @@ describe("alignment, decisions and diagnostics", { timeout: 180_000 }, () => {
     expect(gapCriterion.status).toBe("pass");
     const gapMeasurement = resultOf(root, second).measurements.find((m: Json) => m.id === "gap-mean");
     expect(gapMeasurement.value).toBe(1);
-    // The gap runs from the last sample before (399 us) to the first after (601 us).
     expect(gapMeasurement.excluded).toBeCloseTo(202e-6, 9);
   });
 });
@@ -1418,7 +1393,6 @@ describe("results and report", { timeout: 180_000 }, () => {
     const report = readFileSync(join(root, "embedded-lab-results/rep1/report.md"), "utf8");
     for (const text of ["moving-average", "resample", "cross-correlation", "maxLag"])
       expect(report).toContain(text);
-    // The same capture validated twice.
     const first = resultOf(
       root,
       lv(root, ["measure", "--request", "requests/capture.json", "--run-id", "rep-cap1"]),
@@ -1453,13 +1427,11 @@ describe("results and report", { timeout: 180_000 }, () => {
     expect(document.runs.map((r: Json) => r.verdict)).toEqual(["pass", "fail", "incomplete"]);
     expect(document.runs[1].criteria).toMatchObject({ pass: 1, fail: 2, incomplete: 0 });
     expect(readFileSync(join(root, "embedded-lab-results/agg/report.md"), "utf8")).toContain("HIL step 3");
-    // Run folders vouch for themselves (unsigned hashes); the report says so.
     expect(document.note).toContain("as trustworthy as the run folders");
     await writeFile(join(root, "embedded-lab-results/agg-pass/report.md"), "edited\n");
     const tampered = lv(root, ["report", "--run", "embedded-lab-results/agg-pass", "--run-id", "agg2"]);
     expect(tampered.code).toBe(2);
     expect(tampered.json.problems[0].code).toBe("source-changed");
-    // result.json is not among its own artifacts: an edited verdict must still be caught.
     lv(root, ["compare", "--request", "requests/pulse.json", "--run-id", "agg-edit"]);
     const edited = join(root, "embedded-lab-results/agg-edit/result.json");
     const forgedDocument = JSON.parse(readFileSync(edited, "utf8"));
@@ -1551,7 +1523,6 @@ describe("review round 1 cases", { timeout: 180_000 }, () => {
     expect(run.json.verdict).toBe("fail");
     const result = resultOf(root, run);
     expect(Math.abs(result.comparisons[0].lag - 30e-6)).toBeLessThan(0.1e-6);
-    // The shifted reference starts 30 us into the window: the differences are limited, the found lag is not.
     expect(result.comparisons[0].diagnostics).toContain("reference-short");
     const status = Object.fromEntries(result.criteria.map((c: Json) => [c.id, c.status]));
     expect(status).toEqual({ lag: "fail", shape: "incomplete" });
@@ -1620,10 +1591,7 @@ describe("review round 1 cases", { timeout: 180_000 }, () => {
     );
     const result = resultOf(root, lv(root, ["measure", "--request", request, "--run-id", "delay"]));
     const m = Object.fromEntries(result.measurements.map((x: Json) => [x.id, x]));
-    // Derived levels: the medians of each window's states are not exactly 0/1 V and 0/10 V, so the derived case is
-    // compared within 0.2 us; with every level declared the two 50 % points are 30 us apart exactly.
     expect(Math.abs(m.d.value - 30e-6)).toBeLessThan(0.2e-6);
-    // With the out levels declared, the reference still uses its own (derived) levels, not 0/1 V.
     expect(Math.abs(m["d-levels"].value - 30e-6)).toBeLessThan(0.2e-6);
     expect(m["d-levels"].details.referenceLevels.source).toContain("derived");
     expect(Math.abs(m["d-both"].value - 30e-6)).toBeLessThan(1e-10);
@@ -1666,7 +1634,6 @@ describe("review round 1 cases", { timeout: 180_000 }, () => {
     const rawPath = join(root, capture, "raw-CHAN1.bin");
     const raw = readFileSync(rawPath).subarray(1);
     await writeFile(rawPath, raw);
-    // The recorded hash follows the shorter block, so only the sample count differs.
     const resultPath = join(root, capture, "result.json");
     const document = JSON.parse(readFileSync(resultPath, "utf8")) as Json;
     for (const artifact of document.artifacts)
@@ -1859,10 +1826,8 @@ describe("comparison gaps and work limits", { timeout: 180_000 }, () => {
       .comparisons[0];
     expect(comparison.notes).toContain("gap");
     expect(comparison.diagnostics).not.toContain("gap");
-    // The gap runs from the last sample before (399 us) to the first after (601 us).
     expect(comparison.excluded).toBeCloseTo(202e-6, 9);
     expect(comparison.statistics["max-abs"]).toBe(0);
-    // Under missingData incomplete the same gap limits the comparison instead.
     const limited = await requestFile(root, "requests/cmpgap-i.json", gapComparison("incomplete"));
     const strict = resultOf(root, lv(root, ["align", "--request", limited, "--run-id", "cmpgap-i"]))
       .comparisons[0];
@@ -1871,7 +1836,6 @@ describe("comparison gaps and work limits", { timeout: 180_000 }, () => {
   });
 
   it("refuses a resample above 5 000 000 points with a limit problem and no run folder", async () => {
-    // const.csv spans 999 us: 10 GHz would give 9 990 001 points.
     const request = await requestFile(
       root,
       "requests/huge-resample.json",
@@ -1891,7 +1855,6 @@ describe("comparison gaps and work limits", { timeout: 180_000 }, () => {
   });
 
   it("refuses a cross-correlation above its work limit with a limit problem and no run folder", async () => {
-    // 1000 samples at 1 us with maxLag 10 ms: 1000 x 20 001 lags exceed the 10 000 000 work limit.
     const request = await requestFile(
       root,
       "requests/huge-xcorr.json",
@@ -1953,7 +1916,6 @@ function pulseRequestForRepeat(): Json {
   });
 }
 
-/** A uv stand-in that logs its arguments; `sync --script` succeeds and `run ... --script <file>` runs the file. */
 async function fakeUv(dir: string) {
   const file = join(dir, "fake_uv.py");
   await writeFile(
@@ -2047,7 +2009,6 @@ it("runs from an ask-mode session without approval through the real runner and l
     expect(JSON.parse(done.output)).toMatchObject({ verdict: "pass", runId: "s1" });
     expect(existsSync(join(bench, "embedded-lab-results/s1/result.json"))).toBe(true);
     expect(service.get(session.id).snapshot.approvals).toEqual([]);
-    // The run left the installed package as the store hashed it (no bytecode cache next to the support package).
     await expect(store.load("lab-validation")).resolves.toBeDefined();
   } finally {
     await service?.close();
@@ -2060,8 +2021,6 @@ it("runs from an ask-mode session without approval through the real runner and l
 
 const uv = process.env.VERA_LABVAL_UV;
 reportSkip(!uv, "the real uv test", "set VERA_LABVAL_UV to a uv executable");
-// Explicit real acceptance: VERA_LABVAL_UV names a uv executable whose managed CPython is installed. The default tests
-// need neither uv nor the network.
 it.skipIf(!uv)(
   "runs compare offline through a real uv on its managed Python (REQ-PLAT-72a7e11a)",
   async () => {

@@ -110,9 +110,7 @@ function bindings(messages: Message[]): Map<string, string> {
         if ("name" in body && typeof body.name === "string" && "ref" in body && typeof body.ref === "string")
           result.set(`artifact:${body.name}`, body.ref);
       }
-    } catch {
-      /* non-JSON tool output has no bindings */
-    }
+    } catch {}
   }
   return result;
 }

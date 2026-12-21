@@ -1,4 +1,3 @@
-// REQ-TEST-f84d343e: external strace destinations, including failed attempts.
 import assert from "node:assert/strict";
 
 function outsideStrings(line) {
@@ -92,7 +91,6 @@ export function checkEgress(trace, allowed = []) {
     }
     const families = sockaddrs(line, masked);
     if (!families.length) {
-      // Connected sendto/sendmsg have no destination and are covered by connect.
       if (!/^(sendto\(.*?, NULL, 0\s*\)|sendmsg\(.*?msg_name=NULL)/.test(masked))
         errors.push(`Unparsed destination: ${raw}`);
       continue;

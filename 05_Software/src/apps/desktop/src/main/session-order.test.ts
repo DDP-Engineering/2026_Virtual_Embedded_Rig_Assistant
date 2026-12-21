@@ -1,4 +1,3 @@
-// REQ-FUNC-7871b582
 import { existsSync } from "node:fs";
 import { SettingsService } from "@vera/core";
 import { beforeAll, expect, it, vi } from "vitest";
@@ -47,12 +46,9 @@ it("persists the order per workbench in user settings and lists new sessions fir
     [benchA]: [id(1), id(3), id(2)],
     [benchB]: [id(2), id(3), id(1)],
   });
-  // A session created afterwards is listed first.
   expect(numbers(h.order.list(benchA, [session(4), ...list]))).toEqual([4, 1, 3, 2]);
-  // Concurrent moves are applied one after the other.
   await Promise.all([h.order.move(benchA, list, id(2), -1), h.order.move(benchA, list, id(2), -1)]);
   expect(numbers(h.order.list(benchA, list))).toEqual([2, 1, 3]);
-  // The order survives reloading the settings file.
   const reloaded = await harness(h.disk.get("/data/settings.json"));
   expect(numbers(reloaded.order.list(benchA, list))).toEqual([2, 1, 3]);
 });

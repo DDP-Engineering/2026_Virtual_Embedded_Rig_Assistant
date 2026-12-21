@@ -1,7 +1,3 @@
-// Power measurement files (spec REQ-DATA-4dc5e2c7 "Measurement file"): format-1 reading of a P/Q/S and harmonic
-// profile, rows inline or in a CSV file as an analyser or energy meter exports it, and host-scoped input access.
-// Values are returned in fixed units: kW, kvar, kVA, V, A and shares (1) for factors, THD and harmonics. What the
-// file does not state gets a default (`assumed`); what the import skips or converts is listed (`notes`).
 import { createHash } from "node:crypto";
 import { lstat, readFile } from "node:fs/promises";
 import { z } from "zod";
@@ -19,7 +15,6 @@ import {
 const PROBLEM_LIMIT = 20;
 const ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/;
 const NUMBER = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/;
-/** Cells an export writes where it has no value. */
 const MISSING = /^(?:-+|nan|n\/a|na|null|#n\/a)?$/i;
 const HEADER_SEARCH_LINES = 50;
 const DELIMITERS = [";", "\t", ","] as const;
@@ -31,7 +26,6 @@ const LOCAL_TIME =
 const TIME_FORMS =
   "ISO 8601 with or without an offset (2026-11-02T00:15:00+01:00, 2026-11-02 00:15), 02.11.2026 00:15 or 02/11/2026 00:15:00, also split over a date column and a time column";
 
-/** The dimension, the allowed units and the fixed unit (with its base-unit factor) of each value quantity. */
 const QUANTITY_UNITS: Readonly<Record<string, { dimension: string; to: number } | { ratio: true }>> = {
   activePower: { dimension: "power", to: 1e3 },
   reactivePower: { dimension: "reactive-power", to: 1e3 },
@@ -45,7 +39,6 @@ const QUANTITY_UNITS: Readonly<Record<string, { dimension: string; to: number } 
   harmonicCurrent: { ratio: true },
   harmonicVoltage: { ratio: true },
 };
-/** Energy per interval (interval meter data), as a factor to Wh, varh or VAh: converted to the average power. */
 const ENERGY_UNITS: Readonly<Record<string, Readonly<Record<string, number>>>> = {
   activePower: { Wh: 1, kWh: 1e3, MWh: 1e6 },
   reactivePower: { varh: 1, kvarh: 1e3, Mvarh: 1e6 },
@@ -53,32 +46,24 @@ const ENERGY_UNITS: Readonly<Record<string, Readonly<Record<string, number>>>> =
 };
 const FACTOR_QUANTITIES = new Set(["powerFactor", "displacementFactor"]);
 
-/** The key of a column's values: its quantity, or `<quantity>@<order>` for a harmonic. */
 export const columnKey = (column: { quantity: string; order?: number | undefined }) =>
   column.order === undefined ? column.quantity : `${column.quantity}@${column.order}`;
 
-/** The file's header with the defaults filled in. */
 export type MeasurementFile = Omit<PowerMeasurements, "rows" | "origin" | "conventions"> & {
   origin: NonNullable<PowerMeasurements["origin"]>;
   conventions: Required<NonNullable<PowerMeasurements["conventions"]>>;
 };
 export interface MeasurementSeries {
   file: MeasurementFile;
-  /** Timestamps, strictly increasing: ISO 8601, without an offset when the file gives local time. */
   times: string[];
-  /** Values per `columnKey` in fixed units (kW, kvar, kVA, V, A, share 1); null = unknown. */
   values: Map<string, (number | null)[]>;
   intervalSeconds: number;
-  /** Gaps between timestamps above 1.5 intervals. */
   gaps: number;
-  /** The defaults taken for what the file does not state; the engine records them as assumptions. */
   assumed: string[];
-  /** What the import skipped, converted or read as missing; the engine reports them as messages. */
   notes: string[];
 }
 export interface MeasurementStamp {
   id: string;
-  /** SHA-256 of the JSON file, followed by the CSV file when there is one. */
   sha256: string;
   path: string;
   rows: number;
@@ -112,13 +97,11 @@ function splitLine(line: string, delimiter: string): string[] {
   return cells;
 }
 
-/** A number with a decimal point or comma; null for a missing-value cell, undefined when it is not a number. */
 function readNumber(cell: string): number | null | undefined {
   let text = cell.replace(/[\s  ]/g, "");
   if (MISSING.test(text)) return null;
   const comma = text.lastIndexOf(",");
   const dot = text.lastIndexOf(".");
-  // With both, the last one is the decimal separator and the other groups thousands.
   if (comma >= 0 && dot >= 0)
     text = comma > dot ? text.replace(/\./g, "").replace(",", ".") : text.replace(/,/g, "");
   else if (comma >= 0) text = text.replace(",", ".");
@@ -136,7 +119,6 @@ function instant(
   offset: string | undefined,
 ): Instant | null {
   const { year, month, day, hour, minute, second } = parts;
-  // 24:00 is how some meters stamp the end of a day.
   if (month < 1 || month > 12 || day < 1 || day > 31 || hour > 24 || minute > 59 || second > 59) return null;
   const millis = fraction ? Math.round(Number(`0.${fraction}`) * 1000) : 0;
   const utc = Date.UTC(year, month - 1, day, hour, minute, second, millis);
@@ -148,9 +130,7 @@ function instant(
   const ms = Date.parse(`${wall}${zone}`);
   return Number.isFinite(ms) ? { ms, label: `${wall}${zone}`, local: false } : null;
 }
-/** Reads one time cell; `monthFirst` decides 03/04/2026 (see `monthFirstDates`). */
 function readTime(text: string, monthFirst: boolean): Instant | null {
-  // A strict ISO time with offset keeps its own spelling as the label.
   if (isoTime.safeParse(text).success) return { ms: Date.parse(text), label: text, local: false };
   const iso = ISO_TIME.exec(text);
   if (iso)
@@ -187,7 +167,6 @@ function readTime(text: string, monthFirst: boolean): Instant | null {
     undefined,
   );
 }
-/** Whether dates like 03/04/2026 are month first: only when a second field above 12 says so; `ambiguous` when nothing does. */
 function monthFirstDates(times: readonly Cell[]): { monthFirst: boolean; ambiguous: boolean } {
   let dayFirst = false;
   let monthFirst = false;
@@ -202,7 +181,6 @@ function monthFirstDates(times: readonly Cell[]): { monthFirst: boolean; ambiguo
   return { monthFirst: monthFirst && !dayFirst, ambiguous: seen && !dayFirst && !monthFirst };
 }
 
-/** The CSV rows as one cell per declared column, found by the column names in the header line. */
 function csvCells(
   csvText: string,
   names: readonly string[],
@@ -236,8 +214,6 @@ function csvCells(
           `${plural(skipped.length, "CSV column")} not declared in the file and skipped: ${skipped.slice(0, 12).join(", ")}${skipped.length > 12 ? ", …" : ""}.`,
         );
       const cells: Cell[][] = [];
-      // A row with more filled cells than the header cannot be assigned to the columns (a decimal comma in a
-      // comma-separated file splits its numbers): it is left out, never read shifted.
       let overlong: { count: number; first: string } | null = null;
       let rowNumber = 0;
       for (const row of lines.slice(at + 1)) {
@@ -275,7 +251,6 @@ function csvCells(
   };
 }
 
-/** The series, or its problems (at most 20). `fileId` is the file name the id must equal. */
 export function checkMeasurements(
   raw: unknown,
   csvText: string | undefined,
@@ -305,7 +280,6 @@ export function checkMeasurements(
     add("csv", `the CSV file must be named ${file.id}.csv`);
   const seen = new Set<string>();
   const names = new Set<string>();
-  // An export with the date and the time of day in two columns declares a date column first, then the time.
   const timeIndex = file.columns[0]?.quantity === "date" ? 1 : 0;
   file.columns.forEach((column, index) => {
     const path = `columns[${index}]`;
@@ -370,7 +344,6 @@ export function checkMeasurements(
       `The measurement file ${file.id} does not state every convention; taken by default - ${unstated.join("; ")}.`,
     );
 
-  // Rows, from the JSON or the CSV text.
   let cells: Cell[][];
   if (file.rows) cells = file.rows;
   else {
@@ -395,7 +368,6 @@ export function checkMeasurements(
   if (dates.ambiguous)
     notes.push("Dates like 03/04/2026 are read day first (no date in the file decides it).");
 
-  // Each readable row with its instant; value problems become missing values with a note, never a refusal.
   const valueColumns = file.columns.slice(timeIndex + 1);
   const flaws = new Map<string, { count: number; first: string }>();
   const flaw = (what: string, row: number, cell?: string) => {
@@ -480,7 +452,6 @@ export function checkMeasurements(
         `${column.name} is energy per interval (${column.unit}): converted to the average power with the declared ${file.interval.value} ${file.interval.unit} interval.`,
       );
 
-  // Time order: an export may run newest first or repeat an hour (daylight saving); keep the first of a repeat.
   if (
     records.some((record, index) => index > 0 && record.time.ms < (records[index - 1]?.time.ms as number))
   ) {
@@ -531,7 +502,6 @@ export function checkMeasurements(
   };
 }
 
-/** Parses a measurement document (and its CSV text); throws `Invalid measurement file:` lines. */
 export function parseMeasurements(
   text: string,
   csvText: string | undefined,
@@ -574,7 +544,6 @@ async function fileBytes(
   return readFile(target.absolute);
 }
 
-/** Reads `electrical-automation-measurements/<id>.json` (and its CSV), using the host input guard (confined by default). */
 export async function readMeasurementFile(
   root: string,
   id: string,

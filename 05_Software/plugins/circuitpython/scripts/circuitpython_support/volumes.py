@@ -1,13 +1,3 @@
-"""CIRCUITPY volumes: enumeration, boot_out.txt, identity, port binding and selection (spec REQ-DATA-8f309a53).
-
-REQ-FUNC-1bb6b2bb (listing), REQ-FUNC-3f98ad97 (binding by UID), REQ-SEC-b561dad0 (missing / other identity),
-REQ-SEC-8ddddfbb (ambiguous / insufficient identity for writes), REQ-REL-e00b3fb2 (firmware gate).
-
-Test seam: $VERA_CIRCUITPYTHON_FAKE_BENCH names a JSON bench whose `volumes` [{path, label, serial, readOnly, free,
-size, blockSize}] replace the enumeration and whose `faults` drive deploy failures (deploy.py). VERA's program runner
-passes only an allowlist of host variables to a program, so a run started by VERA never sees it.
-"""
-
 from __future__ import annotations
 
 import json
@@ -50,7 +40,6 @@ def _windows() -> list[dict[str, Any]]:
 
     kernel = ctypes.windll.kernel32  # type: ignore[attr-defined]
     found: list[dict[str, Any]] = []
-    # SEM_FAILCRITICALERRORS: an empty card reader must not raise a "no disk" dialog.
     previous = kernel.SetErrorMode(1)
     try:
         mask = kernel.GetLogicalDrives()
@@ -58,7 +47,7 @@ def _windows() -> list[dict[str, Any]]:
             if not mask & (1 << index):
                 continue
             root = f"{chr(65 + index)}:\\"
-            if kernel.GetDriveTypeW(root) not in (2, 3):  # removable or fixed; never network or optical
+            if kernel.GetDriveTypeW(root) not in (2, 3):
                 continue
             name = ctypes.create_unicode_buffer(261)
             system = ctypes.create_unicode_buffer(261)
@@ -111,7 +100,6 @@ def _linux() -> list[dict[str, Any]]:
 
 
 def mounted() -> list[dict[str, Any]]:
-    """Mounted volumes labelled CIRCUITPY: {path, label, serial, readOnly} plus a bench's overrides."""
     found = bench()
     if found is not None:
         return [dict(item) for item in found.get("volumes", []) if str(item.get("label", "")).upper() == LABEL]
@@ -119,7 +107,6 @@ def mounted() -> list[dict[str, Any]]:
 
 
 def parse_boot_out(text: str) -> dict[str, Any] | None:
-    """The firmware fields of a boot_out.txt; None when line 1 is not a CircuitPython banner."""
     lines = [line.strip() for line in text.replace("\r\n", "\n").split("\n")]
     found = _LINE.match(lines[0]) if lines else None
     if not found:
@@ -167,10 +154,9 @@ def normalize(path: str) -> str:
 
 
 def listing() -> dict[str, Any]:
-    """`devices`: CIRCUITPY volumes with firmware and identity, and serial ports (REQ-FUNC-1bb6b2bb, -3f98ad97)."""
     try:
         serial_ports = ports.listing()
-    except Exception:  # noqa: BLE001 - a volume listing must not fail on a serial enumeration error
+    except Exception:  # noqa: BLE001
         serial_ports = []
     volumes = []
     for raw in mounted():
@@ -201,7 +187,6 @@ def listing() -> dict[str, Any]:
 
 
 def select(volume: str, identity: str, write: bool) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """The listed volume `--volume` with `--identity`, and all listed volumes; refusals before any file access."""
     if not volume or len(volume) > 1024 or _CONTROL.search(volume) or volume.startswith("-"):
         raise Refused([problem("arguments", "--volume takes the path of a mounted CIRCUITPY volume, such as E: or /media/user/CIRCUITPY.")])
     if not identity or len(identity) > 300 or _CONTROL.search(identity):
@@ -223,7 +208,6 @@ def select(volume: str, identity: str, write: bool) -> tuple[dict[str, Any], lis
 
 
 def require_firmware(entry: dict[str, Any]) -> dict[str, Any]:
-    """The volume's firmware when its major is supported (REQ-REL-e00b3fb2), else Refused incompatible-firmware."""
     firmware = entry.get("firmware")
     majors = conventions.supported_majors()
     if not firmware:
@@ -234,7 +218,6 @@ def require_firmware(entry: dict[str, Any]) -> dict[str, Any]:
 
 
 def space(entry: dict[str, Any]) -> dict[str, int]:
-    """Size, free bytes and allocation block of the volume (a bench may override them)."""
     raw = next((item for item in (bench() or {}).get("volumes", []) if normalize(item["path"]) == normalize(entry["path"])), {})
     usage = shutil.disk_usage(entry["path"])
     block = raw.get("blockSize")

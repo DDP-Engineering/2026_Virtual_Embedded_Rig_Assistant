@@ -1,8 +1,3 @@
-// The ltspice plugin. Default tests check the package, catalog and skill, the raw-file parser on files LTspice 26.1.1
-// wrote, the byte-identical modules shared with ngspice-tool, and every refusal of ltspice-tool that comes before the
-// engine (hostile netlists, includes, schematics, limits). VERA_TEST_LTSPICE names the user's LTspice.exe: then the
-// real-engine tests run the fixtures of tests/fixtures/ltspice against the references its README derives, and with
-// VERA_TEST_NGSPICE also against ngspice-tool on the same requests.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -29,7 +24,6 @@ const python = (() => {
   if (found.status !== 0) throw new Error(`These tests need Python 3.11 or newer as ${name}.`);
   return found.stdout.trim();
 })();
-/** The user's LTspice for the real tests; without it they are skipped. */
 const ltspice =
   process.env.VERA_TEST_LTSPICE && existsSync(process.env.VERA_TEST_LTSPICE)
     ? process.env.VERA_TEST_LTSPICE
@@ -39,7 +33,6 @@ const ngspice =
     ? process.env.VERA_TEST_NGSPICE
     : undefined;
 const NO_LTSPICE = "LTspice not installed (set VERA_TEST_LTSPICE)";
-/** No engine anywhere: the variable names a missing file and the install folders are empty. */
 const nowhere = join(tmpdir(), "vera-ltspice-nowhere");
 const env = (extra: Record<string, string> = {}) => ({
   ...process.env,
@@ -86,7 +79,6 @@ async function hashes(dir: string) {
       out[join(entry.parentPath, entry.name)] = sha256(await readFile(join(entry.parentPath, entry.name)));
   return out;
 }
-/** LTspice processes whose command line names `marker` (a test's own folder). */
 function enginesIn(marker: string): number {
   if (!windows) return 0;
   const found = spawnSync(
@@ -206,7 +198,6 @@ describe("raw files (REQ-DATA-d4d85a22)", () => {
     close(tran.last[column(tran, "V(out)")] as number, 1 - Math.exp(-2), 1e-4);
     const double = dump(raw("double.raw"));
     expect(double.flags).toEqual(["double", "forward", "real"]);
-    // The same simulation stored as float64: equal to the float32 file within float32 precision.
     close(double.last[column(double, "V(out)")] as number, tran.last[column(tran, "V(out)")] as number, 1e-6);
     expect(double.points).toBe(tran.points);
     const ac = dump(raw("ac.raw"));
@@ -302,7 +293,6 @@ describe("refusals before LTspice runs (offline)", { timeout: 120_000 }, () => {
       const options = run(dir, ["validate", "--netlist", "options-path.cir"]);
       expect(options.code, options.stdout).toBe(0);
       expect(options.doc.options).toEqual([".options plotwinsize=0 C:\\Users\\someone\\x"]);
-      // The title and header lines are reported as the netlist writes them, absolute paths included.
       await writeFile(
         join(dir, "header-path.cir"),
         [
@@ -324,7 +314,6 @@ describe("refusals before LTspice runs (offline)", { timeout: 120_000 }, () => {
       const milli = run(dir, ["validate", "--netlist", "milli.cir"]);
       expect(milli.code).toBe(0);
       expect(JSON.stringify(milli.doc.warnings)).toContain("milli");
-      // A workbench library with sections: .lib FILE SECTION includes, .lib TT inside it starts a section.
       const sections = run(dir, ["validate", "--netlist", "sections.cir"]);
       expect(sections.code, sections.stdout).toBe(0);
       expect((sections.doc.inputs as { path: string }[]).map((i) => i.path)).toEqual([
@@ -393,7 +382,6 @@ describe("refusals before LTspice runs (offline)", { timeout: 120_000 }, () => {
         ["bom-file.cir", "encoding", "hostile/bom-file.cir"],
         ["shy-fastaccess.cir", "encoding", "hostile/shy-fastaccess.cir"],
         ["nfd-include.cir", "include", "hostile/nfd-include.cir:4"],
-        // A folder name not in NFC (copied from a Mac): the copy's include line would name it and LTspice composes it.
         ["nfd-a\u0308/top.cir", "path", "hostile/nfd-a\u0308/top.cir"],
       ];
       const quoted: Record<string, string> = {
@@ -409,7 +397,6 @@ describe("refusals before LTspice runs (offline)", { timeout: 120_000 }, () => {
           done.doc.errors?.map((e) => [e.code, e.path]),
           file,
         ).toContainEqual([code, path]);
-        // A refused include written as an absolute path is quoted as written.
         const written = quoted[file];
         if (written !== undefined)
           expect(done.doc.errors?.map((e) => e.message).join(" "), file).toContain(`'${written}'`);
@@ -420,7 +407,6 @@ describe("refusals before LTspice runs (offline)", { timeout: 120_000 }, () => {
         ]);
         expect(ran.code, file).toBe(2);
       }
-      // Every schematic of the folder is checked, in every encoding LTspice reads (UTF-16LE without BOM too).
       for (const file of ["abs/abs-symbol.asc", "up/up-symbol.asc", "u16/u16-symbol.asc", "sheets/top.asc"]) {
         const done = run(dir, ["convert", "--schematic", `schematics/${file}`]);
         expect(done.code, file).toBe(2);
@@ -525,7 +511,6 @@ it("describes a part of LTspice's library: its model file, pins in netlist order
     const examples = join(lt, "examples", "Applications");
     for (const folder of [sym, join(lt, "lib", "sub"), examples, join(dir, "wb")])
       await mkdir(folder, { recursive: true });
-    // LTspice's own files are Latin-1: the description's micro sign is the byte 0xB5.
     await writeFile(
       join(sym, "LT9999.asy"),
       Buffer.from(
@@ -736,7 +721,6 @@ describe.skipIf(!ltspice)("real LTspice runs", { timeout: 300_000 }, () => {
         }),
       ]);
       expect(dc.code, dc.stdout).toBe(0);
-      // The CSV writer quotes a name with a comma, as ngspice-tool's series do.
       expect(await csvHeader(dir, dc.doc)).toBe('v-sweep,v(out),"v(in,out)"');
       close(measured(dc.doc, "top").value, (12 * 2.2) / 12.2, 1e-6);
       close(measured(dc.doc, "drop").value, (12 * 10) / 12.2, 1e-6);
@@ -759,7 +743,6 @@ describe.skipIf(!ltspice)("real LTspice runs", { timeout: 300_000 }, () => {
       ]);
       expect(noise.code, noise.stdout).toBe(0);
       expect(await csvHeader(dir, noise.doc)).toBe("frequency,onoise_spectrum,inoise_spectrum");
-      // Noise spectra are measured from a run folder (ngspice-tool's contract): measure gives the value at 100 Hz.
       const spectrum = run(dir, [
         "measure",
         "--run",
@@ -813,7 +796,6 @@ describe.skipIf(!ltspice)("real LTspice runs", { timeout: 300_000 }, () => {
       expect(staged.warnings.join(" ")).toContain(".tran");
       expect(staged.options).toEqual([".options reltol=1e-4"]);
       expect(existsSync(join(dir, stage.doc.folder as string, "input/models/values.inc"))).toBe(true);
-      // RV is assigned in a nested include: the copy of that include gets the new value; RV = 2k halves the corner.
       const rv = run(dir, [
         "run",
         "--json",
@@ -831,7 +813,6 @@ describe.skipIf(!ltspice)("real LTspice runs", { timeout: 300_000 }, () => {
         ".param RV=2000",
       );
       expect(await readFile(join(dir, "models/values.inc"), "utf8")).toContain(".param RV=1k");
-      // LTspice's library: a bare .lib LTC.lib and the absolute standard.dio path -netlist writes are library inputs.
       const ltc = run(dir, ["validate", "--netlist", "ltc.cir"]);
       expect(ltc.code, ltc.stdout).toBe(0);
       expect(ltc.doc.inputs).toContainEqual(
@@ -862,14 +843,12 @@ describe.skipIf(!ltspice)("real LTspice runs", { timeout: 300_000 }, () => {
       const libResult = await resultOf(dir, lib.doc);
       expect(sha256(await readFile(libraryFile))).toBe(libraryHash);
       expect(libResult.inputs.find((i) => i.role === "library")?.sha256).toBe(libraryHash);
-      // The library include names the exact file that was hashed (LTspice does not search again).
       const libEffective = await readFile(join(dir, lib.doc.folder as string, "effective.net"), "utf8");
       expect(libEffective).toContain(`.lib "${libraryFile}"`);
       expect(libEffective).not.toMatch(/^\.lib standard\.dio$/m);
       expect(libResult.inputs).toContainEqual(
         expect.objectContaining({ path: "<LTspice library>/cmp/standard.dio", role: "library" }),
       );
-      // LTspice's "Files loaded" lines are reported as LTspice wrote them.
       expect(libResult.engine.loaded.join("\n").toLowerCase()).toContain(libraryFile.toLowerCase());
       const runFiles = await readdir(join(dir, lib.doc.folder as string), { recursive: true });
       expect(runFiles.some((f) => String(f).toLowerCase().endsWith("standard.dio"))).toBe(false);
@@ -1217,7 +1196,6 @@ describe.skipIf(!ltspice)("real LTspice runs", { timeout: 300_000 }, () => {
       expect(await readFile(join(dir, reported.doc.folder as string, "report.md"), "utf8")).toContain(
         "failed",
       );
-      // A series edited after the run is refused.
       await writeFile(
         join(dir, "electronics-results", "ac", "series.csv"),
         "frequency,v(out) re,v(out) im\n10,1,0\n",

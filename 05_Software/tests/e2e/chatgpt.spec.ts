@@ -74,7 +74,6 @@ test("native pinned OAuth starts the actual callback flow and cancels without br
     const page = await app.firstWindow();
     await page.locator('[data-i18n="nav.settings"]').click();
     await page.locator('[data-section="providers"]').click();
-    // Not signed in: no subscription card; sign-in lives in the Add provider dialog.
     await expect(page.locator('article[data-provider="chatgpt"]')).toHaveCount(0);
     await page.locator('[data-action="add-provider"]').click();
     const dialog = page.locator("[data-provider-dialog]");
@@ -84,7 +83,6 @@ test("native pinned OAuth starts the actual callback flow and cancels without br
       await page.evaluate(() => (window as unknown as { vera: VeraBridge }).vera.invoke("providers.list", {}))
     ).secureStorage;
     await card.getByRole("button", { name: "Sign in with ChatGPT", exact: true }).click();
-    // REQ-UX-99837616: without OS encryption the page says so; sign-in asks nothing.
     if (!secure) await expect(page.locator("[data-storage-notice]").first()).toBeVisible();
     await expect(card.getByLabel("Paste the final redirect URL if sign-in does not complete")).toBeVisible();
     await card.getByRole("button", { name: "Cancel", exact: true }).click();
@@ -130,7 +128,6 @@ test("native subscription fake login persists across restart and signs out throu
       .getByLabel("Paste the final redirect URL if sign-in does not complete")
       .fill("http://127.0.0.1:1455/auth/callback?code=scripted");
     await signIn.getByRole("button", { name: "Complete sign-in", exact: true }).click();
-    // The dialog closes once connected; the subscription then shows as a provider card.
     await expect(dialog).toHaveCount(0);
     await expect(subscription.locator('p[role="status"]')).toHaveText("Signed in with ChatGPT");
     await expect(card).toContainText("Token expires at");
@@ -157,7 +154,6 @@ test("native subscription fake login persists across restart and signs out throu
       "Signed in with ChatGPT",
     );
     await restored.getByRole("button", { name: "Sign out", exact: true }).click();
-    // Signing out removes the card; the Add provider dialog offers the sign-in again.
     await expect(restored).toHaveCount(0);
     await page.locator('[data-action="add-provider"]').click();
     await expect(

@@ -8,7 +8,6 @@ interface ChildLike {
   readonly pid?: number | undefined;
   readonly stdout: OutputPipe | null;
   readonly stderr: OutputPipe | null;
-  /** Present when stdin is a pipe (a run with input). */
   readonly stdin?: {
     on(event: "error", listener: (error: Error) => void): unknown;
     end(data: string): unknown;
@@ -18,7 +17,6 @@ interface ChildLike {
   once(event: "exit", listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown;
   once(event: "close", listener: (code: number | null, signal: NodeJS.Signals | null) => void): unknown;
 }
-/** The subset of `child_process.spawn` the host uses; desktop main and the CLI inject the real one. */
 export type SpawnFunction = (
   command: string,
   args: readonly string[],
@@ -33,14 +31,6 @@ export type SpawnFunction = (
   },
 ) => ChildLike;
 
-/**
- * The Node.js ProcessHost. Every program starts without a shell (arguments reach it unchanged), without
- * a console window, with stdin closed so an interactive program fails instead of hanging (a run with input
- * gets it on stdin, which is then closed), and, when
- * `group` is set, as the leader of a new process group. `exit` waits for both pipes to close, but at
- * most `closeGraceMs` after the program itself exited: a descendant that inherited the pipes must not
- * keep the run open forever.
- */
 export class NodeProcessHost implements ProcessHost {
   readonly platform: string = process.platform;
   readonly env: Readonly<Record<string, string | undefined>> = process.env;
@@ -66,12 +56,10 @@ export class NodeProcessHost implements ProcessHost {
         stdio: [options.input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
       });
     } catch (error) {
-      // Node throws some start failures (EINVAL for a .cmd without a shell, a NUL in an argument).
       const code = (error as NodeJS.ErrnoException).code ?? "ERROR";
       return { pid: undefined, exit: Promise.resolve({ code: null, signal: null, error: code }) };
     }
     if (options.input !== undefined && child.stdin) {
-      // A program that exits without reading its input closes the pipe; that is not a host failure.
       child.stdin.on("error", () => {});
       child.stdin.end(options.input);
     }
@@ -93,7 +81,6 @@ export class NodeProcessHost implements ProcessHost {
       };
       child.once("error", (error) => {
         failure = (error as NodeJS.ErrnoException).code ?? "ERROR";
-        // A program that never started has no close event to wait for.
         if (child.pid === undefined) settle(null, null);
       });
       child.once("exit", (code, signal) => {
@@ -113,9 +100,7 @@ export class NodeProcessHost implements ProcessHost {
         if (!exited && child.pid !== undefined) {
           try {
             child.kill("SIGKILL");
-          } catch {
-            // The caller can still report that termination was not confirmed.
-          }
+          } catch {}
         }
       },
     };

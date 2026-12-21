@@ -1,6 +1,3 @@
-"""The PV project file, format 1 (spec REQ-DATA-0bd14a9e "PV project file"), read strictly: an unknown key, a wrong
-type or a value out of range is a problem; at most 20 problems are reported with their JSON paths."""
-
 from __future__ import annotations
 
 import hashlib
@@ -29,7 +26,7 @@ LABELS = ("start", "center", "end")
 
 @dataclass
 class Project:
-    path: str  # workbench-relative, as a result names it
+    path: str
     absolute: Path
     sha256: str
     data: dict[str, Any]
@@ -109,7 +106,6 @@ def _join(path: str, key: str) -> str:
 
 
 def check(doc: Any) -> list[dict[str, str]]:
-    """Every problem of a project document (at most 20), in document order."""
     c = _Check()
     if not c.object(doc, "", ("kind", "format", "id", "name", "site", "weather", "modules", "inverters", "arrays"),
                     ("design", "method", "losses", "electricalModel", "loads")):
@@ -265,7 +261,6 @@ def _zone(name: Any) -> bool:
 
 
 def load(cwd: Path, spelled: Path, raw: str, option: str = "--project") -> Project:
-    """Reads and checks a project file; refuses an unreadable or invalid one with its problems."""
     try:
         path = regular_file(cwd, raw, option, spelled)
     except PathRefused as error:

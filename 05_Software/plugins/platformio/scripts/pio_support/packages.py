@@ -1,14 +1,3 @@
-"""Installed PlatformIO packages, read offline (spec REQ-DATA-865c8fbd section 5, REQ-FUNC-684b0afc,
-REQ-SEC-bb7ede2f).
-
-PlatformIO keeps platforms in `<core>/platforms/<folder>/platform.json`, tool packages in
-`<core>/packages/<folder>/package.json` and an environment's libraries in `<libdeps>/<env>/<folder>/library.json`;
-each install also writes `.piopm` (type, name, version, spec). The helper only reads these JSON files: it never loads
-a platform's Python code to learn what it needs. The check before a build covers the exact platform release, the
-framework packages its manifest names for the environment's frameworks, a toolchain, the build engine tool-scons and
-the declared libraries (Unity for tests); packages the platform's own code adds are guarded by the closed proxy.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -83,7 +72,6 @@ def libraries(libdeps: Path, environment: str) -> list[Package]:
 
 
 def split_spec(spec: str) -> tuple[str | None, str, str | None]:
-    """owner/name@version -> (owner, name, version)."""
     owner, _, rest = spec.partition("/") if "/" in spec else (None, "", spec)
     name, _, version = rest.partition("@")
     return owner, name.strip(), version.strip() or None
@@ -110,7 +98,6 @@ class Needed:
 
 def needed(core: Path, libdeps: Path, environment: str, platform: str, frameworks: list[str], lib_deps: list[str],
            tests: bool, test_framework: str) -> Needed:
-    """What an environment needs and what of it is installed (spec section 5)."""
     missing: list[str] = []
     found_platform = platform_of(core, platform)
     installed = tools(core)
@@ -133,8 +120,6 @@ def needed(core: Path, libdeps: Path, environment: str, platform: str, framework
         for name, entry in declared.items():
             if isinstance(entry, dict) and entry.get("type") != "toolchain" and not entry.get("optional", False):
                 names.append(name)
-        # A platform for several chips (espressif32) declares a toolchain per family and its own code picks the
-        # board's, so one installed toolchain is needed, not each declared one; the default (non-optional) one first.
         if toolchains:
             ordered = sorted(toolchains, key=lambda name: bool(declared[name].get("optional", False)))
             names.append(next((name for name in ordered if name in by_name), ordered[0]))
@@ -163,8 +148,6 @@ def needed(core: Path, libdeps: Path, environment: str, platform: str, framework
 
 
 def uploaders(platform: Package, protocol: str) -> list[str]:
-    """The `owner/name@requirement` of every uploader the platform declares: PlatformIO makes all of them required for
-    an upload target (PlatformBase.configure_default_packages); a J-Link package only for a jlink protocol."""
     declared = platform.manifest.get("packages") or {}
     found: list[str] = []
     for name, entry in (declared.items() if isinstance(declared, dict) else []):
@@ -183,7 +166,6 @@ def require(found: Needed) -> None:
 
 
 def board(found: Needed, name: str) -> dict[str, Any] | None:
-    """The platform's board definition (boards/<name>.json), when the platform is installed."""
     if found.platform is None or not name:
         return None
     manifest = _json(found.platform.path / "boards" / f"{name}.json")

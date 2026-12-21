@@ -116,7 +116,6 @@ it("decodes 0x81 exactly, sorts fields and gives complete byte provenance", asyn
 });
 
 it("refuses wide and deep JSON before the YAML duplicate-key pass", async () => {
-  // Measuring elapsed time would be host-dependent; reaching YAML here is the expensive operation.
   const yaml = vi.mocked(parseDocument);
   for (const text of [
     `{${Array.from({ length: 30000 }, (_, i) => `"k${i}":0`).join(",")}}`,
@@ -174,7 +173,6 @@ it("rejects invalid strict arguments and unsigned value syntax", async () => {
   await save();
   for (const value of ["-1", "+1", "1.0", "1e2", "1+1", "0x", "0xfg", "1".repeat(81), -1, 1.5, ""])
     failure(await call({ value }), "INVALID", "invalid_arguments");
-  // The value as bench tools and datasheets write it.
   for (const value of [129, " 129", "129\n", "0b1000_0001", "81h", "0x0000_0081", "0X81"])
     expect((await call({ value })).value).toMatchObject({ valueDec: "129", valueHex: "0x00000081" });
   expect((await call({ value: "zz" })).value.error).toContain(
@@ -191,7 +189,6 @@ it("rejects invalid strict arguments and unsigned value syntax", async () => {
   const missing = await call({ register: "missing" });
   failure(missing, "INVALID", "unknown_register");
   expect(missing.value.error).toBe("Choose a register declared in the definition: I2C1_CR1.");
-  // A name that differs only in letter case names the register.
   expect((await call({ register: "i2c1_cr1" })).value).toMatchObject({ register: "I2C1_CR1" });
 });
 
@@ -231,7 +228,6 @@ it("accepts what a datasheet's register table states: PDF pages, odd widths, not
     ],
     sourceRefs: ["docs/adc.pdf#p=24", "docs/adc.pdf#p=30-31", "docs/notes.md#h=registers"],
   });
-  // A 10-bit register pads its hexadecimal form to three digits.
   await save({
     ...definition(),
     registers: [{ name: "TIMER", widthBits: 10, fields: [{ name: "COUNT", lsb: 0, width: 10 }] }],
@@ -369,12 +365,10 @@ it("denies outside, ignored and metadata paths outside Bypass; missing files sta
   for (const bypass of [false])
     for (const definitionPath of [
       "../outside.json",
-      // An absolute path outside the workbench; one inside it is that workbench file.
       join(root, "../outside.json"),
       ".vera/workbench.yaml",
       "ignored.json",
       ".",
-      // Stream syntax is a Windows hazard; elsewhere a colon is an ordinary file-name character.
       ...(process.platform === "win32" ? ["file:stream"] : []),
       "bad\npath",
     ])
@@ -556,7 +550,6 @@ it("maps descriptor read failures to a stable refusal", async () => {
   });
 });
 
-// REQ-SEC-3856567c
 it("refuses a definition in application data in every mode", async () => {
   await save();
   for (const mode of ["read-only", "ask", "auto-edit", "bypass"] as const) {

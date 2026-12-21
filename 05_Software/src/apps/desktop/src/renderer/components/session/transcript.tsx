@@ -1,4 +1,3 @@
-// REQ-UX-4bea0002 REQ-UX-4bea0005 REQ-UX-2bbfd052 REQ-REL-47308c01 REQ-REL-c8ac2ecc
 import type { ChatDetail, SessionQuestion, SessionState } from "@vera/shared";
 import {
   memo,
@@ -44,22 +43,14 @@ import {
 } from "./transcript-projection.js";
 import { TranscriptScroll } from "./transcript-scroll.js";
 
-/**
- * PERF-07: rows of the first commit, newest first; older rows are prepended in idle chunks. Both counts are
- * the resolved Advanced values when the session is shown (REQ-UX-a4cf0527).
- */
 const windowRows = () => ({
   first: appAdvancedValue("transcriptRows"),
   chunk: appAdvancedValue("transcriptChunkRows"),
 });
 const IDLE_TIMEOUT_MS = 250;
-/** Pixels from the end that still count as at the end: following resumes there and Latest is hidden. */
 const END_SLACK = 80;
-/** Dispatched on the transcript element after the user sends a message. */
 export const TRANSCRIPT_FOLLOW = "vera:transcript-follow";
-/** Runs `callback` when the renderer is idle; returns the cancel function. */
 function whenIdle(callback: () => void): () => void {
-  // Chromium has requestIdleCallback on every platform; the timer serves test environments without it.
   if (typeof requestIdleCallback !== "function") {
     const timer = setTimeout(callback, 0);
     return () => clearTimeout(timer);
@@ -88,10 +79,8 @@ export function Transcript({
   state: SessionState;
   reasoning: Record<string, string>;
   updates: Record<string, string>;
-  /** Characters of tool-call arguments each streaming reply has written so far. */
   inputs?: Record<string, number>;
   retry: (images?: string[]) => void;
-  /** Sends a continuation after a turn stopped at its tool-call limit (REQ-UX-a1584354). */
   continueTurn?: (() => void) | undefined;
   search: string;
   workbenchId?: string | undefined;
@@ -108,32 +97,21 @@ export function Transcript({
   const content = useRef<HTMLDivElement>(null);
   const transcriptId = useId();
   const following = useRef(true);
-  // The reader scrolled up while text arrived; following resumes at the very end.
   const away = useRef(false);
   const lastTop = useRef(0);
   const [showLatest, setShowLatest] = useState(false);
-  /** scrollTop of the last marker jump; auto-follow stays off until the user returns to the end elsewhere. */
   const suspended = useRef<number | null>(null);
   const [anchors] = useState(() => new Map<string, HTMLElement>());
   const [highlight, setHighlight] = useState<{ sessionId: string | undefined; id: string } | null>(null);
   const highlightTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const shownSession = useRef(sessionId);
-  // Lazy: the counts are resolved once per shown session, not on every streaming render.
   const [shownCounts] = useState(windowRows);
   const rowCounts = useRef(shownCounts);
-  /** Scroll range at the last commit or scroll event. */
   const settledMax = useRef(0);
-  /** Index of the oldest mounted row; null until the first rows arrive. */
   const [start, setStart] = useState<number | null>(null);
-  /** The reader reached the top of the mounted rows: after mounting the rest, show the first message. */
   const toTop = useRef(false);
-  /**
-   * Near the oldest row, skip idle waits. Limit each transition to one chunk so input can interrupt
-   * rendering without restarting work on the entire history.
-   */
   const mountAll = useRef(false);
   const latestShown = useRef(false);
-  // App keys the workspace by session, so this only guards a Transcript reused for another session.
   useLayoutEffect(() => {
     if (shownSession.current === sessionId) return;
     shownSession.current = sessionId;
@@ -156,7 +134,6 @@ export function Transcript({
           (row) => row.kind === "item" && row.item.kind === "tool" && row.item.id === question.callId,
         )
       : -1;
-  // A search mounts every row. An activity focus request brings its exact pending question into view.
   const first = search
     ? 0
     : Math.min(
@@ -170,25 +147,20 @@ export function Transcript({
     startTransition(() => setStart(Math.max(0, first - rowCounts.current.chunk)));
   }, [first]);
   useEffect(() => {
-    // Pin the window once rows exist, so rows that arrive later never unmount older ones.
     if (search || (start === null && hasRows) || (revealIndex >= 0 && start !== first)) {
       if (start !== first) setStart(first);
       return;
     }
     if (!start) return;
     if (mountAll.current) {
-      // The next chunk after the browser has handled input and painted the previous one.
       const timer = setTimeout(prependChunk, 0);
       return () => clearTimeout(timer);
     }
-    // A transition keeps input and streaming responsive while a chunk renders.
     return whenIdle(() => {
       if (!mountAll.current) prependChunk();
     });
   }, [search, start, first, hasRows, revealIndex, prependChunk]);
   const shownFirst = useRef(first);
-  // The reader scrolled up and then sent a message: the workspace asks for the end, so the message is
-  // not posted off screen. New content from the agent alone never moves a reader who scrolled up.
   useEffect(() => {
     const node = scroll.current;
     if (!node) return;
@@ -205,13 +177,10 @@ export function Transcript({
     node.addEventListener(TRANSCRIPT_FOLLOW, follow);
     return () => node.removeEventListener(TRANSCRIPT_FOLLOW, follow);
   }, []);
-  // A width change (the right panel opening or closing, a window resize) rewraps the text without a
-  // scroll event: a reader at the end stays at the end (F9).
   useEffect(() => {
     const node = scroll.current;
     if (!node || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(() => {
-      // Hidden (behind Settings, Help or Plugins) there is no layout to follow.
       if (!node.clientHeight) return;
       if (following.current && !away.current && suspended.current === null && !toTop.current) {
         node.scrollTop = node.scrollHeight;
@@ -222,14 +191,11 @@ export function Transcript({
     if (content.current) observer.observe(content.current);
     return () => observer.disconnect();
   }, []);
-  // Hiding the conversation drops its layout and with it the scroll offset: shown again, a reader who
-  // had scrolled up is back where they left (a following reader is pinned by the effect below).
   useLayoutEffect(() => {
     const node = scroll.current;
     if (!node || following.current || Math.abs(node.scrollTop - lastTop.current) < 2) return;
     node.scrollTop = lastTop.current;
   }, []);
-  // Outside the verbose view a reply that is still only reasoning shows that it is working (A10).
   const lastReasoning = Object.keys(reasoning).at(-1);
   const thinking =
     detail !== "verbose" &&
@@ -237,23 +203,15 @@ export function Transcript({
     lastReasoning !== undefined &&
     !Object.keys(inputs).length &&
     !state.items.some((item) => item.kind === "assistant" && item.id === lastReasoning);
-  // Runs only for commits that change the content (live events arrive at most once per frame), not
-  // for highlight or search commits, so streaming forces no extra layout.
   useLayoutEffect(() => {
     void [state, reasoning, updates, inputs, detail];
     const node = scroll.current;
     if (!node) return;
-    // Rows prepended above a reader who scrolled up keep their place by Chromium's scroll anchoring.
     const prepended = shownFirst.current !== first;
     shownFirst.current = first;
-    // A scroll event is dispatched on the next frame, after this commit may have added content: a
-    // position at the end of the previous range still follows, unless a marker jump suspended it.
     const atPreviousEnd = !prepended && node.scrollTop >= settledMax.current - END_SLACK;
-    // A move down to that end which no scroll event has reported yet is the reader's return to the end,
-    // as onScroll would count it; a position a scroll event already reported keeps its `away`.
     const returned = atPreviousEnd && node.scrollTop > lastTop.current + 1;
     if (toTop.current) {
-      // At the top while chunks mount: stay there until the first message is in.
       if (!first) toTop.current = false;
       node.scrollTop = 0;
     } else if (
@@ -263,7 +221,6 @@ export function Transcript({
       away.current = false;
       following.current = true;
       node.scrollTop = node.scrollHeight;
-      // The position the next scroll event compares with: a move up from here is the reader's own.
       lastTop.current = node.scrollTop;
     }
     settledMax.current = node.scrollHeight - node.clientHeight;
@@ -293,11 +250,9 @@ export function Transcript({
     highlightTimer.current = setTimeout(() => setHighlight(null), 1500);
     return true;
   };
-  // Stable for memoized rows: the workspace passes a new retry function on every render.
   const retryRef = useRef(retry);
   retryRef.current = retry;
   const onRetry = useCallback((images?: string[]) => retryRef.current(images), []);
-  // Retry sends the latest user message again, so it is offered only while that is the message that failed.
   const latestError = useMemo(() => {
     const index = state.items.findLastIndex((i) => i.kind === "error" || i.kind === "user");
     const item = state.items[index];
@@ -330,7 +285,6 @@ export function Transcript({
     [state.questions],
   );
   const needle = search.toLocaleLowerCase();
-  // One label at most: only when the latest turn was stopped or interrupted.
   const latestTurn = state.turns.at(-1);
   const stopped =
     !state.activeTurnId &&
@@ -338,7 +292,6 @@ export function Transcript({
     (latestTurn.stopReason === "aborted" || state.interrupted.includes(latestTurn.turnId));
   const turnLimit = !state.activeTurnId && latestTurn?.stopReason === "limit" ? latestTurn.limit : undefined;
   const toolLimit = turnLimit === "toolCalls" || turnLimit === "output";
-  // A second stop in a row at the output limit: Continue alone repeats it, so the notice names the remedy.
   const previousTurn = state.turns.at(-2);
   const outputAgain =
     turnLimit === "output" && previousTurn?.stopReason === "limit" && previousTurn.limit === "output";
@@ -371,7 +324,6 @@ export function Transcript({
           // biome-ignore lint/a11y/noNoninteractiveTabindex: Scrollable transcript receives keyboard scrolling and a visible focus ring.
           tabIndex={0}
           onKeyDown={(e) => {
-            // Native Ctrl+Home can still be animating when prepended rows shift its destination.
             if (
               !first ||
               e.target !== e.currentTarget ||
@@ -395,13 +347,9 @@ export function Transcript({
             const node = e.currentTarget;
             const distance = node.scrollHeight - node.scrollTop - node.clientHeight;
             const atEnd = distance < END_SLACK;
-            // The reader scrolled up: stop following until they are back near the end, where the
-            // Latest button goes away too; one threshold for both (U17).
             if (node.scrollTop < lastTop.current - 1 && distance >= 2) away.current = true;
             else if (atEnd) away.current = false;
             lastTop.current = node.scrollTop;
-            // The end moved away without the reader scrolling up (the right panel opened and the text
-            // rewrapped before the resize observer ran): a following reader stays at the end (U16).
             if (
               !atEnd &&
               following.current &&
@@ -419,7 +367,6 @@ export function Transcript({
               setShowLatest(!atEnd);
             }
             settledMax.current = node.scrollHeight - node.clientHeight;
-            // Within a screen of the oldest mounted row (scrolling, Home, the rail): mount the rest now.
             if (first > 0 && !atEnd && node.scrollTop < node.clientHeight) mountHistory(node.scrollTop < 1);
             else if (node.scrollTop >= 1) toTop.current = false;
             if (suspended.current !== null && (!atEnd || Math.abs(node.scrollTop - suspended.current) < 2))
@@ -592,10 +539,6 @@ export function Transcript({
 type Item = SessionState["items"][number];
 type Approval = SessionState["approvals"][number];
 const NO_APPROVALS: Approval[] = [];
-/*
- * Transcript rows are memoized on shallow props (PERF-03). With PERF-02 a live event gives a new
- * object only to the item it touches, so an unchanged row is skipped on every later render.
- */
 const MessageRow = memo(function MessageRow({
   item,
   match,
@@ -643,7 +586,6 @@ const MessageRow = memo(function MessageRow({
     () =>
       kind === "assistant" && sessionId
         ? (ref: string) => {
-            // Help citations open the cited page in Help (REQ-UX-a318156e); others open the document viewer.
             const help = helpCitationKey(ref);
             if (help !== undefined && openHelp) openHelp(help);
             else openDocument?.({ sessionId, messageId: id, ref });
@@ -685,7 +627,6 @@ const MessageRow = memo(function MessageRow({
           {!!item.images?.length && workbenchId && (
             <TranscriptImages key={workbenchId} workbenchId={workbenchId} paths={item.images} />
           )}
-          {/* Per-question statistics only at the Verbose detail level. */}
           {detail === "verbose" && (item.usage || item.timestamp !== undefined) && (
             <PromptUsage usage={item.usage} timestamp={item.timestamp} />
           )}
@@ -694,7 +635,6 @@ const MessageRow = memo(function MessageRow({
         <ExternalSourceScope>
           {!item.streaming && <CopyAction text={item.text} response />}
           {item.streaming ? (
-            // Only the growing last block is parsed again per frame; message.done renders it whole.
             streamingBlocks(item.text).map((block, index) => (
               <Markdown key={String(index)} text={block} sessionId={sessionId} assistantActions streaming />
             ))
@@ -810,7 +750,6 @@ const ErrorRow = memo(function ErrorRow({
   canRetry: boolean;
   retry: (images?: string[]) => void;
   imageRetry?: Extract<Item, { kind: "user" }> | undefined;
-  /** The session a context-limit error may compact: set only for the latest error of an idle session. */
   compactSession?: string | undefined;
 }) {
   const { t } = useTranslation();
@@ -867,7 +806,6 @@ const ErrorRow = memo(function ErrorRow({
     </article>
   );
 });
-/** A Normal-detail group of routine tools; its details mount only when opened. */
 function ToolGroupRow({
   tools,
   updates,
@@ -895,7 +833,6 @@ function ToolGroupRow({
           <ToolDetails key={item.id} item={item} update={updates[item.id]} sessionId={sessionId} />
         ))}
       </Disclosure>
-      {/* Outside the closed group: a running command shows its progress without a click. */}
       {workbenchId && running && LIVE_PROGRAM_TOOLS.has(running.name) && (
         <RunningCommand workbenchId={workbenchId} item={running} />
       )}

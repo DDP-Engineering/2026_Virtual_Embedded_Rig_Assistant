@@ -92,7 +92,6 @@ it("keeps live local and comparison previews responsive, scoped, and pinnable", 
                     conflict: false,
                     virtual: false,
                   },
-                  // A new, untracked file is listed as unstaged.
                   { path: "new-notes.md", staged: null, unstaged: "?", conflict: false, virtual: false },
                   ...Array.from({ length: 23 }, (_, at) => ({
                     path: `extra-${at}.md`,

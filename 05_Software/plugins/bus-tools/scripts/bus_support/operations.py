@@ -1,12 +1,3 @@
-"""The adapter operations of bus-tool (spec REQ-DATA-634d35da section 6).
-
-Order: registry, alias, profile (a file, or the call's own options) and request checks with nothing opened; both
-ports by identity, the binary port opened, one status request and the backend check; then one configuration with its
-read-back, the steps of the request on the configured bus (register reads and writes, transfers, pauses, an address
-scan or a UART capture) and the declared final state with its read-back. A step is sent once: a device that does not
-acknowledge, a missing reply or a short read ends the operation there.
-"""
-
 from __future__ import annotations
 
 import time
@@ -30,14 +21,11 @@ DELAYS_MS = 60_000
 VALUE_BYTES = 64
 LOW_MV = 700
 REPLY_GAP = 0.3
-# The firmware answers every failed transaction with one text; on I2C that is a device that did not acknowledge.
 FAILED = "protocol request failed"
 
 
 @dataclass
 class Step:
-    """One step on the configured bus: `write` holds the bytes after an I2C address byte."""
-
     kind: str
     device: profiles.Device | None = None
     register: profiles.Register | None = None
@@ -48,8 +36,6 @@ class Step:
 
 @dataclass
 class Plan:
-    """What an operation will send, settled before any port is opened."""
-
     steps: list[Step] = field(default_factory=list)
     write: bytes = b""
     scan: tuple[int, int] | None = None
@@ -65,8 +51,6 @@ def _hex_option(value: str | None, option: str) -> bytes:
 
 
 def _power(args: Any, profile: profiles.Profile, entry: registry.Adapter) -> tuple[int, int] | None:
-    """The supply request (mV, mA): --supply, else a profile that powers the circuit from the adapter; kept within
-    the bench limits when lab/resources.json declares them (REQ-SEC-145e1953)."""
     if args.supply is not None:
         mv, ma = args.supply, args.supply_ma or 100
     elif profile.power["source"] == "adapter":
@@ -118,8 +102,6 @@ def _write(device: profiles.Device, name: str, value: bytes) -> Step:
 
 
 def _steps(args: Any, profile: profiles.Profile) -> list[Step]:
-    """The --step texts of sequence: `read [device.]register`, `write [device.]register HEX`, `transfer HEX|- [N]`
-    and `delay MS`, run in order on the configured bus."""
     if len(args.step) > STEPS:
         raise refused("arguments", f"sequence takes at most {STEPS} steps.")
     usage = "A step is 'read [device.]register', 'write [device.]register HEX', 'transfer HEX|- [N]' or 'delay MS'"
@@ -164,7 +146,6 @@ def _steps(args: Any, profile: profiles.Profile) -> list[Step]:
 
 
 def plan(args: Any, profile: profiles.Profile, entry: registry.Adapter) -> Plan:
-    """Checks the request against the profile (REQ-SEC-b30461f8, REQ-SEC-a8f13a1a, REQ-SEC-85225742, capture-mode)."""
     result = Plan(power=_power(args, profile, entry))
     operation = args.operation
     if operation == "scan":
@@ -205,7 +186,6 @@ def _text(data: bytes) -> str:
 
 
 def _shown(text: str) -> dict[str, Any]:
-    """All of a short text, else its beginning and end."""
     if len(text) <= SHOWN:
         return {"text": text}
     head, tail = text[:1200], text[-2500:]
@@ -213,8 +193,6 @@ def _shown(text: str) -> dict[str, Any]:
 
 
 class Session:
-    """One adapter operation: owns the link, the result fields and the lifecycle reports."""
-
     def __init__(self, args: Any, document: dict[str, Any], lifecycle: Lifecycle, entry: registry.Adapter, profile: profiles.Profile | None, request: Plan | None) -> None:
         self.args = args
         self.document = document
@@ -231,7 +209,6 @@ class Session:
         self.folder: Path | None = None
         self.cwd: Path | None = None
 
-    # Steps ---------------------------------------------------------------------------------------------------------
     def open(self) -> dict[str, Any]:
         ports.check(self.entry.resource, self.entry.terminal, self.entry.identity)
         self.lifecycle.report("start", "unchanged")
@@ -293,7 +270,6 @@ class Session:
         return readback
 
     def _low(self) -> str:
-        """The I2C lines that read low right after the configuration, as a sentence; empty when none does."""
         if self.profile is None or self.profile.mode != "i2c":
             return ""
         low = [f"{pin['label']} ({pin['pin']}) reads {pin['mv'] / 1000:.2f} V" for pin in self.lines if pin["label"].upper() in ("SDA", "SCL") and pin["mv"] < LOW_MV]
@@ -309,7 +285,6 @@ class Session:
                 raise Ended("blocked", "limit", f"The request needs {size} bytes; the adapter's {key} in this mode is {allowed}. No data request was sent.")
 
     def _request(self, write: bytes, read: int, framed: bool, kept: bool = True) -> tuple[bytes, str | None]:
-        """One data request, sent once: the bytes read, or the adapter's error text."""
         assert self.link is not None
         reply = self.link.exchange("data", bpio.data_request(write, read, framed), self.timeout, {"write": write.hex(), "read": read}, kept)
         error = reply.get("error") or reply.get("packetError")
@@ -333,7 +308,6 @@ class Session:
         return Ended("fail", "adapter-error", f"The adapter reported an error for the transaction: {text}.")
 
     def transact(self, step: Step) -> bytes:
-        """One read, write or transfer step as one transaction, recorded in `transactions`."""
         assert self.link is not None and self.profile is not None
         self._stop()
         prefix = bytes([step.device.address << 1]) if step.device and step.device.address is not None else b""
@@ -365,9 +339,6 @@ class Session:
         return received
 
     def _uart(self, step: Step, item: dict[str, Any]) -> bytes:
-        """Writes, then takes what the UART receives until the bytes asked for arrived, the line fell silent or the
-        timeout passed. The adapter passes received bytes on by itself; a read it is asked for loses all of them
-        when one is late."""
         assert self.link is not None
         self.link.forget()
         if step.write:
@@ -388,7 +359,6 @@ class Session:
         return received
 
     def finish(self, declared: str) -> None:
-        """Applies the final state (release or keep) once and reads it back (REQ-FUNC-d9a201a5)."""
         self.lifecycle.report("cleaning")
         final: dict[str, Any] = {"declared": declared, "state": None, "physical": "unknown"}
         self.document["final"] = final
@@ -415,7 +385,6 @@ class Session:
             final["error"] = str(error)[:200]
         self.lifecycle.physical = final["physical"]
 
-    # Operations ----------------------------------------------------------------------------------------------------
     def run(self) -> None:
         operation = self.args.operation
         try:
@@ -513,7 +482,6 @@ class Session:
             )
 
     def _scan(self) -> None:
-        """One empty write to each address: an address that acknowledges holds a device."""
         assert self.profile is not None and self.request is not None and self.request.scan is not None
         first, last = self.request.scan
         names = {device.address: device.name for device in self.profile.devices.values()}
@@ -572,7 +540,6 @@ class Session:
 
 
 def _profile(args: Any, document: dict[str, Any], cwd: Path, spelled: Path) -> profiles.Profile:
-    """The bus of a call: the profile file --bus names, or the mode's defaults with the call's own options."""
     options = [name for name in ("mode", "address", "speed", "spi_mode", "pullups") if getattr(args, name, None) is not None]
     if args.bus:
         if options:
@@ -596,7 +563,6 @@ def _profile(args: Any, document: dict[str, Any], cwd: Path, spelled: Path) -> p
 
 
 def prepare(args: Any, document: dict[str, Any], cwd: Path, spelled: Path) -> tuple[registry.Adapter, profiles.Profile | None, Plan | None]:
-    """Every check that needs no port (spec section 6): registry, alias, profile, request."""
     bench = registry.load()
     entry = bench.adapter(args.adapter)
     document["inputs"] = {"registry": {"path": "lab/resources.json", "sha256": bench.sha256}}

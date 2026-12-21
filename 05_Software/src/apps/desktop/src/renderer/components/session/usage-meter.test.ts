@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-d1b480e0. Execution deferred by direct user instruction.
 import { emptySessionState } from "@vera/shared";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
@@ -34,7 +33,6 @@ it.each(["en", "ro", "de", "fr"])(
         i18n.t("chat.contextPercent", { percent: 7 }),
       );
       expect(element.querySelector(".usage-bar")?.textContent).toContain(`(${i18n.t("chat.estimated")})`);
-      // Each figure is a label/value row, with the number formatted for the language.
       const rows = new Map(
         [...element.querySelectorAll(".usage-row")].map((row) => [
           row.querySelector("dt")?.textContent,

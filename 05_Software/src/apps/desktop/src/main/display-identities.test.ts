@@ -35,7 +35,6 @@ it("replaces a damaged key file with a new key instead of failing, and reuses it
     const file = join(root, "display-identities.json");
     const warn = vi.fn();
     const original = loadDisplayIdentityKey(file, warn);
-    // A first start creates the key without a warning.
     expect(warn).not.toHaveBeenCalled();
     const damaged = ["", "{", JSON.stringify({ schemaVersion: 2, key: "a".repeat(64) })];
     for (const [index, content] of damaged.entries()) {
@@ -49,7 +48,6 @@ it("replaces a damaged key file with a new key instead of failing, and reuses it
       expect(loadDisplayIdentityKey(file, warn).equals(key)).toBe(true);
     }
     expect(warn).toHaveBeenCalledTimes(damaged.length);
-    // The temporary file of the atomic write does not stay behind.
     expect(readdirSync(root)).toEqual(["display-identities.json"]);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -59,7 +57,6 @@ it("replaces a damaged key file with a new key instead of failing, and reuses it
 it("still returns a key for this run when the key file cannot be written", () => {
   const root = mkdtempSync(join(tmpdir(), "vera-display-"));
   try {
-    // A directory in the key file's place can be neither read nor replaced.
     const file = join(root, "display-identities.json");
     mkdirSync(file);
     const warn = vi.fn();

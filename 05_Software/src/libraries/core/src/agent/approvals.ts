@@ -15,7 +15,6 @@ import { ulid } from "ulid";
 import { programApproval } from "../plugins/program-request.js";
 import type { ChangeRequest } from "../tools/changes.js";
 
-/** Exact request serialization: object keys sorted recursively, array order preserved. */
 export function requestJson(value: unknown): string {
   const ordered = (input: unknown): unknown => {
     if (Array.isArray(input)) return input.map(ordered);
@@ -39,11 +38,9 @@ export interface ApprovalDecision {
   requestSha256: string;
   decision: "approved" | "denied";
   switchToAutoEdit?: boolean | undefined;
-  /** The typed confirmation of an irreversible program command. */
   confirmation?: string | undefined;
   commandPrefix?: string | undefined;
 }
-/** The program policy of a run_program request in `mode`; undefined for file and download requests. */
 function policyOf(
   request: ChangeRequest,
   mode: PermissionMode,
@@ -60,9 +57,6 @@ function policyOf(
   if (request.tool !== "run_program") return undefined;
   const policy = programPolicy(mode, request.risk, request.trial);
   if (request.explicitUserApproval) return policy === "run" || policy === "mode" ? "user" : policy;
-  // A command the user allowed for this workbench runs in Auto-edit as a device read does, also when it
-  // reserves a bench resource. Irreversible commands keep their typed word, and a trial plugin and a test
-  // plan are approved each time.
   return policy === "user" &&
     mode === "auto-edit" &&
     grantable(request) &&
@@ -87,13 +81,11 @@ export interface ApprovalHost {
   mode(sessionId: string): PermissionMode;
   commandPrefixes?(): readonly string[];
   assertWritable(): void;
-  /** Called inside the gate's transaction. Returns publication after commit. */
   record(sessionId: string, event: SessionEvent): () => void;
 }
 export class ApprovalGate {
   private readonly pending = new Map<string, Pending>();
 
-  /** True only for the live waiter on this session's exact request. */
   isPending(sessionId: string, approvalId: string): boolean {
     const entry = this.pending.get(approvalId);
     return (
@@ -109,7 +101,6 @@ export class ApprovalGate {
     if (!this.host.active(request.sessionId, request.turnId)) throw veraError("CONFLICT");
     const mode = this.host.mode(request.sessionId);
     const policy = this.policy(request, mode);
-    // Safe program commands run without a record; refused ones never reach the user.
     if (policy === "run") return "approved";
     if (policy === "refuse") return "aborted";
     if (
@@ -126,7 +117,6 @@ export class ApprovalGate {
       resolve = done;
       reject = failed;
     });
-    // AbortSignal dispatch must never throw outside the runtime's promise boundary.
     const abort = () => this.cancel(id, "user", false);
     const entry: Pending = {
       request,
@@ -136,7 +126,6 @@ export class ApprovalGate {
       reject,
       cleanup: () => signal.removeEventListener("abort", abort),
     };
-    // Register before observers see the request: a synchronous decision is valid.
     this.pending.set(id, entry);
     try {
       const publish = this.host.db.transaction(() => {
@@ -178,7 +167,6 @@ export class ApprovalGate {
     this.validateDecision(input);
     this.finish(input.approvalId, input.decision, "user", input.switchToAutoEdit);
   }
-  /** Validate an explicit user grant against the still-pending exact command before persistence. */
   commandPrefix(input: ApprovalDecision): string {
     const entry = this.validateDecision(input);
     const request = entry.request;
@@ -227,7 +215,6 @@ export class ApprovalGate {
       throw veraError("INVALID");
     const mode = this.host.mode(input.sessionId);
     if (mode === "read-only") throw veraError("CONFLICT");
-    // Core compares the typed word; a refusal leaves the approval pending for another try.
     if (
       input.decision === "approved" &&
       entry.request.tool === "run_program" &&
@@ -283,8 +270,6 @@ export class ApprovalGate {
     try {
       this.finish(id, "aborted", by);
     } catch (error) {
-      // Release the waiter without unauthorized SQL/event writes. Writable startup
-      // recovery repairs the durable undecided row after authority is restored.
       this.pending.delete(id);
       entry.cleanup();
       entry.reject(error);
@@ -312,7 +297,6 @@ export class ApprovalGate {
     const mode = this.host.mode(request.sessionId);
     const policy = this.policy(request, mode);
     if (!this.host.active(request.sessionId, request.turnId)) throw veraError("CONFLICT");
-    // A safe program command has no record to check; it runs in every mode.
     if (policy === "run") return;
     if (mode === "read-only" || policy === "refuse") throw veraError("CONFLICT");
     const row = this.host.db
@@ -327,7 +311,6 @@ export class ApprovalGate {
       return;
     }
     if (request.tool === "run_program" || request.tool === "run_command") {
-      // A mode decision lasts only while the current mode would still decide it the same way.
       if (!row || (row.decided_by === "mode" && policy !== "mode")) throw veraError("CONFLICT");
       return;
     }

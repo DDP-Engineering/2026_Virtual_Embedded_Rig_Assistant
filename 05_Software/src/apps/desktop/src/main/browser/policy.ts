@@ -8,7 +8,6 @@ export interface BrowserOwner {
   readonly sessionId: string;
 }
 
-/** A policy binds before tabs open. Acquisition and attachment observe the startup signal. */
 export interface BrowserNetworkLease {
   readonly proxyServer: string;
   readonly certificatePin?: string;
@@ -40,7 +39,6 @@ interface Grant {
 const maxOwners = 32;
 const maxOrigins = 32;
 
-/** Desktop main owns the only grant path. Browser and agent callers can only consume grants. */
 export class BrowserAccessPolicy implements BrowserNetworkPolicy {
   private readonly grants = new Map<string, Grant>();
 

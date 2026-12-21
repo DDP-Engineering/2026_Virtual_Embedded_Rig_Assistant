@@ -1,8 +1,3 @@
-"""kicad-layout-tool's command line (spec REQ-DATA-891d5b5d): open, edit and close a candidate. Every refusal that
-needs no board comes before kicad-python is imported. An edit writes state.json right after KiCad saved the candidate
-(objectives none) and again with the objectives at the end, so a failure leaves the run as it was or records the
-saved edit and says so."""
-
 from __future__ import annotations
 
 import argparse
@@ -82,13 +77,10 @@ def _need_cli(path: Path) -> Path:
 
 
 def _saved(failed: Failed, what: str) -> Failed:
-    """A failure after KiCad saved the candidate: the problem says so (spec §7)."""
     return Failed([Problem(p.kind, p.where, f"{p.message} The edit was saved to the candidate, but {what}.") for p in failed.problems])
 
 
 def _failed_report(folder: Path, started: str, failed: Failed, state: dict[str, Any], request: Path | None) -> None:
-    """result.json and report.md of an edit that failed after the save, so neither shows the previous edit: with the
-    request when it was recorded and the saved candidate's hash (spec §7)."""
     try:
         doc = reports.problems_document("edit", folder.name, started, "failed", failed.problems)
         doc["kicad"] = state.get("kicad")
@@ -99,12 +91,10 @@ def _failed_report(folder: Path, started: str, failed: Failed, state: dict[str, 
         states.write_json(folder / "result.json", doc)
         states.write_text(folder / "report.md", reports.markdown(doc))
     except (OSError, ValueError, KeyError, TypeError):
-        pass  # The failure being reported is the one that matters.
+        pass
 
 
 def _after_save(error: Exception, what: str, folder: Path, started: str, state: dict[str, Any], request: Path | None = None) -> Failed:
-    """Any failure after KiCad saved the candidate: the problem says that the edit was saved and what that means, and
-    result.json and report.md become that failed report (spec §7)."""
     if isinstance(error, Failed):
         failed = error
     elif isinstance(error, OSError):
@@ -117,8 +107,6 @@ def _after_save(error: Exception, what: str, folder: Path, started: str, state: 
 
 
 def _run_files(folder: Path) -> tuple[dict[str, Any], dict[str, Any]]:
-    """board-open.json and drc-before.json as open wrote them, read before the commit: a file that is missing or not
-    what the tool wrote is an `output` failure with nothing saved (spec §7)."""
     try:
         opened = states.read_json(folder / "board-open.json")
         drc_before = states.read_json(folder / "drc-before.json")
@@ -133,7 +121,7 @@ def _run_files(folder: Path) -> tuple[dict[str, Any], dict[str, Any]]:
 
 
 def _hook(point: str, **values: Any) -> None:
-    """The named points of an edit. The shipped tool does nothing here; the tests' wrapper replaces this function."""
+    pass
 
 
 def _open(args: argparse.Namespace, cwd: Path, spelled: Path, started: str) -> dict[str, Any]:
@@ -154,7 +142,7 @@ def _open(args: argparse.Namespace, cwd: Path, spelled: Path, started: str) -> d
     if folder.exists():
         raise refuse("path", "--run-id", f"The run folder {run_id} exists already.")
     kicad_cli = _need_cli(_kicad_cli())
-    from . import drc, kicad, operations  # kicad-python from here on
+    from . import drc, kicad, operations
 
     held = kicad.answering()
     if held is not None and _close_own_windows(results):
@@ -242,8 +230,8 @@ def _edit(args: argparse.Namespace, cwd: Path, spelled: Path, started: str) -> d
         raise refuse("changed", "candidate", "The request names another state of the candidate; read state.json and board.json again.")
     if states.sha256_file(candidate) != state["candidate"]["sha256"]:
         raise refuse("changed", "candidate", "The candidate file changed since its last save; open a new candidate.")
-    kicad_cli = _need_cli(_kicad_cli())  # before KiCad is touched: a missing kicad-cli changes nothing
-    from . import drc, kicad, operations  # kicad-python from here on
+    kicad_cli = _need_cli(_kicad_cli())
+    from . import drc, kicad, operations
 
     api = kicad.connect(kicad.wait_seconds(10))
     board = api.board(candidate)
@@ -262,25 +250,23 @@ def _edit(args: argparse.Namespace, cwd: Path, spelled: Path, started: str) -> d
         after = operations.snapshot(api, board)
         operations.check_nets(after, resolved.requested_nets, resolved.created_by)
         unchanged = operations.check_unchanged(before, after, {fp.id.value for fp in placed}, {operations.id_of(c) for c in created})
-        api.board(candidate)  # the candidate is still the API's open document right before the save (spec §2)
+        api.board(candidate)
     except BaseException as error:
         try:
             kicad.reload(api, board)
-        except (Failed, Exception):  # noqa: BLE001 - the original failure is the one to report
+        except (Failed, Exception):  # noqa: BLE001
             pass
         if isinstance(error, (Refused, Failed, KeyboardInterrupt, SystemExit)):
             raise
         raise fail("kicad", "kicad", f"The edit failed: {type(error).__name__}: {str(error)[:300]}") from error
     api.call(board.save)
-    # The candidate file has changed: from here on every failure says that the edit was saved (spec §7), and state.json
-    # follows the candidate as soon as KiCad's new state is known.
     edits = int(state["edits"]) + 1
-    request_file = folder / "requests" / f"{edits:03d}.json"  # numbered by the edit it belongs to
+    request_file = folder / "requests" / f"{edits:03d}.json"
     request_path = request_file.relative_to(folder).as_posix()
     try:
         kicad.reload(api, board)
         memory = kicad.memory_hash(api, board)
-    except Exception as error:  # noqa: BLE001 - any failure here leaves a saved edit that must be reported as such
+    except Exception as error:  # noqa: BLE001
         raise _after_save(error, "its new state could not be read back from KiCad, so this run cannot continue; close the PCB editor and open a new candidate",
                           folder, started, state) from error
     try:
@@ -306,7 +292,6 @@ def _edit(args: argparse.Namespace, cwd: Path, spelled: Path, started: str) -> d
 def _checks(api: Any, board: Any, folder: Path, started: str, state: dict[str, Any], kicad_cli: str, candidate: Path, candidate_sha: str,
             created_now: list[dict[str, Any]], placed: list[Any], unchanged: dict[str, int], opened: dict[str, Any],
             drc_before: dict[str, Any], request_file: Path, requested: str) -> dict[str, Any]:
-    """The saved edit's inventory, DRC, previews, objectives, result.json and report.md, then state.json's objectives."""
     from . import drc, operations
 
     request_path = request_file.relative_to(folder).as_posix()
@@ -319,7 +304,6 @@ def _checks(api: Any, board: Any, folder: Path, started: str, state: dict[str, A
     layers |= {sides[fp.id.value] for fp in placed if fp.id.value in sides}
     if any(c["type"] == "via" for c in created_now):
         layers |= set(inventory["copperLayers"])
-    # The before previews are open's, one per copper layer of board-open.json.
     previews = [name for name in (drc.preview_name("before", layer) for layer in opened["copperLayers"]) if (folder / name).is_file()]
     for layer in sorted(layers & set(inventory["copperLayers"])):
         drc.preview(kicad_cli, candidate, layer, folder / drc.preview_name("after", layer))
@@ -356,8 +340,6 @@ def _checks(api: Any, board: Any, folder: Path, started: str, state: dict[str, A
 
 
 def _close_own_windows(results: Path) -> int:
-    """Close the PCB editors earlier runs opened on their candidates and left open (a turn stopped or failed before
-    `close`), as `close` does: only while the editor runs and its board has no edits the tool did not make."""
     from . import kicad
 
     closed = 0
@@ -373,7 +355,7 @@ def _close_own_windows(results: Path) -> int:
             api = kicad.connect(kicad.wait_seconds(10))
             if kicad.memory_hash(api, api.board(candidate)) != state["candidate"]["memorySha256"]:
                 continue
-        except Exception:  # noqa: BLE001 - not this tool's window, or not a run folder: leave it alone
+        except Exception:  # noqa: BLE001
             continue
         kicad.stop(pid)
         deadline = time.monotonic() + 15
@@ -392,7 +374,7 @@ def _close(args: argparse.Namespace, cwd: Path, spelled: Path, started: str) -> 
     folder = states.run_folder(cwd, args.run, spelled)
     state = states.read_state(folder)
     candidate = states.candidate_path(folder, state)
-    from . import kicad  # kicad-python from here on
+    from . import kicad
 
     pid = int(state["editor"]["pid"])
     note = "The PCB editor had already closed."
@@ -444,7 +426,7 @@ def main(argv: list[str]) -> int:
     except OSError as error:
         _emit(reports.problems_document(args.operation, run_id, started, "failed", [Problem("output", "run", f"A file could not be written or read: {error.strerror or error}.")]))
         return 3
-    except Exception as error:  # noqa: BLE001 - before the save (an edit reports later failures itself): nothing was saved
+    except Exception as error:  # noqa: BLE001
         _emit(reports.problems_document(args.operation, run_id, started, "failed", [Problem("kicad", "kicad", f"Unexpected error: {type(error).__name__}: {str(error)[:200]}. Nothing was saved.")]))
         return 3
     _emit(doc)

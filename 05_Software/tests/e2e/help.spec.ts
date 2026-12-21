@@ -1,4 +1,3 @@
-// REQ-UX-a388f93c, REQ-UX-3de89feb, REQ-UX-d753f9fb, REQ-UX-5e8e2eba
 import { expect, type Page, test } from "@playwright/test";
 import { resolveConfig } from "electron-vite";
 import { createServer, type ViteDevServer } from "vite";
@@ -93,7 +92,6 @@ test("the header button reuses one Help tab and preserves the chat draft", async
   await expect(draft).toHaveValue("Keep this draft");
 
   await page.keyboard.press("F1");
-  // Help hides the conversation and keeps it mounted, so its draft and place survive (F9).
   await expect(tabs).toBeHidden();
   await expect(
     page.locator('.page-content > .help-view [data-help-current="chat-and-sessions"]'),

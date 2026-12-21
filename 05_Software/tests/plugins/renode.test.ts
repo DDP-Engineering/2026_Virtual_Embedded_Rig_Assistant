@@ -1,11 +1,3 @@
-// The renode plugin (LAB-06). Default tests check the package and its rules, the profile and test-set validators, the
-// firmware checks on committed fixture ELFs built with zig cc (tests/fixtures/renode/firmware/build.py, plus the
-// LAB-04 RISC-V and Cortex-M0+ fixtures), and run renode-sim against an executable stand-in for the engine
-// (tests/fixtures/renode/fake_renode.py): offline evidence of the helper's protocol, budgets, statuses, reports and
-// lifecycle, never of Renode itself. One case runs the helper under VERA's real runner and stops it.
-// VERA_RENODE_REAL names a real Renode 1.17.0 executable (the pinned portable package, extracted): the opt-in tests run
-// the same operations on the real engine and the fixture firmware, check that its platform files match the profile's
-// hashes and that the engine process listens on no socket.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -77,7 +69,6 @@ afterEach(async () => {
 });
 
 const calls = () => join(root, "calls.jsonl");
-/** renode-sim passes the engine only system variables: the stand-in reads its settings from fake.json beside it. */
 function configure(fields: Json = {}) {
   writeFileSync(join(engineFolder, "fake.json"), JSON.stringify({ calls: calls(), scenario: fields }));
 }
@@ -95,7 +86,6 @@ function sim(args: string[], extra: Record<string, string> = {}): Run {
     timeout: 120_000,
   });
   const stdout = result.stdout ?? "";
-  // No input may end in a traceback or in a document the runner would cut.
   expect([0, 1, 2, 3], `exit ${result.status}: ${(result.stderr ?? "").slice(-2000)}`).toContain(
     result.status,
   );
@@ -283,7 +273,6 @@ describe("profiles (REQ-FUNC-0000b585, REQ-SEC-1190bf53)", { timeout: 60_000 }, 
       stimuli: { "user-button": { kind: "button" }, "console-rx": { kind: "uart-input" } },
       observables: { "user-led": { kind: "led" } },
     });
-    // The profile carries its own copies of Renode's platform files, without the CPU file's SVD download.
     expect(plugin.engineFiles).toEqual({});
     expect(Object.keys(plugin.files)).toEqual([
       "profile.json",
@@ -339,7 +328,6 @@ describe("profiles (REQ-FUNC-0000b585, REQ-SEC-1190bf53)", { timeout: 60_000 }, 
         { "machine.resc": "mach create\nmachine LoadPlatformDescription @other.repl\n" },
         /may load only/,
       ],
-      // A comment marker inside a string could hide the lines after it from the validator but not from the engine.
       [
         "quoted-comment",
         repl('x: Memory.MappedMemory @ sysbus 0x0\n    name: "/*"\nusing "/etc/a.repl"\n// */'),
@@ -347,7 +335,6 @@ describe("profiles (REQ-FUNC-0000b585, REQ-SEC-1190bf53)", { timeout: 60_000 }, 
       ],
     ];
     for (const [id, files] of cases) await workbenchProfile(`p-${id}`, files);
-    // Malformed profile.json shapes are refusals, never a traceback that hides the other profiles.
     const shapes: [string, Json][] = [
       ["console-list", { console: ["usart2"] }],
       ["arch-list", { cpu: { arch: ["cortex-m4"], isa: "v7E-M" } }],
@@ -368,7 +355,6 @@ describe("profiles (REQ-FUNC-0000b585, REQ-SEC-1190bf53)", { timeout: 60_000 }, 
     }
     for (const id of ["console-list", "arch-list", "format-true", "stimulus-kind", "deep"])
       expect((refused.get(`s-${id}`) as Json | undefined)?.code, id).toBe("profile-refused");
-    // A refused profile never starts the engine.
     const blocked = op("run", "demo.elf", ["--virtual-budget", "0.1"]);
     expect(blocked.code).toBe(0);
     await rm(calls(), { force: true });
@@ -455,7 +441,6 @@ describe("firmware validation (L06-C, REQ-FUNC-ebfa3d95, REQ-REL-0423211e)", { t
       expect(resultOf(blocked).firmware.validation).toBe(`refused: ${code}`);
     }
     expect(sessions()).toEqual([]);
-    // Missing explicit architecture or boot address: refused before anything is written.
     const missing = sim([
       "run",
       "--profile",
@@ -580,14 +565,12 @@ describe("runs on the engine stand-in (offline evidence)", { timeout: 120_000 },
       '<testsuite name="board-basics" tests="4"',
     );
     expect(sha256(readFileSync(join(folderOf(run), "testset.json")))).toBe(result.testSet.sha256);
-    // A parameter changes the expectation: version 2.0.0 fails as an assertion.
     const other = test("demo.elf", ["--param", "version=2.0.0"]);
     expect(other.json).toMatchObject({ status: "fail", code: "assertion" });
     expect(test("demo.elf", ["--param", "version=x;y"]).json).toMatchObject({
       status: "refused",
       code: "param",
     });
-    // An LED that never lights is a wrong value: an assertion, not a timeout.
     const stuck = test("demo.elf", [], scenario({ ledStuck: true }));
     expect(resultOf(stuck).cases.at(-1)).toMatchObject({
       id: "button-led",
@@ -727,7 +710,6 @@ describe("runs on the engine stand-in (offline evidence)", { timeout: 120_000 },
     expect(noVersion.json).toMatchObject({ status: "blocked", code: "engine" });
     const missing = test("demo.elf", [], { VERA_PROGRAM_RENODE: "" });
     expect(missing.json).toMatchObject({ status: "blocked", code: "engine-missing" });
-    // Setup failures are errors whatever the engine's wording: an answer to a setup command, an [ERROR] log line.
     const load = test("demo.elf", [], scenario({ loadFails: true }));
     expect(resultOf(load)).toMatchObject({ status: "error", code: "engine" });
     expect(resultOf(load).reason).toContain("LoadELF");
@@ -740,19 +722,16 @@ describe("runs on the engine stand-in (offline evidence)", { timeout: 120_000 },
     const logged = test("demo.elf", [], scenario({ logError: true }));
     expect(resultOf(logged)).toMatchObject({ status: "error", code: "engine" });
     expect(resultOf(logged).reason).toContain("CPU abort");
-    // The start check: the logged initial PC and SP must be the validated vector table.
     const wrongStart = test("demo.elf", [], scenario({ badInitial: true }));
     expect(resultOf(wrongStart)).toMatchObject({ status: "error", code: "engine" });
     expect(resultOf(wrongStart).reason).toContain("not the validated vector table");
     const noStart = op("run", "demo.elf", ["--virtual-budget", "0.05"], scenario({ noInitial: true }));
     expect(resultOf(noStart)).toMatchObject({ status: "error", code: "engine" });
     expect(resultOf(noStart).reason).toContain("does not show the firmware starting");
-    // A blocked run writes its JUnit view too.
     const blocked = test("demo.elf", [], scenario({ version: "Renode v1.16.1.0" }));
     expect(readFileSync(join(folderOf(blocked), "junit.xml"), "utf8")).toContain(
       '<property name="status" value="blocked"/>',
     );
-    // A crash mid-test keeps every case: the remaining ones are not run.
     expect(resultOf(crash).cases.at(-1)).toMatchObject({ status: "incomplete", code: "not-run" });
     const ignored = test("demo.elf", [], scenario({ ignoreQuit: true }));
     expect(ignored.code).toBe(0);
@@ -765,7 +744,6 @@ describe("runs on the engine stand-in (offline evidence)", { timeout: 120_000 },
       "platforms/boards/stm32f4_discovery.repl": hashOf("platforms/boards/stm32f4_discovery.repl"),
       "platforms/cpus/stm32f4.repl": hashOf("platforms/cpus/stm32f4.repl"),
     };
-    // Renode 1.17.0's own CPU file downloads an SVD file in an init block: a profile using it is blocked.
     await workbenchProfile(
       "vendor",
       { "platform.repl": 'using "platforms/boards/stm32f4_discovery.repl"\n' },
@@ -781,7 +759,6 @@ describe("runs on the engine stand-in (offline evidence)", { timeout: 120_000 },
     expect(vendor.json.reason).toMatch(
       /platforms\/cpus\/stm32f4\.repl line \d+ runs monitor commands or downloads/,
     );
-    // A hash that differs from the engine's file blocks as well, before anything starts.
     await workbenchProfile(
       "changed",
       { "platform.repl": 'using "platforms/boards/stm32f4_discovery.repl"\n' },
@@ -822,7 +799,6 @@ describe("runs on the engine stand-in (offline evidence)", { timeout: 120_000 },
     ]);
     if (run.json.status === "blocked") expect(run.json.code).toBe("run-path");
     else expect(run.json.status).toBe("pass");
-    // Every @path token is one word: nothing follows it but the end of the command or CreateFileBackend's flag.
     for (const command of commands()) expect(command, command).not.toMatch(/@\S*\s(?!true$)/);
   });
 
@@ -991,7 +967,6 @@ with (run.folder / "result.json").open() as reader:
         firmware: { sha256: sha256(readFileSync(join(firmware, "demo.elf"))) },
       });
       expect(partial.cases.slice(0, 2).map((c: Json) => c.status)).toEqual(["pass", "pass"]);
-      // A recent heartbeat means the run may still be going: report refuses.
       const early = sim(["report", "--run", "embedded-lab-results/stop1"]);
       if (early.code === 2) expect(early.json.code).toBe("running");
       partial.heartbeat = "2026-01-01T00:00:00.000Z";
@@ -1035,7 +1010,6 @@ describe.skipIf(!realEngine)("the real Renode 1.17.0 (opt-in VERA_RENODE_REAL)",
     const tools = real(["tools"]);
     expect(tools.json).toMatchObject({ status: "pass", engine: { version: "1.17.0" } });
     const engineRoot = dirname(tools.json.engine.platforms);
-    // The profile's copies are the engine's own files with exactly the two documented edits.
     const lines = (path: string) => readFileSync(path, "utf8").replaceAll("\r\n", "\n").split("\n");
     const own = (name: string) => join(pluginFolder, "profiles", PROFILE, name);
     const cpu = lines(join(engineRoot, "platforms", "cpus", "stm32f4.repl"));
@@ -1088,7 +1062,6 @@ describe.skipIf(!realEngine)("the real Renode 1.17.0 (opt-in VERA_RENODE_REAL)",
       "version 1.2.3",
     ]);
     expect(a.unmodeled).toEqual([]);
-    // Offline: the profile's own platform files trigger no download (the vendor CPU file's ApplySVD would).
     const log = readFileSync(join(root, "embedded-lab-results", "real1", "engine.log"), "utf8");
     expect(log).toContain("Setting initial values: PC = 0x80000F1, SP = 0x20020000");
     expect(log).not.toMatch(/Download|https?:\/\//i);
@@ -1124,7 +1097,6 @@ describe.skipIf(!realEngine)("the real Renode 1.17.0 (opt-in VERA_RENODE_REAL)",
   });
 
   it("listens on no socket while it runs and leaves no process (L06-D)", async () => {
-    // VERA's runner starts a helper in its own process group on POSIX and kills that group (or the tree on Windows).
     const child = spawn(
       python,
       [
@@ -1170,7 +1142,6 @@ describe.skipIf(!realEngine)("the real Renode 1.17.0 (opt-in VERA_RENODE_REAL)",
           }).stdout.trim(),
         ];
     expect(listening.map(Number)).toEqual(listening.map(() => 0));
-    // VERA's Stop: the helper's process tree (Windows) or process group (POSIX); the engine is part of it.
     const exited = new Promise((done) => child.on("exit", done));
     if (windows) spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"]);
     else process.kill(-(child.pid as number), "SIGKILL");

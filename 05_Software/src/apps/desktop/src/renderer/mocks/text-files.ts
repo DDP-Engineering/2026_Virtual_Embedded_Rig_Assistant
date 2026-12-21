@@ -7,7 +7,6 @@ export const mockTextPaths = [
   "text-samples/invalid.txt",
 ];
 
-/** Deterministic browser examples exercise the same byte protocol as native files. */
 export function mockTextBytes(path: string): Uint8Array {
   if (path === "text-samples/latin1.txt") return Uint8Array.of(0x63, 0x61, 0x66, 0xe9, 0x20, 0xa3);
   if (path === "text-samples/utf16.txt") return Uint8Array.of(0xff, 0xfe, 0x63, 0, 0x61, 0, 0x66, 0, 0xe9, 0);

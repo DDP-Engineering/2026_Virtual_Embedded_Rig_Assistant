@@ -9,21 +9,12 @@ import { readFilePrefix, readGuardedFile, textLines } from "./files.js";
 import { grepParams } from "./grep.js";
 import { LogFailure } from "./log-failure.js";
 
-/** The sample `isBinary` classifies; files up to this size are simply read. */
 const SNIFF_BYTES = 8192;
-/** Candidates inspected at once; the same batch size as file discovery. */
 const CLASSIFY_BATCH = 16;
-/** Characters returned of a matching line, and of each context line. */
 const MATCH_CHARS = 16_000;
 const CONTEXT_CHARS = 2_000;
-/** Characters kept before the match when a long matching line is cut. */
 const BEFORE_MATCH = 1_000;
 
-/**
- * The returned part of a matching line. A longer line (minified JSON, a hex record, a one-line log) is
- * cut around the match, which can lie past the first characters; `column` and `lineChars` say it is a
- * part. The text itself stays as in the file, so it can be copied into edit.
- */
 function lineWindow(line: string, regex: RegExp): { text: string; column?: number; lineChars?: number } {
   if (line.length <= MATCH_CHARS) return { text: line };
   const at = regex.exec(line)?.index ?? 0;
@@ -31,7 +22,6 @@ function lineWindow(line: string, regex: RegExp): { text: string; column?: numbe
   return { text: line.slice(start, start + MATCH_CHARS), column: start + 1, lineChars: line.length };
 }
 
-/** Dedicated task entry, bundled independently by each host; never called by main-thread tools. */
 async function execute(task: WorkerTask) {
   const port = parentPort;
   if (!port) throw Error("Grep requires a dedicated worker.");
@@ -92,13 +82,10 @@ async function execute(task: WorkerTask) {
     const maxResults = args.maxResults ?? 500;
     let returned = 0;
     let truncated = false;
-    // Files left unsearched are reported, so "no matches" is never mistaken for "searched and clean".
     let skipped = 0;
     const content = !args.output || args.output === "content";
     const reportedFiles = content ? undefined : new Set<string>();
     const maxFileBytes = task.maxFileBytes ?? 5 * 1024 * 1024;
-    // A search of one named file that cannot be searched is an answer the model must not read as "no
-    // matches": it says why, and what to use instead. In a folder search such files are only counted.
     const namedFile =
       args.path !== undefined &&
       paths.length === 1 &&
@@ -110,8 +97,6 @@ async function execute(task: WorkerTask) {
           ? `This file is ${megabytes(size)}, above the ${megabytes(maxFileBytes)} grep limit. Read it in pages with read (offset and limit), or use parse_log for a log.`
           : "This file is binary; grep searches text files.",
       );
-    // Whether a candidate is searched, counted as unsearched (`skip` names why) or dropped. A larger file
-    // is classified from its first bytes, so object files, images and archives are never read whole.
     const classify = async (candidate: string) => {
       const file = await inspectDiscoveredFile(guard, candidate, signal);
       if (!file) return undefined;
@@ -125,8 +110,6 @@ async function execute(task: WorkerTask) {
         }
       return { file, skip: undefined };
     };
-    // A searchable file is read in the same batch: one read at a time, 20,001 small files needed 22 s
-    // against the 10 s task deadline, and every retry stopped at the same path.
     const load = async (candidate: string) => {
       const item = await classify(candidate);
       if (!item || item.skip) return item;
@@ -139,11 +122,7 @@ async function execute(task: WorkerTask) {
         return { ...item, read: undefined };
       }
     };
-    // The last file searched, sent after each batch: a search stopped at the deadline says how far it got.
     let searched: string | undefined;
-    // Classification and reads run a batch at a time, as file discovery does: a build folder is mostly
-    // files to skip, and one at a time their checks alone approached the task deadline. Matching keeps
-    // path order.
     search: for (let start = 0; start < paths.length; start += CLASSIFY_BATCH) {
       const batch = await Promise.all(paths.slice(start, start + CLASSIFY_BATCH).map(load));
       if (searched) port.postMessage({ type: "progress", path: searched });
@@ -176,9 +155,7 @@ async function execute(task: WorkerTask) {
             ? new TextDecoder(bom, { fatal: true }).decode(bytes)
             : validUtf8(bytes)
               ? bytes.toString("utf8")
-              : // As read and edit decode it: Latin-1 turned € and curly quotes into C1 controls, so a
-                // search for them failed and a copied line was "not found" by edit.
-                decodeCp1252(bytes);
+              : decodeCp1252(bytes);
         } catch {
           skipped++;
           continue;

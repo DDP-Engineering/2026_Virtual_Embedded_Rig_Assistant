@@ -1,12 +1,3 @@
-"""Binding a modbus-tool or opcua-tool result document to a prepared step, and the verdict it gives (spec
-REQ-DATA-dbe88ed7 section 2.6; REQ-FUNC-e9559aa4, REQ-FUNC-6fb9271f, REQ-REL-7e2d3347).
-
-The document is evidence only when it is the result of exactly the command the step stands for: same tool and
-operation, same registry alias, same point (and written value), the profile frozen at start, produced after the step
-was prepared and never recorded before. An interrupted write whose physical state is unknown becomes a hold; nothing
-here ever repeats a command.
-"""
-
 from __future__ import annotations
 
 import math
@@ -90,7 +81,6 @@ def bind(loaded: Loaded, step: dict[str, Any], prepared_at: str, profile_sha256:
 
 
 def meets(value: Any, expect: dict[str, Any]) -> bool:
-    """Whether a value meets an expectation: booleans and texts exactly, numbers within tolerance and limits."""
     if "equals" in expect:
         wanted = expect["equals"]
         if isinstance(wanted, bool) or isinstance(value, bool):
@@ -144,7 +134,6 @@ def evaluate(document: dict[str, Any], step: dict[str, Any]) -> Outcome:
         stats = ((holder or {}).get("stats") or {}).get(action["point"]) if isinstance(holder, dict) else None
         if not isinstance(stats, dict) or not stats.get("samples"):
             return Outcome("blocked", "no-samples", physical, clears=True)
-        # opcua-tool counts samples by status severity and ends pass even with bad ones.
         if stats.get("bad"):
             return Outcome("fail", "quality-bad", physical, clears=True)
         if stats.get("uncertain"):

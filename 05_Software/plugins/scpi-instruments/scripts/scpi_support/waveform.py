@@ -1,8 +1,3 @@
-"""IEEE 488.2 definite-length blocks, waveform preambles and sample decoding (spec REQ-DATA-b3e2930f section 4).
-
-Pure functions: the capture writes the raw block and the preamble so `decode` recomputes identical series.
-"""
-
 from __future__ import annotations
 
 import math
@@ -18,7 +13,6 @@ class BlockError(Exception):
 
 
 def parse_header(header: bytes) -> int:
-    """The data length of a definite-length block header `#<n><n digits>`."""
     if len(header) < 2 or header[:1] != b"#":
         raise BlockError("the reply is not an IEEE 488.2 block (no leading #)")
     digits = chr(header[1])
@@ -88,7 +82,6 @@ def parse_preamble(reply: str, fields: list[str]) -> dict[str, float]:
 
 
 def series(raw: list[int], preamble: dict[str, float]) -> list[tuple[float, float]]:
-    """Time and voltage per sample: t = (i - xreference) * xincrement + xorigin, v = (raw - yorigin - yreference) * yincrement."""
     xinc, xorg, xref = preamble["xincrement"], preamble["xorigin"], preamble["xreference"]
     yinc, yorg, yref = preamble["yincrement"], preamble["yorigin"], preamble["yreference"]
     return [((index - xref) * xinc + xorg, (value - yorg - yref) * yinc) for index, value in enumerate(raw)]

@@ -8,10 +8,6 @@ import { createGitignoreRules, createIgnoreRules } from "../workbench/ignore.js"
 import { PathGuard, validateRelativePath } from "../workbench/path-guard.js";
 import { documentKind, documentSelection, missing, sizeLimit } from "./kinds.js";
 
-/**
- * The root's and nested .gitignore files, each read on first use. Only an ordinary file counts: a
- * link, a folder or an unreadable file adds no rules.
- */
 export function readGitignores(root: string): (path: string) => boolean {
   return createGitignoreRules((folder) => {
     try {
@@ -24,11 +20,6 @@ export function readGitignores(root: string): (path: string) => boolean {
   });
 }
 
-/**
- * The workbench ignore policy: .veraignore, read without following a redirected .vera folder or
- * file, and the .gitignore files when `gitignore` is on. A missing .veraignore adds no rules; a
- * redirected or unreadable one ignores all.
- */
 export function readIgnorePolicy(
   root: string,
   gitignore: boolean,
@@ -48,11 +39,6 @@ export function readIgnorePolicy(
   }
 }
 
-/**
- * True for a folder the walk and the watcher must not enter, or a file that is no document:
- * neither is listed further, opened or recorded (TASK-e5310cdb). Folders are matched in their
- * "dir/" form only, so an allowlist .veraignore that re-includes all folders keeps them.
- */
 export function skipEntry(
   rel: string,
   directory: boolean,
@@ -63,7 +49,6 @@ export function skipEntry(
   return documentKind(rel) === "other" || ignored(rel);
 }
 
-/** fdir's directory listing with skipped folders and files removed before the walk goes on. */
 export function prunedListing(root: string, skip: (rel: string, directory: boolean) => boolean) {
   return {
     readdir: ((
@@ -83,7 +68,6 @@ export function prunedListing(root: string, skip: (rel: string, directory: boole
   };
 }
 
-/** Unlike tool reads, ingest follows no file/directory aliases, even within the root. */
 export async function ordinaryFile(root: string, guard: PathGuard, path: string) {
   const target = await guard.resolve(path);
   const parts = path.split("/");
@@ -99,23 +83,12 @@ export async function ordinaryFile(root: string, guard: PathGuard, path: string)
 
 export interface SelectInput {
   root: string;
-  /** The workbench docs; `maxTextMB` is the resolved text size the caller adds (`selectionDocs`). */
   docs: Pick<WorkbenchConfig["docs"], "include" | "exclude" | "gitignore" | "maxFileMB" | "maxFiles"> & {
     maxTextMB?: number;
   };
-  /** Aborting stops the walk; the selection then holds what was found so far. */
   signal: AbortSignal;
-  /**
-   * Called for each listed file that is no document kind and not ignored, before include matching;
-   * the selection preview counts legacy Office files with it (TASK-ef5fef5b).
-   */
   unindexed?: (path: string) => void;
 }
-/**
- * False for a path the path guard refuses by its name on every platform: a `:`, a name ending in a
- * dot or a space, or a Windows device name. Such files exist on Linux and macOS, and `aux.md` on
- * current Windows.
- */
 export function portablePath(path: string): boolean {
   try {
     validateRelativePath(path);
@@ -124,27 +97,12 @@ export function portablePath(path: string): boolean {
     return false;
   }
 }
-/**
- * Why a selected document is not indexed: larger than its size limit, or named in a way the path
- * guard refuses.
- */
 export type SkipReason = "too-large" | "unsupported-name";
-/**
- * Selected document paths, sorted, with their sizes; the documents left out with their reason;
- * `retry` when a path vanished meanwhile.
- */
 export interface Selection {
   paths: { path: string; size: number }[];
   skipped: { path: string; size: number; reason: SkipReason }[];
   retry: boolean;
 }
-/**
- * The documents a workbench selects: include minus exclude, the ignore policy (permanent rules,
- * .veraignore and, when docs.gitignore is on, .gitignore),
- * document types only, ordinary files without links. A document above its size limit (docs.maxFileMB
- * for PDF and Office, the resolved text size for text) is skipped as too large, one the path guard refuses by its name
- * as an unsupported name. Runs in the desktop indexer process.
- */
 export async function selectDocuments({ root, docs, signal, unindexed }: SelectInput): Promise<Selection> {
   const guard = await PathGuard.create(root);
   const { include, exclude } = documentSelection(docs);
@@ -172,7 +130,6 @@ export async function selectDocuments({ root, docs, signal, unindexed }: SelectI
   let retry = false;
   for (const path of listed.sort()) {
     if (signal.aborted) break;
-    // The listing already drops other kinds; this keeps the rule independent of the walker.
     if (documentKind(path) === "other") continue;
     try {
       const { size } = await ordinaryFile(root, guard, path);
@@ -180,7 +137,6 @@ export async function selectDocuments({ root, docs, signal, unindexed }: SelectI
       else paths.push({ path, size });
     } catch (error) {
       if (missing(error)) retry = true;
-      // Reported, so the user sees why the file is not indexed; it is never opened.
       else if (!portablePath(path)) skipped.push({ path, size: 0, reason: "unsupported-name" });
     }
   }

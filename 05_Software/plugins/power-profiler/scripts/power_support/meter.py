@@ -1,11 +1,3 @@
-"""The JS220 through pyjoulescope_driver (spec REQ-DATA-dd3e4fe1 section 5, REQ-SEC-f040d125).
-
-Every setting goes through `MeterSession.set`, which knows only the allowed topics: the sample rate, the current
-range mode (auto or manual, never off) and selection, the voltage range mode (manual) and selection, and the signal
-controls. The meter is opened with `restore`: its defaults are never applied. Nothing here can write a
-general-purpose output, start a firmware or FPGA update, calibrate or reset the device.
-"""
-
 from __future__ import annotations
 
 import json
@@ -23,7 +15,6 @@ TIMEOUT = 2.0
 
 
 def driver_module() -> Any:
-    """pyjoulescope_driver, imported only by the live operations."""
     try:
         import pyjoulescope_driver  # type: ignore[import-not-found]
     except ImportError as error:
@@ -37,15 +28,12 @@ def driver_version(module: Any) -> str:
 
 
 def version_text(value: Any) -> str:
-    """A u32 version major.minor.patch as the vendor's tools print it; text as it is."""
     if isinstance(value, int) and not isinstance(value, bool):
         return f"{(value >> 24) & 0xFF}.{(value >> 16) & 0xFF}.{value & 0xFFFF}"
     return str(value)
 
 
 class MeterSession:
-    """One opened meter. `publishes` records every topic written (the test oracle of the allow-list)."""
-
     def __init__(self, module: Any, path: str) -> None:
         self.module = module
         self.path = path
@@ -56,13 +44,12 @@ class MeterSession:
         self._names: dict[str, list[tuple[Any, list[str]]]] = {}
         self._remove_fn: Callable[[str, Any], None] | None = None
 
-    # ---- open / close ----
 
     def present(self) -> bool:
         if self.driver is None:
             try:
                 self.driver = self.module.Driver()
-            except Exception as error:  # the driver's own errors are not a stable type
+            except Exception as error:
                 raise Problem("driver", f"pyjoulescope_driver could not start: {error}", "blocked") from error
         try:
             paths = [str(path) for path in self.driver.device_paths()]
@@ -107,7 +94,6 @@ class MeterSession:
             pass
         self.driver = None
 
-    # ---- values ----
 
     def query(self, topic: str) -> Any:
         try:
@@ -125,7 +111,6 @@ class MeterSession:
         return found
 
     def _options(self, topic: str) -> list[tuple[Any, list[str]]]:
-        """(value, names) of each option in the topic's metadata (`<topic>$`); empty when the device lists none."""
         if topic in self._names:
             return self._names[topic]
         options: list[tuple[Any, list[str]]] = []
@@ -142,20 +127,17 @@ class MeterSession:
         return options
 
     def name(self, topic: str, value: Any) -> Any:
-        """A value as its option name when the metadata lists it; other values as they are."""
         if isinstance(value, str):
             return value
         return next((names[0] for option, names in self._options(topic) if option == value), value)
 
     def value(self, topic: str, name: Any) -> Any:
-        """An option name as the device's value when the metadata lists it; anything else as it is."""
         if not isinstance(name, str):
             return name
         wanted = normal(name)
         return next((option for option, names in self._options(topic) if any(normal(n) == wanted for n in names)), name)
 
     def read(self) -> dict[str, Any]:
-        """The current settings, named by the metadata when it lists them."""
         found: dict[str, Any] = {}
         for topic in SETTINGS:
             try:
@@ -165,7 +147,6 @@ class MeterSession:
         return found
 
     def set(self, topic: str, value: Any) -> None:
-        """Writes one allowed setting; option names are sent as the device's value when the metadata lists them."""
         if topic not in SETTINGS and topic not in SIGNALS:
             raise Problem("internal", f"{topic} is not a topic power-profile may write.")
         if topic == "s/i/range/mode" and not (isinstance(value, str) and normal(value) in ("auto", "manual")):
@@ -180,7 +161,6 @@ class MeterSession:
             raise Problem("driver", f"Writing {topic} failed: {error}") from error
 
     def restore(self, topic: str, value: Any) -> None:
-        """Writes back a setting's value from before the capture; the current range mode is never set off."""
         if topic not in SETTINGS:
             raise Problem("internal", f"{topic} is not a setting power-profile restores.")
         if topic == "s/i/range/mode" and not (isinstance(value, str) and normal(value) in ("auto", "manual")):
@@ -193,15 +173,12 @@ class MeterSession:
 
     @staticmethod
     def current_path(settings: dict[str, Any]) -> str:
-        """`on` (range mode auto or manual by name), `off`, or `unknown`: a raw value the metadata does not name, or
-        no value, is never taken for a closed current path."""
         mode = settings.get("s/i/range/mode")
         if not isinstance(mode, str):
             return "unknown"
         name = normal(mode)
         return "on" if name in ("auto", "manual") else "off" if name == "off" else "unknown"
 
-    # ---- streaming ----
 
     def subscribe(self, topic: str, fn: Callable[[str, Any], None]) -> None:
         try:

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-e4d5ce0f REQ-UX-e8dfdec3 REQ-UX-3eb27a6c REQ-NFR-0fe89e49
 import type { ViewerContent } from "@vera/shared";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -7,7 +6,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import PdfViewer from "./pdf-viewer.js";
 import "../../i18n.js";
 
-// pdf.js cannot draw in jsdom: every page is a 600 x 800 box that renders at once.
 vi.mock("pdfjs-dist/build/pdf.worker.mjs?url", () => ({ default: "" }));
 vi.mock("pdfjs-dist", () => ({
   GlobalWorkerOptions: {},
@@ -33,9 +31,7 @@ vi.mock("pdfjs-dist", () => ({
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 let pageCount = 3;
 let embeddedText: string[] = [];
-/** The one page that is 1000 px high; 0 for none. */
 let tallPage = 0;
-/** A page box and its gap: 800 px at 100% plus 12 px. */
 const PAGE = 812;
 
 let root: Root | undefined;
@@ -43,7 +39,6 @@ let container: HTMLElement | undefined;
 let restoreScroll = () => {};
 beforeEach(() => {
   HTMLCanvasElement.prototype.getContext = (() => ({})) as never;
-  // jsdom keeps no scroll offset; give elements a real one.
   const offsets = new WeakMap<Element, number>();
   const original = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop");
   Object.defineProperty(Element.prototype, "scrollTop", {
@@ -158,7 +153,6 @@ it("zooms from the keyboard and Ctrl+wheel within 50-400% and keeps the page in 
   expect(h.zoom()).toBe("1");
   await h.wheel(-100, true);
   expect(h.zoom()).toBe("1.25");
-  // The page in view stays the same: page 2 starts at 1000 + 12 px at 125%.
   expect(h.page()).toBe("2");
   expect(h.scroll()?.scrollTop).toBe(1012);
   await h.wheel(-100, false);

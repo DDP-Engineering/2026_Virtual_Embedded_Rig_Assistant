@@ -34,7 +34,6 @@ const responseSchema = z.object({
     .max(10000),
 });
 
-/** Read-only LM Studio discovery. Draft keys are never persisted or put in response data. */
 export async function discoverProvider(
   input: ProviderDiscoveryRequest,
   host: {
@@ -51,7 +50,6 @@ export async function discoverProvider(
     const saved = host.settings
       .get()
       .settings.providers.custom.find((p) => `custom:${p.slug}` === request.savedId);
-    // A saved key may only return to the exact configured origin and path.
     if (!saved || saved.preset || saved.baseUrl.replace(/\/$/, "") !== `${origin}/v1`)
       throw veraError("DENIED");
     const credential = await host.credentials.read(request.savedId);
@@ -72,7 +70,6 @@ export async function discoverProvider(
       headers: key ? { Authorization: `Bearer ${key}` } : {},
     });
   } catch {
-    // The message names the endpoint; without it the user read "Cannot reach . Retry." (U9).
     throw signal.aborted ? interruption() : { ...veraError("OFFLINE"), params: { endpoint: origin } };
   }
   if (signal.aborted) throw interruption();

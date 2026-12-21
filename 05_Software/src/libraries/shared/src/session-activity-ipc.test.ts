@@ -10,7 +10,6 @@ const background = {
   sessions: [{ id: "ses_01ARZ3NDEKTSV4RRFFQ69G5FAV", title: "Edit the board", status: "awaiting_approval" }],
 };
 
-// REQ-FUNC-93ec5cc7
 it("describes every open workbench with its running and awaiting-approval sessions", () => {
   const channel = channels["session.activity"];
   expect(channel.request.parse({})).toEqual({});
@@ -56,7 +55,6 @@ it("bounds unread completion responses and rejects mismatched target inputs at t
   expect(channels["session.activity.readAll"].request.safeParse(target).success).toBe(false);
 });
 
-// REQ-FUNC-a6aa5e7c
 it("announces activity changes as an application event without a payload", () => {
   expect(appEventSchema.parse({ type: "session.activity" })).toEqual({ type: "session.activity" });
   expect(appEventSchema.safeParse({ type: "session.activity", sessions: [] }).success).toBe(false);

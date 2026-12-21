@@ -1,7 +1,3 @@
-// The LV protection engine (spec REQ-DATA-a5673202) on network A and the cited protection fixture. Every limit is
-// written out as a hand calculation before the verdict is asserted; synthetic catalog values are added in memory
-// only, with a fictional source, to reach the branches the public pages give no data for. The tests name Icu unless
-// they are about the default capacity kind.
 import { readFile } from "node:fs/promises";
 import { beforeAll, describe, expect, it } from "vitest";
 import { parseCableTable } from "../../electrical-model/src/cable-table.js";
@@ -28,7 +24,7 @@ const stamp: CatalogStamp = {
   sha256: "b".repeat(64),
   path: "electrical-automation-catalogs/cat-lv-protection.json",
 };
-const K = 115; // tbl-test-cu-pvc, copper PVC
+const K = 115;
 
 beforeAll(async () => {
   model = parseModel(await readFile(new URL("electrical-network/network-a.json", fixtures), "utf8"));
@@ -63,11 +59,7 @@ interface Options {
   catalog?: IndustrialCatalog;
   k?: number | null;
 }
-const run = (
-  /** A raw request, parsed by the schema like the tool does. */
-  request: { circuits: unknown[] } & Record<string, unknown>,
-  options: Options = {},
-) =>
+const run = (request: { circuits: unknown[] } & Record<string, unknown>, options: Options = {}) =>
   analyzeProtection({
     model: options.model ?? model,
     modelPath: "electrical-automation-model.json",
@@ -92,7 +84,6 @@ const find = (result: ElectricalResult, id: string, subject?: string) => {
 };
 const storedValue = (result: ElectricalResult, name: string, subject: string) =>
   result.intermediate.find((entry) => entry.name === name && entry.subject === subject)?.value;
-/** The network result with one stored value replaced. */
 const withValue = (name: string, subject: string, value: number | null): ElectricalResult => {
   const copy = structuredClone(network);
   const entry = copy.intermediate.find((item) => item.name === name && item.subject === subject);
@@ -107,7 +98,6 @@ const FICTIONAL = {
   publisher: "VERA tests",
   license: "Fictional test data, no product",
 };
-/** The catalog with extra (fictional) parameters, items or tables, built in memory. */
 function edited(change: (copy: IndustrialCatalog) => void): IndustrialCatalog {
   const copy = structuredClone(catalog);
   copy.sources.push(FICTIONAL);
@@ -129,9 +119,9 @@ const item = (copy: IndustrialCatalog, id: string) =>
 
 describe("network A inputs the oracles start from", () => {
   it("reads Ib, Iz and the fault currents from the stored network result", () => {
-    expect(storedValue(network, "ik3MaxStart", "cir-f1")).toBeCloseTo(16.1502, 3); // kA at the main board
-    expect(storedValue(network, "ik3MaxStart", "cir-l1")).toBeCloseTo(6.3986, 3); // kA at the sub-board
-    expect(storedValue(network, "ik1MinEnd", "cir-l1")).toBeCloseTo(0.213816, 5); // kA at the lighting end
+    expect(storedValue(network, "ik3MaxStart", "cir-f1")).toBeCloseTo(16.1502, 3);
+    expect(storedValue(network, "ik3MaxStart", "cir-l1")).toBeCloseTo(6.3986, 3);
+    expect(storedValue(network, "ik1MinEnd", "cir-l1")).toBeCloseTo(0.213816, 5);
     expect(storedValue(network, "designCurrent", "cir-l1")).toBeCloseTo(9.11606, 4);
     expect(storedValue(network, "currentCapacity", "cbl-w3")).toBe(30);
     expect(storedValue(network, "designCurrent", "cir-m1")).toBeCloseTo(20.7544, 3);
@@ -163,7 +153,6 @@ describe("network A inputs the oracles start from", () => {
       { model: copy, network: parallel },
     );
     expect(result.messages.join(" ")).not.toContain("no cable routes it");
-    // Two 2.5 mm² conductors share the fault current: k²(nS)² = 115² x (2 x 2.5)² = 330 625 A²s.
     expect(storedValue(result, "thermalWithstand", "cir-s1")).toBe(330625);
   });
 });
@@ -173,7 +162,6 @@ describe("breaking capacity (REQ-FUNC-b65fb9ee)", () => {
     const result = run({
       circuits: [{ circuit: "cir-f1", candidates: ["itm-a9f74340", "itm-gv2me14", "itm-c10g32"] }],
     });
-    // 3P circuit at Un 400 V: iC60N Icu 10 kA (380..415 V) < 16.1502 kA; GV2ME14 100 kA (400/415 V); fuse 120 kA.
     expect(find(result, "breaking-capacity:A9F74340")).toMatchObject({
       verdict: "fail",
       measured: { value: 10, unit: "kA" },
@@ -198,7 +186,6 @@ describe("breaking capacity (REQ-FUNC-b65fb9ee)", () => {
       verdict: "fail",
       measured: { value: 7.5 },
     });
-    // GV2ME14: Ics = 100 % x Icu 100 kA at 400/415 V = 100 kA.
     expect(find(ics, "breaking-capacity:GV2ME14")).toMatchObject({
       verdict: "pass",
       measured: { value: 100 },
@@ -210,12 +197,10 @@ describe("breaking capacity (REQ-FUNC-b65fb9ee)", () => {
         { circuit: "cir-l1", candidates: ["itm-a9f74216", "itm-c10g20"] },
       ],
     });
-    // Icn 6000 A at 400 V < Ik3max 6398.6 A at the sub-board.
     expect(find(icn, "breaking-capacity:A9F74316")).toMatchObject({
       verdict: "fail",
       measured: { value: 6000 },
     });
-    // A single-phase circuit at 230 V: Icn is cited at 400 V only and holds at 230 V; 6000 A < 6398.6 A.
     expect(find(icn, "breaking-capacity:A9F74216")).toMatchObject({
       verdict: "fail",
       measured: { value: 6000, unit: "A" },
@@ -223,7 +208,6 @@ describe("breaking capacity (REQ-FUNC-b65fb9ee)", () => {
     expect(find(icn, "breaking-capacity:A9F74216").note).toContain(
       "cited at 400 V, which also holds at 230 V",
     );
-    // A fuse link is always rated by its rated breaking capacity.
     expect(find(icn, "breaking-capacity:C10G20")).toMatchObject({
       verdict: "pass",
       measured: { value: 120 },
@@ -267,7 +251,6 @@ describe("breaking capacity (REQ-FUNC-b65fb9ee)", () => {
       breakingCapacity: undefined,
       circuits: [{ circuit: "cir-m1", candidates: ["itm-a9f74316", "itm-gv2me14"] }],
     });
-    // iC60N cites Icn 6000 A (IEC 60898-1) < 6398.6 A; GV2ME14 cites only Icu 100 kA.
     const mcb = find(result, "breaking-capacity:A9F74316");
     expect(mcb).toMatchObject({ verdict: "fail", measured: { value: 6000, unit: "A" } });
     expect(mcb.note).toContain("name breakingCapacity Icu");
@@ -312,15 +295,12 @@ describe("breaking capacity (REQ-FUNC-b65fb9ee)", () => {
         },
       ],
     };
-    // Own Icn 6000 A < 6398.6 A; with the 40 A breaker upstream the combination breaks 25 kA.
     const tabled = run(request, { catalog: cascading });
     const lifted = find(tabled, "breaking-capacity:A9F74316");
     expect(lifted).toMatchObject({ verdict: "pass", measured: { value: 25, unit: "kA" } });
     expect(lifted.note).toContain("Lifted by cascading");
     expect(find(tabled, "cascading:A9F74340/A9F74316").verdict).toBe("pass");
-    // The upstream device is not lifted by its own pair.
     expect(find(tabled, "breaking-capacity:A9F74340").verdict).toBe("fail");
-    // Without a table the pair is not evaluated and the capacity stays failed.
     expect(find(run(request), "breaking-capacity:A9F74316").verdict).toBe("fail");
   });
 });
@@ -328,7 +308,6 @@ describe("breaking capacity (REQ-FUNC-b65fb9ee)", () => {
 describe("overload (REQ-FUNC-f24b4131)", () => {
   it("passes Ib <= In <= Iz and I2 <= 1.45 Iz", () => {
     const result = run({ circuits: [{ circuit: "cir-l1", candidates: ["itm-a9f74216", "itm-c10g20"] }] });
-    // Ib 9.116 A <= In 16 A <= Iz 30 A; I2 = 1.45 x 16 = 23.2 A <= 1.45 x 30 = 43.5 A.
     expect(find(result, "rated-current:A9F74216")).toMatchObject({
       verdict: "pass",
       measured: { value: 16, unit: "A" },
@@ -346,7 +325,6 @@ describe("overload (REQ-FUNC-f24b4131)", () => {
       { circuits: [{ circuit: "cir-l1", candidates: ["itm-c10g20"] }] },
       { network: withValue("currentCapacity", "cbl-w3", 21) },
     );
-    // In 20 A <= Iz 21 A, but I2 = 1.6 x 20 = 32 A > 1.45 x 21 = 30.45 A.
     expect(find(result, "rated-current:C10G20")).toMatchObject({ verdict: "pass" });
     expect(find(result, "conventional-tripping:C10G20")).toMatchObject({
       verdict: "fail",
@@ -356,7 +334,6 @@ describe("overload (REQ-FUNC-f24b4131)", () => {
   });
 
   it("takes the rated current at the reference condition, not a derated row", () => {
-    // A fictional derated value: In 16 A, 13 A at 60 °C. Ib 14 A <= In 16 A although it is above 13 A.
     const derated = edited((copy) => {
       item(copy, "itm-a9f74216").parameters.push(
         fictional("ratedCurrent", 13, "A", { ambientTemperature: { value: 60, unit: "°C" } }),
@@ -369,7 +346,6 @@ describe("overload (REQ-FUNC-f24b4131)", () => {
       measured: { value: 16, unit: "A" },
     });
     expect(find(loaded, "rated-current:A9F74216").note).toContain("derating) are not applied");
-    // Iz 15 A: In 16 A > Iz, and I2 = 1.45 x 16 = 23.2 A > 1.45 x 15 = 21.75 A.
     const small = run(
       { circuits },
       { catalog: derated, network: withValue("currentCapacity", "cbl-w3", 15) },
@@ -384,7 +360,6 @@ describe("overload (REQ-FUNC-f24b4131)", () => {
       measured: { value: 23.2 },
       limit: { value: 21.75 },
     });
-    // Every row names an ambient temperature: the one at 30 °C is the reference.
     const tabled = edited((copy) => {
       const mcb = item(copy, "itm-a9f74216");
       mcb.parameters = mcb.parameters.filter((parameter) => parameter.name !== "ratedCurrent");
@@ -402,18 +377,15 @@ describe("overload (REQ-FUNC-f24b4131)", () => {
   });
 
   it("checks an adjustable device at its own setting, the circuit's, or Ib moved into the cited range", () => {
-    // A setting named for the candidate and outside its range 6..10 A is a mistake of the request.
     const outside = run({
       circuits: [{ circuit: "cir-m1", candidates: ["itm-gv2me14"], settings: { GV2ME14: 11 } }],
     });
     expect(find(outside, "rated-current:GV2ME14")).toMatchObject({ verdict: "fail" });
     expect(find(outside, "rated-current:GV2ME14").note).toContain("outside the cited setting range 6..10 A");
-    // Setting 8 A is inside 6..10 A but below Ib 20.75 A.
     const low = run({
       circuits: [{ circuit: "cir-m1", candidates: ["itm-gv2me14"], setting: 8 }],
     });
     expect(find(low, "rated-current:GV2ME14")).toMatchObject({ verdict: "fail", measured: { value: 8 } });
-    // No setting: Ib 20.75 A moved into 6..10 A is 10 A, which cannot carry Ib.
     const none = run({ circuits: [{ circuit: "cir-m1", candidates: ["itm-gv2me14"] }] });
     expect(find(none, "rated-current:GV2ME14")).toMatchObject({ verdict: "fail", measured: { value: 10 } });
     expect(find(none, "rated-current:GV2ME14").note).toContain("Setting 10 A assumed");
@@ -421,7 +393,6 @@ describe("overload (REQ-FUNC-f24b4131)", () => {
   });
 
   it("gives each adjustable candidate its own setting instead of failing it on the circuit's", () => {
-    // A fictional larger frame with the range 20..25 A next to the real 6..10 A one.
     const frames = edited((copy) => {
       const large = structuredClone(item(copy, "itm-gv2me14"));
       large.id = "itm-gv2me22";
@@ -434,7 +405,6 @@ describe("overload (REQ-FUNC-f24b4131)", () => {
       copy.items.push(large);
     });
     const candidates = ["itm-gv2me14", "itm-gv2me22"];
-    // The circuit setting 21 A fits only the large frame; the small one falls back to Ib moved into its range.
     const shared = run({ circuits: [{ circuit: "cir-m1", candidates, setting: 21 }] }, { catalog: frames });
     expect(find(shared, "rated-current:GV2ME22")).toMatchObject({
       verdict: "pass",
@@ -444,7 +414,6 @@ describe("overload (REQ-FUNC-f24b4131)", () => {
     expect(small).toMatchObject({ verdict: "fail", measured: { value: 10, unit: "A" } });
     expect(small.note).toContain("the circuit setting 21 A is outside it");
     expect(small.note).toContain("Ib 20.7544 A <= In <= Iz 25 A");
-    // Settings per candidate, by id or order code. Ib 20.75 A <= 22 A <= Iz 25 A.
     const each = run(
       { circuits: [{ circuit: "cir-m1", candidates, settings: { "itm-gv2me14": 9, GV2ME22: 22 } }] },
       { catalog: frames },
@@ -457,14 +426,12 @@ describe("overload (REQ-FUNC-f24b4131)", () => {
   });
 
   it("uses the standard's conventional ratio where the catalog cites none", () => {
-    // gG 16 A (IEC 60269-1): I2 = 1.6 x 16 = 25.6 A <= 1.45 x 30 = 43.5 A.
     const fuse = run({ circuits: [{ circuit: "cir-l1", candidates: ["itm-c10g16"] }] });
     expect(find(fuse, "conventional-tripping:C10G16")).toMatchObject({
       verdict: "pass",
       measured: { value: 25.6, unit: "A" },
     });
     expect(fuse.assumptions.join(" ")).toContain("1.6 x In from 16 A");
-    // GV2ME14 (IEC 60947-2) at 9 A: I2 = 1.3 x 9 = 11.7 A <= 1.45 x 25 = 36.25 A.
     const breaker = run({ circuits: [{ circuit: "cir-m1", candidates: ["itm-gv2me14"], setting: 9 }] });
     expect(find(breaker, "conventional-tripping:GV2ME14")).toMatchObject({
       verdict: "pass",
@@ -472,7 +439,6 @@ describe("overload (REQ-FUNC-f24b4131)", () => {
       limit: { value: 36.25, unit: "A" },
     });
     expect(breaker.assumptions.join(" ")).toContain("I2 = 1.3 x In (IEC 60947-2)");
-    // IEC 60898-1 breaker without a cited ratio: 1.45 x 16 = 23.2 A.
     const bare = edited((copy) => {
       const mcb = item(copy, "itm-a9f74216");
       mcb.parameters = mcb.parameters.filter(
@@ -498,7 +464,6 @@ describe("overload (REQ-FUNC-f24b4131)", () => {
       );
       copy.items.push(fuse);
     });
-    // In 32 A > Iz 25 A would fail a gG fuse; for aM only Ib 20.75 A <= 32 A counts.
     const result = run(
       { circuits: [{ circuit: "cir-m1", candidates: ["itm-c10m32"] }] },
       { catalog: backup },
@@ -506,7 +471,6 @@ describe("overload (REQ-FUNC-f24b4131)", () => {
     expect(find(result, "rated-current:C10M32")).toMatchObject({ verdict: "pass" });
     expect(find(result, "rated-current:C10M32").note).toContain("not applicable to an aM fuse link");
     expect(result.criteria.some((entry) => entry.id === "conventional-tripping:C10M32")).toBe(false);
-    // No overload protection by this device: the cable needs a cited I²t, §435.1 does not apply.
     expect(find(result, "let-through-energy:C10M32")).toMatchObject({ verdict: "unknown" });
   });
 
@@ -532,7 +496,6 @@ describe("disconnection time (REQ-FUNC-b9c2bc7d)", () => {
   });
   it("passes when Ik1min reaches the upper edge of the instantaneous band with a stated operating time", () => {
     const result = run({ ...lighting(), assumedInstantaneousTripTime: 0.1 });
-    // Upper edge 8 x 16 A x (1 + 20 %) = 153.6 A <= Ik1min 213.816 A, operating time 0.1 s <= 0.4 s.
     expect(find(result, "disconnection-time:A9F74216")).toMatchObject({
       verdict: "pass",
       measured: { value: 213.816, unit: "A" },
@@ -550,14 +513,12 @@ describe("disconnection time (REQ-FUNC-b9c2bc7d)", () => {
   });
 
   it("uses the standard's operating time, tolerance and curve band where the catalog cites none", () => {
-    // No operating time cited or stated: 0.1 s of IEC 60898-1 <= 0.4 s; edge 153.6 A <= Ik1min 213.816 A.
     const untimed = run(lighting());
     expect(find(untimed, "disconnection-time:A9F74216")).toMatchObject({
       verdict: "pass",
       limit: { value: 153.6, unit: "A" },
     });
     expect(untimed.assumptions.join(" ")).toContain("operate within 0.1 s (IEC 60898-1)");
-    // GV2ME14 cites 149 A without tolerance: 149 x 1.2 = 178.8 A <= Ik1min 275.978 A, within 0.2 s (IEC 60947-2).
     const motor = run({
       circuits: [{ circuit: "cir-m1", candidates: ["itm-gv2me14"], setting: 10, disconnectionTime: 5 }],
     });
@@ -567,7 +528,6 @@ describe("disconnection time (REQ-FUNC-b9c2bc7d)", () => {
     });
     expect(motor.assumptions.join(" ")).toContain("nominal value + 20 % (IEC 60947-2)");
     expect(motor.assumptions.join(" ")).toContain("operate within 0.2 s (IEC 60947-2)");
-    // No magnetic trip current at all: curve C of IEC 60898-1 trips up to 10 x 16 = 160 A.
     const curve = edited((copy) => {
       const mcb = item(copy, "itm-a9f74216");
       mcb.parameters = mcb.parameters.filter((parameter) => !parameter.name.startsWith("magneticTrip"));
@@ -579,7 +539,6 @@ describe("disconnection time (REQ-FUNC-b9c2bc7d)", () => {
   });
 
   it("takes the higher current when the catalog does not say whether a magnetic multiple follows the setting", () => {
-    // GV2ME14 with a multiple instead of the absolute 149 A: 14.9 x 10 A (range top) = 149 A, edge 178.8 A.
     const multiple = (basis?: string) =>
       edited((copy) => {
         const breaker = item(copy, "itm-gv2me14");
@@ -593,12 +552,10 @@ describe("disconnection time (REQ-FUNC-b9c2bc7d)", () => {
       circuits: [{ circuit: "cir-m1", candidates: ["itm-gv2me14"], setting: 6, disconnectionTime: 0.4 }],
     };
     const options = { network: withValue("ik1MinEnd", "cir-m1", 0.12) };
-    // Ik1min 120 A is below 178.8 A; 14.9 x 6 A x 1.2 = 107.28 A would have passed it.
     const silent = run(request, { ...options, catalog: multiple() });
     expect(find(silent, "disconnection-time:GV2ME14").verdict).toBe("unknown");
     expect(find(silent, "disconnection-time:GV2ME14").note).toContain("magneticTripBasis");
     expect(storedValue(silent, "disconnectionCurrent:GV2ME14", "cir-m1")).toBe(178.8);
-    // The catalog says the threshold follows the setting: 107.28 A <= 120 A.
     expect(
       find(run(request, { ...options, catalog: multiple("setting") }), "disconnection-time:GV2ME14"),
     ).toMatchObject({ verdict: "pass", limit: { value: 107.28, unit: "A" } });
@@ -617,7 +574,6 @@ describe("disconnection time (REQ-FUNC-b9c2bc7d)", () => {
         },
         { catalog: gated, network: withValue("ik1MinEnd", "cir-l1", kA) },
       );
-    // A point stated for other conditions (here DC) does not cover the AC circuit.
     const dc = edited((copy) => {
       item(copy, "itm-c10g20").parameters.push(
         fictional("tripCurrentMax", 80, "A", {
@@ -640,7 +596,6 @@ describe("disconnection time (REQ-FUNC-b9c2bc7d)", () => {
   });
 
   it("takes the time of IEC 60364-4-41 when the request gives none", () => {
-    // TN-S, U0 230 V: 0.4 s for the final circuit up to 32 A, 5 s for the feeder to the sub-board.
     const result = run({
       circuits: [
         { circuit: "cir-l1", candidates: ["itm-a9f74216"] },
@@ -654,7 +609,6 @@ describe("disconnection time (REQ-FUNC-b9c2bc7d)", () => {
       "Required 5 s (assumed: distribution circuit)",
     );
     expect(result.assumptions.join(" ")).toContain("0.4 s for final circuits up to 32 A, 5 s for the others");
-    // TT: 0.2 s and 1 s.
     const tt = structuredClone(network);
     tt.conditions.earthing = { text: "TT" };
     expect(
@@ -667,7 +621,6 @@ describe("disconnection time (REQ-FUNC-b9c2bc7d)", () => {
 });
 
 describe("disconnection by a named RCD (REQ-FUNC-b9c2bc7d)", () => {
-  // A fictional 0.4 s gate of 300 A: Ik1min 213.816 A stays below it.
   const gated = () =>
     edited((copy) => {
       copy.families.push({
@@ -692,7 +645,6 @@ describe("disconnection by a named RCD (REQ-FUNC-b9c2bc7d)", () => {
   });
   it("passes when the minimum earth-fault current reaches 5 x the rated residual current", () => {
     expect(find(run(circuit(), { catalog: gated() }), "disconnection-time:C10G20").verdict).toBe("fail");
-    // 5 x 30 mA = 0.15 A <= Ik1min 213.816 A.
     const result = run(circuit({ rcd: "TESTRCDA30" }), { catalog: gated() });
     const criterion = find(result, "disconnection-time:C10G20");
     expect(criterion).toMatchObject({
@@ -710,7 +662,6 @@ describe("disconnection by a named RCD (REQ-FUNC-b9c2bc7d)", () => {
     expect(find(run(circuit(), { catalog: gated(), network: tt }), "disconnection-time:C10G20").verdict).toBe(
       "unknown",
     );
-    // RA <= 50 V / 0.03 A = 1666.67 Ω.
     const result = run(circuit({ rcd: "itm-testrcda30" }), { catalog: gated(), network: tt });
     const criterion = find(result, "disconnection-time:C10G20");
     expect(criterion.verdict).toBe("pass");
@@ -732,7 +683,6 @@ describe("let-through energy (REQ-FUNC-884410b3)", () => {
     });
   const lighting = { circuits: [{ circuit: "cir-l1", candidates: ["itm-c10g20"] }] };
   it("compares the cited I2t covering Ik3max with k²S²", () => {
-    // k²S² = 115² x 2.5² = 82 656.25 A²s; Ik3max 6.3986 kA at the origin, U0 230.9 V.
     expect(find(run(lighting, { catalog: withI2t(30000, 25) }), "let-through-energy:C10G20")).toMatchObject({
       verdict: "pass",
       measured: { value: 30000, unit: "A²s" },
@@ -744,24 +694,17 @@ describe("let-through energy (REQ-FUNC-884410b3)", () => {
   });
 
   it("passes by IEC 60364-4-43 §435.1 without a usable I²t when overload rule and breaking capacity pass", () => {
-    // In 20 A <= Iz 30 A, I2 32 A <= 43.5 A and 120 kA >= 6.3986 kA: the cable is taken as protected.
-    for (const options of [
-      { catalog: withI2t(30000, 5) }, // cited for <= 5 kA only
-      {}, // the fixture cites none
-      { catalog: withI2t(30000, 25), k: null }, // k unknown
-    ]) {
+    for (const options of [{ catalog: withI2t(30000, 5) }, {}, { catalog: withI2t(30000, 25), k: null }]) {
       const criterion = find(run(lighting, options), "let-through-energy:C10G20");
       expect(criterion.verdict).toBe("pass");
       expect(criterion.note).toContain("Pass by IEC 60364-4-43 §435.1");
     }
-    // A cited value that covers the conditions still decides.
     expect(find(run(lighting, { catalog: withI2t(100000, 25) }), "let-through-energy:C10G20").verdict).toBe(
       "fail",
     );
   });
 
   it("stays unknown without a cited I²t when the overload rule fails", () => {
-    // Iz 21 A: I2 = 32 A > 30.45 A, so the device does not protect the cable against overload.
     const result = run(lighting, { network: withValue("currentCapacity", "cbl-w3", 21) });
     expect(find(result, "let-through-energy:C10G20")).toMatchObject({ verdict: "unknown" });
   });
@@ -774,7 +717,6 @@ describe("coordination from manufacturer tables only (REQ-FUNC-894dce2a)", () =>
   });
   it("keeps a real type-2 fuse entry unknown because the table states no prospective current", () => {
     const result = run(motor("itm-c10g20"));
-    // LC1D09P7 type 2: gG <= 20 A at <= 690 V (se.com); the fuse is gG 20 A.
     const starter = find(result, "starter-type-2:C10G20/LC1D09P7");
     expect(starter.verdict).toBe("unknown");
     expect(starter.note).toContain("prospectiveCurrent");
@@ -801,7 +743,7 @@ describe("coordination from manufacturer tables only (REQ-FUNC-894dce2a)", () =>
   it("keeps a table rating that names no fuse class unknown", () => {
     const classless = edited((copy) => {
       for (const table of copy.coordination) {
-        table.conditions.prospectiveCurrentMax = { value: 50, unit: "kA" }; // would pass with a class
+        table.conditions.prospectiveCurrentMax = { value: 50, unit: "kA" };
         for (const entry of table.entries)
           for (const parameter of entry.parameters) delete parameter.conditions;
       }
@@ -854,7 +796,6 @@ describe("coordination from manufacturer tables only (REQ-FUNC-894dce2a)", () =>
           ],
         });
       });
-    // Downstream Ik3max 6.3986 kA at the sub-board.
     const total = run(pair, { catalog: table(10) });
     expect(find(total, "selectivity:A9F74340/A9F74216")).toMatchObject({
       verdict: "pass",
@@ -864,7 +805,6 @@ describe("coordination from manufacturer tables only (REQ-FUNC-894dce2a)", () =>
     expect(find(run(pair, { catalog: table(3) }), "selectivity:A9F74340/A9F74216")).toMatchObject({
       verdict: "fail",
     });
-    // A table entry is directional: [A9F74216 upstream, A9F74340 downstream] says nothing about the requested order.
     const reversed = edited((copy) => {
       copy.coordination.push({
         id: "tbl-test-selectivity",
@@ -879,7 +819,6 @@ describe("coordination from manufacturer tables only (REQ-FUNC-894dce2a)", () =>
     const swapped = find(run(pair, { catalog: reversed }), "selectivity:A9F74340/A9F74216");
     expect(swapped.verdict).toBe("not-evaluated");
     expect(swapped.note).toContain("reverse direction");
-    // The upstream circuit must feed the downstream one.
     expect(() =>
       run({
         ...pair,
@@ -940,11 +879,9 @@ describe("RCD (REQ-FUNC-870b4cdc)", () => {
     const motor = lower.objects.find((object) => object.id === "mot-p1");
     if (motor) motor.attributes = { ...motor.attributes, rcdTypes: "A" };
     const options = { catalog: rcds(), model: lower };
-    // The equipment allows type A: a type B RCD detects everything a type A does.
     const covered = find(run(circuit({ rcd: "itm-testrcdb300" }), options), "rcd-type", "cir-m1");
     expect(covered.verdict).toBe("pass");
     expect(covered.note).toContain("type B covers type A");
-    // The equipment says which types it tolerates, not that an RCD is required.
     const none = run(circuit({}), options);
     expect(none.criteria.some((entry) => entry.id === "rcd-type")).toBe(false);
     expect(none.messages.join(" ")).toContain("allows RCD types A and no RCD is named");

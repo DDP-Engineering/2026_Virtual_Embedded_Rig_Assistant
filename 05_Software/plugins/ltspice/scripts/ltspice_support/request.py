@@ -1,7 +1,3 @@
-"""Strict reading of ltspice-tool requests (spec REQ-DATA-0f9e36a3 §5, §8): ngspice-tool's request with the sweep
-bounds LTspice's `.step` needs (two or more distinct values or runs) and point limits counted over every step. Every
-problem found in one pass is reported together."""
-
 from __future__ import annotations
 
 import json
@@ -90,7 +86,6 @@ def load_json(text: str) -> dict[str, Any]:
 
 
 def quantity(raw: object) -> Quantity:
-    """A bare number, or a number with an optional SI prefix and unit ("1 ms", "4.7k", "27 °C")."""
     if isinstance(raw, bool):
         raise ValueError("true and false are not quantities")
     if isinstance(raw, (int, float)):
@@ -245,7 +240,6 @@ def _measurements(r: _Reader, raw: Any, vectors: list[str]) -> list[dict[str, An
         needs = {"average-power": ("id", "kind", "voltage", "current"), "value-at": ("id", "kind", "vector", "at"),
                  "settling": ("id", "kind", "vector", "band"),
                  "crossing": ("id", "kind", "vector", "level"),
-                 # Ripple is the swing after the circuit has settled: the window that says where that starts is required.
                  "ripple": ("id", "kind", "vector", "window")}.get(kind, ("id", "kind", "vector"))
         optional = () if kind == "ripple" else ("window", "direction", "occurrence") if kind == "crossing" else ("window",)
         if not r.keys(node, path, needs, optional):
@@ -317,7 +311,6 @@ def _criteria(r: _Reader, raw: Any, measures: set[str]) -> list[dict[str, Any]]:
 
 
 def read(document: dict[str, Any], sweep: bool = False, known: list[str] | None = None) -> Request:
-    """`known`: the vectors of an existing run (measure); then the vector syntax check gives way to that list."""
     r = _Reader()
     optional = ("temperature", "parameters", "measurements", "criteria", "profile", "timeLimit") + (("sweep", "monteCarlo") if sweep else ())
     r.keys(document, "", ("netlist", "analysis", "vectors"), optional)

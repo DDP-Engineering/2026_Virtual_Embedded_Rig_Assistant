@@ -41,10 +41,8 @@ const index = (plugins: unknown[], more: Record<string, unknown> = {}) => ({
   ...more,
 });
 
-// REQ-DATA-b40d3f9b
 it("parses index format 1 and refuses other versions, unknown keys and out-of-limit values", () => {
   expect(catalogIndexSchema.safeParse(index([entry("serial-monitor")])).success).toBe(true);
-  // REQ-DATA-d10bb593: configurable is optional and only ever true.
   expect(catalogIndexSchema.safeParse(index([entry("serial-monitor", { configurable: true })])).success).toBe(
     true,
   );
@@ -54,7 +52,6 @@ it("parses index format 1 and refuses other versions, unknown keys and out-of-li
   expect(catalogIndexSchema.safeParse(index([entry("serial-monitor", { tier: "community" })])).success).toBe(
     true,
   );
-  // A package's size is not limited: a zip of several GiB is a valid entry.
   expect(
     catalogIndexSchema.safeParse(index([entry("serial-monitor", { bytes: 8 * 1024 * 1024 * 1024 })])).success,
   ).toBe(true);
@@ -79,7 +76,6 @@ it("parses index format 1 and refuses other versions, unknown keys and out-of-li
   for (const value of refused) expect(catalogIndexSchema.safeParse(value).success).toBe(false);
 });
 
-// REQ-DATA-b40d3f9b
 it("parses packs.yaml and catalog.yaml data with defaults and strict keys", () => {
   expect(
     catalogPacksSchema.parse([{ id: "esp32", name: "ESP32", groups: [{ name: "JTAG", plugins: ["a"] }] }]),
@@ -110,7 +106,6 @@ it("parses packs.yaml and catalog.yaml data with defaults and strict keys", () =
   expect(catalogMaintainersSchema.safeParse({ format: 1, official: ["a", "a"] }).success).toBe(false);
 });
 
-// REQ-DATA-cbff7320
 it("validates bounded discovery metadata and real publication days without inventing unknown dates", () => {
   const metadata = {
     activities: ["communication", "debug"],
@@ -120,7 +115,6 @@ it("validates bounded discovery metadata and real publication days without inven
   };
   const parsed = catalogMaintainersSchema.parse({ format: 1, metadata: { serial: metadata } });
   expect(parsed.metadata.serial).toEqual({ ...metadata, keywords: ["UART", "console"] });
-  // REQ-UX-a7a3f2a9: design work (calculations, schematics, simulation) is its own activity.
   expect(CATALOG_ACTIVITIES).toContain("design");
   expect(
     catalogMaintainersSchema.parse({ format: 1, metadata: { calc: { activities: ["design"] } } }).metadata
@@ -165,7 +159,6 @@ it("validates bounded discovery metadata and real publication days without inven
   ).toBe(false);
 });
 
-// REQ-SEC-5fa5cd5e
 it("finds dangerous tokens as case-insensitive substrings of a pattern", () => {
   expect(dangerousToken("tool * burn *")).toBe("burn");
   expect(dangerousToken("tool * BLOCK *")).toBe("lock");
@@ -176,7 +169,6 @@ it("finds dangerous tokens as case-insensitive substrings of a pattern", () => {
   expect(dangerousToken("esptool * get-security-info *")).toBeUndefined();
 });
 
-// REQ-SEC-dfc6a26d
 it("tells whether a rule's first pattern token names a program", () => {
   expect(ruleNamesProgram("esptool * chip-id *", "esptool")).toBe(true);
   expect(ruleNamesProgram("ESP_TOOL *", "esp-tool")).toBe(true);
@@ -187,7 +179,6 @@ it("tells whether a rule's first pattern token names a program", () => {
   expect(ruleNamesProgram("   ", "esptool")).toBe(false);
 });
 
-// REQ-SEC-69f9d44d
 it("orders versions by semantic version precedence", () => {
   expect(compareVersions("1.0.1", "1.0.0")).toBe(1);
   expect(compareVersions("1.0.0", "1.0.1")).toBe(-1);
@@ -199,7 +190,6 @@ it("orders versions by semantic version precedence", () => {
   expect(compareVersions("1.0.0-1", "1.0.0-alpha")).toBe(-1);
 });
 
-// REQ-SEC-a3c31442
 it("accepts https and loopback http catalog folders and refuses everything else", () => {
   expect(catalogUrl("https://example.test/catalog")).toBe("https://example.test/catalog/");
   expect(catalogUrl("https://example.test/vera/releases/")).toBe("https://example.test/vera/releases/");
@@ -222,7 +212,6 @@ it("accepts https and loopback http catalog folders and refuses everything else"
     expect(catalogUrl(value), value).toBeUndefined();
 });
 
-// REQ-SEC-a3c31442
 it("stores only a valid catalog URL in the plugin settings", () => {
   expect(settingsPatchSchema.safeParse({ plugins: { catalog: "https://mirror.test/vera/" } }).success).toBe(
     true,

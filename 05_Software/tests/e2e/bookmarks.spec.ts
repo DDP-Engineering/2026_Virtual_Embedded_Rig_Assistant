@@ -1,4 +1,3 @@
-// REQ-UX-94b2ef16 REQ-UX-88f317e2 REQ-REL-16690ed0
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -154,7 +153,6 @@ test("native bookmarks persist after restart and archived sessions lock both con
     await marker.press("Tab");
     await card(page).getByRole("button").press("Enter");
     await expect(users(page).first().locator("[data-bookmark]")).toHaveAttribute("aria-pressed", "false");
-    // The optimistic state changes at once; the control stays disabled until the request settles.
     await expect(card(page).getByRole("button")).toBeEnabled();
     await card(page).getByRole("button").press("Enter");
     await expect

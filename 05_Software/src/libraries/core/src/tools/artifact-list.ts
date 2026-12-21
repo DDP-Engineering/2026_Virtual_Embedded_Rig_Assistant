@@ -20,10 +20,6 @@ const params = z.strictObject({
   limit: z.number().int().min(1).max(maxPage).default(10),
 });
 
-/**
- * The filter as the model remembers the name: with the spaces and accents the artifact was asked to be
- * saved under, which saving replaced. An empty filter means none.
- */
 function repairListCall(raw: unknown): unknown {
   if (typeof raw !== "object" || raw === null) return raw;
   const { namePrefix, ...rest } = raw as { namePrefix?: unknown };
@@ -65,7 +61,6 @@ export const artifactListTool: ToolDefinition = {
     }
     if (rows.length && !artifacts.length)
       throw Error("An artifact description exceeds the tool result limit.");
-    // No match is not "nothing saved": say how many artifacts the session has under other names.
     const others =
       namePrefix && !rows.length && !offset ? ctx.artifacts.store.count(ctx.artifacts.sessionId) : 0;
     return {

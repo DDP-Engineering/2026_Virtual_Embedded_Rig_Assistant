@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-3de89feb, REQ-UX-2eb10026
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Request } from "@vera/shared";
 import { act, createElement, useState } from "react";
@@ -69,7 +68,6 @@ it("lists pages on the right and renders the page in the interface language, els
   const list = [...container.querySelectorAll<HTMLButtonElement>(".help-pages [data-help-page]")];
   expect(list.map((entry) => entry.textContent)).toEqual(["Aide de VERA", "Permissions"]);
   expect(list[0]?.getAttribute("aria-current")).toBe("page");
-  // The page list follows the page in document order, so it sits on the right.
   const view = container.querySelector(".help-view");
   expect(view?.firstElementChild?.classList.contains("help-page")).toBe(true);
   await act(async () => list[1]?.click());
@@ -102,7 +100,6 @@ it("opens another help page from an internal link and keeps external links confi
   await vi.waitFor(() => expect(container.querySelector(".help-page h1")?.textContent).toBe("Permissions"));
 });
 
-// REQ-UX-a318156e
 it("shows an issued help citation as a valid chip whose key opens the page in Help", async () => {
   expect(helpCitationKey("help:permissions")).toBe("permissions");
   expect(helpCitationKey("help:plugin/serial-monitor")).toBe("plugin/serial-monitor");

@@ -1,12 +1,3 @@
-"""VERA's own Arduino environment and the way arduino-tool runs arduino-cli (spec REQ-DATA-e444904d).
-
-The environment root holds arduino-cli's data, downloads and user folders, the build cache, one kept build folder
-per sketch and board (so a later compile rebuilds only what changed) and one staging folder per running operation;
-the Arduino IDE's folders are never named. Every arduino-cli call gets a configuration generated
-into the operation's staging folder: the offline one points `network.proxy` at a dead loopback port so nothing but
-`install` can download indexes, tools, cores or libraries or ask Arduino's board-identification service.
-"""
-
 from __future__ import annotations
 
 import ctypes
@@ -31,20 +22,19 @@ CONFIG = "arduino-cli.yaml"
 OUTPUT_LIMIT = 64 * 1024 * 1024
 RECENT = 3600
 BUILDS_KEPT = 12
-# An https URL; a user name and password before the host are allowed, and arduino-cli sends them as Basic authentication.
 HTTPS_URL = re.compile(r"https://(?:[^\s\x00-\x1f\x7f\"'/?#@]+@)?[A-Za-z0-9.-]+(?::\d{1,5})?(?:/[^\s\x00-\x1f\x7f\"']*)?")
 
 
 class Unusable(Exception):
-    """The environment cannot be used; the message is meant for the user."""
+    pass
 
 
 class ToolMissing(Exception):
-    """VERA_PROGRAM_ARDUINO_CLI does not name an executable file."""
+    pass
 
 
 class ToolFailed(Exception):
-    """arduino-cli ran and failed where arduino-tool needed its answer; the message is meant for the user."""
+    pass
 
 
 def _home() -> Path:
@@ -60,7 +50,6 @@ def _home() -> Path:
 
 
 def _yaml(value: str) -> str:
-    # A JSON string is a valid YAML double-quoted scalar.
     return json.dumps(value, ensure_ascii=False)
 
 
@@ -77,19 +66,18 @@ def sha256_file(path: Path) -> str:
 
 
 def alive(pid: int) -> bool:
-    """Whether a process with this id still runs; an unknown answer counts as running."""
     if pid <= 0:
         return False
     if os.name == "nt":
         kernel = ctypes.WinDLL("kernel32", use_last_error=True)  # type: ignore[attr-defined]
-        handle = kernel.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        handle = kernel.OpenProcess(0x1000, False, pid)
         if not handle:
-            return ctypes.get_last_error() == 5  # type: ignore[attr-defined]  # access denied: it exists
+            return ctypes.get_last_error() == 5  # type: ignore[attr-defined]
         try:
             code = ctypes.c_ulong()
             if not kernel.GetExitCodeProcess(handle, ctypes.byref(code)):
                 return True
-            return code.value == 259  # STILL_ACTIVE
+            return code.value == 259
         finally:
             kernel.CloseHandle(handle)
     try:
@@ -116,7 +104,6 @@ class Environment:
             folder.mkdir(parents=True, exist_ok=True)
 
     def build(self, name: str, key: str) -> "Path | None":
-        """The kept build folder of one sketch and board, claimed for this process; None while another run holds it."""
         self.ensure()
         folder = self.builds / f"{name}-{sha256_bytes(key.encode('utf-8'))[:16]}"
         folder.mkdir(exist_ok=True)
@@ -129,7 +116,6 @@ class Environment:
             return None
         owner.write_text(json.dumps({"format": FORMAT, "pid": os.getpid()}) + "\n", encoding="utf-8")
         os.utime(folder)
-        # Only the most recently used build folders stay.
         others = sorted((entry for entry in self.builds.iterdir() if entry.is_dir() and entry != folder), key=lambda entry: entry.stat().st_mtime, reverse=True)
         for old in others[BUILDS_KEPT - 1 :]:
             if not self._held(old):
@@ -170,7 +156,6 @@ class Environment:
         os.replace(temporary, path)
 
     def config(self, online: bool, urls: list[str] | None = None) -> str:
-        """The arduino-cli configuration of one operation."""
         lines = [
             "directories:",
             f"  data: {_yaml(self.data.as_posix())}",
@@ -195,8 +180,6 @@ class Environment:
         return self.data / "packages" / vendor / "hardware" / arch / version
 
     def stage(self, run_id: str) -> "Stage":
-        """A new staging folder that appears under its final name only with its owner.json inside, so a concurrent
-        clean never sees it without an owner."""
         self.ensure()
         name = f"{run_id}-{secrets.token_hex(3)}"
         starting = self.staging / f".starting-{name}"
@@ -223,7 +206,6 @@ class Environment:
                     recent = time.time() - entry.stat().st_mtime < RECENT
                 except OSError:
                     recent = True
-                # A folder whose owner runs, or a recent one without a readable owner (still being created), stays.
                 if (pid and alive(pid)) or (not pid and recent):
                     busy.append(entry.name)
                     continue
@@ -235,7 +217,6 @@ class Environment:
                 if entry.is_dir() and not entry.is_symlink() and not self._held(entry):
                     shutil.rmtree(entry, ignore_errors=True)
                     builds += 0 if entry.exists() else 1
-        # A running compile uses the cache: it stays until no staging folder is in use.
         cache = self.cache.is_dir() and not self.cache.is_symlink() and not busy
         if cache:
             shutil.rmtree(self.cache, ignore_errors=True)
@@ -243,14 +224,11 @@ class Environment:
 
 
 class Stage:
-    """One operation's staging folder: its arduino-cli configuration, build folder and copies."""
-
     def __init__(self, environment: Environment, folder: Path) -> None:
         self.environment = environment
         self.folder = folder
 
     def remove(self) -> None:
-        # arduino-cli's discovery tools keep the folder as their working directory for a moment after it ends.
         for _ in range(15):
             shutil.rmtree(self.folder, ignore_errors=True)
             if not self.folder.exists():
@@ -259,8 +237,6 @@ class Stage:
 
 
 class Cli:
-    """arduino-cli with one generated configuration; argv only, closed stdin, JSON output."""
-
     def __init__(self, stage: Stage, online: bool = False, urls: list[str] | None = None) -> None:
         executable = os.environ.get("VERA_PROGRAM_ARDUINO_CLI", "")
         if not executable or not os.path.isfile(executable):
@@ -277,9 +253,7 @@ class Cli:
         return sha256_bytes(self.text.encode("utf-8"))
 
     def run(self, args: list[str], timeout: float | None = None) -> tuple[int, Any, str]:
-        """Exit code, parsed JSON document (None when stdout is not JSON) and stderr."""
         self.calls += 1
-        # Global flags first: arduino-tool refuses option-like values, and nothing after the command can turn --json off.
         argv = [self.executable, "--config-file", str(self.path), "--json", *args]
         started = time.monotonic()
         try:
@@ -301,12 +275,6 @@ class Cli:
         return completed.returncode, document, stderr
 
     def watch(self, port: str, baud: int, seconds: float) -> tuple[str, str]:
-        """What the board prints on `port` for `seconds`, and arduino-cli's own message when the port did not open.
-
-        arduino-cli's monitor ends when its standard input ends, so it gets a pipe that stays open until it is
-        ended here. `communicate()` would close that pipe at once (the monitor then quits before the board prints
-        anything, seen with a Leonardo), so two threads drain the output while the pipe stays open.
-        """
         argv = [self.executable, "--config-file", str(self.path), "monitor", "--port", port, "--protocol", "serial", "--config", f"baudrate={baud}", "--quiet"]
         process = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, cwd=self.stage.folder)
         out: list[bytes] = []
@@ -326,10 +294,8 @@ class Cli:
         for reader in readers:
             reader.start()
         try:
-            # The monitor ends by itself only when the port fails; otherwise it reads until the time is up.
             process.wait(timeout=seconds)
         except subprocess.TimeoutExpired:
-            # Its input ending is how the monitor ends by itself; it is killed only when that does not work.
             if process.stdin:
                 process.stdin.close()
             try:

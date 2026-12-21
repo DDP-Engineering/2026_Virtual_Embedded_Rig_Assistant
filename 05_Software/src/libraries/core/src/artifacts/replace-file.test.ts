@@ -1,4 +1,3 @@
-// REQ-FUNC-bf809842
 import { expect, it, vi } from "vitest";
 
 const rename = vi.hoisted(() => vi.fn());

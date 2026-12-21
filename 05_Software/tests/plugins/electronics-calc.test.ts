@@ -1,8 +1,3 @@
-// The electronics-calc plugin. Default tests check the package, its catalog registration, the rules and the
-// elec-calc script on the toolchain's Python against hand-derived fixtures (tests/fixtures/electronics-calc), a
-// report in a temporary working directory, the unchanged installed copy and a replay session through the real
-// store, provisioner (uv stand-in) and runner. VERA_ELEC_UV names a real uv: the opt-in test provisions the
-// script on uv's managed Python and runs it offline.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -28,7 +23,6 @@ const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).
 const manifest = async (): Promise<PluginManifest> =>
   parse(await readFile(new URL("electronics-calc/plugin.yaml", plugins), "utf8"));
 
-/** The toolchain's Python (3.11 or newer), which runs the script; the script itself needs no package. */
 const python = (() => {
   const name = process.env.VERA_TEST_PYTHON ?? (windows ? "python" : "python3");
   const found = spawnSync(name, ["-c", "import sys; print(sys.executable)"], { encoding: "utf8" });
@@ -75,16 +69,12 @@ interface ResultDocument {
   calculations?: Array<Record<string, unknown>>;
 }
 
-/** The environment of a run from the source tree: the bytecode switch only keeps the repository clean. */
 const sourceEnv = () => {
   const env: NodeJS.ProcessEnv = { ...process.env, PYTHONDONTWRITEBYTECODE: "1" };
-  // Without PYTHONUTF8 the script itself must emit UTF-8 (spec §1).
   delete env.PYTHONUTF8;
   return env;
 };
-/** VERA's runner keeps the last 12 000 characters of a run; every document stays below that (spec §4). */
 const STDOUT_LIMIT = 11_000;
-/** Runs the script; `doc` is its standard output parsed as JSON when it is JSON. */
 const calc = (args: string[], options: { cwd?: string; file?: string; env?: NodeJS.ProcessEnv } = {}) => {
   const result = spawnSync(python, [options.file ?? script, ...args], {
     cwd: options.cwd ?? fixtures,
@@ -92,7 +82,6 @@ const calc = (args: string[], options: { cwd?: string; file?: string; env?: Node
     env: options.env ?? sourceEnv(),
     maxBuffer: 64 * 1024 * 1024,
   });
-  // No input may end in a Python traceback (exit 1) or in a document the runner would cut.
   expect([0, 2, 3], `exit ${result.status}: ${result.stderr.slice(-600)}`).toContain(result.status);
   expect(result.stdout.length, args.join(" ").slice(0, 200)).toBeLessThanOrEqual(STDOUT_LIMIT);
   let doc: ResultDocument | undefined;
@@ -105,10 +94,8 @@ const calc = (args: string[], options: { cwd?: string; file?: string; env?: Node
 };
 const inline = (operation: string, input: unknown, more: string[] = [], cwd?: string) =>
   calc([operation, "--json", JSON.stringify(input), ...more], cwd === undefined ? {} : { cwd });
-/** Relative comparison with a small absolute floor for expected zeros. */
 const close = (actual: number, expected: number, rel: number) =>
   Math.abs(actual - expected) <= Math.max(Math.abs(expected) * rel, 1e-12);
-/** `details.worstCase` keys are output names, which may contain a dot; this resolver tries the longest key first. */
 const detail = (details: Record<string, unknown>, path: string): unknown => {
   const parts = path.split(".");
   const walk = (node: unknown, index: number): unknown => {
@@ -128,7 +115,6 @@ const detail = (details: Record<string, unknown>, path: string): unknown => {
 };
 
 it("publishes the official electronics-calc package, its pack, activity and two installed skills", async () => {
-  // REQ-FUNC-5ddc54a6, REQ-DATA-0f278063, REQ-UX-e13eef8a
   const m = await manifest();
   expect(validatePluginManifest(m).issues).toEqual([]);
   expect(m).toMatchObject({
@@ -205,7 +191,6 @@ it("publishes the official electronics-calc package, its pack, activity and two 
 });
 
 it("classifies every elec-calc command as a safe host calculation", async () => {
-  // REQ-SEC-79d36216
   const m = await manifest();
   const risk = (args: string[]) => classifyCommand(m.rules, "elec-calc", args);
   const request = JSON.stringify({ model: "ohm", voltage: "5 V", current: "10 mA" });
@@ -228,7 +213,6 @@ it("classifies every elec-calc command as a safe host calculation", async () => 
   ])
     expect(risk(args).risk, args.join(" ")).toBe("safe");
   expect(risk(["report", "--input", "calc/report.json"]).notes.join(" ")).toMatch(/new .*folder/);
-  // A large Monte Carlo run and a report of many calculations get more than the program's 120 s.
   expect(m.programs["elec-calc"]?.timeout).toBe(120);
   expect(risk(["losses", "--json", request]).timeout).toBeNull();
   expect(risk(["tolerance", "--input", "calc/tolerance.json"]).timeout).toBe(600);
@@ -266,7 +250,6 @@ const groups = (
 const regulator = { model: "linear-regulator", vin: "12 V", vout: "3.3 V", iout: "0.3 A", neglectIq: true };
 const divider = { model: "resistive", vin: "5 V", rTop: "10 kΩ", rBottom: "10 kΩ" };
 
-// Every case starts one Python process; a slow Windows host needs more than the default 5 s per test.
 describe("the elec-calc script", { timeout: 120_000 }, () => {
   let base: string;
   beforeAll(async () => {
@@ -374,7 +357,6 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
       "limits",
       "artifacts",
     ]);
-    // A generated run id; a request file names its path and hashes its bytes.
     const dir = await folder();
     await mkdir(join(dir, "calc"));
     const bytes = Buffer.from(`${JSON.stringify(regulator, null, 2)}\n`, "utf8");
@@ -386,7 +368,6 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
     expect(fromFile.doc?.results.pDissipated?.value).toBe(2.61);
     expect(await readFile(join(dir, "calc", "ldo.json"))).toEqual(bytes);
     expect(await readdir(dir)).toEqual(["calc"]);
-    // Engineering text: prefixes by powers of 1000, four significant digits, the temperature unit unprefixed.
     const texts = inline("rc", { model: "time-constant", resistance: "10 kΩ", capacitance: "100 nF" }).doc
       ?.results;
     expect(texts?.tau?.text).toBe("1.000 ms");
@@ -487,7 +468,6 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
       expect(run.doc, text).not.toHaveProperty("results");
       const problem = run.doc?.errors?.[0];
       expect(problem?.code, `${text}: ${run.stdout}`).toBe(code);
-      // A refusal of the JSON text itself names no field.
       expect(problem?.path, text).toBe(path ?? (code === "json" ? "" : problem?.path));
     };
     refused('{"model": "ohm", "voltage": "5 V"', "json");
@@ -546,7 +526,6 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
       expect(run.doc?.request, file).toMatchObject({ origin: "file", path: file });
     }
     expect(calc(["dc", "--input", "bom.json"], { cwd: dir }).doc?.results.resistance?.value).toBe(5);
-    // Text from the request comes back in messages: it must stay valid and bounded.
     const echoed = calc([
       "dc",
       "--json",
@@ -559,7 +538,6 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
   it("keeps every document within the runner's output limit (REQ-REL-c46a7e47)", async () => {
     const shed = (doc: ResultDocument | undefined, word: string) =>
       expect(doc?.warnings.join("\n"), JSON.stringify(doc?.warnings)).toContain(word);
-    // A Foster table of 64 rows and a 64-resistor string: tables, then inputs, give way; results stay.
     const foster = {
       model: "foster",
       power: "10 W",
@@ -582,11 +560,9 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
     expect(string.doc?.details).toEqual({});
     expect(string.doc?.inputs).toHaveLength(65);
     shed(string.doc, "detail tables");
-    // A small request keeps its tables.
     const small = inline("dc", { model: "series", resistances: ["1 kΩ", "2 kΩ"], voltage: "3 V" });
     expect(small.doc?.warnings).toEqual([]);
     expect(small.doc?.details.elements).toHaveLength(2);
-    // The full tables are in the report file, and a summary too long for the limit drops its result texts.
     const dir = await folder();
     const corners = {
       target: { operation: "divider", input: divider },
@@ -620,7 +596,6 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
     expect(written.calculations[0].result.details.elements).toHaveLength(64);
     expect(written.calculations[1].result.details.response).toHaveLength(64);
     expect(written.calculations[0].result.warnings).toEqual([]);
-    // Many problems at once: the list is cut and says so.
     const broken = inline("dc", {
       model: "series",
       resistances: Array.from({ length: 64 }, () => `1 ${"k".repeat(60)}`),
@@ -633,7 +608,6 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
       code: "limit",
       message: expect.stringMatching(/more problems are not shown/),
     });
-    // Text a document repeats from its request is bounded, however long a request file makes it.
     const long = 20000;
     const files: Record<string, [string, unknown, string]> = {
       "key.json": ["dc", { model: "ohm", voltage: "5 V", current: "1 A", ["k".repeat(long)]: 1 }, "schema"],
@@ -677,7 +651,6 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
       expect((run.doc?.errors?.[0]?.path ?? "").length, name).toBeLessThanOrEqual(200);
       expect((run.doc?.errors?.[0]?.message ?? "").length, name).toBeLessThanOrEqual(600);
     }
-    // Second step: with the tables gone and the document still too long, the input list goes too.
     const loads = Array.from({ length: 64 }, (_, index) => ({
       name: `load ${index}`,
       voltage: { value: 3.3, unit: "V", conditions: "c".repeat(480), source: "s".repeat(480) },
@@ -691,7 +664,6 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
     expect(budget.doc?.inputs).toEqual([]);
     shed(budget.doc, "detail tables");
     shed(budget.doc, "list of 128 inputs");
-    // The largest tolerance document: six outputs with Monte Carlo and limits keep all 76 results.
     const mosfet = {
       model: "mosfet",
       current: { shape: "pulse", peak: "4 A", duty: 0.25 },
@@ -727,8 +699,6 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
     expect(worst.code, worst.stdout.slice(0, 300)).toBe(0);
     expect(Object.keys(worst.doc?.results ?? {})).toHaveLength(6 * 3 + 6 * 9 + 4);
     expect(worst.doc?.checks.map((check) => check.id)).toEqual(["monotonic", "limits"]);
-    // The runner counts UTF-16 units: text beyond the Basic Multilingual Plane counts twice. (The helper
-    // `calc` measures every document in that unit as well.)
     const emoji = "\u{1f600}".repeat(500);
     const marked = (value: number, unit: string) => ({
       value,
@@ -766,8 +736,6 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
     const keys = calc(["dc", "--input", "emoji-keys.json"], { cwd: dir });
     expect(keys.code).toBe(2);
     expect(keys.doc?.errors?.at(-1)).toMatchObject({ code: "limit" });
-    // Third step, and the bound at the largest result with long request text: through `contract.fitted`,
-    // because no request reaches it without a path of a thousand characters.
     const helper = spawnSync(python, [join(fixtures, "internals.py"), join(source, "scripts"), "fit"], {
       encoding: "utf8",
     });
@@ -795,11 +763,9 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
     });
     expect(fit.warnings.join("\n")).toContain("Formulas, assumptions and limits were left out");
     expect(fit.warnings).toHaveLength(5);
-    // 6000 emoji are 6000 characters but 12 000 UTF-16 units: counted in characters the inputs would stay.
     expect(fit.wideUnits).toBeLessThanOrEqual(STDOUT_LIMIT);
     expect(fit.clippedUnits).toBeLessThanOrEqual(600);
     expect(fit.clippedUnits).toBeGreaterThan(590);
-    // The report refuses more Monte Carlo work than its timeout allows.
     const heavy = {
       ...corners,
       parameters: { rTop: { tolerance: "1 %", distribution: "uniform" } },
@@ -851,7 +817,6 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
       ],
       report: ["title", "notes", "calculations", "id", "operation", "input", "note"],
     };
-    // Every field name a fixture request uses must be named in the help of its operation.
     const metadata = new Set(["value", "unit", "source", "conditions", "note"]);
     const used = new Map<string, Set<string>>();
     const collect = (operation: string, node: unknown) => {
@@ -876,7 +841,6 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
       for (const field of used.get(operation) ?? [])
         expect(help.stdout, `${operation} --help: field ${field}`).toMatch(new RegExp(`\\b${field}\\b`));
     }
-    // Each field is listed under the model that takes it: the model's line and its indented continuation.
     const block = (help: string, model: string) => {
       const lines = help.split("\n");
       const start = lines.findIndex((line) => new RegExp(`^  ${model}\\s`).test(line));
@@ -892,7 +856,6 @@ describe("the elec-calc script", { timeout: 120_000 }, () => {
         const help = helps.get(item.operation) ?? "";
         const own = block(help, input.model);
         expect(own, `${item.operation} --help: model ${input.model}`).not.toBe("");
-        // The forms of a current are described once, below the models of `losses`.
         const text = `${own}
 ${help.slice(help.indexOf("A current is one of"))}`;
         const fields = new Set<string>();
@@ -935,7 +898,6 @@ ${help.slice(help.indexOf("A current is one of"))}`;
       if (found === undefined) throw Error(`No result ${key} in ${JSON.stringify(doc)}`);
       return found;
     };
-    // First-order values derived in the fixture README: sd = 2.5 * sqrt(2) * sd(delta) / 2.
     const uniformSd = 0.010206207261597;
     const normalSd = 0.0058925565098879;
 
@@ -946,13 +908,11 @@ ${help.slice(help.indexOf("A current is one of"))}`;
       expect(Math.abs(value(doc, "vout.mean") - 2.5)).toBeLessThan(2.5 * 0.0002);
       expect(Math.abs(value(doc, "vout.stdDev") / uniformSd - 1)).toBeLessThan(0.03);
       expect(Math.abs(value(doc, "vout.fractionWithin") - 0.64)).toBeLessThan(0.02);
-      // The corners are evaluated as well, and no uniform sample leaves them.
       expect(value(doc, "vout.min")).toBe(2.475);
       expect(value(doc, "vout.max")).toBe(2.525);
       expect(value(doc, "vout.sampleMin")).toBeGreaterThanOrEqual(2.475);
       expect(value(doc, "vout.sampleMax")).toBeLessThanOrEqual(2.525);
       expect(Math.abs(value(doc, "vout.p50") - 2.5)).toBeLessThan(0.0005);
-      // Percentiles of the triangular first-order distribution: 2.5 -+ 0.025 * (1 - sqrt(2 p)).
       expect(Math.abs(value(doc, "vout.p05") - (2.5 - 0.025 * (1 - Math.sqrt(0.1))))).toBeLessThan(0.0007);
       expect(Math.abs(value(doc, "vout.p95") - (2.5 + 0.025 * (1 - Math.sqrt(0.1))))).toBeLessThan(0.0007);
       expect(value(doc, "vout.p01")).toBeLessThan(value(doc, "vout.p05"));
@@ -1010,14 +970,12 @@ ${help.slice(help.indexOf("A current is one of"))}`;
       const doc = inline("tolerance", request({ distribution: "normal", sigmas: 3 }, 2026)).doc;
       expect(Math.abs(value(doc, "vout.mean") - 2.5)).toBeLessThan(2.5 * 0.0002);
       expect(Math.abs(value(doc, "vout.stdDev") / normalSd - 1)).toBeLessThan(0.03);
-      // An untruncated normal distribution is narrower than the uniform one but may pass the corners.
       expect(value(doc, "vout.stdDev")).toBeLessThan(uniformSd);
       expect(doc?.assumptions.join("\n")).toContain("not truncated");
       expect(doc?.details.monteCarlo).toMatchObject({ rejected: 0 });
     });
 
     it("draws again a sample outside the target's domain and reports the rejected draws", () => {
-      // One sigma at 50 %: about 2.3 % of the rTop draws are at or below zero.
       const wide = (tolerance: string, sigmas: number) => ({
         target: { operation: "divider", input: divider },
         outputs: ["vout"],
@@ -1039,7 +997,6 @@ ${help.slice(help.indexOf("A current is one of"))}`;
       expect(value(run.doc, "vout.sampleMin")).toBeGreaterThan(0);
       expect(value(run.doc, "vout.sampleMax")).toBeLessThan(5);
 
-      // Most draws invalid: the request is refused and names the input and its range.
       const refused = inline("tolerance", wide("99 %", 0.1));
       expect(refused.code).toBe(2);
       expect(refused.doc?.errors).toHaveLength(1);
@@ -1170,7 +1127,6 @@ ${help.slice(help.indexOf("A current is one of"))}`;
       expect(markdown).not.toContain("\r");
       expect(await readFile(join(dir, "request.json"))).toEqual(bytes);
       expect((await readdir(dir)).sort()).toEqual(["electronics-results", "request.json"]);
-      // An inline request, a generated run id and another results directory.
       const second = calc(
         ["report", "--json", JSON.stringify(reportRequest), "--results-dir", "out/reports"],
         {
@@ -1254,7 +1210,6 @@ ${help.slice(help.indexOf("A current is one of"))}`;
       };
       const run = calc(["report", "--json", JSON.stringify(chained), "--run-id", "chain"], { cwd: dir });
       expect(run.code, run.stdout).toBe(0);
-      // 2.67 W from the regulator: 40 °C + 2.67 W * 50 K/W = 173.5 °C, above its 125 °C maximum.
       expect(run.doc?.calculations).toMatchObject([
         { id: "ldo", checks: { failed: [], unknownIds: [] } },
         {
@@ -1271,7 +1226,6 @@ ${help.slice(help.indexOf("A current is one of"))}`;
         unit: "W",
         source: "report calculation ldo, result pDissipated",
       });
-      // A reference to a later calculation, or to a result that does not exist, refuses the report.
       const later = { title: "Later", calculations: [chained.calculations[1], chained.calculations[0]] };
       const refused = calc(["report", "--json", JSON.stringify(later), "--run-id", "later"], { cwd: dir });
       expect(refused.code).toBe(2);
@@ -1295,7 +1249,6 @@ ${help.slice(help.indexOf("A current is one of"))}`;
       });
       expect(unknown.doc?.errors?.[0]?.message).toContain("pDissipated");
       expect(await readdir(join(dir, "electronics-results"))).toEqual(["chain"]);
-      // Outside a report a reference has nothing to resolve and says so.
       const alone = inline("thermal", chained.calculations[1]?.input);
       expect(alone.doc?.errors?.[0]).toMatchObject({ code: "schema", path: "power.ref" });
     });
@@ -1346,7 +1299,6 @@ ${help.slice(help.indexOf("A current is one of"))}`;
       await mkdir(join(outer, "elsewhere"));
       await writeFile(join(outer, "elsewhere", "request.json"), JSON.stringify(regulator));
       await writeFile(join(dir, "inside.json"), JSON.stringify(regulator));
-      // A junction needs no privilege on Windows; elsewhere a directory symlink.
       const link = (target: string, name: string) =>
         symlink(target, join(dir, name), windows ? "junction" : "dir");
       await link(join(outer, "elsewhere"), "away");
@@ -1361,19 +1313,16 @@ ${help.slice(help.indexOf("A current is one of"))}`;
       refused(["losses", "--input", "away/request.json"]);
       for (const target of ["away", "away/reports", "alias", "alias/reports", "inside.json/reports"])
         refused(["report", "--json", text, "--run-id", "r1", "--results-dir", target]);
-      // Judged from the text alone: nothing is resolved, so no network or device is touched.
       for (const target of ["//192.0.2.1/share/x.json", "\\\\192.0.2.1\\share\\x.json", "//./NUL"]) {
         refused(["losses", "--input", target], "network");
         refused(["report", "--json", text, "--run-id", "r1", "--results-dir", target], "network");
       }
       if (windows) {
-        // NUL is a device path by its text on Windows: outside the working directory, never opened.
         for (const target of ["NUL", "sub/nul"]) {
           refused(["losses", "--input", target]);
           refused(["report", "--json", text, "--run-id", "r1", "--results-dir", target]);
         }
       } else {
-        // Elsewhere the same names are ordinary files and folders.
         await mkdir(join(dir, "aux"));
         await writeFile(join(dir, "aux", "con.json"), JSON.stringify(regulator));
         expect(calc(["losses", "--input", "aux/con.json"], { cwd: dir }).doc?.request).toMatchObject({
@@ -1404,7 +1353,6 @@ ${help.slice(help.indexOf("A current is one of"))}`;
       await writeFile(join(real, "inside.json"), JSON.stringify(regulator));
       await writeFile(join(outer, "other.json"), JSON.stringify(regulator));
       await symlink(real, linked, windows ? "junction" : "dir");
-      // A shell names the directory it entered in PWD; Windows keeps the entered name as the current directory.
       const options = { cwd: linked, env: { ...sourceEnv(), PWD: linked } };
       for (const file of ["inside.json", join(linked, "inside.json"), join(real, "inside.json")]) {
         const run = calc(["losses", "--input", file], options);
@@ -1419,14 +1367,11 @@ ${help.slice(help.indexOf("A current is one of"))}`;
       expect(report.code, report.stdout).toBe(0);
       expect(report.doc?.artifacts[0]?.path).toBe("out/r1/report.json");
       expect(await readdir(join(real, "out", "r1"))).toEqual(["report.json", "report.md"]);
-      // Neither name widens the directory.
       for (const file of [join(outer, "other.json"), join(linked, "..", "other.json")]) {
         const run = calc(["losses", "--input", file], options);
         expect(run.code, file).toBe(2);
         expect(run.doc?.errors?.[0]?.code, file).toBe("path");
       }
-      // A PWD whose text collapses to another folder is ignored as well: `link/../c` behind a link is the
-      // working directory for the system, while its text names a sibling of the link.
       if (!windows) {
         const tree = join(outer, "pw");
         await mkdir(join(tree, "real", "c"), { recursive: true });
@@ -1446,7 +1391,6 @@ ${help.slice(help.indexOf("A current is one of"))}`;
         });
         expect(beside.doc?.errors?.[0]?.code, beside.stdout).toBe("path");
       }
-      // A PWD that names another folder is ignored.
       const lying = calc(["losses", "--input", join(outer, "other.json")], {
         cwd: real,
         env: { ...sourceEnv(), PWD: outer },
@@ -1467,7 +1411,6 @@ ${help.slice(help.indexOf("A current is one of"))}`;
         report: { code: number; stdout: string; stderr: string };
         folders: string[];
       };
-      // A file system that cannot hold such a name has nothing to refuse.
       if (outcome.skipped) ctx.skip(`the file system cannot hold such a name: ${outcome.skipped}`);
       for (const run of [outcome.dc, outcome.report]) {
         expect(run.code, run.stderr).toBe(2);
@@ -1481,8 +1424,6 @@ ${help.slice(help.indexOf("A current is one of"))}`;
     it("refuses path text that grows when a document repeats it (REQ-SEC-6c075f30, REQ-REL-c46a7e47)", async () => {
       const dir = await folder();
       await writeFile(join(dir, "inside.json"), JSON.stringify(regulator));
-      // A control character in a path option is refused by its text, before the file system is asked (the
-      // resolved form, judged after a file-system call, has a message of its own).
       for (const args of [
         ["losses", "--input", "in\u0001side.json"],
         [
@@ -1506,9 +1447,6 @@ ${help.slice(help.indexOf("A current is one of"))}`;
         ]);
       }
       expect(await readdir(dir)).toEqual(["inside.json"]);
-      // A link may resolve to a name a Linux file system holds: the relative path a document repeats is
-      // measured as JSON writes it (a quotation mark or backslash takes two units, a control character six).
-      // The helper makes `os.path.realpath` return such names in-process, so the check runs on every platform.
       const helper = spawnSync(python, [join(fixtures, "internals.py"), join(source, "scripts"), "escape"], {
         cwd: dir,
         encoding: "utf8",
@@ -1524,8 +1462,6 @@ ${help.slice(help.indexOf("A current is one of"))}`;
     });
 
     it("discards a report when its results directory is replaced by a link meanwhile (REQ-REL-fd2fa08d)", async () => {
-      // A command line reaches this state only by racing a slow report, so the helper makes the link from
-      // inside the computation, after the directory was checked and before the run folder is created.
       const outer = await folder();
       const dir = join(outer, "bench");
       await mkdir(join(outer, "elsewhere"));
@@ -1542,15 +1478,12 @@ ${help.slice(help.indexOf("A current is one of"))}`;
         here: string[];
       };
       expect(outcome.failure).toContain("results directory changed");
-      // Nothing was written through the link, and the link, which the run did not create, stays.
       expect(outcome.outside).toEqual([]);
       expect(outcome.here).toEqual(["electronics-results"]);
     });
 
     it("discards a report whose input changes while it runs (REQ-REL-fd2fa08d)", async () => {
       const dir = await folder();
-      // The helper runs the real command line and appends a space to the request while the first calculation
-      // is computed: after the run read it and before it reads it again, with no timing involved.
       const body = JSON.stringify({
         title: "Changing input",
         calculations: [{ id: "ldo", operation: "losses", input: regulator }],
@@ -1575,21 +1508,17 @@ ${help.slice(help.indexOf("A current is one of"))}`;
       expect(doc.errors).toEqual([
         { code: "output", path: "", message: expect.stringContaining("input file changed") },
       ]);
-      // Nothing the run created stays: neither the run folder nor the results directory it made.
       expect(await readdir(dir)).toEqual(["request.json"]);
-      // The same request, left alone, succeeds afterwards.
       await writeFile(file, body);
       const again = calc(args, { cwd: dir });
       expect(again.code, again.stdout).toBe(0);
       expect(await readdir(join(dir, "out", "reports", "r1"))).toEqual(["report.json", "report.md"]);
-      // A run folder that cannot be created: an invalid name on Windows, a read-only parent elsewhere.
       const small = JSON.stringify({
         title: "Unwritable",
         calculations: [{ id: "ldo", operation: "losses", input: regulator }],
       });
       const blocked = join(dir, "blocked");
       if (!windows) await mkdir(blocked, { mode: 0o555 });
-      // The superuser may write into a read-only folder.
       if (windows || process.getuid?.() !== 0) {
         const target = windows ? "fresh/deeper/o*t" : "blocked/reports";
         const failed = calc(["report", "--json", small, "--run-id", "r2", "--results-dir", target], {
@@ -1604,7 +1533,6 @@ ${help.slice(help.indexOf("A current is one of"))}`;
   });
 });
 
-/** Every file below a folder, relative and sorted. */
 const tree = async (folder: string): Promise<string[]> =>
   (await readdir(folder, { recursive: true, withFileTypes: true }))
     .filter((entry) => entry.isFile())
@@ -1626,7 +1554,6 @@ it("leaves the installed package unchanged by a run (REQ-REL-29808598)", async (
     expect(before.some((file) => file.startsWith("scripts/elec_support/"))).toBe(true);
     const bench = join(root, "bench");
     await mkdir(bench);
-    // No PYTHONDONTWRITEBYTECODE here: the script itself must keep Python from caching its support package.
     const env: NodeJS.ProcessEnv = { ...process.env };
     delete env.PYTHONDONTWRITEBYTECODE;
     delete env.PYTHONPYCACHEPREFIX;
@@ -1671,7 +1598,6 @@ it("leaves the installed package unchanged by a run (REQ-REL-29808598)", async (
   }
 }, 60_000);
 
-/** A uv stand-in that logs its arguments; `sync --script` succeeds and `run ... --script <file>` runs the file. */
 async function fakeUv(dir: string) {
   const file = join(dir, "fake_uv.py");
   await writeFile(
@@ -1691,7 +1617,6 @@ async function fakeUv(dir: string) {
 }
 
 it("runs from an ask-mode session without approval through the real runner (REQ-TEST-f4cf8c66)", async () => {
-  // Also REQ-FUNC-5ddc54a6: the provisioner records the version and resolves uv's offline script run.
   const root = await realpath(await mkdtemp(join(tmpdir(), "vera-elec-session-")));
   const bench = join(root, "bench");
   const runner = new core.ProgramRunner({ host: new core.NodeProcessHost(spawn), clock: { sleep } });
@@ -1768,7 +1693,6 @@ it("runs from an ask-mode session without approval through the real runner (REQ-
     });
     expect(service.get(session.id).snapshot.approvals).toEqual([]);
     expect(database.db.prepare("SELECT count(*) AS n FROM approvals").get()).toEqual({ n: 0 });
-    // The run left the installed package as the store hashed it.
     await expect(store.load("electronics-calc")).resolves.toBeDefined();
   } finally {
     await service?.close();
@@ -1781,8 +1705,6 @@ it("runs from an ask-mode session without approval through the real runner (REQ-
 
 const uv = process.env.VERA_ELEC_UV;
 reportSkip(!uv, "the real uv test", "set VERA_ELEC_UV to a uv executable");
-// Explicit real acceptance: VERA_ELEC_UV names a uv executable. Provisioning is a user action that may download
-// uv's managed CPython; the default tests need neither uv nor the network.
 it.skipIf(!uv)(
   "runs offline through a real uv on its managed Python (REQ-PLAT-c87a001f)",
   async () => {

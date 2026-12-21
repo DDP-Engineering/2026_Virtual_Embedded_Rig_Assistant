@@ -67,7 +67,6 @@ test("native indexed and issued large-text citations cross IPC compactly and kee
       name: "Large citation",
       config: { docs: { include: [], exclude: [] } },
     });
-    // Seed only the isolated fixture's verified index; no embedding work or production hook is needed.
     await expect
       .poll(async () => (await invoke(page, "docs.volume", { workbenchId: bench.config.id })).volume, {
         timeout: 15000,

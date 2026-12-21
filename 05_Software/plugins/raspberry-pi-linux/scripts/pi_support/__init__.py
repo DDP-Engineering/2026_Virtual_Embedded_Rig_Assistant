@@ -1,5 +1,3 @@
-"""Support package of pi-tool (raspberry-pi-linux plugin); asyncssh 2.24.1 reaches the board, the remote helper acts there."""
-
 FORMAT = 1
 KIND = "pi-tool-result"
 CANDIDATE_KIND = "vera-pi-candidate"

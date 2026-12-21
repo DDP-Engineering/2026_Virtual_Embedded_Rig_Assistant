@@ -38,7 +38,6 @@ it("reloads the window after a renderer crash, but not when it crashes again rig
   h.crash("oom", 3000);
   expect(h.gone).toHaveBeenLastCalledWith("oom", false);
   expect(h.reload).toHaveBeenCalledTimes(1);
-  // A crash long after the last one is recovered again.
   h.crash("crashed", 60_000);
   expect(h.gone).toHaveBeenLastCalledWith("crashed", true);
   expect(h.reload).toHaveBeenCalledTimes(2);

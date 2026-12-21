@@ -1,10 +1,3 @@
-// The power factor correction engine "vera-pfc-1" (spec REQ-DATA-4dc5e2c7 "Method"): per scenario at one board it
-// separates displacement and total power factor, computes the reactive compensation need to a stated target, checks a
-// fixed or an automatic capacitor bank of equal steps against load variation, the step equipment against cited catalog
-// data and the parallel resonance against measured harmonic orders. Pure: it reads the model, a CURRENT network result,
-// a measurement series and a catalog and returns one format-1 electrical result; it switches nothing and sets nothing.
-// What the request or the data leave open gets a default that the result records as an assumption.
-
 import { z } from "zod";
 import {
   type ElectricalModel,
@@ -35,7 +28,6 @@ export const PFC_METHOD = {
     "Power factor correction: displacement and total power factor, compensation need, capacitor bank and resonance",
 } as const;
 
-// ---- request (a tool schema: compact, fixed units, bounds as refinements) ---------------------------------------
 const id = z.string();
 const range = (low: number, high: number, name: string, closedLow = false) =>
   z
@@ -61,16 +53,11 @@ export const powerQualityRequestSchema = z.strictObject({
   catalog: id.optional(),
   targetPowerFactor: range(0.8, 1, "targetPowerFactor", true),
   totalPowerFactorMin: range(0, 1, "totalPowerFactorMin").optional(),
-  /** % above Un; 10 when absent. */
   voltageTolerance: range(0, 20, "voltageTolerance (%)", true).optional(),
-  /** Share of the harmonic order; 0.1 when absent. */
   resonanceMargin: range(0, 0.5, "resonanceMargin").optional(),
-  /** % of the fundamental; 0.5 when absent. */
   harmonicThreshold: range(0, 100, "harmonicThreshold (%)", true).optional(),
   maxSteps: integer(1, 32, "maxSteps").optional(),
-  /** kVA of the harmonic-generating devices. */
   harmonicGeneratorPower: range(0, 1e6, "harmonicGeneratorPower (kVA)", true).optional(),
-  /** The fault level at the board, stated instead of a network result. */
   shortCircuitPower: z
     .strictObject({ value: z.number().positive(), unit: z.enum(["VA", "kVA", "MVA"]) })
     .optional(),
@@ -89,7 +76,6 @@ export interface PowerQualityInput {
   model: ElectricalModel;
   modelPath: string;
   modelSha256: string;
-  /** A stored electrical-network result the caller checked is current, or null. */
   network: ElectricalResult | null;
   measurements: { series: MeasurementSeries; stamp: MeasurementStamp } | null;
   catalog: IndustrialCatalog | null;
@@ -97,7 +83,6 @@ export interface PowerQualityInput {
   request: PowerQualityRequest;
   runId: string;
   now: string;
-  /** What the caller found about its inputs (catalog read with warnings); they open the result's messages. */
   notes?: readonly string[];
 }
 
@@ -107,14 +92,11 @@ type Verdict = Criterion["verdict"];
 type Conditions = Record<string, { value: number; unit: string } | { text: string }>;
 const EPSILON = 1e-9;
 const BIG = 1e15;
-/** Bank states evaluated for resonance; a bank with more steps is not evaluated state by state. */
 const MAX_STATES = 64;
 const sig = (value: number) => Number(value.toPrecision(6));
 const fmt = (value: number, digits = 3) => String(Number(value.toPrecision(digits)));
 const label = (object: ElectricalObject) => (object.ref ? `${object.ref} (${object.id})` : object.id);
 
-// ---- the formulas (exported for the reference tests) -------------------------------------------------------------
-/** kvar to raise the displacement factor of P (kW) and Q1 (kvar, inductive positive) to the target; 0 when not needed. */
 export function compensationNeed(p: number, q1: number, target: number): number {
   if (p <= 0) return 0;
   return Math.max(0, q1 - p * Math.tan(Math.acos(target)));
@@ -123,7 +105,6 @@ export function displacementFactor(p: number, q1: number): number {
   const s1 = Math.hypot(p, q1);
   return s1 === 0 ? 1 : p / s1;
 }
-/** Displacement factor, its character and total power factor P / sqrt(P² + Q1² + D²) (D² null = unknown). */
 export function powerFactorAfter(
   p: number,
   q1: number,
@@ -135,15 +116,12 @@ export function powerFactorAfter(
     total: d2 === null ? null : p / Math.sqrt(p * p + q1 * q1 + d2),
   };
 }
-/** Parallel resonance order of a bank of Q kvar (capacitor power at Un) with detuning p on Ssc kVA. */
 export function resonanceOrder(ssc: number, q: number, p: number): number {
   return 1 / Math.sqrt(p + q / ssc);
 }
-/** Fundamental current in A of Q kvar at Un V (three-phase). */
 export function stepCurrent(q: number, un: number): number {
   return (q * 1000) / (Math.sqrt(3) * un);
 }
-/** Capacitor rms current over its rated current: (Un/Ur)(1 + tolerance) sqrt(1 + sum (h uh)²). */
 export function capacitorCurrentRatio(
   un: number,
   ur: number,
@@ -155,7 +133,6 @@ export function capacitorCurrentRatio(
   return (un / ur) * (1 + tolerance) * Math.sqrt(1 + sum);
 }
 
-// ---- the guide's rules, cited in the result -------------------------------------------------------------------
 const GUIDE =
   "Schneider Electric: Electrical Installation Guide (electrical-installation.org), web pages read 2026-11-15";
 const GUIDE_SOURCES = [
@@ -166,12 +143,10 @@ const GUIDE_SOURCES = [
 ];
 const FIXED_SHARE = 0.15;
 const INRUSH_MULTIPLE = 10;
-// Defaults for what the request leaves open; each one used is recorded in the result's assumptions.
-const DEFAULT_VOLTAGE_TOLERANCE = 10; // %
+const DEFAULT_VOLTAGE_TOLERANCE = 10;
 const DEFAULT_RESONANCE_MARGIN = 0.1;
-const DEFAULT_HARMONIC_THRESHOLD = 0.5; // % of the fundamental
-const DEFAULT_FREQUENCY = 50; // Hz
-/** Share of the measured intervals that may miss the target: a regulator steps, and a tariff bills energy. */
+const DEFAULT_HARMONIC_THRESHOLD = 0.5;
+const DEFAULT_FREQUENCY = 50;
 const UNREACHED_SHARE = 0.01;
 const percent = (share: number) => fmt(share * 100, 3);
 const CLASSES = ["standard", "heavy-duty", "detuned", "filtering"] as const;
@@ -180,7 +155,6 @@ interface Sample {
   label: string;
   p: number;
   q1: number;
-  /** Distortion power squared (kVA²), null when unknown. */
   d2: Num;
   totalPf: Num;
   approx: boolean;
@@ -202,7 +176,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
     ...(request.protection ? [request.protection] : []),
   ];
   if (itemIds.length && (!catalog || !catalogStamp)) throw Error("Name the catalog of the step items.");
-  // Step items by item ID or order code, as protection_coordination takes its candidates; an ID wins.
   const items = new Map(
     (catalog?.items ?? []).flatMap((item) => [[item.orderCode, item] as const, [item.id, item] as const]),
   );
@@ -212,7 +185,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
   const familyCategory = (item: CatalogItem) =>
     catalog?.families.find((family) => family.id === item.family)?.category ?? "";
 
-  // ---- result scaffolding --------------------------------------------------------------------------------------
   const read = new Map<string, unknown>([[model.project.id, model.project]]);
   for (const entry of network?.inputs ?? []) read.set(entry.id, entry.snapshot);
   const touch = (entity: { id: string }) => read.set(entity.id, entity);
@@ -300,7 +272,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
     };
   };
 
-  // ---- the board, what it feeds and what feeds it -------------------------------------------------------------
   touch(board);
   const feeds = model.relations.filter((relation) => relation.type === "feeds");
   const below = (from: string) => {
@@ -338,10 +309,8 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
   })();
   value("transformerRating", sn, "kVA");
 
-  // ---- network values ------------------------------------------------------------------------------------------
   conditions.board = { text: label(board).slice(0, 200) };
   conditions.targetPowerFactor = { value: request.targetPowerFactor, unit: "1" };
-  /** A stored network value of the board in kA, kW or kvar, converted from the unit it was stored in. */
   const stored = (name: string, dimension: string): Num => {
     const entry = network?.intermediate.find((item) => item.name === name && item.subject === board.id);
     if (!entry || entry.value === null) return null;
@@ -374,10 +343,9 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
   }
   if (un !== null) conditions.nominalVoltage = { value: un, unit: "V" };
   conditions.frequency = { value: frequency, unit: "Hz" };
-  // The fault level: stated, else from the network result, else from the transformer alone.
   const ik3 = stored("ik3Max", "current");
   const ik3Min = stored("ik3Min", "current");
-  const networkSsc = ik3 !== null && un !== null ? Math.sqrt(3) * un * ik3 : null; // V x kA = kVA
+  const networkSsc = ik3 !== null && un !== null ? Math.sqrt(3) * un * ik3 : null;
   const statedSsc = request.shortCircuitPower
     ? toBaseUnit(request.shortCircuitPower.value, request.shortCircuitPower.unit) / 1000
     : null;
@@ -408,7 +376,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
       `Only one fault level at ${label(board)} is known (${sscOrigin}): resonance is checked at that level. A lower fault level (a transformer or generator out of service) lowers the resonance orders and can move one onto a harmonic.`,
     );
 
-  // ---- scenarios -------------------------------------------------------------------------------------------------
   const tanTarget = Math.tan(Math.acos(request.targetPowerFactor));
   const named: Sample[] = [];
   const inconsistent: string[] = [];
@@ -457,7 +424,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
     named.push(sample(scenario, p, q, null, null, null));
   }
 
-  // Measured intervals.
   const rows: (Sample & { time: string })[] = [];
   let skipped = 0;
   let undetermined = 0;
@@ -511,7 +477,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
         null,
       );
     const fundamental = file.conventions.reactive === "fundamental";
-    // Intervals whose Q is not declared fundamental and has no displacement factor: Q is read as Q1, with a warning.
     let readAsFundamental = 0;
     series.times.forEach((time, index) => {
       const rawP = cP?.[index] ?? null;
@@ -605,12 +570,10 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
   }
   const scenarios = named.filter((entry) => !entry.label.startsWith("measured-"));
   const all: Sample[] = [...scenarios, ...rows];
-  // No spread over the samples: a measurement file has up to 200000 rows.
   const governing = all.reduce((most, entry) => Math.max(most, entry.need), 0);
   value("compensationNeed", governing, "kvar");
   const lightest = all.reduce((best, entry) => (entry.q1 < best.q1 ? entry : best));
 
-  // ---- step candidates -----------------------------------------------------------------------------------------
   const one = (item: CatalogItem, requirement: Parameters<typeof selectItems>[2]["requirements"][number]) =>
     selectItems({ ...(catalog as IndustrialCatalog), items: [item] }, catalogStamp as CatalogStamp, {
       requirements: [requirement],
@@ -624,7 +587,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
     const where = source.table ?? source.page;
     return ` Source: ${source.title}${where ? `, ${where}` : ""}.`;
   };
-  /** The most conservative cited value (smallest for `low`, largest for `high`) covering the conditions, base unit. */
   const pick = (
     item: CatalogItem,
     name: string,
@@ -699,7 +661,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
   const requiredClass: Num =
     gh === null || ssc === null ? null : gh <= ssc / 120 ? 0 : gh <= ssc / 70 ? 1 : gh <= ssc / 30 ? 2 : 3;
 
-  // Bank type from the product-independent need (rounded up to the step products below).
   const overcompensated = (bank: number) => all.filter((entry) => bank > entry.q1 + EPSILON);
   const fixedFails = overcompensated(governing);
   const fixedVerdict = add({
@@ -770,10 +731,8 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
         note: `${reactor.orderCode} is not of category detuned-reactor.`,
       });
 
-    // Step output at the network voltage.
     let qs: Num = null;
     let p = 0;
-    // The detuning for the capacitor voltage: 0 plain, the table's or the reactor's own; null = not stated.
     let pVoltage: Num = 0;
     let ur: Num = null;
     let ratio: Num = null;
@@ -828,7 +787,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
               return a === null || b === null ? null : Math.min(a, b);
             })();
       }
-      // Without the pairing table the reactor's own cited factor still sets the capacitor voltage.
       pVoltage = entry && output && tuning ? p : pick(reactor, "tuningFactor", "%", "high").value;
       ur = ratedVoltage.value;
     } else if (un !== null) {
@@ -874,7 +832,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
       qs !== null && qs > EPSILON ? (governing <= EPSILON ? 0 : Math.ceil(governing / qs - 1e-9)) : null;
     value(`steps:${key}`, steps, "1");
 
-    // Step size (automatic) or the realised fixed bank against every scenario and interval.
     if (qs === null || steps === null)
       check("step-size", "Step size without overcompensation", {
         verdict: "unknown",
@@ -892,7 +849,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
           : `${steps} x ${fmt(qs)} kvar = ${fmt(bank)} kvar stays at or below Q1 everywhere.`,
       });
     } else {
-      // A step that overshoots Q1 before it reaches the target leaves that sample below the target.
       const unreached = (entries: readonly Sample[]) =>
         entries.filter(
           (entry) => entry.need > EPSILON && Math.ceil(entry.need / qs - 1e-9) * qs > entry.q1 + EPSILON,
@@ -900,7 +856,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
       const scenarioFails = unreached(scenarios);
       const rowFails = unreached(rows);
       const share = rows.length ? rowFails.length / rows.length : 0;
-      // Equal intervals: the kvar left above the target stand for the reactive energy left.
       const left = rowFails.reduce(
         (sum, entry) => sum + entry.need - Math.max(0, Math.floor(entry.q1 / qs + 1e-9)) * qs,
         0,
@@ -941,7 +896,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
         );
     }
 
-    // Capacitor voltage with tolerance and detuning.
     {
       const steady = un === null ? null : Math.max(un * (1 + voltageTolerance / 100), voltageMax ?? 0);
       const needed = steady === null || pVoltage === null ? null : steady / (1 - pVoltage);
@@ -959,11 +913,9 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
                 : `Needs max(Un x (1 + ${voltageTolerance} %), measured max${voltageMax === null ? " unknown" : ` ${fmt(voltageMax)} V`})${pVoltage ? ` / (1 - ${fmt(pVoltage)})${entry ? "" : " with the reactor's own tuningFactor"}` : ""}. The IEC 60831-1 allowance of 1.1 Un for 8 h per day is not applied.${cite(ratedVoltage.criterion)}`,
       });
     }
-    // Harmonic duty.
     if (!reactor) {
       const tolerance = pick(capacitor, "capacitanceToleranceMax", "%", "high");
       const capRatio = ratio;
-      // At the highest voltage measured, as the voltage check: the fundamental current follows the voltage.
       const currentRatio =
         un !== null && ur !== null && tolerance.value !== null && voltageHarmonics.size
           ? capacitorCurrentRatio(Math.max(un, voltageMax ?? 0), ur, tolerance.value, voltageHarmonics)
@@ -1024,7 +976,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
               : "Every cited harmonic voltage limit holds for the measured maxima.",
       });
     }
-    // Non-linear share.
     {
       const share = pick(capacitor, "nonLinearShareMax", "%", "low");
       const actual = gh !== null && sn !== null && sn > 0 ? gh / sn : null;
@@ -1045,7 +996,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
               : `Gh / Sn = ${fmt(gh as number)} / ${fmt(sn as number)} kVA.${cite(share.criterion)}`,
       });
     }
-    // Configuration rule.
     {
       const duty = capacitor.attributes?.duty;
       const own = reactor ? 2 : duty === "standard" ? 0 : duty === "heavy-duty" ? 1 : null;
@@ -1069,7 +1019,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
                 : `Gh/Ssc needs ${CLASSES[requiredClass]}; the step is ${CLASSES[own]}.`,
       });
     }
-    // Resonance per bank state.
     {
       const qc = qs === null ? null : qs * (1 - p);
       const states =
@@ -1096,13 +1045,10 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
         verdict = "unknown";
         notes.push(`Unknown: ${missing}.`);
       }
-      // The verdict comes from the measured orders; a state near an order nobody measured is only noted.
       const unjudged = new Set<number>();
       let unjudgedStates = 0;
       let above: Num = null;
       if (qc !== null && ssc !== null) {
-        // Both ends of the fault level: a weaker network lowers the order and can move it onto a harmonic, so the
-        // worse of the two verdicts stands.
         const levels =
           sscMin === null
             ? [{ ssc, at: "" }]
@@ -1132,7 +1078,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
             }
           });
         });
-        // The failing states first, the maximum level before the minimum: the note is cut at 1000 characters.
         notes.push(...hits);
       }
       if (!missing && !hits.length)
@@ -1152,7 +1097,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
           : `${notes.join("; ")} (Ssc ${fmt(ssc as number)} kVA${sscMin === null ? ` ${sscOrigin}` : ` maximum and ${fmt(sscMin)} kVA minimum`}, margin ${margin}, threshold ${threshold} %).`,
       });
     }
-    // Contactor and protection for this step.
     if (contactor) {
       const rating =
         familyCategory(contactor) === "capacitor-contactor"
@@ -1198,7 +1142,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
               ? "Unknown: no cited rated current or setting range."
               : `The device must carry the permissible current IMP = ${fmt(ratio as number)} x ${fmt(i1 as number)} A (long-time setting rule of the guide).${fuse ? " A fuse's inrush withstand needs its time-current data and is not checked." : ""}${cite(settingTop.value !== null ? settingTop.criterion : rated.criterion)}`,
       });
-      // A fuse has no magnetic setting to compare: no open criterion, the limit is stated instead.
       if (!fuse) {
         const magnetic = pick(protection, "magneticTripCurrent", "A", "low");
         const multiple = pick(protection, "magneticTripMultiple", "1", "low");
@@ -1231,7 +1174,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
     candidates.push({ key, qs, p, steps, ratio, verdict: stepVerdict, ...(entry ? { entry } : {}) });
   }
 
-  // ---- proposal, regulation model and the values after compensation ----------------------------------------------
   const byOutput = (a: Candidate, b: Candidate) => (b.qs ?? 0) - (a.qs ?? 0);
   const chosen =
     candidates.filter((entry) => entry.verdict === "pass").sort(byOutput)[0] ??
@@ -1261,8 +1203,7 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
   const after = (entry: Sample) => {
     let connected: number;
     if (bankType === "none") connected = 0;
-    else if (qs === null || steps === null)
-      connected = entry.need; // ideal continuous compensation
+    else if (qs === null || steps === null) connected = entry.need;
     else if (bankType === "fixed") connected = steps * qs;
     else {
       let n = Math.min(steps, Math.ceil(entry.need / qs - 1e-9));
@@ -1271,7 +1212,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
     }
     return powerFactorAfter(entry.p, entry.q1 - connected, entry.d2);
   };
-  // The targets are settled before the proposal, so that the proposal never contradicts them.
   const missed = (later: ReturnType<typeof after>) =>
     later.character === "leading" || later.displacement < request.targetPowerFactor - 1e-6;
   const rowResults = rows.map((entry) => ({ entry, later: after(entry) }));
@@ -1320,7 +1260,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
         : `${bankType === "fixed" ? "Fixed" : "Automatic"} bank for ${fmt(governing)} kvar${chosen ? ` with ${chosen.key} (${steps} x ${qs === null ? "?" : fmt(qs)} kvar)` : ""}${proposalVerdict === "pass" ? "." : proposalVerdict === "fail" ? ": every step candidate fails." : !candidates.length ? ": name step candidates from a catalog." : ": conditional, open checks remain."}`,
   });
 
-  // Without a chosen step product the values after compensation are those of the exact need, not of a bank.
   const exactNeed =
     !chosen && bankType !== "none" ? " with the exact need, not with a step product (none is chosen)" : "";
   if (exactNeed)
@@ -1345,7 +1284,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
       messages.push(
         `${entry.label}: total power factor approximated as DPF / sqrt(1 + THDi²) (sinusoidal voltage).`,
       );
-    // A measured interval that misses the target stands with the measured share, a network scenario on its own.
     const miss = missed(later);
     const tolerated = miss && measured && measuredMet;
     add({
@@ -1356,7 +1294,6 @@ export function analyzePowerQuality(input: PowerQualityInput): ElectricalResult 
       limit: { value: request.targetPowerFactor, unit: "1" },
       note: `${later.character} after compensation${exactNeed} (before: ${fmt(before.displacement)} ${before.character}).${tolerated ? ` This interval misses the target; it is one of the ${rowMisses.length} of ${rows.length} (${percent(missShare)} %) that do, within ${allowance}.` : ""}`,
     });
-    // A network scenario has no harmonics: its total power factor is not a criterion, the value stays unknown.
     if (request.totalPowerFactorMin !== undefined && (measured || later.total !== null))
       add({
         id: `total-power-factor:${entry.label}`,

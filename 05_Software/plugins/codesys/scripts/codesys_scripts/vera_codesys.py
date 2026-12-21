@@ -1,10 +1,4 @@
 # -*- coding: utf-8 -*-
-# VERA codesys plugin - the fixed adapter script (format 1). CODESYS runs it with --noUI --runscript; codesys-tool
-# checks its SHA-256 before every launch, so any change is refused. It reads only the JSON request named by
-# VERA_CODESYS_REQUEST, acts on the project file the request names and writes one JSON response. Written for
-# IronPython 2.7 (CODESYS scripting) and Python 3; it executes nothing from the request. The engineering calls were
-# checked on CODESYS 3.5.22.50 (ScriptEngine 4.2.0.0) on 2026-12-01; .NET objects hide their members from dir(), so
-# names are probed with hasattr.
 from __future__ import print_function
 
 import binascii
@@ -14,12 +8,12 @@ import os
 import time
 
 try:
-    from scriptengine import *  # noqa: F401,F403 - CODESYS also provides these names as builtins
+    from scriptengine import *  # noqa: F401,F403
 except ImportError:
     pass
 
 try:
-    import __builtin__ as _builtins  # IronPython 2.7
+    import __builtin__ as _builtins
 except ImportError:
     import builtins as _builtins
 
@@ -37,12 +31,9 @@ KINDS = {
 BUILD_MESSAGES = "97f48d64-a2a3-4856-b640-75c046e37ea9"
 ENGINEERING = ["projects.open", "device_repository.get_device"]
 ONLINE = ["projects.open", "online.create_online_application", "online.create_online_device", "online.gateways", "online.set_specific_credentials", "OnlineChangeOption"]
-# Members of the online objects the runtime operations rely on, as CODESYS 3.5.22.50 (ScriptEngine 4.2.0.0) offers them.
 ONLINE_DEVICE = ["connect", "disconnect", "upload_file"]
 ONLINE_APPLICATION = ["login", "logout", "start", "stop", "application_state"]
-# The test operation also writes prepared values (never forces them), reads values and cold-resets the application.
 TEST_APPLICATION = ["read_value", "set_prepared_value", "write_prepared_values", "reset"]
-# A within stops this long before its window ends, so the last sample still falls inside it.
 WINDOW_MARGIN_MS = 2.0
 NEEDS = {
     "inspect": ENGINEERING,
@@ -67,7 +58,6 @@ class Answer(Exception):
 
 
 def resolve(dotted):
-    """A scripting name as CODESYS provides it (a global or a builtin), then its attributes; None when missing."""
     parts = dotted.split(".")
     value = globals().get(parts[0], getattr(_builtins, parts[0], None))
     for part in parts[1:]:
@@ -84,7 +74,7 @@ def text(value):
         return value
     try:
         return TEXT(value)
-    except Exception:  # noqa: BLE001 - a .NET object without a unicode form
+    except Exception:  # noqa: BLE001
         return TEXT(repr(value))
 
 
@@ -121,7 +111,7 @@ def devices(project):
         ident = obj.get_device_identification()
         try:
             available = repository.get_device(ident) is not None
-        except Exception:  # noqa: BLE001 - an unknown description raises in some versions
+        except Exception:  # noqa: BLE001
             available = False
         found.append({"path": "/".join([p for p in [path_of(obj), name_of(obj)] if p]), "type": ident.type, "id": text(ident.id), "version": text(ident.version), "available": available, "object": obj})
     return found
@@ -143,7 +133,7 @@ def plain(items):
 def active(project):
     try:
         return project.active_application
-    except Exception:  # noqa: BLE001 - a project without application raises (ValueError: empty Guid) on 3.5.22.50
+    except Exception:  # noqa: BLE001
         return None
 
 
@@ -214,7 +204,6 @@ def export(project, request):
 
 
 def severity(message):
-    """error, warning or info; None for CODESYS's progress lines (severity Text)."""
     value = text(getattr(message, "severity", "")).lower()
     if "error" in value or "fatal" in value:
         return "error"
@@ -267,7 +256,6 @@ def classify(error):
 
 
 def boot_crc(online_device, app_name, local):
-    """The runtime's boot application CRC file as hex, read with upload_file; None when it cannot be read."""
     remote = "PlcLogic/%s/%s.crc" % (app_name, app_name)
     try:
         if os.path.exists(local):
@@ -275,23 +263,17 @@ def boot_crc(online_device, app_name, local):
         online_device.upload_file(remote, local, True)
         with io.open(local, "rb") as handle:
             return binascii.hexlify(handle.read()).decode("ascii")
-    except Exception:  # noqa: BLE001 - no boot application on the runtime, or no file access
+    except Exception:  # noqa: BLE001
         return None
 
 
-# Set just before the first call that can reach the runtime; until then a failure leaves the runtime untouched.
 REACHED = {"runtime": False}
 
 
 def scanned_identity(gateway, target):
-    """The one device the gateway's network scan reports under the declared name; None when there is none.
-
-    The scan's node address (000D on 3.5.22.50) and the routed address find_address_by_ip returns
-    (030D.1000.2DDC.7F00.0001) are different forms, so the name is matched and a second device of that name refused.
-    """
     try:
         scanned = list(gateway.perform_network_scan() or [])
-    except Exception as error:  # noqa: BLE001 - an unreachable gateway or a failed scan; nothing is connected yet
+    except Exception as error:  # noqa: BLE001
         raise Answer("failed", "runtime-unavailable", "Gateway %s could not scan the network: %s. Nothing was connected." % (target["gateway"], text(error)))
     found = [item for item in scanned if text(getattr(item, "device_name", "")) == target["deviceName"]]
     if len(found) > 1:
@@ -320,10 +302,9 @@ def runtime(project, request):
     missing += ["gateway." + name for name in ("find_with_name",) if not hasattr(engine.gateways, name)]
     if missing:
         raise Answer("refused", "api-incompatible", "This CODESYS scripting interface lacks %s; nothing was connected." % ", ".join(missing), api=missing)
-    # Never wait on a dialog: a first connection that needs the GUI ends at codesys-tool's deadline instead.
     try:
         resolve("system").script_prompt_handling = resolve("ScriptPromptHandling").SuppressPrompts
-    except Exception:  # noqa: BLE001 - older interfaces have no prompt handling
+    except Exception:  # noqa: BLE001
         pass
     gateways = list(engine.gateways.find_with_name(target["gateway"]) or [])
     if not gateways:
@@ -331,7 +312,7 @@ def runtime(project, request):
     gateway = gateways[0]
     try:
         address = target.get("address") or text(gateway.find_address_by_ip(target["host"], int(target["port"])))
-    except Exception as error:  # noqa: BLE001 - an unreachable gateway; nothing is connected yet
+    except Exception as error:  # noqa: BLE001
         raise Answer("failed", "runtime-unavailable", "Gateway %s could not look up %s:%s: %s. Nothing was connected." % (target["gateway"], target["host"], target["port"], text(error)))
     if not address or address == "None":
         raise Answer("failed", "runtime-unavailable", "Gateway %s finds no runtime at %s:%s." % (target["gateway"], target["host"], target["port"]))
@@ -362,7 +343,7 @@ def runtime(project, request):
     try:
         online_device.connect()
         online_app.login(option.Keep, False)
-    except Exception as error:  # noqa: BLE001 - mapped to licence, access or unavailable
+    except Exception as error:  # noqa: BLE001
         raise classify(error)
     try:
         current = state()
@@ -372,7 +353,7 @@ def runtime(project, request):
             online_app.logout()
             try:
                 online_app.login(option.Never, False)
-            except Exception as error:  # noqa: BLE001 - the download may have started: never reported as refused
+            except Exception as error:  # noqa: BLE001
                 answer = classify(error)
                 answer.status = "failed"
                 raise answer
@@ -391,16 +372,15 @@ def runtime(project, request):
         for close in (online_app.logout, online_device.disconnect):
             try:
                 close()
-            except Exception:  # noqa: BLE001 - already closed
+            except Exception:  # noqa: BLE001
                 pass
 
 
 def parse_value(raw, kind):
-    """A value CODESYS read_value printed, as JSON; None when it is not a value of the type."""
     text_value = (text(raw) or "").strip().replace("_", "")
     head, mark, rest = text_value.partition("#")
     if mark and head.isalpha():
-        text_value = rest  # a type prefix such as WORD#
+        text_value = rest
     try:
         if kind == "BOOL":
             return {"TRUE": True, "FALSE": False}[text_value.upper()]
@@ -426,10 +406,6 @@ def matches(expected, observed):
 
 
 def run_plan(online_app, request):
-    """The prepared plan's scenarios, each from a cold reset and start: writes only the prepared stimulus values
-    (set_prepared_value and write_prepared_values, never a force), sleeps for waits and polls read_value for expects.
-    Every finished step is appended to the progress file first, so a stop or deadline keeps what was observed. Nothing
-    is retried; an exception ends the run."""
     plan = request["plan"]
     expressions = plan["expressions"]
     types = plan["types"]
@@ -469,7 +445,7 @@ def run_plan(online_app, request):
         try:
             online_app.reset(cold)
             online_app.start()
-        except Exception as error:  # noqa: BLE001 - reported, never retried
+        except Exception as error:  # noqa: BLE001
             record["status"] = "aborted"
             record["error"] = {"code": "runtime-error", "message": "%s: %s" % (type(error).__name__, text(error))}
             emit({"scenario": scenario["id"], "event": "end", "status": "aborted", "error": record["error"]})
@@ -500,9 +476,6 @@ def run_plan(online_app, request):
                     entry["samples"] = samples
                     ok = satisfied(step, samples[0])
                     first = samples[0]["measuredMs"]
-                    # Both loops follow the sample timestamps (taken before each read), as plc-test-tool evaluate
-                    # counts them: a within counts samples at most W after the first, a hold lasts until a sample is
-                    # at least H after the first.
                     if "within" in step:
                         while not ok:
                             left = step["within"] - ((time.time() - started) * 1000.0 - first) - WINDOW_MARGIN_MS
@@ -519,7 +492,7 @@ def run_plan(online_app, request):
                             ok = satisfied(step, samples[-1])
                     entry["runtimeMs"] = round((time.time() - began) * 1000.0, 3)
                     stop = not ok
-            except Exception as error:  # noqa: BLE001 - reported, never retried
+            except Exception as error:  # noqa: BLE001
                 entry["outcome"] = "error"
                 entry["error"] = {"code": "runtime-error", "message": "%s: %s" % (type(error).__name__, text(error))}
                 record["status"] = "aborted"
@@ -570,7 +543,7 @@ def main():
         response.update({"status": answer.status, "code": answer.code, "message": answer.message})
     except AttributeError as error:
         response.update({"status": "refused", "code": "api-incompatible", "message": "The scripting interface lacks a name: %s" % text(error)})
-    except Exception as error:  # noqa: BLE001 - reported, never retried
+    except Exception as error:  # noqa: BLE001
         response.update({"status": "failed", "code": "script-error", "message": "%s: %s" % (type(error).__name__, text(error))})
     response["reachedRuntime"] = REACHED["runtime"]
     write(request["response"], response)

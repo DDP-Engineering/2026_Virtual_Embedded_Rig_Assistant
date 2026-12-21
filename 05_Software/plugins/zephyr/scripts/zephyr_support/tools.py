@@ -1,9 +1,3 @@
-"""tools: the host tools, SDK candidates and, with a request, the workspace's versions (REQ-FUNC-b9bd62a7).
-
-Reports only; selects nothing and builds nothing. A problem with the request's SDK or workspace is reported as a
-problem, not as a refusal, so the report is always complete.
-"""
-
 from __future__ import annotations
 
 import re

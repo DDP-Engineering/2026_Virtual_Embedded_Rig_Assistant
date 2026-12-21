@@ -34,7 +34,6 @@ function documentResults(messages) {
   return results;
 }
 
-/** Validate VERA's real output and remove only the treatment field from the control. */
 export function prepareCitationRequest(body, arm) {
   if ((body.max_completion_tokens ?? body.max_tokens) !== maxOutputTokens)
     throw Error("Expected a 16384-token output budget.");

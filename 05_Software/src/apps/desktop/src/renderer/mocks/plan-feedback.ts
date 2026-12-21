@@ -23,7 +23,6 @@ export function isFeedbackChannel(channel: string): channel is FeedbackChannel {
   );
 }
 
-/** Browser fixture implementation only: strict user channels and shared events, never execution tools. */
 export function mockPlanFeedback(
   channel: FeedbackChannel,
   raw: unknown,

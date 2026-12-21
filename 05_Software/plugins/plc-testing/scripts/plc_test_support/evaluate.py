@@ -1,11 +1,3 @@
-"""Observations of any backend checked against the prepared plan and judged from their samples alone (spec
-REQ-DATA-1c345177 sections 6 and 7; REQ-FUNC-8e1fe64d, REQ-FUNC-3e8e5324, REQ-FUNC-ec001af1).
-
-A scenario is passed only when every prepared step was executed and every expect is satisfied by the samples; the
-first unsatisfied expect fails it; a skipped scenario is skipped; everything else (aborted, not started, missing
-steps, a step error, samples too short for a hold) is incomplete. A backend's own outcome is never taken as a verdict.
-"""
-
 from __future__ import annotations
 
 import math
@@ -31,7 +23,6 @@ def _number(value: Any, nullable: bool = False) -> bool:
 
 
 def check(observations: dict[str, Any], prepared: dict[str, Any], prepared_sha: str) -> None:
-    """Shape and correspondence with the prepared plan; refused observations-mismatch or observations-format."""
     shown = observations.get("prepared") if isinstance(observations.get("prepared"), dict) else {}
     if shown.get("sha256") != prepared_sha:
         raise refused("observations-mismatch", f"The observations belong to prepared plan {str(shown.get('sha256'))[:64]}, not to this one ({prepared_sha}); evaluate them with the prepared run they were made from.")
@@ -103,7 +94,6 @@ def _failure(step: dict[str, Any], sample: dict[str, Any], tag: str, message: st
 
 
 def judge(step: dict[str, Any], samples: list[dict[str, Any]], model: str) -> tuple[str, dict[str, Any] | None, str | None]:
-    """passed, failed (with the failure) or incomplete (with the reason) for one expect step."""
     expectations = step["values"]
     if not samples:
         return "incomplete", None, "the backend recorded no sample for this expect"
@@ -132,7 +122,6 @@ def judge(step: dict[str, Any], samples: list[dict[str, Any]], model: str) -> tu
 
 
 def evaluate(observations: dict[str, Any], prepared: dict[str, Any]) -> dict[str, Any]:
-    """Verdicts per scenario and step, counts, the overall status and the requirement trace."""
     model = observations["backend"]["timeModel"]
     observed = {item["id"]: item for item in observations["scenarios"]}
     verdicts = []

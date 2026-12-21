@@ -2,7 +2,6 @@ import { appendFile, mkdir, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { Clock, Logger } from "@vera/core";
 
-/** Debug entries that may wait to be written; later ones are dropped and counted until the queue drains. */
 export const MAX_PENDING_DEBUG = 5000;
 
 function failureFields(value: unknown): Record<string, string | number> {
@@ -10,9 +9,6 @@ function failureFields(value: unknown): Record<string, string | number> {
     value !== null && typeof value === "object" ? (value as Record<string, unknown>) : { message: value };
   const status = error.statusCode ?? error.status;
   const httpStatus = typeof status === "number" && Number.isInteger(status) && status >= 100 && status <= 599;
-  // The first line as written, URLs and credentials included: the log stays on this computer, and the
-  // diagnostics bundle sanitizes what it copies (REQ-FUNC-85cdd296). An HTTP status failure's message is its
-  // response body, so it is left out.
   const message =
     !httpStatus && typeof error.message === "string"
       ? error.message.split(/[\r\n]/, 1)[0]?.slice(0, 512)
@@ -25,26 +21,15 @@ function failureFields(value: unknown): Record<string, string | number> {
   };
 }
 
-/**
- * Project diagnostic fields: name, code, HTTP status and the message's first line as written, never a stack
- * or an HTTP response body.
- */
 export function logFailureDetails(error: unknown) {
   const details = failureFields(error);
   const cause = error instanceof Error ? failureFields(error.cause) : {};
   return { ...details, ...(Object.keys(cause).length > 0 && { cause }) };
 }
 
-/**
- * `keep` is the resolved Log retention (daily files kept; seven without a getter). The desktop builds the
- * logger before its settings service, so the getter is read only while an entry is written; while it throws,
- * nothing is pruned, so an early entry cannot delete files a longer retention keeps.
- */
 export function createLogger(directory: string, clock: Clock, keep?: () => number): Logger {
   let queue = Promise.resolve();
   let failure: unknown;
-  // Old files are pruned with the first entry that can read the retention, when the day changes and when the
-  // retention changes, not with every entry (REQ-FUNC-4a030008).
   let prunedDay: string | undefined;
   let prunedKeep: number | undefined;
   const retained = (): number | undefined => {
@@ -56,16 +41,10 @@ export function createLogger(directory: string, clock: Clock, keep?: () => numbe
       return undefined;
     }
   };
-  // Entries wait here until the single drain appends them, one write per day and batch, so a burst of
-  // Extended logging lines costs one file operation instead of one per line. Debug entries beyond the
-  // bound are dropped and counted in one warning line; other levels are always kept.
   let pending: { day: string; text: string }[] = [];
   let pendingDebug = 0;
   let droppedDebug = 0;
   let scheduled = false;
-  // An entry identical to the one before it (level, message and data) is counted, not written again:
-  // one repeated failure wrote 706 lines in two hours (G9). The count is written as one line before the
-  // next different entry, at a day change and on flush.
   let last: { day: string; body: string; message: string } | undefined;
   let repeats = 0;
   function writeRepeats(): void {
@@ -134,7 +113,6 @@ export function createLogger(directory: string, clock: Clock, keep?: () => numbe
         droppedDebug++;
         return;
       }
-      // Capture now so callers cannot mutate queued entries.
       let body: string;
       try {
         body = JSON.stringify({ level, message, ...(data === undefined ? {} : { data }) });
@@ -164,7 +142,6 @@ export function createLogger(directory: string, clock: Clock, keep?: () => numbe
     async flush() {
       if (repeats) {
         writeRepeats();
-        // A repeat leaves the next entry to be written in full, so the count stays next to its entry.
         last = undefined;
         queue = queue.then(drain).catch((error: unknown) => {
           failure ??= error;

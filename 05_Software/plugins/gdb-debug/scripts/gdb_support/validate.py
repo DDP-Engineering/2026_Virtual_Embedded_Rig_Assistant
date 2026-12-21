@@ -1,11 +1,3 @@
-"""The syntax gdb-debug accepts for values that reach GDB (spec REQ-DATA-d7da2a71 section 2, REQ-SEC-a7bab79f).
-
-Only a whitelist passes: a variable path of identifiers, `.member` and constant `[index]`; a location that is a
-function name, `file:line` or a flash `*0x...` address. No operator, call, assignment, dereference, convenience
-variable, register or debugger command can be written in it, so no value a request carries can make GDB run code,
-change memory or execute a command.
-"""
-
 from __future__ import annotations
 
 import re
@@ -30,7 +22,6 @@ def variable(text: str) -> str:
 
 
 def location(text: str, flash: list[tuple[int, int]]) -> str:
-    """A breakpoint location: function, file:line, or a flash address."""
     if FUNCTION.fullmatch(text) or FILE_LINE.fullmatch(text):
         return text
     found = ADDRESS.fullmatch(text)

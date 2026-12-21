@@ -1,8 +1,3 @@
-"""The KiCad side of kicad-layout-tool (spec REQ-DATA-891d5b5d §2): the PCB editor process, the IPC API connection
-with its busy retries and error mapping, and the binding of an operation to the candidate's open document.
-
-kicad-python (kipy) is imported here only; the offline refusals of the helper never load this module."""
-
 from __future__ import annotations
 
 import hashlib
@@ -29,7 +24,6 @@ API_PREFERENCE = "Enable the KiCad API in KiCad's Preferences > Plugins (the API
 
 
 def wait_seconds(default: float) -> float:
-    """The connection wait; KICAD_LAYOUT_WAIT_SECONDS shortens it for tests (VERA never passes it to programs)."""
     try:
         return max(0.5, min(default, float(os.environ.get("KICAD_LAYOUT_WAIT_SECONDS", default))))
     except ValueError:
@@ -37,7 +31,6 @@ def wait_seconds(default: float) -> float:
 
 
 def socket_path() -> str:
-    """KiCad's API socket: `kicad/api.sock` in the user's temporary directory (TMPDIR on Linux, else /tmp)."""
     return f"ipc://{Path(tempfile.gettempdir()) / 'kicad' / 'api.sock'}"
 
 
@@ -46,13 +39,10 @@ def _same(a: Path | str, b: Path | str) -> bool:
 
 
 class Api:
-    """One API client: one operation, one KiCad token (a KiCad restart inside the operation is refused by KiCad)."""
-
     def __init__(self, timeout_ms: int = REQUEST_MS):
         self.kicad = KiCad(socket_path=socket_path(), client_name=f"kicad-layout-tool-{os.getpid()}", timeout_ms=timeout_ms)
 
     def call(self, function: Callable[..., T], *args: Any) -> T:
-        """Runs one API request, retrying while KiCad is busy; lost connections and refusals become Failed."""
         start = time.monotonic()
         while True:
             try:
@@ -79,29 +69,26 @@ class Api:
         return f"{version.major}.{version.minor}.{version.patch}"
 
     def board(self, candidate: Path) -> Board:
-        """The candidate's open document (binding, spec §2), or Refused naming what the API has open."""
         documents = self.documents()
         for document in documents:
             if document.board_filename and _same(Path(document.project.path) / document.board_filename, candidate):
-                return Board(self.kicad._client, document)  # noqa: SLF001 - kipy has no public constructor by document
+                return Board(self.kicad._client, document)  # noqa: SLF001
         names = ", ".join(sorted(document.board_filename for document in documents if document.board_filename)) or "no board"
         raise refuse("binding", "kicad", f"The KiCad window that holds the API has {names} open, not this run's candidate. Close that window (or open the candidate there) and try again.")
 
 
 def answering() -> list[str] | None:
-    """The board file names an already running KiCad API has open, or None when no API answers."""
     try:
         api = Api(timeout_ms=1500)
         documents = api.kicad.get_open_documents(base_types_pb2.DocumentType.DOCTYPE_PCB)
     except KiConnectionError:
         return None
     except ApiError:
-        return []  # It answers, busy or not.
+        return []
     return [document.board_filename for document in documents if document.board_filename]
 
 
 def connect(seconds: float) -> Api:
-    """A client whose API answers within `seconds`; Failed (connection) otherwise."""
     deadline = time.monotonic() + seconds
     last = ""
     while True:
@@ -121,7 +108,6 @@ def connect(seconds: float) -> Api:
 
 
 def bind(api: Api, candidate: Path, seconds: float) -> Board:
-    """The candidate's document once the API has it open (an editor may still be loading it)."""
     deadline = time.monotonic() + seconds
     while True:
         try:
@@ -134,12 +120,10 @@ def bind(api: Api, candidate: Path, seconds: float) -> Board:
 
 
 def memory_hash(api: Api, board: Board) -> str:
-    """SHA-256 of KiCad's in-memory board text: it differs from the file, but changes with any edit."""
     return hashlib.sha256(api.call(board.get_as_string).encode("utf-8")).hexdigest()
 
 
 def reload(api: Api, board: Board) -> None:
-    """Reloads the board from its file (KiCad's revert), so the in-memory text is that of a fresh load."""
     api.call(board.revert)
 
 
@@ -148,7 +132,6 @@ def editor_executable(kicad_cli: Path) -> Path:
 
 
 def launch(kicad_cli: Path, board: Path) -> subprocess.Popen[bytes]:
-    """Starts KiCad's PCB editor on the candidate, detached from the helper's output (the runner reads it to EOF)."""
     editor = editor_executable(kicad_cli)
     if not editor.is_file():
         raise fail("kicad", "kicad", f"KiCad's PCB editor ({editor.name}) was not found next to kicad-cli.")
@@ -164,7 +147,6 @@ def launch(kicad_cli: Path, board: Path) -> subprocess.Popen[bytes]:
 
 
 def editor_running(pid: int) -> bool:
-    """Whether `pid` is still a KiCad PCB editor process (a reused PID of another program is not)."""
     if pid <= 0:
         return False
     if WINDOWS:
@@ -180,7 +162,6 @@ def editor_running(pid: int) -> bool:
 
 
 def stop(pid: int) -> None:
-    """Ends a process and its children."""
     if WINDOWS:
         subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, check=False, creationflags=0x08000000)
         return

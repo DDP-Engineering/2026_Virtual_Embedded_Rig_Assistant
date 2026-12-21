@@ -8,13 +8,11 @@ import {
   veraError,
 } from "@vera/shared";
 
-/** The app help of the source tree, `05_Software/help/<language>/<page>.md`, for the browser mock. */
 const files = import.meta.glob<string>("../../../../../../help/*/*.md", {
   query: "?raw",
   import: "default",
   eager: true,
 });
-/** The official plugins' help, `05_Software/plugins/<id>/help/<language>.md`. */
 const pluginFiles = import.meta.glob<string>("../../../../../../plugins/*/help/*.md", {
   query: "?raw",
   import: "default",
@@ -53,7 +51,6 @@ export function mockHelpList(language: HelpLanguage): HelpPageSummary[] {
   });
 }
 
-/** The help languages of an official plugin in the source tree, for its mock composition. */
 export function mockPluginHelpLanguages(id: string): HelpLanguage[] {
   return (["de", "en", "fr", "ro"] as const).filter((language) => pluginPages.has(`${id}/${language}`));
 }

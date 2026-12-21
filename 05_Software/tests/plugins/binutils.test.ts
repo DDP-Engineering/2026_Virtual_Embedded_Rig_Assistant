@@ -36,8 +36,8 @@ it("keeps real debug ELF32 fixtures for ARM and RISC-V with their complete sourc
     for (const build of ["before", "after"]) {
       const bytes = await readFile(join(fixture, `${prefix}-${build}.elf`));
       expect(bytes.subarray(0, 4).toString()).toBe("\x7fELF");
-      expect(bytes[4]).toBe(1); // ELF32
-      expect(bytes[5]).toBe(1); // little endian
+      expect(bytes[4]).toBe(1);
+      expect(bytes[5]).toBe(1);
       expect(bytes.readUInt16LE(18)).toBe(prefix === "arm-none-eabi" ? 40 : 243);
       for (const name of [".debug_info", ".debug_line", "firmware.c", "crash_site", "grow"])
         expect(bytes.includes(Buffer.from(name))).toBe(true);
@@ -117,7 +117,6 @@ it("resolves present programs, flags the rest missing and probes PATH, vendor, P
   const m = await manifest();
   const p = m.programs["arm-none-eabi-size"];
   if (!p || !("find" in p.install)) throw Error("find declaration");
-  // Relocate fixed system vendor roots into this test's own fake filesystem.
   p.install.find = {
     [windows ? "windows" : "linux"]: [
       windows ? "%PATH%" : "$PATH",
@@ -220,7 +219,6 @@ it("resolves present programs, flags the rest missing and probes PATH, vendor, P
   }
 });
 
-// Explicit local archives opt in to genuine, large toolchain acceptance; no test has network access.
 const archives = process.env.VERA_BINUTILS_ARCHIVES;
 reportSkip(
   !archives,
@@ -242,7 +240,6 @@ it.skipIf(!archives)(
     const bins: string[] = [];
     const probeHost = (path: string): core.ProcessHost => ({
       platform: host.platform,
-      // Empty home and vendor roots ensure the downloaded path cannot accidentally use user tools.
       env: {
         ...Object.fromEntries(
           Object.entries(host.env).filter(
@@ -262,7 +259,6 @@ it.skipIf(!archives)(
       if (!existsSync(file)) throw Error(`Missing official archive: ${file}`);
       return new Response(Readable.toWeb(createReadStream(file)) as ReadableStream<Uint8Array>);
     };
-    // Restrict find to the controlled PATH in a loaded descriptor; the installed manifest stays intact.
     const isolated = { ...plugin, manifest: structuredClone(plugin.manifest) };
     for (const p of Object.values(isolated.manifest.programs))
       if ("find" in p.install) p.install.find = { windows: ["%PATH%"], linux: ["$PATH"] };
@@ -403,7 +399,6 @@ it.skipIf(!archives)(
           const output = done.map((d) => d.summary).join("\n");
           for (const text of ["firmware.c:18", "firmware.c:8", "crash_site", "grow", "LOAD", "NOBITS"])
             expect(output).toContain(text);
-          // Check numeric observations independently of the scripted report.
           expect(output).toMatch(/\.text\s+72\s/);
           expect(output).toMatch(/\.text\s+104\s/);
           expect(output).toMatch(/\.text\s+94\s/);

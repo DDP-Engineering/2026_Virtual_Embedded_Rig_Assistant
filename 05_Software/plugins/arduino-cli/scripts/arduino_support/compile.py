@@ -1,11 +1,3 @@
-"""compile: checks before arduino-cli acts, then a compile of a copy into a new run folder (spec REQ-DATA-e444904d).
-
-Nothing is installed here: a missing core is a refusal naming the install command, and a missing header names the
-libraries that provide it. The board is the call's --fqbn, else sketch.yaml's default, else the one identified board
-that is connected; an unknown board or option is refused with candidates, never replaced. The sources are compiled
-from a copy in a build folder VERA keeps per sketch and board, so a later compile rebuilds only what changed.
-"""
-
 from __future__ import annotations
 
 import difflib
@@ -52,7 +44,6 @@ def parse_fqbn(text: str) -> tuple[str, str, str, dict[str, str]]:
 
 
 def parse_core(text: str) -> tuple[str, str, str | None]:
-    """VENDOR:ARCH with an optional exact version; without one the latest is meant."""
     match = CORE.fullmatch(text or "")
     if not match or (match.group(3) and not VERSION.fullmatch(match.group(3))):
         raise Refused([problem("version-invalid", f"'{text[:120]}' must be VENDOR:ARCH or VENDOR:ARCH@VERSION, such as arduino:avr or arduino:avr@1.8.8.")])
@@ -60,7 +51,6 @@ def parse_core(text: str) -> tuple[str, str, str | None]:
 
 
 def parse_library(text: str) -> tuple[str, str | None]:
-    """NAME with an optional exact version; without one the latest is meant."""
     match = LIBRARY.fullmatch(text or "")
     if not match or (match.group(2) and not VERSION.fullmatch(match.group(2))) or match.group(1).strip() != match.group(1):
         raise Refused([problem("version-invalid", f"'{text[:120]}' must be NAME or NAME@VERSION, such as Servo or Servo@1.2.2.")])
@@ -68,7 +58,6 @@ def parse_library(text: str) -> tuple[str, str | None]:
 
 
 def query(cli: Cli, args: list[str]) -> Any:
-    """The JSON answer of an arduino-cli query; ToolFailed (exit 3) when it ran and failed."""
     exit_code, document, stderr = cli.run(args, timeout=300)
     if exit_code != 0 or not isinstance(document, dict):
         message = document.get("error") if isinstance(document, dict) else None
@@ -78,7 +67,6 @@ def query(cli: Cli, args: list[str]) -> Any:
 
 
 def interrupted(folder: Path, document: dict, message: str) -> None:
-    """The record a run folder keeps while arduino-cli acts: a Stop, timeout or crash leaves it `incomplete`."""
     record = json.loads(json.dumps(document))
     record["status"] = "incomplete"
     record["errors"] = [problem("interrupted", message)]
@@ -178,7 +166,6 @@ def diagnostics(text: str, copy: Path, libraries: dict[str, Path]) -> list[dict]
 
 
 def choose_board(cli: Cli, args: Any, the_sketch: sketch.Sketch) -> tuple[str, str]:
-    """The board of a compile and where it came from: --fqbn, sketch.yaml's default, or the one identified board."""
     if args.fqbn:
         return args.fqbn, "argument"
     if the_sketch.defaults.get("fqbn"):
@@ -203,8 +190,6 @@ def choose_board(cli: Cli, args: Any, the_sketch: sketch.Sketch) -> tuple[str, s
 
 
 def build_properties(args: Any) -> list[str]:
-    """The build properties of a compile: the call's own, and its --define values as flags of the C and C++ compilers
-    (the properties every core leaves empty for this)."""
     flags = []
     for text in args.define or []:
         match = DEFINE.fullmatch(text)
@@ -212,7 +197,6 @@ def build_properties(args: Any) -> list[str]:
         if not match or (value is not None and (not workspace.control_free(value) or "'" in value or len(value) > 500)):
             raise Refused([problem("define-invalid", f"--define '{text[:120]}' must be NAME or NAME=VALUE, without control characters or single quotes.")])
         flag = f"-D{text}"
-        # arduino-cli splits a property like a command line: single quotes keep spaces and double quotes as they are.
         flags.append(flag if value is None or PLAIN.fullmatch(value) else f"'{flag}'")
     properties = []
     for text in args.build_property or []:
@@ -228,13 +212,12 @@ def build_properties(args: Any) -> list[str]:
 
 
 def missing_headers(text: str, data: Path) -> list[dict]:
-    """One problem per header the compiler did not find, naming the index libraries that provide it."""
     problems = []
     for header in dict.fromkeys(MISSING_HEADER.findall(text)):
         name = Path(header).name
         try:
             found = indexes.providers(data, name)
-        except Exception:  # noqa: BLE001 - a hint must never fail the report of the compile
+        except Exception:  # noqa: BLE001
             found = []
         if found:
             hint = f"Libraries that provide it: {', '.join(item['name'] for item in found)}. Install one with: arduino-tool install library \"{found[0]['name']}\"."
@@ -275,7 +258,6 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
         installed = platforms.get(platform_id)
         if not installed:
             pinned = f"{platform_id}@{core[2]}" if core and core[2] else platform_id
-            # The folder tells a user with another Arduino setup where VERA looked (VERA never uses the IDE's folders).
             raise Refused([problem("core-missing", f"Core {platform_id} is not installed in VERA's Arduino environment ({environment.root}); install it with: arduino-tool install core {pinned}")])
         if core and core[2] and installed != core[2]:
             raise Refused([problem("core-version", f"Core {platform_id} {installed} is installed, not {core[2]}; install the version you need with: arduino-tool install core {platform_id}@{core[2]}")])
@@ -297,10 +279,7 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
 
         run_folder = report.run_folder(cwd, spelled, args.results_dir, run_id)
         document["runId"] = run_id
-        # The run folder keeps the sources as they were compiled; arduino-cli reads them from the kept build folder,
-        # where unchanged files keep their times. While another run holds that folder, this one builds afresh.
         sketch.copy(the_sketch, run_folder / "sketch" / the_sketch.name)
-        # Other defines or properties are another build: each keeps its own folder and stays incremental.
         kept = environment.build(the_sketch.name, "|".join([str(the_sketch.folder), fqbn, *given]))
         work = kept if kept is not None else stage.folder
         if kept is not None and args.clean:
@@ -381,12 +360,10 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
             if isinstance(item, dict):
                 document["sizes"].append({"section": item.get("name"), "bytes": item.get("size"), "maxBytes": item.get("max_size")})
         if not document["sizes"]:
-            # A build that does not fit reports its sizes only in the text it prints.
             for section, pattern in USED:
                 match = pattern.search(compiler_out)
                 if match:
                     document["sizes"].append({"section": section, "bytes": int(match.group(1)), "maxBytes": int(match.group(2))})
-        # The toolchain's addr2line, for `decode` of a crash of this build later.
         addr2line = extras.toolchain_tool(properties, "addr2line")
         if addr2line is not None:
             document["toolchain"] = {"addr2line": str(addr2line)}
@@ -420,7 +397,6 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
             document["errors"].append(problem("compile-failed", str(result.get("error") or "The compile failed.")[:500]))
             document["errors"] += missing_headers(compiler_err + "\n" + compiler_out, environment.data)
         elif isinstance(result.get("profile_out"), str) and result["profile_out"].strip():
-            # The versions this build used, as the profile arduino-cli itself would pin them with.
             document["profile"] = result["profile_out"].strip()
             (run_folder / "profile.yaml").write_text(document["profile"] + "\n", encoding="utf-8", newline="\n")
         if success and not document["binaries"]:

@@ -1,4 +1,3 @@
-// REQ-UX-5d984350 REQ-FUNC-0817ec80 REQ-UX-21440e02
 import {
   type CatalogPack,
   type CatalogPlugin,
@@ -12,22 +11,18 @@ import { installOrder } from "./plugin-catalog.js";
 import { CatalogDependencies } from "./plugin-dependencies.js";
 import { MaturityBadge } from "./plugin-library-controls.js";
 
-/** A pack plugin left out of the install: another platform, not in the catalog, or it requires such a plugin. */
 export interface PackSkipped {
   id: string;
   name: string;
   reason: "platform" | "catalog" | "requires";
-  /** The supported platforms, or the plugin it requires. */
   detail?: string;
 }
 export interface PackPlan {
-  /** In install order: the checked groups' plugins after the catalog plugins they require. */
   install: { entry: CatalogPlugin; requiredBy?: string | undefined }[];
   installed: CatalogPlugin[];
   skipped: PackSkipped[];
 }
 
-/** What installing the checked groups of a pack does on this platform (unknown platform: no platform skip). */
 export function packPlan(
   view: PluginCatalogView,
   pack: CatalogPack,
@@ -45,7 +40,6 @@ export function packPlan(
   const install: PackPlan["install"] = [];
   for (const id of installOrder(view, selected)) {
     const entry = byId.get(id) as CatalogPlugin;
-    // Required plugins come first in the order, so a skipped one is known before its dependents.
     const blocked = entry.requires.find((required) => left.has(required));
     if (platform !== undefined && !entry.platforms.includes(platform))
       skipped.push({ id, name: entry.name, reason: "platform", detail: entry.platforms.join(", ") });
@@ -56,7 +50,6 @@ export function packPlan(
     }
     left.add(id);
   }
-  // A required plugin is listed before the plugin that needs it, so its requirer is named afterwards.
   for (const item of install)
     if (!selected.includes(item.entry.id))
       item.requiredBy = install.find((other) => other.entry.requires.includes(item.entry.id))?.entry.id;
@@ -70,7 +63,6 @@ export function packPlan(
   };
 }
 
-/** Install a pack: the catalog's packs and the chosen pack's groups, the default groups checked. */
 export function PackChooser({
   packs,
   review,
@@ -142,7 +134,6 @@ export function PackChooser({
   );
 }
 
-/** The one review of a pack: every plugin to install with its dependencies and risk, and what is left out. */
 export function PackReview({
   pack,
   plan,

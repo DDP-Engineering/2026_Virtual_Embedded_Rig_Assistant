@@ -1,4 +1,3 @@
-// REQ-UX-e07790cb REQ-UX-e5d617d7 REQ-UX-69b54580
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { PluginSummary } from "@vera/shared";
 import { useEffect, useId, useState } from "react";
@@ -25,7 +24,6 @@ import { Issues } from "./plugins.js";
 import { type CapabilityControls, WorkbenchPluginCapabilities } from "./workbench-capabilities.js";
 import { WorkbenchPluginSetup } from "./workbench-plugin-setup.js";
 
-/** Selection edits only the configuration draft; its owner saves or cancels it. */
 export function WorkbenchPlugins(
   props: Omit<CapabilityControls, "locked"> & {
     workbenchId?: string | undefined;

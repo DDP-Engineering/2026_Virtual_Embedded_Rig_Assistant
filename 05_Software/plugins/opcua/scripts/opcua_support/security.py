@@ -1,11 +1,3 @@
-"""Certificates of a secured profile (spec REQ-DATA-cc17ab09 section 6).
-
-`load` checks, before any connection, the pinned server certificate, the client application certificate and its
-private key: readable regular files inside the working directory, a certificate in its validity period with a
-SubjectAltName URI, an unencrypted PEM key that matches it. Results carry subjects and SHA-256 thumbprints only; the
-key's bytes go to asyncua through the file path and are never kept, printed or written here (REQ-SEC-639492da).
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -31,8 +23,6 @@ MODE_NAMES = {number: name for name, number in MODE_NUMBERS.items()}
 
 @dataclass(frozen=True)
 class Plan:
-    """The checked security of a run; paths are resolved workbench files."""
-
     policy: str
     mode: str
     server_certificate: Path | None = None
@@ -42,7 +32,6 @@ class Plan:
     client_subject: str = ""
     client_uri: str = ""
     client_key: Path | None = None
-    # The checked DER bytes handed to asyncua: it would take a file's format from its extension.
     server_der: bytes = b""
     client_der: bytes = b""
 
@@ -71,7 +60,6 @@ def _file(cwd: Path, spelled: Path, raw: str, option: str) -> tuple[Path, bytes]
 
 
 def certificate_der(data: bytes) -> bytes | None:
-    """The DER bytes of a DER or PEM certificate, or None."""
     from cryptography import x509  # noqa: PLC0415
     from cryptography.hazmat.primitives import serialization  # noqa: PLC0415
 

@@ -1,15 +1,3 @@
-// The opcua plugin without a real OPC UA server. Default tests check the package, the risk rules and opcua-tool against
-// tests/support/opcua-test-server.py: an asyncua server on 127.0.0.1 reached through a TCP proxy that cuts the stream
-// into OPC UA chunks by their headers without the OPC UA library, logs every request type (readable on channels
-// without security) and injects faults. Certificates are throwaway files generated per run. Wire values are checked
-// here with Buffer, independently of asyncua's codec. The runner block uses the real ProgramRunner, lease folder and
-// cleanup run. This is offline evidence only, never proof of a real server. The test Python needs asyncua 2.1.0
-// (environment.md).
-// REQ-DATA-cc17ab09 REQ-DATA-4c7eda34 REQ-FUNC-e7d29b0e REQ-SEC-daaa82ea REQ-SEC-ca52c489 REQ-FUNC-0495ebfe
-// REQ-REL-0304fda8 REQ-SEC-4177e3c6 REQ-SEC-a3527e4d REQ-SEC-9ca26e9e REQ-REL-cc9c587e REQ-REL-8d7be02e
-// REQ-FUNC-aaefb45c REQ-FUNC-dc968ec9 REQ-REL-21ddff71 REQ-SEC-f07302f8 REQ-SEC-0ec833b6 REQ-FUNC-be7a6717
-// REQ-SEC-899627bb REQ-REL-ce3f5cd6 REQ-REL-dcadfd72 REQ-REL-9964b9ef REQ-SEC-639492da REQ-REL-8288b3d2
-// REQ-FUNC-8ef3c909 REQ-FUNC-a5b25613 REQ-SEC-795bceb9 REQ-FUNC-f677c63b REQ-TEST-d17fe5eb
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -33,7 +21,6 @@ const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 // biome-ignore lint/suspicious/noExplicitAny: printed JSON documents and fixture data, checked field by field.
 type Json = Record<string, any>;
 
-/** The test Python, which runs opcua-tool and the test server; it needs asyncua 2.1.0. */
 const python = (() => {
   const name = process.env.VERA_TEST_PYTHON ?? (windows ? "python" : "python3");
   const found = spawnSync(
@@ -119,7 +106,6 @@ const serverLog = (): Json[] =>
         .filter(Boolean)
         .map((line) => JSON.parse(line))
     : [];
-/** Client requests the proxy saw, by type: on a secured channel every service request is `encrypted`. */
 const requests = (type?: string) =>
   serverLog().filter((entry) => entry.dir === "c2s" && entry.request && (!type || entry.request === type));
 const connections = () => serverLog().filter((entry) => entry.event === "connect");
@@ -260,7 +246,6 @@ beforeEach(async () => {
     await copyFile(join(certs, file), join(root, "pki", file));
   await startServer();
 }, 60_000);
-/** The request types spec REQ-DATA-cc17ab09 section 1 allows, as the proxy names them (REQ-SEC-daaa82ea). */
 const SERVICES = new Set([
   "getendpoints",
   "opensecurechannel",
@@ -576,7 +561,6 @@ describe("endpoints, certificates and server identity", { timeout: 90_000 }, () 
     ]);
     expect(missing.code, missing.stdout).toBe(2);
     expect(missing.json.errors[0].code).toBe("namespace-missing");
-    // The only Read is the server's NamespaceArray.
     expect(requests("read")).toHaveLength(1);
   });
 
@@ -706,14 +690,12 @@ describe("reads", { timeout: 90_000 }, () => {
     ]);
     expect(run.code, run.stdout).toBe(0);
     expect(run.json.warnings.map((entry: Json) => entry.code)).toContain("security-none");
-    // ReadResponse (634): the Variant of 12.5 is the type byte 11 then the IEEE 754 double, little-endian.
     const responses = serverLog().filter((entry) => entry.dir === "s2c" && entry.type === 634);
     expect(responses.some((entry) => entry.hex.includes(`0b${doubleLE(12.5)}`))).toBe(true);
   });
 
   it("sends a read without an answer again at most --retries times, after a new session when the connection dropped", async () => {
     const file = await profile("plain.json", PLAIN_SKID());
-    // The first Read of a session is its NamespaceArray; the fault starts with the second.
     await startServer({ faults: [{ request: "read", action: "delay", ms: 4000, skip: 1, times: -1 }] });
     const lost = ot([
       "read",
@@ -747,7 +729,6 @@ describe("reads", { timeout: 90_000 }, () => {
     ]);
     expect(again.code, again.stdout).toBe(0);
     expect(point(again, "speed").value).toBe(12.5);
-    // Two sessions: the first lost its connection with the Read, the second answered it.
     expect(requests("createsession")).toHaveLength(2);
     expect(requests("read")).toHaveLength(4);
   });
@@ -782,7 +763,6 @@ describe("writes and method calls", { timeout: 90_000 }, () => {
     const kinds = service.map((entry) => entry.request);
     expect(kinds.filter((kind) => kind === "write")).toHaveLength(1);
     expect(kinds[kinds.indexOf("write") + 1]).toBe("read");
-    // WriteRequest (673) carries the Variant of 25.0: type byte 11 then the double, little-endian.
     expect(requests("write")[0]?.hex).toContain(`0b${doubleLE(25)}`);
   });
 
@@ -1106,7 +1086,6 @@ describe("browse, subscribe and stop", { timeout: 90_000 }, () => {
       .slice(1)
       .filter((line) => Number(line.split(",")[0]) > gapEnd && line.includes(",Good,"));
     expect(after.length).toBeGreaterThan(0);
-    // Without reconnects the connection stays lost.
     await startServer();
     const once = otAsync([
       "subscribe",

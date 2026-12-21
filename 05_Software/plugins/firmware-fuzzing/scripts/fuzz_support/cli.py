@@ -1,5 +1,3 @@
-"""Command line of fuzz (spec REQ-DATA-19157fe0): inspect, build, run, reproduce, minimize, report."""
-
 from __future__ import annotations
 
 import argparse
@@ -132,8 +130,6 @@ def _build_folder(cwd: Path, spelled: Path, raw_results: str, ref: str) -> Path:
 
 
 def _current_build(cwd: Path, spelled: Path, args: argparse.Namespace) -> tuple[Path, dict[str, Any], Path | None]:
-    """The build, refused when its files or its compiler changed; the compiler (and so the symbolizer) is the one VERA
-    resolved now, never a path build.json names."""
     folder = _build_folder(cwd, spelled, args.results_dir, args.build)
     record = build.load(folder)
     changed = build.stale(cwd, record, folder)
@@ -216,7 +212,6 @@ def _build(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str) -> i
 
 
 def _seeds(cwd: Path, spelled: Path, raw: str | None, max_files: int) -> list[Path]:
-    """The seed files to copy, checked before any run folder exists."""
     if raw is None:
         return []
     source = workspace.confined(cwd, raw, "--corpus", spelled)
@@ -248,7 +243,6 @@ def _environment(compiler: Path | None) -> dict[str, str]:
 
 
 def _failed(folder: Path, name: str, doc: dict[str, Any], error: Exception | str, kind: str) -> int:
-    """A run that cannot finish ends with state error, its record and report written."""
     doc.update({"state": "error", "verdict": "not-evaluated", "finishedAt": _stamp(),
                 "error": (error if isinstance(error, str) else f"{type(error).__name__}: {error}")[:2000]})
     doc.pop("targetPid", None)
@@ -311,7 +305,7 @@ def _run(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str) -> int
         doc.pop("targetPid", None)
         _write_json(folder / "fuzz.json", doc)
         (folder / "report.md").write_text(_report_text("run", doc), encoding="utf-8", newline="\n")
-    except Exception as error:  # noqa: BLE001 - the run folder ends with a record that says what happened
+    except Exception as error:  # noqa: BLE001
         return _failed(folder, "fuzz.json", doc, error, "run")
     _emit({"format": FORMAT, "kind": "vera-fuzz-summary", "runId": run_id, "folder": workspace.relative(cwd, folder), "state": doc["state"],
            "outcome": doc["outcome"], "verdict": doc["verdict"], "stats": doc["stats"],
@@ -323,7 +317,7 @@ def _run(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str) -> int
 
 
 class TargetFailed(Exception):
-    """The target ended without running the input to completion and without a finding (a missing runtime, a bad start)."""
+    pass
 
 
 def _once(cwd: Path, args: argparse.Namespace, build_folder: Path, record: dict[str, Any], compiler: Path | None, input_path: Path,
@@ -367,7 +361,6 @@ def _reproduce(cwd: Path, spelled: Path, args: argparse.Namespace, run_id: str) 
 
 
 def _same(a: dict[str, Any] | None, b: dict[str, Any] | None) -> bool:
-    """Same type and the same top project frame (function and file; a line may move when the input shrinks)."""
     if not a or not b:
         return False
     top_a, top_b = a.get("topProjectFrame") or {}, b.get("topProjectFrame") or {}
@@ -446,6 +439,6 @@ def main(argv: list[str]) -> int:
     except Refused as error:
         _emit({"format": FORMAT, "kind": "vera-fuzz-error", "operation": operation, "errors": [p.json() for p in error.problems[:20]]})
         return 2
-    except Exception as error:  # noqa: BLE001 - an error document, never a traceback
+    except Exception as error:  # noqa: BLE001
         _emit({"format": FORMAT, "kind": "vera-fuzz-error", "operation": operation, "errors": [Problem("internal", f"{type(error).__name__}: {error}").json()]})
         return 3

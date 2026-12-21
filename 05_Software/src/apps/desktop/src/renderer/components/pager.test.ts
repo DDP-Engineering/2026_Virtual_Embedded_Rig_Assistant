@@ -58,7 +58,6 @@ it("pages through rows and returns to page one when the page size changes", asyn
   expect(rows()).toHaveLength(25);
   expect(container.querySelector<HTMLButtonElement>("[data-pager-previous]")?.disabled).toBe(true);
 });
-// REQ-UX-441b5a9d
 it("starts at the resolved Rows per page, keeps a picked size and a list's own size", async () => {
   try {
     await mount(60);

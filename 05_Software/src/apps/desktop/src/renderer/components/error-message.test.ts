@@ -52,7 +52,6 @@ it("says a provider failure had no details instead of an empty message", async (
   );
 });
 
-// E5: no NOT_FOUND names an operation unless it says which; a missing folder read "operation  was not found".
 it("says something was not found without naming an operation it does not have", async () => {
   expect(await shown({ code: "NOT_FOUND", messageKey: "errors.NOT_FOUND" })).toMatchObject({
     key: "errors.NOT_FOUND",

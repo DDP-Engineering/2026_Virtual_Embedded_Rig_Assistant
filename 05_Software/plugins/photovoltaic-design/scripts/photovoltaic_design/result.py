@@ -1,6 +1,3 @@
-"""The run folder and its format 1 electrical result (spec REQ-DATA-06c0bd54 "Result document", REQ-DATA-0bd14a9e
-"Result mapping"). The folder is created only once the calculation finished; an existing folder is never touched."""
-
 from __future__ import annotations
 
 import json
@@ -62,7 +59,6 @@ def short(text: str, limit: int = 200) -> str:
 
 
 def clean(value: Any) -> Any:
-    """JSON-safe: NaN and infinities become null, numpy scalars plain numbers."""
     if isinstance(value, dict):
         return {key: clean(item) for key, item in value.items()}
     if isinstance(value, list):
@@ -75,8 +71,6 @@ def clean(value: Any) -> Any:
 
 
 class RunFolder:
-    """Where a writing operation will put its files; checked before the calculation, created after it."""
-
     def __init__(self, cwd: Path, spelled: Path, raw_dir: str | None, run_id: str | None) -> None:
         if run_id is not None and not valid_run_id(run_id):
             raise Refused(f"--run-id {run_id[:64]!r} is not a plain folder name.")
@@ -91,7 +85,6 @@ class RunFolder:
             raise Refused(f"The run folder {relative(cwd, self.folder)} exists already; choose another --run-id.")
 
     def write(self, document: dict[str, Any], series_csv: str, report_md: str) -> str:
-        """Creates the folder and its files; the result is serialised first, so a failure there leaves no folder."""
         result_json = json.dumps(clean(document), ensure_ascii=False, indent=2, allow_nan=False) + "\n"
         try:
             self.root.mkdir(parents=True, exist_ok=True)
@@ -151,7 +144,6 @@ def document(*, run_id: str, operation: str, status: str, started: str, engine_v
 
 
 def gap_messages(gaps: list[tuple[Any, int]], stamp, step_minutes: int) -> list[str]:
-    """One line per gap: the start of its first interval, the end of its last, and the interval count."""
     lines = [f"Gap from {stamp(start)} to {stamp(start + pd.Timedelta(minutes=count * step_minutes))}: {count} "
              f"interval{'s' if count != 1 else ''} without valid weather data; their energy is unknown and left out "
              "of every total." for start, count in gaps[:MAX_GAPS]]
@@ -161,7 +153,6 @@ def gap_messages(gaps: list[tuple[Any, int]], stamp, step_minutes: int) -> list[
 
 
 def series_csv(index, columns: dict[str, np.ndarray]) -> str:
-    """One row per interval: time_utc and the named columns in kW, W/m² or °C; gap cells are empty."""
     names = list(columns)
     stamps = index.tz_convert("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")
     data = np.column_stack([columns[name] for name in names]) if names else np.empty((len(index), 0))

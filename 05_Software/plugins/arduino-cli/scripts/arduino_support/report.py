@@ -1,5 +1,3 @@
-"""Result documents, run folders, stdout output and Markdown reports of arduino-tool (spec REQ-DATA-e444904d)."""
-
 from __future__ import annotations
 
 import json
@@ -17,8 +15,6 @@ EXIT = {"pass": 0, "blocked": 2, "fail": 3, "error": 3, "incomplete": 3}
 
 
 class Refused(Exception):
-    """Refusal before arduino-cli acted: one or more `{code, message}` problems."""
-
     def __init__(self, problems: list[dict[str, str]]) -> None:
         super().__init__(problems[0]["message"] if problems else "refused")
         self.problems = problems
@@ -46,7 +42,6 @@ def header(operation: str, run_id: str | None, started: str) -> dict[str, Any]:
 
 
 def run_folder(cwd: Path, spelled: Path, results_dir: str, run_id: str) -> Path:
-    """Creates `<results-dir>/<run-id>` exclusively inside the working directory and outside `.vera`."""
     try:
         results = workspace.results_directory(cwd, results_dir, spelled)
     except workspace.PathRefused as error:
@@ -136,7 +131,6 @@ def write(folder: Path, document: dict[str, Any]) -> None:
 
 
 def emit(document: dict[str, Any]) -> None:
-    """One JSON document on stdout, long lists cut until it fits OUTPUT_LIMIT UTF-16 units, cuts counted."""
     shown = json.loads(json.dumps(document))
 
     def render() -> str:
@@ -160,7 +154,6 @@ def emit(document: dict[str, Any]) -> None:
 
 
 def summary(cwd: Path, folder: Path) -> dict[str, Any]:
-    """The line a report keeps for one run folder; Refused when it holds no arduino-tool result."""
     path = folder / "result.json"
     try:
         if not path.is_file() or path.stat().st_size > 1024 * 1024:

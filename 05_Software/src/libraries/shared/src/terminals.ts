@@ -9,7 +9,6 @@ const pasteStart = "\x1b[200~";
 const pasteEnd = "\x1b[201~";
 const wrappedInputLimit = terminalInputLimit + pasteStart.length + pasteEnd.length;
 
-/** Count the paste payload separately from xterm's complete bracketed-paste envelope. */
 export function terminalInputTooLong(data: string): boolean {
   return (
     data.length > terminalInputLimit &&
@@ -43,12 +42,10 @@ export const terminalSummarySchema = z.strictObject({
   shared: z.boolean(),
   shell: terminalShellSchema,
   running: z.boolean(),
-  /** Compatible shell at an empty prompt or still starting. Dispatch must recheck readiness. */
   dispatchEligible: z.boolean(),
   exitCode: z.number().int().optional(),
 });
 export const terminalRevisionSchema = z.strictObject({ output: z.number().int().nonnegative() });
-/** `start` counts the characters the host dropped before `output`. */
 const terminalSnapshotState = terminalSummarySchema.extend({
   start: z.number().int().nonnegative(),
   revision: terminalRevisionSchema,

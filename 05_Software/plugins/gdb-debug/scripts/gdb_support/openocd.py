@@ -1,11 +1,3 @@
-"""The supervised OpenOCD server (spec REQ-DATA-d7da2a71 section 5; REQ-SEC-593220cf, REQ-REL-d5f06a9b).
-
-OpenOCD runs only from the package profile's interface and target scripts, for the declared probe serial, with its
-GDB port bound to 127.0.0.1 on a port the helper chose and its telnet and Tcl ports off. Its gdb-attach event halts
-the core; its gdb-detach event applies the declared exit policy and prints the core state it left, which the helper
-reads as the confirmation of the physical state.
-"""
-
 from __future__ import annotations
 
 import re
@@ -31,11 +23,9 @@ def free_port() -> int:
 def arguments(executable: str, profile: Profile, probe: Probe, port: int, policy: str) -> list[str]:
     action = "halt" if policy == "halted" else "resume"
     args = [executable, "-f", profile.interface]
-    # A CMSIS-DAP probe and a J-Link speak SWD and JTAG: OpenOCD must be told which, before the target script.
     if profile.transport is not None:
         args += ["-c", f"transport select {profile.transport}"]
     args += ["-c", f"adapter serial {probe.serial}", "-f", profile.target]
-    # After the target script: OpenOCD's target scripts set a speed of their own, which would replace the profile's.
     if profile.speed is not None:
         args += ["-c", f"adapter speed {profile.speed}"]
     args += [
@@ -63,7 +53,6 @@ def arguments(executable: str, profile: Profile, probe: Probe, port: int, policy
 
 class OpenOcd:
     def __init__(self, args: list[str], cwd: Path, log: Path) -> None:
-        """`cwd` is an empty folder outside the workbench: OpenOCD looks for `-f` scripts there first."""
         self.args = args
         self.cwd = cwd
         self.log = open(log, "x", encoding="utf-8", newline="\n")
@@ -103,7 +92,6 @@ class OpenOcd:
         self.exited.set()
 
     def wait_ready(self, timeout: float, stop_requested) -> str:
-        """"ready", "exited", "stop" or "timeout"."""
         deadline = time.monotonic() + timeout
         while time.monotonic() < deadline:
             if self.ready.wait(0.1):

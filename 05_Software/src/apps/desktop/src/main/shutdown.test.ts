@@ -77,7 +77,6 @@ it("shares one quit budget across the steps and gives each later step only the f
     ).then(() => {
       settled = true;
     });
-    // 60 s for the concurrent stage, the 30 s left for "sessions", then 2 s for each of the other three.
     await vi.advanceTimersByTimeAsync(90_000 + 3 * 2_000 - 1);
     expect(settled).toBe(false);
     await vi.advanceTimersByTimeAsync(1);

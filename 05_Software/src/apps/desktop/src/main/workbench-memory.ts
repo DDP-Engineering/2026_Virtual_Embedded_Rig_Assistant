@@ -3,7 +3,6 @@ import { type MemoryNoteMetadata, type Request, type Response, veraError } from 
 
 type Scope = Pick<Request<"workbench.memory.get">, "workbenchId" | "indexLease">;
 
-/** Provides Desktop note management independently of the agent memory preference. */
 export function workbenchMemory(current: () => WorkbenchService, reset: (expectedCount: number) => number) {
   function owner({ workbenchId, indexLease }: Scope) {
     const service = current();

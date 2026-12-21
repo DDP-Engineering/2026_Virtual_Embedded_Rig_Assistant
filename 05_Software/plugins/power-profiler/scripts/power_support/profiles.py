@@ -1,5 +1,3 @@
-"""Meter profiles `profiles/<id>.json` (spec REQ-DATA-dd3e4fe1 section 3): validated data, never code."""
-
 from __future__ import annotations
 
 import json
@@ -44,7 +42,6 @@ class Profile:
         return next((item for item in self.voltage_ranges if same_label(item.label, label)), None)
 
     def current_limit(self, code: int | None) -> float:
-        """The limit of a sample's range code (an index into currentRanges); the largest for an unknown code."""
         if code is not None and 0 <= code < len(self.current_ranges):
             return self.current_ranges[code].limit
         return max(item.limit for item in self.current_ranges)
@@ -55,7 +52,6 @@ def same_label(left: str, right: str) -> bool:
 
 
 def normal(text: str) -> str:
-    """A range or option name compared without spaces or case, micro spelled u."""
     return "".join(text.split()).replace("µ", "u").replace("μ", "u").casefold()
 
 

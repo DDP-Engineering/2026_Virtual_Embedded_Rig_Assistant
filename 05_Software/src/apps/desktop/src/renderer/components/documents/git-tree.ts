@@ -6,7 +6,6 @@ const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" })
 export const byTreeName = (a: DocsTreeEntry, b: DocsTreeEntry) =>
   a.type === b.type ? collator.compare(a.name, b.name) : a.type === "folder" ? -1 : 1;
 
-/** Build ancestor counts once per snapshot, and reuse the same tree paths for either Files filter. */
 export function gitTree(entries: GitStatusEntry[]) {
   const byPath = new Map(entries.map((entry) => [entry.path, entry]));
   const counts = new Map<string, number>();
@@ -23,7 +22,6 @@ export function gitTree(entries: GitStatusEntry[]) {
 
 export type GitTree = ReturnType<typeof gitTree>;
 
-/** Adds Git paths while preserving the metadata and actions of real Files rows. */
 export function gitFolders(
   listed: Map<string, FileTreeEntry[]>,
   git: GitTree,
@@ -52,7 +50,6 @@ export function gitFolders(
     for (let index = 0; index < parts.length; index++) {
       const path = parent ? `${parent}/${parts[index]}` : (parts[index] as string);
       const realFile = realFiles.has(path) || git.byPath.get(path)?.virtual === false;
-      // A file may occupy a former directory name. Keep its deleted descendants beside it.
       const flattened = realFile && index < parts.length - 1;
       const rowPath = flattened ? change.path : path;
       const name = flattened ? labels.slice(index).join("/") : (labels[index] ?? (parts[index] as string));

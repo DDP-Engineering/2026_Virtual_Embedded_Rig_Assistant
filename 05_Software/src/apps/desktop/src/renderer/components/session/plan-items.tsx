@@ -3,7 +3,6 @@ import { Circle, CircleCheck, CircleDot } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-/** Shared readable task list; historical callers omit the live action slot. */
 export function PlanItems({
   items,
   actions,

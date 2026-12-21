@@ -64,7 +64,6 @@ it.each(["en", "ro", "de", "fr"])(
           new Intl.NumberFormat(language, { maximumFractionDigits: 1 }).format(bytes / 1e6),
         );
       }
-      // The model in use is named prominently and its row is marked.
       expect(container.querySelector("[data-dictation-current] strong")?.textContent).toBe(
         i18n.t("dictation.small"),
       );

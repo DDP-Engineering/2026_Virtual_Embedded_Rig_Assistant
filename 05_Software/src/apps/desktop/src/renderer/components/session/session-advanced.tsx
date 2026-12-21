@@ -1,4 +1,3 @@
-// REQ-UX-fcd1ad10 REQ-UX-9ea9184f REQ-DATA-96ef3dd6 REQ-UX-8663749f
 import { useQuery } from "@tanstack/react-query";
 import {
   type AdvancedKey,
@@ -16,7 +15,6 @@ import { useSettingsSnapshot } from "../../hooks/use-preferences.js";
 import { AdvancedField, advancedFieldValue } from "../advanced-field.js";
 import { ErrorMessage } from "../error-message.js";
 
-/** The session's Advanced values over the workbench and application ones, recorded only on Save. */
 export function SessionAdvancedDialog({ sessionId, onClose }: { sessionId: string; onClose: () => void }) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -38,11 +36,9 @@ export function SessionAdvancedDialog({ sessionId, onClose }: { sessionId: strin
   const keys = advancedKeys.filter((key) =>
     (advancedSettings[key].scopes as readonly string[]).includes("session"),
   );
-  // Archived sessions and read-only workbenches refuse a change (DENIED), shown as an error.
   const locked = !view || saving;
   const dirty = Object.keys(patch).length > 0;
   const state = view?.state;
-  // Compact now waits for the turn and any summary in progress (REQ-UX-692b8471).
   const running =
     !state ||
     state.activeTurnId !== null ||
@@ -90,7 +86,6 @@ export function SessionAdvancedDialog({ sessionId, onClose }: { sessionId: strin
       data-session-advanced
       onCancel={(event) => {
         event.preventDefault();
-        // A save in progress finishes first: closing then would still record the remaining keys.
         if (!saving) onClose();
       }}
     >

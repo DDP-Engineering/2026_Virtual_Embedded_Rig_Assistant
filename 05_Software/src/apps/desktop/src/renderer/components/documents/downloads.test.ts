@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-b93197aa
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { Channel, Request, WebDownload } from "@vera/shared";
 import { act, createElement } from "react";

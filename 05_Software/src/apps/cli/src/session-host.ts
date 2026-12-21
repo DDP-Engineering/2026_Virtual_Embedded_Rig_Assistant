@@ -83,7 +83,6 @@ export interface CliSession {
     listener: (seq: number | undefined, event: SessionEvent) => void,
     approval?: (request: ApprovalRequest) => void,
   ): () => void;
-  /** Prepares the session's first request (machine snapshot, REQ-FUNC-4f6389c5), then sends. */
   send(prompt: string): Promise<void>;
   waitIdle(): ReturnType<SessionService["waitIdle"]>;
   stop(): void;
@@ -91,7 +90,6 @@ export interface CliSession {
   decide(request: ApprovalRequest, decision: "approved" | "denied", confirmation?: string): void;
 }
 
-/** Keep one workbench lease and session service alive until the consumer exits. */
 export async function withSessionHost<T>(
   options: SessionOptions & { prompt?: string },
   logger: ConsoleLogger,
@@ -144,7 +142,6 @@ export async function withSessionHost<T>(
       timeoutMs: () => resolveAdvanced("webTimeout", { app: config.advanced }).value * 1000,
     });
     resources.push(() => web.close());
-    // Supplier credentials come only from the environment and stay in memory for this run.
     const partsSettings = await partsFromEnvironment(
       process.env,
       config.partsSearch ?? partsSearchDefaults,
@@ -165,18 +162,14 @@ export async function withSessionHost<T>(
       moduleTrust,
       cliPartsProvider(store, partsSettings, () => config.webAccess.enabled),
     );
-    // MQTT broker credentials, Wokwi tokens and CODESYS device users, also environment-only and in memory: approved
-    // runs of the plugins that declare them read them, and so does the agent's credential_get.
     await pluginCredentialsFromEnvironment(process.env, store);
     resources.push(() => parts.close());
     let gateway: LlmGateway, model: string;
     if (options.provider === "replay") {
-      // Isolate only the explicitly chosen script; unrelated sibling fixtures have no effect.
       const replayLocation = await createPaths();
       resources.push(replayLocation.close);
       const dir = join(replayLocation.paths.userData, "scripts");
       await mkdir(dir);
-      // SessionService projects model output after replay interpolation.
       const script = (await readFile(options.script ?? "", "utf8"))
         .split(/\r?\n/)
         .filter((line) => line.trim() && !line.trim().startsWith("//"))
@@ -197,8 +190,6 @@ export async function withSessionHost<T>(
             model: options.model,
             baseUrl: options.baseUrl,
             ...(options.contextWindow ? { contextWindow: options.contextWindow } : {}),
-            // Without the flag, the output a new connection gets in the app (B8): the schema default of
-            // 4,096 tokens cut a file write of a few hundred lines.
             maxOutputTokens:
               options.maxOutputTokens ??
               newConnectionOutputTokens(options.contextWindow ?? providerTokenDefaults.contextWindow),
@@ -238,8 +229,6 @@ export async function withSessionHost<T>(
       documents.processDocument,
     );
     resources.push(() => workbench.close());
-    // Plugin program runs end with the CLI run: closing resources stops every run's process tree.
-    // Bench resources are leased in the per-user folder the desktop app also uses (spec REQ-DATA-f2cbfc23 §5).
     const leases = new ResourceLeases({
       root: leaseRoot({
         platform: process.platform,
@@ -272,7 +261,6 @@ export async function withSessionHost<T>(
     const skillMetadata = skillList
       .filter((skill) => skill.enabled && !skill.error)
       .map(({ name, description }) => ({ name, description }));
-    // Programs resolve through provisioning; a run never installs one (vera plugin install does).
     const programHost: ProgramHost = {
       runner: programs,
       shell: createCommandShellHost(processHost, () => settings.get().settings.shell),
@@ -354,7 +342,6 @@ export async function withSessionHost<T>(
         ...unavailableWebTools(config.webAccess),
         ...unavailablePartsTools(config.webAccess.enabled, partsSettings, partsPlugin),
       ],
-      // --advanced values apply to this run only and are not recorded in the session (REQ-FUNC-181db660).
       advanced: {
         app: () => config.advanced,
         workbench: () => workbench.getSnapshot().config.advanced,
@@ -416,7 +403,6 @@ export async function withSessionHost<T>(
       try {
         service.stop(id);
       } catch {
-        // The workbench may have lost write ownership. Shutdown still aborts and drains its turns.
         void closeService().catch(() => {});
       }
     };

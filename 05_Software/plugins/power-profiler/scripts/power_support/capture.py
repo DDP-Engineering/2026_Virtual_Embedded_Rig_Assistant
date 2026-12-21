@@ -1,9 +1,3 @@
-"""Live operations of power-profile: identify, capture and the cleanup release (spec REQ-DATA-dd3e4fe1 section 5).
-
-Streams arrive on the driver's thread; the callbacks only queue them and the main loop assembles them by sample id,
-so a skipped sample id becomes a gap and a NaN a missing sample - never a zero (REQ-REL-a711fe43).
-"""
-
 from __future__ import annotations
 
 import collections
@@ -30,16 +24,11 @@ DATA_TOPICS = {"current": "s/i/!data", "voltage": "s/v/!data", "power": "s/p/!da
 CTRL_TOPICS = {"current": "s/i/ctrl", "voltage": "s/v/ctrl", "power": "s/p/ctrl", "range": "s/i/range/ctrl"}
 
 
-# ---- stream assembly ----
-
-
 class Stream:
-    """One channel by output sample index; positions never written are missing (NaN, or -1 for codes)."""
-
     def __init__(self, floats: bool) -> None:
         self.floats = floats
         self.values: array = array("d") if floats else array("b")
-        self.skipped = bytearray()  # 1 where a sample-id skip left the position missing
+        self.skipped = bytearray()
 
     @property
     def missing(self) -> float | int:
@@ -54,7 +43,6 @@ class Stream:
             self.values.extend([self.missing] * (position - have))  # type: ignore[list-item]
             self.skipped.extend(b"\x01" * (position - have))
         elif position < have:
-            # A later message wins: 1-bit data is padded to whole bytes, so the next message overwrites the padding.
             del self.values[position:]
             del self.skipped[position:]
         if items:
@@ -82,7 +70,6 @@ def _codes(data: Any) -> list[int]:
 
 
 def _bits(data: Any) -> list[int]:
-    """1-bit samples packed 8 per byte, least significant bit first (the driver's u1 format)."""
     raw = bytes(data.tolist() if hasattr(data, "tolist") else data)
     return [(byte >> bit) & 1 for byte in raw for bit in range(8)]
 
@@ -106,11 +93,9 @@ class Assembler:
         return len(self.streams["current"].values)
 
     def complete(self, target: int) -> bool:
-        """Every enabled signal holds `target` samples: channels packed differently may arrive after the current."""
         return all(len(stream.values) >= target for stream in self.streams.values())
 
     def add(self, key: str, value: dict[str, Any]) -> None:
-        """Queues messages until every enabled signal delivered one; index 0 is the first sample all of them cover."""
         if self.base is None:
             self.pending.append((key, value))
             firsts: dict[str, tuple[int, dict[str, Any]]] = {}
@@ -145,9 +130,6 @@ class Assembler:
         self.streams[key].put(index - self.base, items)
 
 
-# ---- shared steps ----
-
-
 def _meter(alias: str) -> tuple[registry.Meter, Profile]:
     entry, _digest = registry.read(alias)
     profile = profiles.load(entry.profile)
@@ -171,9 +153,6 @@ def _connect(module: Any, entry: registry.Meter, lifecycle: Lifecycle) -> MeterS
     session.open()
     lifecycle.report("identified")
     return session
-
-
-# ---- identify ----
 
 
 def identify(args: Any, cwd: Path, spelled: Path) -> int:
@@ -200,7 +179,7 @@ def identify(args: Any, cwd: Path, spelled: Path) -> int:
                            "captures are refused.")
     except Problem as problem:
         result.fail(problem)
-    except Exception as error:  # never a traceback without a result
+    except Exception as error:
         result.fail(Problem("internal", f"{type(error).__name__}: {str(error)[:300]}"))
     finally:
         if session is not None:
@@ -208,9 +187,6 @@ def identify(args: Any, cwd: Path, spelled: Path) -> int:
         lifecycle.report("released", "unchanged")
         result["lifecycle"] = {"phases": lifecycle.phases, "physical": "unchanged"}
     return result.finish()
-
-
-# ---- capture ----
 
 
 def _conditions(pairs: list[str] | None) -> dict[str, str]:
@@ -242,7 +218,6 @@ def text_option(value: str | None, option: str) -> str | None:
 
 
 def _desired(plan: acquisition.Plan) -> list[tuple[str, Any]]:
-    """The settings to apply, in order (a selection before the mode that uses it)."""
     steps: list[tuple[str, Any]] = [("h/fs", plan.rate)]
     if plan.current_range == "auto":
         steps.append(("s/i/range/mode", "auto"))
@@ -309,7 +284,7 @@ def capture(args: Any, cwd: Path, spelled: Path) -> int:
         _stream(session, assembler, plan, lifecycle, enabled, result)
     except Problem as problem:
         result.fail(problem)
-    except Exception as error:  # never a traceback without a result; the meter is still restored below
+    except Exception as error:
         result.fail(Problem("internal", f"{type(error).__name__}: {str(error)[:300]}"))
     finally:
         if session is not None:
@@ -382,14 +357,13 @@ def _stream(session: MeterSession, assembler: Assembler, plan: acquisition.Plan,
 
 def _restore(session: MeterSession, changed: list[tuple[str, Any]], previous: dict[str, Any], enabled: list[str],
              result: Result, physical: str) -> str:
-    """Signals off, changed settings back as they were, read back. Returns the physical state."""
     if session.removed:
         if changed:
             result.problem("restore", "The meter disappeared; its settings could not be restored or read back.")
             return "unknown"
         return "unknown" if enabled else physical
     failed: list[str] = []
-    for topic in reversed(enabled):  # each on its own: one failure never skips restoring the settings
+    for topic in reversed(enabled):
         try:
             session.set(topic, 0)
         except Problem as problem:
@@ -472,7 +446,7 @@ def _write(result: Result, assembler: Assembler, plan: acquisition.Plan, profile
         if name.startswith("gpi"):
             for k in range(count):
                 if current.skipped[k]:
-                    stream.values[k] = -1  # padding bits of a packed message never stand in for lost samples
+                    stream.values[k] = -1
     columns += [(name, stream.values) for name, stream in assembler.streams.items() if name.startswith("gpi")]
     folder = result.folder
     assert folder is not None
@@ -488,7 +462,6 @@ def _write(result: Result, assembler: Assembler, plan: acquisition.Plan, profile
                           {"name": "range", "unit": "", "column": "range"},
                           *({"name": name, "unit": "", "column": name} for name in assembler.streams if name.startswith("gpi"))]
     result["gaps"] = gaps
-    # Every channel's own missing samples: a channel can lag or lose data while the current is whole.
     missing = {name: sum(1 for value in stream.values if (math.isnan(value) if stream.floats else value < 0))
                for name, stream in assembler.streams.items()}
     result["missing"] = missing
@@ -508,11 +481,7 @@ def _write(result: Result, assembler: Assembler, plan: acquisition.Plan, profile
         result.problem("short", f"The capture holds {count} of {plan.samples} samples.", "incomplete")
 
 
-# ---- cleanup ----
-
-
 def release(args: Any) -> int:
-    """VERA's cleanup after an interrupted capture: signals off, current range back to auto, read back."""
     import json
 
     lifecycle = Lifecycle()
@@ -548,7 +517,7 @@ def release(args: Any) -> int:
                     physical = "confirmed"
                 else:
                     out["problem"] = "readback: the current range mode does not read back auto."
-    except Exception as error:  # the cleanup reports, it never raises
+    except Exception as error:
         out["problem"] = f"{type(error).__name__}: {str(error)[:300]}"
     finally:
         if session is not None:

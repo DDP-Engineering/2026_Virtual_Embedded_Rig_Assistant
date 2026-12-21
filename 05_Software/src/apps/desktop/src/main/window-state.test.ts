@@ -46,7 +46,6 @@ describe("window geometry storage", () => {
     JSON.stringify({ schemaVersion: 1, bounds: { ...bounds, width: 10 } }),
     JSON.stringify({ schemaVersion: 1, bounds: { ...bounds, x: 9000 } }),
     JSON.stringify({ schemaVersion: 1, bounds: { ...bounds, y: null } }),
-    // Version 1 is the only window-state format during development (AGENTS.md).
     JSON.stringify({ schemaVersion: 2, bounds }),
   ])("falls back to visible minimum bounds for invalid state %s", async (contents) => {
     const path = await file();
@@ -61,7 +60,6 @@ describe("window geometry storage", () => {
       width: 1280,
       height: 800,
     });
-    // A screen narrower than the panel breakpoint gets its full width, never less than the minimum.
     const narrow = [{ x: 0, y: 0, width: 1152, height: 720 }];
     expect((await state.loadWindowState(await file(), narrow)).bounds).toEqual({ width: 1152, height: 720 });
   });

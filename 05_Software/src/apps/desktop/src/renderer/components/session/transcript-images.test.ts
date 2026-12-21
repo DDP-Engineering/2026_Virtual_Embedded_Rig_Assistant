@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-9c6aa149
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";

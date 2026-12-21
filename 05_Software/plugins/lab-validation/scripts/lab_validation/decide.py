@@ -1,5 +1,3 @@
-"""Criteria and the verdict (spec section 7). Limits are echoed as written and never widened."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -10,7 +8,6 @@ ORDER = {"pass": 0, "incomplete": 1, "fail": 2}
 
 
 def conditions_check(names: list[str], required: dict[str, str], sources: list[Any]) -> tuple[list[str], list[str]]:
-    """Diagnostics and reasons for the request conditions a criterion names, against each involved source."""
     codes: list[str] = []
     reasons: list[str] = []
     for source in sources:
@@ -28,7 +25,6 @@ def conditions_check(names: list[str], required: dict[str, str], sources: list[A
 
 
 def decide(spec: dict[str, Any], value: float | None, status: str, diagnostics: list[str], reasons: list[str]) -> dict[str, Any]:
-    """One criterion. `status` is the value's: ok, bound (a lower bound) or unknown."""
     op, limit, rule = spec["op"], spec["limitValue"], spec["rule"]
     uncertainty = spec.get("uncertaintyValue")
     if uncertainty is not None and spec.get("uncertaintyPercent") and value is not None:
@@ -51,7 +47,6 @@ def decide(spec: dict[str, Any], value: float | None, status: str, diagnostics: 
         u = uncertainty if rule == "guarded" else 0.0
         assert u is not None
         if status == "bound":
-            # The true value is at least `value`.
             if op == "<=":
                 outcome = "fail" if value - u > limit else "incomplete"
             elif op == ">=":

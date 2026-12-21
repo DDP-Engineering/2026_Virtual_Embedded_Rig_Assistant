@@ -1,4 +1,3 @@
-// REQ-FUNC-902313e0 REQ-DATA-33a90ef2 REQ-FUNC-2e124a88
 import { describe, expect, it, vi } from "vitest";
 import {
   advancedDraftValid,
@@ -106,7 +105,6 @@ describe("Advanced settings registry", () => {
   });
 });
 
-// REQ-DATA-96ef3dd6 REQ-DATA-33a90ef2 REQ-DATA-4a030001
 describe("Advanced values in the stores", () => {
   const installation = "00000000-0000-4000-8000-000000000000";
   it("keeps app values in settings.json, removes a cleared one and refuses invalid saves", async () => {
@@ -121,7 +119,6 @@ describe("Advanced values in the stores", () => {
     expect(set.showAdvanced).toBe(true);
     expect(mergeSettings(set, { advanced: { toolCallsPerTurn: null } }).advanced).toEqual({});
     expect(settingsPatchSchema.safeParse({ advanced: { toolCallsPerTurn: 600 } }).success).toBe(false);
-    // A hand-edited file with a bad or unknown value still loads.
     expect(
       settingsSchema.safeParse({ ...base, advanced: { toolCallsPerTurn: 0, mystery: true } }).success,
     ).toBe(true);
@@ -167,9 +164,6 @@ describe("Advanced draft edits", () => {
   });
 });
 
-// REQ-FUNC-f6f79cd2 REQ-FUNC-150dcb0b REQ-FUNC-f041ba07 REQ-FUNC-0df8e905 REQ-FUNC-820e2701 REQ-FUNC-da830c44
-// REQ-FUNC-5eacaf9f REQ-FUNC-b1a2db33 REQ-FUNC-9455436f REQ-FUNC-5e129df5 REQ-FUNC-8a1eea8b REQ-FUNC-dfe84577
-// REQ-FUNC-dd50ebed REQ-FUNC-ddcd96b8 REQ-FUNC-1e7d6449 REQ-FUNC-e1d2f670 REQ-FUNC-ae2806b9
 describe("Tool, program and web settings", () => {
   it("registers the plan's ranges, defaults, scopes and timing", () => {
     const rows = {
@@ -206,7 +200,6 @@ describe("Tool, program and web settings", () => {
   });
 });
 
-// REQ-FUNC-133f57ee REQ-UX-d64e808a REQ-FUNC-4b36dede REQ-FUNC-aa35b135 REQ-FUNC-2fba7b9c REQ-FUNC-bfbd70b6
 describe("Document settings", () => {
   it("registers the plan's ranges, defaults, scopes and timing", () => {
     const rows = {
@@ -230,8 +223,6 @@ describe("Document settings", () => {
   });
 });
 
-// REQ-FUNC-7509bd1e REQ-FUNC-240f4e02 REQ-UX-996ae06e REQ-FUNC-ef931b1f REQ-FUNC-a16121c6 REQ-FUNC-ce542246
-// REQ-FUNC-4a030008 REQ-UX-a4cf0527 REQ-UX-441b5a9d REQ-UX-6a8a987d REQ-DATA-96ef3dd6
 describe("Desktop settings", () => {
   it("registers the desktop ranges, defaults, scopes and timing", () => {
     const rows = {
@@ -279,8 +270,6 @@ describe("Desktop settings", () => {
   });
 });
 
-// REQ-FUNC-1cec8616 REQ-FUNC-8ac5ec27 REQ-FUNC-4e63e8d4 REQ-FUNC-28f652c7 REQ-FUNC-e816fc22 REQ-FUNC-a786b11d
-// REQ-FUNC-cae0533c REQ-FUNC-5983a9e0 REQ-FUNC-261cdc27 REQ-FUNC-3e78ae47 REQ-FUNC-73ca575e REQ-UX-91d7a481
 describe("Agent and context settings", () => {
   it("registers the plan's ranges, defaults and scopes", () => {
     const rows = {
@@ -349,10 +338,8 @@ describe("Agent and context settings", () => {
       expect(parseAdvancedFlag(bad)).toBeUndefined();
   });
 
-  // REQ-DATA-33a90ef2
   it("ignores a stored value at a scope the setting does not list, and names it", () => {
     const ignored = vi.fn();
-    // A hand-edited workbench.yaml cannot raise an application-only limit.
     expect(
       resolveAdvanced("delegations", { workbench: { delegations: 8 }, app: { delegations: 2 } }, ignored),
     ).toEqual({ value: 2, source: "app" });
@@ -361,7 +348,6 @@ describe("Agent and context settings", () => {
       value: 300,
       source: "default",
     });
-    // A session event holding a workbench key is skipped too.
     expect(resolveAdvanced("compactionTrigger", { session: { compactionTrigger: 60 } })).toEqual({
       value: 80,
       source: "default",
@@ -369,7 +355,6 @@ describe("Agent and context settings", () => {
   });
 });
 
-// REQ-DATA-84718b36
 describe("Concurrent turns setting", () => {
   it("registers concurrentTurns at application scope only, 1 to 16, default 4, applied live", () => {
     expect(advancedSettings.concurrentTurns).toMatchObject({

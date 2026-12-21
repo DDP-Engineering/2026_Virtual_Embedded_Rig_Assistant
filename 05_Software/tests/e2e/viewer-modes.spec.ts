@@ -94,7 +94,6 @@ test("Files previews reuse one tab and respect the workbench preference", {
     await page.locator('[data-project-section="interface"]').click();
     const option = page.getByRole("combobox", { name: "Tab opening mode", exact: true });
     await expect(option).toHaveValue(before);
-    // Restore ends the header of the right panel tab group, on the right edge the fields end on.
     const restore = page.locator("[data-restore-panel-tabs]");
     const restoreBounds = await restore.boundingBox();
     const optionBounds = await option.boundingBox();

@@ -5,7 +5,6 @@ import type { ToolDefinition } from "./context.js";
 
 const invalidName =
   "Invalid artifact name. Use a file name of 1–100 ASCII letters, digits, dot, underscore or hyphen.";
-/** What a storage refusal means for the model; the system's own text names absolute paths. */
 const refusals: Record<string, string> = {
   CONFLICT: "The artifact changed while it was being saved. Save it again.",
   DENIED: "Artifact storage is not an ordinary folder, so nothing was saved. Tell the user.",
@@ -48,7 +47,6 @@ export const artifactSaveTool: ToolDefinition = {
       exactLineRefs?: boolean;
     };
     const requested = args.name;
-    // A refused name costs the model the whole content again: spaces, accents and separators are replaced.
     args.name = portableArtifactName(requested) ?? requested;
     try {
       if (exactLineRefs && args.content.includes("[[")) {

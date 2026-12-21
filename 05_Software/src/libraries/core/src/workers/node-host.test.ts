@@ -89,7 +89,6 @@ it("isolates one task per worker and a busy worker does not prevent another task
   controller.abort();
   expect(await busy).toMatchObject({ reason: "aborted" });
 });
-// REQ-FUNC-5eacaf9f
 it("reads the Worker deadline as each task starts and keeps it for a running task", async () => {
   bundle = workerFixture();
   let deadline = 1000;
@@ -97,7 +96,6 @@ it("reads the Worker deadline as each task starts and keeps it for a running tas
   const hostPool = pool;
   let started = performance.now();
   const first = hostPool.run(task(), new AbortController().signal);
-  // A change while the task runs applies to the next task only.
   deadline = 2500;
   expect(await first).toMatchObject({ reason: "timeout" });
   expect(performance.now() - started).toBeLessThan(2000);
@@ -139,7 +137,6 @@ it("contains synchronous worker startup failure and restores capacity for real m
   });
   expect(pool.activeCount).toBe(0);
   expect(getEventListeners(controller.signal, "abort")).toHaveLength(0);
-  // The host owns this URL; correcting it keeps the same pool rather than constructing another.
   entry.href = bundle.url.href;
   expect(
     await pool.run(
@@ -153,7 +150,6 @@ it("contains synchronous worker startup failure and restores capacity for real m
   expect(pool.activeCount).toBe(0);
 });
 
-// REQ-SEC-3856567c
 it("workers refuse app-data search and omit excluded descendants in both scopes", async () => {
   const data = join(root, "data");
   await mkdir(data);

@@ -1,14 +1,3 @@
-# SPDX-FileCopyrightText: 2026 DDP Engineering
-# SPDX-License-Identifier: LicenseRef-PolyForm-Noncommercial-1.0.0
-"""Weather years and closed-form expectations for the photovoltaic-design tests - numpy only, independent of pvlib.
-
-Writes into --out: overcast.csv (DNI 0, GHI = DHI following an approximate sun), clear.csv (a Haurwitz clear sky),
-shifted.csv (overcast moved by 3 hours), naive.csv, repeated.csv, irregular.csv, site.epw (a typical year at the
-site), pvgis.json (the overcast year as a PVGIS TMY), far.epw (the same year with the header 10 degrees north) and expected.json, the overcast closed form for the
-reference arrays: POA (isotropic sky, albedo ground), SAPM cell temperature, PVWatts DC with losses and the PVWatts
-inverter curve, summed over the intervals with data.
-"""
-
 import argparse
 import json
 import math
@@ -21,7 +10,6 @@ YEAR = 2025
 
 
 def sun_cos_zenith(times_utc: np.ndarray) -> np.ndarray:
-    """Cosine of the solar zenith from Spencer's declination and equation of time (accurate to a few minutes)."""
     day = np.array([t.astype("datetime64[D]") for t in times_utc])
     doy = (day - day.astype("datetime64[Y]")).astype(int) + 1
     hours = (times_utc - day).astype("timedelta64[s]").astype(float) / 3600
@@ -59,19 +47,17 @@ def temperature(times: np.ndarray) -> np.ndarray:
 
 
 def write_epw(path: Path, ghi, dni, dhi, temp, wind, latitude: float) -> None:
-    """A minimal EPW: 8 header lines, 8760 rows labelled at the hour's end in local standard time (UTC+2)."""
     header = [
         f"LOCATION,Bucharest,-,ROU,VERA test,000000,{latitude:.2f},{LON:.2f},2.0,80.0",
         "DESIGN CONDITIONS,0", "TYPICAL/EXTREME PERIODS,0", "GROUND TEMPERATURES,0",
         "HOLIDAYS/DAYLIGHT SAVINGS,No,0,0,0", "COMMENTS 1,VERA test year", "COMMENTS 2,generated",
         "DATA PERIODS,1,1,Data,Sunday, 1/ 1,12/31",
     ]
-    # Row i covers UTC [i-2, i-1) hours: local standard hour ending at (i % 24) + 1 is UTC two hours earlier.
     rows = []
     start = np.datetime64(f"{YEAR}-01-01T00:00")
     for i in range(8760):
         local_end = start + np.timedelta64(i + 1, "h")
-        utc_index = (i - 2) % 8760  # the UTC interval this local hour covers
+        utc_index = (i - 2) % 8760
         stamp = local_end - np.timedelta64(1, "m")
         day = stamp.astype(object)
         hour = (i % 24) + 1
@@ -85,8 +71,6 @@ def write_epw(path: Path, ghi, dni, dhi, temp, wind, latitude: float) -> None:
 
 
 def write_pvgis(path: Path, starts: np.ndarray, ghi, dni, dhi, temp, wind) -> None:
-    """A PVGIS TMY JSON in the layout of the PVGIS API (v5.3): UTC stamps 'YYYYMMDD:HHMM', variables G(h), Gb(n),
-    Gd(h), T2m, WS10m; the location under inputs."""
     rows = []
     for t, g, b, d, ta, w in zip(starts, ghi, dni, dhi, temp, wind):
         moment = t.astype("datetime64[m]").astype(object)
@@ -100,7 +84,6 @@ def write_pvgis(path: Path, starts: np.ndarray, ghi, dni, dhi, temp, wind) -> No
 
 
 def pvwatts_ac(pdc: np.ndarray, pdc0: float, eta_nom: float) -> tuple[np.ndarray, np.ndarray]:
-    """The PVWatts inverter (Dobos 2014): efficiency curve, clipped at pac0 = eta_nom * pdc0. Returns (ac, clipped)."""
     eta_ref = 0.9637
     zeta = np.where(pdc > 0, pdc / pdc0, 1.0)
     eta = eta_nom / eta_ref * (-0.0162 * zeta - 0.0059 / zeta + 0.9858)
@@ -111,10 +94,9 @@ def pvwatts_ac(pdc: np.ndarray, pdc0: float, eta_nom: float) -> tuple[np.ndarray
 
 
 def expected_overcast(ghi, temp, wind, arrays: list[dict]) -> dict:
-    """Closed form for DNI 0: POA = DHI (1+cos b)/2 + GHI rho (1-cos b)/2; SAPM cell temperature; PVWatts DC and AC."""
     sapm = {"open_rack_glass_polymer": (-3.56, -0.075, 3.0), "close_mount_glass_glass": (-2.98, -0.0471, 1.0)}
     albedo = 0.2
-    losses = 1 - (1 - 0.02) * (1 - 0.02)  # soiling 2 %, wiring 2 %
+    losses = 1 - (1 - 0.02) * (1 - 0.02)
     out = {"arrays": {}, "inverterAcKwh": 0.0, "inverterDcKwh": 0.0}
     dc_total = np.zeros_like(ghi)
     for array in arrays:
@@ -172,7 +154,6 @@ def main() -> int:
          "gamma": -0.34},
     ]
     expected: dict = {"overcast": expected_overcast(overcast, temp, wind, arrays)}
-    # The gap case: two daylight hours of 1 June and one temperature value removed (see the test).
     june = int((np.datetime64(f"{YEAR}-06-01T10:00") - starts[0]).astype("timedelta64[h]").astype(int))
     expected["gapRows"] = [june, june + 1]
     expected["blankTempRow"] = june + 48

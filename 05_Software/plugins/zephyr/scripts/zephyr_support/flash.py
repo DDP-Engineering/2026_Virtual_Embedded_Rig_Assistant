@@ -1,13 +1,3 @@
-"""`zephyr-flash`: flash an owned build through the one verified runner (spec REQ-DATA-d8ecee6a section 3,
-REQ-FUNC-62b1d407, REQ-SEC-a4ed8466).
-
-Only west's `stm32cubeprogrammer` runner is verified. Before the probe is opened: the build folder must be owned,
-its HEX must equal the HEX of the named build run by SHA-256, every HEX data record must lie inside the flash region
-the build's own devicetree names (no option-byte, OTP or RAM record), the build's runners.yaml may hold only the
-runner arguments of the allowlist, and the probe alias must be a declared `probe` resource. The CLI found by VERA is
-given to the runner with `--cli`; the probe's serial reaches it as `--dev-id`.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -31,7 +21,6 @@ CONFIG_KEYS = {"board_dir", "elf_file", "hex_file", "bin_file", "uf2_file", "exe
 
 
 def flash_region(dts: Path) -> tuple[int, int]:
-    """The (base, size) of the node `zephyr,flash` names in the build's final devicetree."""
     text = dts.read_text(encoding="utf-8", errors="replace")
     chosen = re.search(r"zephyr,flash\s*=\s*&([A-Za-z0-9_]+)\s*;", text)
     if not chosen:
@@ -44,7 +33,6 @@ def flash_region(dts: Path) -> tuple[int, int]:
 
 
 def hex_ranges(path: Path) -> list[tuple[int, int]]:
-    """The address ranges of the data records of an Intel HEX file (checksums verified)."""
     ranges: list[tuple[int, int]] = []
     upper = 0
     for number, line in enumerate(path.read_text(encoding="ascii", errors="replace").splitlines(), 1):
@@ -74,7 +62,6 @@ def hex_ranges(path: Path) -> list[tuple[int, int]]:
 
 
 def runners_yaml(path: Path) -> list[str]:
-    """Problems of runners.yaml for the verified runner."""
     import yaml  # noqa: PLC0415
 
     data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
@@ -119,8 +106,6 @@ def flash(cwd: Path, spelled: Path, raw: str, build_raw: str, alias: str, effect
         raise Refused("tools", "STM32_Programmer_CLI was not provided (VERA_PROGRAM_STM32_PROGRAMMER_CLI).")
     model.isolate_west_config()
     workspace = model.load(request.workspace, request.manifest)
-    # west flash imports zephyr's runners and every module's `runners:` Python: the workspace is checked again here,
-    # since it may have changed after the build (spec section 4).
     report = preflight.Report()
     preflight.workspace(report, request, workspace)
     preflight.approve(report, request)
@@ -131,7 +116,6 @@ def flash(cwd: Path, spelled: Path, raw: str, build_raw: str, alias: str, effect
     run = Run("flash", "hardware")
     run["board"] = build_doc.get("board")
     run["buildDir"] = str(request.build_dir)
-    # Outside VERA no approved hash exists and the registry is read unchecked; the result says which it was.
     run["flash"] = {"runner": RUNNER, "probe": {"alias": probe.alias, "resource": probe.resource}, "registrySha256": registry_sha,
                     "registryVerified": bool(os.environ.get("VERA_REGISTRY_SHA256")),
                     "image": {"path": str(hex_file), "sha256": expected["sha256"], "region": [f"0x{base:08X}", size]},

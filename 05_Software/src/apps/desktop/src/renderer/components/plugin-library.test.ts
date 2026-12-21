@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-28a74094 REQ-UX-41da0f4f REQ-UX-85399085 REQ-UX-2697c05c REQ-UX-b99b1695 REQ-UX-7c215eb1
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import type {
@@ -180,8 +179,8 @@ it("sorts known dates before unknown, has stable ties and classifies New by UTC 
   const state = setup();
   state.entries[0] = { ...state.entries[0]!, addedAt: undefined, updatedAt: undefined };
   state.entries[1] = { ...state.entries[1]!, addedAt: "2026-11-12" };
-  state.entries[2] = { ...state.entries[2]!, addedAt: "2026-10-13" }; // age29
-  state.entries[3] = { ...state.entries[3]!, addedAt: "2026-10-12" }; // age30
+  state.entries[2] = { ...state.entries[2]!, addedAt: "2026-10-13" };
+  state.entries[3] = { ...state.entries[3]!, addedAt: "2026-10-12" };
   state.entries[4] = { ...state.entries[4]!, addedAt: "2026-11-11" };
   await mount();
   await vi.waitFor(() =>
@@ -385,14 +384,12 @@ it("keeps installed packages usable when catalog loading fails and provides empt
   expect(host.querySelectorAll("[data-plugin]")).toHaveLength(4);
 });
 
-// REQ-UX-3cf252d5
 it("filters by maturity derived from the version and clears it with the other filters", async () => {
   const state = setup();
   state.entries[5]!.version = "1.0.0-rc.1";
   await mount();
   await vi.waitFor(() => expect(text()).toContain("34"));
   await select("[data-library-maturity]", "pre-release");
-  // plugin-00/01 and the local and trial packages are installed at 0.9.0; plugin-05 is a release candidate.
   expect(text()).toContain("5 of 34");
   expect(ids()).toEqual(expect.arrayContaining(["plugin-05"]));
   for (const card of host.querySelectorAll("[data-catalog-plugin], [data-plugin]"))
@@ -405,7 +402,6 @@ it("filters by maturity derived from the version and clears it with the other fi
   expect(($("[data-library-maturity]") as HTMLSelectElement).value).toBe("");
 });
 
-// REQ-UX-97df79a8 REQ-UX-8a9de6eb
 it("filters by every checked requirement, shows requirement badges and clears them", async () => {
   const state = setup();
   const script: PluginDependency = {
@@ -425,7 +421,6 @@ it("filters by every checked requirement, shows requirement badges and clears th
   state.entries[6]!.dependencies = [script, found];
   state.entries[6]!.configurable = true;
   state.entries[7]!.dependencies = [fetched];
-  // plugin-01 is installed with a loaded manifest that declares settings; plugin-00's manifest did not load.
   state.installed[1] = {
     ...state.installed[1]!,
     manifest: {
@@ -455,7 +450,6 @@ it("filters by every checked requirement, shows requirement badges and clears th
   await click('[data-action="library-clear"]');
   expect(text()).toContain("34 of 34");
   expect(($('[data-library-requirement="python"]') as HTMLInputElement).checked).toBe(false);
-  // An installed package shows its manifest's requirements; one whose manifest did not load matches nothing.
   await click('[data-library-requirement="settings"]');
   expect(text()).toContain("2 of 34");
   expect([...ids()].sort()).toEqual(["plugin-01", "plugin-06"]);
@@ -471,8 +465,6 @@ it("filters by every checked requirement, shows requirement badges and clears th
   expect(ids()).toEqual(["plugin-07"]);
   await click('[data-library-requirement="download"]');
   await click('[data-library-requirement="skills"]');
-  // Catalog rows without programs are skills only, and so is plugin-01 (with settings); plugin-00 and the
-  // two other installed packages have no loaded manifest and match nothing.
   expect(text()).toContain("28 of 34");
   expect(ids()).not.toContain("plugin-00");
   const skillsOnly = host.querySelector<HTMLElement>("[data-catalog-plugin]");
@@ -485,7 +477,6 @@ it("filters by every checked requirement, shows requirement badges and clears th
   expect(skillsOnly?.querySelector('[data-action="catalog-install-all"]')).toBeNull();
 });
 
-// REQ-UX-05e0ed17
 it("counts a configuration need as Needs configuration unless the programs are unavailable", () => {
   const plugin = { id: "mqtt-tools", issues: [], enabled: false } as unknown as PluginSummary;
   const ready = [{ name: "mqtt-tool", kind: "script", state: "ready" }] as never[];

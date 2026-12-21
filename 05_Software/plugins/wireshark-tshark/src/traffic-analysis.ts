@@ -178,7 +178,6 @@ export async function analyzeTraffic(
           ...(args.payload ? { payload: args.payload } : {}),
         };
   const limit = args.limit ?? 12;
-  // The page size is not part of the query: the next page may ask for more or fewer rows.
   const querySha256 = createHash("sha256")
     .update(JSON.stringify({ capture, analysis, selection, window, scanLimit }))
     .digest("hex");

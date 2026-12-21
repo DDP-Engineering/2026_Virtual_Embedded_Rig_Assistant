@@ -368,9 +368,7 @@ setInterval(() => {}, 1000);
     for (const pid of backgroundPids) {
       try {
         process.kill(pid, "SIGKILL");
-      } catch {
-        /* The owned test job already exited. */
-      }
+      } catch {}
     }
     await app.close();
     await rm(scratch, { recursive: true, force: true });

@@ -1,6 +1,3 @@
-"""The limit criteria of one UPS with one battery configuration (spec REQ-DATA-1f9962ef "Criteria"); a criterion
-whose data are missing is not evaluated, never passed."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -64,7 +61,6 @@ def _range(ident: str, subject: str, ambient: float, low: float | None, high: fl
 
 
 def series_count(ups: Ups, battery: Battery) -> tuple[int | None, float | None]:
-    """Blocks per string a UPS DC bus takes, or None when the bus voltage is not a whole number of blocks."""
     if ups.dc_nominal is None:
         return None, None
     ratio = ups.dc_nominal / battery.nominal_voltage

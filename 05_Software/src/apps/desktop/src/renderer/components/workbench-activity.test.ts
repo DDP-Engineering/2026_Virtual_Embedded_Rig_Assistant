@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-18f96271 REQ-UX-9a0489f1 REQ-FUNC-1388cbcf REQ-FUNC-e117c80b REQ-UX-58fdc5c6 REQ-UX-ec37f55b
-// REQ-UX-c2a9fe24 REQ-UX-4bb04608
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import type { AppEvent, Response, SessionActivity, SessionSummary, WorkbenchSnapshot } from "@vera/shared";
@@ -80,11 +78,6 @@ const item = (bench: WorkbenchSnapshot, action: string, sessionId: string) =>
 const shown = (bench: WorkbenchSnapshot) =>
   heading(bench).querySelector(".workbench-group-name")?.getAttribute("aria-current") === "page";
 
-/**
- * Alpha holds a session awaiting approval in the background (the browser mock keeps one workbench open,
- * so its activity row is added to what the mock reports); Beta is shown and runs a slow turn; Gamma is a
- * recent workbench that is not open.
- */
 async function twoWorkbenches(tag: string) {
   const gamma = await api.invoke("workbench.create", { folder: `/mock/pwb04-gamma-${tag}`, name: "Gamma" });
   const alpha = await api.invoke("workbench.create", { folder: `/mock/pwb04-alpha-${tag}`, name: "Alpha" });
@@ -117,7 +110,6 @@ async function twoWorkbenches(tag: string) {
       const reported = (await invoke("session.activity", {})) as SessionActivity[];
       return state.background && !shownIn(reported, alpha) ? [...reported, background] : reported;
     }
-    // The mock cannot reach a background workbench's session; main routes the request to its owner.
     if (channel === "session.stop" && (payload as { sessionId: string }).sessionId === waiting.id) {
       state.background = false;
       return { stopped: true };
@@ -134,7 +126,6 @@ test("each workbench heading shows its running and awaiting sessions, background
   await mount();
   const user = userEvent.setup();
   await vi.waitFor(() => expect(control(alpha)).toBeTruthy());
-  // Alpha is in the background, so its row is collapsed; its approval wait still shows.
   expect(shown(alpha)).toBe(false);
   expect(toggle(alpha).getAttribute("aria-expanded")).toBe("false");
   expect(control(alpha)?.dataset.activity).toBe("awaiting_approval");
@@ -142,11 +133,9 @@ test("each workbench heading shows its running and awaiting sessions, background
   expect(summary(alpha).getAttribute("aria-label")).toBe(
     "Active sessions in Alpha: running 0, awaiting approval 1",
   );
-  // Named by its text too, where a summary has no button role (F9).
   expect(summary(alpha).querySelector(".sr-only")?.textContent).toBe(
     summary(alpha).getAttribute("aria-label"),
   );
-  // A workbench that is not open lists nothing.
   expect(heading(gamma)).toBeTruthy();
   expect(control(gamma)).toBeNull();
   expect(shown(beta)).toBe(true);
@@ -154,29 +143,23 @@ test("each workbench heading shows its running and awaiting sessions, background
   expect(summary(beta).getAttribute("aria-label")).toBe(
     "Active sessions in Beta: running 1, awaiting approval 0",
   );
-  // The shown workbench keeps its activity when its row is collapsed.
   await act(async () => user.click(toggle(beta)));
   expect(toggle(beta).getAttribute("aria-expanded")).toBe("false");
   expect(control(beta)?.dataset.activity).toBe("running");
   await act(async () => user.click(toggle(beta)));
-  // Rows of the shown workbench: an icon for running, none for idle; the status stays in the row's name.
   const row = container.querySelector(`[data-session="${running.id}"]`) as HTMLElement;
   expect(row.querySelector('[data-session-activity="running"]')).toBeTruthy();
   expect(row.textContent).toContain("Running");
   expect(container.querySelector(`[data-session="${quiet.id}"] [data-session-activity]`)).toBeNull();
-  // One turn of the default four runs.
   const capacity = container.querySelector<HTMLElement>("[data-turn-capacity]");
   expect(capacity?.textContent).toContain("1/4");
   expect(capacity?.textContent).toContain("Concurrent turns: 1 of 4 running");
   expect(capacity?.dataset.limitReached).toBe("false");
-  // The menu lists the session with its status, and works by keyboard.
   await act(async () => user.click(summary(alpha)));
   expect(control(alpha)?.open).toBe(true);
   const listed = control(alpha)?.querySelector('[data-activity-session] [data-action="open-active-session"]');
   expect(listed?.textContent).toContain("Board edit");
   expect(listed?.textContent).toContain("Awaiting approval");
-  // Open and Stop follow the summary in Tab order (user-event leaves summaries out of its Tab order, so
-  // the order is read from the document and native Enter/Tab is driven in Electron).
   const order = [...container.querySelectorAll<HTMLElement>("summary, button")].filter(
     (element) => !(element instanceof HTMLButtonElement && element.disabled),
   );
@@ -216,7 +199,6 @@ test("Stop ends only the chosen session and keeps the shown workbench; a failed 
   ]);
   expect(calls.some(([channel]) => channel === "workbench.open")).toBe(false);
   expect(container.querySelector('.workbench-navigation ~ [role="alert"]')).toBeNull();
-  // Alpha has nothing left to show; Beta is still shown and still streaming.
   await vi.waitFor(() => expect(control(alpha)).toBeNull());
   expect(shown(beta)).toBe(true);
   expect((await api.invoke("session.get", { sessionId: running.id })).snapshot.activeTurnId).not.toBeNull();
@@ -422,7 +404,6 @@ test("activity events refresh the heading and the rows at once; the limit shows 
   await vi.waitFor(() => expect(container.querySelector(`[data-session="${session.id}"]`)).toBeTruthy());
   expect(control(bench)).toBeNull();
   expect(container.querySelector("[data-turn-capacity]")).toBeNull();
-  // Faster than the two-second list poll: the activity event brings the change.
   await act(async () => {
     await api.invoke("session.send", { sessionId: session.id, text: "stream slowly please" });
   });
@@ -506,14 +487,12 @@ test("switching to a copied session reports its new folder and does not reuse th
   });
 });
 
-// U4 of the 2026-12-19 review: only the shown session's subscription put withdrawn text back.
 test("Stop from the sidebar puts the queued text of a session that is not shown back in its composer", async () => {
   const { draftKeyOf, drafts } = await import("./session/composer-drafts.js");
   const bench = await api.invoke("workbench.create", { folder: "/mock/u4-queued", name: "Queued" });
   const busy = await api.invoke("session.create", { workbenchId: bench.config.id });
   await api.invoke("session.send", { sessionId: busy.id, text: "stream slowly please" });
   const other = await api.invoke("session.create", { workbenchId: bench.config.id });
-  // The mock delivers a queued message when its turn starts; the real service keeps it waiting.
   const invoke = api.invoke.bind(api);
   vi.spyOn(api, "invoke").mockImplementation((async (channel: string, payload: never) => {
     const result = await invoke(channel as never, payload);
@@ -525,7 +504,6 @@ test("Stop from the sidebar puts the queued text of a session that is not shown 
   await mount();
   const user = userEvent.setup();
   await vi.waitFor(() => expect(control(bench)).toBeTruthy());
-  // Another session of the workbench is shown.
   await act(async () => (container.querySelector(`[data-session="${other.id}"]`) as HTMLElement).click());
   await settle();
   expect(container.querySelector(`[data-session="${other.id}"]`)?.getAttribute("aria-current")).toBe("page");

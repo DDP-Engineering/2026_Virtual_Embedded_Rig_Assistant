@@ -6,7 +6,6 @@ import { afterEach, expect, it, vi } from "vitest";
 import { SettingsService } from "../settings/service.js";
 import { WorkbenchService } from "./service.js";
 
-// The real bound is 50,000 entries; a small one keeps the test's folder small.
 vi.mock("./tree.js", async (original) => ({
   ...(await original<typeof import("./tree.js")>()),
   FIND_WALK_LIMIT: 6,
@@ -44,7 +43,6 @@ it("completion stops walking at the entry bound and keeps the matches found so f
     await mkdir(join(folder, "a"));
     for (const name of ["a/1.txt", "a/2.txt", "a/3.txt", "a/4.txt", "a/5.txt", "a/6.txt", "z-late.txt"])
       await writeFile(join(folder, name), "data");
-    // ".vera" and "a" are the first two entries, so the walk ends inside "a".
     expect(await service.files("txt")).toEqual({
       paths: ["a/1.txt", "a/2.txt", "a/3.txt", "a/4.txt"],
       truncated: true,

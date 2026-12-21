@@ -1,9 +1,3 @@
-"""The validation request (spec section 2): read, validated and normalized before any source is opened.
-
-`load` checks the structure and every unit that does not depend on a signal; `bind` checks the rest once the signals
-are imported and their units known. Every refusal names the field (exit 2, nothing written).
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -76,7 +70,6 @@ def load(ctx: importers.Context, raw: str) -> Request:
     try:
         return validate(document, relative(ctx.cwd, path), hashlib.sha256(data).hexdigest())
     except (TypeError, AttributeError, KeyError) as error:
-        # A value of an unexpected JSON type deep in an object: still a refused request, never an internal error.
         raise bad("--request", f"a field holds a value of the wrong JSON type ({type(error).__name__}: {str(error)[:80]})") from error
 
 
@@ -227,7 +220,7 @@ def _csv_fields(spec: dict[str, Any], where: str, sigrok: bool = False) -> None:
     elif "start" in spec:
         raise bad(f"{where}.start", "goes with sampleRate only")
     if sigrok and "columns" not in spec:
-        spec["columns"] = None  # every channel the file's '; Channels' comment names (importers.sigrok_columns)
+        spec["columns"] = None
         return
     columns = _object(spec.get("columns"), f"{where}.columns", set(spec.get("columns") or {}) if isinstance(spec.get("columns"), dict) else set())
     if not 1 <= len(columns) <= 32:
@@ -292,7 +285,6 @@ def _signal(key: str, value: Any, sources: dict[str, dict[str, Any]]) -> dict[st
 
 
 def _new_id(value: Any, where: str, ids: set[str]) -> str:
-    """Unique also under letter case: comparison ids name files, which Windows does not tell apart by case."""
     identifier = _id(value, where)
     if identifier.casefold() in ids:
         raise bad(where, f"'{identifier}' is used twice (letter case does not count)")
@@ -418,11 +410,7 @@ def _criterion(index: int, value: Any, known: dict[str, str], methods: dict[str,
     return spec
 
 
-# ---- bind: the checks that need the imported signals ----
-
-
 def bind(request: Request, signals: dict[str, Any]) -> None:
-    """Units of levels, bands, markers and limits; one clock for delays and markers; one quantity per comparison."""
     measured_units: dict[str, str] = {}
     for index, spec in enumerate(request.measurements):
         where = f"measurements[{index}]"

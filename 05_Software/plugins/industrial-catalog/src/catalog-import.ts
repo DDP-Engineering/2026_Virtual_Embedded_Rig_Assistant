@@ -1,8 +1,3 @@
-// industrial_catalog_import (spec REQ-DATA-d7e27def "Import"): writes ONE new catalog file into
-// electrical-automation-catalogs/ through the write flow (approval, before hash, write queue) from a CSV, XLSX or ODS
-// table in the header convention, from the starter catalog the industrial-selection skill ships, or marks the
-// extracted values of a catalog confirmed. Imported values are `extracted` until the engineer confirms them. Nothing
-// is fetched from the network and no existing catalog is replaced by an import.
 import { createHash } from "node:crypto";
 import { lstat, readFile } from "node:fs/promises";
 import { z } from "zod";
@@ -52,26 +47,20 @@ const BASE_UNITS: Readonly<Record<string, string>> = {
 };
 
 export const industrialCatalogImportParams = z.strictObject({
-  /** A CSV, XLSX or ODS table in the workbench (or, in Bypass, anywhere the session may read). */
   path: z.string().min(1).max(1024).optional(),
-  /** Import the starter catalog of the industrial-selection skill instead of a table. */
   starter: z.boolean().optional(),
-  /** Mark the extracted values of this catalog confirmed (all, or of `source` only). */
   confirm: z.string().min(1).max(128).optional(),
   source: z.string().min(1).max(64).optional(),
-  /** The new catalog's id; defaults to cat-<file name>. */
   catalog: z.string().min(1).max(64).optional(),
   title: z.string().min(1).max(200).optional(),
   version: z.string().min(1).max(200).optional(),
   manufacturer: z.string().min(1).max(200).optional(),
   category: z.string().min(1).max(200).optional(),
   license: z.string().min(1).max(200).optional(),
-  /** Sheet name of a workbook; the first sheet with a header row by default. */
   sheet: z.string().min(1).max(200).optional(),
 });
 type ImportArgs = z.infer<typeof industrialCatalogImportParams>;
 
-/** The call the model plainly meant: file for path, "true" for starter, a catalog name as an id. */
 function repairImportCall(raw: unknown): unknown {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return raw;
   const call = { ...(raw as Record<string, unknown>) };
@@ -86,7 +75,6 @@ function repairImportCall(raw: unknown): unknown {
   return call;
 }
 
-/** An electrical ID with this prefix from any text: "Schneider TeSys D" -> cat-schneider-tesys-d. */
 export function slugId(text: string, prefix: string): string {
   const words = text
     .normalize("NFKD")
@@ -98,7 +86,6 @@ export function slugId(text: string, prefix: string): string {
   return `${prefix}-${bare || "unnamed"}`.slice(0, 64).replace(/-+$/, "");
 }
 
-/** Rows of a CSV text: quotes, doubled quotes, line breaks in quotes; the separator is the most frequent of , ; tab. */
 export function csvRows(text: string): string[][] {
   const body = text.replace(/^﻿/, "");
   const firstLine = body.split(/\r?\n/, 1)[0] ?? "";
@@ -179,7 +166,6 @@ const FIELDS: Readonly<Record<string, string>> = {
   distributorsku: "sku",
   status: "status",
 };
-/** A condition list "utilisationCategory=AC-3, voltage<=440 V". */
 function conditionsOf(text: string, warn: (message: string) => void): Conditions {
   const out: Conditions = {};
   for (const part of text.split(/[;,](?![^()]*\))/)) {
@@ -205,7 +191,6 @@ function conditionsOf(text: string, warn: (message: string) => void): Conditions
   }
   return out;
 }
-/** Column kinds from a header row in the convention `name [unit] {conditions}`. */
 export function columnsOf(header: readonly string[], warn: (message: string) => void): Column[] {
   return header.map((title) => {
     const match = /^\s*([^[{]*?)\s*(?:\[([^\]]*)\])?\s*(?:\{([^}]*)\})?\s*$/.exec(title) ?? [];
@@ -232,7 +217,6 @@ interface Built {
   catalog: IndustrialCatalog;
   notes: string[];
 }
-/** A format-1 catalog from table rows (header first); every value extracted, every assumption in notes. */
 export function catalogFromRows(
   rows: readonly string[][],
   options: {
@@ -437,7 +421,6 @@ async function fileBytes(path: string, limit: number, label: string): Promise<Bu
   return readFile(path);
 }
 
-/** Prepares the new catalog file (or the confirmed one); apply returns {path, sha256, bytes, catalog, items, notes}. */
 async function prepareImport(ctx: ToolContext, raw: unknown, signal: AbortSignal): Promise<PreparedChange> {
   signal.throwIfAborted();
   const args: ImportArgs = industrialCatalogImportParams.parse(repairImportCall(raw));
@@ -542,7 +525,6 @@ async function prepareImport(ctx: ToolContext, raw: unknown, signal: AbortSignal
     targetName = `${catalog.id}.json`;
   }
 
-  // A new catalog never replaces another: the next free name is taken.
   if (args.confirm === undefined) {
     const stem = targetName.replace(/\.json$/, "");
     for (let n = 2; ; n++) {

@@ -13,9 +13,7 @@ import {
 import { createProxyIdentity } from "./proxy-identity.js";
 
 export const browserNetworkLimits = {
-  /** Until the response headers arrive, and then between two parts of the body. */
   requestMs: 15_000,
-  /** The whole response, body included: a slow but steady resource is not cut at `requestMs`. */
   responseMs: 120_000,
   sockets: 64,
   parallel: 32,
@@ -87,7 +85,6 @@ export async function createBrowserProxy(
     const raw = request.url ?? "";
     const document = request.headers["sec-fetch-dest"] === "document";
     const reject = (status: number, code: string) => {
-      // A no-content navigation keeps the currently visible document on policy failures.
       if (document)
         response.writeHead(204, { [browserNavigationErrorHeader]: code, "cache-control": "no-store" }).end();
       else response.writeHead(status).end();
@@ -132,7 +129,6 @@ export async function createBrowserProxy(
     const deadline = AbortSignal.timeout(responseMs);
     const stalled = new AbortController();
     let stall: ReturnType<typeof setTimeout> | undefined;
-    // Restarted on each sign of progress, so it bounds silence rather than the transfer time.
     const progress = () => {
       clearTimeout(stall);
       stall = setTimeout(() => stalled.abort(), requestMs);
@@ -210,7 +206,7 @@ export async function createBrowserProxy(
   const secureServer = createServer(serverOptions, handler);
   const server = createServer(serverOptions, handler);
   for (const listener of [server, secureServer]) {
-    listener.maxHeadersCount = 0; // maxHeaderSize rejects oversized headers instead of truncating them.
+    listener.maxHeadersCount = 0;
     listener.on("upgrade", (_request, socket) => socket.destroy());
     listener.on("clientError", (_error, socket) => socket.destroy());
     listener.on("checkContinue", (_request, response) =>

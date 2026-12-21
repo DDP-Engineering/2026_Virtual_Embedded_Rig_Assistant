@@ -9,8 +9,6 @@ it("ends a long first message at a word with an ellipsis, within 60 characters",
   const title = sessionTitle(long);
   expect(title).toBe("What does board.txt say, and which files are in the logs…");
   expect(title.length).toBeLessThanOrEqual(60);
-  // One very long word is cut rather than leaving an almost empty title.
   expect(sessionTitle(`see ${"a".repeat(80)}`)).toBe(`see ${"a".repeat(55)}…`);
-  // Never half of a surrogate pair before the ellipsis.
   expect(sessionTitle(`${"b".repeat(58)}😀 tail`)).toBe(`${"b".repeat(58)}…`);
 });

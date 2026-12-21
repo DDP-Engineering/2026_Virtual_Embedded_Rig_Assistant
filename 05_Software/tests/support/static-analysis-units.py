@@ -1,16 +1,10 @@
-"""Unit checks of the firmware-static-analysis support package, run by tests/plugins/firmware-static-analysis.test.ts.
-
-Usage: python -I static-analysis-units.py <plugin scripts folder>. Prints one JSON document with the Windows
-command-line words, the LLVM YAML reader's results and byte-offset positions; the test compares them.
-"""
-
 import json
 import sys
 import tempfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]  # -I ignores PYTHONIOENCODING
+sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
 sys.path.insert(0, sys.argv[1])
 
 from static_analysis_support import compdb, exportyaml, findings  # noqa: E402

@@ -4,20 +4,14 @@ import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 import { ErrorMessage } from "../error-message.js";
 
-/** Above this many characters a full text renders as one plain `<pre>`, without per-line markup. */
 export const PLAIN_TEXT_CHARS = 256 * 1024;
 
 type Tool = Extract<SessionState["items"][number], { kind: "tool" }>;
-/** The arguments as shown: a cut value is already the prefix of its JSON (PERF-06). */
 export function argsText(item: Tool, pretty = true): string {
   if (item.truncated?.args !== undefined) return String(item.args);
   return JSON.stringify(item.args, null, pretty ? 2 : undefined) ?? "";
 }
 
-/**
- * A snapshot field the renderer may hold as an excerpt (PERF-06). With `totalBytes`, a button loads
- * the full text from the item's stored event through `session.item.detail` and shows it instead.
- */
 export function BoundedText({
   sessionId,
   itemId,
@@ -66,7 +60,6 @@ export function BoundedText({
   );
 }
 
-/** A tool's arguments and output; cut fields (PERF-06) load in full on request. */
 export function ToolOutput({
   item,
   update,

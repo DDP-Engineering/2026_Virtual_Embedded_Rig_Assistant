@@ -1,10 +1,3 @@
-"""The operations of the `platformio` helper (spec REQ-DATA-865c8fbd section 3).
-
-Every process-starting operation runs the same checks first - request, configuration through PlatformIO's own parser,
-preflight, installed packages, build folder - and refuses (exit 2, nothing written) before the run folder exists.
-PlatformIO always gets `-e <environment>` and explicit targets (REQ-SEC-82cb079b).
-"""
-
 from __future__ import annotations
 
 import os
@@ -25,8 +18,6 @@ VERIFIED = [
     {"platform": "platformio/native@1.2.1", "board": None, "frameworks": []},
     {"platform": "platformio/espressif32@6.13.0", "board": "esp32dev", "frameworks": ["arduino"]},
 ]
-# Upload protocols a platform's own code gives boards that declare none (the helper never runs platform code):
-# platform-espressif32 6.x `_add_dynamic_options` and platform-espressif8266 set esptool.
 DEFAULT_PROTOCOLS = {"espressif32": "esptool", "espressif8266": "esptool"}
 INSTALLING = re.compile(r"(?:Tool|Platform|Library) Manager: Installing (\S+)")
 HASH_LIMIT_FILES = 4096
@@ -66,7 +57,6 @@ def require_clean(ctx: Context) -> None:
 
 
 def summary(ctx: Context, name: str) -> dict[str, Any]:
-    """The resolved identity of one environment."""
     cfg = ctx.config
     platform = str(cfg.value(name, "platform") or "")
     frameworks = cfg.listed(name, "framework")
@@ -85,7 +75,6 @@ def summary(ctx: Context, name: str) -> dict[str, Any]:
 
 
 def project_files(project: Path) -> dict[str, str]:
-    """SHA-256 of every project file outside PlatformIO's and the editors' own folders (bounded)."""
     hashes: dict[str, str] = {}
     for root, folders, files in os.walk(project, followlinks=False):
         folders[:] = sorted(f for f in folders if not (Path(root) == project and f in SKIPPED_FOLDERS))
@@ -130,13 +119,11 @@ def describe(ctx: Context, found: packages.Needed | None = None) -> dict[str, An
 
 
 def has_test_suites(ctx: Context) -> bool:
-    """Whether the project has `test_*` suites: then PlatformIO adds the test framework to every `pio run` and
-    installs it if it can (its own list_test_names rule), so the framework counts as needed for every operation."""
     test_dir = ctx.config.folders["test_dir"]
     if not test_dir.is_dir():
         return False
-    for count, (root, _, _) in enumerate(os.walk(test_dir, followlinks=True)):  # as PlatformIO walks it
-        if Path(root).name.startswith("test_") or count > 10_000:  # a link loop counts as suites (fails closed)
+    for count, (root, _, _) in enumerate(os.walk(test_dir, followlinks=True)):
+        if Path(root).name.startswith("test_") or count > 10_000:
             return True
     return False
 
@@ -185,8 +172,6 @@ def build(cwd: Path, spelled: Path, raw: str, pristine: bool, results: str | Non
     run["diagnostics"] = diagnostics.analyse(log)
     wanted = sorted({m.group(1) for d in run["diagnostics"] if (m := INSTALLING.search(d["text"]))})
     if code != 0 and wanted:
-        # The platform's own code asked for a package the installed set lacks (espressif32 adds OpenOCD once
-        # upload_protocol is set); the build is offline, so the download failed.
         run.set_status("fail", "packages-missing", f"PlatformIO wanted to download {', '.join(wanted[:4])}, which the "
                        "platform's own code requires for this configuration; run prepare-packages again.")
     elif code != 0:

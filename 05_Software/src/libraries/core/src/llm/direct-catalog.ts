@@ -31,7 +31,6 @@ const moonshotList = z.object({
     .max(10000),
 });
 
-/** Project documented fields that VERA can use from the authenticated catalog. */
 export function parseDirectCatalog(body: unknown, metadata: "deepseek" | "moonshot"): CatalogProfiles {
   if (metadata === "moonshot") {
     return moonshotList.parse(body).data.map((model) => ({

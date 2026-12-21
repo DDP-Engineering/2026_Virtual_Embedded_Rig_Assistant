@@ -12,7 +12,6 @@ const levelWords: Record<string, string> = {
   dbg: "debug",
   trace: "verbose",
 };
-/** Level names as logs and people write them: WARNING for warn, ERR for error. */
 function repairLogCall(raw: unknown): unknown {
   if (typeof raw !== "object" || raw === null) return raw;
   const { levels } = raw as { levels?: unknown };

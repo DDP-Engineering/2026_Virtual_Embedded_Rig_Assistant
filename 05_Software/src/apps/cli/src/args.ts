@@ -58,10 +58,8 @@ export interface RunOptions {
   keyEnv?: string;
   script?: string;
   baseUrl?: string;
-  /** A custom endpoint's context window and output limit in tokens; the connection defaults otherwise. */
   contextWindow?: number;
   maxOutputTokens?: number;
-  /** Session-scope Advanced values for this run (REQ-FUNC-181db660). */
   advanced?: Record<string, AdvancedValue>;
   approve?: "all" | "none";
 }
@@ -134,7 +132,6 @@ function documentCommand(argv: string[]): DocumentOptions {
     throw new UsageError(error instanceof Error ? error.message : "Invalid arguments.");
   }
 }
-/** `vera plugin install --path <folder|zip> --data <dir>`: the plugin and its programs install there. */
 export interface PluginOptions {
   kind: "plugin-install";
   path: string;
@@ -223,7 +220,6 @@ function pluginCommand(argv: string[]): PluginOptions | ScopedPluginOptions {
     for (const value of [path, data])
       if (value !== undefined && (!value.trim() || value.includes("\0")))
         throw new UsageError("Invalid path.");
-    // An explicit data folder: the CLI's default temporary folder would vanish with the installation.
     if (!path || !data) throw new UsageError("plugin install requires --path and --data.");
     return { kind: "plugin-install", path: resolve(path), data: resolve(data) };
   } catch (error) {
@@ -231,13 +227,6 @@ function pluginCommand(argv: string[]): PluginOptions | ScopedPluginOptions {
     throw new UsageError(error instanceof Error ? error.message : "Invalid arguments.");
   }
 }
-/**
- * `vera catalog check --source <dir>` (the catalog's CI), `vera catalog build --source <dir> --out
- * <dir>` (its release job), `vera catalog keygen --private <file> --public <file>`, `vera catalog sign
- * --release <dir> --key <file> [--public <file>]` (index signing) and `vera catalog kit --source <dir>
- * --platform <platform> --out <dir> [--pack <id>,...] [--skip <id>,...]` (the offline dependency kit of one platform,
- * or of chosen packs).
- */
 export type CatalogOptions = { approve?: never } & (
   | { kind: "catalog-check"; source: string }
   | { kind: "catalog-build"; source: string; out: string }
@@ -334,7 +323,6 @@ export function parseCommand(
 
 export type SessionOptions = Omit<RunOptions, "prompt" | "format" | "approve" | "kind">;
 
-/** Parse the shared connection options, excluding headless-only controls from chat. */
 export function parseSessionOptions(args: string[], command: "run" | "chat") {
   try {
     const { values, tokens } = parseArgs({
@@ -454,7 +442,6 @@ export function parseSessionOptions(args: string[], command: "run" | "chat") {
     };
   } catch (error) {
     if (error instanceof UsageError) throw error;
-    // Node's parser diagnostic names the offending option.
     throw new UsageError(error instanceof Error ? error.message : "Invalid arguments.");
   }
 }

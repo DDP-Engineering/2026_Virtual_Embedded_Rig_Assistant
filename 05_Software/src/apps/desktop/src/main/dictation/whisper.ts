@@ -14,7 +14,6 @@ const languageConfig = z.object({
 
 async function detectLanguage(model: PreTrainedModel, inputFeatures: Tensor) {
   const config = languageConfig.parse(model.generation_config);
-  // With only the start-of-transcript token, the next decoder step predicts the language.
   const { logits } = await model.forward({
     input_features: inputFeatures,
     decoder_input_ids: new Tensor("int64", [BigInt(config.decoder_start_token_id)], [1, 1]),
@@ -38,13 +37,11 @@ async function detectLanguage(model: PreTrainedModel, inputFeatures: Tensor) {
   return winner;
 }
 
-/** Loads one pinned multilingual Whisper model inside its single-use inference worker. */
 export async function transcribeWhisper(
   model: LocalDictationModel,
   pcm: Float32Array,
 ): Promise<DictationTranscript> {
   const spec = dictationCatalog.find(({ id }) => id === model.id);
-  // The main process hashed the files with this fingerprint; unchanged identities mean unchanged files.
   if (
     !spec ||
     basename(model.directory) !== model.id ||

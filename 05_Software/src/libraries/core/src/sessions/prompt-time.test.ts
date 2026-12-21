@@ -1,4 +1,3 @@
-// REQ-DATA-22f13161
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -77,7 +76,6 @@ it("records the send time of sent and queued prompts, keeps it across restart an
     .events.map((row) => row.event)
     .find((e) => e.type === "message.user" && e.messageId === sent.messageId);
   expect(event).toMatchObject({ timestamp: 1_763_657_640_000 });
-  // The prompt the model receives is the user's text only.
   const first = stream.mock.calls[0]?.[0].messages.at(-1);
   expect(first?.role).toBe("user");
   const content = first?.role === "user" ? first.content : undefined;

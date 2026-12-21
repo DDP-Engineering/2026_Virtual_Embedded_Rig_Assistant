@@ -30,7 +30,6 @@ import { expect, it, vi } from "vitest";
 import { PartsAccessService } from "./parts-access.js";
 import { connectProfileTerminal } from "./profile-terminal.js";
 
-/** A synthetic terminal speaking the real local protocol, without an Electron window or a vault. */
 async function connection(
   host: Parameters<typeof connectProfileTerminal>[1],
   run: (client: {
@@ -802,7 +801,6 @@ it("binds setup confirmation to the reviewed local, catalog or workbench package
     await expect(apply(stale.token)).rejects.toMatchObject({ code: "CONFLICT" });
     expect(install).not.toHaveBeenCalled();
     review.sha256 = sha256;
-    // The terminal learns why a catalog action failed; any other message key stays in the app.
     const catalog = {
       op: "pluginSetup",
       request: { action: "review", source: "catalog", target: "meter" },
@@ -937,7 +935,6 @@ it("saves selected models through provider settings without hints", async () => 
       op: "providers",
       request: { action: "save", value: { provider: "openai", apiKey: "synthetic", model: "first" } },
     });
-    // REQ-SEC-faeb7ed2: the key goes to provider settings, which store it like a key entered in Desktop.
     expect(host.providers.save).toHaveBeenCalledWith(
       { provider: "openai", apiKey: "synthetic", model: "first" },
       { bindKeyToEndpoint: true },

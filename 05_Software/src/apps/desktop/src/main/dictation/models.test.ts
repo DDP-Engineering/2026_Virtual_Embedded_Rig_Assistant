@@ -198,7 +198,6 @@ it("persists only installed selections and spoken languages, resolves offline an
   expect(reopened.get().settings.dictation).toEqual({ selectedModel: null, language: "auto" });
 });
 
-// 3.4: every press hashed the whole model (up to 249 MB), and the worker hashed it again.
 it("hashes an unchanged model once, not on every dictation, and again after a file changes", async () => {
   const h = await harness();
   await h.ready(base);
@@ -364,7 +363,6 @@ async function fileHarness() {
   return { ...h, models, archive, settled };
 }
 
-// REQ-FUNC-17812cd0
 it("installs a model from a picked archive without any network request", async () => {
   const h = await fileHarness();
   let space = (_bytes: number) => {};
@@ -389,7 +387,6 @@ it("installs a model from a picked archive without any network request", async (
   expect(h.transfer).not.toHaveBeenCalled();
 });
 
-// REQ-SEC-a255c261
 it.each([
   ["an extra member", () => zipSync({ ...unzipSync(modelZip(base)), "LICENSE.txt": strToU8("extra") })],
   ["the other model", () => modelZip(small)],
@@ -411,11 +408,9 @@ it.each([
   expect(h.transfer).not.toHaveBeenCalled();
 });
 
-// REQ-FUNC-17812cd0
 it("reports insufficient space when extracting a picked archive fills the disk", async () => {
   const h = await fileHarness();
   const real = vi.mocked(open).getMockImplementation() as typeof open;
-  // Only writes into the model's staging folder fail, as on a full disk; settings writes still succeed.
   vi.mocked(open).mockImplementation(((path: Parameters<typeof open>[0], ...rest: unknown[]) =>
     String(path).includes(`.${base}.stage`)
       ? Promise.reject(Object.assign(new Error("disk full"), { code: "ENOSPC" }))

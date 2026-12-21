@@ -1,10 +1,3 @@
-"""Serial ports from pyserial, their identity keys and the port a device operation names (REQ-FUNC-884fed95).
-
-Identity: `usb:<vid>:<pid>:<serial number>` when the port reports a USB serial number (stable across ports), else
-`usb:<vid>:<pid>` or `serial:<address>`, both unstable - the keys of the arduino-cli plugin. A common USB-to-serial
-bridge says nothing about the board behind it: such a port is marked with its bridge and no board is named.
-"""
-
 from __future__ import annotations
 
 import os
@@ -89,7 +82,6 @@ def same(left: str, right: str) -> bool:
 
 
 def find(address: str, identity: str) -> dict[str, Any]:
-    """The listed port `address`, refused when it is missing or shows another identity (REQ-SEC-dee0e930)."""
     if not address or len(address) > 256 or _CONTROL.search(address) or address.startswith("-"):
         raise Refused([problem("arguments", "--port takes a serial port name such as COM5 or /dev/ttyACM0.")])
     if not identity or len(identity) > 300 or _CONTROL.search(identity):
@@ -109,5 +101,5 @@ def with_identity(identity: str) -> dict[str, Any] | None:
 def present(address: str) -> bool:
     try:
         return any(same(entry["address"], address) for entry in listing())
-    except Exception:  # noqa: BLE001 - enumeration failure counts as absent
+    except Exception:  # noqa: BLE001
         return False

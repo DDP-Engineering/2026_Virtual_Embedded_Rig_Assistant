@@ -34,7 +34,6 @@ function emit(event: SessionEvent) {
   seq++;
   notify(event);
 }
-/** A model change makes the session view load a fresh projection. */
 async function reproject() {
   await act(async () => emit({ type: "session.updated", modelRef: `replay/${++models}` }));
 }
@@ -156,7 +155,6 @@ it("saves exact multiline feedback on one duplicate occurrence, edits without re
     commentId: "pc_1",
     text: "Changed\n😀",
   });
-  // No reload after the save: the drafts list stays open where the user left it.
   await act(async () => button("Delete feedback").click());
   expect(state.planComments).toEqual([]);
   expect(state.todos).toHaveLength(3);
@@ -177,7 +175,6 @@ it("keeps Save off for blank feedback and saves without reloading the shared ses
   const before = reads();
   await act(async () => save.click());
   expect(state.planComments).toHaveLength(1);
-  // The live plan event updates the view; a reload would blank a chat that is streaming meanwhile.
   expect(reads()).toBe(before);
   expect(button("Drafts: 1")).toBeTruthy();
 });
@@ -404,7 +401,6 @@ it.each(["", "Unsaved\n 😀 μC "])(
     await reproject();
     expect(field("Feedback").value).toBe(input);
     if (!input) {
-      // Blank feedback is never saved (Delete removes a draft); the empty input still stays as typed.
       expect(button("Save draft").disabled).toBe(true);
       return;
     }
@@ -527,7 +523,6 @@ it.each(["identical replacement", "reload"])(
         range: invalidation === "identical replacement" ? { start: 1, end: 3, quote: "😀" } : null,
       },
     });
-    // The consumed pointer capture must not poison the next ordinary no-fragment click.
     await open(1);
     await feedback("Next");
     expect(button("Save draft").disabled).toBe(false);

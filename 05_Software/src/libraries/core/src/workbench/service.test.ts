@@ -250,7 +250,6 @@ it("rejects invalid and changed-identity current config without changing the sna
   await expect(h.service.readConfig()).rejects.toMatchObject({ code: "NOT_FOUND" });
 });
 
-// The Windows development host lacks the privilege needed for file symlinks.
 it.skipIf(process.platform === "win32")(
   "rejects file-symlink current config without changing the snapshot",
   async () => {
@@ -341,7 +340,6 @@ it("measures storage only for the open workbench", async () => {
   }
 });
 
-// REQ-FUNC-0278c7ba: Desktop matches an open request to a runtime by the folder open would use.
 it("locates the canonical folder open uses without opening it", async () => {
   const h = await harness();
   const { folder } = await h.service.create(h.folder, "Locate");
@@ -462,7 +460,6 @@ it("saves configuration across reopen while retaining extensions and TERM grants
   }
 });
 
-// REQ-DATA-f0170301, REQ-SEC-f0170306
 it("stages explicit folder identities and preserves grants across unrelated save and restart", async () => {
   const h = await harness();
   try {
@@ -487,7 +484,6 @@ it("stages explicit folder identities and preserves grants across unrelated save
     await h.service.close();
   }
 });
-// REQ-DATA-4a830b9a
 it("persists eligible user command prefixes across restart and removal without losing other config", async () => {
   const h = await harness();
   try {
@@ -592,7 +588,6 @@ it("persists chat detail independently across workbench save and reopen", async 
     await h.service.close();
   }
 });
-// REQ-DATA-4e15c1c3
 it("persists the prompt role across save and reopen and writes none until it is chosen", async () => {
   const h = await harness();
   try {
@@ -609,7 +604,6 @@ it("persists the prompt role across save and reopen and writes none until it is 
     await h.service.close();
   }
 });
-// REQ-DATA-27aa1ed7
 it("persists Environment context across save and reopen and writes none until one is chosen", async () => {
   const h = await harness();
   try {
@@ -688,23 +682,18 @@ it("moves a workbench only within its pinned group and keeps its place when open
   }
   await h.service.close();
   const names = async () => (await h.service.recent()).map((e) => e.name);
-  // Created last first; pin the two oldest so the stored order is Move3, Move2, Move1*, Move0*.
   await h.service.recent(undefined, { folder: folders[1] as string, value: true });
   await h.service.recent(undefined, { folder: folders[0] as string, value: true });
   expect(await names()).toEqual(["Move3", "Move2", "Move1", "Move0"]);
   const move = (n: number, offset: -1 | 1) =>
     h.service.recent(undefined, undefined, { folder: folders[n] as string, offset });
-  // The second pinned entry moves up over the first pinned one, across the unpinned ones.
   expect((await move(0, -1)).map((e) => e.name)).toEqual(["Move3", "Move2", "Move0", "Move1"]);
-  // The first unpinned entry has no unpinned neighbour above it.
   expect((await move(3, -1)).map((e) => e.name)).toEqual(["Move3", "Move2", "Move0", "Move1"]);
   expect((await move(3, 1)).map((e) => e.name)).toEqual(["Move2", "Move3", "Move0", "Move1"]);
-  // The last pinned entry cannot move further down.
   expect((await move(1, 1)).map((e) => e.name)).toEqual(["Move2", "Move3", "Move0", "Move1"]);
   await expect(h.service.recent(undefined, undefined, { folder: h.root, offset: 1 })).rejects.toMatchObject({
     code: "NOT_FOUND",
   });
-  // Opening a listed workbench updates it in place; a new folder goes first.
   h.host.now = () => new Date("2026-10-12T00:00:00Z");
   await h.service.open(folders[3] as string);
   await h.service.close();
@@ -714,7 +703,6 @@ it("moves a workbench only within its pinned group and keeps its place when open
   await h.service.create(h.folder, "Fresh");
   await h.service.close();
   expect(await names()).toEqual(["Fresh", "Move2", "Move3", "Move0", "Move1"]);
-  // The order survives a settings reload.
   const settings = new SettingsService({
     files: h.host.files,
     paths: h.paths,
@@ -739,7 +727,6 @@ it("opens the current workbench format unchanged and refuses another format with
   expect(opened.config).toMatchObject({ format: 1, extension: "kept" });
   await h.service.close();
   expect(await readFile(file, "utf8")).toBe(current);
-  // Format 1 is the only format during development (AGENTS.md).
   const other = current.replace("format: 1", "format: 2");
   await writeFile(file, other);
   const beforeSettings = await readFile(h.paths.settings, "utf8");
@@ -860,7 +847,6 @@ it("create/open roundtrip writes validating YAML/template/runtime and preserves 
   await h.service.close();
   expect(await readFile(join(h.folder, "existing.txt"), "utf8")).toBe("user data");
 });
-// REQ-FUNC-28ad0001 REQ-UX-28ad0003
 it("scopes document reads and reindex to identity/current ownership and serializes close", async () => {
   const h = await harness();
   try {
@@ -1137,7 +1123,6 @@ it("retries Files source validation and reports repeated publication as unavaila
   }
 });
 
-// REQ-FUNC-4b36dede
 it("lists up to the resolved Docs panel results", async () => {
   const h = await harness();
   try {
@@ -1243,7 +1228,6 @@ it("Docs search verifies current source hash/status/kind/locator and rejects edi
     await h.service.close();
   }
 });
-// REQ-FUNC-73136b97
 it("Docs search lists hits from a headingless docx with its #h= ref and drops them once the source changes", async () => {
   const h = await harness();
   try {
@@ -1347,7 +1331,6 @@ it("database lifetime follows owned open, same-folder reopen, close and failed r
   await h.service.close();
   expect(first.open).toBe(false);
 });
-// REQ-REL-e939f88a
 it("a database in another format is refused before writes, releases the lock it took and retains previous", async () => {
   const h = await harness();
   await h.service.create(h.folder, "Board");
@@ -1372,7 +1355,6 @@ it("a database in another format is refused before writes, releases the lock it 
   const settings = await readFile(h.paths.settings);
   await expect(h.service.open(second)).rejects.toMatchObject({ code: "INVALID" });
   expect(await readFile(file)).toEqual(original);
-  // The dead owner's lock was taken over for the check, then released.
   expect(existsSync(join(second, ".vera/lock"))).toBe(false);
   expect(existsSync(`${file}-wal`)).toBe(false);
   expect(await readFile(h.paths.settings)).toEqual(settings);
@@ -1621,7 +1603,6 @@ it("concurrent opens have one writer, guard contention is conservative, malforme
   expect(await h.service.open(h.folder)).toMatchObject({ readOnly: false });
   await h.service.close();
   await rm(join(h.folder, ".vera/lock.guard"), { recursive: true });
-  // A crash between creating and writing the lock leaves it empty; a damaged one may hold anything.
   for (const damaged of ["", "invalid", '{"pid":"1"}']) {
     await writeFile(join(h.folder, ".vera/lock"), damaged);
     expect(await h.service.open(h.folder)).toMatchObject({ readOnly: false });
@@ -1764,7 +1745,6 @@ it("updates config preserving unknown nested keys/id and emits confirmed change;
   await expect(h.service.updateConfig({ id: "bad" } as never)).rejects.toMatchObject({ code: "INVALID" });
   await h.service.close();
 });
-// REQ-DATA-446edf2a
 it("uses the saved workbench limit for pinned read and save warnings", async () => {
   const h = await harness();
   try {
@@ -1837,7 +1817,6 @@ it("completion caps50 relative paths, obeys root ignore negations and permanent 
     await writeFile(join(h.folder, "docs", `f${String(n).padStart(2, "0")}.txt`), "text");
   const { paths, truncated } = await h.service.files("f");
   expect(paths).toHaveLength(50);
-  // A11: 65 files match; the result says the 50 shown are not all of them.
   expect(truncated).toBe(true);
   expect(paths.every((p) => !p.includes("\\") && !p.startsWith("/"))).toBe(true);
   await h.service.close();
@@ -1869,7 +1848,6 @@ it("retains all unique registered workbenches, derives missing folder and remove
   await h.service.open(join(h.root, "bench5"));
   await h.service.close();
   entries = await h.service.recent();
-  // Opening keeps the entry's place (TASK-c99ca08c).
   expect(entries[5]?.name).toBe("Board5");
   expect(entries).toHaveLength(11);
   await rm(join(h.root, "bench5"), { recursive: true });
@@ -1912,8 +1890,6 @@ it("refuses external format/identity changes during pinned saves and closing red
   await writeFile(yaml, raw);
   const before = await readFile(join(h.folder, ".vera/WORKBENCH.md"), "utf8");
   const { rename } = await import("node:fs/promises");
-  // Release the Windows storage handles so the redirection fixture can be constructed.
-  // Keep service state and the owned token live: close must still reject the redirected path.
   (h.service as unknown as { database: { close(): void } }).database.close();
   await rename(join(h.folder, ".vera"), join(h.root, "owned-runtime"));
   const outside = join(h.root, "external");
@@ -1939,7 +1915,6 @@ it("rejects non-JSON/circular YAML extensions before runtime or save", async () 
     expect(existsSync(join(h.folder, ".vera/lock"))).toBe(false);
   }
 });
-// REQ-FUNC-81ce68df
 it("inspects a chosen folder without writing: name, existing workbench, instructions and skills", async () => {
   const h = await harness();
   const plain = join(h.root, "esp32-s3-devkit");
@@ -1979,7 +1954,6 @@ it("inspects a chosen folder without writing: name, existing workbench, instruct
   await expect(h.service.inspect(join(h.root, "absent"))).rejects.toMatchObject({ code: "NOT_FOUND" });
   await expect(h.service.inspect("relative")).rejects.toMatchObject({ code: "INVALID" });
 });
-// REQ-FUNC-edbecac8
 it("drafts instructions from the first agent instructions file in the folder root", async () => {
   const h = await harness();
   const folder = join(h.root, "agent-files");
@@ -1995,25 +1969,20 @@ it("drafts instructions from the first agent instructions file in the folder roo
   await writeFile(join(folder, "QWEN.md"), "qwen rules");
   await writeFile(join(folder, "CLAUDE.md"), "claude rules");
   expect(await draft()).toEqual({ file: "CLAUDE.md", text: "claude rules" });
-  // Letter case does not matter; the file's own spelling is named.
-  // An empty or blank file is passed over for the next one.
   await writeFile(join(folder, "agents.md"), " \n\n");
   expect(await draft()).toEqual({ file: "CLAUDE.md", text: "claude rules" });
   await writeFile(join(folder, "agents.md"), "# Agents\nshared rules ă\n");
   expect(await draft()).toEqual({ file: "agents.md", text: "# Agents\nshared rules ă\n" });
   const names = (await readdir(folder)).sort();
-  // A kept WORKBENCH.md wins: no agent draft is offered.
   await mkdir(join(folder, ".vera"));
   await writeFile(join(folder, ".vera/WORKBENCH.md"), "kept notes");
   const kept = await h.service.inspect(folder);
   expect(kept.instructions).toBe("kept notes");
   expect(kept.agentInstructions).toBeNull();
-  // Inspection wrote nothing.
   expect((await readdir(folder)).filter((name) => name !== ".vera").sort()).toEqual(
     names.filter((name) => name !== ".vera"),
   );
 });
-// REQ-FUNC-fb33bffd
 it("skips a linked, oversized, non-file or non-UTF-8 agent instructions file", async () => {
   const h = await harness();
   const folder = join(h.root, "unusable-agent-files");
@@ -2022,17 +1991,14 @@ it("skips a linked, oversized, non-file or non-UTF-8 agent instructions file", a
   await mkdir(outside);
   await writeFile(join(outside, "copilot-instructions.md"), "outside rules");
   const draft = async () => (await h.service.inspect(folder)).agentInstructions;
-  // Only unusable candidates: the inspection still succeeds, with no draft.
   await mkdir(join(folder, "AGENTS.md"));
   await writeFile(join(folder, "CLAUDE.md"), Buffer.alloc(128 * 1024 + 1, 0x61));
   await writeFile(join(folder, "QWEN.md"), Buffer.from([0x23, 0x20, 0xc3, 0x28]));
   await symlink(outside, join(folder, ".github"), process.platform === "win32" ? "junction" : "dir");
   expect(await draft()).toBeNull();
-  // A file of exactly 128 KiB is usable.
   await writeFile(join(folder, "GEMINI.md"), Buffer.alloc(128 * 1024, 0x62));
   expect((await draft())?.file).toBe("GEMINI.md");
 });
-// REQ-FUNC-fb33bffd REQ-FUNC-edbecac8 — file links and two spellings of one name need a POSIX file system.
 it.skipIf(process.platform === "win32")(
   "skips a linked agent instructions file and tries every spelling of a name",
   async () => {
@@ -2045,13 +2011,11 @@ it.skipIf(process.platform === "win32")(
     await symlink(outside, join(folder, "CLAUDE.md"));
     const draft = async () => (await h.service.inspect(folder)).agentInstructions;
     expect(await draft()).toEqual({ file: "QWEN.md", text: "qwen rules" });
-    // An unusable conventional spelling does not hide a usable other spelling of the same name.
     await mkdir(join(folder, "AGENTS.md"));
     await writeFile(join(folder, "agents.md"), "agents rules");
     expect(await draft()).toEqual({ file: "agents.md", text: "agents rules" });
   },
 );
-// REQ-FUNC-3815bacc
 it("creates with an initial configuration and instructions, keeping an existing WORKBENCH.md", async () => {
   const h = await harness();
   try {
@@ -2092,7 +2056,6 @@ it("creates with an initial configuration and instructions, keeping an existing 
     await other.service.close();
   }
 });
-// REQ-FUNC-38107da8
 it("rejects an invalid initial configuration with INVALID before writing workbench.yaml", async () => {
   const h = await harness();
   await expect(
@@ -2108,7 +2071,6 @@ it("rejects an invalid initial configuration with INVALID before writing workben
     ).rejects.toMatchObject({ code: "INVALID" });
   expect(await readdir(join(h.folder, ".vera"))).toEqual([]);
 });
-// REQ-FUNC-81ce68df
 it("inspect refuses redirected or non-ordinary management entries without writing", async () => {
   const h = await harness();
   await mkdir(join(h.folder, ".vera/WORKBENCH.md"));
@@ -2120,7 +2082,6 @@ it("inspect refuses redirected or non-ordinary management entries without writin
   await expect(h.service.inspect(other)).rejects.toMatchObject({ code: "DENIED" });
   expect(await readdir(other)).toEqual([".vera"]);
 });
-// REQ-FUNC-4ee03ca8 REQ-FUNC-ad5868a2 REQ-FUNC-03b73d56
 it("documentation scan, preview and relative folders apply the folder's ignore rules and errors", async () => {
   const h = await harness();
   await mkdir(join(h.folder, "datasheets"), { recursive: true });
@@ -2153,7 +2114,6 @@ it("documentation scan, preview and relative folders apply the folder's ignore r
     code: "INVALID",
   });
 });
-// REQ-FUNC-eade110e REQ-UX-adae0c2f
 it("writes docs.gitignore on create and save and applies it to the scan and preview", async () => {
   const h = await harness();
   const layout: Record<string, string> = {
@@ -2178,7 +2138,6 @@ it("writes docs.gitignore on create and save and applies it to the scan and prev
   const files = async (gitignore: boolean) =>
     (await h.service.previewDocuments(h.folder, { include: ["**"], exclude: [], gitignore, maxFiles: 10000 }))
       .files;
-  // build/manual.pdf, manuals/a.pdf and notes/draft.md; the nested file drops only manuals/draft.md.
   expect(await files(true)).toBe(3);
   expect(await files(false)).toBe(7);
   try {
@@ -2194,7 +2153,6 @@ it("writes docs.gitignore on create and save and applies it to the scan and prev
   }
 });
 
-// REQ-FUNC-41f5c03b, REQ-FUNC-0c4bc419
 it("enables a plugin for one workbench only and warns about plugins that are not installed", async () => {
   const h = await harness();
   const other = join(h.root, "other");
@@ -2234,7 +2192,6 @@ it("enables a plugin for one workbench only and warns about plugins that are not
   }
 });
 
-// REQ-FUNC-6d88d2ec, REQ-FUNC-fa6222a5
 it("loads the enabled, installed plugins and lists their skills", async () => {
   const h = await harness();
   const fixture = join(
@@ -2254,7 +2211,6 @@ it("loads the enabled, installed plugins and lists their skills", async () => {
     expect((await h.service.listSkills(wb.config.id)).filter((s) => s.name !== "create-plugin")).toEqual([
       expect.objectContaining({ name: "echo-guide", source: "plugin", plugin: "echo-tools", enabled: true }),
     ]);
-    // A disabled skill of an enabled plugin is a known name; it becomes unknown once the plugin is off.
     await h.service.toggleSkill(wb.config.id, "echo-guide", false);
     const named = (warnings: { code: string; path?: string | undefined }[]) =>
       warnings.filter((warning) => warning.code === "UNKNOWN_NAME").map((warning) => warning.path);
@@ -2350,7 +2306,6 @@ it("rejects stale selections and a 65th folder with typed errors without changin
   }
 });
 
-// REQ-DATA-96ef3dd6 REQ-DATA-33a90ef2
 it("saves workbench Advanced values across reopen, clears them with null and refuses invalid ones", async () => {
   const h = await harness();
   try {
@@ -2366,7 +2321,6 @@ it("saves workbench Advanced values across reopen, clears them with null and ref
     expect(await readFile(yaml, "utf8")).toBe(before);
     await h.service.updateConfig({ advanced: { toolCallsPerTurn: null } }, config.id);
     await h.service.close();
-    // A hand-edited invalid value still opens the workbench.
     const cleared = (await readFile(yaml, "utf8")).replace(/^advanced:.*\n?/m, "");
     await writeFile(yaml, `${cleared}\nadvanced:\n  tool_calls_per_turn: 0\n`);
     const reopened = (await h.service.open(h.folder)).config;

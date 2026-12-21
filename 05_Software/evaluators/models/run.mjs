@@ -36,7 +36,6 @@ const expect = z.strictObject({
 const REJECTED = /Invalid arguments for|invalid_arguments/;
 const UNKNOWN = /is unavailable\. Choose an enabled tool|tool_disabled/;
 
-/** Provider-reported input tokens of the first model call over VERA's estimate just before it. */
 function estimateRatio(lines) {
   let estimate = null;
   for (const { event } of lines) {
@@ -104,7 +103,6 @@ function mean(repeats, key) {
   return values.length ? values.reduce((total, v) => total + Number(v), 0) / values.length : null;
 }
 
-/** The documented verdict rules (README.md). */
 export function verdict(m) {
   if (m.completed < 0.7 || m.taskOk < 0.5 || m.rejectedRate > 0.2 || m.timedOut > 0.1) return "unsuitable";
   if (m.completed >= 0.95 && m.taskOk >= 0.8 && m.rejectedRate <= 0.05 && (m.citationValidity ?? 1) >= 0.8)
@@ -169,7 +167,6 @@ function aggregate(cases) {
       },
       { key: "verdict", label: "Verdict", value: verdict(f) },
     ],
-    // Passing every threshold is the "recommended" verdict.
     thresholds: [
       threshold("Turns completed", f.completed, ">=", 0.95),
       threshold("Tasks done as expected", f.taskOk, ">=", 0.8),
@@ -179,7 +176,6 @@ function aggregate(cases) {
   };
 }
 
-/** `matrix --inputs a.json,b.json [--output x.html]`: one row per model run, with its verdict. */
 async function matrix(values) {
   if (!values.inputs) throw Error("--inputs <run.json,run.json,...> is required");
   const paths = values.inputs

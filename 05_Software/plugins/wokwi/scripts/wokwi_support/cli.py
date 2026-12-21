@@ -1,9 +1,3 @@
-"""Arguments, dispatch and the one JSON document of wokwi-tool (spec REQ-DATA-d985bb3d section 2; REQ-DATA-d985bb3d).
-
-wokwi-cli is never reachable directly: the only cloud operation, run-scenario, names a job.json that VERA's approval
-binds by hash, and runs exactly that job once.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -16,8 +10,6 @@ OPERATIONS = ("capabilities", "inspect-project", "validate-diagram", "prepare-jo
 
 
 class Parser(argparse.ArgumentParser):
-    """argparse that refuses with a JSON document instead of printing usage."""
-
     def error(self, message: str) -> None:  # type: ignore[override]
         raise Refused([problem("usage", f"{self.prog}: {message}")])
 
@@ -94,12 +86,11 @@ def main(argv: list[str]) -> int:
         document["errors"] = [error.problem]
         document.update(error.fields)
     except SystemExit as exit_:
-        # --version and --help print their text and exit 0.
         return int(exit_.code or 0)
     except KeyboardInterrupt:
         document["status"] = "incomplete"
         document["errors"] = [problem("stopped", "Interrupted before the operation finished.")]
-    except Exception as error:  # noqa: BLE001 - one JSON document on every path
+    except Exception as error:  # noqa: BLE001
         document["status"] = "error"
         document["errors"] = [problem("internal", f"{type(error).__name__}: {str(error)[:300]}")]
     document["finishedAt"] = report.stamp()

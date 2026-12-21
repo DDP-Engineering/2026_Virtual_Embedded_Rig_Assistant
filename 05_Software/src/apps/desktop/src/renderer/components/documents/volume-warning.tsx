@@ -2,11 +2,6 @@ import { type DocumentVolume, documentVolumeLimit, exceedsDocumentVolume } from 
 import { useTranslation } from "react-i18next";
 import { useBytes } from "../../lib/bytes.js";
 
-/**
- * Warns before saving a documentation selection above the resolved Document volume warning (2,000 files or
- * 2 GiB by default, REQ-UX-d64e808a), or when the bounded preview scan stopped early. This advisory never
- * pauses indexing.
- */
 export function VolumeWarning({
   volume,
   limit = documentVolumeLimit,

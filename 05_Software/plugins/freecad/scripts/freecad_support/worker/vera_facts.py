@@ -1,4 +1,3 @@
-"""Facts of a FreeCAD document: objects, shapes, placements and parameters (runs inside FreeCAD)."""
 import json
 import math
 import re
@@ -48,7 +47,6 @@ def has_shape(obj):
 
 
 def is_result(obj):
-    """A solid nothing else in the document consumes: what an engineer exports or checks."""
     if not has_shape(obj) or obj.TypeId in CONTAINERS or obj.Shape.isNull() or not obj.Shape.Solids:
         return False
     return not any(has_shape(other) and other.TypeId not in CONTAINERS for other in obj.InList)
@@ -70,7 +68,6 @@ def objects(doc):
 
 
 def quantity(value):
-    """(number, unit) of a FreeCAD value: lengths in mm, angles in degrees."""
     if isinstance(value, FreeCAD.Units.Quantity):
         kind = value.Unit.Type
         if kind == "Length":
@@ -101,12 +98,10 @@ _LITERAL = re.compile(r"=?\s*-?[0-9.]+(?:[eE][+-]?[0-9]+)?\s*(?:mm|deg|°)?\s*")
 
 
 def is_formula(contents):
-    """A cell content that computes from other cells; `=-5 mm` is how a negative input length is written."""
     return contents.startswith("=") and not _LITERAL.fullmatch(contents)
 
 
 def sheet_cells(sheet):
-    """{alias: (cell, contents, value, unit)} of a spreadsheet."""
     out = {}
     for cell in sheet.getUsedCells():
         alias = sheet.getAlias(cell)
@@ -157,7 +152,6 @@ def parameters(doc):
 
 DATUMS = ("Distance", "DistanceX", "DistanceY", "Radius", "Diameter", "Angle")
 
-# Properties whose value FreeCAD computes (recompute output) or that hold no user setting.
 COMPUTED_TYPES = ("Part::PropertyPartShape", "Part::PropertyGeometryList", "App::PropertyPythonObject",
                   "App::PropertyExpressionEngine", "Materials::PropertyMaterial", "App::PropertyLinkList",
                   "Sketcher::PropertyConstraintList", "Spreadsheet::PropertySheet", "App::PropertyMap")
@@ -165,11 +159,9 @@ COMPUTED_NAMES = ("Label2", "Visibility", "_ElementMapVersion", "Shape", "Intern
 
 
 def snapshot(doc):
-    """{(object, property): text} of the settings a change could touch; spreadsheet cells by content."""
     out = {}
     for obj in doc.Objects:
         bound = expressions(obj)
-        # A spreadsheet shows each cell as a property too; its inputs are compared by cell content below.
         names = ["Label"] if obj.TypeId == "Spreadsheet::Sheet" else obj.PropertiesList
         for prop in names:
             kind = obj.getTypeIdOfProperty(prop)
@@ -179,7 +171,7 @@ def snapshot(doc):
                 continue
             try:
                 value = getattr(obj, prop)
-            except Exception:  # noqa: BLE001 - an unreadable property is left out
+            except Exception:  # noqa: BLE001
                 continue
             out[(obj.Name, prop)] = _repr(value)
         if obj.TypeId == "Spreadsheet::Sheet":

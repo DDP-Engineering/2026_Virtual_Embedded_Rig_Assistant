@@ -22,10 +22,6 @@ import "./dictation-settings.css";
 
 const queryKey = ["dictation.get"] as const;
 
-/**
- * What a user weighs when choosing a model, shown beside each one. Every model in the catalog needs an entry,
- * so a model added later states its languages, relative speed and relative accuracy here.
- */
 const modelFacts: Record<
   DictationModelId,
   { languages: number; speed: "fast" | "moderate" | "slow"; accuracy: "basic" | "good" | "high" }
@@ -84,9 +80,7 @@ export function DictationSettings({
     },
     dirtyChanged,
   );
-  // Desktop main opens the file picker; the renderer names only the model.
   const installFile = useMutation({
-    // Offline benches report no network; the request goes to Desktop main, not to a server.
     networkMode: "always",
     mutationFn: (id: DictationModelId) => api.invoke("dictation.installFile", { id }),
     onMutate: () => client.cancelQueries({ queryKey }),

@@ -6,15 +6,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
 import { importSoftware, software, softwareRequire } from "../environment/software.mjs";
 
-// The plugin catalogue: one printable HTML page generated from the plugin manifests, the maintainers'
-// catalog.yaml and packs.yaml. Run `npm run docs:plugins` after a plugin change; `--check` fails when
-// the committed page no longer matches the manifests.
-
 const plugins = join(software, "plugins");
 const docs = fileURLToPath(new URL("../../06_SoftwareDocu/", import.meta.url));
 const languages = ["en", "ro", "de", "fr"];
 
-/** Page labels per language; plugin summaries and descriptions come from each manifest's translations. */
 const labels = {
   en: {
     title: "VERA plugin catalogue",
@@ -182,7 +177,6 @@ const esc = (value) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
 
-/** The skill names and descriptions of a plugin, from the front matter of each skills/<name>/SKILL.md. */
 async function skillsOf(folder, parse) {
   const root = join(folder, "skills");
   const names = await readdir(root).catch(() => []);
@@ -195,7 +189,6 @@ async function skillsOf(folder, parse) {
   return skills;
 }
 
-/** Everything the catalogue shows, read from 05_Software/plugins. */
 export async function readCatalogue() {
   const { parse } = await importSoftware("yaml");
   const catalog = parse(await readFile(join(plugins, "catalog.yaml"), "utf8"));
@@ -227,7 +220,6 @@ export async function readCatalogue() {
   return { list, packs, byId };
 }
 
-/** How a program gets onto the machine, in a few words. */
 function installation(program, t) {
   const install = program.install ?? {};
   const ways = [];
@@ -247,7 +239,6 @@ const anchor = (id) => `plugin-${id}`;
 const links = (ids) =>
   ids?.length ? ids.map((id) => `<a href="#${anchor(id)}">${esc(id)}</a>`).join(", ") : "–";
 
-/** A docs entry: a web address as is, a file of the plugin relative to 06_SoftwareDocu. */
 const docLink = (id, url) => {
   const href = /^[a-z]+:/i.test(url) ? url : `../05_Software/plugins/${id}/${url}`;
   return `<li><a href="${esc(href)}">${esc(url)}</a></li>`;
@@ -348,7 +339,6 @@ ul { margin: 4px 0; padding-left: 20px; } .docs { word-break: break-all; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }`;
 
-/** The complete page in one language. `generated` is the date line, left out of the --check comparison. */
 export function renderCatalogue({ list, packs, byId }, language = "en", generated = new Date()) {
   const t = labels[language];
   const sorted = [...list].sort((a, b) => a.name.localeCompare(b.name));
@@ -386,13 +376,11 @@ ${sorted.map((p) => card(p, t, language)).join("\n")}
 `;
 }
 
-/** YYYY-MM-DD in local time. */
 const localDate = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 const withoutDate = (html) => html.replace(/<p class="meta" data-generated>.*<\/p>/, "");
 
-/** Prints the HTML page to an A4 PDF with the Electron that npm installs for VERA. */
 async function printPdf(htmlPath, pdfPath) {
   const folder = await mkdtemp(join(tmpdir(), "vera-plugin-catalogue-"));
   try {

@@ -6,7 +6,6 @@ import PDFDocument from "pdfkit";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const names = ["datasheet", "reference-manual", "application-note"];
-/** PDFKit's document ID is derived from the fixed info/date, so regeneration is reproducible. */
 export function renderMarkdownPdf(markdown, output, title) {
   return new Promise((resolvePromise, reject) => {
     const document = new PDFDocument({

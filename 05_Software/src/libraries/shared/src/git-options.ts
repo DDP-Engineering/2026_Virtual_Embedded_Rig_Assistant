@@ -1,4 +1,3 @@
-/** Git has case-sensitive options, per-command arity and executable aliases. Never normalise raw argv. */
 const reads = new Set(
   "status log diff show blame shortlog describe rev-parse rev-list ls-files ls-tree cat-file grep reflog merge-base name-rev show-ref check-ignore count-objects for-each-ref version help".split(
     " ",
@@ -11,7 +10,6 @@ const writes = new Set(
 );
 const forbidden =
   /^(?:config|filter-branch|filter-repo|mergetool|difftool|gui|citool|daemon|instaweb|send-email|credential.*|hook)$/;
-/** Commands where a bare `-<number>` is a count or a context size, as in `log -5`. */
 const counted = new Set("log show rev-list reflog shortlog grep".split(" "));
 const globals = new Set(
   "-P --no-pager --no-optional-locks --no-replace-objects --literal-pathspecs --glob-pathspecs --noglob-pathspecs --icase-pathspecs --no-lazy-fetch".split(
@@ -19,7 +17,6 @@ const globals = new Set(
   ),
 );
 
-// A descriptor is an option's name, arity and optional risk role. Unknown options require approval.
 type Role = "<write>" | "<discard>" | "<execute>";
 type Arity = "flag" | "value" | "optional";
 interface Option {
@@ -154,7 +151,6 @@ const perCommand: Readonly<Record<string, Option[]>> = {
   "count-objects": descriptors("verbose human-readable"),
 };
 
-// Case-sensitive aliases and their value roles. An attached value consumes the remainder of a bundle.
 const short: Readonly<Record<string, Readonly<Record<string, string>>>> = {
   status: { s: "short", b: "branch", v: "verbose", z: "null", u: "untracked-files", h: "help" },
   log: {
@@ -356,14 +352,11 @@ const extraOptional = "find-renames find-copies break-rewrites";
 const executes =
   "config-env exec-path git-dir work-tree namespace super-prefix config interactive patch edit reedit-message exec open-files-in-pager ext-diff textconv filters gpg-sign sign show-signature verify edit-todo edit-description local-user strategy upload-pack receive-pack";
 
-// Pretty verifies as soon as it sees G, even for an unknown following letter. Ref-filter
-// can verify both peeled signature atoms and signature sort keys (including version sorts).
 const signatureFormat = (value: string) => /%[+ -]?G|%\(\*?signature(?::|\))/.test(value);
 const signatureSort = (value: string) => /^-?(?:(?:version|v):)?\*?signature(?::|$)/.test(value);
 
 function options(command: string, read = reads.has(command)): Option[] {
   const result = [...commonRead, ...(perCommand[command] ?? [])];
-  // Command-specific helper flags: e.g. diff --patch is safe, add --patch is interactive.
   const blocked = executes
     .split(" ")
     .filter(
@@ -394,11 +387,6 @@ function options(command: string, read = reads.has(command)): Option[] {
   return result;
 }
 
-/**
- * Reading one key runs nothing, and a missing identity stops the first commit: `config <key>`,
- * `config --get <key>` and `config get <key>` list, and setting user.name or user.email writes. Every other
- * form stays unavailable, because a configuration value can name a program for Git to run.
- */
 function configArguments(rest: readonly string[]): string[] {
   const flags = rest.filter((arg) => arg.startsWith("-"));
   const operands = rest.filter((arg) => !arg.startsWith("-"));
@@ -422,7 +410,6 @@ function configArguments(rest: readonly string[]): string[] {
   return ["<execute>"];
 }
 
-/** Marking commits and moving between them is a change; `bisect run` and the viewers start programs. */
 function bisectArguments(rest: readonly string[]): string[] {
   const action = rest[0] ?? "";
   if (["log", "terms"].includes(action)) return ["bisect", "<list>"];
@@ -430,7 +417,6 @@ function bisectArguments(rest: readonly string[]): string[] {
   return ["<execute>"];
 }
 
-/** Command position shared by risk projection and fixed execution guards. Unknown globals fail closed. */
 function gitCommandIndex(args: readonly string[]): number | null {
   let index = 0;
   for (; index < args.length; index++) {
@@ -444,7 +430,6 @@ function gitCommandIndex(args: readonly string[]): number | null {
   return index;
 }
 
-/** Execution-only safeguard: an empty diff.external is fail-closed, not a usable disable sentinel. */
 export function gitExecutionArguments(args: readonly string[]): string[] {
   const commandIndex = gitCommandIndex(args);
   if (commandIndex === null) return [...args];
@@ -452,7 +437,6 @@ export function gitExecutionArguments(args: readonly string[]): string[] {
   const subcommand = args[commandIndex + 1];
   let insertion = commandIndex + 1;
   if (["diff", "log", "show"].includes(command ?? "")) {
-    // These commands accept the shared diff options.
   } else if (command === "stash" && ["show", "list"].includes(subcommand ?? "")) {
     insertion++;
   } else if (command === "reflog") {
@@ -463,10 +447,6 @@ export function gitExecutionArguments(args: readonly string[]): string[] {
   return [...args.slice(0, insertion), "--no-ext-diff", ...args.slice(insertion)];
 }
 
-/**
- * The read command that lists what a `git commit` call would record: the staged files, with `-a` every
- * changed tracked file, with paths after `--` those paths. Undefined for every other command.
- */
 export function gitCommitPreviewArguments(args: readonly string[]): string[] | undefined {
   const commandIndex = gitCommandIndex(args);
   if (commandIndex === null || args[commandIndex] !== "commit") return undefined;
@@ -480,7 +460,6 @@ export function gitCommitPreviewArguments(args: readonly string[]): string[] | u
   return all ? [...stat, "HEAD"] : [...stat, "--cached"];
 }
 
-/** Project only the roles needed by declarative rules. Approval arguments remain the original argv. */
 export function gitRuleArguments(args: readonly string[]): string[] {
   const commandIndex = gitCommandIndex(args);
   if (commandIndex === null) return ["<execute>"];
@@ -504,7 +483,6 @@ export function gitRuleArguments(args: readonly string[]): string[] {
   const table = options(command, reads.has(command) || stashRead);
   let ended = false;
   const accept = (name: string, attached: string | undefined, isLong: boolean): boolean => {
-    // Native parse-options permits long abbreviations. Escalate any sensitive candidate even if ambiguous.
     const candidates = table.filter((item) => item.name === name || (isLong && item.name.startsWith(name)));
     for (const item of candidates) if (item.role) roles.add(item.role);
     if (isLong && name.startsWith("no-") && !table.some((item) => item.name === name)) {
@@ -518,7 +496,6 @@ export function gitRuleArguments(args: readonly string[]): string[] {
       return false;
     }
     for (const item of chosen) flags.add(item.name);
-    // The last descriptor wins arity (specific optional forms override a common flag declaration).
     const descriptor = chosen[chosen.length - 1] as Option;
     const value = attached ?? args[index + 1] ?? "";
     if (command === "pull" && descriptor.name === "rebase" && /^(?:i|interactive)$/.test(attached ?? ""))
@@ -530,8 +507,6 @@ export function gitRuleArguments(args: readonly string[]): string[] {
       roles.add("<execute>");
     if (descriptor.arity === "value" && attached === undefined) {
       const next = args[index + 1];
-      // Do not let an unfamiliar optional-value spelling swallow a later risk flag. These
-      // literal-value options are verified to consume even a dash-leading argument in Git.
       const literal =
         (command === "grep" && ["regexp", "file"].includes(name)) ||
         (command === "commit" && ["message", "file", "reuse-message", "reedit-message"].includes(name));
@@ -553,7 +528,6 @@ export function gitRuleArguments(args: readonly string[]): string[] {
     if (arg.startsWith("--")) {
       const equals = arg.indexOf("=");
       const name = arg.slice(2, equals < 0 ? undefined : equals);
-      // Safe negative switches must be exact; repeated negation of a helper switch fails closed.
       if (/^(?:no-)+(?:textconv|ext-diff)$/.test(name) && !["no-textconv", "no-ext-diff"].includes(name))
         roles.add("<execute>");
       accept(name, equals < 0 ? undefined : arg.slice(equals + 1), true);
@@ -623,7 +597,6 @@ export function gitRuleArguments(args: readonly string[]): string[] {
     if (!operands.length || operands[0] === "status") result.push("<list>");
     else roles.add("<write>");
   }
-  // Creating a branch and unstaging a path lose nothing; every other form can overwrite work.
   if (command === "clean") roles.add("<discard>");
   if (command === "checkout" && !(flags.has("create") && !ended)) roles.add("<discard>");
   if (command === "restore" && !(flags.has("staged") && !flags.has("worktree"))) roles.add("<discard>");

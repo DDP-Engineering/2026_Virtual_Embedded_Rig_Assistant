@@ -4,27 +4,16 @@ import { uptime } from "node:os";
 import { join, posix, win32 } from "node:path";
 import { veraError } from "@vera/shared";
 
-/**
- * The one lease registry of bench resources (spec REQ-DATA-f2cbfc23 §5): a per-user folder of lease files, one per
- * identity key, that every VERA process of the user on this machine checks before a run touches a resource, plus
- * markers of resources whose physical state is unknown. Later identity kinds reuse it; they never add a second one.
- */
 export interface LeaseClaim {
-  /** Identity kind, as data (`visa` today). */
   readonly kind: string;
-  /** The registry alias the run named. */
   readonly alias: string;
-  /** The declared resource name, for messages. */
   readonly resource: string;
-  /** Normalized identity keys; two claims conflict when their keys intersect. */
   readonly keys: readonly string[];
-  /** Whether the run may change the resource's physical state (risk device-write or irreversible). */
   readonly actuates: boolean;
 }
 export interface LeaseOwner {
   readonly sessionId: string;
   readonly runId: string;
-  /** A plan run of this process whose leases the run borrows: its keys are neither taken again nor released. */
   readonly parent?: string | undefined;
 }
 export interface ResourceState {
@@ -34,33 +23,20 @@ export interface ResourceState {
   readonly runId: string;
   readonly reason: string;
 }
-/** The leases one run holds. */
 export interface HeldLeases {
-  /** Recorded unknown states of the claimed resources, by alias. */
   readonly states: Readonly<Record<string, ResourceState>>;
-  /** Records the physical state of every claimed key as unknown. */
   markUnknown(reason: string): Promise<void>;
-  /** Removes recorded unknown states of every claimed key. */
   clear(): Promise<void>;
-  /** Removes the lease files; best effort, never throws. */
   release(): Promise<void>;
 }
 export interface ResourceLeasesOptions {
   root: string;
-  /** The app that holds a lease, for messages (`desktop`, `cli`). */
   app: string;
   pid?: number;
-  /** Whether a process still runs; a signal-0 probe by default. */
   alive?: (pid: number) => boolean;
-  /**
-   * When the process with this id started (epoch ms), or undefined when unknown. With it, a live process that
-   * started at another time than the lease's holder is a reused id, and the lease is stale (C15).
-   */
   processStarted?: (pid: number) => Promise<number | undefined>;
-  /** When this process started (epoch ms); from its uptime by default. */
   started?: number;
   now?: () => Date;
-  /** Seconds since this machine started; the system's count by default. */
   uptime?: () => number;
   platform?: NodeJS.Platform;
 }
@@ -75,18 +51,15 @@ interface LeaseFile {
   runId: string;
   actuates: boolean;
   acquiredAt: string;
-  /** When the holder process started; leases written before it existed have none. */
   startedAt?: string;
 }
 
-/** The per-user lease folder: LOCALAPPDATA on Windows, XDG_RUNTIME_DIR or a private temporary folder on Linux. */
 export function leaseRoot(input: {
   platform: NodeJS.Platform;
   env: Readonly<Record<string, string | undefined>>;
   tmpdir: string;
   uid?: number | undefined;
 }): string {
-  // The path rules of the platform asked for, not of the host running this code.
   if (input.platform === "win32") {
     const local = input.env.LOCALAPPDATA;
     return local && win32.isAbsolute(local)
@@ -98,15 +71,12 @@ export function leaseRoot(input: {
   return posix.join(input.tmpdir, `vera-leases-${input.uid ?? "user"}`);
 }
 
-/** The lease file of a key; its state marker replaces `.lease` with `.state`. */
 export function leaseFileName(key: string): string {
   return `${createHash("sha256").update(key).digest("hex").slice(0, 32)}.lease`;
 }
 const stateFileName = (key: string) => leaseFileName(key).replace(/\.lease$/, ".state");
 const RUN_ID = /^[0-9A-Za-z_-]{1,64}$/;
-/** Slack between the clock and the uptime count when a lease is compared with the machine start. */
 const BOOT_MARGIN_MS = 60_000;
-/** Slack between a holder's recorded start and the system's answer (`ps` counts whole seconds). */
 const PID_REUSE_MARGIN_MS = 10_000;
 
 function processAlive(pid: number): boolean {
@@ -157,7 +127,6 @@ export class ResourceLeases {
     return this.options.root;
   }
 
-  /** Creates the folder (0700) once; DENIED when it is a link, not a folder, or open to others on Linux. */
   private folder(): Promise<void> {
     this.ready ??= (async () => {
       await mkdir(this.root, { recursive: true, mode: 0o700 });
@@ -174,12 +143,6 @@ export class ResourceLeases {
     return this.ready;
   }
 
-  /**
-   * Takes every key of the claims, in key order, or none: BUSY `{resource, holder}` when another live process or
-   * run holds one (an unreadable lease counts as held). A lease of a process that no longer runs, or taken before
-   * this machine started, is removed first, and when that run could actuate, the key's state becomes unknown
-   * (`holder-lost`).
-   */
   async acquire(claims: readonly LeaseClaim[], owner: LeaseOwner): Promise<HeldLeases> {
     await this.folder();
     const byKey = new Map<string, LeaseClaim>();
@@ -226,7 +189,6 @@ export class ResourceLeases {
     };
   }
 
-  /** Creates `<root>/runs/<run id>/` empty for a supervised run and returns it. */
   async controlFolder(runId: string): Promise<string> {
     if (!RUN_ID.test(runId)) throw denied();
     await this.folder();
@@ -257,7 +219,6 @@ export class ResourceLeases {
       startedAt: new Date(this.started).toISOString(),
     };
     for (let attempt = 0; attempt < 3; attempt++) {
-      // Complete before it is visible: written aside, then published by an exclusive hard link.
       const temporary = `${path}.${randomUUID()}.tmp`;
       await writeFile(temporary, JSON.stringify(lease), { mode: 0o600 });
       try {
@@ -278,14 +239,11 @@ export class ResourceLeases {
         throw busy(claim.alias, "an unreadable lease");
       }
       if (!validLease(existing, key)) throw busy(claim.alias, "an unreadable lease");
-      // A child run of a plan uses the plan's lease; `drop` never removes it (another run id owns it).
       if (owner.parent !== undefined && existing.runId === owner.parent && existing.pid === this.pid) return;
-      // A lease from before this machine started has no holder left: its PID now names some other process.
       const started = this.now().getTime() - this.uptime() * 1000;
       const beforeStart = Date.parse(String(existing.acquiredAt)) < started - BOOT_MARGIN_MS;
       if (!beforeStart && this.alive(existing.pid) && !(await this.reused(existing)))
         throw busy(claim.alias, `process ${existing.pid}`);
-      // Stale: moved aside atomically, and restored if what moved is no longer the stale lease.
       const tomb = `${path}.${randomUUID()}.stale`;
       try {
         await rename(path, tomb);
@@ -314,10 +272,6 @@ export class ResourceLeases {
     throw busy(claim.alias, "another VERA process");
   }
 
-  /**
-   * The lease's process id now names a process that started at another time: its holder ended and the id was
-   * reused. Unknown either way (an older lease, no answer) keeps the lease held.
-   */
   private async reused(lease: LeaseFile): Promise<boolean> {
     const recorded = lease.startedAt === undefined ? Number.NaN : Date.parse(lease.startedAt);
     if (!Number.isFinite(recorded) || !this.options.processStarted) return false;
@@ -325,15 +279,12 @@ export class ResourceLeases {
     return actual !== undefined && Math.abs(actual - recorded) > PID_REUSE_MARGIN_MS;
   }
 
-  /** Removes a lease only while it is still this run's. */
   private async drop(key: string, runId: string): Promise<void> {
     const path = join(this.root, leaseFileName(key));
     try {
       const lease = await readJson(path);
       if (validLease(lease, key) && lease.runId === runId && lease.pid === this.pid) await unlink(path);
-    } catch {
-      // A lease that cannot be read or removed stays; once this process ends it is stale.
-    }
+    } catch {}
   }
 
   private async state(key: string): Promise<ResourceState | undefined> {

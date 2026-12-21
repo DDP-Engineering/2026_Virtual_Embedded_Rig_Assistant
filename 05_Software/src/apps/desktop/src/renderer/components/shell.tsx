@@ -69,7 +69,6 @@ export function Shell({
   showPlanRequest,
 }: {
   workbenchId?: string | undefined;
-  /** False on pages whose tabs have nothing to show (no workbench, Settings): the panel and its toggle stay away. */
   panelAvailable?: boolean | undefined;
   visibleTabs?: readonly RightPanelTab[] | undefined;
   configurePanelTabs?: (() => void) | undefined;
@@ -169,7 +168,6 @@ export function Shell({
     setSelection({ workbenchId, tab });
   }, [tab, workbenchId]);
   useEffect(() => {
-    // A removed selector or panel must not strand focus on the document body.
     if (panelHadFocus.current && document.activeElement === document.body) {
       const target = tab ? document.getElementById(`tab-${tab}`) : null;
       (
@@ -214,7 +212,6 @@ export function Shell({
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
   }, [bindings, visibleTabs, workbenchId]);
-  // Each panel can grow up to half the window (to the middle of the screen).
   const halfWindow = () =>
     window.innerWidth / 2 / Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
   const ranges = {
@@ -270,9 +267,7 @@ export function Shell({
   useEffect(() => {
     try {
       saveLayout(localStorage, layout);
-    } catch {
-      /* Storage disabled. */
-    }
+    } catch {}
   }, [layout]);
   function resize(side: Side, width: number) {
     const [min, max] = ranges[side];
@@ -523,7 +518,6 @@ export function Shell({
               <SettingsIcon aria-hidden="true" />
               <span className="nav-label">{t("nav.settings")}</span>
             </button>
-            {/* The maker's mark beside Settings: no extra row, so the workbench list keeps its height. */}
             <div className="sidebar-maker" data-sidebar-maker hidden={layout.sidebarCollapsed}>
               <img className="maker-logo maker-logo-light" src={ddpLogoLight} alt="DDP Engineering" />
               <img className="maker-logo maker-logo-dark" src={ddpLogoDark} alt="" aria-hidden="true" />
@@ -621,7 +615,6 @@ export function Shell({
                 aria-labelledby={`tab-${id}`}
               >
                 {tab === id && (
-                  // A failing panel shows its own error; the chat and the other tabs keep working.
                   <ErrorBoundary panel>
                     {panelContent[id] ?? <p className="muted">{t("panel.placeholder")}</p>}
                   </ErrorBoundary>

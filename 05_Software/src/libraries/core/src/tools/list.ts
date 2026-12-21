@@ -6,18 +6,14 @@ import type { ToolDefinition } from "./context.js";
 import { toolLimit, toolPathGuard } from "./context.js";
 import { entryDisappeared, resolveDiscoveryPath } from "./discovery.js";
 
-/** Entries the folders of one level share, in addition to the response size. */
 const LISTED = 5000;
-/** Room in the note for the names of the folders that were not listed in full. */
 const CUT_NAMES = 400;
 
-/** What a cut listing tells the model: where it was cut, and that shallower levels are complete first. */
 function cutNote(count: number, names: string, more: number): string {
   const where = names ? `${names}${more ? ` and ${more} more` : ""}` : `${more} folders`;
   return `Cut after ${count} entries. Not listed in full: ${where}. Every shallower level is listed before deeper ones, and the folders of one level share the room. To see more, list a subfolder with path, or use glob with a narrower pattern.`;
 }
 
-/** The cut folders' names that fit the note's reserved room, and how many are left unnamed. */
 function cutFolders(cut: readonly string[]): [string, number] {
   let names = "";
   let shown = 0;
@@ -50,15 +46,12 @@ export const listTool: ToolDefinition = {
     const { target: base, info } = await resolveDiscoveryPath(guard, args.path ?? ".", signal);
     if (!info.isDirectory()) throw Error("List path must be a directory.");
     type Entry = { name: string; type: "file" | "directory"; bytes: number } | { name: string; type: "link" };
-    // Each entry's position in the tree (its sibling index at every level), so the breadth-first walk
-    // can still be returned in tree order.
     const listed: { entry: Entry; order: number[] }[] = [];
     let remaining =
       toolLimit(ctx, "toolResultChars") -
       JSON.stringify({ entries: [], truncated: true, note: cutNote(LISTED, "x".repeat(CUT_NAMES), LISTED) })
         .length;
     let truncated = false;
-    // Folders not listed in full, named in the note (M12).
     const cut: string[] = [];
     const read = async (path: string, top: boolean) => {
       signal.throwIfAborted();
@@ -77,16 +70,12 @@ export const listTool: ToolDefinition = {
       signal.throwIfAborted();
       return items.sort((a, b) => a.name.localeCompare(b.name));
     };
-    // Breadth-first: every entry of a level is listed before any entry of the next level, so one large
-    // folder cannot hide its siblings (H4).
     let level: { path: string; order: number[]; top: boolean }[] = [
       { path: base.relative, order: [], top: true },
     ];
     for (let depth = args.depth ?? 1; depth > 0 && level.length; depth--) {
       const next: typeof level = [];
       for (const [position, folder] of level.entries()) {
-        // The folders of one level share what is left, so one large folder cannot leave its siblings
-        // looking empty (M12). Room a folder does not use passes to the folders after it.
         const left = level.length - position;
         const room = remaining / left;
         const count = (LISTED - listed.length) / left;
@@ -106,8 +95,6 @@ export const listTool: ToolDefinition = {
           let entry: Entry;
           let target: GuardedPath | undefined;
           if (link) {
-            // Not followed, but named, so a junction does not silently vanish from its folder (M12). A link
-            // whose own name or target the workbench ignores or the host excludes stays out.
             try {
               await guard.resolve(relative);
             } catch (error) {
@@ -129,7 +116,6 @@ export const listTool: ToolDefinition = {
             entry = { name: target.relative, type, bytes: type === "directory" ? 0 : info.size };
           }
           const size = JSON.stringify(entry).length + (listed.length ? 1 : 0);
-          // A folder's first entry needs only the total room, so many folders each still show one.
           if (size > remaining || (placed > 0 && (used + size > room || placed + 1 > count))) {
             truncated = true;
             cut.push(folder.path);

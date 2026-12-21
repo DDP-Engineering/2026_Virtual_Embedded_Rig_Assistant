@@ -32,7 +32,6 @@ it("uses a precommitted initial request identity once and generates ordinary ide
   runtime.onEvent((event) => events.push(event));
   runtime.start({
     systemPrompt: "Test",
-    // "auto" needs no scenario file in prepareModel; the stream above is the whole scenario.
     model: "replay/auto",
     tools: [],
     messages: [],

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-28ad0002 REQ-UX-28ad0003
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { type WorkbenchConfig, workbenchDocsSchema } from "@vera/shared";
@@ -25,7 +24,6 @@ vi.mock("../../api/index.js", async () => {
 });
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 const id = "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C";
-/** Docs shows a folder tree (TASK-66b7d4aa): open the docs folder unless it is already open. */
 async function expandDocs(scope: ParentNode) {
   const folder = scope.querySelector<HTMLElement>('[role="treeitem"][data-tree-path="docs"]');
   if (folder?.getAttribute("aria-expanded") === "false") {
@@ -35,7 +33,6 @@ async function expandDocs(scope: ParentNode) {
     });
   }
 }
-/** Renders like `createElement`, inside a query client as the app does. */
 const withQueries = (
   type: typeof DocumentViewerProvider,
   props: ComponentProps<typeof DocumentViewerProvider> & { key?: string },
@@ -218,7 +215,6 @@ it("rejects mismatched and late viewer responses after closing or scope remount"
     container.remove();
   }
 });
-/** jsdom keeps no scroll offset; give elements a real one for the continuous viewers. */
 function keepScroll() {
   const offsets = new WeakMap<Element, number>();
   const original = Object.getOwnPropertyDescriptor(Element.prototype, "scrollTop");
@@ -246,7 +242,6 @@ const press = (target: Element | null, key: string, init: KeyboardEventInit = {}
     target?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...init }));
   });
 
-// REQ-UX-8a994f4b REQ-NFR-0fe89e49 REQ-UX-58cf59b2 REQ-UX-fe9ec5c2 REQ-UX-3eb27a6c
 it("scrolls large text continuously with a bounded DOM, absolute line numbers, find and go to line", async () => {
   const restore = keepScroll();
   const container = document.createElement("div");
@@ -266,20 +261,17 @@ it("scrolls large text continuously with a bounded DOM, absolute line numbers, f
   try {
     await render();
     const body = container.querySelector<HTMLElement>(".document-body");
-    // The whole file is one scroll height, the cited lines are in view, and no navigation buttons show.
     expect(container.querySelector<HTMLElement>(".document-lines")?.style.height).toBe("40000px");
     expect(container.querySelectorAll("[data-line]").length).toBeLessThan(200);
     expect(container.querySelector('[data-line="1500"]')?.textContent).toBe("1500Source 1500");
     expect(container.querySelectorAll('[aria-current="true"]')).toHaveLength(3);
     expect(container.querySelector("button")).toBeNull();
     expect(container.querySelector("[data-document-find]")).toBeNull();
-    // Scrolling to the top renders the first lines instead.
     if (body) body.scrollTop = 0;
     await act(async () => body?.dispatchEvent(new Event("scroll")));
     expect(container.querySelector('[data-line="1"]')).not.toBeNull();
     expect(container.querySelector('[data-line="1500"]')).toBeNull();
     expect(container.querySelectorAll("[data-line]").length).toBeLessThan(200);
-    // Ctrl+G shows a field that jumps to a line; Escape hides it again.
     await render(0, 1);
     const goto = container.querySelector<HTMLInputElement>("[data-document-goto]");
     expect(document.activeElement).toBe(goto);
@@ -288,7 +280,6 @@ it("scrolls large text continuously with a bounded DOM, absolute line numbers, f
     expect(container.querySelector('[data-line="1800"]')?.textContent).toBe("1800Source 1800");
     await press(goto, "Escape");
     expect(container.querySelector("[data-document-goto]")).toBeNull();
-    // Ctrl+F finds across the whole file, marks matches and steps with Enter and Shift+Enter.
     await render(1, 1);
     const find = container.querySelector<HTMLInputElement>("[data-document-search]");
     await typeInto(find, "source 19");
@@ -308,7 +299,6 @@ it("scrolls large text continuously with a bounded DOM, absolute line numbers, f
   }
 });
 
-// REQ-UX-8a994f4b REQ-UX-58cf59b2 REQ-UX-fe9ec5c2 REQ-NFR-0fe89e49
 it("keeps a text tab's line, clamps go to line, reports no match and stays bounded for any size", async () => {
   const restore = keepScroll();
   const container = document.createElement("div");
@@ -326,14 +316,12 @@ it("keeps a text tab's line, clamps go to line, reports no match and stays bound
   const body = () => container.querySelector<HTMLElement>(".document-body");
   const rows = () => container.querySelectorAll("[data-line]").length;
   try {
-    // A kept first visible line wins over the cited start.
     await act(async () =>
       root.render(createElement(DocumentBody, { content: text(600, 412), place: { line: 300 } })),
     );
     expect(body()?.scrollTop).toBe(299 * 20);
     expect(container.querySelector('[data-line="300"]')).not.toBeNull();
     await act(async () => root.render(createElement("div")));
-    // 600 000 lines stay under 300 rendered rows at the top, in the middle and at the end.
     const huge = text(600_000);
     const render = (gotoRequest: number, findRequest = 0) =>
       act(async () => root.render(createElement(DocumentBody, { content: huge, gotoRequest, findRequest })));
@@ -361,10 +349,8 @@ it("keeps a text tab's line, clamps go to line, reports no match and stays bound
     expect(container.querySelector('[role="status"]')?.textContent).toBe("0 of 0");
     expect(body()?.scrollTop).toBe(before);
     await act(async () => root.render(createElement("div")));
-    // A short file renders every line.
     await act(async () => root.render(createElement(DocumentBody, { content: text(10) })));
     expect(rows()).toBe(10);
-    // An empty file shows no lines.
     await act(async () => root.render(createElement(DocumentBody, { content: text(0) })));
     expect(rows()).toBe(0);
   } finally {
@@ -374,14 +360,12 @@ it("keeps a text tab's line, clamps go to line, reports no match and stays bound
   }
 });
 
-// REQ-UX-64738341
 it("shows office extractions as numbered slides and sections with the cited unit in view", async () => {
   await api.invoke("workbench.open", { folder: "/mock/demo-board" });
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
   const scrolled: string[] = [];
-  // jsdom has no layout; record which unit the viewer brings into view.
   const original = Object.getOwnPropertyDescriptor(Element.prototype, "scrollIntoView");
   Element.prototype.scrollIntoView = function (this: HTMLElement) {
     scrolled.push(this.dataset.slide ?? this.dataset.heading ?? "");
@@ -407,7 +391,6 @@ it("shows office extractions as numbered slides and sections with the cited unit
     await settle();
     const slides = [...container.querySelectorAll<HTMLElement>("[data-source-current] [data-slide]")];
     expect(slides.map((s) => s.querySelector("h3")?.textContent)).toEqual(["Slide 1", "Slide 2"]);
-    // Slides are headed sections inside the one named document region, not landmarks of their own.
     expect(
       container.querySelectorAll(
         "[data-source-current] section[aria-label], [data-source-current] section[aria-labelledby]",
@@ -429,7 +412,6 @@ it("shows office extractions as numbered slides and sections with the cited unit
     ).toBe("reset");
     expect(scrolled).toContain("reset");
     expect(document.activeElement).toBe(sections[2]);
-    // REQ-UX-9be5fd96: #h= opens the untitled leading section.
     await act(async () => container.querySelector<HTMLButtonElement>('[data-action="close-tab"]')?.click());
     target = "docs/review.docx#h=";
     scrolled.length = 0;
@@ -449,7 +431,6 @@ it("shows office extractions as numbered slides and sections with the cited unit
   }
 });
 
-// REQ-UX-f5d6e9e4 REQ-REL-85ae1f66 REQ-UX-541a5bee
 it("offers Open in default app for allowlisted workbench documents only and shows its errors in place", async () => {
   const { indexLease } = await api.invoke("workbench.open", { folder: "/mock/demo-board" });
   const container = document.createElement("div");
@@ -469,7 +450,6 @@ it("offers Open in default app for allowlisted workbench documents only and show
       start: 1,
       end: 1,
     },
-    // An artifact with an allowlisted name still has no external action.
     "summary.md": {
       kind: "artifact",
       path: "summary.md",
@@ -531,7 +511,6 @@ it("offers Open in default app for allowlisted workbench documents only and show
     await expandDocs(container);
     const external = (scope: ParentNode | null | undefined) =>
       scope?.querySelector<HTMLButtonElement>('[data-action="open-external"]') ?? null;
-    // Docs tree: the row's context menu offers it for allowlisted documents only (TASK-66b7d4aa).
     expect(external(container.querySelector('[role="tree"]'))).toBeNull();
     const externalItem = async (path: string) => {
       await act(async () => {
@@ -539,7 +518,6 @@ it("offers Open in default app for allowlisted workbench documents only and show
           .querySelector(`[role="treeitem"][data-tree-path="${path}"]`)
           ?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
       });
-      // The default application is in the row menu's Open in submenu (TASK-eae3a69e).
       await act(async () =>
         container.querySelector<HTMLButtonElement>('[data-tree-menu] [data-menu-action="open-in"]')?.click(),
       );
@@ -560,8 +538,6 @@ it("offers Open in default app for allowlisted workbench documents only and show
     const item = await externalItem("docs/review.docx");
     await act(async () => item?.click());
     expect(opened).toEqual([{ path: "docs/review.docx" }]);
-    // The document tab's menu (TASK-6c4aeed8): offered for a workbench document, not for code,
-    // managed downloads or artifacts; the document panel itself has no buttons.
     await act(async () => container.querySelector<HTMLButtonElement>("[data-test-open]")?.click());
     await settle();
     const dialog = () => container.querySelector<HTMLElement>("[data-source-current]");
@@ -589,7 +565,6 @@ it("offers Open in default app for allowlisted workbench documents only and show
     expect(opened.at(-1)).toEqual({ path: "docs/a.pdf" });
     expect(container.querySelector('[data-tab-notices] [data-i18n="errors.INTERNAL"]')).toBeTruthy();
     expect(dialog()).toBeTruthy();
-    // A failure from the tree's menu shows in the tree.
     const failing = await externalItem("docs/a.pdf");
     await act(async () => failing?.click());
     await settle();
@@ -615,7 +590,6 @@ it("offers Open in default app for allowlisted workbench documents only and show
   }
 });
 
-/** A text source for any path, so tests can open many distinct sources. */
 function textSources() {
   const invoke = api.invoke.bind(api);
   return vi.spyOn(api, "invoke").mockImplementation((async (channel: string, request: { path?: string }) =>
@@ -635,7 +609,6 @@ function textSources() {
       : invoke(channel as "app.info", request as never)) as typeof api.invoke);
 }
 
-// REQ-UX-d64f086f
 it("moves focus into a document tab, back to the opener on Escape, and to the Chat tab when it closes", async () => {
   const spy = textSources();
   const container = document.createElement("div");
@@ -684,7 +657,6 @@ it("moves focus into a document tab, back to the opener on Escape, and to the Ch
   }
 });
 
-// REQ-UX-d64f086f
 it("keeps the source open when Escape only ends an IME composition", async () => {
   const spy = textSources();
   const container = document.createElement("div");
@@ -724,7 +696,6 @@ it("keeps the source open when Escape only ends an IME composition", async () =>
   }
 });
 
-// REQ-UX-05c5b146 REQ-UX-d64e808a
 it("reports active indexing in Files and warns about large selections before saving", async () => {
   const { indexLease } = await api.invoke("workbench.open", { folder: "/mock/demo-board" });
   const GiB = 1024 ** 3;
@@ -760,7 +731,6 @@ it("reports active indexing in Files and warns about large selections before sav
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
-  // Production defaults: cached data never goes stale on its own (main.tsx).
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Number.POSITIVE_INFINITY } },
   });
@@ -807,7 +777,6 @@ it("reports active indexing in Files and warns about large selections before sav
     );
     expect(container.querySelector('[data-action="reindex"]')?.getAttribute("aria-busy")).toBe("true");
     await publish("ready", 5, 0, 102);
-    // A late indexing update cannot roll back the ready status.
     await publish("indexing", 2, 0, 101);
     await settle();
     expect(container.querySelector('[data-action="reindex"]')?.getAttribute("data-index-state")).toBe(
@@ -819,7 +788,6 @@ it("reports active indexing in Files and warns about large selections before sav
       "exceptions",
     );
     expect(container.querySelector('[data-action="reindex"]')?.getAttribute("aria-busy")).toBe("false");
-    // The Documents section warns beside its preview statement while the preview is too large.
     const section = (include: string) =>
       act(async () =>
         root.render(
@@ -846,11 +814,9 @@ it("reports active indexing in Files and warns about large selections before sav
       await settle();
       expect(container.querySelector("[data-docs-preview]")).not.toBeNull();
       expect(warning() !== null, include).toBe(shown);
-      // Nothing is indexing yet on this page, so the text does not claim it.
       if (shown) expect(warning()).not.toContain("continues");
       if (include === "huge/**") expect(warning()).toContain("at least 12");
     }
-    // REQ-UX-d64e808a: a raised resolved threshold keeps the 2,001-file preview quiet.
     await act(async () =>
       root.render(
         createElement(
@@ -875,10 +841,8 @@ it("reports active indexing in Files and warns about large selections before sav
     await act(async () => root.unmount());
     container.remove();
   }
-  // Six previews with their 400 ms debounce each.
 }, 15000);
 
-// REQ-UX-adae0c2f
 it("offers Use .gitignore, changes the draft and sends the switch with the scan and the preview", async () => {
   const invoke = vi.spyOn(api, "invoke");
   const changed: { gitignore: boolean }[] = [];
@@ -923,7 +887,6 @@ it("offers Use .gitignore, changes the draft and sends the switch with the scan 
   }
 });
 
-// REQ-UX-f6c347b8
 it("shows stopped indexing with a Restart action that restarts the indexer", async () => {
   const { indexLease } = await api.invoke("workbench.open", { folder: "/mock/demo-board" });
   const original = api.invoke.bind(api);
@@ -961,7 +924,6 @@ it("shows stopped indexing with a Restart action that restarts the indexer", asy
     const stopped = () => container.querySelector("[data-indexer-stopped]");
     const reindex = () => container.querySelector<HTMLButtonElement>('[data-action="reindex"]');
     expect(stopped()).toBeNull();
-    // A stopped status event shows the message; Reindex waits, since it would empty the index first.
     const deliver = (state: string, revision: number, extra: Record<string, unknown> = {}) =>
       act(async () => {
         for (const on of handlers)
@@ -992,7 +954,6 @@ it("shows stopped indexing with a Restart action that restarts the indexer", asy
     await settle();
     expect(stopped()).toBeNull();
     expect(reindex()?.disabled).toBe(false);
-    // Keyword-only indexing says why and what to do; the note goes once vectors are back.
     const semantic = () => container.querySelector("[data-semantic-unavailable]");
     expect(semantic()).toBeNull();
     await deliver("ready", 103, { semanticUnavailable: true });
@@ -1001,7 +962,6 @@ it("shows stopped indexing with a Restart action that restarts the indexer", asy
     await deliver("ready", 104);
     await settle();
     expect(semantic()).toBeNull();
-    // Documents stay listed meanwhile.
     await expandDocs(container);
     expect(container.querySelectorAll("[data-document]")).toHaveLength(10);
   } finally {
@@ -1012,7 +972,6 @@ it("shows stopped indexing with a Restart action that restarts the indexer", asy
   }
 });
 
-// REQ-UX-b189ed46 REQ-UX-4c2257b2
 it("edits the maximum file size and indexed files and marks invalid values", async () => {
   let latest: WorkbenchConfig["docs"] = {
     include: ["docs/**"],
@@ -1047,7 +1006,6 @@ it("edits the maximum file size and indexed files and marks invalid values", asy
     await enter(count, "500");
     expect(latest).toMatchObject({ maxFileMB: 25, maxFiles: 500 });
     expect(alerts()).toEqual([]);
-    // REQ-DATA-3bae7e69: above 500 MB is refused like zero.
     for (const text of ["0", "-3", "abc", "1,000", "600"]) {
       await enter(size, text);
       expect(size().value).toBe(text);
@@ -1055,7 +1013,6 @@ it("edits the maximum file size and indexed files and marks invalid values", asy
       expect(alerts()).toEqual(["Enter a number above zero and up to 500, or leave the field empty."]);
       expect(workbenchDocsSchema.safeParse(latest).success).toBe(false);
     }
-    // "," is a decimal mark as in "2,5"; "1,000" above is refused, never read as 1.
     await enter(size, "2,5");
     expect(latest.maxFileMB).toBe(2.5);
     await enter(size, "");
@@ -1076,7 +1033,6 @@ it("edits the maximum file size and indexed files and marks invalid values", asy
   }
 });
 
-// REQ-UX-b333a5d6
 it("shows a document skipped for its size with its status and reason in every language", async () => {
   const { indexLease } = await api.invoke("workbench.open", { folder: "/mock/demo-board" });
   const container = document.createElement("div");
@@ -1119,7 +1075,6 @@ it("shows a document skipped for its size with its status and reason in every la
   }
 });
 
-// REQ-UX-0c1aea14 REQ-UX-597b7c82
 it("shows the count guard with its top folders, Index anyway and Edit exclusions in every language", async () => {
   const { indexLease } = await api.invoke("workbench.open", { folder: "/mock/demo-board" });
   const guard = {
@@ -1205,7 +1160,6 @@ it("shows the count guard with its top folders, Index anyway and Edit exclusions
     await render(false);
     await settle();
     expect(block()?.getAttribute("role")).toBe("alert");
-    // The guard replaces the volume warning; the documents indexed earlier stay listed.
     expect(container.querySelector("[data-volume-warning]")).toBeNull();
     for (const [language, [text, folder, anyway, edit]] of Object.entries(expected)) {
       await act(async () => {
@@ -1224,7 +1178,6 @@ it("shows the count guard with its top folders, Index anyway and Edit exclusions
     expect(editExclusions).toHaveBeenCalledOnce();
     await act(async () => button("index-anyway")?.click());
     expect(invoke).toHaveBeenCalledWith("docs.approve", { workbenchId: id, files: 12000 });
-    // Indexing starts: the next selection reports no guard and the block goes away.
     await act(async () => {
       for (const on of handlers)
         on({
@@ -1243,7 +1196,6 @@ it("shows the count guard with its top folders, Index anyway and Edit exclusions
     });
     await settle();
     expect(block()).toBeNull();
-    // A read-only workbench cannot approve.
     await act(async () => {
       for (const on of handlers)
         on({

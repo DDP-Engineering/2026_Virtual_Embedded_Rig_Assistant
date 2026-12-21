@@ -1,10 +1,3 @@
-"""connect-test, subscribe, publish and request of mqtt-tool (spec REQ-DATA-96d18686 section 4).
-
-Everything the profile and arguments can refuse is refused before the first packet. Subscribe is bounded by time,
-messages and bytes and appends every message as it arrives; publish and request send their PUBLISH once and never
-reconnect; a delivery once recorded is never rewritten as cancelled.
-"""
-
 from __future__ import annotations
 
 import base64
@@ -30,15 +23,12 @@ MAX_UNCORRELATED = 20
 
 
 class Run:
-    """One network operation: profile, credential, connection and the result document kept current on disk."""
-
     def __init__(self, args: Any, document: dict[str, Any], profile: Profile, cwd: Path, spelled: Path) -> None:
         self.args, self.document, self.profile, self.cwd, self.spelled = args, document, profile, cwd, spelled
         self.folder: Path | None = None
         self.credential: credentials.Credential | None = None
         self.connection: Connection | None = None
 
-    # ---- checks before any packet -------------------------------------------------------------------------------
 
     def check_credential(self) -> None:
         wanted, given = self.profile.credential, self.args.credential
@@ -80,7 +70,6 @@ class Run:
             raise refused("topic-denied", f"{topic[:200]} is not a publish topic of the profile; mqtt-tool publishes only to declared topics.")
         return entry
 
-    # ---- results ------------------------------------------------------------------------------------------------
 
     def describe(self) -> None:
         tls = self.profile.data["tls"]
@@ -98,7 +87,6 @@ class Run:
         )
 
     def save(self) -> None:
-        """The document as it stands while the run goes on: incomplete until the final write (spec section 5)."""
         if self.folder is not None:
             status = self.document["status"]
             report.write_json(self.folder / "result.json", {**self.document, "status": "incomplete" if status == "pass" else status, "finishedAt": None})
@@ -109,7 +97,6 @@ class Run:
         self.document["client"] = {"id": connection.client_id, "protocol": self.profile.protocol, "cleanSession": True}
         self.document["status"] = "incomplete"
         if self.credential is not None:
-            # The profile, a workbench file, picks the broker; the approved command line shows only the reference.
             broker = self.document["broker"]
             self.document["warnings"].append(
                 report.problem("credential-sent", f"The stored credential {self.credential.ref} goes to {broker['host']}:{broker['port']}, the broker the profile names.")
@@ -123,7 +110,7 @@ class Run:
 
 
 def capabilities(document: dict[str, Any]) -> None:
-    import paho  # noqa: PLC0415 - the installed version, reported as is
+    import paho  # noqa: PLC0415
 
     document["backend"] = {
         "client": f"paho-mqtt {getattr(paho, '__version__', 'unknown')}",
@@ -134,9 +121,6 @@ def capabilities(document: dict[str, Any]) -> None:
         "session": "clean only",
         "verified": "local test broker only",
     }
-
-
-# ---- subscribe --------------------------------------------------------------------------------------------------
 
 
 def _bound(value: int | None, default: int, cap: int, option: str) -> int:
@@ -180,8 +164,6 @@ def _properties(message: mqtt.MQTTMessage) -> dict[str, Any] | None:
 
 
 class Classifier:
-    """retained / duplicate / stale / new, per topic, from the flags and the schema's sequence field."""
-
     def __init__(self, profile: Profile) -> None:
         self.profile = profile
         self.last: dict[str, int] = {}
@@ -323,11 +305,7 @@ def subscribe(run: Run) -> None:
         raise Ended("incomplete", "disconnected", "The connection was lost and the reconnect policy is used up; messages before the gap are kept.")
 
 
-# ---- publish and request ----------------------------------------------------------------------------------------
-
-
 def _send(run: Run, connection: Connection, entry: dict[str, Any], data: bytes, retain: bool, properties: Properties | None) -> tuple[str, int]:
-    """Sends the PUBLISH once and waits for its outcome; the delivery is saved before the function returns."""
     published = run.document["publish"]
     info = connection.client.publish(entry["topic"], data, entry["qos"], retain, properties=properties)
     if info.rc != mqtt.MQTT_ERR_SUCCESS:
@@ -466,7 +444,6 @@ OPERATIONS = {"connect-test": connect_test, "subscribe": subscribe, "publish": p
 
 
 def prepare(run: Run) -> None:
-    """Every check that needs no packet, so a refusal comes before the run folder and the connection."""
     run.check_credential()
     if run.args.operation == "subscribe":
         subscribe_plan(run)
@@ -480,5 +457,4 @@ def prepare(run: Run) -> None:
             if run.args.timeout is not None and not 100 <= run.args.timeout <= 60000:
                 raise refused("usage", "--timeout takes 100 to 60000 ms.")
         run.payload(entry)
-    # The credential is read last: a refusal above never consumes it.
     run.read_credential()

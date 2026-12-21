@@ -1,6 +1,3 @@
-"""Findings: positions, fingerprints, deduplication across units, suppressions, baseline and fix candidates
-(spec REQ-DATA-4dccfd8a sections 4.2, 4.4, 5 and 7)."""
-
 from __future__ import annotations
 
 import fnmatch
@@ -30,8 +27,6 @@ def severity(check: str) -> str:
 
 
 class Sources:
-    """File bytes, read once, for offsets -> line/column and hashes."""
-
     def __init__(self) -> None:
         self._data: dict[str, bytes | None] = {}
 
@@ -125,7 +120,7 @@ class Collector:
             n_line, n_column, _ = self.sources.position(note_path, note_offset)
             shown_note = workspace.relative(self.project, note_path)
             if (shown_note, n_line, n_column, note_message) == (shown, line, column, text):
-                continue  # the analyzer repeats the diagnostic as its last path step
+                continue
             notes.append({"file": shown_note, "line": n_line, "column": n_column, "message": note_message})
             if len(notes) >= NOTES_LIMIT:
                 break
@@ -139,7 +134,7 @@ class Collector:
                 replacements.append({"path": _path(r.get("FilePath"), directory), "offset": int(r.get("Offset") or 0),
                                      "length": int(r.get("Length") or 0), "text": str(r.get("ReplacementText") or "")})
             except (AttributeError, TypeError, ValueError):
-                continue  # an unusable replacement is no fix candidate; the finding stays
+                continue
         if replacements:
             finding["fix"] = True
             self.replacements[key] = replacements
@@ -147,8 +142,6 @@ class Collector:
 
     def add_located(self, engine: str, check: str, level: str, severity_: str, message: str, locations: list[tuple[str, int, int, Any]],
                     directory: str, unit_file: str, cwe: int | None = None) -> None:
-        """A finding an engine reports by file, line and column (cppcheck); the first location is the finding, the
-        others are its notes."""
         path = _path(locations[0][0], directory)
         if path is None or not self.inside(path):
             self.outside += 1
@@ -193,7 +186,6 @@ class Collector:
         return out
 
     def candidates(self, findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """Whole-line edit blocks per finding and file, with the file's hash at analysis time."""
         out: list[dict[str, Any]] = []
         for finding in findings:
             replacements = self.replacements.get(finding["_key"])
@@ -272,8 +264,6 @@ def suppress(findings: list[dict[str, Any]], rules: list[dict[str, Any]]) -> Non
 
 
 def apply_baseline(findings: list[dict[str, Any]], baseline: dict[str, Any], analyzed_files: set[str], enabled: set[str]) -> list[dict[str, Any]]:
-    """Mark new/existing; return the baseline findings that are gone while every unit that saw them analysed now with
-    their check still enabled (a disabled check fixes nothing)."""
     previous = {f.get("fingerprint"): f for f in baseline.get("findings") or [] if isinstance(f, dict)}
     current = {f["fingerprint"] for f in findings}
     for finding in findings:
@@ -286,7 +276,6 @@ def apply_baseline(findings: list[dict[str, Any]], baseline: dict[str, Any], ana
         check = str(old.get("check") or "")
         if not check_enabled(check, enabled):
             continue
-        # "*" is a finding in a header cppcheck reported without its unit: every unit must have been analysed.
         if units and all(u in analyzed_files or (u == "*" and "*" in analyzed_files) for u in units):
             fixed.append({"fingerprint": fingerprint, "check": old.get("check"), "file": old.get("file"), "line": old.get("line"),
                           "message": old.get("message")})
@@ -294,8 +283,6 @@ def apply_baseline(findings: list[dict[str, Any]], baseline: dict[str, Any], ana
 
 
 def check_enabled(check: str, enabled: set[str]) -> bool:
-    """Whether a finding's check ran: clang-tidy checks by name, compiler diagnostics always, cppcheck ids whenever
-    cppcheck ran (its checkers report names checkers, not the ids its findings carry)."""
     if check.startswith("clang-diagnostic-"):
         return True
     if check.startswith("cppcheck:"):

@@ -82,7 +82,6 @@ it("dispatches a Constrained Language PowerShell block once as its exact UTF-16 
   expect(f.service.list("bench-a")[0]?.dispatchEligible).toBe(false);
   expect(f.pty.write).toHaveBeenCalledTimes(1);
   const data = f.pty.write.mock.calls[0]![0] as string;
-  // One ASCII line that needs no .NET call: Constrained Language refuses [Convert] and [Text.Encoding].
   expect(data).toMatch(/^[\x20-\x7e]+\r$/);
   const codes = data.match(/^Invoke-Expression \(-join \[char\[\]\]\(([0-9,]+)\)\)\r$/)![1]!;
   expect(String.fromCharCode(...codes.split(",").map(Number))).toBe(text);

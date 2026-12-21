@@ -1,7 +1,3 @@
-"""Device profiles of ble-tool (spec REQ-DATA-e8502710 section 3): validated completely before the radio is used
-(REQ-SEC-1c16a89f). A profile describes a device type; the registry entry names the unit.
-"""
-
 from __future__ import annotations
 
 import json
@@ -39,7 +35,6 @@ LIMITS = {
 
 
 def normalize_uuid(text: Any) -> str | None:
-    """The 128-bit lower-case form of a 16-, 32- or 128-bit UUID, or None."""
     if not isinstance(text, str):
         return None
     value = text.lower()

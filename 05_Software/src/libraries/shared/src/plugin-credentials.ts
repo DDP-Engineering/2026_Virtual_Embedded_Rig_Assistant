@@ -1,20 +1,10 @@
 import { z } from "zod";
 
-/**
- * Plugin credentials stored by the host and handed to approved runs of the plugin that declares them, of any tier (spec
- * REQ-DATA-96d18686 section 1): MQTT broker logins (scope mqtt), Wokwi CI tokens (scope wokwi) and CODESYS device users
- * (scope codesys, spec REQ-DATA-8443e166 section 6). The renderer sees
- * references and storage, never a username, password or token.
- */
-
-/** The credential scopes a plugin program may declare. */
 export const pluginCredentialScopeSchema = z.enum(["mqtt", "wokwi", "codesys"]);
 export type PluginCredentialScope = z.infer<typeof pluginCredentialScopeSchema>;
-/** 1-64 lowercase letters, digits and dashes, a letter or digit at both ends. */
 export const credentialReferenceSchema = z
   .string()
   .regex(/^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/, "Use 1-64 lowercase letters, digits and dashes.");
-/** The CredentialStore id of a plugin credential. */
 export function pluginCredentialId(scope: PluginCredentialScope, ref: string): string {
   return `${scope}:${ref}`;
 }
@@ -24,12 +14,10 @@ export const mqttCredentialSaveSchema = z.strictObject({
   username: z.string().max(256).refine(noControl, "No control characters.").optional(),
   password: z.string().min(1).max(1024).refine(noControl, "No control characters."),
 });
-/** A Wokwi CI token under a reference; it has no username. */
 export const wokwiCredentialSaveSchema = z.strictObject({
   ref: credentialReferenceSchema,
   token: z.string().min(1).max(1024).refine(noControl, "No control characters."),
 });
-/** A CODESYS runtime device user: the username is required. */
 export const codesysCredentialSaveSchema = z.strictObject({
   ref: credentialReferenceSchema,
   username: z.string().min(1).max(256).refine(noControl, "No control characters."),
@@ -45,7 +33,6 @@ export const pluginCredentialListSchema = z.strictObject({
       z.strictObject({
         ref: credentialReferenceSchema,
         storage: z.enum(["encrypted", "unprotected"]).nullable(),
-        /** A saved credential exists but could not be decrypted on this computer; it must be entered again. */
         keyUnreadable: z.literal(true).optional(),
       }),
     )
@@ -53,7 +40,6 @@ export const pluginCredentialListSchema = z.strictObject({
   secureStorage: z.boolean(),
 });
 export type PluginCredentialList = z.infer<typeof pluginCredentialListSchema>;
-/** At most this many credentials of one scope are stored. */
 export const PLUGIN_CREDENTIALS_MAX = 64;
 
 export const scopedPluginCredentialSaveSchema = z.discriminatedUnion("scope", [

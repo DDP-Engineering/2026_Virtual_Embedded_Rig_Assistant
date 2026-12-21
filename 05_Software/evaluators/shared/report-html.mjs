@@ -1,17 +1,3 @@
-/**
- * Renders a family's report model into one self-contained HTML page: inline CSS and SVG, no script,
- * no network access, light and dark theme. A family turns its run.json into this model:
- *
- *   { title, status, source, identity: [[label, value]], compatibility: {...},
- *     thresholds: [{ name, value, limit, op, unit, pass }],
- *     metrics: [{ key, label, value, unit, better: "higher" | "lower" }],
- *     tables: [{ title, columns, rows }],
- *     caseColumns: [label], cases: [{ id, status, values: [...], blocks: [block] }] }
- *
- * A block is { title, text } | { title, json } | { title, list } | { title, table: { columns, rows } }
- * | { title, link: { label, href } } with a relative href (an events file beside the run).
- */
-
 export const escapeHtml = (value) =>
   String(value ?? "")
     .replaceAll("&", "&amp;")
@@ -38,7 +24,6 @@ export function formatValue(value, unit) {
   return value.toFixed(3);
 }
 
-/** Compares two report models: deltas only when their compatibility identities match. */
 export function compareModels(model, reference) {
   const compatible = stable(model.compatibility) === stable(reference.compatibility);
   const mine = new Map(model.identity);
@@ -57,7 +42,6 @@ export function compareModels(model, reference) {
           const ref = byKey.get(m.key);
           const delta = m.value - ref.value;
           const better = m.better === "lower" ? delta < 0 : m.better === "higher" ? delta > 0 : null;
-          // A measurement may carry its noise band; a change within it is not a change.
           const tolerance = Math.max(m.tolerance ?? 0, ref.tolerance ?? 0);
           return {
             ...m,

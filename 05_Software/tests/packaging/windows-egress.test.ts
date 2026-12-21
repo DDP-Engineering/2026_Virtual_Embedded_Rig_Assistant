@@ -1,4 +1,3 @@
-// REQ-TEST-803bb75d REQ-TEST-b111844b REQ-SEC-b4170ade
 import { readFile } from "node:fs/promises";
 import { expect, it } from "vitest";
 // @ts-expect-error Native ESM tooling helper.
@@ -23,8 +22,6 @@ const {
   windowsEvidenceRecord,
 } = windows;
 
-// Recorded with pktmon + tracerpt (see the fixture's comment): node PID 40512 served and requested
-// 127.0.0.1:62897; its child PID 44384 connected to example.com 104.20.23.154:443.
 const sample = await readFile(new URL("../fixtures/pktmon/kernel-events.xml", import.meta.url), "utf8");
 const root = 40512;
 const sentinel = { pid: 40512, port: 62897 };
@@ -38,7 +35,6 @@ it("reads process starts and socket events from the recorded tracerpt XML", () =
   expect(network).toContainEqual(
     expect.objectContaining({ pid: 40512, saddr: "127.0.0.1", daddr: "127.0.0.1", dport: 62897 }),
   );
-  // Other processes' traffic is in the capture too.
   expect(network.some((event: { pid: number }) => event.pid === 4)).toBe(true);
   expect([...processTree(processes, root)].sort()).toEqual([40512, 44384]);
 });
@@ -48,7 +44,6 @@ it("names a child process's connection to an outside address and ignores other p
   expect(result.status).toBe("FAIL");
   expect(result.errors).toContain("Forbidden destination: AF_INET 104.20.23.154:443 pid=44384");
   expect(result.errors.every((error: string) => error.includes("pid=44384"))).toBe(true);
-  // The root's own requests to the allowed loopback port pass.
   expect(result.destinations).toContainEqual(
     expect.objectContaining({ pid: 40512, address: "127.0.0.1", port: 62897, allowed: true }),
   );
@@ -56,7 +51,6 @@ it("names a child process's connection to an outside address and ignores other p
 });
 
 it("passes the tree whose only traffic is the allowed loopback endpoint, and rejects it offline", () => {
-  // Without the child, the root's loopback requests are its only traffic.
   const rootOnly = sample.replace(/<Event [^>]*>(?:(?!<\/Event>)[\s\S])*?\b44384\b[\s\S]*?<\/Event>/g, "");
   expect(checkWindowsEgress(rootOnly, root, exactLoopback(62897), sentinel)).toMatchObject({
     status: "PASS",
@@ -64,12 +58,10 @@ it("passes the tree whose only traffic is the allowed loopback endpoint, and rej
   });
   const offline = checkWindowsEgress(rootOnly, root, [], sentinel);
   expect(offline.status).toBe("FAIL");
-  // Only the root's request out to 62897 counts; its accepted side of the same connection is inbound.
   expect(offline.errors).toEqual(["Forbidden destination: AF_INET 127.0.0.1:62897 pid=40512"]);
 });
 
 it("ignores connections the tree accepted, like Playwright's inspector client, on any port", () => {
-  // The recorded accept (15), receive and send of the root's server side, moved to an inspector-like port.
   const serverSide = (event: string) =>
     /<EventID>(?:15|10|11|18|13)<\/EventID>/.test(event) &&
     /<Data Name="PID">\s*40512<\/Data>/.test(event) &&
@@ -88,7 +80,6 @@ it("ignores connections the tree accepted, like Playwright's inspector client, o
     calls: 0,
     errors: [],
   });
-  // The same connection accepted from another host is judged: VERA must not serve the network.
   const lan = xml.replace(/(<Data Name="daddr">\s*)127\.0\.0\.1</g, "$1192.0.2.50<");
   expect(checkWindowsEgress(lan, root, [], { pid: 40512, port: 9229 }).errors).toEqual([
     "Forbidden destination: AF_INET 192.0.2.50:62898 pid=40512",
@@ -134,10 +125,8 @@ it("checks pktmon access and builds the capture commands", () => {
       "C:\\r\\a.etl",
     ],
   ]);
-  // Events only: no packet capture and no change to the host's packet filters.
   expect(commands.start).toHaveLength(1);
   expect(commands.stop.map(([command]: [string]) => command)).toEqual(["pktmon", "pktmon", "tracerpt"]);
-  // A failed conversion names its command; the harness reports it as missing monitor evidence.
   const failing = (command: string) => (name: string) => ({
     status: name === command ? 1 : 0,
     stdout: "",
@@ -165,8 +154,6 @@ it("writes evidence that the report accepts unchanged, and keeps a missing proof
   expect(pending).toEqual({ status: "pending", reason: "pktmon needs an elevated shell" });
 });
 
-// Recorded with `logman query providers -pid` on Electron 44 running an ONNX Runtime 1.30 session without the
-// Windows switch: both of ORT's providers are registered.
 const listing = await readFile(
   new URL("../fixtures/logman/providers-onnxruntime.txt", import.meta.url),
   "utf8",
@@ -179,8 +166,6 @@ const unloaded = lines
   )
   .join("\r\n");
 const guids = (text: string) => etwProviderGuids(text);
-// The app's processes as Electron's getAppMetrics() names them. The smoke's local inference runs in Node
-// utility processes (the Indexer); a second one stands for any other Node utility.
 const metrics = [
   { pid: 1, type: "Browser", name: undefined, serviceName: undefined },
   { pid: 3, type: "GPU", name: "GPU", serviceName: undefined },
@@ -199,7 +184,6 @@ it("reads a process's registered ETW providers from logman, with a timeout", asy
   const run = async (...call: unknown[]) => {
     calls.push(call);
     if (Array.isArray(call[1]) && call[1].at(-1) === "7") return { stdout: listing };
-    // A process logman cannot find: exit 0x80070490, as logman reports it.
     throw Object.assign(new Error("Command failed"), {
       code: 2147943568,
       stdout: "\r\nError:\r\nElement not found.\r\n",
@@ -216,7 +200,6 @@ it("reads a process's registered ETW providers from logman, with a timeout", asy
     { encoding: "utf8", timeout: 30_000 },
   ]);
   expect(calls).toHaveLength(2);
-  // 0x80071068: a provider of the process went away while logman read the list; logman is asked again.
   let attempts = 0;
   const racing = (failures: number) => async () => {
     attempts += 1;
@@ -242,7 +225,6 @@ it("passes once ORT ran in a Node process that never registered its telemetry pr
   const watch = inferenceTelemetryWatch({
     query: async (pid: number) => {
       queried.push(pid);
-      // The Indexer loads ORT for its embeddings from the second sample on; the other utility never does.
       return guids(pid === 2 && sample > 1 ? withoutTelemetry : unloaded);
     },
     alive: () => true,
@@ -250,14 +232,12 @@ it("passes once ORT ran in a Node process that never registered its telemetry pr
   sample = 1;
   await watch.sample(metrics);
   expect(watch.seenOnnxRuntime()).toBe(false);
-  // One listing with ORT loaded is not enough: a provider registered a little later would be missed.
   sample = 2;
   await watch.sample(metrics);
   expect(watch.seenOnnxRuntime()).toBe(false);
   sample = 3;
   await watch.sample(metrics);
   expect(watch.seenOnnxRuntime()).toBe(true);
-  // Main (about 30 s per logman query), renderers, the GPU process and the network service are not queried.
   expect(queried).toEqual([2, 6, 2, 6, 2, 6]);
   expect(watch.result()).toEqual({
     status: "PASS",
@@ -286,7 +266,6 @@ it("passes once ORT ran in a Node process that never registered its telemetry pr
 });
 
 it("fails on a registered telemetry provider, on ORT never seen and on a live process that cannot be queried", async () => {
-  // A provider seen once stays a failure, even when later samples no longer list it.
   let round = 0;
   const registered = inferenceTelemetryWatch({
     query: async (pid: number) => guids(pid !== 2 ? unloaded : round === 1 ? listing : withoutTelemetry),
@@ -297,14 +276,12 @@ it("fails on a registered telemetry provider, on ORT never seen and on a live pr
     status: "FAIL",
     errors: ["ONNX Runtime telemetry provider registered: pid=2 Utility VERA Indexer"],
   });
-  // Without ORT loaded while sampling, the missing provider proves nothing.
   const never = inferenceTelemetryWatch({ query: async () => guids(unloaded), alive: () => true });
   await never.sample(metrics);
   expect(never.result()).toMatchObject({
     status: "FAIL",
     errors: ["ONNX Runtime was not loaded in any Node process while the app ran local inference"],
   });
-  // A process that exited before its query is recorded; a live one that does not answer fails the check.
   const failing = async (pid: number) => {
     if (pid === 2) return guids(withoutTelemetry);
     throw new Error(`logman query providers -pid ${pid} failed (2147943568): Element not found.`);
@@ -315,7 +292,6 @@ it("fails on a registered telemetry provider, on ORT never seen and on a live pr
     status: "PASS",
     processes: [{ pid: 2 }, { pid: 6, samples: 0, exited: true }],
   });
-  // A live process that did not answer once stays a failure, even when it answers later.
   let answered = false;
   const live = inferenceTelemetryWatch({
     query: async (pid: number) => (answered ? guids(withoutTelemetry) : failing(pid)),
@@ -344,7 +320,6 @@ it("samples in the background until stopped, and reports the error that ended th
   const failing = sampleInBackground(async () => {
     throw new Error("Target page, context or browser has been closed");
   }, 1);
-  // The smoke's wait for ORT ends as soon as the sampling has failed.
   while (!failing.failed()) await new Promise((resolve) => setTimeout(resolve, 1));
   await expect(failing.stop()).rejects.toThrow("has been closed");
 });

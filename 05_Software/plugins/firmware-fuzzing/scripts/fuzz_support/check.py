@@ -1,6 +1,3 @@
-"""Checks before any compiler runs (spec REQ-DATA-19157fe0 section 3): the harness entry point, no `main`, and no
-MCU dependence (device headers, register addresses, inline assembly). Text only; nothing runs."""
-
 from __future__ import annotations
 
 import re
@@ -15,7 +12,6 @@ C_SUFFIXES = {".c"}
 CXX_SUFFIXES = {".cc", ".cpp", ".cxx"}
 DEFINE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(=[ -~]{0,200})?")
 STANDARDS = {"c99", "c11", "c17", "gnu11", "gnu17", "c++14", "c++17", "c++20"}
-# One pass in source order, so a "/*" inside a string is a string and a quote inside a comment is a comment.
 _TOKENS = re.compile(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|//[^\n]*|/\*.*?\*/', re.S)
 _INCLUDE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*[<"]([^>"\n]+)[>"]', re.M)
 _DEVICE_NAMES = re.compile(r"(?:^|/)(?:stm32\w*|esp_\w*|FreeRTOS|nrf\w*|Arduino|core_cm\w*|cmsis\w*)(?:\.h)?$", re.I)
@@ -27,7 +23,6 @@ _MAIN = re.compile(r"\b(?:int|void)\s+main\s*\([^)]*\)\s*\{")
 
 
 def _blank(match: re.Match[str]) -> str:
-    """Replace a comment or string by spaces, keeping its newlines so line numbers stay true."""
     return re.sub(r"[^\n]", " ", match.group(0))
 
 

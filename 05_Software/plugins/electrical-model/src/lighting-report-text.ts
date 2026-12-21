@@ -1,8 +1,3 @@
-// A lighting report record drafted from the text of a photometric engine report (spec REQ-DATA-affb2e6b "Report
-// text"): the text the agent extracted from the exported PDF with read_doc, or a text export, pasted or named. VERA
-// reads the working-plane rows (average, minimum, maximum, uniformity), UGR values, the maintenance factor, the plane
-// height and wall zone, the room size and the engine version where the text gives them; every value it does not find
-// stays out of the record, so report-match does not compare it and says so.
 import type { LightingReport } from "../../lighting-design/src/lighting-project-schema.js";
 
 const NUMBER = String.raw`(\d+(?:[.,]\d+)?)`;
@@ -10,7 +5,6 @@ const read = (text: string) => Number.parseFloat(text.replace(",", "."));
 const PLANE_WORDS =
   /working plane|work plane|task area|nutzebene|arbeitsfl|bewertungsfl|plan utile|plan de travail|plan de lucru|suprafa[tț]a de lucru|calculation surface/i;
 
-/** The rows with at least two illuminance values in lux, preferring working-plane rows. */
 function illuminanceRows(text: string): { values: number[]; ratios: number[]; line: string }[] {
   const rows: { values: number[]; ratios: number[]; line: string; plane: boolean }[] = [];
   for (const line of text.split(/\r\n|\r|\n/)) {
@@ -28,7 +22,6 @@ function illuminanceRows(text: string): { values: number[]; ratios: number[]; li
   return (planes.length ? planes : rows).map(({ values, ratios, line }) => ({ values, ratios, line }));
 }
 
-/** A labelled value: `label ... number` within a short distance on the same line. */
 function labelled(text: string, label: RegExp, unit = ""): number | undefined {
   const match = new RegExp(`${label.source}[^\\d\\n]{0,24}?${NUMBER}\\s*${unit}`, "i").exec(text);
   return match ? read(match[match.length - 1] ?? "") : undefined;
@@ -36,14 +29,9 @@ function labelled(text: string, label: RegExp, unit = ""): number | undefined {
 
 export interface ReportTextReading {
   report: LightingReport;
-  /** What was read and how it was mapped, for the result's assumptions. */
   notes: string[];
 }
 
-/**
- * Drafts a report record for `project` from report text: surfaces in the order found map to `scenarios` in order.
- * Returns undefined when the text holds no illuminance row and no labelled average.
- */
 export function readReportText(
   text: string,
   options: {
@@ -55,7 +43,6 @@ export function readReportText(
 ): ReportTextReading | undefined {
   const notes: string[] = [];
   const rows = illuminanceRows(text);
-  // "UGR 18.4", "UGR (4H 8H) 18.4", "UGR < 19": a parenthesised room size after UGR is skipped.
   const ugrs = [...text.matchAll(/UGR(?:\s*\([^)\n]*\))?[^\d\n]{0,30}?(\d{1,2}(?:[.,]\d)?)(?![\dH])/gi)]
     .map((match) => read(match[1] ?? ""))
     .filter((value) => value >= 5 && value <= 40);

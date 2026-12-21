@@ -1,5 +1,3 @@
-// apply_candidate (spec REQ-DATA-891d5b5d §10): a kicad-layout candidate replaces its source board only through the
-// write flow, after every check, and never when the source or the candidate changed or KiCad has the board open.
 import { createHash } from "node:crypto";
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -64,7 +62,6 @@ function context() {
   };
 }
 
-/** Writes a kicad-layout run folder; `state` overrides fields of state.json. */
 async function run(candidate = CANDIDATE, state: Record<string, unknown> = {}, folder = RUN) {
   await mkdir(join(root, folder, "candidate"), { recursive: true });
   await writeFile(join(root, folder, "candidate/main.kicad_pcb"), candidate);
@@ -161,7 +158,6 @@ describe("apply_candidate", () => {
   });
 
   it("refuses runs, candidates and targets outside the contract (REQ-SEC-8483534b)", async () => {
-    // Each refusal is checked by its own message, so an earlier unrelated error cannot pass for it.
     const refusals: [string, () => Promise<void>, RegExp][] = [
       [
         "another kind",
@@ -231,7 +227,6 @@ describe("apply_candidate", () => {
   });
 });
 
-// REQ-SEC-3856567c
 it("refuses protected candidate inputs before preparation and rechecks the policy on apply", async () => {
   const ctx = { ...context(), permissionMode: () => "bypass" as const, managedRoots: [join(root, RUN)] };
   await expect(applyCandidateTool.prepare?.(ctx, { run: RUN }, signal())).rejects.toThrow(
@@ -261,8 +256,6 @@ it("applies an outside candidate only in Bypass and records its absolute target"
   expect(await source()).toBe(SOURCE);
 });
 
-// FreeCAD candidates (spec REQ-DATA-10208140 §6): an FCStd from a passing freecad-tool modify replaces its source, one
-// from a passing generate becomes a new file; the approval shows a diff of the two Document.xml.
 describe("apply_candidate with FreeCAD candidates", () => {
   const xml = (height: string) =>
     `<?xml version='1.0' encoding='utf-8'?>\n<Document SchemaVersion="4">\n  <Object name="Parameters">\n    <Cell address="B11" content="${height}" alias="componentHeight"/>\n  </Object>\n</Document>\n`;

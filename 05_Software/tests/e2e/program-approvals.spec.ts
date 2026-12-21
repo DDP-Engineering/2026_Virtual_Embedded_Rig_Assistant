@@ -1,12 +1,6 @@
-import { test } from "./fixtures.js";
-// REQ-UX-9744e270 REQ-UX-12185f60
-
 import { expect, type Page } from "@playwright/test";
+import { test } from "./fixtures.js";
 
-/**
- * Program approvals in browser mock mode: the mock requests run_program approvals for prompts that
- * start with "flash" (device-write) or "burn" (irreversible) and decides them with the shared policy.
- */
 async function session(page: Page, url: string) {
   await page.goto(url);
   await page.locator('[data-i18n="nav.welcome"]').click();
@@ -101,7 +95,6 @@ test("approves a device-write run on the card and an irreversible run only with 
   await expect(burnGroup.locator('[data-completed-approval-details] [role="status"]')).toHaveText(
     "Approved · user",
   );
-  // Completed approval details remain available inside each expanded operation.
   await expect(page.locator('[data-completed-approval-details] [role="status"]')).toHaveText([
     "Approved · user",
     "Approved · user",

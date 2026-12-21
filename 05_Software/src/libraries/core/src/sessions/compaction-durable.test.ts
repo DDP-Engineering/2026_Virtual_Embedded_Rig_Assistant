@@ -1,4 +1,3 @@
-// REQ-NFR-4721c12f, REQ-DATA-d9ca38e5, REQ-FUNC-99acfc19
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,11 +17,9 @@ afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-/** A scripted provider: summary requests get a JSON summary, normal requests a short answer. */
 export function scriptedGateway(window: number, reportedInput: (request: LlmRequest) => number) {
   const requests: LlmRequest[] = [];
   const summaries: LlmRequest[] = [];
-  /** Order of model calls: "summary-start", "summary-done" and "normal:<last user text start>". */
   const timeline: string[] = [];
   const reply = (text: string, input: number): AssistantMessage => ({
     role: "assistant",
@@ -115,7 +112,6 @@ export function scriptedGateway(window: number, reportedInput: (request: LlmRequ
 export async function durableSetup(gateway: LlmGateway) {
   const root = await mkdtemp(join(tmpdir(), "vera-compaction-"));
   await mkdir(join(root, ".vera"));
-  // A large file for the turns that read one.
   await writeFile(
     join(root, "big.txt"),
     Array.from({ length: 300 }, (_, line) => `line ${line} SECRETVALUE ${"x".repeat(60)}`).join("\n"),
@@ -249,9 +245,6 @@ it("keeps a rejected oversized prompt visible while letting the same session con
 });
 
 it("keeps the calibration across a restart so the first request after it is counted calibrated", async () => {
-  // The provider reports a quarter of the conservative byte estimate. The first request is counted cold,
-  // at half of that estimate, so the report is half of its count; a calibrated count already is that
-  // quarter with the 10 % margin.
   const gateway = scriptedGateway(200_000, () => 0);
   const env = await durableSetup(gateway);
   const id = env.service.create().id;
@@ -281,8 +274,6 @@ it("keeps the calibration across a restart so the first request after it is coun
   env.service.send(id, "Second");
   await env.service.waitIdle(id);
   const after = preflight(env.events(id));
-  // Calibrated at a quarter with the 10 % margin: clearly below the cold count (a half) of the same,
-  // slightly larger request.
   expect(after?.contextTokens).toBeLessThan(estimate * 0.7);
   expect(gateway.summaries).toHaveLength(0);
 });
@@ -301,14 +292,11 @@ it("uses the application calibration for a fresh session at the first 32K dispat
     },
     () => [],
   );
-  // Between the two counts: over the budget at the cold ratio of a half, inside it and below the
-  // compaction trigger at the measured ratio of about a third.
   const largePrompt = "word ".repeat(10_000);
   const cold = env.service.create().id;
   env.service.send(cold, largePrompt);
   expect((await env.service.waitIdle(cold))?.stopReason).toBe("limit");
   expect(gateway.requests).toHaveLength(0);
-  // The refused prompt is excluded from summary input as well as future model requests.
   await env.service.waitCompaction(cold);
   const summarized = gateway.summaries.length;
 
@@ -337,8 +325,6 @@ it("uses the application calibration for a fresh session at the first 32K dispat
   env.service.send(otherWarmup, "Measure the other model");
   expect((await env.service.waitIdle(otherWarmup))?.stopReason).toBe("end");
   expect(await env.host.modelCalibrations.forModel("scripted/another").read()).toBeDefined();
-  // A model change in an existing session uses the ratio saved for the new model, as a fresh session
-  // does, not the cold ratio (G13).
   env.service.send(warmup, largePrompt);
   expect((await env.service.waitIdle(warmup))?.stopReason).toBe("end");
   expect(gateway.requests).toHaveLength(4);
@@ -363,7 +349,6 @@ it("counts with the ratio saved for the new model after a model change, until it
   env.service.send(id, "Measure the model");
   expect((await env.service.waitIdle(id))?.stopReason).toBe("end");
   env.host.model = () => "scripted/another";
-  // The provider reports nothing, so the new model never replaces the saved ratio in this test.
   gateway.stream = ((original) =>
     async function* (request: LlmRequest) {
       for await (const event of original.call(gateway, request)) {
@@ -385,7 +370,6 @@ it("counts with the ratio saved for the new model after a model change, until it
   expect(counted?.contextTokens).toBe(Math.ceil(raw * 0.2 * 1.1));
 });
 
-/** A small window whose provider reports the conservative estimate, so counts stay conservative. */
 function smallWindow(window = 64000) {
   return scriptedGateway(
     window,
@@ -414,7 +398,6 @@ async function turns(env: Awaited<ReturnType<typeof durableSetup>>, id: string, 
   }
 }
 
-// REQ-FUNC-99acfc19
 it("compacts in the background right after a turn and lets the next message reuse it", async () => {
   const gateway = smallWindow();
   const env = await durableSetup(gateway);
@@ -422,7 +405,6 @@ it("compacts in the background right after a turn and lets the next message reus
   await turns(env, id, ["one", "two", "three"]);
   expect(gateway.summaries.length).toBeGreaterThan(0);
   const summaries = gateway.summaries.length;
-  // The summary ran after the turn ended, before any later request.
   const events = env.events(id);
   const lastDone = events.findLastIndex((e) => e.type === "turn.done");
   expect(events.slice(lastDone).some((e) => e.type === "context.compacted")).toBe(true);
@@ -451,14 +433,12 @@ it("makes a message sent during a background compaction wait for it without a se
   const started = gateway.summaries.length;
   const normal = gateway.requests.length;
   env.service.send(id, "during");
-  // Admitted at once, while the summary is still held.
   expect(env.events(id).some((e) => e.type === "message.user" && e.text === "during")).toBe(true);
   release();
   await env.service.waitIdle(id);
   await env.service.waitCompaction(id);
   expect(gateway.requests.length).toBe(normal + 1);
   expect(gateway.summaries.length).toBe(started);
-  // Its model request started only after the held summary finished.
   const timeline = gateway.timeline;
   expect(timeline.indexOf("normal:during")).toBeGreaterThan(timeline.lastIndexOf("summary-done"));
   const snapshot = env.service.get(id).snapshot;
@@ -488,7 +468,6 @@ it("aborts a background compaction on stop and records nothing", async () => {
   expect(env.events(id).filter((e) => e.type === "context.compacted")).toHaveLength(before);
 });
 
-// REQ-DATA-d9ca38e5
 it("reuses the saved summary after a restart without a summary call and keeps it out of chat and Markdown", async () => {
   const gateway = smallWindow();
   const env = await durableSetup(gateway);
@@ -499,7 +478,6 @@ it("reuses the saved summary after a restart without a summary call and keeps it
   const summaries = gateway.summaries.length;
   const before = env.service.get(id).snapshot;
   await env.restart();
-  // Opening the session makes no summary call and shows the same transcript.
   expect(env.service.get(id).snapshot).toEqual(before);
   expect(gateway.summaries.length).toBe(summaries);
   env.service.send(id, "after restart");
@@ -509,7 +487,6 @@ it("reuses the saved summary after a restart without a summary call and keeps it
   const last = gateway.requests.at(-1);
   expect(JSON.stringify(last?.messages)).toContain("Derived historical context");
   expect(JSON.stringify(last?.messages)).not.toContain("one words");
-  // The JSON export carries the record; the transcript projection and Markdown do not.
   expect(JSON.stringify(env.service.exportSession(id))).toContain("context.compacted");
   expect(JSON.stringify(env.service.get(id).snapshot.items)).not.toContain("Derived historical context");
   expect(buildSessionMarkdown(env.service.exportSession(id), [])).not.toContain("Derived historical context");
@@ -580,7 +557,6 @@ it("aborts a background compaction when the workbench closes", async () => {
   await env.service.waitIdle(id);
   await expect.poll(() => gateway.summaries.length).toBeGreaterThan(summaries);
   const records = env.events(id).filter((e) => e.type === "context.compacted").length;
-  // Close settles although the held summary never answers: the abort ends it.
   await env.service.close();
   await env.restart();
   expect(env.events(id).filter((e) => e.type === "context.compacted")).toHaveLength(records);

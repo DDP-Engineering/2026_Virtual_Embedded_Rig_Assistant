@@ -1,8 +1,3 @@
-"""Writes of ble-tool (spec REQ-DATA-e8502710 section 6): only a named write operation of the profile, its payload
-settled before the radio is used, checked against one ATT write, sent once and never retried (REQ-SEC-74530dd0,
-REQ-SEC-a637b83d, REQ-SEC-3b098df7, REQ-REL-4706f92a, REQ-REL-efdfb040).
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -25,7 +20,6 @@ class Plan:
 
 
 def plan(args: Any, profile: Profile) -> Plan:
-    """Checks the request against the profile; nothing is on the radio yet."""
     char = profile.characteristics.get(args.characteristic)
     if char is None:
         raise refused("operation-not-allowed", f"The profile declares no characteristic {args.characteristic}.")
@@ -74,7 +68,6 @@ async def send(link: Link, request: Plan, document: dict[str, Any]) -> None:
         raise Ended("blocked", "payload-too-large", f"{len(request.data)} bytes exceed one ATT write on this link ({allowed} bytes{' at MTU ' + str(link.client.mtu_size) if request.write.response else ' without response'}); nothing was sent and ble-tool does not fragment writes.")
     link.check_link()
     link.lifecycle.report("acting")
-    # From here the write may be on the air: only an ATT error or a return makes the delivery known.
     result["delivery"] = "unknown"
     try:
         await asyncio.wait_for(link.client.write_gatt_char(device, request.data, response=request.write.response), timeout=link.timeout)

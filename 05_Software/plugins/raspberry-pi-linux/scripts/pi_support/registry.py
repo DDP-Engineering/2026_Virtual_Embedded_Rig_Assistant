@@ -1,12 +1,3 @@
-"""The Linux boards of the workbench registry `lab/resources.json` (spec REQ-DATA-f2cbfc23 section 1, kind
-linux-board), read from $PI_REGISTRY.
-
-VERA validates the whole document before it reserves the board; pi-tool validates its own entries again (it runs
-without VERA in tests) and ignores entries of other kinds. A registry whose bytes differ from the approved hash
-($VERA_REGISTRY_SHA256) is refused before any connection. An entry needs only `alias`, `kind`, `host` and `user`:
-the port is 22, the projects folder ~/vera-projects, and the host key is learned as `ssh` learns it.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -47,7 +38,6 @@ class Board:
         return {"alias": self.alias, "host": self.host, "port": self.port, "user": self.user, "root": self.root or "~/vera-projects", "hostKey": host_key}
 
     def address(self) -> str:
-        """The name the host key is remembered under."""
         return f"{self.host.lower()}:{self.port}"
 
     def expect(self) -> dict[str, str]:

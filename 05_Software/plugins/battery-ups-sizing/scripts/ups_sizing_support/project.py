@@ -1,7 +1,3 @@
-"""The sizing project file (kind `vera-ups-project`, format 1, spec REQ-DATA-1f9962ef "Sizing project file"), read
-strictly: every problem is listed with its JSON path (at most 20) and nothing is guessed. The battery and UPS data are
-normalised into the engine's units (W or A per block, min, V, °C) so that project and catalog batteries look alike."""
-
 from __future__ import annotations
 
 import hashlib
@@ -25,8 +21,6 @@ SOURCE_KINDS = ("datasheet", "standard", "drawing", "measurement", "user", "calc
 
 @dataclass
 class Table:
-    """What one block delivers at constant power (W) or current (A) for each duration (min) to an end voltage."""
-
     basis: str
     end_voltage: float
     temperature: float
@@ -42,12 +36,12 @@ class Battery:
     chemistry: str
     cells_per_block: int
     nominal_voltage: float
-    rated_capacity: float | None = None  # Ah per block
-    rated_hours: float | None = None  # h
-    rated_energy: float | None = None  # Wh per block
+    rated_capacity: float | None = None
+    rated_hours: float | None = None
+    rated_energy: float | None = None
     tables: list[Table] = field(default_factory=list)
     average_voltage_per_cell: float | None = None
-    temperature_factors: tuple[float, list[tuple[float, float]]] | None = None  # (reference °C, [(°C, factor)])
+    temperature_factors: tuple[float, list[tuple[float, float]]] | None = None
     end_voltage_min: float | None = None
     float_voltage: float | None = None
     max_discharge_current: float | None = None
@@ -55,8 +49,8 @@ class Battery:
     discharge_temperature_min: float | None = None
     discharge_temperature_max: float | None = None
     peukert: float | None = None
-    sources: list[str] = field(default_factory=list)  # source lines for the result
-    extracted: list[str] = field(default_factory=list)  # catalog parameters only extracted, not confirmed
+    sources: list[str] = field(default_factory=list)
+    extracted: list[str] = field(default_factory=list)
     origin: str = "project"
 
 
@@ -65,8 +59,8 @@ class Runtime:
     battery: str
     blocks_per_string: int
     strings: int
-    loads: list[float]  # W
-    runtimes: list[float]  # min
+    loads: list[float]
+    runtimes: list[float]
 
 
 @dataclass
@@ -78,7 +72,7 @@ class Ups:
     dc_nominal: float | None = None
     dc_min: float | None = None
     dc_max: float | None = None
-    efficiency: list[tuple[float, float]] | None = None  # (output load %, efficiency as ratio)
+    efficiency: list[tuple[float, float]] | None = None
     charger_current: float | None = None
     max_strings: int | None = None
     temperature_min: float | None = None
@@ -89,10 +83,10 @@ class Ups:
 
 @dataclass
 class Step:
-    duration: float  # min
+    duration: float
     loads: list[str]
-    power: float | None  # W, explicit addition
-    apparent_power: float | None  # VA, explicit addition
+    power: float | None
+    apparent_power: float | None
     label: str
 
 
@@ -117,8 +111,8 @@ class Project:
     steps: list[Step]
     supply: str | None
     shed: list[str]
-    required: float  # min
-    ambient: float  # °C
+    required: float
+    ambient: float
     state_of_health: float
     design_margin: float
     depth_of_discharge: float | None
@@ -132,8 +126,6 @@ class Project:
 
 
 class _Reader:
-    """Collects problems with their JSON paths; every reader returns None for a value it could not accept."""
-
     def __init__(self, sources: set[str]) -> None:
         self.problems: list[dict[str, str]] = []
         self.sources = sources
@@ -201,7 +193,6 @@ class _Reader:
 
     def quantity(self, value: Any, path: str, dimension: str, *, sourced: bool, low: float | None = None,
                  high: float | None = None, low_open: bool = False) -> float | None:
-        """The value in the engine unit of its dimension; `low`/`high` bound that converted value."""
         entry = self.obj(value, path, ("value", "unit", *(("source",) if sourced else ())),
                          () if sourced else ("source",))
         if entry is None:
@@ -299,7 +290,7 @@ def _table(reader: _Reader, value: Any, path: str, cells: int | None) -> Table |
             or duration_problem or value_problem:
         return None
     dimension = "power" if basis == "power" else "current"
-    scale = cells if basis == "power" and per == "cell" else 1  # the current through a cell is the block's
+    scale = cells if basis == "power" and per == "cell" else 1
     return Table(basis, end, temperature, [convert(a, entry["durationUnit"], "time") for a, _ in rows],
                  [convert(b, entry["valueUnit"], dimension) * scale for _, b in rows], source)
 
@@ -497,7 +488,6 @@ def _conditions(reader: _Reader, value: Any) -> tuple[float, float, float, float
 
 
 def _check(data: Any) -> tuple[_Reader, dict[str, Any]]:
-    """Reads the whole document; the second value holds what later stages need when there are no problems."""
     probe = data if isinstance(data, dict) else {}
     listed = probe.get("sources")
     if not isinstance(listed, list):

@@ -79,7 +79,6 @@ export interface SessionScope {
   db: ReturnType<WorkbenchService["getDatabase"]>;
 }
 
-/** What a queued session operation prepares first: metadata only (default), review context, or an ordinary send. */
 export interface RunPreparation {
   purpose?: "metadata" | "review" | "ordinary";
   scope?: SessionScope;
@@ -87,7 +86,6 @@ export interface RunPreparation {
 }
 
 export class SessionsHost {
-  /** Runtime restrictions are independent of the workbench selection. */
   capabilities(mode: PermissionMode, images: boolean, sessionId: string) {
     const disabled = this.disabledTools(false);
     const browser = this.options.browser?.(this.options.workbench.getSnapshot(), sessionId);
@@ -125,7 +123,6 @@ export class SessionsHost {
   private skills: SkillCatalog | undefined;
   private skillMetadata: { name: string; description: string }[] = [];
   private programHost: ProgramHost | undefined;
-  /** The last resolved run_command shell, for the prompt; refreshed whenever a prompt is built. */
   private shellLabel: string | undefined;
   private async refreshShell(): Promise<void> {
     const shell = this.programHost?.shell;
@@ -143,8 +140,7 @@ export class SessionsHost {
           name === "pwsh"
             ? "PowerShell 7 (pwsh)"
             : name === "powershell"
-              ? // Under Constrained Language the pipe starts with a byte-order mark and loses non-ASCII text.
-                "Windows PowerShell 5.1 (no && or ||; use ; and if ($?); give a native program a file argument, not piped text: the pipe can add a byte-order mark)"
+              ? "Windows PowerShell 5.1 (no && or ||; use ; and if ($?); give a native program a file argument, not piped text: the pipe can add a byte-order mark)"
               : kind === "cmd"
                 ? "cmd.exe (one line; use & or &&)"
                 : kind;
@@ -155,13 +151,10 @@ export class SessionsHost {
     );
   }
   private programEntries: ProgramPromptEntry[] = [];
-  /** The prompt entries are reused until this key changes: workbench, generation and plugin skills. */
   private programKey = "";
   private programGeneration = 0;
-  /** The enabled plugins and their tools are reused until this key changes: workbench, enabled list, generation. */
   private pluginKey = "";
   private loadedPlugins: LoadedPlugin[] = [];
-  /** Whether the open workbench has the official parts-search plugin loaded; refreshed by run(). */
   private partsPlugin = false;
   private wiresharkPackage: string | undefined;
   private dumpcapPackage: string | undefined;
@@ -181,9 +174,7 @@ export class SessionsHost {
       allowDelegatedFullAccess?: () => boolean;
       modelCalibrations?: ModelCalibrationStore;
       gateway: () => ProviderGateway;
-      /** A swallowed turn failure, with the workbench it happened in. */
       log?: (message: string, owner: DiagnosticOwner) => void;
-      /** Diagnostic routing: every published session event and model request of the workbench. */
       diagnostics?: Pick<DiagnosticsHub, "sessionEvent" | "gateway">;
       clock: Clock;
       workers: WorkerPool;
@@ -194,10 +185,8 @@ export class SessionsHost {
       permissions?: PermissionEngine;
       web?: WebProvider;
       browser?: (workbench: WorkbenchSnapshot, sessionId: string) => AgentBrowserPort;
-      /** Supplier catalog search; offered only with the official parts-search plugin of the workbench. */
       parts?: PartsProvider;
       downloads?: (root: string) => WebDownloads;
-      /** Plugin program runs; each workbench supplies its enabled plugins. */
       programs?: {
         runner: ProgramRunner;
         resolver: ProgramResolver;
@@ -207,36 +196,25 @@ export class SessionsHost {
       pluginBuilder?: PluginStore;
       toolModuleTrust?: ToolModuleTrust;
       managedRoots?: readonly string[];
-      /** VERA's help for the agent's help tool: the app help and the interface language. */
       help?: { app: HelpLibrary; language: () => HelpLanguage };
-      /** Runs the Git and serial-port probes of a session's machine snapshot (REQ-FUNC-4f6389c5). */
       processes?: ProcessHost;
-      /** The credential store the agent's credential_get tool reads plugin credentials from. */
       storedCredentials?: StoredCredentials;
-      /** Owned work may have settled: a turn or compaction ended, or the queued operations ran out (see idle()). */
       settled?: () => void;
-      /** A session's turn, approval, title or status changed (SessionHost.onActivity). */
       activity?: () => void;
       liveActivity?: (owner: WorkbenchSnapshot, sessionId: string, event: LiveSessionActivity) => void;
-      /** The app-wide Concurrent turns admission, one instance shared by every runtime (REQ-FUNC-52e97b95). */
       admission?: TurnAdmission;
     },
   ) {}
-  /** One queued operation finished; the last one may leave the host idle. */
   private finished(): void {
     this.pending--;
     if (this.pending) return;
     try {
       this.options.settled?.();
-    } catch {
-      /* an observer never fails the operation that finished */
-    }
+    } catch {}
   }
-  /** No queued operation, active turn, undecided approval or compaction: the workbench may be released. */
   idle(): boolean {
     return !this.pending && (this.service?.isSettled() ?? true);
   }
-  /** Work a safe update waits for: a queued operation, an active turn or an undecided approval. */
   busy(): boolean {
     return this.pending > 0 || !!this.service?.hasActiveWork();
   }
@@ -248,7 +226,6 @@ export class SessionsHost {
     );
     return next;
   }
-  /** Capture before enqueue: a later workbench with the same IDs is still a different owner. */
   captureScope(workbenchId: string): SessionScope {
     const scope = { workbenchId, db: this.options.workbench.getDatabase() };
     this.assertScope(scope);
@@ -265,11 +242,6 @@ export class SessionsHost {
       throw veraError("CONFLICT");
     }
   }
-  /**
-   * Runs `operation` in this host's queue. Metadata is probe-free by default; only ordinary sends opt into
-   * execution preparation. `guard` runs first in the queued slot and refuses the operation by throwing,
-   * before any preparation: a routed request checks its workbench is still the one it named.
-   */
   run<T>(
     operation: (service: SessionService) => T | Promise<T>,
     preparation: RunPreparation = {},
@@ -288,8 +260,6 @@ export class SessionsHost {
       const assertCurrent = () => this.assertScope(scope);
       if (ordinarySessionId && this.db === db && this.service?.isPlanReviewActive(ordinarySessionId))
         throw veraError("BUSY");
-      // getConfig() would also compute the editor's warnings, which load and hash every enabled plugin twice
-      // (P1 of the 2026-12-18 review); a turn needs only the validated configuration.
       this.config = purpose === "metadata" ? snapshot.config : await this.options.workbench.readConfig();
       assertCurrent();
       if (purpose !== "metadata") {
@@ -310,13 +280,9 @@ export class SessionsHost {
           plugins: (signal, program) =>
             this.options.workbench.loadPlugins(snapshot.config.id, signal, program),
         };
-        // Loading reads and hashes every enabled plugin, and its tool module again (D3): keep the loaded
-        // plugins and their tools until a plugin changes (invalidatePrograms), the enabled list or the
-        // workbench does. Runs still load and verify their plugin when they start.
         const pluginKey = JSON.stringify([
           snapshot.folder,
           snapshot.config.id,
-          // Read after the configuration refresh above, as loadPlugins reads it.
           this.options.workbench.getSnapshot().config.plugins?.enabled ?? [],
           this.programGeneration,
         ]);
@@ -507,7 +473,6 @@ export class SessionsHost {
             ? {
                 help: {
                   ...options.help,
-                  // Only the workbench's enabled plugins, whose packages loaded without issues (REQ-SEC-3cb78ea6).
                   plugins: async (signal) =>
                     (await options.workbench.loadPlugins(workbenchId, signal)).map((plugin) => ({
                       id: plugin.manifest.id,
@@ -548,7 +513,6 @@ export class SessionsHost {
           writeQueue: options.workbench.getWriteQueue(),
           ...(options.permissions ? { permissions: options.permissions } : {}),
           ...(this.programHost ? { programs: this.programHost } : {}),
-          // Read at each turn, so saved Advanced values apply from the next turn (REQ-FUNC-902313e0).
           advanced: {
             app: () => options.settings.get().settings.advanced,
             workbench: () => options.workbench.getSnapshot().config.advanced,
@@ -564,7 +528,6 @@ export class SessionsHost {
             collect: async () => {
               const config = this.config ?? snapshot.config;
               const processes = options.processes;
-              // Without a process port only the immediate parts can be read.
               return processes
                 ? collectMachineSnapshot({
                     processes,
@@ -588,7 +551,6 @@ export class SessionsHost {
       if (!this.service) throw veraError("INTERNAL");
       await this.service.waitReady();
       assertCurrent();
-      // A session's first request records the machine snapshot collected here (REQ-FUNC-4f6389c5).
       if (purpose === "ordinary" && ordinarySessionId) {
         await this.service.prepareEnvironment(ordinarySessionId);
         assertCurrent();
@@ -598,7 +560,6 @@ export class SessionsHost {
       return result;
     }).finally(() => this.finished());
   }
-  /** Resolve the session's model on the host queue. Catalog I/O may outlive this queue slot. */
   async imageCapability(
     workbenchId: string,
     sessionId: string,
@@ -615,10 +576,6 @@ export class SessionsHost {
     );
     return completion;
   }
-  /**
-   * Polling only needs recovered current-DB summaries, never prompt/skill/program preparation. `guard`
-   * refuses a routed request whose workbench changed, as in run().
-   */
   async list(workbenchId?: string, guard?: () => void) {
     if (this.shutdown) throw veraError("BUSY");
     guard?.();
@@ -654,10 +611,6 @@ export class SessionsHost {
     }
     return rows;
   }
-  /**
-   * The running top-level sessions and the sessions owning pending requests. Before the service
-   * exists, there can be no live turns or pending requests here.
-   */
   async activity(): Promise<SessionSummary[]> {
     const service = this.service;
     const db = this.db;
@@ -673,13 +626,11 @@ export class SessionsHost {
           (!row.delegation && row.status === "running"),
       );
   }
-  /** Interrupt an existing service without waiting for queued turn preparation. */
   stop(scope: SessionScope, sessionId: string): boolean {
     this.assertScope(scope);
     if (this.shutdown) throw veraError("BUSY");
     return this.db === scope.db ? (this.service?.stop(sessionId) ?? false) : false;
   }
-  /** A live question already has a service. Accept its reply without waiting for queued turn preparation. */
   answerQuestion(scope: SessionScope, sessionId: string, questionId: string, reply: QuestionReply): void {
     this.assertScope(scope);
     if (this.shutdown || !this.service || this.db !== scope.db) throw veraError("CONFLICT");
@@ -698,30 +649,21 @@ export class SessionsHost {
   reconcileMemory(): void {
     this.service?.reconcileMemory();
   }
-  /** Clear workbench memory without preparing a new session when none is active. */
   resetMemory(expectedCount: number): number {
     if (this.shutdown) throw veraError("BUSY");
     const workbench = this.options.workbench;
     if (this.service && this.db === workbench.getDatabase()) return this.service.resetMemory(expectedCount);
     return workbench.memoryNotes().reset(expectedCount);
   }
-  /** Whether a subscription with this ID is open here. */
   holdsSubscription(subscriptionId: string): boolean {
     return this.subscriptions.has(subscriptionId);
   }
-  /** Whether `event` comes from the window's current main frame. */
   authorized(event: InvokeSender): boolean {
     return authorizedSender(event, this.options.target());
   }
-  /** Recomputes entries on the next ordinary preparation after a plugin change. */
   invalidatePrograms(): void {
     this.programGeneration++;
   }
-  /**
-   * Runs a workbench lifecycle change between queued session operations. `drain` first closes the
-   * session service, ending its turns; a reopen in place passes false and keeps it, unless the reopen
-   * replaced the database (a read-only snapshot is copied again), whose closed handle the service held.
-   */
   async lifecycle<T>(operation: () => Promise<T>, drain = true): Promise<T> {
     if (this.shutdown) throw veraError("BUSY");
     this.pending++;
@@ -734,7 +676,6 @@ export class SessionsHost {
       }
     }).finally(() => this.finished());
   }
-  /** Synchronous check-and-lock: accepted queued sends cannot race a safe update quit. */
   beginShutdown(): boolean {
     if (this.busy()) return false;
     this.shutdown = true;
@@ -753,7 +694,6 @@ export class SessionsHost {
   async close(): Promise<void> {
     await this.serial(() => this.drain());
   }
-  /** Subscribe or unsubscribe; `guard` refuses a routed subscribe whose workbench changed, as in run(). */
   async subscription(event: InvokeSender, action: unknown, raw: unknown, guard?: () => void) {
     if (!authorizedSender(event, this.options.target())) return { ok: false, error: veraError("DENIED") };
     const parsed =

@@ -306,7 +306,6 @@ test("native previews six unindexed formats and retries a failed image", async (
       },
     );
     expect((await invoke(page, "docs.list", { workbenchId })).documents).toHaveLength(0);
-    // Both failed image bytes and current changed-file state recover through the parent Retry.
     if (!(await page.locator("#tab-docs").isVisible())) await page.locator('[data-toggle="right"]').click();
     await page.locator('[data-tree-path="corrupt.png"]').click();
     await expect(panel(page).locator("[data-image-retry]")).toBeVisible();

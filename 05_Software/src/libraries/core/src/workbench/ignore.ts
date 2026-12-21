@@ -2,11 +2,6 @@ import ignore, { type Ignore } from "ignore";
 
 export const permanentIgnoreDirectories = [".vera", ".git", "node_modules"] as const;
 
-/**
- * Git's .gitignore matching for one entry whose folders are already admitted: the deepest
- * .gitignore with a matching rule decides, and each file's rules are relative to its own folder.
- * `read(folder)` returns a folder's .gitignore text ("" is the root), or undefined for none.
- */
 export function createGitignoreRules(read: (folder: string) => string | undefined) {
   const levels = new Map<string, Ignore | null>();
   const level = (folder: string) => {
@@ -19,7 +14,6 @@ export function createGitignoreRules(read: (folder: string) => string | undefine
     return rules;
   };
   const decided = new Map<string, boolean>();
-  /** `path` is a root-relative slash path; folders end with "/". */
   return (path: string): boolean => {
     let result = decided.get(path);
     if (result !== undefined) return result;
@@ -39,12 +33,6 @@ export function createGitignoreRules(read: (folder: string) => string | undefine
   };
 }
 
-/**
- * Root-relative slash paths. The permanent runtime/VCS/dependency folders are always ignored; then
- * .veraignore decides, its negations winning over .gitignore; then the optional .gitignore rules.
- * Each folder above an entry is decided first, so an ignored folder hides everything inside it. A
- * .veraignore negation that brings back a folder .gitignore drops brings back its contents too.
- */
 export function createIgnoreRules(text = "", gitignored?: (path: string) => boolean) {
   const rules = ignore().add(text);
   return (path: string): boolean => {

@@ -1,16 +1,3 @@
-"""test: a plc-testing prepared plan on a declared lab soft PLC (spec REQ-DATA-1c345177 section 9; REQ-FUNC-a8c1275d,
-REQ-SEC-a1374c9c, REQ-REL-c7ef9db7).
-
-Before CODESYS starts, the prepared plan is read and checked again on its own (codesys-tool does not trust it): the
-application files it names must still have their recorded SHA-256 (else plan-stale), every set must name a stimulus
-tag whose class and address come from the application's own plc-tags.json (not DO/AO, no %Q address, %I or %M) with a
-value of its type, and the target's registry entry must declare `injection: simulated-io`. codesys-tool cannot prove
-that the build was made from this application: the observations name the build that ran. The fixed adapter script then logs in like login does and runs
-the scenarios: cold reset and start per scenario, write prepared values (never force), sleep, poll read_value. It
-appends each finished step to `<run>/progress.jsonl`; after a stop request or the deadline the observations are built
-from that file. The verdict is plc-test-tool evaluate's: this operation records what it observed.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -69,7 +56,6 @@ def _duration(step: dict[str, Any], key: str) -> int:
 
 
 def _application_tags(cwd: Path, spelled: Path, prepared: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """plc-tags.json of the application the prepared plan names, after every recorded application file is checked."""
     application = prepared.get("application")
     files = application.get("files") if isinstance(application, dict) else None
     if not isinstance(application, dict) or not isinstance(application.get("path"), str) or not isinstance(files, list) or not files:
@@ -101,7 +87,6 @@ def _application_tags(cwd: Path, spelled: Path, prepared: dict[str, Any]) -> dic
 
 
 def load(cwd: Path, spelled: Path, raw: str, target: Target, gvl: str) -> dict[str, Any]:
-    """The adapter's plan: expressions, types, field inputs and checked steps; refused before any process."""
     try:
         folder = workspace.confined(cwd, raw, "--plan", spelled)
     except workspace.PathRefused as error:
@@ -144,7 +129,6 @@ def load(cwd: Path, spelled: Path, raw: str, target: Target, gvl: str) -> dict[s
                     info = tags.get(tag)
                     if not isinstance(info, dict):
                         raise _bad(f"sets {str(tag)[:64]}, which its tag list does not hold")
-                    # Class and address come from the application's plc-tags.json, never from the prepared plan's labels.
                     actual = declared.get(str(tag).upper()) or {}
                     address = str(actual.get("address") or "")
                     klass = actual.get("class")
@@ -193,7 +177,7 @@ def _typed(raw: Any, type_: str) -> Any:
     text = raw.strip().replace("_", "")
     head, mark, rest = text.partition("#")
     if mark and head.isalpha():
-        text = rest  # a type prefix such as WORD#
+        text = rest
     try:
         if type_ == "BOOL":
             return {"TRUE": True, "FALSE": False}[text.upper()]
@@ -207,7 +191,6 @@ def _typed(raw: Any, type_: str) -> Any:
 
 
 def _observed(scenarios: list[dict[str, Any]], plan: dict[str, Any]) -> list[dict[str, Any]]:
-    """Read values typed by the prepared tag types; an unreadable value makes its step an error."""
     types = plan["request"]["types"]
     for scenario in scenarios:
         for step in scenario.get("steps", []):
@@ -225,7 +208,6 @@ def _observed(scenarios: list[dict[str, Any]], plan: dict[str, Any]) -> list[dic
 
 
 def _from_progress(folder: Path, plan: dict[str, Any], code: str) -> list[dict[str, Any]]:
-    """The scenarios as the adapter recorded them before the stop or deadline; the running one aborted."""
     records: dict[str, dict[str, Any]] = {}
     progress = folder / "progress.jsonl"
     try:
@@ -262,7 +244,6 @@ def _from_progress(folder: Path, plan: dict[str, Any], code: str) -> list[dict[s
 def observations(plan: dict[str, Any], target: Target, status: str, scenarios: list[dict[str, Any]], build: dict[str, Any] | None) -> dict[str, Any]:
     backend = {"name": "codesys", "version": VERSION, "timeModel": "runtime-wall-clock", "statement": STATEMENT, "offers": OFFERS, "target": target.alias, "deviceName": target.device_name}
     if build:
-        # The build that ran; nothing proves it was made from the prepared application (spec REQ-DATA-1c345177 section 9).
         backend["build"] = {key: build.get(key) for key in ("path", "application", "projectSha256", "bootApplicationSha256")}
     return {
         "format": 1,

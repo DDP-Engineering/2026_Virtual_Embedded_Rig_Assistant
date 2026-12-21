@@ -1,8 +1,3 @@
-"""`scpi <operation> [options]`: the entry of program `scpi` (spec REQ-DATA-b3e2930f).
-
-Exit codes: 0 pass, 1 fail, 2 refused or blocked before any instrument effect, 3 incomplete or error during I/O.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -52,7 +47,7 @@ CAPTURE_RECORD = re.compile(r"preamble-[A-Za-z0-9_-]{1,16}\.json")
 
 
 class Interrupted(BaseException):
-    """SIGTERM on Linux: unwinds through the operations' finally blocks (best effort before the kill)."""
+    pass
 
 
 def _terminate(_signum: int, _frame: Any) -> None:
@@ -154,11 +149,10 @@ def discover(request: Request) -> int:
     result["inputs"] = _registry_input(registry)
     result["entries"] = entries
     if "--list-local" in request.flags:
-        # Serial ports (pyserial) and USBTMC devices (pyusb) only: never VISA's resource listing, never the network.
         result["local"] = []
         try:
             result["local"].extend(local.serial_resources())
-        except Exception as error:  # noqa: BLE001 - a transport without its driver lists nothing
+        except Exception as error:  # noqa: BLE001
             result.problem("driver-missing", f"Serial ports cannot be listed: {type(error).__name__}: {error}"[:300])
         try:
             names, notes = local.usb_resources()
@@ -217,7 +211,7 @@ def instrument(request: Request, result: Result) -> int:
     except Interrupted:
         result.fail(Incomplete("stopped", "VERA ended the run (SIGTERM)."))
         exit_code = 3
-    except Exception as error:  # noqa: BLE001 - never a traceback: a diagnosis
+    except Exception as error:  # noqa: BLE001
         result.fail(Problem("internal", f"Unexpected failure: {type(error).__name__}: {error}"[:300]))
         exit_code = 3
     finally:
@@ -228,7 +222,6 @@ def instrument(request: Request, result: Result) -> int:
             session.close()
         result["lifecycle"] = {"phases": lifecycle.phases + ["released"], "physical": lifecycle.physical, "stopRequested": lifecycle.stopped}
         lifecycle.report("released")
-    # Added last, so the reason of a failure stays the first problem; only when a state-changing command was sent.
     if request.operation in ("configure", "output") and lifecycle.physical != "unchanged":
         used = result["instrument"]["profile"]
         if used["verification"]["status"] != "verified":
@@ -245,7 +238,6 @@ def instrument(request: Request, result: Result) -> int:
 
 
 def _capture_file(source: Path, name: str, limit: int) -> bytes:
-    """A regular file of the capture folder by its exact name (never a link), at most `limit` bytes."""
     path = source / name
     info = path.lstat()
     if not stat.S_ISREG(info.st_mode):
@@ -256,10 +248,6 @@ def _capture_file(source: Path, name: str, limit: int) -> bytes:
 
 
 def decode(request: Request, result: Result) -> int:
-    """Recomputes the series of a capture's run folder from its raw blocks and preambles.
-
-    Every name is derived from a channel name of the safe form, never taken from a preamble as a path, and every
-    file is checked before the new run folder is created."""
     exit_code = 0
     try:
         cwd = Path(os.path.realpath(os.getcwd()))
@@ -275,7 +263,6 @@ def decode(request: Request, result: Result) -> int:
                 raise Refused("request", f"{name} names another channel.")
             if record["raw"]["file"] != f"raw-{channel}.bin":
                 raise Refused("request", f"{name} names a raw file other than raw-{channel}.bin.")
-            # No larger than the capturing profile allows: a planted file must not exhaust memory.
             profile = profile_store.load(str(record["profile"]))
             if profile.kind != "scope":
                 raise Refused("request", f"{name} names profile {profile.id}, which captures no waveforms.")

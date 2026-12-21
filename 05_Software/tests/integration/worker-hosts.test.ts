@@ -111,7 +111,6 @@ parentPort.once("message", () => { ${failure === "crash" ? 'throw Error("determi
           ? "Grep worker exited before completion. Retry the call."
           : "Grep worker failed. Retry the call.",
     });
-    // A valid matching file exists during failure: any fallback would produce a match.
     expect(pool.activeCount).toBe(0);
     expect(getEventListeners(controller.signal, "abort")).toHaveLength(0);
     if (failure !== "missing-entry") {
@@ -119,7 +118,6 @@ parentPort.once("message", () => { ${failure === "crash" ? 'throw Error("determi
       expect(started).toMatchObject({ isMainThread: false });
       expect(started.threadId).toBeGreaterThan(0);
     }
-    // Restore the actual compiled grep entry; retain the same capacity-one pool and adapter.
     await writeFile(entry, original);
     const nextController = new AbortController();
     const matches: string[] = [];

@@ -1,5 +1,3 @@
-"""result.json, report.md and the printed summary of freecad-tool (spec REQ-DATA-10208140 §5)."""
-
 from __future__ import annotations
 
 import hashlib

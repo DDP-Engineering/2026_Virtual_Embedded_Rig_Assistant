@@ -4,8 +4,6 @@ import { Container, matchesKey, truncateToWidth } from "@earendil-works/pi-tui";
 type Position = { item: number; line: number };
 type Anchor = Position & { width: number; content: readonly string[]; offset?: number };
 
-// Pi pads each wrapped row to the terminal width and can drop a space at a word break.
-// Count text independently of padding, wrapping and styling only when the width changes.
 function reflow(anchor: Anchor, content: readonly string[]) {
   const length = (line: string) => Math.max(1, stripVTControlCharacters(line).replace(/\s/g, "").length);
   if (anchor.offset === undefined) {
@@ -22,7 +20,6 @@ function reflow(anchor: Anchor, content: readonly string[]) {
   return Math.min(line, Math.max(0, content.length - 1));
 }
 
-/** Anchor manual reading to a message, so more output never pulls the reader down. */
 export class TerminalHistory extends Container {
   private anchor: Anchor | undefined;
   private first: Position | undefined;
@@ -46,7 +43,6 @@ export class TerminalHistory extends Container {
     return true;
   }
 
-  /** Render only messages intersecting this screen, even for long restored conversations. */
   viewport(width: number, height: number, cue: string): string[] {
     if (height <= 0) return [];
     const rows = (i: number) => this.children[i]?.render(width) ?? [];

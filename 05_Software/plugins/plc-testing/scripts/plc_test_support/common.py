@@ -1,5 +1,3 @@
-"""Refusals, bounded JSON files, atomic writes, run folders and the printed document (spec REQ-DATA-1c345177 section 1)."""
-
 from __future__ import annotations
 
 import hashlib
@@ -20,8 +18,6 @@ EXIT = {"ok": 0, "prepared": 0, "pass": 0, "fail": 1, "blocked": 2, "incomplete"
 
 
 class Refused(Exception):
-    """Refused before any run folder exists: `{code, message}` problems, exit 2."""
-
     def __init__(self, problems: list[dict[str, Any]]) -> None:
         super().__init__(problems[0]["message"] if problems else "refused")
         self.problems = problems
@@ -76,7 +72,6 @@ def read_bytes(file: Path, shown: str, limit: int, code: str) -> bytes:
 
 
 def load_json(file: Path, shown: str, limit: int, code: str, kind: str | None = None) -> tuple[dict[str, Any], bytes]:
-    """A UTF-8 JSON object of at most `limit` bytes with format 1 (and `kind`, when given), and its bytes."""
     raw = read_bytes(file, shown, limit, code)
     data = parse_json(raw, shown, code)
     if not isinstance(data, dict):
@@ -129,7 +124,6 @@ def confined_file(cwd: Path, spelled: Path, raw: str, option: str) -> Path:
 
 
 def planned_folder(cwd: Path, spelled: Path, results_dir: str, run_id: str | None, operation: str) -> tuple[Path, Path, str]:
-    """The results folder and the run folder a write operation will create; refused when it exists already."""
     if run_id is not None and not workspace.valid_run_id(run_id):
         raise refused("arguments", "--run-id takes 1-64 letters, digits, '.', '_' or '-', starting and ending with a letter or digit.")
     try:
@@ -158,8 +152,6 @@ def header(operation: str, started: str) -> dict[str, Any]:
 
 
 def emit(document: dict[str, Any]) -> None:
-    """One JSON document on stdout, long lists cut from the end until it fits OUTPUT_LIMIT UTF-16 units; the run
-    folder keeps everything."""
     shown = json.loads(json.dumps(document))
 
     def render() -> str:

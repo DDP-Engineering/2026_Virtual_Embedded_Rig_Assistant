@@ -63,7 +63,6 @@ export function advancedScope(scope: TerminalScope): AdvancedScope {
   return scope === "profile" ? "app" : scope;
 }
 
-/** Project only supported fields. A lower scope never shadows a default while editing its parent. */
 export function terminalSettingRows(
   scope: TerminalScope,
   sources: AdvancedSources,

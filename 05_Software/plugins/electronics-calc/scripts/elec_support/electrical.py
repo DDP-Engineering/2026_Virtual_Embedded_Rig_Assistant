@@ -1,5 +1,3 @@
-"""Operations `dc`, `divider` and `rc` (spec REQ-DATA-3d15fdfc §5.1-5.3)."""
-
 from __future__ import annotations
 
 import math
@@ -64,7 +62,6 @@ def dc_ohm(reader: Reader, result: Result) -> None:
         result.warn("eSeries is used only when the resistance is solved; the given resistance is not rounded.")
     elif series is not None and resistance > 0:
         standard = eseries.add(result, "resistance", resistance, series)
-        # The quantity the circuit fixes stays; the other one follows from the standard resistor.
         if "voltage" in given:
             result.add("currentStandard", voltage / standard, "current")
             result.add("powerStandard", voltage * voltage / standard, "power")
@@ -89,7 +86,7 @@ def _network(reader: Reader, result: Result, parallel: bool) -> None:
     assert resistors is not None
     values = [item.si for item in resistors]
     total = 1 / sum(1 / value for value in values) if parallel else sum(values)
-    if not total > 0:  # A conductance that overflowed leaves no resistance to report.
+    if not total > 0:
         raise refuse("domain", "", NOT_FINITE)
     result.add("totalResistance", total, "resistance")
     result.formulas.append("R_total = 1 / (1/R_1 + ... + 1/R_n)" if parallel else "R_total = R_1 + ... + R_n")
@@ -342,7 +339,7 @@ def rc_filter(reader: Reader, result: Result) -> None:
     result.add("cutoffFrequency", cutoff, "frequency")
     result.add("tau", resistance * capacitance, "time")
     result.add("gain", gain, "ratio")
-    if not gain > 0:  # So far beyond the cutoff that the gain underflows: no finite level in decibels.
+    if not gain > 0:
         raise refuse("domain", "", NOT_FINITE)
     result.add("gainDb", 20 * math.log10(gain), "decibel")
     result.add("phase", phase, "angle")

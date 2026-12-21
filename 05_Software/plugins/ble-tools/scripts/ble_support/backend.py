@@ -1,8 +1,3 @@
-"""The Bleak backend ble-tool uses (spec REQ-DATA-e8502710 section 1): the pinned Bleak, its WinRT backend on Windows 11
-and BlueZ on Linux, and the mapping of Bleak's errors to result codes. Bleak is imported here, lazily, so the offline
-operations need no Bluetooth stack.
-"""
-
 from __future__ import annotations
 
 import sys
@@ -27,8 +22,6 @@ REASONS = {
 
 
 class Backend:
-    """The imported Bleak and the backend it selected; created only after the request checks passed."""
-
     def __init__(self) -> None:
         try:
             installed = metadata.version("bleak")
@@ -55,7 +48,6 @@ class Backend:
         return {"bleak": BLEAK, "backend": self.id, "description": SUPPORTED[self.id]}
 
     def ended(self, error: BaseException, during: str) -> Ended:
-        """The result of a Bleak error raised while `during`; never retried by the caller."""
         exc = self.exc
         if isinstance(error, exc.BleakBluetoothNotAvailableError):
             reason = REASONS.get(getattr(error.reason, "name", ""), "unknown")

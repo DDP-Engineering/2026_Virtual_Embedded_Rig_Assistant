@@ -20,11 +20,6 @@ import {
   writeSums,
 } from "./delivery-common.mjs";
 
-// Builds the release installers of this host with `npm run package` and collects them in
-// 07_Delivery/vera-<version>/vera-<platform>/ with their update feed files, RELEASE-NOTES.md and SHA256SUMS.
-// Never the instrumented (--test) build. The installers check the public GitHub release feed unless
-// VERA_UPDATE_URL names another feed; an empty VERA_UPDATE_URL builds them without one. On Linux, VERA_APT_KEY
-// names the GnuPG secret key that signs the flat apt repository written next to the deb; without it there is none.
 const { values } = parseArgs({
   options: { platform: { type: "string" }, replace: { type: "boolean", default: false } },
 });
@@ -36,7 +31,6 @@ assertCanWrite(target, values.replace);
 
 const feed = updateFeed(process.env.VERA_UPDATE_URL ?? releaseFeed());
 const aptKey = aptKeyFor(values.platform);
-// A wrong key fails now, not after the installers are built.
 if (aptKey) signingKey(aptKey);
 run(process.execPath, [join(repository, "02_Tools/release/package.mjs")], {
   env: { ...process.env, VERA_UPDATE_URL: feed },

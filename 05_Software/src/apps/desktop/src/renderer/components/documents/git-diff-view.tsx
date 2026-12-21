@@ -1,4 +1,3 @@
-// REQ-REL-c097dfac REQ-UX-c4e574c0
 import type { GitDiffResponse } from "@vera/shared";
 import { useTranslation } from "react-i18next";
 import { PatchDocument } from "./patch-document.js";

@@ -1,10 +1,6 @@
-// Electrical project model and result documents, format 1 (spec REQ-DATA-06c0bd54). The schemas check the shape;
-// core/src/electrical checks units, references, relations and cycles on top of them.
 import { z } from "zod";
 
-/** The workbench's electrical model, at the workbench root. */
 export const electricalModelPath = "electrical-automation-model.json";
-/** Run folders of electrical plugin results, each holding result.json. */
 export const electricalResultsDir = "electrical-automation-results";
 export const electricalResultFile = "result.json";
 
@@ -26,7 +22,6 @@ export const electricalObjectTypes = [
   "document",
 ] as const;
 export type ElectricalObjectType = (typeof electricalObjectTypes)[number];
-/** Prefixes of generated IDs (`<prefix>-<8 hex>`). */
 export const electricalIdPrefixes: Record<
   ElectricalObjectType | "relation" | "sourceRecord" | "project",
   string
@@ -62,7 +57,6 @@ export const electricalRelationTypes = [
   "documents",
 ] as const;
 export type ElectricalRelationType = (typeof electricalRelationTypes)[number];
-/** What a value rests on: given data, a requirement, an assumption, a proposal or a measurement. */
 export const quantityBases = ["input", "requirement", "assumption", "proposal", "measured"] as const;
 export const electricalSourceKinds = [
   "datasheet",
@@ -83,9 +77,7 @@ export const electricalLimits = {
   resultBytes: 4 * 1024 * 1024,
   resultInputs: 1000,
   resultList: 2000,
-  /** Input files a result records for its freshness. */
   resultFiles: 100,
-  /** Rows of a result's summary table. */
   resultSummaryRows: 500,
 } as const;
 
@@ -104,7 +96,7 @@ export const electricalIdSchema = z
   .regex(/^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/, "must be lowercase words joined by '-', e.g. mot-p1");
 const key = z.string().regex(/^[a-z][A-Za-z0-9]{0,63}$/, "must be a camelCase name");
 const unit = z.string().min(1).max(16);
-const number = z.number(); // zod 4 numbers are finite: NaN and Infinity are refused
+const number = z.number();
 const bounded = <T extends z.ZodType>(item: T, max: number) => z.array(item).max(max);
 const record = <T extends z.ZodType>(value: T, max: number) =>
   z
@@ -115,7 +107,6 @@ export const electricalConditionSchema = z.union([
   z.strictObject({ value: number, unit }),
   z.strictObject({ text: short }),
 ]);
-/** `value: null` is unknown, never zero; the key itself is required. */
 export const electricalQuantitySchema = z.strictObject({
   value: number.nullable(),
   unit,
@@ -181,7 +172,6 @@ const resultValue = z.strictObject({ value: number.nullable(), unit });
 const tag = z
   .string()
   .regex(/^[A-Za-z0-9][A-Za-z0-9:,.+-]{0,63}$/, "must be a device tag or terminal reference");
-/** A logical starter or drive assembly with its connections and interlocks, for a later ECAD adapter (REQ-DATA-e3d5c15f). */
 export const electricalAssemblySchema = z.strictObject({
   motor: electricalIdSchema,
   circuit: electricalIdSchema,
@@ -212,7 +202,6 @@ const summaryCell = z
   .string()
   .max(200)
   .refine((value) => !CONTROL.test(value), "must not contain control characters");
-/** One row per subject with the figures an engineer reads first; the report shows it before the details. */
 export const electricalSummarySchema = z
   .strictObject({
     columns: z.array(short).min(1).max(16),
@@ -241,14 +230,11 @@ export const electricalResultSchema = z
     preliminary: z.boolean(),
     startedAt: z.iso.datetime({ offset: true }),
     finishedAt: z.iso.datetime({ offset: true }).nullable(),
-    /** null: the run read no electrical model (a lighting design without one). */
     model: z.strictObject({ path: short, sha256: z.string().regex(/^[0-9a-f]{64}$/) }).nullable(),
     catalog: z.strictObject({ id: short, version: short }).nullable(),
-    /** Model entities the run read; empty only when it read no model. */
     inputs: z
       .array(z.strictObject({ id: electricalIdSchema, snapshot: z.json() }))
       .max(electricalLimits.resultInputs),
-    /** Workbench files the run read: a later change of one makes the result stale. */
     files: bounded(
       z.strictObject({ path: text(256), sha256: z.string().regex(/^[0-9a-f]{64}$/) }),
       electricalLimits.resultFiles,

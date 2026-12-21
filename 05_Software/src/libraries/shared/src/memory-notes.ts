@@ -6,7 +6,6 @@ export const defaultMemoryEnabled = false;
 export const memoryPreferenceSchema = z.enum(["inherit", "on", "off"]);
 export type MemoryPreference = z.infer<typeof memoryPreferenceSchema>;
 
-/** Resolve the current app default only for an inheriting workbench. */
 export function resolveMemoryEnabled(
   application: boolean | undefined,
   workbench: MemoryPreference | undefined,

@@ -1,15 +1,3 @@
-"""test-host, test-device and test-run (spec REQ-DATA-865c8fbd sections 3 and 7, REQ-FUNC-427ebd28,
-REQ-FUNC-a98ab34c).
-
-test-host runs only the named suites of a `native` environment on this computer and reads PlatformIO's own JSON
-report. test-device only builds the named suites' firmware (`--without-uploading --without-testing`): each suite is
-`built` with no case reported as executed, and the run is `incomplete`, never `pass`; its verdict comes through
-test-run, from a renode-sim run (virtual) or a HIL run (hardware) of exactly that ELF. For a board that uploads with
-esptool over its serial port (ESP32), `test-device --port P` runs PlatformIO's own runner instead: each suite is
-built, uploaded over P and its Unity output read from P, with the verdict from PlatformIO's JSON report (a HIL plan
-cannot flash an ESP32 with the suite's ELF, and PlatformIO's uploader is the one platformio-upload uses).
-"""
-
 from __future__ import annotations
 
 import shutil
@@ -71,7 +59,6 @@ def _prepare(ctx: Context, family: str, pristine: bool) -> packages.Needed:
 
 
 def _verdict(run: Run, request: Any, name: str, report_path: Path, code: int) -> list[dict[str, Any]]:
-    """The suites of PlatformIO's JSON report and the run's status from them (test-host, test-device --port)."""
     suites = unity.report(report_path, name)
     listed: list[dict[str, Any]] = []
     for suite in request.tests:
@@ -136,7 +123,6 @@ def test_host(cwd: Path, spelled: Path, raw: str, pristine: bool, results: str |
 
 def test_on_board(ctx: Context, cwd: Path, spelled: Path, port: str, found: packages.Needed, pristine: bool,
                   results: str | None) -> int:
-    """test-device --port: PlatformIO builds each suite, uploads it with esptool over the port and reads Unity there."""
     request = ctx.request
     name = request.env()
     run = Run("test-device", "hardware")
@@ -147,7 +133,6 @@ def test_on_board(ctx: Context, cwd: Path, spelled: Path, port: str, found: pack
     run["buildFolder"] = builddir.claim(request, "test-device", pristine, run["runId"])
     before = project_files(request.project)
     run["inputs"] = {"before": before, "after": None}
-    # The board's flash holds each suite's test firmware from the first upload on.
     run["physical"] = "unknown"
     report_path = run.folder / "platformio-report.json"
     argv = [*environment.pio_command(), "test", "-d", str(request.project), "-e", name, "-v",
@@ -240,7 +225,6 @@ def test_device(cwd: Path, spelled: Path, raw: str, pristine: bool, results: str
 
 
 def _console(folder: Path, document: dict[str, Any]) -> tuple[str, str, dict[str, Any]]:
-    """The console text of an execution record, its evidence class and its setup."""
     if document.get("kind") == "renode-result":
         uart = document.get("uart") or {}
         lines = [str(line.get("text", "")) for line in uart.get("lines") or [] if isinstance(line, dict)]
@@ -281,7 +265,6 @@ def test_run(cwd: Path, spelled: Path, device_raw: str, suite_name: str, evidenc
     parsed = unity.parse(text)
     status, code = unity.verdict(parsed)
     if document.get("status") != "pass" and status == "pass":
-        # The execution itself did not pass (stopped, timeout, unmodeled access, a failed HIL step...): never a pass.
         status, code = "incomplete", "execution-" + str(document.get("status"))
     run.set_status(status, code, None if status == "pass" else f"Unity outcome {code}.")
     run["tests"] = [{"suite": suite_name, "status": status, "code": code, "summaries": parsed.summaries,

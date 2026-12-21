@@ -2,7 +2,6 @@ import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, resolve } from "node:path";
 
-/** Removes only this run's temporary output, after Playwright writes its final metadata. */
 export default class CleanupE2eOutput {
   constructor({ outputDir }) {
     this.outputDir = resolve(outputDir);

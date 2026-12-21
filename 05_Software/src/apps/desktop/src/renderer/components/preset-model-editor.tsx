@@ -15,11 +15,6 @@ import { ErrorMessage } from "./error-message.js";
 type Custom = ProviderList["custom"][number];
 type Save = (request: ProviderSave, done: () => void) => Promise<void>;
 
-/**
- * Edits the context window and maximum output of one model of a curated connection. The main model's
- * limits are the connection's own; any other model's are saved in `modelLimits`. A limit the catalog
- * knows is shown and kept; the model's own output maximum still caps a larger saved value.
- */
 export function PresetModelEditor(props: {
   provider: Custom;
   modelId: string;
@@ -28,7 +23,6 @@ export function PresetModelEditor(props: {
   close: () => void;
 }) {
   const { t } = useTranslation();
-  // The same query as the model list, so it is usually already loaded.
   const catalog = useQuery({
     queryKey: ["providers.catalog", props.provider.id],
     queryFn: () => api.invoke("providers.models", { id: props.provider.id as `custom:${string}` }),
@@ -40,7 +34,6 @@ export function PresetModelEditor(props: {
   return <PresetModelForm {...props} listed={catalog.data.models.find(({ id }) => id === props.modelId)} />;
 }
 
-/** The form starts from the catalog's limits, so it opens only once the catalog is loaded. */
 function PresetModelForm({
   provider,
   modelId,
@@ -66,7 +59,6 @@ function PresetModelForm({
   const knownContext = listed?.contextVerified ? listed.contextWindow : documented?.contextWindow;
   const knownOutput =
     documented?.outputBudget ?? documented?.maxOutputTokens ?? listed?.providerMaxOutputTokens;
-  // The main model's documented output replaces the connection's value, so it is shown, not edited.
   const outputFixed = main && (documented?.outputBudget ?? documented?.maxOutputTokens) !== undefined;
   const initial = main
     ? { contextWindow: provider.contextWindow, maxOutputTokens: provider.maxOutputTokens }

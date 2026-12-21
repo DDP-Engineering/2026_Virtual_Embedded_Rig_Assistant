@@ -2,7 +2,6 @@ import { type EventEnvelope, isLiveSessionEvent, type SessionEvent } from "@vera
 import { createDeltaCoalescer } from "./events.js";
 
 type Envelope = Extract<EventEnvelope, { topic: "session" }>;
-/** One transport per subscription; replay and terminal records flush preceding live text. */
 export function createSessionTransport(id: string, subscriptionId: string, emit: (value: Envelope) => void) {
   type Delta = Extract<
     SessionEvent,

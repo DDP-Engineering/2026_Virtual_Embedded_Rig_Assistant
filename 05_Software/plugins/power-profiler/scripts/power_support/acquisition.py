@@ -1,8 +1,3 @@
-"""An acquisition plan checked against the meter profile (spec REQ-DATA-dd3e4fe1 sections 2 and 5, REQ-FUNC-3f8d4501).
-
-The same check runs offline (`power-analyze acquisition`, configure-acquisition) and before a capture opens the meter.
-"""
-
 from __future__ import annotations
 
 import math
@@ -17,8 +12,8 @@ from .profiles import Profile
 class Plan:
     rate: int
     duration: float
-    current_range: str  # "auto" or a profile label
-    voltage_range: str | None  # a profile label, or None: the meter's voltage range is left as it is
+    current_range: str
+    voltage_range: str | None
     markers: tuple[int, ...]
 
     @property
@@ -61,7 +56,6 @@ def check(profile: Profile, rate: float, duration: float, current_range: str, vo
 
 
 def describe(profile: Profile, plan: Plan) -> dict[str, Any]:
-    """What the capture would set and keep, for configure-acquisition and every capture result."""
     return {
         "profile": profile.id,
         "profileStatus": profile.status,

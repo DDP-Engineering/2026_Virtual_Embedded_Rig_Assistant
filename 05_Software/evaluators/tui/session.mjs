@@ -1,7 +1,6 @@
 import { writeFileSync } from "node:fs";
 import { runPreview } from "../../src/apps/cli/src/terminal-preview.ts";
 
-// This entry is bundled only for the evaluator. No profile, provider or Desktop IPC.
 const [count, output] = process.argv.slice(2);
 const history = Array.from({ length: Number(count) }, (_, i) => ({
   role: i % 2 ? "assistant" : "user",

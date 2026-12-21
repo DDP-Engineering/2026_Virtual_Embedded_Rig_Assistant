@@ -1,7 +1,6 @@
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { useEffect, useState } from "react";
 
-/** Read the PDF text on demand when there is no indexed extraction. */
 export function usePdfSearchPages(pdf: PDFDocumentProxy | undefined, enabled: boolean) {
   const [result, setResult] = useState<{ pdf: PDFDocumentProxy; pages: string[]; incomplete: boolean }>();
   const loaded = result?.pdf === pdf;

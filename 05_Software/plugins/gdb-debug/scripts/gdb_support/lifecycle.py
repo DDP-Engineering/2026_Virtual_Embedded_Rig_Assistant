@@ -1,9 +1,3 @@
-"""The run's side of VERA's supervision (spec REQ-DATA-f2cbfc23 section 6, REQ-REL-d5f06a9b).
-
-VERA gives a supervised run a control folder ($VERA_RUN_CONTROL): the helper reports its phase and the target's
-physical state in `state.json` and stops at the next safe point when VERA creates `stop` there.
-"""
-
 from __future__ import annotations
 
 import json

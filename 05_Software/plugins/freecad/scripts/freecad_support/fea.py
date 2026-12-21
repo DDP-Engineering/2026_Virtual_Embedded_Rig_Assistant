@@ -1,6 +1,3 @@
-"""The helper side of fea (spec REQ-DATA-623a6410): the request, checked before FreeCAD runs, and the solver versions.
-Standard library only; quantities stay text and FreeCAD converts them with their units."""
-
 from __future__ import annotations
 
 import math
@@ -59,7 +56,6 @@ class _Reader:
                 if not (isinstance(box, list) and len(box) == 6 and all(_number(v) for v in box) and all(box[i] <= box[i + 3] for i in range(3))):
                     self.fail(f"{path}.box", f"{path}.box is [xmin, ymin, zmin, xmax, ymax, zmax] in mm.")
         elif "face" in value:
-            # A bare face name breaks silently when the topology changes: its fingerprint is required.
             if self.keys(value, {"face", "center", "area"}, {"face", "center", "area"}, f"{path}."):
                 if not (isinstance(value["face"], str) and re.fullmatch(r"Face\d{1,6}", value["face"])
                         and isinstance(value["center"], list) and len(value["center"]) == 3 and all(_number(v) for v in value["center"])
@@ -173,7 +169,6 @@ def request(document: dict[str, Any]) -> dict[str, Any]:
 
 
 def versions(freecadcmd: str) -> dict[str, str | None]:
-    """CalculiX and Gmsh as FreeCAD ships them, next to its console program."""
     folder = Path(freecadcmd).resolve().parent
     out: dict[str, str | None] = {}
     for name, args in (("ccx", ["-v"]), ("gmsh", ["--version"])):

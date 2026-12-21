@@ -1,6 +1,3 @@
-"""SVG drawing of result solids (runs inside FreeCAD): an A3 sheet in first-angle projection with the front, top,
-right and isometric views TechDraw projects, a standard scale that fits, overall dimensions and a title block.
-TechDraw's page and PDF export need the GUI; viewPartAsSvg works in the console."""
 import datetime
 import os
 import re
@@ -13,7 +10,7 @@ SHEET = (420.0, 297.0)
 MARGIN = 10.0
 TITLE = (180.0, 46.0)
 SCALES = [(10, 1), (5, 1), (2, 1), (1, 1), (1, 2), (1, 5), (1, 10), (1, 20), (1, 50), (1, 100), (1, 200)]
-VIEWS = {  # name: (direction towards the viewer, x direction on the sheet)
+VIEWS = {
     "front": (Vector(0, -1, 0), Vector(1, 0, 0)),
     "top": (Vector(0, 0, 1), Vector(1, 0, 0)),
     "right": (Vector(1, 0, 0), Vector(0, 1, 0)),
@@ -27,7 +24,6 @@ def _fmt(value):
 
 
 def _bounds(svg):
-    """Extent of a TechDraw view fragment from the coordinates of its path data (arcs by their end points)."""
     xs, ys = [], []
     for data in re.findall(r'd="([^"]*)"', svg):
         tokens = re.findall(r"[MLACQZ]|" + _NUMBER.pattern, data)
@@ -52,7 +48,6 @@ def _bounds(svg):
 
 
 def project(doc, sources):
-    """{view: (svg fragment at scale 1, bounds)} for the result objects `sources`."""
     page = doc.addObject("TechDraw::DrawPage", "VeraPage")
     template = doc.addObject("TechDraw::DrawSVGTemplate", "VeraTemplate")
     page.Template = template
@@ -72,7 +67,7 @@ def project(doc, sources):
         svg = TechDraw.viewPartAsSvg(view)
         out[name] = (svg, _bounds(svg))
     names = [obj.Name for obj in (*views.values(), page, template)]
-    for name in names:  # removing the page may remove its views and template with it
+    for name in names:
         if doc.getObject(name) is not None:
             doc.removeObject(name)
     return out
@@ -98,7 +93,6 @@ def choose_scale(views):
 
 
 def sheet(views, facts):
-    """The drawing as SVG text. `facts`: name, run, template, freecad, tool, bbox (overall, mm)."""
     num, den = choose_scale(views)
     s = num / den
     fw, fh = _size(views["front"][1])
@@ -107,7 +101,6 @@ def sheet(views, facts):
     iw, ih = _size(views["iso"][1])
     gap = 25.0
     left = MARGIN + gap
-    # First angle: the right view stands left of the front view, the top view below it.
     right_x = left
     front_x = right_x + rw * s + gap
     top_y = MARGIN + gap + max(fh, rh) * s + gap
@@ -147,7 +140,6 @@ def sheet(views, facts):
 
 
 def _thin(svg, scale):
-    """TechDraw draws 0.7 wide at scale 1; keep 0.35 mm on paper whatever the scale."""
     return svg.replace('stroke-width="0.7"', f'stroke-width="{_fmt(0.35 / scale)}"')
 
 
@@ -170,7 +162,6 @@ def _dimension(x1, y1, x2, y2, value, horizontal):
 
 
 def view_file(svg, bounds):
-    """One view on its own, 1 user unit = 1 mm."""
     w, h = _size(bounds)
     pad = 5
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{_fmt(w + 2 * pad)}mm" height="{_fmt(h + 2 * pad)}mm" '
@@ -180,7 +171,6 @@ def view_file(svg, bounds):
 
 
 def write(doc, sources, folder, facts):
-    """drawing.svg and views/<name>.svg in `folder`; returns (files, scale)."""
     views = project(doc, sources)
     text, scale = sheet(views, facts)
     os.makedirs(os.path.join(folder, "views"), exist_ok=True)

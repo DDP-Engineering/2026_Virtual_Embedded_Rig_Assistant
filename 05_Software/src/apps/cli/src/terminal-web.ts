@@ -14,7 +14,6 @@ import { type MenuRow, NestedMenu } from "./terminal-menu.js";
 import { preferenceCopy } from "./terminal-preferences-copy.js";
 import { webCopy } from "./terminal-web-copy.js";
 
-/** Only validated provider metadata enters a draft. Saved keys remain with Desktop. */
 export async function openWeb(
   call: (request: TerminalCall) => Promise<unknown>,
   copy: ControlCopy,

@@ -62,7 +62,6 @@ it("admits compact verified text ranges and bounds revision-bound newline metada
     expect(channels["docs.readBytes"].response.safeParse({ ...read, lineEnds }).success).toBe(false);
   expect(channels["docs.readBytes"].response.safeParse({ ...read, revision: undefined }).success).toBe(false);
 });
-// REQ-FUNC-28ad0001
 it("requires exact workbench identity and typed viewer requests without client snippets", () => {
   const workbenchId = "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C";
   expect(channels["docs.list"].request.parse({ workbenchId })).toEqual({ workbenchId });
@@ -134,7 +133,6 @@ it("validates strict reindex requests/responses and truthful document/progress/r
   ])
     expect(documentSchema.safeParse({ ...document, ...patch }).success).toBe(false);
 });
-// REQ-UX-64738341
 it("bounds presentation viewer content by its slides", () => {
   const deck = {
     kind: "presentation",
@@ -155,7 +153,6 @@ it("bounds presentation viewer content by its slides", () => {
     expect(viewerContentSchema.safeParse({ ...deck, ...bounds }).success).toBe(false);
 });
 
-// REQ-SEC-33b98d33 REQ-FUNC-d37a2092
 it("opens externally only allowlisted document extensions, in any case", () => {
   for (const path of [
     "docs/a.pdf",
@@ -200,7 +197,6 @@ it("opens externally only allowlisted document extensions, in any case", () => {
   expect(channels["app.openPath"].request.safeParse({}).success).toBe(false);
 });
 
-// REQ-FUNC-a187563c
 it("accepts document volumes as non-negative safe integers on docs.volume and index.volume", () => {
   const workbenchId = "wb_01ARZ3NDEKTSV4RRFFQ69G5FAV";
   const response = channels["docs.volume"].response;
@@ -234,7 +230,6 @@ it("accepts document volumes as non-negative safe integers on docs.volume and in
   expect(exceedsDocumentVolume({ files: 2000, bytes: 2 * 1024 ** 3 })).toBe(false);
   expect(exceedsDocumentVolume({ files: 2001, bytes: 0 })).toBe(true);
   expect(exceedsDocumentVolume({ files: 0, bytes: 2 * 1024 ** 3 + 1 })).toBe(true);
-  // REQ-UX-d64e808a: the resolved Document volume warning, workbench over application.
   const limit = documentVolumeLimitFor({ workbench: { docVolumeFiles: 5000 }, app: { docVolumeMB: 1024 } });
   expect(limit).toEqual({ files: 5000, bytes: 1024 * 1024 ** 2 });
   expect(exceedsDocumentVolume({ files: 3000, bytes: 0 }, limit)).toBe(false);
@@ -242,7 +237,6 @@ it("accepts document volumes as non-negative safe integers on docs.volume and in
   expect(documentVolumeLimitFor({})).toEqual({ files: 2000, bytes: 2 * 1024 ** 3 });
 });
 
-// REQ-UX-f6c347b8 REQ-REL-08946818
 it("reports the indexer state and restarts it through strict channels and an app event", () => {
   expect(channels["indexer.status"].request.parse({})).toEqual({});
   expect(channels["indexer.status"].response.parse({ state: "stopped" })).toEqual({ state: "stopped" });
@@ -256,7 +250,6 @@ it("reports the indexer state and restarts it through strict channels and an app
   ).toBe(false);
 });
 
-// REQ-FUNC-889beffd REQ-FUNC-2e3fad2d REQ-FUNC-70dc2e8f
 it("lists, finds and reads workbench files through strict docs channels", () => {
   const workbenchId = "wb_01ARZ3NDEKTSV4RRFFQ69G5FAV";
   const entry = { name: "main.c", path: "firmware/main.c", type: "file", ignored: false };
@@ -278,7 +271,6 @@ it("lists, finds and reads workbench files through strict docs channels", () => 
       truncated: false,
     }).success,
   ).toBe(false);
-  // Every entry says whether VERA ignores it (TASK-b34f2cc7).
   const { ignored: _, ...unmarked } = entry;
   expect(
     channels["docs.tree"].response.safeParse({ workbenchId, path: "", entries: [unmarked], truncated: false })
@@ -303,7 +295,6 @@ it("lists, finds and reads workbench files through strict docs channels", () => 
   expect(channels["docs.read"].response.parse({ workbenchId, content })).toEqual({ workbenchId, content });
 });
 
-// REQ-FUNC-98e9d760
 it("reports workbench entry properties through a strict docs.stat channel", () => {
   const workbenchId = "wb_01ARZ3NDEKTSV4RRFFQ69G5FAV";
   const properties = { path: "docs/a.pdf", type: "file", size: 100, modified: "2026-10-13T00:00:00.000Z" };
@@ -329,7 +320,6 @@ it("reports workbench entry properties through a strict docs.stat channel", () =
     expect(channels["docs.stat"].response.safeParse({ workbenchId, properties: bad }).success).toBe(false);
 });
 
-// REQ-FUNC-fe252a3c REQ-FUNC-593428f6 REQ-FUNC-aad416b5 REQ-FUNC-62ed1c20
 it("opens, reveals and copies workbench entries through strict docs channels", () => {
   const workbenchId = "wb_01ARZ3NDEKTSV4RRFFQ69G5FAV";
   expect(channels["docs.openers"].request.parse({})).toEqual({});
@@ -371,7 +361,6 @@ it("opens, reveals and copies workbench entries through strict docs channels", (
   }
 });
 
-// REQ-FUNC-fe252a3c REQ-FUNC-ad5254e8 REQ-FUNC-6bf664d7
 it("offers the system's Open with dialog and registered applications through strict channels", () => {
   const workbenchId = "wb_01ARZ3NDEKTSV4RRFFQ69G5FAV";
   expect(channels["docs.openers"].response.parse({ apps: ["vscode", "other"] }).apps).toEqual([
@@ -405,7 +394,6 @@ it("offers the system's Open with dialog and registered applications through str
   expect(channels["docs.openSystemApp"].response.parse({})).toEqual({});
 });
 
-// REQ-FUNC-9a05625c REQ-FUNC-09c7b5d0
 it("carries the count guard on docs.volume and index.guard and approves only a positive count", () => {
   const workbenchId = "wb_01ARZ3NDEKTSV4RRFFQ69G5FAV";
   const guard = { files: 12000, limit: 10000, folders: [{ path: "docs/big", files: 3000 }] };

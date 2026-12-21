@@ -84,7 +84,7 @@ it("atomically accepts one exact owned envelope and user turn, publishes after c
   });
   expect(JSON.stringify(payload)).not.toContain("Foreign");
   const saved = env.service.get(env.id).snapshot;
-  expect(saved.todos).toEqual(plan); // A prose-only clarification never changes structured data.
+  expect(saved.todos).toEqual(plan);
   expect(saved.items.filter((item) => item.kind === "assistant").map((item) => item.text)).toEqual([
     "Which GPIO should change?",
   ]);
@@ -328,7 +328,6 @@ it("closes accepted startup/identity failures without admitting a second user me
   }
 });
 
-// REQ-FUNC-396279ff: a plan-review turn is a later request of the session, so it uses the session's recorded role.
 it("builds the plan-review prompt with the session's recorded prompt role", async () => {
   const env = await fixture();
   env.record(env.id, { type: "session.updated", promptRoles: ["tester"] });

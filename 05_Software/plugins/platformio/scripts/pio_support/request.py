@@ -1,10 +1,3 @@
-"""The platformio-request document (spec REQ-DATA-865c8fbd section 2, REQ-REL-6548e65a).
-
-A request names everything an operation depends on: the project folder, the environment, the PlatformIO core folder
-and the owned build folder, plus the test suites, the host toolchain and approved hooks where they apply. Nothing is
-taken from the caller's environment or from the project's own defaults (default_envs).
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -49,7 +42,6 @@ class Request:
     hooks: list[Hook] = field(default_factory=list)
 
     def env(self) -> str:
-        """The environment of an environment-specific operation (checked by `load(needs_environment=True)`)."""
         assert self.environment is not None
         return self.environment
 
@@ -72,7 +64,6 @@ def _text(document: dict[str, Any], key: str, limit: int = 1024) -> str:
 
 
 def _folder(cwd: Path, raw: str, key: str) -> Path:
-    """An existing folder named absolutely or relative to the workbench; never a network or device path."""
     if raw.startswith(("\\\\", "//")) or (os.name == "nt" and PureWindowsPath(raw).drive and not PureWindowsPath(raw).is_absolute()):
         raise Refused("request", f"The request field {key} must be a local absolute or workbench-relative path.")
     path = Path(raw) if Path(raw).is_absolute() else cwd / raw
@@ -173,7 +164,6 @@ def load(cwd: Path, spelled: Path, raw: str, needs_environment: bool = False, ne
 
 
 def fingerprint(request: Request) -> str:
-    """The build folder's identity (spec section 6): project, environment and core folder."""
     data = {"project": os.path.normcase(str(request.project)), "environment": request.environment,
             "core": os.path.normcase(str(request.core))}
     return hashlib.sha256(json.dumps(data, sort_keys=True).encode("utf-8")).hexdigest()

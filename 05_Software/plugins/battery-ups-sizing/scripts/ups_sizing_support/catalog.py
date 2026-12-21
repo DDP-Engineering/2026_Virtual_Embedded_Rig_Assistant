@@ -1,7 +1,3 @@
-"""Battery items of an industrial catalog (spec REQ-DATA-d7e27def; mapping in REQ-DATA-1f9962ef "size-candidates").
-Only items whose family category is `battery` are read; a capacitor bank or any other category is never a candidate.
-VERA's catalog check validates the file; this reader takes what it needs and reports what it set aside."""
-
 from __future__ import annotations
 
 import hashlib
@@ -19,7 +15,6 @@ from .workspace import PathRefused, regular_file, relative
 
 FOLDER = "electrical-automation-catalogs"
 MAX_CATALOG = 32 * 1024 * 1024
-# name: (dimension, lowest, lowest excluded, highest) - the bounds of the project reader.
 SCALARS: dict[str, tuple[str, float, bool, float | None]] = {
     "nominalVoltage": ("voltage", 0, True, None), "ratedEnergy": ("energy", 0, True, None),
     "averageVoltagePerCell": ("voltage", 0, True, 5), "endVoltagePerCellMin": ("voltage", 0, True, 5),
@@ -28,7 +23,6 @@ SCALARS: dict[str, tuple[str, float, bool, float | None]] = {
     "dischargeTemperatureMax": ("temperature", -80, False, 100), "peukertExponent": ("ratio", 1, True, 2),
     "cellsPerBlock": ("ratio", 1, False, 64),
 }
-# Spellings VERA's catalog reader accepts with a warning (core units.ts unitWords), for the dimensions read here.
 SPELLINGS = {"degc": "°C", "°c": "°C", "ºc": "°C", "celsius": "°C", "kelvin": "K", "volt": "V", "volts": "V",
              "amp": "A", "amps": "A", "ampere": "A", "amperes": "A", "watt": "W", "watts": "W", "minute": "min",
              "minutes": "min", "hour": "h", "hours": "h", "sec": "s", "secs": "s", "second": "s", "seconds": "s",
@@ -61,7 +55,6 @@ def _unit(unit: Any, dimension: str) -> str | None:
 
 def _value(parameter: Any, dimension: str, low: float | None = None, low_open: bool = False,
            high: float | None = None) -> float | None:
-    """The value in the engine unit when it is a finite number in a unit of the dimension and within the bounds."""
     if not isinstance(parameter, dict):
         return None
     value, unit = number(parameter.get("value")), _unit(parameter.get("unit"), dimension)
@@ -93,9 +86,8 @@ def _battery(item: dict[str, Any], sources: dict[str, str], catalog_id: str, mes
     unsourced = 0
     for entry in raw if isinstance(raw, list) else []:
         if isinstance(entry, dict) and _source(entry) not in sources:
-            unsourced += 1  # VERA's catalog reader discards a parameter without a known source
+            unsourced += 1
             continue
-        # A missing status reads as extracted, as in VERA's catalog reader.
         if isinstance(entry, dict) and isinstance(entry.get("name"), str) and number(entry.get("value")) is not None \
                 and entry.get("status", "extracted") in ("confirmed", "extracted"):
             used.setdefault(entry["name"], []).append(entry)

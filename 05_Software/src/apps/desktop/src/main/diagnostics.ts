@@ -1,5 +1,3 @@
-// REQ-FUNC-3d74b52d REQ-FUNC-bc5072f7 REQ-DATA-4b201b44 REQ-FUNC-c3ab7fe5 REQ-REL-219254cd REQ-SEC-c828aa3b
-// REQ-NFR-935d7356 REQ-DATA-c4be21a4 REQ-SEC-e7d03547 REQ-REL-d657bb2b
 import { createHash, randomUUID } from "node:crypto";
 import { appendFile, lstat, mkdir, open, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -36,7 +34,6 @@ import {
 import type Database from "better-sqlite3";
 import { monotonicFactory } from "ulid";
 
-/** The workbench an event or request belongs to: its folder decides, because copies share an id. */
 export interface DiagnosticOwner {
   folder: string;
   workbenchId: string;
@@ -45,24 +42,16 @@ export interface DiagnosticOwner {
 export interface DiagnosticsHubOptions {
   logger: Pick<Logger, "log">;
   now?: () => Date;
-  /** Extended logging (Settings > Advanced), read at each event. */
   extended: () => boolean;
-  /** Keep output of successful runs (Settings > Advanced), read when a run ends. */
   keepSuccessfulRuns: () => boolean;
   version: string;
   platform: string;
-  /** Announces a capture change of a workbench (the `diagnostics.capture` app event). */
   changed: (workbenchId: string) => void;
-  /** Stored secrets, replaced in exports. */
   secrets: () => Iterable<string>;
-  /** Folders replaced by placeholders in exports. */
   home: string;
   userData: string;
-  /** The daily application log folder. */
   logs: string;
-  /** Timer seam for deadlines; returns a cancel function. */
   schedule?: (ms: number, run: () => void) => () => void;
-  /** Timeline writer seam, for failing disks in tests. */
   append?: (path: string, text: string) => Promise<void>;
   maxBytes?: number;
   maxQueue?: number;
@@ -80,21 +69,18 @@ const key = (folder: string) => {
   const absolute = resolve(folder);
   return process.platform === "win32" ? absolute.toLowerCase() : absolute;
 };
-/** The folder key log lines carry, so copies of a workbench (which share its id) stay apart. */
 const keys = new Map<string, string>();
 export function workbenchKey(folder: string): string {
   const folderKey = key(folder);
   let hashed = keys.get(folderKey);
   if (!hashed) {
     hashed = createHash("sha256").update(folderKey).digest("hex").slice(0, 16);
-    // Bounded: a session of the app opens a handful of workbenches, never thousands.
     if (keys.size > 256) keys.clear();
     keys.set(folderKey, hashed);
   }
   return hashed;
 }
 const BASELINE = new Set(["turn.started", "turn.ended", "turn.interrupted", "run.started", "run.ended"]);
-/** Session events the baseline log needs: turn boundaries and errors. */
 const BASELINE_SESSION = new Set<SessionEvent["type"]>([
   "turn.started",
   "turn.done",
@@ -103,17 +89,9 @@ const BASELINE_SESSION = new Set<SessionEvent["type"]>([
 ]);
 const capturesFolder = (folder: string) => join(folder, ".vera", "diagnostics");
 
-/**
- * Routes the diagnostic events of every open workbench: baseline lifecycle lines and, when Extended logging
- * is on, `diag.*` lines into the daily log; every event into the active capture of its own workbench, and
- * application-wide failures into every active capture with scope global. Event entry points return at once
- * and never throw; captures write through a bounded recorder.
- */
 export class DiagnosticsHub {
   private readonly captures = new Map<string, ActiveCapture>();
-  /** Folders whose capture is being created, so a second start cannot pass the checks meanwhile. */
   private readonly starting = new Set<string>();
-  /** Captures being stopped, until their final state is written. */
   private readonly stopping = new Map<string, Promise<DiagnosticCaptureStatus | null>>();
   private readonly projectors = new Map<string, DiagnosticProjector>();
   private readonly ids = new Map<string, string>();
@@ -127,7 +105,6 @@ export class DiagnosticsHub {
     this.schedule =
       options.schedule ??
       ((ms, run) => {
-        // setTimeout holds at most 2^31-1 ms; a capture lasts four hours at most.
         const timer = setTimeout(run, Math.max(0, Math.min(ms, 2 ** 31 - 1)));
         timer.unref?.();
         return () => clearTimeout(timer);
@@ -145,7 +122,6 @@ export class DiagnosticsHub {
     return projector;
   }
 
-  /** Writes the log lines of one workbench event and records it in that workbench's capture. */
   private dispatch(folderKey: string, event: DiagnosticEvent): void {
     try {
       const workbenchId = this.ids.get(folderKey);
@@ -167,9 +143,7 @@ export class DiagnosticsHub {
         );
       else if (this.extended()) this.options.logger.log("debug", `diag.${type}`, fields);
       this.captures.get(folderKey)?.recorder.push(event);
-    } catch {
-      /* diagnostics never affect the work they observe */
-    }
+    } catch {}
   }
 
   private extended(): boolean {
@@ -180,11 +154,8 @@ export class DiagnosticsHub {
     }
   }
 
-  /** A published session event of an open workbench (SessionHost.observeEvent). */
   sessionEvent(owner: DiagnosticOwner, sessionId: string, event: SessionEvent): void {
     try {
-      // Without a capture or Extended logging only the baseline turn lines and errors are written, so
-      // other events (tool results above all) are not even measured.
       if (!BASELINE_SESSION.has(event.type) && !this.captures.has(key(owner.folder)) && !this.extended())
         return;
       const projected = this.projector(owner).project(sessionId, event);
@@ -192,7 +163,6 @@ export class DiagnosticsHub {
     } catch {}
   }
 
-  /** The workbench's model gateway, with one start and end event per request under a new request id. */
   gateway(owner: DiagnosticOwner, gateway: LlmGateway): LlmGateway {
     const projector = this.projector(owner);
     const folderKey = key(owner.folder);
@@ -202,14 +172,12 @@ export class DiagnosticsHub {
     });
   }
 
-  /** A program or command run's start or end (ProgramRunner observe). */
   run(observation: RunObservation): void {
     try {
       this.dispatch(key(observation.workbench), runDiagnostic(observation));
     } catch {}
   }
 
-  /** Whether a run of this workbench that exits with code 0 keeps its log: the setting, or an active capture. */
   keepRunLog(folder: string): boolean {
     if (this.captures.has(key(folder))) return true;
     try {
@@ -219,7 +187,6 @@ export class DiagnosticsHub {
     }
   }
 
-  /** A swallowed agent failure of a workbench. */
   agentFailure(owner: DiagnosticOwner | undefined, message: string): void {
     this.options.logger.log("error", "agent.turn.failed", {
       ...(owner ? { workbenchId: owner.workbenchId, workbenchKey: workbenchKey(owner.folder) } : {}),
@@ -228,10 +195,6 @@ export class DiagnosticsHub {
     if (owner) this.dispatch(key(owner.folder), { type: "agent.failed", data: { chars: message.length } });
   }
 
-  /**
-   * An application-wide failure: an error line in the daily log and a global entry in every active capture.
-   * `data` holds names and reasons only, never stack text.
-   */
   global(
     message: string,
     type: string,
@@ -243,8 +206,6 @@ export class DiagnosticsHub {
       for (const capture of this.captures.values()) capture.recorder.push({ type, scope: "global", data });
     } catch {}
   }
-
-  // Capture lifecycle (Edit workbench > Advanced).
 
   private status(capture: DiagnosticCapture, active: boolean): DiagnosticCaptureStatus {
     const { format: _, ...rest } = capture;
@@ -298,10 +259,6 @@ export class DiagnosticsHub {
     }
   }
 
-  /**
-   * The active capture, or the latest stopped one. A capture still marked active on disk without a recorder
-   * in this process was cut by a restart or a crash: it is closed as interrupted and incomplete first.
-   */
   async captureStatus(owner: DiagnosticOwner): Promise<DiagnosticCaptureStatus | null> {
     await this.stopping.get(key(owner.folder))?.catch(() => {});
     const active = this.captures.get(key(owner.folder));
@@ -343,7 +300,6 @@ export class DiagnosticsHub {
 
   private async create(owner: DiagnosticOwner, minutes: DiagnosticCapture["minutes"]) {
     const folderKey = key(owner.folder);
-    // Close an interrupted predecessor before the new one becomes the latest.
     await this.captureStatus(owner);
     this.projector(owner);
     const started = this.now();
@@ -414,7 +370,6 @@ export class DiagnosticsHub {
     }
   }
 
-  /** Ends a capture: its recorder is flushed and its final state written before it leaves `stopping`. */
   private async finish(
     active: ActiveCapture,
     reason: DiagnosticStopReason,
@@ -450,7 +405,6 @@ export class DiagnosticsHub {
     return this.status(state, false);
   }
 
-  /** Stops every capture as the application quits. */
   async close(): Promise<void> {
     this.closed = true;
     await Promise.all(
@@ -458,7 +412,6 @@ export class DiagnosticsHub {
     );
   }
 
-  /** Every active capture, for the sidebar marker. */
   activeCaptures(): { workbenchId: string; folder: string; deadline: string }[] {
     return [...this.captures.values()].map(({ owner, state }) => ({
       workbenchId: owner.workbenchId,
@@ -467,7 +420,6 @@ export class DiagnosticsHub {
     }));
   }
 
-  /** Whether a workbench folder has an active capture. */
   active(folder: string): boolean {
     return this.captures.has(key(folder));
   }
@@ -519,7 +471,6 @@ export class DiagnosticsHub {
     return run.startedAt >= state.startedAt && run.startedAt <= (state.stoppedAt ?? state.startedAt);
   }
 
-  /** The runs of a stopped capture's interval, newest first. */
   async runs(owner: DiagnosticOwner, captureId: string): Promise<DiagnosticRun[]> {
     const { state } = await this.stopped(owner, captureId);
     const sanitizer = this.sanitizer(owner);
@@ -540,7 +491,6 @@ export class DiagnosticsHub {
       }));
   }
 
-  /** The masked end of one run's output, as an export would carry it. */
   async preview(owner: DiagnosticOwner, captureId: string, runId: string): Promise<DiagnosticPreview> {
     const { state } = await this.stopped(owner, captureId);
     if (!programRunIdSchema.safeParse(runId).success) throw veraError("NOT_FOUND");
@@ -580,7 +530,6 @@ export class DiagnosticsHub {
     };
   }
 
-  /** The bundle of a stopped capture, as ZIP bytes, and the capture marked exported. */
   async exportBundle(
     owner: DiagnosticOwner & { db: Database.Database },
     captureId: string,

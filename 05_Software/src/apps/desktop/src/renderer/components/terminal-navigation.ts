@@ -1,6 +1,5 @@
 import { createContext } from "react";
 
-/** Workbench-scoped terminal reveal requests, shared by chat and the terminal panel. */
 export const TerminalNavigation = createContext<
   | {
       workbenchId: string;

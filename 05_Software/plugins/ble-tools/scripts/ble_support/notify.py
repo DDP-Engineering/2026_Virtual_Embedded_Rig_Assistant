@@ -1,8 +1,3 @@
-"""Notification capture of ble-tool (spec REQ-DATA-e8502710 section 7): the Bleak callback only stamps and queues;
-the writer drains a bounded queue into notifications.jsonl and series.csv, checks the rate and ends at the first bound
-(REQ-FUNC-fe487751, REQ-REL-d832225a, REQ-REL-92d16a4c). The subscription is stopped by Link.close on every path.
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -43,7 +38,6 @@ async def capture(link: Link, char: Characteristic, args: Any, folder: Path, cwd
     summary: dict[str, Any] = {"count": 0, "bytes": 0, "dropped": 0, "invalid": 0, "file": workspace.relative(cwd, jsonl), "csv": workspace.relative(cwd, series), "limit": limit, "endedBy": None}
     link.document["notifications"] = summary
     link.check_link()
-    # Listed before the call: a CCCD written before a failure is still turned off by Link.close.
     link.subscribed.append(link.chars[char.name])
     try:
         await asyncio.wait_for(link.client.start_notify(link.chars[char.name], received), timeout=link.timeout)

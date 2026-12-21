@@ -41,10 +41,6 @@ const casesSchema = z.strictObject({
 const squash = (text) => String(text).replace(/\s+/g, " ").trim().toLowerCase();
 const pageOf = (locator) => (locator?.type === "page" ? locator.page : null);
 
-/**
- * `eval:retrieval layout [--model <id>]`: builds the hard-layout corpus, indexes and searches it with
- * the CLI (the product path), and checks extraction, table rows, OCR detection and recall@5.
- */
 export async function runLayout(values) {
   const text = await readFile(CASES, "utf8");
   const cases = casesSchema.parse(parse(text));
@@ -187,7 +183,6 @@ export async function runLayout(values) {
   }
 }
 
-/** Report model (see shared/report-html.mjs) of a hard-layout run. */
 export function toLayoutReportModel(result, path = "run.json") {
   const yes = (value) => (value ? "yes" : "no");
   const m = result.metrics;

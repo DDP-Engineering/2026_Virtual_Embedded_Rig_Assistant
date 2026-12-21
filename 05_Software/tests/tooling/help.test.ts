@@ -1,4 +1,3 @@
-// REQ-TEST-9f88aab3, REQ-TEST-af2cc3f5, REQ-TEST-781459ea
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";

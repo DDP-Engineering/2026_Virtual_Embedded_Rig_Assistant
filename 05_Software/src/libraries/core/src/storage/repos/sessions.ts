@@ -11,7 +11,6 @@ export interface SessionRow {
   status: "idle" | "running" | "awaiting_approval" | "error";
   archived: 0 | 1;
 }
-/** Storage only; the session engine owns IDs, titles, status transitions and artifact files. */
 export class SessionsRepository {
   constructor(private readonly db: Database.Database) {}
   create(row: SessionRow): SessionRow {
@@ -28,7 +27,6 @@ export class SessionsRepository {
   list(): SessionRow[] {
     return this.db.prepare("SELECT * FROM sessions ORDER BY created_at DESC,id DESC").all() as SessionRow[];
   }
-  /** Stored bytes per session: what grows with it, never shrunk by compaction. */
   sizes(): Record<string, number> {
     const rows = this.db
       .prepare(

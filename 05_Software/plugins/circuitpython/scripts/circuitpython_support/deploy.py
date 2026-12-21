@@ -1,14 +1,3 @@
-"""deploy: approved files to a CIRCUITPY volume, one verified file at a time (spec REQ-DATA-8f309a53, deploy).
-
-REQ-FUNC-5a6f4aec (part copy, read-back, replace, confirmed list, startup code last), REQ-SEC-1d4b7f0a (library set
-checked against its manifest and the firmware), REQ-SEC-a59697a3 (boot.py only with --boot), REQ-REL-aa8de0c7
-(read-only), REQ-REL-3542e56c (space), REQ-REL-dff06f35 (unplug or stop: incomplete with confirmed files),
-REQ-REL-b71b5cab (changes outside the deploy), REQ-FUNC-3371a413 (capture of the autoreloaded run).
-
-A USB volume has no transaction across files: every file is confirmed on its own and the result lists what is
-confirmed; nothing claims the application updated unless every file is.
-"""
-
 from __future__ import annotations
 
 import copy
@@ -29,15 +18,13 @@ STARTUP = ("/code.txt", "/code.py", "/main.txt", "/main.py")
 BOOT = "/boot.py"
 SOURCE_LIMIT = 1024 * 1024
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
-_WRITE_PROTECT = 19  # ERROR_WRITE_PROTECT on Windows
-# A device that went away: EIO/ENODEV/ENXIO on Linux; ERROR_NOT_READY, ERROR_DEV_NOT_EXIST, ERROR_NO_SUCH_DEVICE and
-# ERROR_DEVICE_NOT_CONNECTED on Windows.
+_WRITE_PROTECT = 19
 _GONE_ERRNO = frozenset({errno.EIO, errno.ENODEV, errno.ENXIO})
 _GONE_WINERROR = frozenset({21, 55, 433, 1167})
 
 
 class Lost(OSError):
-    """The volume vanished while the deploy wrote it."""
+    pass
 
 
 def target(value: str) -> str:
@@ -53,7 +40,6 @@ def target(value: str) -> str:
     segments = value[1:].split("/")
     if len(segments) > 8 or any(segment in ("", ".", "..") for segment in segments):
         raise refuse("must name a file without empty, '.' or '..' segments, at most 8 deep")
-    # Windows drops a trailing dot or space and reads ':' as a stream, so '/boot.py.' would write boot.py.
     if any(segment.endswith((".", " ")) or ":" in segment for segment in segments):
         raise refuse("has a name that ends in a dot or a space, or holds ':'; name the file without them, such as /code.py")
     if value.casefold() == "/boot_out.txt":
@@ -64,7 +50,7 @@ def target(value: str) -> str:
 
 
 def _key(path: str) -> str:
-    return path.casefold()  # CircuitPython's FAT volume matches names case-insensitively
+    return path.casefold()
 
 
 def _round(size: int, block: int) -> int:
@@ -72,7 +58,6 @@ def _round(size: int, block: int) -> int:
 
 
 def _state(root: Path, path: str) -> dict[str, Any]:
-    """The target's current size and SHA-256, compared in memory."""
     local = root / path[1:]
     if not local.exists():
         return {"exists": False}
@@ -83,13 +68,11 @@ def _state(root: Path, path: str) -> dict[str, Any]:
 
 
 def _sync() -> None:
-    """Pushes renames and data to the device: a Linux vfat mount keeps them in the page cache otherwise."""
     if hasattr(os, "sync"):
         os.sync()
 
 
 def load_set(cwd: Path, spelled: Path, raw: str, firmware: dict[str, Any]) -> tuple[str, list[tuple[str, bytes, str]]]:
-    """The library set's files as (target, data, library), refused unless they match the manifest (REQ-SEC-1d4b7f0a)."""
     try:
         path = workspace.regular_file(cwd, raw, "--libraries", spelled)
     except workspace.PathRefused as error:
@@ -135,7 +118,6 @@ def load_set(cwd: Path, spelled: Path, raw: str, firmware: dict[str, Any]) -> tu
 
 
 def _expectations(cwd: Path, spelled: Path, raw: str, identity: str) -> dict[str, dict[str, Any] | None]:
-    """Target path (case-folded) -> the entry an inspect-code result recorded; absent paths map to None."""
     try:
         path = workspace.regular_file(cwd, raw, "--expect-from", spelled)
         document = json.loads(path.read_text(encoding="utf-8"))
@@ -155,8 +137,6 @@ def _expectations(cwd: Path, spelled: Path, raw: str, identity: str) -> dict[str
 
 
 class Writer:
-    """File operations on the volume; a bench's `faults` stand in for unplug, full, write-protected and edited volumes."""
-
     def __init__(self, root: Path) -> None:
         self.root = root
         self.faults = volumes.faults()
@@ -210,7 +190,6 @@ def _failure(error: OSError, writer: Writer) -> tuple[str, str]:
 
 
 def _snapshot(folder: Path, document: dict[str, Any]) -> None:
-    """The result a killed helper leaves behind: confirmed and unconfirmed files so far."""
     snapshot = copy.deepcopy(document)
     snapshot["status"] = "incomplete"
     confirmed = sum(1 for item in snapshot["files"] if item["state"] == "confirmed")
@@ -220,7 +199,6 @@ def _snapshot(folder: Path, document: dict[str, Any]) -> None:
 
 def run(cwd: Path, spelled: Path, folder: Path, entry: dict[str, Any], firmware: dict[str, Any], document: dict[str, Any], args: Any) -> None:
     root = Path(entry["path"])
-    # 1. What goes where; every refusal comes before the first write (exit 2: the volume is untouched).
     plan: list[tuple[str, bytes, str]] = []
     if args.libraries:
         document["librarySet"], plan = load_set(cwd, spelled, args.libraries, firmware)
@@ -278,7 +256,6 @@ def run(cwd: Path, spelled: Path, folder: Path, entry: dict[str, Any], firmware:
             raise Refused([problem("port-mismatch", f"{args.port} is not the serial port bound to {entry['path']} ({entry['port'] or 'none'}).")])
         ports.find(args.port, entry["identity"])
         reader = console.Reader(args.port)
-    # 2. The transfer: one file at a time, an incomplete result on disk after each.
     document["files"] = [
         {"target": path, "source": source, "size": len(data), "sha256": hashlib.sha256(data).hexdigest(), "before": dict(before[path]), "state": "unconfirmed"}
         for path, data, source in plan
@@ -341,7 +318,6 @@ def run(cwd: Path, spelled: Path, folder: Path, entry: dict[str, Any], firmware:
 
 
 def _capture(cwd: Path, folder: Path, document: dict[str, Any], reader: console.Reader, offset: int, seconds: int) -> None:
-    """The console run that starts after the last write (REQ-FUNC-3371a413): the firmware reloads once writes stop."""
     console.wait_for_run(reader, offset, seconds)
     found = console.record(cwd, folder, document, reader, offset)
     run = found["run"]

@@ -1,4 +1,3 @@
-// REQ-SEC-18000005
 import { lstat, mkdir, mkdtemp, rename, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -74,7 +73,6 @@ test("refuses a parent redirected outside after the ordinary file check", async 
   }
 });
 
-// REQ-FUNC-d37a2092 REQ-SEC-33b98d33 REQ-REL-85ae1f66
 test("opens allowlisted workbench documents and refuses everything else before the opener runs", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-open-"));
   const outside = await mkdtemp(join(tmpdir(), "vera-open-outside-"));
@@ -131,7 +129,6 @@ test("opens allowlisted workbench documents and refuses everything else before t
   }
 });
 
-// REQ-SEC-33b98d33
 test("refuses an allowlisted file link whose target is not a document", async (context) => {
   const root = await mkdtemp(join(tmpdir(), "vera-open-link-"));
   try {
@@ -141,7 +138,7 @@ test("refuses an allowlisted file link whose target is not a document", async (c
     try {
       await symlink(join(root, "docs", "run.bat"), join(root, "docs", "readme.pdf"), "file");
     } catch {
-      context.skip(); // File links need Developer Mode or elevation on Windows.
+      context.skip();
     }
     const open = vi.fn(async (_path: string) => "");
     await expect(openPath(root, "docs/readme.pdf", open)).rejects.toMatchObject({ code: "DENIED" });
@@ -151,11 +148,9 @@ test("refuses an allowlisted file link whose target is not a document", async (c
   }
 });
 
-// REQ-SEC-33b98d33
 test("checks the allowlist again on the resolved file, which a link or short name may redirect", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-open-resolved-"));
   const real = PathGuard.prototype.resolve;
-  // PathGuard returns the realpath: a link named docs/readme.pdf resolves to the script it targets.
   const resolve = vi.spyOn(PathGuard.prototype, "resolve").mockImplementation(async function (
     this: PathGuard,
     path: string,
@@ -178,7 +173,6 @@ test("checks the allowlist again on the resolved file, which a link or short nam
   }
 });
 
-// REQ-FUNC-0c165902
 test("opens only a registered workbench folder that still exists, and reports the file manager's failure", async () => {
   const entries = [
     { folder: "C:/work/rig", missing: false },
@@ -188,11 +182,9 @@ test("opens only a registered workbench folder that still exists, and reports th
   await expect(revealWorkbench(entries, "C:/work/rig", open)).resolves.toBeUndefined();
   expect(open).toHaveBeenCalledExactlyOnceWith("C:/work/rig");
   open.mockClear();
-  // A missing folder and a folder that is not registered are refused before the file manager is asked.
   for (const folder of ["C:/work/gone", "C:/elsewhere"])
     await expect(revealWorkbench(entries, folder, open), folder).rejects.toMatchObject({ code: "NOT_FOUND" });
   expect(open).not.toHaveBeenCalled();
-  // The OS reports a failure as a non-empty message.
   await expect(
     revealWorkbench(entries, "C:/work/rig", async () => "No application is associated."),
   ).rejects.toMatchObject({ code: "INTERNAL" });

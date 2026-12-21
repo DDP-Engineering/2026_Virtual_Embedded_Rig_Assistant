@@ -3,7 +3,6 @@ import { summarize, validateReport } from "../../performance/report.mjs";
 import { stats, model as tui } from "../../tui/report.mjs";
 import { sha256 } from "../identity.mjs";
 
-// Only named numeric measurements cross the boundary into version control.
 const keys = {
   smoke: ["completed", "casesPassed", "cited"],
   models: ["taskOk", "completed", "timedOut", "firstTokenMs", "totalMs"],

@@ -1,6 +1,3 @@
-"""The input contracts a plan names - io-list (CAD-03 electrical-documentation), application (PLC-05 plc-testing),
-hmi (PLC-06 hmi-scada) -, the bench registry and the sibling plugins' point profiles (spec REQ-DATA-dbe88ed7)."""
-
 from __future__ import annotations
 
 import json
@@ -138,7 +135,6 @@ def hmi(file: Path, shown: str, io: IoList) -> Identity:
 
 
 def registry(cwd: Path) -> dict[str, str]:
-    """alias -> kind of the bench registry ($COMMISSIONING_REGISTRY, default lab/resources.json); read only."""
     path = Path(os.environ.get("COMMISSIONING_REGISTRY") or cwd / "lab" / "resources.json")
     try:
         if path.stat().st_size > REGISTRY_LIMIT:
@@ -163,8 +159,6 @@ class Profile:
 
 
 def profile(file: Path, shown: str) -> Profile:
-    """A modbus or opcua point profile; only the fields commissioning binds are read, the owning helper checks the
-    rest when it runs."""
     loaded = load(file, shown, PROFILE_LIMIT, "profile-format")
     raw_points = loaded.data.get("points")
     if not isinstance(raw_points, list):

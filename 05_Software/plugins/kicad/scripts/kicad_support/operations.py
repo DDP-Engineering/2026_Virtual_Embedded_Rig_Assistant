@@ -1,10 +1,3 @@
-"""The operations over a project's work copy (spec REQ-DATA-c32834e3 §6).
-
-Each operation runs kicad-cli through `Run.call` (inside the work copy, outputs in the work folder), keeps the
-files the run folder will hold through `Run.keep`, and returns its summary. Nothing here writes into the working
-directory.
-"""
-
 from __future__ import annotations
 
 import json
@@ -33,10 +26,10 @@ from .project import Project
 @dataclass
 class Run:
     project: Project
-    kicad: Kicad | None  # None: KiCad 10 was not found (inspect only).
-    copy: Path  # The work copy (the project folder, or the common folder of its files).
-    out: Path  # Where kicad-cli writes.
-    run_rel: str  # The run folder relative to the working directory.
+    kicad: Kicad | None
+    copy: Path
+    out: Path
+    run_rel: str
     variant: str | None = None
     keeps: list[tuple[Path, str, str]] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
@@ -62,7 +55,6 @@ class Run:
         return kicad.execute(self.kicad, args, self.folder, expected, allowed_codes)
 
     def keep(self, path: Path, name: str, kind: str) -> str:
-        """Marks a work file for the run folder; returns its path relative to the working directory."""
         self.keeps.append((path, name, kind))
         return f"{self.run_rel}/{name}"
 
@@ -119,7 +111,6 @@ def _board_facts(run: Run, nets: list[dict[str, Any]]) -> dict[str, Any] | None:
 
 
 def _from_files(run: Run) -> dict[str, Any]:
-    """Instances as the schematic files give them, without nets: inspect without KiCad."""
     data = {"instances": [dict(item, fields=dict(item["fields"])) for item in run.project.placed], "components": [], "nets": []}
     netlist.apply(data, run.project.units, run.project.overrides, run.variant)
     seen: dict[str, dict[str, Any]] = {}
@@ -339,7 +330,6 @@ def pinmap_operation(run: Run, references: list[str], header: bool) -> dict[str,
 
 
 def _project_files(run: Run) -> dict[str, tuple[str, str | None]]:
-    """Each project file by its path inside the project folder (a library outside it by its workbench path)."""
     files: dict[str, tuple[str, str | None]] = {}
     for source in run.project.files:
         try:
@@ -360,7 +350,6 @@ def diff_operation(run: Run, other: Run, against: str) -> dict[str, Any]:
     counted: dict[str, int] = {}
     for item in changes:
         counted[item["change"]] = counted.get(item["change"], 0) + 1
-    # Which files differ, by SHA-256: a schematic change whose board file is the same is not on the PCB yet.
     before, after = _project_files(other), _project_files(run)
     file_changes = []
     for name in sorted(set(before) | set(after), key=str.casefold):
@@ -386,7 +375,7 @@ def jobset_operation(run: Run, file: Path, data: dict[str, Any], only: str | Non
     args = kicad.jobset(copy, project_file if project_file.exists() else run.board if run.project.board else run.schematic)
     if only:
         args[3:3] = ["--output", only]
-    output = run.call(args, [], allowed_codes=(0, 6))  # KiCad exits 6 when some jobs failed (observed).
+    output = run.call(args, [], allowed_codes=(0, 6))
     names = jobset.produced(run.folder, before)
     files = []
     for name in names:

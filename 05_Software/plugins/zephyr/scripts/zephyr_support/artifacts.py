@@ -1,5 +1,3 @@
-"""Artifacts and memory use of an owned build folder (spec REQ-DATA-d8ecee6a section 7, REQ-FUNC-d30944ca)."""
-
 from __future__ import annotations
 
 import re
@@ -10,7 +8,6 @@ from typing import Any
 from . import elf
 from .result import sha256
 
-# Role, path below the build folder, copied name in the run folder.
 OUTPUTS = [
     ("elf", "zephyr/zephyr.elf", "zephyr.elf"),
     ("hex", "zephyr/zephyr.hex", "zephyr.hex"),
@@ -27,7 +24,6 @@ UNITS = {"B": 1, "KB": 1024, "MB": 1024 * 1024, "GB": 1024 ** 3}
 
 
 def collect(build_dir: Path, run_folder: Path | None) -> tuple[list[dict[str, Any]], list[str]]:
-    """Every output with its hash; copies into `<run>/artifacts/` when a run folder is given; missing roles."""
     found: list[dict[str, Any]] = []
     missing: list[str] = []
     target = run_folder / "artifacts" if run_folder is not None else None
@@ -49,7 +45,6 @@ def collect(build_dir: Path, run_folder: Path | None) -> tuple[list[dict[str, An
 
 
 def regions(log: Path | None) -> list[dict[str, Any]]:
-    """The linker's memory region table (Zephyr prints it after the final link)."""
     if log is None:
         return []
     table: list[dict[str, Any]] = []

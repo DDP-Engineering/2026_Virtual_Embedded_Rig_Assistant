@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-34535128 REQ-UX-4bea0002
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import rehypeHighlight from "rehype-highlight";
@@ -12,7 +11,6 @@ import "../../i18n.js";
 (globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 vi.mock("../../api/index.js", () => ({ api: { invoke: vi.fn().mockResolvedValue({}) } }));
 vi.mock("rehype-highlight", { spy: true });
-/** The chat area's document viewer; absent unless a test opens one. */
 const viewer = vi.hoisted(() => ({ open: undefined as ((target: unknown) => void) | undefined }));
 vi.mock("../documents/viewer-context.js", () => ({ useDocumentViewer: () => viewer.open }));
 
@@ -93,7 +91,6 @@ it("offers scoped local path actions in prose, inline code and Markdown destinat
     await act(async () => root.unmount());
   }
 });
-// F2 of the 2026-12-18 review: identifiers, numbers and units were linked; `file:line` was not.
 it("links paths with a line suffix and leaves identifiers, numbers, units and split paths as text", async () => {
   const container = document.createElement("div");
   const root = createRoot(container);
@@ -125,9 +122,7 @@ it("links paths with a line suffix and leaves identifiers, numbers, units and sp
       "docs/My notes.md",
       "D:/Lab files/bench.txt",
     ]);
-    // A command is shown as code, not as a link to the file it runs.
     expect(container.textContent).toContain("node scripts/unicode.js");
-    // The visible text keeps the line the reply named.
     expect(buttons[0]?.textContent).toContain("src/main.c:5");
   } finally {
     await act(async () => root.unmount());
@@ -156,7 +151,6 @@ it("opens source URLs on click, shows the dialog only after a failure, and keeps
       confirmed: true,
     });
     expect(document.querySelector("dialog[open]")).toBeNull();
-    // A link that could not be opened shows its address with a way to try again.
     vi.mocked(api.invoke).mockRejectedValueOnce(new Error("no browser"));
     await act(async () => link!.click());
     expect(document.querySelector("dialog[open]")?.textContent).toContain("https://example.com/doc");
@@ -286,7 +280,6 @@ it("opens a workbench file a message links to: a document in its app, any other 
     expect(api.invoke).toHaveBeenLastCalledWith("app.revealPath", { path: "mechanical/print/Base.stl" });
     await act(async () => pdf!.click());
     expect(api.invoke).toHaveBeenLastCalledWith("app.openPath", { path: "results/report.pdf" });
-    // A file VERA refuses (outside the workbench, ignored, gone) says so instead of doing nothing.
     vi.mocked(api.invoke).mockRejectedValueOnce(new Error("denied"));
     await act(async () => stl!.click());
     expect(stl!.hasAttribute("data-failed")).toBe(true);
@@ -427,7 +420,6 @@ it("opens a linked workbench file VERA can show in its viewer, like a citation c
     await act(async () => link("docs/notes.md").click());
     expect(open).toHaveBeenLastCalledWith({ path: "docs/notes.md" });
     expect(api.invoke).not.toHaveBeenCalled();
-    // A file the viewer cannot show, and a path outside the workbench, open as before.
     await act(async () => link("mechanical/Base.stl").click());
     await act(async () => link("D:/lab/boot.c").click());
     expect(open).toHaveBeenCalledTimes(2);

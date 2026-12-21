@@ -228,7 +228,6 @@ it("orders installs with catalog requirements first and skips installed plugins"
   expect(installOrder(some, ["serial-monitor", "esp32-esptool"])).toEqual(["esp32-esptool"]);
 });
 
-// REQ-UX-72a349a1
 it.each(["en", "ro", "de"])(
   "reviews individual catalog installs and required dependencies in order (%s)",
   async (language) => {
@@ -256,7 +255,6 @@ it.each(["en", "ro", "de"])(
   },
 );
 
-// REQ-UX-72a349a1
 it("stops the queue when the first review is cancelled", async () => {
   await i18n.changeLanguage("en");
   stub({ catalog: view(esp32) });
@@ -269,7 +267,6 @@ it("stops the queue when the first review is cancelled", async () => {
   expect(calls("plugins.catalogInstall")).toEqual([]);
 });
 
-// REQ-FUNC-9a7cd113
 it("installs a direct first catalog package with its verified review hash", async () => {
   await i18n.changeLanguage("en");
   const id = "analysis-skills";
@@ -282,7 +279,6 @@ it("installs a direct first catalog package with its verified review hash", asyn
   expect($("dialog[data-plugin-review]")).toBeNull();
 });
 
-// REQ-UX-c55a0fe1
 it("lists catalog plugins with tiers and installed states, and notes an unreachable catalog", async () => {
   await i18n.changeLanguage("en");
   const plugins = esp32.map((plugin) =>
@@ -307,7 +303,6 @@ it("lists catalog plugins with tiers and installed states, and notes an unreacha
   expect(calls("plugins.catalogReview")).toEqual([{ id: "esp32-esptool" }]);
 });
 
-// REQ-UX-c55a0fe1
 it("shows changed rules for an update and installs unchanged rules directly", async () => {
   await i18n.changeLanguage("en");
   const plugins = esp32.map((plugin) =>
@@ -345,7 +340,6 @@ it("shows changed rules for an update and installs unchanged rules directly", as
   await click('[data-plugin="esp32-esptool"] [data-action="plugin-update"]');
   await vi.waitFor(() => expect(calls("plugins.catalogInstall")).toHaveLength(1));
   expect($("[data-plugin-review]")).toBeNull();
-  // The new version's programs are installed too, so the agent keeps them after the update.
   await vi.waitFor(() => expect(calls("plugins.provision")).toEqual([{ id: "esp32-esptool" }]));
 
   await click('[data-library-status="all"]');
@@ -392,7 +386,6 @@ it("explains when the installed copy could not be compared", async () => {
   expect(calls("plugins.catalogInstall")).toEqual([]);
 });
 
-// REQ-UX-c55a0fe1 REQ-UX-28a74094
 it.each([
   { source: "folder", tier: "local" },
   { source: "zip", tier: "trial" },
@@ -454,7 +447,6 @@ it.each([
   },
 );
 
-// REQ-UX-9207423e
 it("saves a catalog URL keeping the index and proxy, refuses a remote http URL and restores the default", async () => {
   await i18n.changeLanguage("en");
   const state = stub({
@@ -498,7 +490,6 @@ it("saves a catalog URL keeping the index and proxy, refuses a remote http URL a
   });
 });
 
-// REQ-UX-84d8cad7
 it("chooses the catalog channel keeping the other plugin settings and reloads the catalog", async () => {
   await i18n.changeLanguage("en");
   const state = stub({
@@ -538,7 +529,6 @@ it("chooses the catalog channel keeping the other plugin settings and reloads th
   expect(($("[data-catalog-channel]") as HTMLSelectElement).value).toBe("pre-release");
 });
 
-// REQ-UX-84d8cad7
 it.each(["en", "ro", "de"])("names an unsigned or untrusted remote catalog in %s", async (language) => {
   await i18n.changeLanguage(language);
   for (const problem of ["unsigned", "untrusted"] as const) {
@@ -556,7 +546,6 @@ it.each(["en", "ro", "de"])("names an unsigned or untrusted remote catalog in %s
   }
 });
 
-// REQ-UX-9207423e
 it("saves nothing before the settings have loaded, so the package index and proxy cannot be lost", async () => {
   await i18n.changeLanguage("en");
   stub({ catalog: view([]) });
@@ -572,7 +561,6 @@ it("saves nothing before the settings have loaded, so the package index and prox
   expect(calls("app.settings.update")).toEqual([]);
 });
 
-// REQ-UX-c55a0fe1
 it("checks the catalog again on request", async () => {
   await i18n.changeLanguage("en");
   stub({ catalog: view(esp32) });
@@ -583,7 +571,6 @@ it("checks the catalog again on request", async () => {
   expect(calls("plugins.catalog")[0]).toEqual({ refresh: false });
 });
 
-// REQ-UX-4ef3aa51
 it.each(["en", "ro", "de"])(
   "shows the Pre-release badge beside a pre-release version on cards and in the review (%s)",
   async (language) => {
@@ -606,7 +593,6 @@ it.each(["en", "ro", "de"])(
   },
 );
 
-// REQ-UX-d431b9b2, REQ-UX-9ae801f5, REQ-UX-41f26472
 it.each(["en", "ro", "de"])(
   "shows the summary and type on the card, and the platform and risk warnings only when they apply (%s)",
   async (language) => {
@@ -652,7 +638,6 @@ it.each(["en", "ro", "de"])(
     await click(`${about} > summary`);
     expect($(about).textContent).toContain("esp32");
     expect($(about).textContent).toContain("About ltspice.");
-    // The review keeps the full description and the rules.
     await click(`${card("serial-monitor")} [data-action="catalog-install"]`);
     await vi.waitFor(() => expect($("[data-plugin-review]")).not.toBeNull());
     expect($("[data-plugin-review]").textContent).toContain("About serial-monitor.");
@@ -660,7 +645,6 @@ it.each(["en", "ro", "de"])(
   },
 );
 
-// REQ-UX-9ae801f5
 it("shows no platform warning on a listed platform or when the host platform is unknown", async () => {
   await i18n.changeLanguage("en");
   for (const host of [
@@ -720,7 +704,6 @@ const dependencyCatalog = [
   }),
 ];
 
-// REQ-UX-714c27e6
 it.each(["en", "ro", "de"])(
   "lists a catalog plugin's dependencies in its card details before any download (%s)",
   async (language) => {
@@ -737,7 +720,6 @@ it.each(["en", "ro", "de"])(
     expect(download.textContent).toContain(i18n.t("plugins.dependencies.automatic"));
     expect(download.textContent).toContain(arduinoSha);
     expect(download.textContent).toContain("windows-x64");
-    // The host is Windows x64: only its download is listed.
     expect(download.textContent).not.toContain("3".repeat(64));
     expect(download.textContent).toMatch(/20[.,]4/);
     const script = card.querySelector('[data-dependency="arduino-tool"]') as HTMLElement;
@@ -755,7 +737,6 @@ it.each(["en", "ro", "de"])(
   },
 );
 
-// REQ-FUNC-34191c6f
 it("installs a plugin with its required plugins and programs and lists what stays manual", async () => {
   await i18n.changeLanguage("en");
   stub({
@@ -795,7 +776,6 @@ it("installs a plugin with its required plugins and programs and lists what stay
   expect(
     $('[data-install-result="arduino-cli"] [data-program="arduino-cli"]').getAttribute("data-state"),
   ).toBe("ready");
-  // Offline: the failed download has an explicit state.
   expect($('[data-install-result="serial-monitor"]').textContent).toContain(
     i18n.t("plugins.problem.download"),
   );
@@ -812,12 +792,10 @@ it("installs a plugin with its required plugins and programs and lists what stay
   await vi.waitFor(() => expect(calls("plugins.check")).toEqual([{ id: "kicad" }]));
 });
 
-// REQ-FUNC-34191c6f
 it("shows the installed card ready once Install with dependencies has provisioned its programs", async () => {
   await i18n.changeLanguage("en");
   const ready = [{ name: "arduino-cli", kind: "download", state: "ready", version: "1.6.0" }] as const;
   stub({ catalog: view(dependencyCatalog), provision: { "serial-monitor": [], "arduino-cli": [...ready] } });
-  // The list holds what was installed so far; a passive read returns what provisioning left.
   const base = vi.mocked(api.invoke).getMockImplementation() as (...args: unknown[]) => Promise<unknown>;
   vi.mocked(api.invoke).mockImplementation((async (channel: string, request: { id: string }) => {
     if (channel === "plugins.list")
@@ -845,7 +823,6 @@ it("shows the installed card ready once Install with dependencies has provisione
   );
 });
 
-// REQ-FUNC-34191c6f
 it("installs only the plugins when Install is chosen without dependencies", async () => {
   await i18n.changeLanguage("en");
   stub({ catalog: view(dependencyCatalog), required: { kicad: false } });
@@ -857,7 +834,6 @@ it("installs only the plugins when Install is chosen without dependencies", asyn
   expect($("[data-install-result]")).toBeNull();
 });
 
-// The details of a catalog plugin show its package, including its help page, before any install.
 it("reads a catalog plugin's description, operations and help in its card details before install", async () => {
   await i18n.changeLanguage("en");
   stub({ catalog: view(dependencyCatalog) });

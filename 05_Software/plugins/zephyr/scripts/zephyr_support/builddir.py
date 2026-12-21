@@ -1,10 +1,3 @@
-"""Owned build folders (spec REQ-DATA-d8ecee6a section 6, REQ-REL-2de3e20e, REQ-SEC-01b0aa08).
-
-A build folder belongs to VERA only while it carries the marker `.vera-zephyr-build.json` of the same operation
-family. The marker binds the folder to one configuration (the request fingerprint). Deletion re-checks marker and
-placement and walks the tree without following links or junctions: a link is removed, its target stays.
-"""
-
 from __future__ import annotations
 
 import json
@@ -51,7 +44,6 @@ def _owned(request: Request, family: str | None) -> dict[str, Any]:
 
 
 def remove_tree(folder: Path) -> int:
-    """Deletes a folder without following links or junctions; returns the number of entries removed."""
     removed = 0
     for root, folders, _files in os.walk(folder, topdown=True, followlinks=False):
         root_path = Path(root)
@@ -69,7 +61,7 @@ def remove_tree(folder: Path) -> int:
         for name in files:
             child = root_path / name
             if os.name == "nt" and not child.is_symlink():
-                try:  # Clears the read-only attribute; never touches a link's target.
+                try:
                     os.chmod(child, stat.S_IWRITE | stat.S_IREAD)
                 except OSError:
                     pass
@@ -83,7 +75,6 @@ def remove_tree(folder: Path) -> int:
 
 
 def precheck(request: Request, family: str, pristine: bool) -> None:
-    """The refusals of `claim`, without changing anything (run before the run folder exists)."""
     folder = request.build_dir
     if folder.exists() or _is_link(folder):
         marker = _owned(request, family)
@@ -93,7 +84,6 @@ def precheck(request: Request, family: str, pristine: bool) -> None:
 
 
 def claim(request: Request, family: str, pristine: bool, run_id: str) -> str:
-    """Prepares the build folder: `created`, `reused` or `pristine`."""
     folder = request.build_dir
     wanted = fingerprint(request, family)
     state = "created"
@@ -115,7 +105,6 @@ def claim(request: Request, family: str, pristine: bool, run_id: str) -> str:
 
 
 def record(request: Request, run_id: str, status: str, regions: list[dict[str, Any]]) -> None:
-    """Notes the last run's outcome and memory regions in the marker (read by `artifacts`)."""
     marker = read_marker(request.build_dir)
     if marker is None:
         return

@@ -38,9 +38,7 @@ export async function navigatePage(page: Page, url: string, timeout = 0): Promis
     if (!failure || !request.isNavigationRequest()) return;
     try {
       if (request.frame() === page.mainFrame()) blocked = failure;
-    } catch {
-      // Playwright can report a navigation before its frame is attached.
-    }
+    } catch {}
   };
   page.on("response", report);
   try {
@@ -57,8 +55,6 @@ export async function navigatePage(page: Page, url: string, timeout = 0): Promis
     if (page.isClosed()) throw new BrowserError("page-closed");
     if (blocked) throw blocked;
     if (error instanceof BrowserError) throw error;
-    // Playwright's errors.TimeoutError is matched by name: importing its class would load playwright-core
-    // at app start (D5) instead of with the first browser.
     if (error instanceof Error && error.name === "TimeoutError") throw new BrowserError("operation-timeout");
     if (
       error instanceof Error &&
@@ -109,7 +105,6 @@ async function inDocument(page: Page, action: "snapshot" | "up" | "down"): Promi
   }
 }
 
-// Executed as a fixed function in an isolated Chromium world. Keep all browser globals and limits local.
 function readDocument(action: "snapshot" | "up" | "down") {
   const root = document.body;
   const url = location.href;

@@ -1,15 +1,3 @@
-"""A fixture device and publisher for the mqtt-tools tests, on paho-mqtt over the test broker's plaintext port.
-
-  device  HOST PORT USER PASSWORD PROTOCOL COMMAND_TOPIC [--field NAME] [--decoy] [--silent]
-          Subscribes to COMMAND_TOPIC and answers each command on its response topic: MQTT 5 by the request's
-          ResponseTopic and CorrelationData, 3.1.1 on COMMAND_TOPIC + "/reply" echoing the JSON field NAME.
-          --decoy first sends a reply with another correlation; --silent never answers. Prints READY.
-  publish HOST PORT USER PASSWORD MESSAGES_JSON
-          Publishes [{topic, payloadBase64, qos, retain}] in order (QoS 1 waits for PUBACK), then disconnects.
-
-A test fixture standing in for a device; no real hardware is involved.
-"""
-
 import base64
 import json
 import sys

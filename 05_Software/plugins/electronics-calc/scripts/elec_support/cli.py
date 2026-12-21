@@ -1,5 +1,3 @@
-"""Command line of `elec-calc` (spec REQ-DATA-3d15fdfc §1). Exit codes: 0 result, 2 refused, 3 input/output failure."""
-
 from __future__ import annotations
 
 import argparse
@@ -152,8 +150,6 @@ The calculations of one report run at most 1000000 Monte Carlo samples in total.
 
 
 class _Once(argparse.Action):
-    """Stores one value and refuses the option a second time."""
-
     def __call__(self, parser, namespace, values, option_string=None):  # type: ignore[no-untyped-def]
         if getattr(namespace, f"_seen_{self.dest}", False):
             parser.error(f"{option_string} was given more than once")
@@ -207,7 +203,7 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-_entered_directory = workspace.entered_directory  # The rule lives in the shared path module.
+_entered_directory = workspace.entered_directory
 
 
 def _emit(document: dict[str, Any]) -> None:
@@ -216,7 +212,6 @@ def _emit(document: dict[str, Any]) -> None:
 
 
 def main(argv: list[str]) -> int:
-    # The document is UTF-8 with LF line ends whatever the console code page or platform.
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="backslashreplace", newline="\n")  # type: ignore[union-attr]
     args = _parser().parse_args(argv)
@@ -233,7 +228,6 @@ def main(argv: list[str]) -> int:
             data, relative = report.read_input(cwd, args.input, spelled)
             request = {"origin": "file", "path": relative, "sha256": hashlib.sha256(data).hexdigest()}
         else:
-            # The exact argument bytes: UTF-8 on Windows, the original bytes elsewhere.
             data = os.fsencode(args.json)
             request = {"origin": "inline", "sha256": hashlib.sha256(data).hexdigest()}
         try:

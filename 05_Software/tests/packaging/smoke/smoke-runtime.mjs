@@ -1,4 +1,3 @@
-// REQ-TEST-8928f10f REQ-TEST-f84d343e REQ-TEST-803bb75d
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -149,8 +148,6 @@ export async function extractArtifact(artifact, root, report, reuse = false) {
           root,
         );
       else {
-        // The pinned extractor can expose the embedded 7z as a flat app tree.
-        // Replace only our newly claimed empty directory; retain one payload.
         within(root, await realpath(envelope));
         within(root, await realpath(install));
         await rmdir(install);
@@ -163,7 +160,6 @@ export async function extractArtifact(artifact, root, report, reuse = false) {
     executable = await findFile(install, "vera.exe");
   } else if (process.platform === "linux" && /\.AppImage$/i.test(artifact)) {
     kind = "AppImage";
-    // Do not chmod or otherwise mutate the input artifact.
     await command(root, "extract-appimage", [artifact, "--appimage-extract"], install);
     executable = join(install, "squashfs-root/vera");
     env.APPIMAGE = artifact;
@@ -229,7 +225,6 @@ export async function isolatedEnvironment(root) {
     LANG: "C.UTF-8",
     LC_ALL: "C.UTF-8",
   };
-  // The app must disable ONNX Runtime telemetry itself (REQ-SEC-b4170ade): no operator ORT_* reaches it.
   for (const key of Object.keys(env))
     if (key.startsWith("VERA_") || /^ORT_/i.test(key) || key === "ELECTRON_RUN_AS_NODE") delete env[key];
   return env;
@@ -279,7 +274,6 @@ export async function launchObserved(context, label, report, allowed = [], testB
     allowed,
   };
   report.launches.push(receipt);
-  // Windows (elevated): one pktmon capture per launch; the harness's sentinel connection proves it logged.
   const capture = context.windowsCapture
     ? Object.fromEntries(
         ["etl", "text", "xml"].map((kind) => [
@@ -316,9 +310,6 @@ export async function launchObserved(context, label, report, allowed = [], testB
     capturing = true;
   }
   let app;
-  // Playwright races two startup-line promises; an early child exit can reject
-  // one before the other is awaited. Keep that dependency error as evidence
-  // while its launch promise rejects, so the failed-launch receipt can finish.
   const dependencyErrors = [];
   const observeDependencyError = (error) => {
     if (!(error instanceof Error) || error.message !== "Process failed to launch!") throw error;
@@ -335,7 +326,6 @@ export async function launchObserved(context, label, report, allowed = [], testB
       timeout: 60000,
     });
   } catch (error) {
-    // Stop a host-wide pktmon capture before anything here can throw.
     await endCapture(undefined);
     const path = join(root, `${label}.launch-error.log`);
     await writeFile(path, error.stack ?? String(error));

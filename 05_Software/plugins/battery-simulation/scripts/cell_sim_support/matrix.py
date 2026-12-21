@@ -1,6 +1,3 @@
-"""The proven matrix (spec REQ-DATA-d91d48ca "Matrix"): models, thermal options and parameter sets with their cell,
-citation, voltage window and declared domain. It ships as matrix.json beside plugin.yaml."""
-
 from __future__ import annotations
 
 import json

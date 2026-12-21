@@ -8,7 +8,6 @@ import {
   veraError,
 } from "@vera/shared";
 
-/** Project only usage and labels. Keep prompts, message bodies and other sessions in the host. */
 export function sessionStatus(
   state: SessionState,
   labels: Pick<TerminalStatus, "model" | "reasoning" | "workbench" | "title" | "layouts">,
@@ -37,7 +36,6 @@ export function sessionStatus(
   };
 }
 
-/** Compare active layouts and guard the complete map inside the profile write queue. */
 export async function saveLayout(
   settings: SettingsService,
   workbench: string,

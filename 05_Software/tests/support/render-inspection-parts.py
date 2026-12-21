@@ -1,18 +1,3 @@
-"""Render an inspection bench through a known camera: the ground truth of the vision-inspection tests.
-
-A fixed camera (known K and distortion) looks at a tilted fixture plane. The plane's millimetre frame is that of a
-9x6 chessboard of 20 mm squares lying on it (origin at its first inner corner): `reference.png` shows that board.
-The parts are a bright 140 x 80 mm plate at (10..150, 10..90) mm with four 8 mm holes at (30,30), (130,30), (30,70)
-and (130,70), and a small tab at (188..208, 40..60) with a 6 mm hole - outside the board's reference region.
-Every image is rendered by inverse mapping (2x supersampled), so its truth is exact. The script writes:
-
-  reference.png, calibration.json (the true model, as vision-camera writes it), recipe.json, dataset.json,
-  truth.json (per image: plate shift and angle, hole centres and diameters in mm), images/*.png, extra/*.png
-  (blurred, dark, occluded, resized and tab images that are not in the dataset).
-
-Usage: python render-inspection-parts.py --out <dir>
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -27,7 +12,7 @@ WIDTH, HEIGHT = 1280, 960
 K = np.array([[1000.0, 0, WIDTH / 2 - 0.5 + 3.0], [0, 1002.0, HEIGHT / 2 - 0.5 - 2.0], [0, 0, 1]])
 DIST = np.array([-0.20, 0.06, 0.0005, -0.0004, 0.0])
 PX_PER_MM = 10.0
-ORIGIN = (-30.0, -30.0)  # texture origin in plane mm
+ORIGIN = (-30.0, -30.0)
 TEXTURE_MM = (250.0, 160.0)
 HOLES = [(30.0, 30.0), (130.0, 30.0), (30.0, 70.0), (130.0, 70.0)]
 PLATE = (10.0, 10.0, 150.0, 90.0)
@@ -52,14 +37,11 @@ def canvas(level: int) -> np.ndarray:
 
 
 def to_texture(points_mm: object) -> np.ndarray:
-    """Plane mm -> texture pixels, fixed point with 4 fractional bits for antialiased drawing."""
     pixels = (np.asarray(points_mm, float) - np.array(ORIGIN)) * PX_PER_MM
     return np.round(pixels * 16).astype(np.int32)
 
 
 def disk(texture: np.ndarray, centre: tuple[float, float], diameter: float) -> None:
-    """A dark disk with exact edge coverage (8 x 8 samples per texel): cv2.circle's antialiased edge would add about
-    half a texel to the radius, a bias the measurement tests would then report."""
     cx, cy = (centre[0] - ORIGIN[0]) * PX_PER_MM, (centre[1] - ORIGIN[1]) * PX_PER_MM
     radius = diameter / 2 * PX_PER_MM
     x0, x1 = int(math.floor(cx - radius)) - 1, int(math.ceil(cx + radius)) + 2
@@ -74,7 +56,6 @@ def disk(texture: np.ndarray, centre: tuple[float, float], diameter: float) -> N
 
 
 def place(point: tuple[float, float], angle: float, shift: tuple[float, float]) -> tuple[float, float]:
-    """A plate point after rotating the plate by `angle` degrees about its centre and shifting it."""
     a = math.radians(angle)
     x, y = point[0] - CENTRE[0], point[1] - CENTRE[1]
     return (CENTRE[0] + x * math.cos(a) - y * math.sin(a) + shift[0],
@@ -112,8 +93,6 @@ def chessboard_texture() -> np.ndarray:
 
 
 class Camera:
-    """Inverse mapping of the plane texture into the distorted camera image (2x supersampled)."""
-
     def __init__(self) -> None:
         big = K.copy()
         big[0, 0] *= 2
@@ -144,7 +123,6 @@ def project(points_mm: list[tuple[float, float]]) -> np.ndarray:
 
 
 def roi(x0: float, y0: float, x1: float, y1: float, margin: int = 3) -> list[int]:
-    """The pixel rectangle that holds a plane rectangle in the distorted image (edges sampled for curvature)."""
     samples = [(x0 + (x1 - x0) * t, y) for t in np.linspace(0, 1, 21) for y in (y0, y1)]
     samples += [(x, y0 + (y1 - y0) * t) for t in np.linspace(0, 1, 21) for x in (x0, x1)]
     pixels = project(samples)
@@ -194,7 +172,6 @@ def main() -> None:
             cv2.imwrite(str(out / "images" / f"{name}.png"), plate_image(name, **fields))
             entries.append({"file": f"images/{name}.png", "label": "defect", "defect": defect, "split": split})
 
-    # Images outside the dataset: unfit or out-of-scope views.
     cv2.imwrite(str(out / "extra" / "blurred.png"), cv2.GaussianBlur(goods[0], (0, 0), 3))
     cv2.imwrite(str(out / "extra" / "dark.png"), (goods[0].astype(np.float64) * 0.12).astype(np.uint8))
     occluded = plate_image("occluded")

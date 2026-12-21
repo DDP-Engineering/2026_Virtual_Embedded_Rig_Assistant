@@ -1,6 +1,3 @@
-"""Identity hashes of a run (spec REQ-DATA-d91d48ca "Engine"): the model, the resolved parameter values and the profile.
-The profile hash comes from profile.resolve; this module hashes the model and the parameters."""
-
 from __future__ import annotations
 
 import hashlib
@@ -17,7 +14,6 @@ def model_hash(model: str, thermal: str, version: str) -> str:
 
 
 def parameter_hash(values: Any) -> str:
-    """Sorted resolved parameters: numbers as their repr, functions and data by their name."""
     canonical: dict[str, str] = {}
     for name in sorted(values.keys()):
         value = values[name]

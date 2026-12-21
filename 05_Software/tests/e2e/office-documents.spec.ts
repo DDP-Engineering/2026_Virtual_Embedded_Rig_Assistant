@@ -1,4 +1,3 @@
-// REQ-UX-64738341 REQ-FUNC-56b34eec REQ-FUNC-bc730650 REQ-FUNC-58cba7fd REQ-UX-9be5fd96 REQ-FUNC-845e3114
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -45,7 +44,6 @@ test("native office documents index in the document worker and open cited slides
     await page.evaluate(async () => {
       await (window as unknown as { vera: VeraBridge }).vera.invoke("docs.reindex", {});
     });
-    // Office files are parsed by the bundled document worker, not in the main process.
     await expect
       .poll(
         () =>
@@ -97,7 +95,6 @@ test("native office documents index in the document worker and open cited slides
     await expect(dialog.locator('[data-heading="reset"]')).toContainText("100 nF");
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
-    // A headingless Word file is cited as its untitled leading section.
     const lead = page.locator('[data-citation="valid"]').nth(2);
     await expect(lead).toHaveAttribute("data-citation-kind", "heading");
     await expect(lead).toHaveText("plain.docx #start");

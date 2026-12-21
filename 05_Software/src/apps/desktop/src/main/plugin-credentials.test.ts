@@ -1,12 +1,9 @@
-// REQ-SEC-1ffb429b, REQ-SEC-2fda27e4
-
 import { pluginCredentialListSchema } from "@vera/shared";
 import { expect, it, vi } from "vitest";
 import { CredentialFile } from "./credentials.js";
 import { PluginCredentialService, programCredentials } from "./plugin-credentials.js";
 
 const PASSWORD = "broker-password-4711";
-/** `file`: the credentials file as found at load. */
 async function harness(secure = true, file?: string) {
   const disk = new Map<string, string>(file === undefined ? [] : [["/data/credentials.json", file]]);
   const files = {
@@ -30,7 +27,6 @@ async function harness(secure = true, file?: string) {
     },
     logger: { log: vi.fn(), flush: vi.fn(async () => {}) },
   });
-  // Main-process IPC waits for the load (credentialsReady), which also asks whether the OS can encrypt.
   await credentials.load();
   const changed = vi.fn();
   return {

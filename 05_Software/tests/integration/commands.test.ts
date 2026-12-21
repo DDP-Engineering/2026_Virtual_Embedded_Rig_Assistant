@@ -8,8 +8,6 @@ import { detectCommandShells } from "../../src/libraries/core/src/plugins/shell.
 import { commandPlatformProbe } from "../support/command-platform-probe.js";
 import { reportSkip } from "../support/skip-marker.js";
 
-// The probe passes double quotes to node. Windows PowerShell 5.1 drops them from the arguments of native programs,
-// so on Windows the probe runs only where PowerShell 7 is the default shell.
 const noPwsh =
   process.platform === "win32" &&
   !(await detectCommandShells(new NodeProcessHost(spawn))).some(

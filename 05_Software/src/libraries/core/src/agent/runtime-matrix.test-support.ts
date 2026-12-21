@@ -196,7 +196,6 @@ export function runtimeMatrix(
           expect(order).not.toContain("start:c");
           barriers.a.release.resolve();
         } else {
-          // pi serializes the entire mixed batch when a sequential write is present.
           expect(active).toBe(1);
           barriers.a.release.resolve();
           await barriers.b.started.promise;
@@ -294,7 +293,6 @@ export function runtimeMatrix(
         expect.objectContaining({ type: "approval.decided", decision: "aborted" }),
       );
       expect(f.events.at(-1)).toMatchObject({ type: "turn.done", stopReason: "aborted" });
-      // Reference closes every call; pi's native sequential abort leaves later calls unanswered.
       expect(f.runtime.messages().filter((m) => m.role === "toolResult")).toHaveLength(mixedParallel ? 2 : 1);
       f.runtime.start({ ...f.init, tools: [], messages: f.runtime.messages(), model: "replay/scenario" });
       expect((await f.runtime.send("continue")).stopReason).toBe("end");
@@ -360,7 +358,6 @@ export function runtimeMatrix(
         if (r.maxOutputTokens === undefined) throw Error("Missing output reserve");
         expect(conservativeCounter(r).tokens).toBeLessThanOrEqual(6000 - r.maxOutputTokens - 1024);
       }
-      // The same raw-request oracle rejects an unreduced dispatch regression.
       const captured = f.requests[1];
       if (!captured) throw Error("Missing second request");
       const oversized = { ...captured, messages: f.runtime.messages() };

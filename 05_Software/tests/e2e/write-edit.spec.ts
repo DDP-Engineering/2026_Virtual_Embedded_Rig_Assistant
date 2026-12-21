@@ -36,8 +36,6 @@ test("native read/edit records a change through sandboxed IPC and retains it aft
       entry: app.getAppPath(),
       preload: (
         BrowserWindow.getAllWindows()[0]?.webContents as unknown as {
-          // Pinned Electron's own preload routing uses this runtime accessor:
-          // https://github.com/electron/electron/blob/main/lib/browser/rpc-server.ts
           _getPreloadScript(): { filePath: string } | null;
         }
       )?._getPreloadScript()?.filePath,

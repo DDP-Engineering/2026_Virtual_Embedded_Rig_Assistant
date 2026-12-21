@@ -2,7 +2,6 @@ import { readFile, stat } from "node:fs/promises";
 import { createServer } from "node:http";
 import { basename, join, resolve } from "node:path";
 
-/** Local acceptance feed only; no publishing and no non-loopback listener. */
 export async function startUpdateFeed(directory, port = 0) {
   const root = resolve(directory),
     requests = [];

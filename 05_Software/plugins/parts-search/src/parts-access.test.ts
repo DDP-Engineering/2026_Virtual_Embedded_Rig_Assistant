@@ -87,7 +87,6 @@ async function harness(secure = true) {
     },
   };
   const changed = vi.fn();
-  // Main-process IPC waits for the load (credentialsReady), which also asks whether the OS can encrypt.
   await credentials.load();
   const service = new PartsAccessService({
     settings,
@@ -155,7 +154,6 @@ it("stores supplier credentials apart from the settings and never shows them in 
   ).rejects.toMatchObject({ code: "INVALID" });
 });
 it("stores a credential unprotected without a storage prompt when the system cannot encrypt", async () => {
-  // REQ-SEC-ddb16bb1
   const h = await harness(false);
   expect(
     await h.service.save({ preferences: preferences(), supplier: "mouser", credential: { secret: KEY } }),

@@ -56,17 +56,12 @@ type Entry = {
   outputRevision: number;
   published?: Pick<TerminalSnapshot, "start" | "revision" | "output">;
   notification?: ReturnType<typeof setTimeout> | undefined;
-  /** Characters trimmed from the head of `output` so far. */
   dropped: number;
-  /** Escape state immediately before a retained line fragment. */
   headDecoder?: OutputDecoder | undefined;
-  /** Characters of output kept: the Terminal buffer when the terminal opened. */
   buffer: number;
-  /** Line-editor wrap marks in `output`, dropped from the agent's copy. */
   wraps: WrapMarks;
   listeners: { dispose(): void }[];
 };
-/** The application's terminal limits, in characters; read when a terminal opens or the agent reads one. */
 export interface TerminalLimits {
   terminals: number;
   bufferChars: number;
@@ -77,20 +72,10 @@ const defaultLimits: TerminalLimits = {
   bufferChars: advancedSettings.terminalBufferK.default * 1024,
   agentChars: advancedSettings.terminalAgentChars.default,
 };
-/** How far past a buffer cut a line break may be for the kept output to start at a whole line. */
 const LINE_ALIGN_CHARS = 4096;
-/** Erase scrollback (ED 3), sent by `clear` and by `cls` through ConPTY. */
 const CLEAR_SCROLLBACK = "\u001b[3J";
-/**
- * What a full-screen program (an editor, a pager, `top`) drew on the alternate screen: when it switches
- * back, the panel shows the main screen as it was, so the agent's copy drops it too (S14).
- */
 // biome-ignore lint/suspicious/noControlCharactersInRegex: the mode switches are escape sequences.
 const ALTERNATE_SCREEN = /\u001b\[\?(?:1049|1047|47)h[\s\S]*?\u001b\[\?(?:1049|1047|47)l/g;
-/**
- * The line `execute` types into PowerShell for a block, as the shell echoes it: the char codes of
- * Constrained Language or the Base64 of Full Language. The agent's copy shows the block instead (S13).
- */
 const DISPATCHED =
   /Invoke-Expression \(-join \[char\[\]\]\((\d{1,5}(?:,\d{1,5})*)\)\)|\. \(\[scriptblock\]::Create\(\[Text\.Encoding\]::UTF8\.GetString\(\[Convert\]::FromBase64String\('([A-Za-z0-9+/]*={0,2})'\)\)\)\)/g;
 function dispatchedBlocks(text: string): string {
@@ -103,7 +88,6 @@ function dispatchedBlocks(text: string): string {
       : Buffer.from(base64 ?? "", "base64").toString("utf8"),
   );
 }
-/** Names the switch as the Terminal tab labels it (terminal.consent in the locales). */
 const NO_SHARED_TERMINAL =
   'No terminal is shared with the agent. The user can open one in the Terminal tab and turn on "Allow agent to read this terminal".';
 const leaseSchema = z.strictObject({ id: terminalIdSchema, grant: z.number().int().nonnegative() });
@@ -118,9 +102,7 @@ const readSchema = z.strictObject({
     .max(advancedSettings.terminals.max),
 });
 
-/** CSI final bytes that neither move the cursor nor end a pending wrap: SGR, modes, reports, save. */
 const KEEPS_WRAP = new Set(["m", "h", "l", "n", "q", "s", "t"]);
-/** Code point ranges of wide (two-column) East Asian and emoji characters. */
 const WIDE: readonly (readonly [number, number])[] = [
   [0x1100, 0x115f],
   [0x2e80, 0x303e],
@@ -137,30 +119,17 @@ const WIDE: readonly (readonly [number, number])[] = [
   [0x1f900, 0x1f9ff],
   [0x20000, 0x3fffd],
 ];
-/** Columns a character takes: none for combining marks, zero-width joiners and variation selectors. */
 function columnsOf(code: number, char: string): number {
   if ((code >= 0x200b && code <= 0x200f) || (code >= 0xfe00 && code <= 0xfe0f) || /\p{M}/u.test(char))
     return 0;
   return WIDE.some(([first, last]) => code >= first && code <= last) ? 2 : 1;
 }
 
-/**
- * Finds the soft-wrap marks a line editor writes when typed text fills the last column. PSReadLine
- * (through ConPTY) and readline then write a space, which the terminal wraps onto the next row, and a
- * carriage return back to its start: on screen the row simply continues, but a plain copy of the
- * stream gets `'T \rERMINAL'`. The tracker follows the cursor column at the terminal's width and
- * records where each such space starts, as an absolute output offset, so the agent's copy can drop the
- * pair and keep one logical line. A space and CR anywhere else (a progress redraw) is not a wrap mark.
- */
 export class WrapMarks {
-  /** Absolute offsets of the space of each wrap mark, ascending. */
   readonly marks: number[] = [];
   private column = 0;
-  /** The last column is written: the next printed character starts the next row. */
   private pending = false;
-  /** The offset of a space just printed while a wrap was pending. */
   private space = -1;
-  /** An escape sequence still arriving: "esc", "csi" (with its parameters) or "string" (OSC, DCS...). */
   private escape: "" | "esc" | "csi" | "string" | "string-esc" = "";
   private parameters = "";
   constructor(public columns: number) {}
@@ -193,14 +162,12 @@ export class WrapMarks {
         this.pending = false;
         this.space = -1;
       } else if (code < 0x20 || code === 0x7f || (code >= 0x80 && code < 0xa0)) {
-        // LF, VT and FF keep the column; other controls print nothing.
         if (code >= 0x0a && code <= 0x0c) this.pending = false;
         this.space = -1;
       } else this.print(char, at);
     }
   }
 
-  /** Forgets marks wholly before `start`, the first offset still held. */
   drop(start: number): void {
     let count = 0;
     while (count < this.marks.length && (this.marks[count] ?? 0) + 1 < start) count++;
@@ -230,7 +197,6 @@ export class WrapMarks {
         if (char === "[") this.escape = "csi";
         else if ("]PX^_".includes(char)) this.escape = "string";
         else if (code < 0x20 || code > 0x2f) {
-          // ESC 7/8, IND, NEL, RIS... all move or restore the cursor.
           this.escape = "";
           this.pending = false;
           if (char === "E" || char === "c") this.column = 0;
@@ -241,7 +207,6 @@ export class WrapMarks {
         else if (code === 0x1b) this.escape = "string-esc";
         return;
       case "string-esc":
-        // ST ends the string; any other ESC aborts it and starts a new sequence.
         this.escape = char === "\\" ? "" : "esc";
         if (this.escape) this.continueEscape(char);
         return;
@@ -269,7 +234,6 @@ export class WrapMarks {
   }
 }
 
-/** Ephemeral workbench-owned user shells. Only reader() crosses the core agent boundary. */
 export class TerminalService {
   private entries = new Map<string, Entry>();
   private generation = 0;
@@ -284,7 +248,6 @@ export class TerminalService {
       shellForBlock?(kind: CommandBlockShell): Promise<CommandShell>;
       pty: PtyFactory;
       changed?(owner: string, id: string): void;
-      /** The resolved Advanced terminal limits; the registry defaults when absent. */
       limits?(): TerminalLimits;
     },
   ) {}
@@ -328,7 +291,6 @@ export class TerminalService {
   }
   private notifyOutput(entry: Entry): void {
     if (!this.host.changed || entry.notification) return;
-    // Coalesce bursts from one PTY before asking the renderer to read the latest revision.
     entry.notification = setTimeout(() => {
       entry.notification = undefined;
       if (!this.suspended && this.entries.get(entry.id) === entry) this.host.changed?.(entry.owner, entry.id);
@@ -350,7 +312,6 @@ export class TerminalService {
     terminalSizeSchema.parse({ cols, rows });
     const current = this.owner(owner);
     const generation = this.generation;
-    // A lowered count closes no open terminal; it only refuses new ones (REQ-FUNC-7509bd1e).
     if (this.entries.size + this.creating >= this.limits().terminals) throw veraError("BUSY");
     this.creating++;
     try {
@@ -405,8 +366,6 @@ export class TerminalService {
           if (entry.output.length > entry.buffer) {
             let cut = entry.output.length - entry.buffer;
             const newline = entry.output.indexOf("\n", cut);
-            // Start at a whole line only when one starts nearby: after one very long line (a progress
-            // bar, minified JSON) the next line break can be at the end, and moving there drops it all.
             if (newline >= 0 && newline + 1 < entry.output.length && newline - cut < LINE_ALIGN_CHARS) {
               cut = newline + 1;
               entry.headDecoder = undefined;
@@ -456,7 +415,6 @@ export class TerminalService {
     entry.commandPrompt?.input(data);
     entry.pty.write(data);
   }
-  /** Executes original block text inside its declared shell, never as a line-by-line paste. */
   async execute(owner: string, id: string, shell: CommandBlockShell, text: string): Promise<void> {
     commandBlockShellSchema.parse(shell);
     commandBlockTextSchema.parse(text);
@@ -466,18 +424,15 @@ export class TerminalService {
     if (!entry.commandPrompt) throw { ...veraError("CONFLICT"), messageKey: "chatActions.promptNotReady" };
     const generation = this.generation;
     await entry.commandPrompt.wait();
-    // Input or workbench replacement may have happened while waiting for the prompt.
     if (generation !== this.generation || this.entry(owner, id) !== entry || !entry.running)
       throw veraError("CONFLICT");
     const constrained = entry.commandPrompt.constrained;
     entry.commandPrompt.consume();
-    // Never clear or submit existing input. A compatible shell must report a new prompt before using it again.
     const command =
       shell !== "powershell"
         ? `eval -- $'${text.replaceAll("\\", "\\\\").replaceAll("'", "\\'").replaceAll("\r", "\\r").replaceAll("\n", "\\n").replaceAll("\t", "\\t")}'`
         : constrained
-          ? // Constrained Language refuses [Convert] and [Text.Encoding]; the exact UTF-16 code units need neither.
-            `Invoke-Expression (-join [char[]](${Array.from({ length: text.length }, (_, i) => text.charCodeAt(i)).join(",")}))`
+          ? `Invoke-Expression (-join [char[]](${Array.from({ length: text.length }, (_, i) => text.charCodeAt(i)).join(",")}))`
           : `. ([scriptblock]::Create([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('${Buffer.from(text, "utf8").toString("base64")}'))))`;
     entry.pty.write(`${command}\r`);
   }
@@ -533,7 +488,6 @@ export class TerminalService {
         const data = {
           leases: entries.map((entry) => ({ id: entry.id, grant: entry.grant })),
           terminals: entries.map((entry) => ({ id: entry.id, number: entry.number, running: entry.running })),
-          // One shared terminal is the one meant: its output comes with the list, saving a model step.
           ...(id ? { terminalId: id } : entries.length === 1 ? { terminalId: entries[0]?.id } : {}),
         };
         return data;
@@ -557,8 +511,6 @@ export class TerminalService {
               running: entry.running,
             })),
             ...(selected ? this.recent(selected) : {}),
-            // An empty list alone reads as "there is no terminal"; the usual case is one the user has
-            // not shared yet, and the agent can say how.
             ...(entries.length === 0 ? { message: NO_SHARED_TERMINAL } : {}),
           },
           limit,
@@ -567,16 +519,11 @@ export class TerminalService {
       },
     };
   }
-  /**
-   * The captured output without the line editor's wrap marks: the agent reads one logical line where the
-   * terminal panel showed a typed command over several rows.
-   */
   private unwrapped(entry: Entry): string {
     const { output, dropped } = entry;
     let text = "";
     let from = 0;
     for (const mark of entry.wraps.marks) {
-      // A mark the buffer cut keeps only its CR in the window.
       const start = Math.max(0, mark - dropped);
       const end = Math.min(output.length, mark - dropped + 2);
       if (end <= start || start < from) continue;
@@ -587,15 +534,11 @@ export class TerminalService {
   }
   private recent(entry: Entry): { text: string; truncated?: true } {
     const whole = this.unwrapped(entry).replace(ALTERNATE_SCREEN, "");
-    // `clear` and `cls` erase the scrollback: the panel is empty, so the agent's copy starts there too.
     const cleared = whole.lastIndexOf(CLEAR_SCROLLBACK);
     const raw = cleared < 0 ? whole : whole.slice(cleared + CLEAR_SCROLLBACK.length);
-    // The head decoder's escape state belongs to the buffer start; after a complete clear sequence the
-    // text starts with none.
     const head = cleared < 0 ? entry.headDecoder : undefined;
     const stripped = head ? head.previewText(raw) : this.strip(raw);
     const plain = entry.shell === "powershell" ? dispatchedBlocks(stripped) : stripped;
-    // As for runs (K8): a line redrawn in place keeps its last state, so 400 progress redraws cost a line.
     const redraws = new RedrawCollapser();
     const text = redraws.push(plain) + redraws.end();
     const size = this.limits().agentChars;
@@ -606,7 +549,6 @@ export class TerminalService {
   }
   private strip(text: string): string {
     const decoder = new OutputDecoder();
-    // A snapshot is still streaming: a partial escape at its end stays unflushed.
     return decoder.write(new TextEncoder().encode(text));
   }
 }

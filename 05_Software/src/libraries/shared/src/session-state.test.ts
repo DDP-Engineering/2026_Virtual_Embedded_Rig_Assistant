@@ -32,7 +32,6 @@ it("removes the memory proposal card when its turn ends and keeps one from a lat
   const settled = { type: "memory.settled", proposalId, receipt: { status: "rejected" } } as const;
   const done = (turnId: string) => ({ type: "turn.done", turnId, stopReason: "end" }) as const;
   expect(shared.foldSessionEvents([proposed, settled, done("turn")]).memoryReview).toBeUndefined();
-  // A stopped turn takes its pending proposal with it as well.
   expect(shared.foldSessionEvents([proposed, done("turn")]).memoryReview).toBeUndefined();
   expect(shared.foldSessionEvents([proposed, done("older")]).memoryReview).toMatchObject({ proposalId });
 });
@@ -81,7 +80,6 @@ it("projects bookmark membership for known users without mutating prior snapshot
   ).toEqual(cleared);
 });
 
-// REQ-UX-3001bd00: execution deferred by explicit user policy.
 it("replays queued and delivered markers without duplicating users or clearing undelivered messages", () => {
   let state = shared.emptySessionState();
   const queued = shared.sessionEventSchema.parse({
@@ -104,7 +102,6 @@ it("replays queued and delivered markers without duplicating users or clearing u
   ).toHaveLength(1);
 });
 
-// REQ-UX-d1b480e0. Execution deferred; optional fields support historical events.
 it("projects compaction status and request view size while retaining actual provider usage", () => {
   let state = shared.emptySessionState();
   for (const compactionStatus of ["none", "running", "completed", "unavailable", "failed"] as const) {
@@ -129,7 +126,6 @@ it("projects compaction status and request view size while retaining actual prov
   });
 });
 
-// The history summary is its own request: its size must not show as the chat context (91% -> 39% -> 70%).
 it("keeps the last chat request's context figures while the history summary runs", () => {
   const contextWindow = 500_000;
   const chat = (tokens: number, compactionStatus: "none" | "completed") =>
@@ -152,7 +148,6 @@ it("keeps the last chat request's context figures while the history summary runs
       { type: "turn.started", turnId: "t2" },
     ] satisfies shared.SessionEvent[]
   ).reduce(shared.applySessionEvent, shared.emptySessionState());
-  // A new turn restarts counters, owners and status, but the meter still shows the last request.
   expect(state.usage).toEqual({
     inputTokens: 0,
     outputTokens: 0,
@@ -300,7 +295,6 @@ it("drops unfinalized live text at an aborted boundary and detaches event-owned 
   expect(state.todos[0]?.text).toBe("read");
 });
 
-/** Compare the original reducer contract; reply ownership has its own event/replay assertions. */
 function originalProjection(state: shared.SessionState): shared.SessionState {
   const {
     recordedCompactionUsage: _compaction,
@@ -321,7 +315,6 @@ function originalProjection(state: shared.SessionState): shared.SessionState {
   };
 }
 
-/** The pre-PERF-02 reducer, kept verbatim as the oracle for the in-place fold and the copy-on-write apply. */
 function oracleApply(state: shared.SessionState, input: shared.SessionEvent): shared.SessionState {
   const event: shared.SessionEvent = JSON.parse(JSON.stringify(input));
   const s: shared.SessionState = JSON.parse(JSON.stringify(state));
@@ -336,7 +329,6 @@ function oracleApply(state: shared.SessionState, input: shared.SessionEvent): sh
       s.interrupted.push(event.turnId);
       break;
     case "turn.started": {
-      // Context figures of the latest request carry over; counters, owners and status restart.
       const { inputTokens: _i, outputTokens: _o, promptIds: _p, compactionStatus: _c, ...context } = s.usage;
       s.activeTurnId = event.turnId;
       s.usage = { inputTokens: 0, outputTokens: 0, ...context };
@@ -524,7 +516,6 @@ function oracleApply(state: shared.SessionState, input: shared.SessionEvent): sh
         item.usage = usage;
       }
       const { type: _, ...u } = event;
-      // A running historical summary updates consumption and status only, never the chat context.
       s.usage =
         event.compactionStatus === "running"
           ? {
@@ -545,7 +536,6 @@ function oracleApply(state: shared.SessionState, input: shared.SessionEvent): sh
   return s;
 }
 
-/** Every event type, two turns, duplicates, unknown references and cross-kind id collisions. */
 const mixed: shared.SessionEvent[] = [
   {
     type: "session.updated",
@@ -928,7 +918,6 @@ it("keeps admitted reply ownership after an interrupted streaming row is removed
   expect(replay.items.at(-1)).toMatchObject({ replyToMessageIds: ["q"] });
 });
 
-// REQ-DATA-22f13161
 it("carries the send time of a user prompt and keeps the queue time of a delivered queued prompt", () => {
   const sent = shared.sessionEventSchema.parse({
     type: "message.user",
@@ -961,13 +950,10 @@ it("removes a withdrawn queued message and keeps a delivered one", () => {
   state = shared.applySessionEvent(state, queue("sent"));
   state = shared.applySessionEvent(state, queue("waiting"));
   state = shared.applySessionEvent(state, { type: "message.delivered", messageIds: ["sent"] });
-  // Stop withdraws what is still pending; an already delivered message stays in the transcript.
   state = shared.applySessionEvent(state, { type: "message.withdrawn", messageIds: ["sent", "waiting"] });
   expect(state.items.map((item) => item.id)).toEqual(["sent"]);
 });
 
-// REQ-FUNC-d1ba52d3: the latest chat request's breakdown stays across consumption updates, summaries,
-// a new turn and a reload of the stored events; the next chat request replaces it.
 it("keeps the latest request breakdown until the next chat request", () => {
   const first = { system: 100, tools: 50, user: 10 };
   const events = [

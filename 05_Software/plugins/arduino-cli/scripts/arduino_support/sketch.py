@@ -1,12 +1,3 @@
-"""Sketch folders: validation, file hashes, the combined source hash and the copy a compile works on.
-
-A sketch is a folder holding `<folder name>.ino`. `sketch.yaml` and `sketch.json` stay out of the copy (their
-`default_profile` would turn a compile into a profile build that installs platforms), as do a top-level `build`
-folder (exported binaries) and hidden entries. The defaults sketch.yaml names - board, port, programmer and baud
-rate - are read here and used when a call names none. Links are refused: a link could reach files outside the
-workbench.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -30,7 +21,6 @@ YAML_BAUD = re.compile(r"^default_port_config\s*:\s*\n(?:[ \t]+.*\n)*?[ \t]+baud
 
 
 def defaults(text: str) -> dict:
-    """The board, port, programmer and baud rate a sketch.yaml names as defaults (what `board attach` writes)."""
     found: dict = {}
     for key, raw in YAML_VALUE.findall(text):
         value = raw.strip().strip("\"'")
@@ -43,7 +33,7 @@ def defaults(text: str) -> dict:
 
 
 class SketchInvalid(Exception):
-    """The folder is not a sketch VERA compiles; the message is meant for the user."""
+    pass
 
 
 @dataclass
@@ -70,7 +60,6 @@ def combined(files: list[dict]) -> str:
 
 
 def scan(folder: Path, option: str = "--sketch") -> tuple[list[dict], list[str], list[dict]]:
-    """The files of a sketch folder (relative POSIX path, hash, size), the excluded names and ignored project files."""
     files: list[dict] = []
     excluded: list[str] = []
     ignored: list[dict] = []
@@ -80,7 +69,6 @@ def scan(folder: Path, option: str = "--sketch") -> tuple[list[dict], list[str],
         here = Path(current)
         relative_dir = here.relative_to(folder)
         for name in sorted(folders):
-            # A Windows junction is no symlink to Python, but its real path leaves the folder.
             if (here / name).is_symlink() or not workspace.inside(Path(root), Path(os.path.realpath(here / name))):
                 raise SketchInvalid(f"{option} holds a link ({(relative_dir / name).as_posix()}); VERA does not follow links in a sketch.")
         keep = []
@@ -133,13 +121,10 @@ def load(cwd: Path, spelled: Path, raw: str, option: str = "--sketch") -> Sketch
 
 
 def unused(sketch: Sketch) -> list[str]:
-    """The sketch.yaml keys VERA does not use: profiles would make arduino-cli install platforms during a compile."""
     return sorted({key for item in sketch.ignored for key in item["keys"] if key in ("profiles", "default_profile")})
 
 
 def sync(files: list[dict], source: Path, target: Path) -> None:
-    """Makes `target` hold exactly `files` of `source`, rewriting only what differs so unchanged files keep their
-    times and a kept build folder rebuilds only what changed."""
     wanted = {item["path"]: item for item in files}
     if target.is_dir():
         for path in sorted(target.rglob("*"), reverse=True):
@@ -157,7 +142,6 @@ def sync(files: list[dict], source: Path, target: Path) -> None:
 
 
 def copy(sketch: Sketch, target: Path) -> None:
-    """Copies the sketch's files (not its excluded or ignored ones) to `target`."""
     for item in sketch.files:
         destination = target / item["path"]
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -165,7 +149,6 @@ def copy(sketch: Sketch, target: Path) -> None:
 
 
 def current(folder: Path) -> str | None:
-    """The combined hash a sketch folder has now, or None when it is gone or no longer a valid sketch."""
     try:
         if not folder.is_dir():
             return None

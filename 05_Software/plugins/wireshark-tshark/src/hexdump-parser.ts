@@ -27,7 +27,6 @@ function readTime(line: string, number: number) {
   return BigInt(milliseconds) * 1_000_000n + BigInt((match?.[2] ?? "").padEnd(9, "0"));
 }
 
-/** Validate the strict ASCII subset before giving canonical input to text2pcap. */
 export function parseHexdump(source: Buffer, profile: HexdumpProfile, signal: AbortSignal) {
   const text = source.toString("latin1");
   const packets: Packet[] = [];

@@ -5,14 +5,12 @@ import { join } from "node:path";
 import { BrowserError } from "./failure.js";
 import type { BrowserRelease } from "./release.js";
 
-// Bound extraction with room for both supported platform archives.
 export const browserTreeLimits = { bytes: 600 * 1024 ** 2, entries: 1024 };
 
 export function fileMissing(error: unknown): boolean {
   return error instanceof Error && "code" in error && error.code === "ENOENT";
 }
 
-/** Hash file names, lengths and content in canonical path order. Links and special files are invalid. */
 export async function verifyBrowserTree(
   root: string,
   release: BrowserRelease,

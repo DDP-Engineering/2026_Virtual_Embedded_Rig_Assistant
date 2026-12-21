@@ -159,7 +159,6 @@ function SkillsDialog({
   );
 }
 
-/** Skill files have their own editor. Activation belongs to the enclosing settings draft. */
 export function SkillsPanel({
   workbenchId,
   readOnly,

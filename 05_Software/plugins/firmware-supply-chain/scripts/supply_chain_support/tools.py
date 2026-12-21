@@ -1,10 +1,3 @@
-"""Syft and Grype: where they are and how they run (spec REQ-DATA-fdc4b47f section 2).
-
-Every argument list is built here, never taken from the user; each run uses a generated config file, the run folder as
-working directory and an environment that switches off update checks, automatic database updates and remote lookups.
-Only `db update` may download.
-"""
-
 from __future__ import annotations
 
 import json
@@ -36,7 +29,6 @@ PINNED = {"syft": "1.57.2", "grype": "0.122.1"}
 
 
 def locate(name: str) -> list[str]:
-    """The tool's argv prefix from VERA_PROGRAM_<NAME> (a path, or a JSON argv in tests)."""
     variable = f"VERA_PROGRAM_{name.upper()}"
     given = os.environ.get(variable)
     if not given:
@@ -63,7 +55,6 @@ def db_home(raw: str | None, resolved: Path | None) -> Path:
 
 
 def environment(database: Path | None, online: bool = False) -> dict[str, str]:
-    # No inherited SYFT_*/GRYPE_* setting (an update URL, an enrichment switch) applies: only the helper's own.
     env = {k: v for k, v in os.environ.items() if not k.upper().startswith(("SYFT_", "GRYPE_"))}
     env.update(OFFLINE)
     if database is not None:
@@ -74,7 +65,6 @@ def environment(database: Path | None, online: bool = False) -> dict[str, str]:
 
 
 def config_file(folder: Path, name: str) -> Path:
-    """An explicit, empty-by-design config: no .syft.yaml or .grype.yaml of the project or the user applies."""
     path = folder / f"{name}-config.yaml"
     path.write_text("# Written by supply-chain: every setting comes from its command line and environment.\nquiet: false\n", encoding="utf-8", newline="\n")
     return path
@@ -90,7 +80,6 @@ def tail(path: Path) -> str:
 
 
 def run(argv: list[str], cwd: Path, env: dict[str, str], timeout: float, log: Path, stdout: Path | None = None) -> int:
-    """Run a tool; stderr (and stdout unless captured to a file) goes to `log`. Raises subprocess.TimeoutExpired."""
     with log.open("ab") as err:
         if stdout is not None:
             with stdout.open("wb") as out:

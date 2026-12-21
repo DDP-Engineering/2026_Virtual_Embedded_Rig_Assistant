@@ -1,4 +1,3 @@
-// REQ-FUNC-fe252a3c REQ-FUNC-593428f6 REQ-FUNC-aad416b5 REQ-FUNC-62ed1c20 REQ-FUNC-ad5254e8 REQ-FUNC-6bf664d7
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -22,7 +21,6 @@ async function bench() {
   await mkdir(join(root, "firmware"), { recursive: true });
   await writeFile(join(root, "firmware", "main.c"), "int main(void);");
   await writeFile(join(root, "photo.png"), "png");
-  // Windows Terminal reads ';' in an argument as the start of another command.
   await mkdir(join(root, "a;b"));
   await mkdir(join(root, ".git"));
   await writeFile(join(root, ".git", "config"), "[core]");
@@ -30,9 +28,7 @@ async function bench() {
   try {
     await symlink(outside, join(root, "link"), process.platform === "win32" ? "junction" : "dir");
     linked = true;
-  } catch {
-    // Links may be unavailable; the other cases still run.
-  }
+  } catch {}
   const locate = (path: string) => () => locateEntry(root, path);
   return { root, linked, locate };
 }
@@ -58,7 +54,6 @@ it("detects installed editors and the terminal on Windows from install folders a
     cmd,
   ]);
   const found = openers.detectOpeners({ platform: "win32", env: winEnv, exists: (path) => files.has(path) });
-  // code.cmd on PATH leads to the Code.exe beside its bin folder; Cursor is not installed.
   expect([...found.keys()]).toEqual(["vscode", "notepadpp", "terminal"]);
   expect(found.get("vscode")).toEqual({ command: "C:\\Tools\\VS Code\\Code.exe", style: "path" });
   expect(found.get("notepadpp")).toEqual({
@@ -66,7 +61,6 @@ it("detects installed editors and the terminal on Windows from install folders a
     style: "path",
   });
   expect(found.get("terminal")).toEqual({ command: wt, style: "wt" });
-  // Without Windows Terminal, PowerShell started by cmd.exe; a per-user VS Code is found without PATH.
   const other = openers.detectOpeners({
     platform: "win32",
     env: { ...winEnv, PATH: "" },
@@ -78,7 +72,6 @@ it("detects installed editors and the terminal on Windows from install folders a
   });
   expect([...other.keys()]).toEqual(["vscode", "cursor", "terminal"]);
   expect(other.get("terminal")).toEqual({ command: powershell, style: "powershell", host: cmd });
-  // Cursor from Program Files, or from the cursor.cmd its installer puts on PATH.
   const machine = openers.detectOpeners({
     platform: "win32",
     env: { ...winEnv, PATH: "" },
@@ -121,7 +114,6 @@ it("starts a detected program without passing the path through a parser and refu
   expect(launch).toHaveBeenLastCalledWith("C:\\VS\\Code.exe", [file], {});
   await openers.openWith(b.locate(".git/config"), "notepadpp", found, launch);
   expect(launch).toHaveBeenLastCalledWith("C:\\NPP\\notepad++.exe", [join(b.root, ".git", "config")], {});
-  // The folder is the working directory, never an argument.
   await openers.openWith(b.locate("firmware"), "terminal", found, launch);
   expect(launch).toHaveBeenLastCalledWith(wt, ["-d", "."], { cwd: folder });
   await openers.openWith(b.locate("a;b"), "terminal", found, launch);
@@ -173,14 +165,11 @@ it("counts links and app execution aliases as present and starts real programs d
   const b = await bench();
   expect(openers.pathExists(join(b.root, "firmware", "main.c"))).toBe(true);
   expect(openers.pathExists(join(b.root, "missing.exe"))).toBe(false);
-  // A dangling link stands in for an app execution alias, which existsSync reports missing.
   let dangling = false;
   try {
     await symlink(join(b.root, "nowhere.exe"), join(b.root, "alias.exe"));
     dangling = true;
-  } catch {
-    // Creating file links needs a privilege on Windows; the other cases still run.
-  }
+  } catch {}
   if (dangling) {
     expect(existsSync(join(b.root, "alias.exe"))).toBe(false);
     expect(openers.pathExists(join(b.root, "alias.exe"))).toBe(true);
@@ -253,7 +242,6 @@ it("opens the Windows Open with dialog for files and the Linux terminal in folde
   expect(launch).toHaveBeenLastCalledWith(
     "C:\\W\\rundll32.exe",
     ["shell32.dll,OpenAs_RunDLL", join(b.root, "firmware", "main.c")],
-    // Unquoted: OpenAs_RunDLL takes the rest of the line as the path and refuses quotes.
     { verbatim: true },
   );
   await openers.openWith(b.locate("a;b"), "terminal", found, launch);
@@ -265,7 +253,6 @@ it("opens the Windows Open with dialog for files and the Linux terminal in folde
   expect(launch).not.toHaveBeenCalled();
 });
 
-/** A Linux desktop: recorded gio outputs and .desktop files in a temporary share folder. */
 async function linuxDesktop(mime: string, version = "2.72.4", info?: string) {
   const share = await mkdtemp(join(tmpdir(), "vera-share-"));
   roots.push(share);
@@ -328,7 +315,6 @@ it("lists the applications Linux registers for a file by their desktop names", a
     "standard::content-type",
     join(b.root, "photo.png"),
   ]);
-  // The UI language picks a localized name; without VS Code detected, its own entry stays.
   expect((await openers.systemApps(b.locate("photo.png"), { ...linux.deps, lang: "ro" }))[0]?.name).toBe(
     "Vizualizator de imagini",
   );
@@ -337,7 +323,6 @@ it("lists the applications Linux registers for a file by their desktop names", a
       (app) => app.id,
     ),
   ).toContain("code.desktop");
-  // Nothing where the platform cannot: no default, an old GLib, no gio, Windows.
   const none = await linuxDesktop("No default applications for \u201cimage/png\u201d\n");
   expect(await openers.systemApps(b.locate("photo.png"), none.deps)).toEqual([]);
   const old = await linuxDesktop(registered, "2.64.6");
@@ -354,7 +339,6 @@ it("lists the applications Linux registers for a file by their desktop names", a
   await expect(openers.systemApps(b.locate("../x"), linux.deps)).rejects.toMatchObject({ code: "DENIED" });
   if (b.linked)
     await expect(openers.systemApps(b.locate("link"), linux.deps)).rejects.toMatchObject({ code: "DENIED" });
-  // A file name cannot pose as the content type: only the attributes block is read.
   const crafted = await linuxDesktop(
     registered,
     "2.72.4",

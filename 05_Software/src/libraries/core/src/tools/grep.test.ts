@@ -59,7 +59,6 @@ it("runs all grep options inside a worker with ignored/binary/oversized skips an
     truncated: true,
   });
   await expect(call({ pattern: "[" })).rejects.toThrow(/regex|regular expression/i);
-  // One file as the path is searched itself, and unsearched files are counted, not silently dropped.
   expect(await call({ pattern: "Hello", path: "docs/notes.txt" })).toMatchObject({
     matches: [{ path: "docs/notes.txt", line: 2 }],
   });
@@ -71,7 +70,6 @@ it("runs all grep options inside a worker with ignored/binary/oversized skips an
     /search path does not exist/i,
   );
   expect(await call({ pattern: "hello", path: "docs", ignoreCase: true })).toMatchObject({ skippedFiles: 2 });
-  // A bare name pattern reaches files below the top level.
   expect(await call({ pattern: "Hello", glob: "*.txt", output: "files" })).toMatchObject({
     paths: ["docs/notes.txt"],
   });
@@ -80,7 +78,6 @@ it("runs all grep options inside a worker with ignored/binary/oversized skips an
   expect(await call({ pattern: "failure", path: ".vera/runs/run_01ABC.log" })).toMatchObject({
     matches: [{ path: ".vera/runs/run_01ABC.log", line: 1 }],
   });
-  // What web_download saved is readable too; the rest of .vera stays closed.
   await mkdir(join(root, ".vera/downloads/dl_01ABC"), { recursive: true });
   await writeFile(join(root, ".vera/downloads/dl_01ABC/pinout.csv"), "PA5,LED\n");
   expect(await call({ pattern: "LED", path: ".vera/downloads/dl_01ABC/pinout.csv" })).toMatchObject({
@@ -95,7 +92,6 @@ it("runs all grep options inside a worker with ignored/binary/oversized skips an
   });
 }, 15_000);
 
-// REQ-FUNC-0df8e905 REQ-FUNC-820e2701
 it("returns up to the session's Grep results and skips files above its Grep file size", async () => {
   root = await mkdtemp(join(tmpdir(), "vera-grep-limits-"));
   await mkdir(join(root, "docs"));
@@ -122,11 +118,9 @@ it("returns up to the session's Grep results and skips files above its Grep file
   expect(await files()).toEqual(["docs/half-mib.txt"]);
   limits.grepFileMB = 3;
   expect(await files()).toEqual(["docs/half-mib.txt", "docs/two-mib.txt"]);
-  // The schema accepts up to the setting's largest value.
   expect(api.grepParams.safeParse({ pattern: "x", maxResults: 2000 }).success).toBe(true);
 });
 
-// M17 of the 2026-12-19 review: the descriptions lagged the results and the session's cap.
 it("describes the result fields and the cap the session puts on maxResults", () => {
   for (const field of ["reason", "found", "returned", "note", "skippedFiles"])
     expect(api.grepTool.description).toContain(field);
@@ -136,7 +130,6 @@ it("describes the result fields and the cap the session puts on maxResults", () 
 });
 
 it("returns the matches that fit and says how many were found, returned and how to narrow", async () => {
-  // H4: the default 500 matches never fit the tool result size, and the cut was silent.
   root = await mkdtemp(join(tmpdir(), "vera-grep-fit-"));
   await writeFile(join(root, "many.log"), Array.from({ length: 700 }, (_, i) => `needle ${i}`).join("\n"));
   await writeFile(join(root, "few.log"), "needle\n".repeat(30));
@@ -153,7 +146,6 @@ it("returns the matches that fit and says how many were found, returned and how 
     note: expect.stringMatching(/stopped at 500 matches.*Narrow/),
   });
   expect(matches.length).toBeLessThan(500);
-  // Under maxResults but over the tool result size, the note says the rest did not fit.
   const sized = { ...ctx, advanced: ((key: string) => (key === "toolResultChars" ? 2_000 : 500)) as never };
   const small = await api.grepTool.execute(
     sized,
@@ -162,7 +154,6 @@ it("returns the matches that fit and says how many were found, returned and how 
   );
   expect(small).toMatchObject({ found: 30, truncated: true, note: expect.stringMatching(/did not fit/) });
   expect(JSON.stringify(small).length).toBeLessThanOrEqual(2_000);
-  // A result that fits is unchanged.
   expect(
     await api.grepTool.execute(ctx, { pattern: "needle", path: "few.log" }, new AbortController().signal),
   ).not.toHaveProperty("found");
@@ -260,7 +251,6 @@ it("does not mark an excluded matching line as clipped context", async () => {
 
 it("skips a large binary file from its first bytes and still searches a large text file", async () => {
   root = await mkdtemp(join(tmpdir(), "vera-grep-sniff-"));
-  // An object file: binary at the start, with the searched text far past the classified sample.
   await writeFile(join(root, "firmware.o"), Buffer.concat([Buffer.alloc(64 * 1024), Buffer.from("\nhit\n")]));
   await writeFile(join(root, "notes.txt"), `${"filler line\n".repeat(4000)}hit\n`);
   pool = new api.NodeWorkerPool(bundle.url);
@@ -270,7 +260,6 @@ it("skips a large binary file from its first bytes and still searches a large te
     new AbortController().signal,
   );
   expect(result).toMatchObject({ matches: [{ path: "notes.txt", line: 4001 }], skippedFiles: 1 });
-  // Named directly, the same file is not "no matches": the search says why it could not look.
   const named = (path: string, maxFileBytes?: number) =>
     api.grepTool.execute(
       {
@@ -302,7 +291,6 @@ it.runIf(process.platform === "win32")(
   },
 );
 
-// M3 of the 2026-12-19 review: reads run in the classification batch; matching keeps path order.
 it("keeps path order and the result cap across read batches", async () => {
   root = await mkdtemp(join(tmpdir(), "vera-grep-"));
   const names = Array.from({ length: 40 }, (_, index) => `f${String(index).padStart(2, "0")}.txt`);
@@ -318,7 +306,6 @@ it("keeps path order and the result cap across read batches", async () => {
   const all = await call({ pattern: "^hit" });
   expect(all.matches?.map((match) => [match.path, match.line])).toEqual(names.map((name) => [name, 2]));
   expect(all.truncated).toBe(false);
-  // The cap falls inside the second batch of 16.
   const capped = await call({ pattern: "^hit", maxResults: 20 });
   expect(capped.matches?.map((match) => match.path)).toEqual(names.slice(0, 20));
   expect(capped.truncated).toBe(true);
@@ -331,7 +318,6 @@ it("says how far a search stopped at the time limit got and how to reach the res
   root = await mkdtemp(join(tmpdir(), "vera-grep-"));
   for (let index = 0; index < 20; index++)
     await writeFile(join(root, `10-ok-${String(index).padStart(2, "0")}.txt`), "plain");
-  // A pathological match holds the worker past the deadline in the second batch.
   await writeFile(join(root, "99-bad.txt"), `${"a".repeat(30000)}!`);
   pool = new api.NodeWorkerPool(bundle.url, { deadlineMs: 1500 });
   const ctx = api.createToolContext(root, pool);
@@ -346,11 +332,8 @@ it("says how far a search stopped at the time limit got and how to reach the res
   );
 }, 15000);
 
-// M6 of the 2026-12-19 review: grep decodes a file that is not UTF-8 as read and edit do.
 it("searches a Windows-1252 file for € and curly quotes and returns the line as edit finds it", async () => {
   root = await mkdtemp(join(tmpdir(), "vera-grep-"));
-  // "Price: €10 “quoted”" in cp1252: € is 0x80, the quotes 0x93 and 0x94. A very short such file is
-  // classed as binary (M4); a header line makes it an ordinary source file.
   await writeFile(
     join(root, "note.txt"),
     Buffer.concat([
@@ -378,7 +361,6 @@ it("searches a Windows-1252 file for € and curly quotes and returns the line a
   expect(result.matches[0]?.text).not.toMatch(/[\u0080-\u009f]/);
 });
 
-// M7 of the 2026-12-19 review: the returned part of a long line holds the match and says it is a part.
 it("returns the part of a long line around the match and marks cut context lines", async () => {
   root = await mkdtemp(join(tmpdir(), "vera-grep-"));
   const long = `${"x".repeat(10_000)}NEEDLE${"y".repeat(30_000)}`;
@@ -404,7 +386,6 @@ it("returns the part of a long line around the match and marks cut context lines
   expect(cut?.path).toBe("data.json");
   expect(cut?.text).toHaveLength(16_000);
   expect(cut?.text).toContain("NEEDLE");
-  // The part starts 1,000 characters before the match.
   expect(cut).toMatchObject({ column: 9_001, lineChars: long.length });
   expect(long.slice((cut?.column ?? 1) - 1).startsWith(cut?.text ?? "-")).toBe(true);
   expect(cut?.context).toEqual([
@@ -412,7 +393,6 @@ it("returns the part of a long line around the match and marks cut context lines
     { line: 3, text: "short" },
   ]);
   expect(result.truncated).toBe(true);
-  // A line within the limit has no part fields.
   expect(plain).toEqual(expect.objectContaining({ path: "plain.txt", text: "NEEDLE here" }));
   expect(plain).not.toHaveProperty("column");
   expect(plain).not.toHaveProperty("lineChars");

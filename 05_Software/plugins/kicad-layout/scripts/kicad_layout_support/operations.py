@@ -1,7 +1,3 @@
-"""Board work through the API (spec REQ-DATA-891d5b5d §5, §7): the inventory, the checks of a request against the
-live board (footprints, locked items, nets, layers), its execution in one commit, the outline check from KiCad's
-bounding boxes and the check that nothing but the named and created items changed."""
-
 from __future__ import annotations
 
 import math
@@ -46,7 +42,6 @@ def _reference(footprint: Any) -> str:
 
 
 def outline(api: Api, board: Board) -> list[float] | None:
-    """The bounding box of the Edge.Cuts items, without their stroke width; None for a board without outline."""
     shapes = [shape for shape in api.call(board.get_shapes) if shape.layer == BoardLayer.BL_Edge_Cuts]
     if not shapes:
         return None
@@ -68,7 +63,6 @@ def copper_layers(api: Api, board: Board) -> dict[str, int]:
 
 
 def inventory(api: Api, board: Board) -> dict[str, Any]:
-    """board.json (spec §5): what the agent composes requests from, read from KiCad."""
     footprints = api.call(board.get_footprints)
     pads: dict[str, list[dict[str, Any]]] = {}
     for pad in api.call(board.get_pads):
@@ -112,7 +106,6 @@ def inventory(api: Api, board: Board) -> dict[str, Any]:
 
 
 def snapshot(api: Api, board: Board) -> dict[str, Any]:
-    """Every item the unchanged check compares, by UUID."""
     def points(zone: Any) -> tuple:
         try:
             return tuple((node.point.x, node.point.y) for node in zone.outline.outline.nodes if node.has_point)
@@ -130,14 +123,11 @@ def snapshot(api: Api, board: Board) -> dict[str, Any]:
         "vias": {v.id.value: (v.position.x, v.position.y, v.net.name, int(v.locked)) for v in vias},
         "zones": {z.id.value: (z.type, tuple(z.layers), points(z)) for z in zones},
         "nets": sorted(net.name for net in api.call(board.get_nets)),
-        # Items by count as well as by UUID: a duplicated item shares its original's UUID.
         "counts": {"footprints": len(footprints), "tracks": len(tracks), "vias": len(vias), "zones": len(zones)},
     }
 
 
 class Resolved:
-    """The live items a request names, checked (spec §7)."""
-
     def __init__(self, api: Api, board: Board, operations: list[dict[str, Any]]):
         self.api, self.board, self.operations = api, board, operations
         footprints = api.call(board.get_footprints)
@@ -149,7 +139,6 @@ class Resolved:
         problems: list[Problem] = []
         self.footprints: dict[str, Any] = {}
         self.nets, self.layers = nets, layers
-        # The net each created track or via was asked for, and its operation, by UUID (see check_nets).
         self.requested_nets: dict[str, str] = {}
         self.created_by: dict[str, int] = {}
         for op in operations:
@@ -177,7 +166,6 @@ class Resolved:
             raise Refused(problems)
 
     def execute(self, hook: Callable[[str], None]) -> tuple[list[str], list[Any]]:
-        """Runs the operations in one commit; returns the placed footprints' references and the created items."""
         api, board = self.api, self.board
         commit = api.call(board.begin_commit)
         try:
@@ -261,7 +249,7 @@ class Resolved:
         except BaseException:
             try:
                 api.call(board.drop_commit, commit)
-            except Exception:  # noqa: BLE001 - the original failure is the one to report
+            except Exception:  # noqa: BLE001
                 pass
             raise
         api.call(board.push_commit, commit, "kicad-layout-tool edit")
@@ -269,7 +257,6 @@ class Resolved:
 
 
 def check_outline(api: Api, board: Board, limits: list[float] | None, placed: list[Any], created: list[Any]) -> None:
-    """Refused (outline) when KiCad's bounding box of a placed footprint or created item leaves the outline's box."""
     if limits is None:
         return
     items = placed + created
@@ -284,8 +271,6 @@ def check_outline(api: Api, board: Board, limits: list[float] | None, placed: li
 
 
 def check_nets(after: dict[str, Any], requested: dict[str, str], created_by: dict[str, int]) -> None:
-    """Refused (net) when KiCad gave a created track or via another net than requested: KiCad connects new copper
-    to the copper it touches, so a track across another net's copper takes that net (a short, spec §7)."""
     for uuid, net in requested.items():
         item = after["tracks"].get(uuid) or after["vias"].get(uuid)
         actual = None if item is None else item[6] if uuid in after["tracks"] else item[2]
@@ -305,7 +290,6 @@ def check_nets(after: dict[str, Any], requested: dict[str, str], created_by: dic
 
 
 def check_unchanged(before: dict[str, Any], after: dict[str, Any], placed: set[str], created: set[str]) -> dict[str, int]:
-    """Counts of items verified unchanged; Failed (kicad) when anything else changed (spec §7)."""
     differences: list[str] = []
     counts: dict[str, int] = {}
     for kind in ("footprints", "tracks", "vias", "zones"):

@@ -1,6 +1,3 @@
-"""Printed documents, atomic JSON files and the acceptance report (spec REQ-DATA-dbe88ed7 section 2.8;
-REQ-FUNC-f79988da). The report records evidence; it never certifies, declares conformity or signs."""
-
 from __future__ import annotations
 
 import json
@@ -43,7 +40,6 @@ def header(operation: str, started: str) -> dict[str, Any]:
 
 
 def write_json(path: Path, document: dict[str, Any]) -> None:
-    """Written aside and renamed, so a killed helper never leaves half a document."""
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
     os.replace(temporary, path)
@@ -108,8 +104,6 @@ def markdown(report: dict[str, Any]) -> str:
 
 
 def emit(document: dict[str, Any]) -> None:
-    """One JSON document on stdout, long lists cut from the end until it fits OUTPUT_LIMIT UTF-16 units; run.json and
-    the report keep everything."""
     shown = json.loads(json.dumps(document))
 
     def render() -> str:

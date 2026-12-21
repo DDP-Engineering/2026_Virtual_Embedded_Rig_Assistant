@@ -14,7 +14,6 @@ import { ErrorMessage } from "./error-message.js";
 import { StorageNotice } from "./storage-notice.js";
 import "./web-access.css";
 
-/** The parts-search plugin's Configuration: supplier switches, credentials (never shown back) and region. */
 export function PartsAccessPanel() {
   const { t } = useTranslation();
   const query = useQuery({
@@ -36,7 +35,6 @@ type Pending = { supplier: PartsSupplierId; credential: { secret: string; id?: s
 function PartsAccessForm({ snapshot }: { snapshot: PartsAccessSnapshot }) {
   const { t } = useTranslation();
   const client = useQueryClient();
-  // Every key is spelled out so the translation check can see it.
   const labels = {
     country: t("partsSearch.country"),
     language: t("partsSearch.language"),
@@ -91,7 +89,6 @@ function PartsAccessForm({ snapshot }: { snapshot: PartsAccessSnapshot }) {
     },
     [],
   );
-  // The plugin page's Configuration states follow every stored or removed key.
   const refresh = () =>
     Promise.all([
       client.invalidateQueries({ queryKey: ["parts.access.get"] }),

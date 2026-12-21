@@ -1,5 +1,3 @@
-"""pv-design: the operations of the photovoltaic-design plugin (spec REQ-DATA-0bd14a9e)."""
-
 from __future__ import annotations
 
 import argparse
@@ -62,8 +60,6 @@ def _weather_criteria(project_id: str, checks: list[dict[str, Any]]) -> list[dic
 
 
 def _prepare(cwd: Path, spelled: Path, raw: str, cache: dict[Any, Any] | None = None):
-    """The project, its weather (read and checked once per file, label and site when a cache is given), the weather
-    checks and those that block a writing operation."""
     from . import project as projects
     from . import weather as weathers
 
@@ -350,7 +346,7 @@ def main(argv: list[str] | None = None) -> int:
                 "match-load-profile": match_load_profile}[args.operation](args, cwd, spelled)
     except Refused as error:
         return refusal(error)
-    except Exception as error:  # noqa: BLE001 - never a traceback without a result: exit 4
+    except Exception as error:  # noqa: BLE001
         emit({"format": 1, "kind": "pv-run", "status": "error",
               "problems": [{"message": f"{type(error).__name__}: {str(error)[:400]}"}]})
         return 4

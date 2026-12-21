@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-a318156e
 import { emptySessionState } from "@vera/shared";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";

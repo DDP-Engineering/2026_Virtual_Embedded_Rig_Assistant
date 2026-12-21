@@ -1,8 +1,6 @@
 import { veraError } from "@vera/shared";
 import type Database from "better-sqlite3";
 
-// The current database format. It stays 1 during development and is never upgraded (AGENTS.md);
-// a database with any other value is refused and never rewritten.
 export const CURRENT_SCHEMA_VERSION = 1;
 export interface StorageOptions {
   workbenchId: string;
@@ -10,12 +8,6 @@ export interface StorageOptions {
   readOnly?: boolean;
 }
 
-/**
- * Complete schema for a new workbench database, created in one transaction. The primary keys of
- * messages(session_id, seq), events(session_id, seq) and todos(session_id) are their lookup indexes: no
- * second index repeats them (C5). A database created earlier keeps those indexes; it is never rewritten,
- * and an object beyond the required ones does not make it invalid.
- */
 export const schemaSql = `
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE sessions(id TEXT PRIMARY KEY, title TEXT NOT NULL, created_at TEXT, updated_at TEXT,
@@ -146,10 +138,8 @@ const requiredObjects = [...schemaSql.matchAll(/CREATE (?:VIRTUAL )?(TABLE|INDEX
   ([, type, name]) => (type && name ? [{ type: type.toLowerCase(), name }] : []),
 );
 function invalid(reason: string): never {
-  // "The request is invalid." told the user nothing about a database another VERA build wrote (U10).
   throw { ...veraError("INVALID"), messageKey: "workbench.databaseIncompatible", params: { reason } };
 }
-/** Inspect only the current schema and identity; return false for an empty database. */
 export function checkDatabase(db: Database.Database, options: StorageOptions): boolean {
   const objects = new Map(
     (
@@ -176,7 +166,6 @@ export function checkDatabase(db: Database.Database, options: StorageOptions): b
     invalid("incomplete current schema");
   return true;
 }
-/** Initialize an empty database only. No upgrades, backups or existing-data changes. */
 export function initializeDatabase(db: Database.Database, options: StorageOptions): void {
   db.transaction(() => {
     if (checkDatabase(db, options)) return;

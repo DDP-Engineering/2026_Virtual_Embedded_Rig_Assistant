@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-33b9d601 REQ-UX-bb147586
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import { defaultSettings, type PermissionMode } from "@vera/shared";
@@ -140,7 +139,6 @@ it("keeps a failed mode save visible for retry and prevents duplicate confirmati
   expect(document.querySelector(".bypass-warning")).toBeNull();
 });
 
-// REQ-UX-12185f60
 it("lists eligible irreversible rules in the same confirmation before changing mode", async () => {
   await i18n.changeLanguage("en");
   const settings = {

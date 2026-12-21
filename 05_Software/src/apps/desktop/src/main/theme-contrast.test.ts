@@ -2,10 +2,8 @@ import { readFileSync } from "node:fs";
 import { settingsSchema } from "@vera/shared";
 import { expect, it } from "vitest";
 
-/** The renderer's theme palettes, which window-chrome.ts also follows. */
 const css = readFileSync(new URL("../renderer/styles/themes.css", import.meta.url), "utf8");
 
-/** The colour tokens of each `[data-theme]` block. */
 const themes = new Map(
   [...css.matchAll(/\[data-theme="([^"]+)"\]\s*\{([^}]*)\}/g)].map(([, name, body]) => [
     name,
@@ -24,7 +22,6 @@ const contrast = (a: string, b: string) => {
   const [x, y] = [luminance(a), luminance(b)];
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
-/** Text tokens over the surfaces they are drawn on. */
 const pairs = [
   ["--foreground", "--background"],
   ["--muted-foreground", "--background"],

@@ -1,5 +1,3 @@
-"""Host-selected HIL input scope; standalone helper calls retain working-directory confinement."""
-
 from __future__ import annotations
 
 import json
@@ -18,7 +16,6 @@ class InputPolicy:
 
 
 def host_policy() -> InputPolicy | None:
-    """Read only host environment metadata, never request JSON or command options."""
     raw = os.environ.get("VERA_HIL_INPUT_POLICY")
     if raw is None:
         return None
@@ -38,7 +35,6 @@ def host_policy() -> InputPolicy | None:
 
 
 def input_path(cwd: Path, spelled: Path, raw: str, option: str, policy: InputPolicy | None) -> Path:
-    """Apply the captured host scope and exclusions to source files and their members."""
     if not raw or not control_free(raw) or not utf8(raw) or utf16_length(raw) > 1024:
         raise PathRefused(f"{option} needs a bounded ordinary input path.")
     slash = raw.replace("\\", "/")
@@ -62,5 +58,4 @@ def input_path(cwd: Path, spelled: Path, raw: str, option: str, policy: InputPol
 
 
 def shown(cwd: Path, path: Path) -> str:
-    """Keep outside provenance absolute without changing workbench source identities."""
     return path.relative_to(cwd).as_posix() if inside(cwd, path) else path.as_posix()

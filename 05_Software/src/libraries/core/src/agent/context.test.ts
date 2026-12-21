@@ -124,7 +124,6 @@ describe("context budget", () => {
     const reduced = p.prepare(input(messages), caps);
     expect(whole).toBe(2);
     expect(reduced.fits).toBe(true);
-    // The same count as measuring the reduced request whole, and the oldest results reduced first.
     expect(reduced.contextTokens).toBe(policy.conservativeCounter(input(reduced.messages)).tokens);
     const truncated = reduced.messages.slice(2).map((m) => JSON.stringify(m).includes("[context truncated]"));
     expect(truncated[0]).toBe(true);
@@ -147,7 +146,6 @@ describe("context budget", () => {
   });
 });
 
-// REQ-NFR-4721c12f
 describe("calibrated counting", () => {
   const big = (id: string): ToolResultMessage => ({
     role: "toolResult",
@@ -165,7 +163,6 @@ describe("calibrated counting", () => {
       input([...request.messages, assistant(["b"]), big("b")]),
       caps,
     );
-    // Over budget raw: M1 reduces a result.
     expect(JSON.stringify(unscaled.messages)).toContain("[context truncated]");
     const scaled = new policy.ContextPolicy().prepare(
       input([...request.messages, assistant(["b"]), big("b")]),

@@ -1,18 +1,3 @@
-"""`platformio-upload`: upload an owned build through the verified protocol (spec REQ-DATA-865c8fbd section 8,
-REQ-FUNC-26fb0ed6).
-
-Verified protocols: `stlink` (PlatformIO's OpenOCD upload of the ststm32 platform) through a probe of
-lab/resources.json (`--probe`), and `esptool` (the espressif32 platform's esptool upload of bootloader, partition table
-and firmware) through a serial port (`--port`, which VERA reserves like any port a run names). Before the target is
-touched: the request's preflight is clean, the environment has no upload_flags of its own, the build run is a passed
-build of the same project, environment and build folder, the owned folder's firmware equals that run's by SHA-256,
-the uploader packages are installed, and the probe alias is a declared `probe` resource or the port is a serial port
-name. PlatformIO then runs only its `nobuild` and `upload` targets (no rebuild), with the probe's serial passed to
-OpenOCD or the port passed as `--upload-port` (an environment variable would change the project checksum and
-PlatformIO would delete the build); the physical state is `unknown` from the moment the upload
-starts.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -69,7 +54,6 @@ def upload(cwd: Path, spelled: Path, raw: str, build_raw: str, alias: str | None
     found = needed_for(ctx, tests=False)
     installed = {p.name for p in packages.tools(request.core)}
     if found.platform is not None:
-        # PlatformIO makes every uploader of the platform required for an upload target, not only the protocol's.
         for spec in packages.uploaders(found.platform, protocol):
             name_of = packages.split_spec(spec)[1]
             if name_of not in installed:
@@ -83,7 +67,6 @@ def upload(cwd: Path, spelled: Path, raw: str, build_raw: str, alias: str | None
     run["environment"] = identity
     run["buildDir"] = str(request.build_dir)
     elf_sha = sha256(output / "firmware.elf")
-    # Outside VERA no approved hash exists and the registry is read unchecked; the result says which it was.
     target = ({"probe": {"alias": probe.alias, "resource": probe.resource}, "registrySha256": registry_sha,
                "registryVerified": bool(os.environ.get("VERA_REGISTRY_SHA256"))} if probe is not None else {"port": port})
     run["upload"] = {"protocol": protocol, **target,
@@ -98,8 +81,6 @@ def upload(cwd: Path, spelled: Path, raw: str, build_raw: str, alias: str | None
         env["PLATFORMIO_UPLOAD_FLAGS"] = f'-c "adapter serial {probe.serial}"'
     command = [*environment.pio_command(), "run", "-d", str(request.project), "-e", name, "-t", "nobuild", "-t", "upload"]
     if port is not None:
-        # Not PLATFORMIO_UPLOAD_PORT: an option set through the environment enters PlatformIO's project checksum, and a
-        # checksum other than the build's makes PlatformIO delete the build folder before `nobuild` uploads it.
         command += ["--upload-port", port]
     code, _ = run.step("upload", command, request.project, env, lifecycle.stop_requested)
     if lifecycle.stop_requested():
@@ -160,7 +141,7 @@ def main(argv: list[str] | None = None) -> int:
                       args.firmware_effect, lifecycle, args.results_dir)
     except Refused as error:
         return refuse(error, operation)
-    except Exception as error:  # noqa: BLE001 - every failure ends in one JSON document
+    except Exception as error:  # noqa: BLE001
         emit({"format": 1, "kind": "platformio-result", "operation": operation, "status": "error", "code": "internal",
               "reason": f"{type(error).__name__}: {str(error)[:300]}", "trace": traceback.format_exc(limit=6)[-1500:]})
         return 3

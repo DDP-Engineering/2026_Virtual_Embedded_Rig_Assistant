@@ -1,5 +1,3 @@
-"""Request reading and result documents (spec REQ-DATA-3d15fdfc §2 and §4)."""
-
 from __future__ import annotations
 
 import dataclasses
@@ -26,18 +24,15 @@ from .quantities import (
 from .workspace import utf16_length
 
 MISSING = object()
-# VERA's runner returns the last 12 000 characters of a run, counted as UTF-16 code units; a longer document
-# would arrive cut and unparseable. Every limit below is in that unit.
 STDOUT_LIMIT = 11_000
-PATH_LIMIT = 200  # Characters of a problem's path and
-MESSAGE_LIMIT = 600  # of a message, a warning or a check detail: request text is echoed there.
+PATH_LIMIT = 200
+MESSAGE_LIMIT = 600
 NOT_FINITE = (
     "The values of this request overflow, underflow or divide by zero in this model; no finite result exists."
 )
 
 
 def clipped(text: str, limit: int = MESSAGE_LIMIT) -> str:
-    """Text of at most `limit` UTF-16 units; a longer one is cut between characters and ends in an ellipsis."""
     if utf16_length(text) <= limit:
         return text
     kept: list[str] = []
@@ -53,8 +48,6 @@ def clipped(text: str, limit: int = MESSAGE_LIMIT) -> str:
 
 @dataclasses.dataclass(frozen=True)
 class Problem:
-    """One refusal: `code` of the spec's list, the request path it concerns and a message for the caller."""
-
     code: str
     path: str
     message: str
@@ -68,8 +61,6 @@ class Problem:
 
 
 class CalcError(Exception):
-    """A refused request (exit code 2)."""
-
     def __init__(self, problems: Sequence[Problem]) -> None:
         super().__init__("; ".join(f"{p.path or '<request>'}: {p.message}" for p in problems))
         self.problems = list(problems)
@@ -88,8 +79,6 @@ def stamp(moment: datetime) -> str:
 
 
 def load_json(text: str) -> dict[str, Any]:
-    """One JSON object with unique keys, finite numbers and text that UTF-8 can carry (spec §2)."""
-
     def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
         result: dict[str, Any] = {}
         for key, value in items:
@@ -111,7 +100,6 @@ def load_json(text: str) -> dict[str, Any]:
 
     try:
         data = json.loads(text, object_pairs_hook=pairs, parse_constant=constant, parse_float=number)
-        # A lone surrogate (an escape such as \\ud800) cannot be written back as UTF-8.
         json.dumps(data, ensure_ascii=False).encode("utf-8")
     except json.JSONDecodeError as error:
         raise refuse(
@@ -121,7 +109,7 @@ def load_json(text: str) -> dict[str, Any]:
         raise refuse("json", "", "The request is nested too deeply.") from error
     except UnicodeEncodeError as error:
         raise refuse("json", "", "The request holds a character that is not valid Unicode text (a lone surrogate).") from error
-    except ValueError as error:  # An integer literal beyond Python's digit limit.
+    except ValueError as error:
         raise refuse("json", "", "The request holds a number that is too long to read.") from error
     if not isinstance(data, dict):
         raise refuse("json", "", "The request must be one JSON object.")
@@ -129,10 +117,6 @@ def load_json(text: str) -> dict[str, Any]:
 
 
 class Reader:
-    """Reads the fields of one request object: exact keys, typed values, every problem collected (spec §2).
-
-    With `record` off (the repeated evaluations of a tolerance analysis) the input list is not kept."""
-
     def __init__(
         self,
         data: dict[str, Any],
@@ -169,11 +153,9 @@ class Reader:
         return self.data.get(key, MISSING)
 
     def forget_input(self) -> None:
-        """Drops the record of the quantity read last, when it turns out to be refused."""
         if self.record and self.inputs:
             self.inputs.pop()
 
-    # --- quantities ---------------------------------------------------------------------------------
 
     def quantity(
         self,
@@ -186,8 +168,6 @@ class Reader:
         value: Any = MISSING,
         path: str | None = None,
     ) -> Quantity | None:
-        """A quantity of `dimension`. `sign`: nonnegative, positive or any; `role` of a temperature: absolute or
-        difference. `value` and `path` read a list item instead of the key."""
         raw = self.raw(key) if value is MISSING else value
         where = self.at(key) if path is None else path
         if raw is MISSING:
@@ -277,7 +257,6 @@ class Reader:
         ]
         return None if any(item is None for item in found) else found  # type: ignore[return-value]
 
-    # --- other values -------------------------------------------------------------------------------
 
     def choice(
         self, key: str, options: Iterable[str], *, required: bool = True, default: str | None = None
@@ -361,17 +340,14 @@ class Reader:
             return None
         readers = [self.obj(key, value=item, path=self.at(f"{key}.{index}")) for index, item in enumerate(items)]
         if any(reader is None for reader in readers):
-            # The model will not read the valid siblings; their fields are not unknown.
             for reader in readers:
                 if reader is not None:
                     reader.mark(*reader.data)
             return None
         return readers  # type: ignore[return-value]
 
-    # --- completion ---------------------------------------------------------------------------------
 
     def close(self) -> None:
-        """Reports the keys no getter asked for, here and in every nested object."""
         for key in self.data:
             if key not in self._known:
                 self.fail("schema", key, "Unknown field.")
@@ -390,8 +366,6 @@ class Reader:
 
 @dataclasses.dataclass(frozen=True)
 class Shown:
-    """A quantity of a detail table; it is formatted only when the document is written."""
-
     value: float
     unit: str
 
@@ -414,8 +388,6 @@ def _rendered(node: Any) -> Any:
 
 
 class Result:
-    """What a model returns: assumptions, formulas, scalar results, detail tables, checks, warnings and limits."""
-
     def __init__(self, operation: str, model: str | None) -> None:
         self.operation = operation
         self.model = model
@@ -429,11 +401,9 @@ class Result:
         self.limits: list[str] = []
 
     def add(self, name: str, si: float, kind: str) -> None:
-        """A scalar result from its SI value; `kind` is a dimension, `temperature-difference`, `angle` or `decibel`."""
         self.put(name, *display(si, kind))
 
     def put(self, name: str, value: float, unit: str) -> None:
-        """A scalar result already in its result unit. A result that is not finite refuses the request."""
         if not math.isfinite(value):
             raise refuse("domain", "", NOT_FINITE)
         self.values[name] = (value, unit)
@@ -468,7 +438,6 @@ def header(
     status: str,
     request: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    """The leading fields every document shares; `finishedAt` is taken now."""
     document: dict[str, Any] = {
         "format": FORMAT,
         "kind": kind,
@@ -503,9 +472,6 @@ def error_document(
     return document
 
 
-# --- writing a document ---------------------------------------------------------------------------------
-
-
 def _line(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(", ", ": "))
 
@@ -519,18 +485,11 @@ def _block(value: Any) -> str:
 
 
 def dumps(document: dict[str, Any]) -> str:
-    """JSON with one top-level field per line and one list item or map entry per line."""
     fields = [f"  {_line(key)}: {_block(value)}" for key, value in document.items()]
     return "{\n" + ",\n".join(fields) + "\n}\n"
 
 
 def fitted(document: dict[str, Any], limit: int = STDOUT_LIMIT) -> str:
-    """The document as text of at most `limit` UTF-16 units (spec §4).
-
-    Shed in this order, each with a warning: detail tables, the input list, then formulas, assumptions and
-    limits (per-calculation results in a report summary); an error list is cut to the problems that fit.
-    Results and checks are never dropped, and every text a document repeats from its request is bounded, so
-    what remains always fits."""
     text = dumps(document)
     if utf16_length(text) <= limit:
         return text

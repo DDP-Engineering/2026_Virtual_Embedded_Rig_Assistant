@@ -1,7 +1,6 @@
 import type { ImageContent, Message, UserMessage } from "@earendil-works/pi-ai";
 import { messageImagesSchema } from "@vera/shared";
 
-/** Internal user-message metadata. Provider requests carry only ordinary pi-ai content. */
 export type UserImageMessage = UserMessage & { images?: string[] };
 
 export function imagePaths(message: Message): readonly string[] {
@@ -10,13 +9,11 @@ export function imagePaths(message: Message): readonly string[] {
   return parsed.success ? parsed.data : [];
 }
 
-/** Match the provider request shape both when estimating and after reading the image parts. */
 export function imageRequestMessage(
   message: UserMessage,
   paths: readonly string[],
   images?: readonly (ImageContent | undefined)[],
 ): UserMessage {
-  // Without image parts the model must not answer as if it had seen the image (M15).
   const labels = paths.map(
     (path, index) =>
       `Image attachment: ${path}${!images ? " (not shown: this model cannot see images)" : !images[index] ? " (image unavailable)" : ""}`,

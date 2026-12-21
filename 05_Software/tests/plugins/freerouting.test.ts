@@ -1,8 +1,3 @@
-/**
- * freerouting plugin (spec REQ-FUNC-2a80da7f): freerouting-tool routes a kicad-layout candidate with the real
- * Freerouting 2.5.0 jar on a Java 25 runtime (VERA_TEST_FREEROUTING_JAR, VERA_TEST_JAVA) and KiCad 10's Python;
- * the golden path applies the request with kicad-layout-tool in KiCad's PCB editor (VERA_TEST_KICAD_GUI).
- */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -41,7 +36,6 @@ const gui = router && Boolean(process.env.VERA_TEST_KICAD_GUI);
 reportSkip(!router, "the real Freerouting tests", routerReason);
 reportSkip(!gui, "the KiCad PCB editor test", "needs the real Freerouting setup and VERA_TEST_KICAD_GUI");
 
-/** The environment VERA's runner gives freerouting-tool (allowlist plus the used programs' paths). */
 const uvCache = (() => {
   const found = spawnSync(uv, ["cache", "dir"], { encoding: "utf8" });
   return found.status === 0 ? found.stdout.trim() : undefined;
@@ -74,7 +68,6 @@ const route = (args: string[], cwd: string, extra: Record<string, string> = {}) 
   runScript(tool, ["route", ...args], cwd, extra);
 const json = async (path: string) => JSON.parse(await readFile(path, "utf8"));
 
-/** A kicad-layout run folder made by hand (route needs no PCB editor): the fixture board as a saved candidate. */
 const handRun = async (dir: string, id: string) => {
   const run = join(dir, "electronics-results", id);
   await mkdir(join(run, "candidate"), { recursive: true });
@@ -103,7 +96,6 @@ afterAll(async () => {
 });
 
 describe("freerouting plugin package", () => {
-  // REQ-PLAT-e093fdbd: the jar is a file program; the helper uses java, the jar and kicad-cli.
   it("declares the pinned jar as a file program used by freerouting-tool", async () => {
     const manifest = parse(
       await readFile(new URL("freerouting/plugin.yaml", plugins), "utf8"),
@@ -123,7 +115,6 @@ describe("freerouting plugin package", () => {
 });
 
 describe("freerouting-tool refusals", () => {
-  // REQ-REL-fa70a38d
   it("refuses a folder that is not a kicad-layout run and a changed candidate before exporting", async () => {
     await mkdir(join(dir, "electronics-results", "empty"), { recursive: true });
     const empty = route(["--run", "electronics-results/empty"], dir);
@@ -156,7 +147,6 @@ describe("freerouting-tool refusals", () => {
     });
   });
 
-  // REQ-REL-140facf3
   it("refuses custom design rules before Freerouting starts", async () => {
     const { run } = await handRun(dir, "rules");
     await writeFile(
@@ -174,7 +164,6 @@ describe("freerouting-tool refusals", () => {
 });
 
 describe.skipIf(!router)(`freerouting-tool with Freerouting ${routerReason}`, () => {
-  // REQ-FUNC-2a80da7f, REQ-SEC-73847af9, REQ-FUNC-93285684
   it("routes the fixture offline into a kicad-layout request that keeps the existing copper", async () => {
     const { run, sha } = await handRun(dir, "routed");
     const done = route(["--run", "electronics-results/routed"], dir);
@@ -189,16 +178,13 @@ describe.skipIf(!router)(`freerouting-tool with Freerouting ${routerReason}`, ()
     const request = await json(join(work, "request.json"));
     expect(request).toMatchObject({ format: 1, candidate: sha, units: "mm" });
     expect(request.operations.length).toBe(done.doc.operations.tracks + done.doc.operations.vias);
-    // Every existing wire is protected in the DSN, and none of them is in the request.
     const dsn = await readFile(join(work, "board.dsn"), "utf8");
     expect(dsn.slice(dsn.indexOf("(wiring"))).not.toMatch(/\(type route\)/);
-    // Freerouting's settings and log stay in the work folder (user.home), not in the user's profile.
     const home = (await readdir(join(work, "home"), { recursive: true })).map((p) =>
       String(p).replaceAll("\\", "/"),
     );
     expect(home.some((p) => p.endsWith("freerouting.json"))).toBe(true);
     expect(sha256(await readFile(join(run, "candidate/layout.kicad_pcb")))).toBe(sha);
-    // A net filter keeps only that net's routes.
     const vin = route(["--run", "electronics-results/routed", "--nets", "VIN"], dir);
     expect(vin.code, vin.stdout).toBe(0);
     const only = await json(join(run, "freerouting/002/request.json"));
@@ -207,7 +193,6 @@ describe.skipIf(!router)(`freerouting-tool with Freerouting ${routerReason}`, ()
 
   it("gives kicad-layout KiCad's layer names when the board names its copper layers itself", async () => {
     const { run } = await handRun(dir, "named");
-    // A board whose copper layers carry user names, as KiCad's interf_u demo does: the DSN and SES use them.
     const path = join(run, "candidate/layout.kicad_pcb");
     const named = (await readFile(path, "utf8"))
       .replace('(0 "F.Cu" signal)', '(0 "F.Cu" signal "top_copper")')
@@ -229,7 +214,6 @@ describe.skipIf(!router)(`freerouting-tool with Freerouting ${routerReason}`, ()
     for (const layer of layers) expect(["F.Cu", "B.Cu"]).toContain(layer);
   }, 300_000);
 
-  // REQ-REL-558ec184
   it("fails without a request on an exhausted budget and on an unreadable session file", async () => {
     const { run, sha } = await handRun(dir, "failing");
     const slow = route(["--run", "electronics-results/failing", "--max-seconds", "1"], dir);
@@ -251,7 +235,6 @@ describe.skipIf(!router)(`freerouting-tool with Freerouting ${routerReason}`, ()
 });
 
 describe.skipIf(!gui)("freerouting golden path in KiCad's PCB editor (VERA_TEST_KICAD_GUI)", () => {
-  // REQ-FUNC-2a80da7f, REQ-FUNC-93285684: open -> route -> edit --request -> zero unconnected, old copper kept.
   it("routes a candidate to zero unconnected items through kicad-layout", async () => {
     const opened = runScript(
       layoutTool,
@@ -274,14 +257,12 @@ describe.skipIf(!gui)("freerouting golden path in KiCad's PCB editor (VERA_TEST_
       expect(edited.doc.drc.newCount).toBe(0);
       expect(edited.doc.objectives.status).toBe("pass");
       const after = await json(join(dir, "electronics-results/golden/board.json"));
-      // KiCad counts segments: a track operation with n points makes n - 1 of them.
       const request = await json(join(dir, routed.doc.request));
       const segments = request.operations
         .filter((o: Doc) => o.op === "track")
         .reduce((sum: number, o: Doc) => sum + o.points.length - 1, 0);
       expect(after.tracks).toBe(before.tracks + segments);
       expect(after.vias).toBe(before.vias + routed.doc.operations.vias);
-      // Every footprint, including the locked ones, is where it was.
       expect(after.footprints.map((f: Doc) => [f.reference, f.at, f.orientation])).toEqual(
         before.footprints.map((f: Doc) => [f.reference, f.at, f.orientation]),
       );

@@ -171,7 +171,6 @@ it("follows an in-scope rename and excludes both boundary commits and older outs
     scopeBoundary: false,
     commits: [{ subject: "Other path" }],
   });
-  // A staged addition with the same spelling is eligible, and still reads that path in HEAD history.
   await file("bench/new", "a newly staged file");
   git("add", "bench/new");
   expect(await (await selected("new")).history()).toMatchObject({

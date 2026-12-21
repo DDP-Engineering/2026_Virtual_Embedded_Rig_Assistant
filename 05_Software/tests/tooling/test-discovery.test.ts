@@ -9,7 +9,6 @@ import { expect, it } from "vitest";
 const require = createRequire(import.meta.url);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 
-// REQ-TEST-fa9a50c1: exercise the real collector with TypeScript outputs present.
 it("collects shared authored tests once while excluding generated dist copies", () => {
   const shared = resolve(root, "src/libraries/shared");
   const dist = resolve(shared, "dist");

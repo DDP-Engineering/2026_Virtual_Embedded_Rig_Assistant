@@ -2,11 +2,6 @@ import { extractZip } from "@vera/core";
 import type { DictationModelSpec } from "./catalog.js";
 import { hasFileError, ModelDownloadError } from "./transfer.js";
 
-/**
- * Extract a picked model archive into the model's unpublished staging directory. The limits allow exactly the
- * catalog inventory, and any archive that cannot be read is an integrity failure; the caller's fingerprint and
- * hash check then decides whether the staged tree is exactly the pinned model.
- */
 export async function extractModelArchive(
   file: string,
   spec: DictationModelSpec,

@@ -87,7 +87,6 @@ const review: PluginReview = {
   },
 };
 
-/** An in-memory main process for the plugin channels. */
 function stub(options: {
   installed?: PluginSummary[];
   programs?: PluginProgramStatus[];
@@ -146,7 +145,6 @@ function stub(options: {
         return echo;
       case "help.read":
         return { content: "# Echo usage" };
-      // The catalog section is covered by plugin-catalog.test.ts; here it has nothing to offer.
       case "plugins.catalog":
         return { source: "none", plugins: [], packs: [] };
       case "app.settings.get":
@@ -158,7 +156,6 @@ function stub(options: {
   return state;
 }
 
-// REQ-UX-27a41e3d, REQ-UX-35b1e6b5
 it("groups top actions and starts with compact accessible rows and explicit dependency checks", async () => {
   await i18n.changeLanguage("en");
   stub({ installed: [echo], programs: [{ name: "echo", kind: "find", state: "ready", version: "22.11.0" }] });
@@ -266,7 +263,6 @@ it("does not retain Ready dependency data after reinstalling an identical packag
   expect(calls("plugins.check")).toHaveLength(2);
 });
 
-// REQ-UX-35b1e6b5
 it.each(["ready", "missing", "unavailable"] as const)(
   "keeps find-only %s guidance actionable without automatic install",
   async (state) => {
@@ -316,7 +312,6 @@ it.each(["en", "ro", "de"])(
   },
 );
 
-// REQ-UX-28503c97
 it.each(["en", "ro", "de"])(
   "lists installed plugins with tier, version and program states (%s)",
   async (language) => {
@@ -348,7 +343,6 @@ it("says when no plugin is installed", async () => {
   await vi.waitFor(() => expect(container.textContent).toContain(i18n.t("plugins.none")));
 });
 
-// REQ-UX-d51c6e3c
 it.each([
   { name: "echo", kind: "script", state: "missing" },
   { name: "echo", kind: "script", state: "unavailable", problem: "version" },
@@ -378,7 +372,6 @@ it.each([
   },
 );
 
-// REQ-UX-41c19e62
 it("shows a broken plugin's issues and offers no switch or program install", async () => {
   await i18n.changeLanguage("en");
   stub({ installed: [broken] });
@@ -392,7 +385,6 @@ it("shows a broken plugin's issues and offers no switch or program install", asy
   expect(calls("plugins.programs")).toEqual([]);
 });
 
-// REQ-UX-fd6bc95d
 it.each([true, false])(
   "keeps activation out of global package management; open workbench=%s",
   async (open) => {
@@ -408,7 +400,6 @@ it.each([true, false])(
   },
 );
 
-// REQ-UX-c1de1651
 it("uninstalls only after confirmation", async () => {
   await i18n.changeLanguage("en");
   stub({ installed: [echo] });
@@ -423,7 +414,6 @@ it("uninstalls only after confirmation", async () => {
   await vi.waitFor(() => expect($('[data-plugin="echo-tools"]')).toBeNull());
 });
 
-// REQ-UX-e6056763, REQ-UX-acc04fbc
 it("reviews a picked folder, then installs exactly the reviewed package", async () => {
   await i18n.changeLanguage("en");
   stub({ review });
@@ -461,7 +451,6 @@ it("reviews a picked folder, then installs exactly the reviewed package", async 
   await vi.waitFor(() => expect($('[data-plugin="echo-tools"]')).not.toBeNull());
 });
 
-// REQ-UX-e6056763
 it("reviews both find roots and pinned fallback downloads", async () => {
   const combined = structuredClone(review);
   const program = combined.manifest?.programs.echo;
@@ -481,7 +470,6 @@ it("reviews both find roots and pinned fallback downloads", async () => {
   expect(calls("plugins.provision")).toEqual([]);
 });
 
-// REQ-UX-13ab0006, REQ-FUNC-8af265ac
 it("shows exact subcommand help and effective risks in the trust review", async () => {
   const manifest = review.manifest!;
   const program = manifest.programs.echo!;
@@ -519,7 +507,6 @@ it("shows exact subcommand help and effective risks in the trust review", async 
   ]);
 });
 
-// REQ-UX-e6056763, REQ-UX-f0f43fda
 it("puts Install and Cancel in the review header and shows the package's help page", async () => {
   await i18n.changeLanguage("fr");
   stub({ review: { ...review, help: { en: "# Echo tools\n\nEcho arguments in a test.\n" } } });
@@ -529,7 +516,6 @@ it("puts Install and Cancel in the review header and shows the package's help pa
   const header = $("[data-plugin-review] .plugin-review-header");
   expect(header.querySelector('[data-action="plugin-install"]')).not.toBeNull();
   expect(header.querySelector('[data-action="plugin-review-cancel"]')).not.toBeNull();
-  // French has no page here, so the English one is shown.
   expect($('[data-plugin-review] [data-plugin-section="help"]').textContent).toContain(
     "Echo arguments in a test.",
   );
@@ -549,7 +535,6 @@ it("cancels a review without installing", async () => {
   expect(calls("plugins.install")).toEqual([]);
 });
 
-// REQ-UX-acc04fbc
 it("keeps the review open with the error when the install fails", async () => {
   await i18n.changeLanguage("en");
   stub({ review });
@@ -568,7 +553,6 @@ it("keeps the review open with the error when the install fails", async () => {
   );
 });
 
-// REQ-UX-8904f319
 it("lists the issues of a broken package and disables Install", async () => {
   await i18n.changeLanguage("en");
   stub({
@@ -658,7 +642,6 @@ function expectBusContents(scope: HTMLElement) {
   expect(groups[2]?.textContent).toContain(i18n.t("plugins.timeout", { seconds: 120 }));
 }
 
-// REQ-UX-c49dc727, REQ-UX-b62eb1e0
 it("shows the composition and the operations by risk of a reviewed and an installed bus-tools", async () => {
   await i18n.changeLanguage("en");
   const busReview: PluginReview = {
@@ -684,7 +667,6 @@ it("shows the composition and the operations by risk of a reviewed and an instal
   await click('[data-action="plugin-install-folder"]');
   await vi.waitFor(() => expect($("[data-plugin-review]")).not.toBeNull());
   expectBusContents($("[data-plugin-review]"));
-  // A Python script program runs on the uv-managed CPython that provisioning downloads.
   expect($("[data-review-python]").textContent).toBe(i18n.t("plugins.reviewPythonRuntime"));
   expect($("[data-review-downloads]")).toBeNull();
 });
@@ -724,7 +706,6 @@ it("names a pinned program download with this platform's size beside the Python 
   expect($("[data-review-python]").textContent).toBe(i18n.t("plugins.reviewPythonRuntime"));
 });
 
-// REQ-UX-c49dc727, REQ-UX-b62eb1e0
 it("says a skills-only plugin runs no programs and declares no operations, in en, ro and de", async () => {
   const skillsOnly: PluginReview = {
     path: "C:/plugins/analysis-skills",
@@ -771,7 +752,6 @@ it("says a skills-only plugin runs no programs and declares no operations, in en
   ).toBe(3);
 });
 
-// REQ-UX-b3fb479b
 it("lists the required plugins and where each checked program is or goes on the installed card", async () => {
   await i18n.changeLanguage("en");
   const manifest = {
@@ -793,7 +773,6 @@ it("lists the required plugins and where each checked program is or goes on the 
   expect($('[data-required-plugin="serial-monitor"]').getAttribute("data-installed")).toBe("false");
 });
 
-// REQ-FUNC-751e430e, REQ-REL-4cef9c7b
 it("re-installs VERA's damaged program copy from the installed card", async () => {
   await i18n.changeLanguage("en");
   const state = stub({
@@ -817,7 +796,6 @@ it("re-installs VERA's damaged program copy from the installed card", async () =
   expect(state.reinstalled).toBe(true);
 });
 
-/** An installed plugin whose manifest declares parameters (PLG-05). */
 function declaring(
   id: string,
   settings: NonNullable<NonNullable<PluginSummary["manifest"]>["settings"]>,
@@ -848,7 +826,6 @@ const bus = declaring("bus-tools", {
 const pi = declaring("raspberry-pi-linux", {
   "ssh-agent": { kind: "value", value: "System SSH agent", description: "The login key stays in the agent." },
 });
-/** plugins.configuration over an in-memory MQTT store; the bus-tools registry is invalid. */
 function configurationStub(installed: PluginSummary[]) {
   const refs = new Set<string>();
   vi.mocked(api.invoke).mockImplementation((async (channel: string, request: Record<string, unknown>) => {
@@ -895,7 +872,6 @@ function configurationStub(installed: PluginSummary[]) {
   return refs;
 }
 
-// REQ-UX-efe126c0, REQ-UX-05e0ed17, REQ-UX-4b90fed2
 it("configures mqtt-tools on its own page and names a missing secret as Needs configuration", async () => {
   await i18n.changeLanguage("en");
   configurationStub([mqtt, echo]);
@@ -934,7 +910,6 @@ it("configures mqtt-tools on its own page and names a missing secret as Needs co
   await click(`${setting} [data-credential="bench"] [data-action="credential-replace"]`);
   expect(input("Reference").value).toBe("bench");
   expect(input("Password").value).toBe("");
-  // Removing the only reference makes the secret missing again; the Needs configuration filter lists the plugin.
   await click(`${setting} [data-credential="bench"] button:not([data-action])`);
   await vi.waitFor(() => expect($(setting).getAttribute("data-state")).toBe("missing"));
   await click('[data-library-status="needs"]');
@@ -942,7 +917,6 @@ it("configures mqtt-tools on its own page and names a missing secret as Needs co
   expect($(card)).not.toBeNull();
 });
 
-// REQ-UX-efe126c0, REQ-UX-05e0ed17
 it("shows an invalid workbench file with its problem, a read-only value and nothing for plugins without settings", async () => {
   configurationStub([bus, pi, echo]);
   for (const [language, invalid, readOnly] of [
@@ -974,7 +948,6 @@ it("shows an invalid workbench file with its problem, a read-only value and noth
   }
 });
 
-/** Adds program checks to another stub: every program of `id` reports `statuses`. */
 function withPrograms(statuses: PluginProgramStatus[]) {
   const invoke = vi.mocked(api.invoke).getMockImplementation();
   vi.mocked(api.invoke).mockImplementation(((channel: string, request: unknown) => {
@@ -984,7 +957,6 @@ function withPrograms(statuses: PluginProgramStatus[]) {
 }
 const check = (card: string, name: string) => $(`${card} [data-status-check="${name}"]`);
 
-// REQ-UX-492e89fb, REQ-UX-05e0ed17
 it.each(["en", "ro", "de"])(
   "shows Dependencies ready and Configuration missing by name for mqtt-tools (%s)",
   async (language) => {
@@ -1002,7 +974,6 @@ it.each(["en", "ro", "de"])(
     expect(block.querySelector("[data-status-summary]")?.textContent).toBe(
       i18n.t("plugins.status.notReady", { checks: i18n.t("plugins.status.configuration") }),
     );
-    // Configure opens the card on its Configuration section.
     await click(`${card} [data-action="status-configure"]`);
     expect($(`${card} [data-plugin-configuration]`)).not.toBeNull();
     await act(async () => root.unmount());
@@ -1010,7 +981,6 @@ it.each(["en", "ro", "de"])(
   },
 );
 
-// REQ-UX-492e89fb
 it("is Ready only with ready programs and nothing to configure", async () => {
   await i18n.changeLanguage("en");
   stub({
@@ -1022,7 +992,6 @@ it("is Ready only with ready programs and nothing to configure", async () => {
   expect($(`${card} [data-plugin-status]`).getAttribute("data-plugin-status")).toBe("attention");
   expect(check(card, "dependencies").getAttribute("data-state")).toBe("unchecked");
   expect(check(card, "dependencies").textContent).toContain(i18n.t("plugins.status.state.unchecked"));
-  // Before a check the summary says so, not "Not ready".
   expect($(`${card} [data-status-summary]`).textContent).toBe(
     i18n.t("plugins.status.notChecked", { checks: i18n.t("plugins.status.dependencies") }),
   );
@@ -1036,7 +1005,6 @@ it("is Ready only with ready programs and nothing to configure", async () => {
   container.remove();
 });
 
-// REQ-UX-157f139c
 it("names a missing vendor program as external and keeps its guide", async () => {
   await i18n.changeLanguage("en");
   stub({
@@ -1055,7 +1023,6 @@ it("names a missing vendor program as external and keeps its guide", async () =>
   expect($(`${card} [data-program="echo"]`).textContent).toContain("Install Node.js.");
 });
 
-// REQ-UX-0d64586a
 it("opens a plugin's localized help in its Details", async () => {
   await i18n.changeLanguage("en");
   const card = '[data-plugin="echo-tools"]';

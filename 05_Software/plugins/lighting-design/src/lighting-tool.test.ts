@@ -1,7 +1,3 @@
-// lighting_design on a temporary workbench (spec REQ-DATA-affb2e6b "Request", "Result"): one new result file through
-// the write flow, input files unchanged, snapshots of the model project and the lighting load, sha256 of every file
-// read in the sources and the result's files, freshness on model and files, verification with a hashed evidence file
-// or report text, a layout CSV, catalog candidates, and missing or odd inputs read as defaults and warnings.
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -112,7 +108,6 @@ describe("lighting_design (REQ-FUNC-98dceeb1)", () => {
     expect(applied).toMatchObject({ path: pathOf(prepared) });
     const report = String(applied.report);
     expect(report).toContain("Lighting - preliminary estimate");
-    // Summary first: the scenario table comes before the criteria and values.
     expect(report.indexOf("## Summary")).toBeGreaterThan(0);
     expect(report.indexOf("## Summary")).toBeLessThan(report.indexOf("## Criteria"));
     const result = await written(prepared);
@@ -197,7 +192,6 @@ describe("through the registry (R5, R6)", () => {
         luminaires: [{ x: 3, y: 2, photometry: "fict-panel.ldt" }],
       }),
     );
-    // No argument at all, plus one the tool does not know.
     const { outcome, answer } = await call({ colour: "red" });
     expect(outcome.isError).toBe(false);
     expect(outcome.text.length).toBeLessThanOrEqual(32000);
@@ -246,13 +240,10 @@ describe("inputs read tolerantly (REQ-REL-840d2785, R7, R8)", () => {
   });
 
   it("turns missing, foreign or odd inputs into warnings, defaults and criteria", async () => {
-    // Verification without a report: the record of the project is found.
     const found = await written(await applyLighting({ project: "lgt-office-a", level: "verification" }));
     expect(found.assumptions.join(" ")).toMatch(/Report record rep-office-a: the record of lgt-office-a/);
-    // A catalog that does not exist: noted, not refused.
     const noCatalog = await written(await applyLighting({ project: "lgt-office-a", catalog: "cat-absent" }));
     expect(noCatalog.messages.join(" ")).toMatch(/cat-absent is not read/);
-    // A report of another project: report-match fails.
     await edit(LIGHTING, "rep-office-a.json", (record) => (record.project = "lgt-other"));
     const foreign = await written(
       await applyLighting({ project: "lgt-office-a", report: "rep-office-a", scenarios: ["scn-work"] }),
@@ -261,7 +252,6 @@ describe("inputs read tolerantly (REQ-REL-840d2785, R7, R8)", () => {
       verdict: "fail",
       note: expect.stringMatching(/belongs to lgt-other/),
     });
-    // A missing evidence file: noted; the record stays unverified.
     await edit(LIGHTING, "rep-office-a.json", (record) => {
       record.project = "lgt-office-a";
       record.evidence = { path: `${LIGHTING}/absent.pdf`, sha256: "b".repeat(64) };
@@ -271,13 +261,11 @@ describe("inputs read tolerantly (REQ-REL-840d2785, R7, R8)", () => {
     );
     expect(evidence.messages.join(" ")).toMatch(/absent.pdf is not read/);
     expect(evidence.preliminary).toBe(true);
-    // A broken photometry file with a catalog flux: the catalog stands in, with the reason.
     await writeFile(join(root, PHOTOMETRY, "fict-panel.ldt"), "Fictional\n1\n3\n");
     const broken = await written(await applyLighting({ project: "lgt-office-a", catalog: "cat-lighting" }));
     expect(broken.criteria.find((entry: { id: string }) => entry.id === "photometry")?.note).toMatch(
       /Invalid photometry file.*Lambertian stand-in of 4320 lm/,
     );
-    // A socket load: a failed criterion.
     await edit(LIGHTING, "lgt-office-a.json", (project) => {
       (project.types as Record<string, unknown>[])[0] = {
         id: "typ-panel",
@@ -369,7 +357,7 @@ describe("verification (REQ-FUNC-addd6a2f, N11)", () => {
       verdict: "pass",
       measured: { value: 18.4 },
     });
-    expect(pasted.preliminary).toBe(true); // no evidence file
+    expect(pasted.preliminary).toBe(true);
     await writeFile(join(root, LIGHTING, "office-a-report.txt"), text);
     const named = await written(
       await applyLighting({

@@ -1,5 +1,3 @@
-// electrical_model and electrical_model_change on a temporary workbench (spec REQ-DATA-06c0bd54 "Tools"): bounded
-// views, one prepared change through the write flow, conflicts between concurrent changes and explicit-mapping imports.
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -338,7 +336,7 @@ describe("workbench confinement (REQ-FUNC-46374a53, REQ-FUNC-784f108f)", () => {
       try {
         await symlink(join(outside, MODEL), join(root, MODEL), "file");
       } catch {
-        return; // Windows without the symlink privilege: the link cannot exist, so there is nothing to refuse.
+        return;
       }
       await expect(view({ view: "summary" })).rejects.toThrow();
       await expect(prepare([{ op: "set-project", name: "Moved" }])).rejects.toThrow();

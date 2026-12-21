@@ -1,11 +1,3 @@
-"""`kicad-tool pinmap`: the pin table of a part, and a C header for firmware (spec REQ-DATA-c32834e3 §6.8).
-
-Every pin comes from KiCad's netlist (KiCad 8 and later list unconnected pins on `unconnected-(...)` nets), with
-its number, name, electrical type and net. Without `--ref` the part with the most pins (an IC first) is taken and
-the choice recorded. The header gives each signal net's GPIO as numbers (`#define LED_PORT 0`, `#define LED_PIN 5  /* PA5, pin 12 */`),
-lists signal pins that are not GPIO in a comment, and leaves out power, ground and unconnected pins. The pin table is what a datasheet's pinout is compared with.
-"""
-
 from __future__ import annotations
 
 import csv
@@ -43,7 +35,6 @@ def pins(nets: list[dict[str, Any]], references: list[str]) -> list[dict[str, An
 
 
 def choose(nets: list[dict[str, Any]]) -> str | None:
-    """The part with the most pins, an IC (U, IC) before any other part."""
     count: dict[str, int] = {}
     for net in nets:
         for node in net["nodes"]:
@@ -58,7 +49,6 @@ def _macro(net: str) -> str:
     return f"N_{name}" if name[0].isdigit() else name
 
 
-# A pin name's GPIO as (port, pin): nRF `P1.09`, STM32 or AVR `PA5` (port A = 0), RP2040 or ESP32 `GPIO5` / `IO5`.
 _GPIO = (
     (re.compile(r"^P(\d+)\.(\d+)$"), lambda m: (int(m[1]), int(m[2]))),
     (re.compile(r"^P([A-K])(\d{1,2})$"), lambda m: (ord(m[1]) - ord("A"), int(m[2]))),
@@ -67,7 +57,6 @@ _GPIO = (
 
 
 def gpio(name: str) -> tuple[int, int, str] | None:
-    """The GPIO a pin name holds among its alternate functions (`P1.11/AIN4`), with the part that named it."""
     for part in re.split(r"[/,\s]+", name.replace("\\", "/")):
         for pattern, read in _GPIO:
             match = pattern.match(part.strip())
@@ -78,7 +67,6 @@ def gpio(name: str) -> tuple[int, int, str] | None:
 
 
 def _signal(pin: dict[str, Any]) -> str:
-    """The macro name: the net's label, or for an unnamed net (`Net-(U1-P1.01{slash}XL2)`) the pin's other function."""
     net = pin["net"]
     if not net.startswith("Net-("):
         return _macro(net)

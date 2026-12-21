@@ -36,9 +36,7 @@ export function rememberFileMode(
       storageKey,
       JSON.stringify({ version: 1, extensions: { ...preferences(storage), [extension]: mode } }),
     );
-  } catch {
-    // Storage denial leaves this tab's deliberate choice usable for the current run.
-  }
+  } catch {}
 }
 export function resolveFileMode(
   storage: Pick<Storage, "getItem">,
@@ -61,7 +59,6 @@ export function resolveFileMode(
   return { extension, modes, mode: preferred && modes.includes(preferred) ? preferred : fallback };
 }
 
-/** Only plain file targets enter here; citations keep their verified content and range loader. */
 export async function readFileMode(
   workbenchId: string,
   path: string,
@@ -80,8 +77,6 @@ export async function readFileMode(
       ? `.${imageFormat}`
       : properties.extension;
   let binary = false;
-  // A fixed prefix decides text or binary. Unknown names are sniffed too: Makefile, Kconfig, linker
-  // scripts, device trees and map files are text an engineer reads, not hex.
   const unknown = viewerExtensionKind(extension) === "unknown";
   if (
     unknown ||
@@ -106,18 +101,14 @@ export async function readFileMode(
     const text = new TextDecoder(detectTextEncoding(bytes)).decode(bytes, { stream: true });
     binary = Array.from(text).some((char) => {
       const code = char.charCodeAt(0);
-      // ESC is text: build and serial logs carry ANSI colour codes.
       return code < 9 || (code > 13 && code < 32 && code !== 27);
     });
   }
   const modeInfo = resolveFileMode(localStorage, extension, deliberate, binary, properties.rendered === true);
   if (unknown && !binary && deliberate === undefined && !preferences(localStorage)[extension])
     modeInfo.mode = "text";
-  // Binary Markdown/HTML has no meaningful automatic rendered view.
   if (binary && deliberate === undefined && !preferences(localStorage)[extension]) modeInfo.mode = "hex";
   onInfo?.(modeInfo, properties);
-  // Only the index holds the readable form of an Office document; its bytes as hex help nobody. Hex and
-  // Text stay one click away in the mode bar.
   if (
     modeInfo.mode === "hex" &&
     deliberate === undefined &&

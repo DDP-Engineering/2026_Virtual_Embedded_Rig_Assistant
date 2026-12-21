@@ -1,6 +1,3 @@
-"""The profile a project names (spec REQ-DATA-d91d48ca "Simulation project file", profile): steps, a CSV drive cycle,
-or a battery-ups-sizing export whose per-cell power steps, identity and conditions it reads."""
-
 from __future__ import annotations
 
 import csv
@@ -25,22 +22,20 @@ TIME = {"s": 1.0, "min": 60.0, "h": 3600.0}
 @dataclass
 class Profile:
     steps: list[Step] | None = None
-    drive: tuple[str, list[float], list[float]] | None = None  # (current|power, seconds, values)
+    drive: tuple[str, list[float], list[float]] | None = None
     files: list[dict[str, str]] = field(default_factory=list)
     hash: str = ""
-    identity: dict[str, Any] | None = None  # conditions of a battery-ups-sizing export
+    identity: dict[str, Any] | None = None
     ambient: float | None = None
-    preliminary: bool = False  # the sizing export was preliminary
+    preliminary: bool = False
     notes: list[str] = field(default_factory=list)
 
     def peak(self, mode: str) -> float:
-        """The highest discharge value of one mode (current, power or c-rate) in the profile."""
         if self.drive is not None:
             return max(self.drive[2]) if self.drive[0] == mode else 0.0
         return max((step.value for step in self.steps or [] if step.mode == mode), default=0.0)
 
     def charges(self) -> bool:
-        """Whether any part of the profile charges the cell (a negative current or power)."""
         if self.drive is not None:
             return min(self.drive[2]) < 0
         return any(step.value < 0 for step in self.steps or [] if step.mode != "rest")
@@ -63,7 +58,6 @@ def _file(cwd: Path, spelled: Path, raw: str, option: str) -> tuple[Path, bytes]
 
 
 def read_series(data: bytes, raw: str, option: str, columns: tuple[str, ...]) -> list[list[float]]:
-    """Rows of a CSV with exactly the named header columns, as finite numbers, time strictly increasing from 0."""
     try:
         text = data.decode("utf-8-sig")
     except UnicodeDecodeError as error:
@@ -96,8 +90,6 @@ def _float(cell: str) -> float | None:
 
 
 def _export(cwd: Path, spelled: Path, raw: str, parallel: int = 1) -> Profile:
-    """The steps of a battery-ups-sizing export; `parallel` cells share each exported cell position (a 14S8P module
-    has 8), so the power of one simulated cell is the exported value divided by it."""
     option = "profile.sizingExport.run"
     try:
         folder = confined(cwd, raw, option, spelled)
@@ -150,7 +142,6 @@ def _export(cwd: Path, spelled: Path, raw: str, parallel: int = 1) -> Profile:
 
 
 def _condition(value: Any) -> bool:
-    """An electrical result condition: {"text": text} or {"value": number, "unit": text}."""
     if not isinstance(value, dict):
         return False
     if set(value) == {"text"}:

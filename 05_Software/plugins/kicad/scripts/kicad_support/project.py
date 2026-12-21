@@ -1,14 +1,3 @@
-"""The project's files: which an operation needs, their hashes, the work copy and the second hash (spec
-REQ-DATA-c32834e3 §3, §4).
-
-Reading is tolerant: a sheet that is missing, unresolved or outside the workbench is a finding and the run goes
-on; a library or drawing sheet KiCad reads in place (KiCad's own variables, absolute or network paths, user
-variables kicad-tool cannot resolve, other library types) is left to KiCad with a note. Only what an operation
-needs is copied (schematic files, the board, libraries for ERC and DRC, the rules for DRC, drawing sheets for
-plots, 3D models for 3D exports). kicad-cli writes into the folder of the files it reads (it creates or rewrites
-`<name>.kicad_prl`), which is why it only ever sees the work copy.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -24,16 +13,16 @@ from . import board as board_module
 from . import netlist, sexpr
 from .workspace import filesystem_scope, inside, relative
 
-NEWEST_SCHEMATIC = 20260306  # The newest format versions KiCad 10.0.8 writes.
+NEWEST_SCHEMATIC = 20260306
 NEWEST_BOARD = 20260206
-OLDEST_SCHEMATIC = 20231120  # KiCad 8.0's formats: the oldest kicad-tool reads.
+OLDEST_SCHEMATIC = 20231120
 OLDEST_BOARD = 20240108
-HASHED_FILES = 2048  # Past this many files, library files are copied without hashing (a vendored library).
+HASHED_FILES = 2048
 MAX_SHEET_INSTANCES = 20000
 MAX_SHEET_DEPTH = 64
 CHUNK = 1024 * 1024
 
-SHEET_FILE = ("sheetfile", "sheet file")  # The names KiCad 10 takes for a sheet's file, any case (observed).
+SHEET_FILE = ("sheetfile", "sheet file")
 SHEET_NAME = ("sheetname", "sheet name")
 _VARIABLE = re.compile(r"\$\{([^}]*)\}|\$\(([^)]*)\)|%([A-Za-z_][A-Za-z0-9_]*)%")
 _KICAD_OWN = re.compile(r"^(KICAD\d*_[A-Z0-9_]+|KISYS[A-Z0-9_]*)$", re.IGNORECASE)
@@ -41,39 +30,37 @@ _KIPRJMOD = re.compile(r"^(?:\$\{KIPRJMOD\}|\$\(KIPRJMOD\)|\$KIPRJMOD|%KIPRJMOD%
 
 
 class ProjectError(Exception):
-    """A project kicad-tool cannot run at all (exit 2, problem `project`): nothing to analyse or an unreadable file."""
+    pass
 
 
 class SourceChanged(Exception):
-    """A source file changed or disappeared while the run went on (exit 3, problem `source`)."""
+    pass
 
 
 @dataclass
 class Needs:
-    """What an operation reads and copies."""
-
-    schematic: bool = False  # Walk and copy the sheet tree.
-    board: str = "none"  # "none", "copy" (copied, version checked) or "scan" (read for facts).
-    libraries: bool = False  # Library tables and project libraries (ERC, DRC).
-    rules: bool = False  # <stem>.kicad_dru (DRC).
-    drawing: bool = False  # The drawing sheet (plots).
-    models: bool = False  # 3D models (3D exports).
-    erc: bool = False  # ERC runs: the simulation model check is turned off on the copy.
+    schematic: bool = False
+    board: str = "none"
+    libraries: bool = False
+    rules: bool = False
+    drawing: bool = False
+    models: bool = False
+    erc: bool = False
     require_schematic: bool = False
     require_board: bool = False
 
 
 @dataclass
 class SourceFile:
-    path: Path  # Absolute, as the project names it (links not resolved).
-    rel: str  # Relative to the working directory, with `/`.
+    path: Path
+    rel: str
     role: str
     size: int
-    sha256: str | None  # None: copied without hashing (a library past HASHED_FILES).
-    in_place: bool = False  # Read by KiCad where it is (named by an absolute path): not copied.
+    sha256: str | None
+    in_place: bool = False
     format: int | None = None
     tree: list[Any] | None = None
-    replacement: bytes | None = None  # Written to the copy instead of the file (the project file, see Needs.erc).
+    replacement: bytes | None = None
 
     def entry(self) -> dict[str, Any]:
         item: dict[str, Any] = {"path": self.rel, "role": self.role, "bytes": self.size, "sha256": self.sha256}
@@ -86,9 +73,9 @@ class SourceFile:
 
 @dataclass
 class SheetInstance:
-    path: str  # Names, e.g. /ch1/.
-    uuid_path: str  # Sheet UUIDs below the root, e.g. /<uuid>/ (the netlist's tstamps).
-    kicad_path: str  # Root UUID included, e.g. /<root>/<uuid> (ERC's uuid_path).
+    path: str
+    uuid_path: str
+    kicad_path: str
     file: SourceFile
     name: str
     page: str = ""
@@ -110,15 +97,15 @@ class Project:
     warnings: list[str] = field(default_factory=list)
     assumptions: list[str] = field(default_factory=list)
     references: dict[tuple[str, int], list[tuple[str, str]]] = field(default_factory=dict)
-    units: dict[str, int] = field(default_factory=dict)  # Instance uuidPath -> unit.
-    overrides: dict[str, dict[str, dict[str, Any]]] = field(default_factory=dict)  # uuidPath -> variant -> changes.
+    units: dict[str, int] = field(default_factory=dict)
+    overrides: dict[str, dict[str, dict[str, Any]]] = field(default_factory=dict)
     variant_names: list[str] = field(default_factory=list)
-    placed: list[dict[str, Any]] = field(default_factory=list)  # Instances as the files give them (inspect without KiCad).
-    unlisted: int = 0  # Placed symbol instances without an `instances` entry for their path.
+    placed: list[dict[str, Any]] = field(default_factory=list)
+    unlisted: int = 0
     variables: dict[str, str] = field(default_factory=dict)
     older: list[str] = field(default_factory=list)
     unhashed: int = 0
-    root: Path | None = None  # The folder the work copy reproduces (the project folder or a common parent).
+    root: Path | None = None
 
     @property
     def folder_rel(self) -> str:
@@ -133,11 +120,9 @@ class Project:
             self.assumptions.append(text)
 
     def allowed(self, path: Path) -> bool:
-        """Whether kicad-tool may read a file there: inside the working directory, anywhere in Bypass mode."""
         return filesystem_scope() or inside(self.cwd, Path(os.path.realpath(path)))
 
     def duplicates(self) -> list[dict[str, Any]]:
-        """References that two placed symbol instances carry for the same unit (KiCad 10's ERC reports none)."""
         found = []
         for (reference, unit), places in sorted(self.references.items()):
             if len(places) > 1:
@@ -153,8 +138,6 @@ class Project:
         return found
 
     def add(self, named: Path, role: str, read: bool = False, in_place: bool = False) -> tuple[SourceFile, bytes | None]:
-        """Records a project file and hashes it (libraries past HASHED_FILES are not hashed); returns its bytes
-        when `read`."""
         path = Path(os.path.abspath(named))
         for known in self.files:
             if os.path.normcase(str(known.path)) == os.path.normcase(str(path)):
@@ -181,8 +164,6 @@ class Project:
         return [source for source in self.files if not source.in_place]
 
     def _base(self, work: Path) -> Path:
-        """The copy of the root folder: it keeps the root's name, so a path that climbs out with `..` and comes back
-        in by that name (`../erc/x`) reaches the copy."""
         assert self.root is not None
         return work / (self.root.name or "root")
 
@@ -195,12 +176,10 @@ class Project:
         return self._base(work) / Path(os.path.relpath(self.folder, self.root))
 
     def materialize(self, work: Path) -> None:
-        """Copies the files into `work`, keeping their places relative to the project folder (or, for files named
-        with `..`, to the nearest common folder)."""
         folders = [str(self.folder)] + [str(source.path.parent) for source in self.copied()]
         try:
             self.root = Path(os.path.commonpath(folders))
-        except ValueError:  # Another drive (Bypass): those files are read in place.
+        except ValueError:
             self.root = self.folder
         self._base(work).mkdir(parents=True, exist_ok=True)
         for source in self.copied():
@@ -217,7 +196,6 @@ class Project:
                 shutil.copyfile(source.path, target)
 
     def verify(self) -> None:
-        """Raises SourceChanged when a hashed source no longer holds the bytes the run used."""
         for source in self.files:
             if source.sha256 is None:
                 continue
@@ -229,8 +207,6 @@ class Project:
                 raise SourceChanged(f"'{source.rel}' changed while the run went on; the results were discarded.")
 
     def expand(self, text: str) -> tuple[str, list[str]]:
-        """Fills in KIPRJMOD, the project's text variables and the environment; returns the text and the names
-        it could not fill in (KiCad's own KICAD.../KISYS... variables stay for KiCad)."""
         missing: list[str] = []
 
         def fill(match: re.Match[str]) -> str:
@@ -307,7 +283,6 @@ def _parse_schematic(project: Project, source: SourceFile, data: bytes) -> None:
 
 
 def _field(node: list[Any], names: tuple[str, ...]) -> str | None:
-    """The first property whose name is one of `names` in any ASCII letter case (KiCad takes the first)."""
     for item in sexpr.children(node, "property"):
         name = str(item[1]) if len(item) > 2 else ""
         if name.isascii() and name.lower() in names:
@@ -316,20 +291,17 @@ def _field(node: list[Any], names: tuple[str, ...]) -> str | None:
 
 
 def _record(project: Project, sheet_path: str, symbol_uuid_path: str, reference: str, unit: int) -> None:
-    """One placed symbol unit's reference; power symbols (#) and unannotated ones (R?) are KiCad's to check."""
     if not reference or reference.startswith("#") or reference.endswith("?"):
         return
     project.references.setdefault((reference, unit), []).append((sheet_path, symbol_uuid_path))
 
 
 def _last(node: list[Any], name: str) -> Any:
-    """The value of the last child list `name` (KiCad reads repeated ones in turn, so the last wins)."""
     found = [item[1] for item in sexpr.children(node, name) if len(item) > 1]
     return found[-1] if found else None
 
 
 def _variant(node: list[Any]) -> tuple[str, dict[str, Any]]:
-    """A `(variant (name X) (dnp yes) (in_bom no) (field (name N) (value V)) ...)` of a symbol instance."""
     changes: dict[str, Any] = {}
     for key, name in (("dnp", "dnp"), ("in_bom", "inBom"), ("on_board", "onBoard")):
         flag = sexpr.flag(node, key)
@@ -344,8 +316,6 @@ def _variant(node: list[Any]) -> tuple[str, dict[str, Any]]:
 
 
 def _instances(project: Project, source: SourceFile, sheet_path: str, uuid_path: str, kicad_path: str) -> None:
-    """Notes the reference, unit and variant changes of each placed symbol of `source` in this sheet instance: the
-    last entry for this path in its `instances` block (KiCad 8 and later write one for every placed symbol)."""
     assert source.tree is not None
     for symbol in sexpr.children(source.tree, "symbol"):
         if sexpr.child(symbol, "lib_id") is None:
@@ -375,7 +345,6 @@ def _instances(project: Project, source: SourceFile, sheet_path: str, uuid_path:
 
 
 def _placed(symbol: list[Any], uuid_path: str, sheet_path: str, reference: str, unit: int) -> dict[str, Any]:
-    """A placed symbol instance read from the schematic file, in the shape of the netlist's instances."""
     fields = {str(item[1]): str(item[2]) for item in sexpr.children(symbol, "property") if len(item) > 2}
     own = {name: text for name, text in fields.items() if name not in ("Reference", "Value", "Footprint")}
     datasheet = fields.get("Datasheet", "").strip()
@@ -413,7 +382,6 @@ def _missing(project: Project, source: SourceFile, sheet: str, file: str, reason
 
 
 def _resolve_sheet(project: Project, source: SourceFile, raw: str) -> tuple[Path | None, str, bool]:
-    """(path, problem, in place) of a sheet file name."""
     text, unresolved = project.expand(raw.replace("\\", "/"))
     if unresolved:
         names = ", ".join("${" + name + "}" for name in unresolved)
@@ -470,14 +438,14 @@ def _library_table(project: Project, name: str) -> None:
     table, data = project.add(path, "library-table", read=True)
     assert data is not None
     try:
-        tree = sexpr.parse(data.decode("utf-8-sig", errors="replace"), raw=True)  # KiCad 10 reads tables without escapes.
+        tree = sexpr.parse(data.decode("utf-8-sig", errors="replace"), raw=True)
     except sexpr.SexprError as error:
         project.warn(f"'{table.rel}' could not be read ({error}); it is copied as it is and KiCad reads it.")
         return
     for lib in sexpr.children(tree, "lib"):
         kinds = [str(item) for node in sexpr.children(lib, "type") for item in node[1:]]
         uris = [str(item) for node in sexpr.children(lib, "uri") for item in node[1:]]
-        kind = kinds[-1] if kinds else ""  # KiCad uses the last `type` and `uri` of an entry (observed).
+        kind = kinds[-1] if kinds else ""
         uri = uris[-1] if uris else ""
         entry = {"table": table.rel, "name": str(sexpr.value(lib, "name", "")), "type": kind, "uri": uri}
         entry["status"] = _library(project, kind, uri)
@@ -495,7 +463,6 @@ def _library_table(project: Project, name: str) -> None:
 
 
 def _library(project: Project, kind: str, uri: str) -> str:
-    """Copies a project library; returns its status: copied, in-place, network, unresolved or outside."""
     if _network(uri):
         return "network"
     relative_to_project = bool(_KIPRJMOD.match(uri)) or not (_absolute(uri) or "$" in uri or "%" in uri)
@@ -503,13 +470,12 @@ def _library(project: Project, kind: str, uri: str) -> str:
     if unresolved and not all(_KICAD_OWN.match(name) for name in unresolved):
         return "unresolved"
     if unresolved or not relative_to_project or kind not in ("KiCad", ""):
-        return "in-place"  # KiCad's own folders, absolute paths and other library types: KiCad reads them.
+        return "in-place"
     target = Path(os.path.abspath(project.folder / text))
     if not project.allowed(target):
         return "outside"
     if target.is_dir():
         for item in sorted(target.iterdir(), key=lambda entry: entry.name):
-            # Footprints, or KiCad 10 symbol folders; a file linked from outside the workbench is left out.
             if item.suffix in (".kicad_mod", ".kicad_sym") and item.is_file() and project.allowed(item):
                 project.add(item, "library")
     elif target.is_file():
@@ -518,7 +484,6 @@ def _library(project: Project, kind: str, uri: str) -> str:
 
 
 def _project_file(project: Project, target: Path, name: str, role: str) -> None:
-    """A drawing sheet or 3D model the project names: copied when it lies with the project, else read in place."""
     if not name:
         return
     if _network(name):
@@ -569,8 +534,6 @@ def _settings(project: Project, pro: Path, needs: Needs) -> None:
 
 
 def resolve_named(cwd: Path, named: Path) -> tuple[Path, str | None]:
-    """The project file a --project path means: a folder gives its .kicad_pro (else .kicad_sch, .kicad_pcb), a
-    path without a KiCad suffix the sibling file with its stem; returns the file and a note when it chose."""
     if named.is_dir():
         for suffix in (".kicad_pro", ".kicad_sch", ".kicad_pcb"):
             found = sorted(item for item in named.glob(f"*{suffix}") if item.is_file() and not item.name.startswith("_autosave"))
@@ -593,7 +556,6 @@ def resolve_named(cwd: Path, named: Path) -> tuple[Path, str | None]:
 
 
 def load(cwd: Path, named: Path, needs: Needs) -> Project:
-    """Reads, hashes and checks what the operation needs of the project of the named file."""
     folder = named.parent
     project = Project(cwd=cwd, folder=folder, name=named.stem)
     stem = folder / named.stem

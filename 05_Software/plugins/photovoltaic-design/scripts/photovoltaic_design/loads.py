@@ -1,6 +1,3 @@
-"""Loads of the electrical model (spec REQ-DATA-06c0bd54) with the daily profiles of the PV project. The model is
-only read; each object the run reads is copied into the result's inputs so that a later change makes it stale."""
-
 from __future__ import annotations
 
 import hashlib
@@ -33,7 +30,7 @@ class Model:
 class Load:
     id: str
     snapshot: dict[str, Any]
-    watts: float | None  # None: unknown, the load is not evaluated
+    watts: float | None
     note: str
     assumption: str | None = None
 
@@ -59,7 +56,6 @@ def read_model(project: Project, cwd: Path, spelled: Path) -> Model:
 
 
 def _quantity(entity: dict[str, Any], name: str, units: dict[str, float]) -> tuple[bool, float | None]:
-    """(present, value in base units or None when unknown)."""
     quantity = (entity.get("properties") or {}).get(name)
     if not isinstance(quantity, dict):
         return False, None
@@ -106,7 +102,6 @@ def resolve(project: Project, model: Model) -> list[Load]:
 
 
 def profile_watts(project: Project, loads: list[Load], centers: pd.DatetimeIndex) -> dict[str, np.ndarray]:
-    """Per evaluated load: its demand per interval from the profile of the site's local hour and weekday."""
     local = centers.tz_convert(project.data["site"]["timeZone"])
     hours = local.hour.to_numpy()
     weekday = local.weekday.to_numpy() < 5

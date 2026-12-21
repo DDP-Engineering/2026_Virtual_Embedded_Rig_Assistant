@@ -1,6 +1,3 @@
-"""The run folder's files (spec REQ-DATA-891d5b5d §3, §4): state.json, the inventories, requests and reports, each
-written whole (a temporary file and a rename), and the run folder an edit or close names."""
-
 from __future__ import annotations
 
 import hashlib
@@ -30,7 +27,6 @@ def write_json(path: Path, data: Any) -> None:
 
 
 def write_text(path: Path, text: str) -> None:
-    """Written through a temporary file and a rename, so a reader never sees half a file; no temporary file is left."""
     temporary = path.with_name(f".{path.name}.tmp")
     try:
         temporary.write_text(text, encoding="utf-8", newline="\n")
@@ -48,7 +44,6 @@ def read_json(path: Path) -> Any:
 
 
 def run_folder(cwd: Path, raw: str, spelled: Path) -> Path:
-    """The run folder `--run` names: inside the working directory and holding a kicad-layout state.json."""
     try:
         folder = workspace.confined(cwd, raw, "--run", spelled)
     except workspace.PathRefused as error:
@@ -86,7 +81,6 @@ def candidate_path(folder: Path, state: dict[str, Any]) -> Path:
 
 
 def created(folder: Path) -> list[dict[str, Any]]:
-    """The items created by every saved edit (created.json), in order."""
     path = folder / "created.json"
     if not path.is_file():
         return []

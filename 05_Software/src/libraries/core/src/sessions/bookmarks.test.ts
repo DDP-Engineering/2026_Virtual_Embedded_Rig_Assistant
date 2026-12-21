@@ -126,7 +126,6 @@ it("refuses non-user and other-session targets, archived and read-only writes wi
   expect(() => env.service.bookmark(id, "u", true)).toThrow(expect.objectContaining({ code: "CONFLICT" }));
 });
 
-// REQ-FUNC-10d85a47, REQ-FUNC-d65a3585
 it("removes a set of bookmarks or all of them in one transaction and keeps every message", async () => {
   const env = await setup();
   const id = env.service.create().id;
@@ -144,7 +143,6 @@ it("removes a set of bookmarks or all of them in one transaction and keeps every
   ]);
   off();
   expect(env.service.get(id).snapshot.bookmarkedMessageIds).toEqual(["u2"]);
-  // One unknown target refuses the whole request.
   env.service.bookmark(id, "u1", true);
   const before = env.service.revision(id);
   expect(() => env.service.removeBookmarks(id, { messageIds: ["u1", "unknown"] })).toThrow(
@@ -158,7 +156,6 @@ it("removes a set of bookmarks or all of them in one transaction and keeps every
   expect(snapshot.items.filter((i) => i.kind === "user")).toHaveLength(messages);
 });
 
-// REQ-SEC-8c0cc59a
 it("refuses bulk bookmark removal in archived sessions and read-only workbenches", async () => {
   const env = await setup();
   const id = env.service.create().id;

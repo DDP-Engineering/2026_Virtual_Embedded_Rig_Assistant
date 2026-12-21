@@ -1,9 +1,3 @@
-"""The broker credential VERA writes on stdin (spec REQ-DATA-96d18686 section 1, REQ-SEC-7eef441d).
-
-The line is read once, only when --credential is given, and the password stays in memory: it is never printed,
-written to a file or put in an error message.
-"""
-
 from __future__ import annotations
 
 import json
@@ -23,7 +17,6 @@ class Credential:
 
 
 def read(expected_ref: str) -> Credential:
-    """The stdin line for `expected_ref`; credential-missing when there is none or it is not VERA's line."""
     missing = refused("credential-missing", f"No credential arrived for {expected_ref}: VERA hands it over only to an approved run of the enabled mqtt-tools plugin, from the mqtt-tools plugin's Configuration on the Plugins page or VERA_MQTT_PASSWORD_<REF> for the CLI.")
     try:
         raw = sys.stdin.buffer.readline(LINE_LIMIT + 1) if sys.stdin is not None else b""

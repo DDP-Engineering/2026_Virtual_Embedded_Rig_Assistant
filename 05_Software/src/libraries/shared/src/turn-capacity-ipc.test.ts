@@ -3,7 +3,6 @@ import { veraErrorSchema } from "./errors.js";
 import { appEventSchema } from "./events.js";
 import { channels } from "./ipc.js";
 
-// REQ-FUNC-33cd5f9f
 it("reads the active turn count and the limit across workbenches", () => {
   const channel = channels["session.capacity"];
   expect(channel.request.parse({})).toEqual({});
@@ -19,7 +18,6 @@ it("reads the active turn count and the limit across workbenches", () => {
     expect(channel.response.safeParse(invalid).success).toBe(false);
 });
 
-// REQ-FUNC-33cd5f9f
 it("announces a changed count or limit as an application event with both values", () => {
   const event = { type: "session.capacity", active: 2, limit: 3 };
   expect(appEventSchema.parse(event)).toEqual(event);
@@ -27,7 +25,6 @@ it("announces a changed count or limit as an application event with both values"
   expect(appEventSchema.safeParse({ ...event, workbenchId: "x" }).success).toBe(false);
 });
 
-// REQ-FUNC-52e97b95
 it("types the refusal at the limit as TURN_LIMIT with the limit", () => {
   const error = { code: "TURN_LIMIT", messageKey: "errors.TURN_LIMIT", params: { limit: 3 } };
   expect(veraErrorSchema.parse(error)).toEqual(error);

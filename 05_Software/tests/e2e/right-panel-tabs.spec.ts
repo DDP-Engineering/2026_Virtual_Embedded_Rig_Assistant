@@ -36,7 +36,6 @@ async function editTabs(page: Page) {
   const group = page
     .locator("[data-workbench-entry]")
     .filter({ has: page.locator('.workbench-group-name[aria-current="page"]') });
-  // Overview is available even when no content tabs are visible.
   await group.locator(".workbench-group-name").click();
   await page.locator('[data-action="edit-workbench-overview"]').click();
   await page.locator('[data-project-section="interface"]').click();
@@ -89,7 +88,6 @@ test("right-panel visibility saves per workbench, preserves running terminals an
     await expect.poll(async () => (await output()).output).toContain("PANEL_TICK");
     await editTabs(page);
     await page.locator('[data-panel-tab-toggle="terminal"]').uncheck();
-    // The saved selection, not the settings draft, controls the shell.
     await expect(page.locator("#tab-terminal")).toHaveCount(1);
     await page.locator("[data-project-cancel]").click();
     await expect(page.locator("#tab-terminal")).toHaveCount(1);

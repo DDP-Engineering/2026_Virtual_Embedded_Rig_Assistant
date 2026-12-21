@@ -1,9 +1,3 @@
-"""Read-only USB access prerequisites (spec REQ-DATA-dd3e4fe1 section 5, REQ-FUNC-cd01d9d7).
-
-Nothing here installs, writes or changes a driver, a udev rule or a permission: missing items come back with the
-vendor's instructions as text for the user to follow.
-"""
-
 from __future__ import annotations
 
 import glob

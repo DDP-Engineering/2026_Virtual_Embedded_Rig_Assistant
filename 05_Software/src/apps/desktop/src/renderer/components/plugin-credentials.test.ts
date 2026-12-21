@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-4b90fed2, REQ-UX-c553435b
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import type { PluginCredentialList } from "@vera/shared";
@@ -20,7 +19,6 @@ afterEach(async () => {
 });
 const PASSWORD = "typed-broker-password";
 
-/** The list's secureStorage; a test of the unencrypted-storage notice sets it to false. */
 let secure = true;
 async function mount(language: string, scope: "mqtt" | "wokwi" = "mqtt", unreadable = false) {
   await i18n.changeLanguage(language);
@@ -110,7 +108,6 @@ it.each(["en", "ro", "de"])(
     expect(save[1]).toEqual({ scope: "wokwi", ref: "ci", token: TOKEN });
     expect(container!.innerHTML).not.toContain(TOKEN);
     const entry = container!.querySelector('[data-credential="lab"]')!;
-    // Replace puts the stored reference into the form; saving under it replaces that token.
     await act(async () => user.click(button(entry, t("wokwiTokens.replace"))));
     expect(field(t("wokwiTokens.reference")).value).toBe("lab");
     expect(field(t("wokwiTokens.token")).value).toBe("");
@@ -132,13 +129,11 @@ it.each(["en", "ro", "de", "fr"])(
       t("mqttCredentials.stored", { storage: t("webAccess.storage.encrypted") }),
     );
     expect(entry.textContent).not.toMatch(/webAccess\./);
-    // Replace puts the reference into the form, so the credential can be entered again.
     await act(async () => user.click(button(entry, t("mqttCredentials.replace"))));
     expect(field(t("mqttCredentials.reference")).value).toBe("lab");
   },
 );
 
-// REQ-UX-99837616
 it("says keys are saved without encryption only when the system offers none", async () => {
   secure = false;
   try {

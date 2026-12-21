@@ -1,7 +1,3 @@
-// The industrial catalog's read tool (spec REQ-DATA-d7e27def "Tool industrial_catalog"): catalog files in
-// electrical-automation-catalogs/, using the host input guard (confined by default), read tolerantly; no network, no
-// credential store. Arguments are read the way they were plainly meant, missing conditions take stated defaults and
-// every answer fits the session's tool result size: a summary first, then pages with a working `next`.
 import { createHash } from "node:crypto";
 import { lstat, readdir, readFile } from "node:fs/promises";
 import { z } from "zod";
@@ -63,8 +59,6 @@ type Conditions = Record<string, ElectricalCondition>;
 const CATALOG_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 const hash = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
 const sig = (value: number) => Number(value.toPrecision(6));
-/** Conditions a value that does not name them is NOT taken to meet: a rating silent on the ambient or the altitude
- * holds at the datasheet's reference conditions only. */
 const ENVIRONMENT = new Set(["ambientTemperature", "altitude"]);
 const DEFAULT_UNITS: Readonly<Record<string, string>> = {
   voltage: "V",
@@ -96,20 +90,14 @@ async function catalogBytes(path: string): Promise<Buffer | null> {
   return readFile(path);
 }
 
-/** The last catalogs read, by file and SHA-256: paging through one catalog reads its bytes, not its JSON, again. */
 const readings = new Map<string, ReturnType<typeof readCatalogText>>();
 
 export interface CatalogFile {
   catalog: IndustrialCatalog;
   stamp: CatalogStamp;
-  /** What reading ignored, defaulted or set aside. */
   warnings: CatalogProblem[];
   moreWarnings: number;
 }
-/**
- * Reads `electrical-automation-catalogs/<name>.json`; when there is no such file, the catalog whose id or file name
- * matches the name loosely ("CAT_Schneider" finds cat-schneider.json). Throws when none exists or it is not a catalog.
- */
 export async function readCatalogFile(
   root: string,
   id: string,
@@ -160,7 +148,6 @@ export async function readCatalogFile(
   };
 }
 
-/** One line per catalog warning, for the notes of a result that used the catalog. */
 export function catalogWarningNote(file: CatalogFile): string | undefined {
   const total = file.warnings.length + file.moreWarnings;
   if (!total) return undefined;
@@ -182,10 +169,8 @@ export interface CatalogListing {
   families?: number;
   items?: number;
   tables?: number;
-  /** Entries read with a warning (view check lists them). */
   warnings?: number;
 }
-/** Every `*.json` of the catalog folder, by name; a file that is not a catalog is listed invalid, the others usable. */
 export async function listCatalogs(
   root: string,
   excludedRoots: readonly string[] = [],
@@ -255,8 +240,6 @@ async function listCatalogFolder(
   return { catalogs: listed, more: Math.max(0, names.length - industrialCatalogLimits.files) };
 }
 
-// ---- arguments --------------------------------------------------------------------------------------------------------
-
 export const industrialCatalogViews = [
   "list",
   "items",
@@ -280,7 +263,6 @@ export const industrialCatalogParams = z.strictObject({
   conditions: z.record(key, electricalConditionSchema).optional(),
   parameters: z.array(key).max(32).optional(),
   detail: z.enum(["summary", "full"]).optional(),
-  /** Filled by VERA when it reads an argument another way; listed back under assumed. */
   readAs: z.array(z.string().max(300)).max(64).optional(),
 });
 type CatalogArgs = z.infer<typeof industrialCatalogParams>;
@@ -342,7 +324,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === "object" && !Array.isArray(value);
 const KEY = /^[a-z][A-Za-z0-9]{0,63}$/;
 
-/** A condition or requirement value read from a number, a text such as "400 V" or an object. */
 function quantityOf(
   value: unknown,
   property: string | undefined,
@@ -452,7 +433,6 @@ function repairRequirement(raw: unknown, index: number, readAs: string[]): unkno
     }
   return entry;
 }
-/** The call the model plainly meant (registry `repair`): view, spellings, units, quantities written as text. */
 export function repairCatalogCall(raw: unknown): unknown {
   if (!isRecord(raw)) return raw;
   const call: Record<string, unknown> = { ...raw };
@@ -506,9 +486,6 @@ export function repairCatalogCall(raw: unknown): unknown {
   return call;
 }
 
-// ---- output -----------------------------------------------------------------------------------------------------------
-
-/** A source as listed once per answer. */
 const sourceOf = (source: CatalogCitedValue["source"]): CatalogSource => {
   const { page: _page, table: _table, ...rest } = source;
   return rest;
@@ -583,12 +560,7 @@ function compactFound(
   };
 }
 
-/** The share of the session's tool result size an answer may fill; the rest is the registry's margin. */
 const budgetOf = (ctx: ToolContext) => Math.floor(toolLimit(ctx, "toolResultChars") * 0.85);
-/**
- * Fills `items` from `offset` until the answer would exceed the budget (at least one item), so the registry never
- * cuts it and `next` reaches every item.
- */
 function paged<T, S>(
   ctx: ToolContext,
   head: Record<string, unknown>,
@@ -614,7 +586,6 @@ function paged<T, S>(
       : {}),
     ...tail,
   });
-  // Sizes add up per item and per new source; the whole answer is measured once at the end.
   let size = JSON.stringify(answer()).length + 64;
   for (let index = offset; index < all.length; index++) {
     const known = new Set(sources.keys());
@@ -644,8 +615,6 @@ const warningsOf = (file: CatalogFile) => {
     : {};
 };
 
-// ---- defaults ----------------------------------------------------------------------------------------------------------
-
 async function defaultVoltage(ctx: ToolContext): Promise<{ volts: number; why: string }> {
   try {
     const file = await readModelFile(ctx.root, toolExcludedRoots(ctx));
@@ -658,9 +627,7 @@ async function defaultVoltage(ctx: ToolContext): Promise<{ volts: number; why: s
           why: `the rated voltage of the model's source ${object.ref ?? object.id}`,
         };
     }
-  } catch {
-    // A missing or unreadable model leaves the standard voltage.
-  }
+  } catch {}
   return { volts: 400, why: "the IEC 60038 three-phase low voltage" };
 }
 const stems = (conditions: Conditions | undefined) =>
@@ -668,7 +635,6 @@ const stems = (conditions: Conditions | undefined) =>
 const names = (parameter: { conditions?: Conditions | undefined }, stem: string) =>
   Object.keys(parameter.conditions ?? {}).some((name) => name.replace(/(Min|Max)$/, "") === stem);
 
-/** Requirements with the call's shared conditions and the defaults a voltage- or category-dependent value needs. */
 async function withDefaults(
   ctx: ToolContext,
   items: readonly CatalogItem[],
@@ -724,7 +690,6 @@ async function withDefaults(
   return out;
 }
 
-/** The selection with the shared rules for unknown values: higher cited voltage (breaking capacities) and derating. */
 function refined(
   catalog: IndustrialCatalog,
   stamp: CatalogStamp,
@@ -842,11 +807,8 @@ function refined(
   for (const item of selection.items) selection.counts[item.outcome] += 1;
   return selection;
 }
-/** Requested condition stems a silent value is taken to meet: all but the ambient and the altitude. */
 const unstatedOf = (requirement: CatalogRequirement) =>
   [...stems(requirement.conditions)].filter((stem) => !ENVIRONMENT.has(stem));
-
-// ---- views ----------------------------------------------------------------------------------------------------------------
 
 interface Chosen {
   file: CatalogFile;
@@ -882,14 +844,12 @@ async function chooseCatalog(
           ],
   };
 }
-/** An item by ID or order code (exact, then loose). */
 function itemByName(catalog: IndustrialCatalog, name: string): CatalogItem | undefined {
   const direct = catalog.items.find((item) => item.id === name);
   if (direct) return direct;
   const found = findItems(catalog, { orderCode: name });
   return found.length === 1 ? catalog.items.find((item) => item.id === found[0]?.id) : undefined;
 }
-/** The filters of a call resolved to the catalog's own family ID and category, or a hint when one matches nothing. */
 function filtersOf(catalog: IndustrialCatalog, args: CatalogArgs, assumed: string[]) {
   let family: string | undefined;
   let category: string | undefined;
@@ -1102,12 +1062,10 @@ async function readView(ctx: ToolContext, raw: unknown): Promise<Record<string, 
       exclude,
       unstated: [...new Set(applied.flatMap(unstatedOf))],
     });
-    // A silent value is taken to meet every requested condition but the environment (listed as unevaluated).
     const result = refined(catalog, stamp, selection, assumed);
     return selectionAnswer(ctx, file, result, assumed, args, extra);
   }
 
-  // coordination and partners name items by ID or order code.
   const named = args.items ?? (args.orderCode ? [args.orderCode] : []);
   const ids: string[] = [];
   const unknownNames: string[] = [];
@@ -1128,7 +1086,6 @@ async function readView(ctx: ToolContext, raw: unknown): Promise<Record<string, 
         : "Name the items with items (item IDs or order codes).",
       ...(assumed.length ? { assumed } : {}),
     };
-  // Conditions a table needs and the request leaves out: the voltage by default, a text the table states.
   const conditions: Conditions = { ...(args.conditions ?? {}) };
   const asked = stems(conditions);
   const tables = catalog.coordination.filter((table) =>

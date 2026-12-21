@@ -1,6 +1,3 @@
-// Industrial catalog 0.2.0 rules (spec REQ-DATA-d7e27def): tolerant texts and units, requested ranges, numbers in text
-// conditions, unit conflicts per item, conflicting extracted values, `covers`, values read from attributes, the shared
-// voltage and derating rules, partners, coverage, equivalents and the starter catalog. Numbers are hand-checked.
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import {
@@ -67,7 +64,6 @@ describe("one text normaliser (R3)", () => {
   it.each(["AC3", "ac 3", "AC–3", " ac-3 "])(
     "matches the utilisation category written %s",
     async (written) => {
-      // LC1D09P7: 9 A at AC-3 up to 440 V -> 9 >= 9 passes at 400 V.
       expect(
         await criterion(
           ie({ utilisationCategory: { text: written }, voltage: { value: 400, unit: "V" } }),
@@ -125,7 +121,6 @@ describe("requested ranges and numbers in text conditions (R4, R5)", () => {
         "LC1D09P7",
       );
     expect(await at(380, 415)).toMatchObject({ verdict: "pass", measured: { value: 9, unit: "A" } });
-    // 450 V is above the 440 V bound of the 9 A rating.
     expect(await at(380, 450)).toMatchObject({ verdict: "unknown", reason: "conditions" });
   });
 
@@ -176,7 +171,6 @@ describe("unit conflicts per item and conflicting extracted values (R6, R8)", ()
       category: "contactor",
       requirements: [{ id: "pc", parameter: "coilConsumption", op: "<=", value: { value: 5, unit: "W" } }],
     });
-    // W is a power; 7 VA is apparent power: unknown with reason unit. 2 W <= 5 W passes.
     expect(byCode(selection.items, "LC1D09P7").criteria[0]).toMatchObject({
       verdict: "unknown",
       reason: "unit",
@@ -199,7 +193,6 @@ describe("unit conflicts per item and conflicting extracted values (R6, R8)", ()
       category: "contactor",
       requirements: [ie({ utilisationCategory: { text: "AC-3" }, voltage: { value: 400, unit: "V" } })],
     });
-    // Confirmed 9 A >= 9 A passes; the extracted 7 A would fail and is listed as a conflict.
     expect(byCode(selection.items, "LC1D09P7").criteria[0]).toMatchObject({
       verdict: "pass",
       measured: { value: 9, unit: "A" },
@@ -215,7 +208,6 @@ describe("unit conflicts per item and conflicting extracted values (R6, R8)", ()
       category: "contactor",
       requirements: [ie({ utilisationCategory: { text: "AC-3" }, voltage: { value: 400, unit: "V" } })],
     });
-    // Extracted 9 A and 8 A cover AC-3 at 400 V: the smaller one is shown for >=.
     expect(byCode(selection.items, "LC1D09P7").criteria[0]).toMatchObject({
       verdict: "unknown",
       reason: "unconfirmed",
@@ -236,7 +228,6 @@ describe("covers and values read from attributes (N5, R16)", () => {
       category: "motor-circuit-breaker",
       requirements: [setting(8.5)],
     });
-    // GV2ME14 6..10 A contains 8.5 A; GV2ME10 4..6.3 A and GV2ME08 2.5..4 A do not.
     expect(byCode(selection.items, "GV2ME14").criteria[0]).toMatchObject({
       verdict: "pass",
       measured: { min: 6, max: 10, unit: "A" },
@@ -343,7 +334,6 @@ describe("filters, order codes and accessories written loosely (R13, N11)", () =
 
   it("lists the items an accessory mounts on", async () => {
     const ladn = findItems(await tesys(), { orderCode: "LADN11" })[0];
-    // All four LC1D contactors of the fixture list LADN11 as their front-mounted auxiliary block.
     expect(ladn?.usedBy?.map((entry) => entry.orderCode).sort()).toEqual([
       "LC1D09B7",
       "LC1D09P7",
@@ -359,7 +349,6 @@ describe("filters, order codes and accessories written loosely (R13, N11)", () =
     const at400 = { voltage: { value: 400, unit: "V" }, circuit: { text: "power" } };
     const entries = partnersFor(catalog, "itm-lc1d09p7", at400);
     const pair = entries.find((entry) => entry.partners.length);
-    // The type 2 table holds the pair (20 A gG); the type 1 table the contactor alone (25 A gG).
     expect(pair).toMatchObject({
       table: "tbl-lc1d-fuse-type2",
       partners: [{ item: "itm-gv2me14", orderCode: "GV2ME14" }],
@@ -385,7 +374,6 @@ describe("shared voltage and derating rules (R7, N4)", () => {
   it("lists the requested voltage, then the higher voltages a breaking capacity is cited at", async () => {
     const gv2me14 = (await tesys()).items.find((item) => item.orderCode === "GV2ME14");
     if (!gv2me14) throw Error("no GV2ME14");
-    // Icu cited at 230..240, 400..415, 440, 500 and 690 V: above 380 V come 400 (voltageMin), 440, 500, 690.
     expect(voltagesAbove(gv2me14, ["ultimateBreakingCapacity"], 380)).toEqual([380, 400, 440, 500, 690]);
     expect(voltagesAbove(gv2me14, ["ultimateBreakingCapacity"], 450)).toEqual([450, 500, 690]);
   });
@@ -395,11 +383,9 @@ describe("shared voltage and derating rules (R7, N4)", () => {
     const ats = catalog.items.find((item) => item.orderCode === "ATS22D32Q");
     if (!ats) throw Error("no ATS22D32Q");
     const motorStamp = { ...stamp, id: "cat-motor-drives" };
-    // 32 A up to 40 °C; 2.2 %/K above 40 °C: at 50 °C 32 x (1 - 0.022 x 10) = 32 x 0.78 = 24.96 A.
     const hot = deratedValue(catalog, motorStamp, ats, "ratedCurrent", "A", {}, { ambientTemperature: 50 });
     expect(hot.value).toBeCloseTo(24.96, 9);
     expect(hot.derated).toMatchObject({ basis: 32, factor: expect.closeTo(0.78, 9) });
-    // And 2.2 % per 100 m above 1000 m: at 1500 m x (1 - 0.022 x 5) = 0.89 -> 24.96 x 0.89 = 22.2144 A.
     const high = deratedValue(
       catalog,
       motorStamp,
@@ -410,7 +396,6 @@ describe("shared voltage and derating rules (R7, N4)", () => {
       { ambientTemperature: 50, altitude: 1500 },
     );
     expect(high.value).toBeCloseTo(22.2144, 9);
-    // At 35 °C the cited 32 A holds directly.
     const cool = deratedValue(catalog, motorStamp, ats, "ratedCurrent", "A", {}, { ambientTemperature: 35 });
     expect(cool).toMatchObject({ value: 32 });
     expect(cool.derated).toBeUndefined();
@@ -451,7 +436,6 @@ describe("coverage and equivalents (N6, N12)", () => {
       requirements,
       exclude: [reference.id],
     });
-    // LC1D09B7 has the same ratings but a 24 V coil; LC1D12P7 and LC1D18P7 have larger ratings but larger losses.
     expect(byCode(selection.items, "LC1D09B7").outcome).toBe("eliminated");
     expect(
       byCode(selection.items, "LC1D12P7").criteria.find(
@@ -560,7 +544,6 @@ describe("starter catalog (N9)", () => {
       expect(source.uri).toMatch(/\/product\/|skuPage\.|\/faqs\/FA22893\/$/);
       expect(source.license).toContain("Public manufacturer product page");
     }
-    // Reversing and star-delta from the starter: LAD9V2 on the LC1D contactors, the class 10A band on LRD21.
     const item = (code: string) => catalog.items.find((entry) => entry.orderCode === code);
     for (const code of ["LC1D09B7", "LC1D09P7", "LC1D12P7", "LC1D18P7"])
       expect(item(code)?.accessories).toContainEqual(

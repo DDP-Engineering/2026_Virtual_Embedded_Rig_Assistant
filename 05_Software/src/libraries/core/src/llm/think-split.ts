@@ -3,15 +3,9 @@ import type { AssistantMessage } from "@earendil-works/pi-ai";
 const open = "<think>";
 const close = "</think>";
 
-/**
- * Separates `<think>…</think>` from streamed reply text: a local model whose server does not move its
- * reasoning to a field of its own writes it inline, and it is shown and stored as the answer (M16).
- * A tag split across deltas is held until the next one; a block never closed is reasoning to the end.
- */
 export function createThinkSplitter() {
   let inside = false;
   let pending = "";
-  // The answer after a closing tag usually starts with blank lines that only separated it from the reasoning.
   let trimAnswer = false;
   const answer = (text: string) => {
     if (!trimAnswer) return text;
@@ -36,7 +30,6 @@ export function createThinkSplitter() {
           buffer = buffer.slice(at + tag.length);
           continue;
         }
-        // The longest end of the text that may still become the tag waits for the next delta.
         let keep = Math.min(tag.length - 1, buffer.length);
         while (keep > 0 && !tag.startsWith(buffer.slice(buffer.length - keep))) keep--;
         const settled = buffer.slice(0, buffer.length - keep);
@@ -54,10 +47,6 @@ export function createThinkSplitter() {
   };
 }
 
-/**
- * The finished message with each text block's `<think>` content moved to a thinking block before it.
- * `index` maps a content index of the original message to the same block in the new one.
- */
 export function splitInlineThinking(message: AssistantMessage): {
   message: AssistantMessage;
   index: (original: number) => number;

@@ -194,7 +194,6 @@ it("compares two non-HEAD commits from a bounded local catalogue after HEAD move
   const target = oid();
   await file("bench/board.txt", "at HEAD\n");
   git("commit", "-am", "Later HEAD");
-  // Fixed identities and tree; extend the chain without touching the index or running hooks.
   const tree = git("rev-parse", "HEAD^{tree}").toString().trim();
   let tip = oid();
   for (let n = 0; n < 47; n++) {
@@ -276,7 +275,6 @@ it("reads combined comparisons independently, treats pathspec syntax literally, 
   expect(await readFile(join(root, ".git", "index"))).toEqual(before);
 });
 
-// B1 of the 2026-12-18 review: with autocrlf=true Git warns on stderr about an LF file and exits 0.
 it("compares an LF file under core.autocrlf=true despite Git's line-ending warning", async () => {
   await file("bench/lf.txt", "a\nb\n");
   git("add", ".");
@@ -313,7 +311,6 @@ it("supports unborn additions and shows an untracked file as added, never an ign
     base: "index",
     patch: "new file mode 100644",
   });
-  // An ignored file never reaches the comparison.
   expect(await diff("local.env", "unstaged")).toMatchObject({ state: "empty" });
   expect(await diff("untracked", "staged")).toMatchObject({ state: "empty" });
   expect(await diff("added", "unstaged")).toMatchObject({ state: "empty" });

@@ -1,15 +1,9 @@
-// REQ-UX-0c1aea14 REQ-UX-597b7c82
 import type { DocumentGuard } from "@vera/shared";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 import { ErrorMessage } from "../error-message.js";
 
-/**
- * Indexing stopped before it started: the selection holds more documents than the workbench file
- * limit (TASK-4321c06b). Shows the count, the folders holding most of them, "Index anyway", which
- * approves the shown count, and "Edit exclusions", which opens Edit workbench > Documents & RAG.
- */
 export function IndexGuard({
   workbenchId,
   guard,

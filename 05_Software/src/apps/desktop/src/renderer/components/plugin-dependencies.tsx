@@ -10,7 +10,6 @@ import {
 import { useTranslation } from "react-i18next";
 import { ExternalSourceLink } from "./session/external-source-link.js";
 
-/** VERA installs the program itself: not a vendor (find) program and not a found external installation. */
 export function automaticProgram(status: PluginProgramStatus): boolean {
   return status.kind !== "find" && (!status.external || status.downloadAvailable === true);
 }
@@ -25,7 +24,6 @@ function useKindLabels(): Record<PluginProgramKind, string> {
   };
 }
 
-/** The plugins a plugin requires, each with whether it is installed on this machine. */
 export function RequiredPlugins({
   ids,
   installed,
@@ -56,7 +54,6 @@ export function RequiredPlugins({
   );
 }
 
-/** A guide text without the link it names, then the link as a confirmed external source. */
 export function VendorGuide({ guide, link }: { guide: string; link?: string | undefined }) {
   const { t } = useTranslation();
   return (
@@ -76,7 +73,6 @@ function Dependency({ item, platform }: { item: PluginDependency; platform?: Plu
       unit: "megabyte",
       maximumFractionDigits: 1,
     }).format(bytes / 1_000_000);
-  // The host's download only, once its platform is known.
   const downloads = item.downloads?.filter((entry) => platform === undefined || entry.platform === platform);
   return (
     <li data-dependency={item.name} data-kind={item.kind} data-automatic={item.automatic}>
@@ -113,10 +109,6 @@ function Dependency({ item, platform }: { item: PluginDependency; platform?: Plu
   );
 }
 
-/**
- * What a catalog plugin needs, from the index alone (no package download): the plugins it requires and each
- * program, installed by VERA into its program folder or left to the user with its vendor guide.
- */
 export function CatalogDependencies({
   entry,
   platform,

@@ -1,5 +1,3 @@
-// apply_candidate under the session's permission modes: hidden in read-only, approved or denied in ask, applied by
-// auto-edit and bypass, and offered only when the host enables it (the desktop does so with the official kicad-layout plugin).
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

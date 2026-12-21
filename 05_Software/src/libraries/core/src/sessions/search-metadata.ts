@@ -3,7 +3,6 @@ import { z } from "zod";
 
 const searchToolResult = z.looseObject(documentSearchMetadataSchema.shape);
 
-/** The validated search-time coverage and usage of a `search_docs` result. */
 export function documentSearchToolMetadata(text: string) {
   let result: z.infer<typeof searchToolResult> | undefined;
   try {

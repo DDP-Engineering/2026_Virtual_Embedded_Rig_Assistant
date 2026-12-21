@@ -26,7 +26,6 @@ import { ErrorMessage } from "./error-message.js";
 import { TerminalNavigation } from "./terminal-navigation.js";
 import "@xterm/xterm/css/xterm.css";
 
-// Claim a newly opened command terminal's live-output handoff once, not on panel replay.
 const grayscaleAnsi = Array.from({ length: 240 }, (_, index) => {
   const levels = [0, 95, 135, 175, 215, 255];
   const gray =
@@ -56,12 +55,10 @@ function TerminalSurface({
   workbenchId: string;
   terminal: TerminalSummary;
   failure: Dispatch<SetStateAction<unknown>>;
-  /** A failure of polling, input or resize, cleared by `recovered` once the terminal answers again. */
   transient: (error: unknown) => void;
   recovered: () => void;
   freshTerminals: Set<string>;
   closingTerminal: RefObject<string | undefined>;
-  /** The terminal the user just created or selected; only that one takes keyboard focus as it opens. */
   focusRequest: RefObject<string | undefined>;
 }) {
   const { t } = useTranslation();
@@ -262,7 +259,6 @@ function TerminalSurface({
       cursorBlink: true,
       theme,
       disableStdin: true,
-      // Read as the view opens; an open view keeps its scrollback (REQ-UX-996ae06e).
       scrollback: appAdvancedValue("terminalScrollback"),
       allowProposedApi: false,
       fontFamily: "Consolas, monospace",
@@ -318,8 +314,6 @@ function TerminalSurface({
     });
     preferences.observe(root, { attributes: true, attributeFilter: ["style", "data-theme"] });
     size();
-    // A mount on panel restore, a panel tab change or a re-render leaves focus where it is; the user can
-    // still click or Tab into the terminal.
     if (focusRequest.current === terminal.id) {
       focusRequest.current = undefined;
       term.focus();
@@ -350,13 +344,10 @@ function TerminalSurface({
           term.options.disableStdin = !snapshot.running;
           return;
         }
-        // A full host buffer drops its head on new output: compare only the part of the last
-        // snapshot that the host still holds, so a trimmed head is an append and not a redraw.
         const kept = previous.slice(Math.max(0, snapshot.start - start));
         const delta = "append" in snapshot;
         const append = delta || snapshot.output.startsWith(kept);
         const replay = !append || (initial && !freshTerminals.has(terminal.id));
-        // Parsing historical VT queries must not inject old device/cursor replies into the live shell.
         term.options.disableStdin = replay || !snapshot.running;
         if (!append) term.reset();
         const data = append && !delta ? snapshot.output.slice(kept.length) : snapshot.output;
@@ -412,7 +403,6 @@ function TerminalSurface({
   );
 }
 
-/** User-owned terminals survive panel navigation; the host closes them with the workbench. */
 export function TerminalTab({ workbenchId }: { workbenchId: string }) {
   const { t } = useTranslation();
   const maxTerminals = useAppAdvanced("terminals");
@@ -427,8 +417,6 @@ export function TerminalTab({ workbenchId }: { workbenchId: string }) {
   const [terminals, setTerminals] = useState<TerminalSummary[]>([]);
   const [active, setActive] = useState(() => target?.id ?? remembered);
   const [error, setError] = useState<unknown>();
-  // A failed poll, input or resize clears itself once the terminal answers again; a failed create,
-  // close or share stays until the next action.
   const transientError = useRef<unknown>(undefined);
   const transient = useCallback((failure: unknown) => {
     transientError.current = failure;
@@ -452,7 +440,6 @@ export function TerminalTab({ workbenchId }: { workbenchId: string }) {
       freshTerminals.current.add(target.id);
     }
     setActive(target.id);
-    // A terminal shown only now (the Terminal tab just opened) takes the focus as it mounts.
     focusRequest.current = target.id;
     const timer = window.setTimeout(() => {
       const area = document.querySelector<HTMLTextAreaElement>(`[data-terminal-id="${target.id}"] textarea`);
@@ -521,7 +508,6 @@ export function TerminalTab({ workbenchId }: { workbenchId: string }) {
   }
   async function close() {
     if (!selected) return;
-    // Suspend I/O before the host can delete the terminal; React unmounts its surface after close resolves.
     closingTerminal.current = selected.id;
     revision.current++;
     setPending(true);
@@ -595,7 +581,6 @@ export function TerminalTab({ workbenchId }: { workbenchId: string }) {
               aria-controls="terminal-active"
               id={`terminal-${terminal.id}`}
               onClick={() => {
-                // Selecting another terminal opens its view, which then takes the keyboard.
                 if (terminal.id !== active) focusRequest.current = terminal.id;
                 setActive(terminal.id);
               }}

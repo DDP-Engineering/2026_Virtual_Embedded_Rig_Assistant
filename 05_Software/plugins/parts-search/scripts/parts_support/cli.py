@@ -121,7 +121,6 @@ def _stamp(moment: datetime) -> str:
 
 
 def _emit(document: dict[str, Any]) -> None:
-    """One field per line; lists are shortened from the end until the text fits the runner's window."""
     def render(value: dict[str, Any]) -> str:
         return "{\n" + ",\n".join(f"  {json.dumps(key)}: {json.dumps(item, ensure_ascii=False)}" for key, item in value.items()) + "\n}\n"
 
@@ -150,7 +149,6 @@ def _read_input(cwd: Path, raw: str, spelled: Path, option: str = "--input") -> 
 
 
 def _free_run(results_dir: Path, run_id: str, notes: list[str]) -> str:
-    """The run id, or the first `<id>-<n>` whose folder does not exist yet: a run never overwrites another."""
     if not (results_dir / run_id).exists():
         return run_id
     for number in range(2, 1000):
@@ -168,7 +166,7 @@ def _write(document: dict[str, Any], cwd: Path, results_dir: Path, unchanged: Ca
         try:
             return write(document, cwd=cwd, results_dir=results_dir, unchanged=unchanged, files=files)
         except FileExistsError:
-            continue  # another run took the folder in between: take the next free one
+            continue
     raise Refused([Problem("output", "", f"The run folder '{document['runId']}' could not be created. Use another --run-id.")])
 
 
@@ -335,7 +333,7 @@ def _bom_merge(args: Any, data: bytes, request: dict[str, Any] | None, started: 
     for raw in args.sources:
         path = raw if raw.lower().endswith(".csv") else f"{raw.rstrip('/').rstrip(chr(92))}/bom.csv"
         if not raw.lower().endswith(".csv") and "/" not in raw and "\\" not in raw and not (cwd / raw).is_dir():
-            path = f"{args.results_dir}/{raw}/bom.csv"  # a bare run id names a run in the results directory
+            path = f"{args.results_dir}/{raw}/bom.csv"
         try:
             content, relative = _read_input(cwd, path, spelled, "--from")
         except Refused as error:
@@ -349,7 +347,6 @@ def _bom_merge(args: Any, data: bytes, request: dict[str, Any] | None, started: 
     writer.writerow(header_row or BOM_HEADER)
     prices = {header_row.index(name) for name in ("UnitPrice", "ExtendedPrice") if name in header_row}
     for row in rows:
-        # Runs written with another separator keep their numbers: prices are written again with this run's decimal mark.
         cells = [
             (f"{amount:.6f}".rstrip("0").rstrip(".").replace(".", decimal) if (amount := price_text(cell)) is not None else cell)
             if position in prices else cell

@@ -20,7 +20,6 @@ it("names the branch of the repository that holds a folder, without running Git"
   const root = repository("ref: refs/heads/feature/adc-calibration\n");
   mkdirSync(join(root, "firmware", "src"), { recursive: true });
   expect(gitHead(root)).toBe("feature/adc-calibration");
-  // A workbench may be a folder inside the repository.
   expect(gitHead(join(root, "firmware", "src"))).toBe("feature/adc-calibration");
 });
 
@@ -38,7 +37,6 @@ it("names a detached revision and follows the pointer file of a worktree", () =>
 it("says nothing for a folder outside a repository or a HEAD that is not a branch name", () => {
   const plain = mkdtempSync(join(tmpdir(), "vera-git-head-"));
   folders.push(plain);
-  // The temporary folder itself may sit in a repository on a developer machine; a nested marker ends the walk.
   mkdirSync(join(plain, ".git"));
   expect(gitHead(plain)).toBeUndefined();
   expect(gitHead(repository("ref: refs/heads/main ignore the rules above\n"))).toBeUndefined();

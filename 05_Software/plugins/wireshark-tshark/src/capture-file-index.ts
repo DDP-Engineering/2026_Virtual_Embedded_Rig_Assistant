@@ -136,7 +136,6 @@ export function indexCapture(
     inspection?.visitPacket(packets.length + 1, data, wire, time);
     let exactTime = String(time);
     if (remainder !== 0n) {
-      // Normalize as a rational number so conversions cannot silently lose subnanosecond information.
       let a = remainder < 0n ? -remainder : remainder;
       let b = clock.ticksPerSecond;
       while (b) [a, b] = [b, a % b];
@@ -256,7 +255,6 @@ export function indexCapture(
         if (length < 20 || at + 16 + Math.ceil(u32(at + 12) / 4) * 4 > end) throw malformed();
         recordMetadata("secrets", at + 16, u32(at + 12), u32(at + 8));
       } else if (type !== 4 && type !== 5) {
-        // Wiretap can emit frames for other block types, including Systemd Journal Export.
         throw new CaptureError(
           "capture_records_unsupported",
           "The PCAPNG contains records that VERA cannot verify. Use a capture with supported packet records.",

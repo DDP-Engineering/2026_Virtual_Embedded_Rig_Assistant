@@ -56,7 +56,6 @@ it("prompts a PowerShell outside Full Language with allowed commands behind a di
   expect(other).toContain("$veraInitialCommand = Read-Host;");
   expect(other).toContain("Invoke-Expression $veraInitialCommand");
   expect(other).toContain(prompt.constrainedMarker);
-  // Constrained Language refuses method calls on these types.
   expect(other).not.toMatch(/\[(Console|scriptblock|Convert|Text\.Encoding)\]/);
 });
 
@@ -77,7 +76,6 @@ it("keeps the marker out of the prompt function's source, which a command can pr
 });
 
 it("marks a terminal constrained only by the constrained marker, stripped when split in either part", async () => {
-  // A cut inside the shared prefix, and one inside ";constrained", past the Full marker's length.
   for (const cut of [20, new TerminalCommandPrompt().marker.length + 3]) {
     const prompt = new TerminalCommandPrompt();
     expect(prompt.constrained).toBe(false);
@@ -97,7 +95,6 @@ it("takes the mode from the marker that proves the prompt, also after a timeout"
   const full = new TerminalCommandPrompt();
   full.output(full.marker, vi.fn());
   await full.wait();
-  // A later constrained marker proves nothing more and does not change the mode.
   expect(full.output(full.constrainedMarker, vi.fn())).toBe("");
   expect(full.constrained).toBe(false);
   vi.useFakeTimers();
@@ -148,7 +145,6 @@ it("becomes eligible again when Ctrl+C stops a running command and the prompt re
   prompt.input("\u0003");
   prompt.output(`^C\r\n${prompt.marker}`, vi.fn());
   expect(prompt.dispatchEligible).toBe(true);
-  // Text typed while the command ran may still be queued, so that stays ineligible.
   prompt.input("ping -t host\r");
   prompt.input("typed ahead");
   prompt.input("\u0003");
@@ -158,12 +154,10 @@ it("becomes eligible again when Ctrl+C stops a running command and the prompt re
 
 it("keeps a command typed before the first prompt ineligible until the prompt after it", () => {
   const prompt = new TerminalCommandPrompt();
-  // Typed while the shell starts: it reads the line only after printing its first prompt.
   for (const key of "Read-Host 'name'") prompt.input(key);
   prompt.input("\r");
   prompt.output(`PS C:\\> ${prompt.marker}`, vi.fn());
   expect(prompt.dispatchEligible).toBe(false);
-  // Its answer ends the command, and the next prompt proves readiness.
   prompt.input("answer\r");
   prompt.output(prompt.marker, vi.fn());
   expect(prompt.dispatchEligible).toBe(true);
@@ -216,7 +210,6 @@ it("recovers a pristine timed-out shell only after the entire expected marker ar
   await vi.advanceTimersByTimeAsync(5000);
   await pending;
   const reply = vi.fn();
-  // The marker's prefix must survive the timeout without granting readiness for a partial marker.
   expect(prompt.dispatchEligible).toBe(false);
   prompt.output(prompt.marker.slice(13, -1), reply);
   expect(prompt.dispatchEligible).toBe(false);
@@ -272,13 +265,11 @@ it("becomes eligible again after input answered a running command and the prompt
   const prompt = new TerminalCommandPrompt();
   prompt.output(prompt.marker, vi.fn());
   prompt.input("pip uninstall x\r");
-  // The command asks "Proceed (y/n)?"; the user answers it while it runs.
   prompt.input("y");
   expect(prompt.dispatchEligible).toBe(false);
   prompt.input("\r");
   prompt.output(`Successfully uninstalled x\r\n${prompt.marker}`, vi.fn());
   expect(prompt.dispatchEligible).toBe(true);
-  // A two-line paste into a REPL ends with its line break and recovers the same way.
   prompt.input("python\r");
   prompt.input("print(1)\rprint(2)\r");
   prompt.input("exit()\r");

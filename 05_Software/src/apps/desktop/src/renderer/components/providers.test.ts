@@ -39,7 +39,6 @@ afterEach(async () => {
   container?.remove();
 });
 
-// REQ-UX-fe31a037
 it("lists a connected provider's models as ticks saved with the page header and adds providers in a dialog", async () => {
   await i18n.changeLanguage("en");
   vi.mocked(api.invoke).mockImplementation((async (channel: string) => {
@@ -86,7 +85,6 @@ it("lists a connected provider's models as ticks saved with the page header and 
   expect(dialog?.hasAttribute("open")).toBe(true);
   expect(dialog?.querySelector("[data-provider-preset]")).not.toBeNull();
   expect(dialog?.querySelector('input[type="search"]')).toBeNull();
-  // LM Studio runs without a key unless its server asks for one: the field says so.
   await act(async () =>
     user.selectOptions(dialog?.querySelector("[data-provider-preset]") as HTMLSelectElement, "lmstudio"),
   );
@@ -98,7 +96,6 @@ it("lists a connected provider's models as ticks saved with the page header and 
   );
 });
 
-// REQ-UX-fe31a037
 it("filters and pages a card with more than ten models", async () => {
   await i18n.changeLanguage("en");
   const many = Array.from({ length: 12 }, (_, index) => `model-${String(index).padStart(2, "0")}`);
@@ -123,7 +120,6 @@ it("filters and pages a card with more than ten models", async () => {
   );
   await act(async () => new Promise((done) => setTimeout(done, 30)));
   const card = container.querySelector(`[data-provider="${id}"]`) as HTMLElement;
-  // A provider without a list offers its whole catalog, shown ticked, ten rows per page.
   expect(card.querySelectorAll("[data-provider-model]")).toHaveLength(10);
   expect(
     [...card.querySelectorAll<HTMLInputElement>("[data-provider-model]")].every((box) => box.checked),
@@ -168,7 +164,6 @@ it.each(["en", "ro", "de", "fr"])(
   },
 );
 
-// REQ-UX-99837616, REQ-UX-fb4b9424
 it.each([false, true])(
   "shows the unencrypted-storage notice only without secure storage (secure=%s)",
   async (secure) => {

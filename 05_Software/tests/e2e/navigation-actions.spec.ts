@@ -1,4 +1,3 @@
-// REQ-UX-1739d053 REQ-FUNC-9a6da7bb
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -83,7 +82,6 @@ test("native sidebar has one action menu and New session atomically reuses unuse
         return rows.map((row) => row.getBoundingClientRect().height / rem);
       });
     expect(sidebarRowHeights.every((height) => height > 0 && height <= 2.5)).toBe(true);
-    // Open the lower row first so its popup does not cover the next mouse target.
     await menus.nth(1).locator("summary").click();
     await expect(openMenus).toHaveCount(1);
     await menus.nth(0).locator("summary").click();
@@ -188,7 +186,6 @@ test("native sidebar has one action menu and New session atomically reuses unuse
     await installNetworkGuard(app);
     page = await app.firstWindow();
     await page.locator('[data-i18n="nav.welcome"]').click();
-    // Opening no longer moves a workbench to the top (TASK-c99ca08c), so choose Sidebar A by name.
     await page.locator(".workbench-group-name", { hasText: "Sidebar A" }).click();
     await page.locator('[data-action="new-session"]').click();
     await expect(page.locator(`[data-session="${fresh}"]`)).toHaveAttribute("aria-current", "page");

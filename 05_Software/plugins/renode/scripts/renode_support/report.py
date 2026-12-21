@@ -1,11 +1,3 @@
-"""`renode-sim report --run DIR [--hil DIR]` (spec REQ-DATA-8a943977 section 8, REQ-FUNC-ea40de9f, REQ-FUNC-31a21cb5).
-
-Writes report.md, report.html and junit.xml in the hil-testing report shape, so virtual results and HIL results can be
-read side by side at the requirement level; the virtual column is always labelled simulation evidence. A run folder
-whose result.json still says `running` and whose heartbeat is older than 90 s was stopped or killed: report completes
-it as `stopped` with reason `interrupted` (REQ-REL-c7579edf).
-"""
-
 from __future__ import annotations
 
 import html
@@ -56,7 +48,6 @@ def _age(stamp: Any) -> float:
 
 
 def complete_interrupted(folder: Path, result: dict[str, Any]) -> dict[str, Any]:
-    """Marks a run that never finished as stopped/interrupted and rewrites its result.json."""
     if result.get("state") == "done":
         return result
     if _age(result.get("heartbeat")) < STALE_SECONDS:
@@ -82,7 +73,6 @@ def _cases(result: dict[str, Any]) -> list[dict[str, Any]]:
     cases = [case for case in result.get("cases") or [] if isinstance(case, dict)]
     if cases:
         return cases
-    # run and capture-uart: the operation itself is the one test case.
     return [{"id": str(result.get("operation")), "requirement": None, "status": result.get("status"),
              "reason": result.get("reason"), "virtualSeconds": (result.get("time") or {}).get("virtualSeconds", 0)}]
 
@@ -131,7 +121,6 @@ def junit(result: dict[str, Any]) -> str:
 
 
 def comparison(result: dict[str, Any], hil: dict[str, Any]) -> list[dict[str, Any]]:
-    """One row per requirement of the virtual run: its virtual status and the status of the mapped HIL steps."""
     steps = {}
     for group in ("steps", "cleanup"):
         for step in hil.get(group) or []:

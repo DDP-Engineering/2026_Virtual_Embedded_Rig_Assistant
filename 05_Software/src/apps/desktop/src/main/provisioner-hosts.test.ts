@@ -2,7 +2,6 @@ import type { PluginStore, Provisioner } from "@vera/core";
 import { expect, it, vi } from "vitest";
 import { ProvisionerHosts } from "./provisioner-hosts.js";
 
-// REQ-FUNC-ed2e8564
 it("shares overlapping scoped operations but never a different workbench or completed host", async () => {
   const drains = vi.fn(async () => {});
   const create = vi.fn(() => ({ drain: drains }) as unknown as Provisioner);

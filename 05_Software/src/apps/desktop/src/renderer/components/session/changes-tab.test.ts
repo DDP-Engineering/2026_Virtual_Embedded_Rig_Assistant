@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-18000003 REQ-REL-18000004 REQ-REL-18000006 REQ-SEC-18000005
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import type { ChangeDetail, Channel, Request } from "@vera/shared";
@@ -62,7 +61,6 @@ test("shows the Changes empty state for an empty selected session", async () => 
     expect(container.querySelector("#panel-changes")?.textContent).toContain("No changes in this session."),
   );
 });
-// REQ-REL-4bea0006 (PERF-05: one session view per window)
 test("opening side tabs reuses the chat's session view instead of reading the session again", async () => {
   await api.invoke("workbench.open", { folder: "/mock/demo-board" });
   container = document.createElement("div");
@@ -83,7 +81,6 @@ test("opening side tabs reuses the chat's session view instead of reading the se
   const invoke = vi.spyOn(api, "invoke");
   const subscribe = vi.spyOn(api, "subscribe");
   await act(async () => container.querySelector<HTMLButtonElement>("[data-toggle=right]")?.click());
-  // By tab ID: a session title in the sidebar (such as "Plan feedback targets") may contain the tab's name.
   for (const tab of ["changes", "plan"]) {
     await act(async () => container.querySelector<HTMLButtonElement>(`#tab-${tab}`)?.click());
     await settle();
@@ -199,7 +196,6 @@ test("opens distinct central diffs for multiple edits of one file and reveals th
     "2",
   ]);
   expect(container.querySelector("[data-change='2']")?.textContent).toContain("+2 −1");
-  // Counts and time share one line under the path.
   expect(container.querySelector("[data-change='2'] .changes-meta time")).not.toBeNull();
   expect(container.querySelector("[data-change='2'] .changes-meta .changes-counts")?.textContent).toBe(
     "+2 −1",

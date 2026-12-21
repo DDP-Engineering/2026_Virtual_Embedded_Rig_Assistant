@@ -39,7 +39,6 @@ async function launch(root: string, folder: string) {
     "node:child_process",
   ) as typeof import("node:child_process");
   const originalSpawn = childProcess.spawn;
-  // Capture at the real spawn boundary, before Playwright waits for Electron debugging.
   childProcess.spawn = ((...args: Parameters<typeof spawn>) => {
     observedLaunches.push(args[0]);
     const child = originalSpawn(...args);
@@ -141,7 +140,6 @@ async function launch(root: string, folder: string) {
 }
 
 async function expectPlan(panel: Locator, expected: readonly (readonly string[])[]) {
-  // Observe each complete replacement in one DOM read, including its accessible icons.
   await expect
     .poll(
       () =>
@@ -158,7 +156,6 @@ async function expectPlan(panel: Locator, expected: readonly (readonly string[])
     .toEqual(expected);
 }
 
-// REQ-FUNC-2e8a54c7 REQ-DATA-d968385c REQ-UX-8d3039aa
 test("Plan follows every replacement live and restores the final list after native restart", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-wp20-ui-")),
     folder = join(root, "Board ă");
@@ -202,7 +199,6 @@ test("Plan follows every replacement live and restores the final list after nati
     ]);
     await expectPlan(panel, [["Board verification complete", "Done"]]);
     await expect(input).toBeEnabled();
-    // The composer stays enabled while a turn runs (steering), so wait for the turn itself to end.
     await expect
       .poll(async () =>
         page.evaluate(
@@ -238,7 +234,6 @@ test("Plan follows every replacement live and restores the final list after nati
     page = await rig.app.firstWindow();
     await page.locator("[data-workbench-entry] .workbench-group-name").click();
     await expect(page.locator('[data-session][aria-current="page"]')).toHaveAttribute("data-session", id);
-    // Reopening shows the overview; the engineer opens the restored session from the sidebar.
     await page.locator(`[data-session="${id}"]`).click();
     await page.getByRole("tab", { name: "Plan", exact: true }).click();
     await expect(page.locator("#panel-plan .plan-text")).toHaveText(["Board verification complete"]);
@@ -300,7 +295,6 @@ test.describe("browser Plan", () => {
         await page.locator('[data-i18n="nav.settings"]').click();
         await changeSetting(page, "appearance", () => page.locator("#language").selectOption(lang));
         await expect(page.locator("html")).toHaveAttribute("lang", lang);
-        // Settings replaces the primary navigation; leave it to reach the workbenches.
         await page.locator('[data-action="leave-settings"]').click();
         await page.locator("[data-workbench-entry] .workbench-group-name").click();
         await page.locator('[data-action="new-session"]').click();
@@ -309,8 +303,6 @@ test.describe("browser Plan", () => {
         await page.locator('[data-toggle="right"]').click();
         await page.locator("#tab-plan").focus();
         await page.keyboard.press("Enter");
-        // Record committed DOM replacements before the fixture starts. A Playwright round trip
-        // may take longer than an intermediate fixture state on a loaded host.
         await page.locator("#panel-plan").evaluate((panel) => {
           const snapshots: string[][][] = [];
           const capture = () => {

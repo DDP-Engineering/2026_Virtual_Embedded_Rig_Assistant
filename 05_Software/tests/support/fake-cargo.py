@@ -1,11 +1,3 @@
-"""A stand-in for cargo in the firmware-rust-quality tests (VERA_PROGRAM_CARGO as a JSON argv).
-
-It appends its argv, working directory and CARGO_NET_OFFLINE to FAKE_CARGO_LOG, answers `--version` and `clippy
---version`, and for `clippy` prints cargo's JSON messages for the fixture: missing_safety_doc at line 20 and
-assign_op_pattern at line 26 with a machine-applicable suggestion. FAKE_CARGO_ERROR adds a compile error and exits
-101; FAKE_CARGO_SKIP names a lint to leave out; FAKE_CARGO_SLEEP delays clippy by that many seconds. Standard library only.
-"""
-
 import json
 import os
 import subprocess
@@ -58,7 +50,6 @@ def main(argv: list[str]) -> int:
         print(f"fake cargo: unsupported {argv[:2]}", file=sys.stderr)
         return 2
     if os.environ.get("FAKE_CARGO_SLEEP"):
-        # A child like rustc: the helper's timeout must end it too. Its pid goes to FAKE_CARGO_CHILD.
         child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(120)"])
         Path(os.environ["FAKE_CARGO_CHILD"]).write_text(str(child.pid), encoding="utf-8")
         time.sleep(float(os.environ["FAKE_CARGO_SLEEP"]))

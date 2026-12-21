@@ -1,11 +1,3 @@
-"""Quantities and ranges of a comparison request (spec REQ-DATA-6b26f2a5 §2), read tolerantly.
-
-A known unit is an SI prefix (also spelled as a word, such as milli) and a base, or a ratio of two such units
-(V/µs, °C/W, ppm/°C); any other unit text is kept as written and compares only with the same text. Spellings
-engineers use - "4k7", "3V3", "10K" for a resistance, "1,5 V", "±1 %", "kOhms", "150 C" for a temperature - are
-read, and every reading that is not literal is reported back as a note.
-"""
-
 from __future__ import annotations
 
 import math
@@ -14,7 +6,6 @@ from dataclasses import dataclass
 
 PREFIXES = {"p": 1e-12, "n": 1e-9, "u": 1e-6, "µ": 1e-6, "m": 1e-3, "k": 1e3, "K": 1e3, "M": 1e6, "G": 1e9}
 WORD_PREFIXES = {"pico": 1e-12, "nano": 1e-9, "micro": 1e-6, "milli": 1e-3, "kilo": 1e3, "mega": 1e6, "giga": 1e9}
-# spelling -> (base, scale)
 BASES: dict[str, tuple[str, float]] = {
     "V": ("V", 1.0),
     "A": ("A", 1.0),
@@ -25,7 +16,7 @@ BASES: dict[str, tuple[str, float]] = {
     "H": ("H", 1.0),
     "Hz": ("Hz", 1.0),
     "s": ("s", 1.0),
-    "C": ("C", 1.0),  # charge (gate charge in nC); "150 C" against °C is read as a temperature, with a note
+    "C": ("C", 1.0),
     "°C": ("°C", 1.0),
     "K": ("K", 1.0),
     "%": ("%", 1.0),
@@ -47,13 +38,11 @@ _OHM = re.compile(r"(?i)ohms?$")
 
 
 class UnitError(ValueError):
-    """A quantity that cannot be read; the message is meant for the user."""
+    pass
 
 
 @dataclass(frozen=True)
 class Quantity:
-    """`si` is the value in the base unit; `base` is a known base, "" without a unit, or `?<unit text>`."""
-
     si: float
     base: str
     given: str
@@ -65,8 +54,6 @@ class Quantity:
 
 @dataclass(frozen=True)
 class Range:
-    """A closed interval in one base: an operating range, a tolerance window or a stated spread."""
-
     lo: Quantity
     hi: Quantity
     given: str
@@ -78,7 +65,6 @@ class Range:
 
 def _normal(unit: str) -> str:
     unit = "".join(unit.split())
-    # Greek mu and the ohm sign become the micro sign and Greek capital omega; ℃ and º become °C and °.
     unit = unit.replace("μ", "µ").replace("Ω", "Ω").replace("℃", "°C").replace("º", "°")
     unit = re.sub(r"(?i)deg\.?C$", "°C", unit)
     unit = re.sub(r"(?i)°c$", "°C", unit)
@@ -97,7 +83,7 @@ def _simple(unit: str, denominator: bool = False) -> tuple[str, float] | None:
         base, scale = BASES[unit[1:]]
         return base, PREFIXES[unit[0]] * scale
     if unit in PREFIXES and not denominator:
-        return "", PREFIXES[unit]  # "10k": a number with a prefix and no unit
+        return "", PREFIXES[unit]
     return None
 
 
@@ -112,7 +98,6 @@ def resolve(unit: str) -> tuple[str, float]:
         top, bottom = unit.split("/")
         upper, lower = _simple(top), _simple(bottom, denominator=True)
         if upper and lower and lower[0]:
-            # A temperature in a ratio is a difference: °C/W and K/W, ppm/°C and ppm/K are the same units.
             base = "K" if upper[0] == "°C" else upper[0]
             return f"{base}/{lower[0]}", upper[1] / lower[1]
     return f"?{unit}", 1.0
@@ -125,7 +110,6 @@ def _finite(number: float, given: str) -> float:
 
 
 def quantity(raw: object) -> Quantity:
-    """Reads "40 mΩ", {"value": 40, "unit": "mΩ"}, "4k7", "3V3", "1,5 V" or "±1 %"; a bare number has no unit."""
     if isinstance(raw, bool):
         raise UnitError("Give a number with a unit, such as '40 mΩ'; true and false are not quantities.")
     if isinstance(raw, (int, float)):
@@ -162,7 +146,6 @@ def quantity(raw: object) -> Quantity:
     note = None
     comma = _COMMA.fullmatch(text)
     if comma and "." not in text:
-        # One comma: a decimal comma ("1,5 V"), except a group of three digits after a non-zero number ("4,700 pF").
         thousands = len(comma.group(2)) == 3 and comma.group(1).lstrip("+-") != "0"
         joined = f"{comma.group(1)}{'' if thousands else '.'}{comma.group(2)}{comma.group(3) or ''}"
         note = f"read '{given}' as {joined.strip()}"
@@ -215,7 +198,6 @@ def _range(text: str) -> Range | None:
 
 
 def read_value(raw: object) -> Quantity | Range | str:
-    """A quantity, a range ("-40..125 °C", "2.7 V to 5.5 V", "3.3 V ± 2 %") or, failing both, the text itself."""
     if isinstance(raw, str):
         text = raw.strip()
         if not re.match(r"[+\-±.\d]", text):
@@ -238,7 +220,6 @@ def same(a: float, b: float) -> bool:
 
 
 def coerce(value: Quantity, base: str) -> tuple[Quantity | None, str | None]:
-    """`value` in `base` and a note when the reading is not literal; None when the units cannot be compared."""
     if value.base == base:
         return value, None
     if value.base == "" and base and not base.startswith("?"):
@@ -262,7 +243,6 @@ def _shown_si(number: float, base: str) -> str:
 
 
 def compare(value: Quantity, op: str, bound: Quantity) -> tuple[bool | None, str | None]:
-    """Whether `value op bound` holds, with the note of a tolerant reading; None when the units differ."""
     read, note = coerce(value, bound.base)
     if read is None:
         return None, None

@@ -1,6 +1,5 @@
 import type { SessionEvent, SessionState, TerminalReady } from "@vera/shared";
 
-/** Keep the recent conversation below the local transport limit, even with heavily escaped text. */
 export function terminalHistory(
   items: SessionState["items"],
   project: (event: SessionEvent) => SessionEvent,

@@ -101,8 +101,6 @@ it("classifies all actual v5 commands, normalized spellings and highest-risk col
     ["summary", "--path-efuse-file=burn-efuse"],
   ])
     expect(classify(...args).risk).toBe("irreversible");
-  // Generic matcher is deliberately conservative: a standalone dangerous token in a value
-  // may raise risk. Substrings and a single argv item containing spaces do not become commands.
   for (const args of [["summary-extra"], ["path/burn-efuse"], ["summary burn-efuse"]])
     expect(classify(...args).risk).toBe("device-write");
   expect(classify("summary", "my-burn-key.bin").risk).toBe("device-read");
@@ -115,7 +113,6 @@ it("classifies all actual v5 commands, normalized spellings and highest-risk col
   for (const command of [...reads, ...burns]) expect(help).toContain(command);
   const commands = [...help.matchAll(/^[│|] ([a-z][a-z0-9-]+) {2,}/gm)].map((v) => v[1]);
   expect(commands.sort()).toEqual([...reads, ...burns].sort());
-  // `<command> --help` only prints help: the help of every irreversible subcommand is safe.
   const subcommandHelp = m.programs.espefuse?.subcommandHelp;
   expect([...(subcommandHelp?.commands ?? [])].sort()).toEqual([...burns].sort());
   for (const command of burns)
@@ -123,7 +120,6 @@ it("classifies all actual v5 commands, normalized spellings and highest-risk col
       classifyCommand(m.rules ?? [], "espefuse", [command, "--help"], undefined, subcommandHelp).risk,
       command,
     ).toBe("safe");
-  // A safe help line naming a burn builds into the catalog only once a maintainer marked it reviewed.
   const catalog = parse(await readFile(new URL("../../plugins/catalog.yaml", import.meta.url), "utf8"));
   const reviewed = (catalog.reviewed as { plugin: string; match: string }[])
     .filter((mark) => mark.plugin === "esp32-efuse")
@@ -184,8 +180,6 @@ reportSkip(!uv, "the real espefuse test", "set VERA_EFUSE_UV to the pinned uv ex
 const evidence = process.env.VERA_TEST_EVIDENCE_DIR;
 const hash = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 
-// Explicit real-CLI acceptance: VERA_EFUSE_UV points to the pinned bundled uv. This user-action
-// provisioning may download Python/esptool; default tests have no dependency on network/hardware.
 it.skipIf(!uv)(
   "provisions real v5 and proves virtual state and durable approvals through replay",
   async () => {
@@ -448,7 +442,6 @@ it.skipIf(!uv)(
           ),
         );
       }
-      // Failure diagnostics survive; successful owned test trees can be cleaned by the coordinator.
       if (passed && !evidence) await rm(root, { recursive: true, force: true });
     }
   },

@@ -36,7 +36,6 @@ async function launch(root: string, folder: string) {
     "node:child_process",
   ) as typeof import("node:child_process");
   const originalSpawn = childProcess.spawn;
-  // Capture at the real spawn boundary, before Playwright waits for Electron debugging.
   childProcess.spawn = ((...args: Parameters<typeof spawn>) => {
     observedLaunches.push(args[0]);
     const child = originalSpawn(...args);
@@ -137,7 +136,6 @@ async function launch(root: string, folder: string) {
   };
 }
 
-// REQ-UX-18000003 REQ-REL-18000004 REQ-FUNC-18000001 REQ-FUNC-18000002
 test("approved edit appears live with exact counts and recorded diff surviving native restart", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-wp18-ui-")),
     folder = join(root, "Board ă");
@@ -170,14 +168,12 @@ test("approved edit appears live with exact counts and recorded diff surviving n
     await page.getByRole("tab", { name: "Changes and artifacts", exact: true }).click();
     const panel = page.locator("#panel-changes");
     await expect(panel).toContainText("No changes in this session.");
-    // Close the overlay to send; tab remount must read the latest durable state as well as live events.
     await page.locator('[data-toggle="right"]').click();
     await input.fill("Edit the board");
     await input.press("Enter");
     const card = page.locator("[data-approval-card]");
     await expect(card).toBeVisible();
     await expect(card.locator(".diff-added")).toContainText("5 V");
-    // Keep Changes mounted before approval so the completed edit must arrive through change.recorded.
     await rig.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.setSize(1440, 900));
     await page.locator('[data-toggle="right"]').click();
     await card.getByRole("button", { name: "Approve", exact: true }).click();
@@ -215,7 +211,6 @@ test("approved edit appears live with exact counts and recorded diff surviving n
     page = await rig.app.firstWindow();
     await page.locator("[data-workbench-entry] .workbench-group-name").click();
     await expect(page.locator(`[data-session="${id}"][aria-current="page"]`)).toBeVisible();
-    // Reopening shows the overview; the engineer opens the restored session from the sidebar.
     await page.locator(`[data-session="${id}"]`).click();
     await page.getByRole("tab", { name: "Changes and artifacts", exact: true }).click();
     const restored = page.locator("#panel-changes");
@@ -295,7 +290,6 @@ browserTest.describe("browser changes", () => {
       expect(attempts).toEqual([]);
       expect(errors).toEqual([]);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      // The combined tab scrolls below the toolbar while the central tab owns the patch.
       const layout = await page.evaluate(() => {
         const right = document.querySelector<HTMLElement>(".right-panel");
         const content = document.querySelector<HTMLElement>("#panel-changes");
@@ -306,7 +300,6 @@ browserTest.describe("browser changes", () => {
       });
       expect(layout.panelScrolls).toBe(false);
       expect(layout.contentOverflow).toBe("auto");
-      // Counts and time sit on one line.
       const counts = await panel.locator("[data-change] .changes-counts").first().boundingBox();
       const time = await panel.locator("[data-change] time").first().boundingBox();
       expect(Math.abs((counts?.y ?? 0) - (time?.y ?? 100))).toBeLessThan(8);

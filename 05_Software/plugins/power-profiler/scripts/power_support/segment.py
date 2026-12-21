@@ -1,9 +1,3 @@
-"""segment (spec REQ-DATA-dd3e4fe1 section 7, REQ-FUNC-b22a6d3f, REQ-SEC-cf1a9ecb).
-
-Events come from the capture's marker inputs, the measured current or a timestamp file. Timestamps on another clock
-(a UART line's arrival time on the PC) are used as given and marked external: the result says its edges are uncertain.
-"""
-
 from __future__ import annotations
 
 import json
@@ -23,9 +17,6 @@ TIMESTAMPS_SHAPE = ("The file is a JSON object {events: [{from, to, name?}], clo
                     "such events or of [from, to] pairs, or text lines 'from,to[,name]'; times in s on the capture's time axis.")
 
 
-# ---- event sources ----
-
-
 def by_markers(signals: Signals, channel: int, event: str, a: float, b: float) -> tuple[list[tuple[float, float]], int, dict[str, Any]]:
     levels = signals.capture.gpi.get(channel)
     if levels is None:
@@ -39,7 +30,7 @@ def by_markers(signals: Signals, channel: int, event: str, a: float, b: float) -
             continue
         if level is None:
             if last is not None:
-                edges.append((t[k], "hidden"))  # a missing marker sample hides any edge next to it
+                edges.append((t[k], "hidden"))
             last = None
             continue
         if last is not None and level != last:
@@ -52,7 +43,7 @@ def by_markers(signals: Signals, channel: int, event: str, a: float, b: float) -
     for time, kind in edges:
         if kind == "hidden":
             if start is not None:
-                partial += 1  # the event's end may lie in the hidden stretch
+                partial += 1
             start = None
             continue
         if start is not None and kind == end:
@@ -85,7 +76,7 @@ def by_threshold(signals: Signals, threshold: float, min_gap: float, min_duratio
     runs: list[tuple[float, float]] = []
     partial = 0
     start: float | None = None
-    cut = False  # the open run touched the window edge or a missing sample
+    cut = False
     inside = [k for k, time in enumerate(t) if a <= time <= b]
     for position, k in enumerate(inside):
         value = current[k]
@@ -112,7 +103,6 @@ def by_threshold(signals: Signals, threshold: float, min_gap: float, min_duratio
             merged[-1] = (merged[-1][0], run[1])
         else:
             merged.append(run)
-    # A one-sample spike above the threshold is noise, not a wake-up: it is counted, never an event.
     kept = [run for run in merged if run[1] - run[0] >= shortest * (1 - 1e-9)]
     shorter = len(merged) - len(kept)
     source = "--min-duration" if min_duration is not None else "default: two samples"
@@ -125,7 +115,6 @@ def by_threshold(signals: Signals, threshold: float, min_gap: float, min_duratio
 
 
 def _stamp_lines(text: str) -> list[Any]:
-    """`from,to[,name]` per line (comma, semicolon, tab or blank separated); a first line without numbers is a header."""
     items: list[Any] = []
     for number, line in enumerate(text.splitlines(), start=1):
         cells = [cell for cell in re.split(r"[,;\t ]+", line.strip()) if cell]
@@ -209,9 +198,6 @@ def by_timestamps(signals: Signals, cwd: Path, spelled: Path, raw: str, a: float
     return inside, len(events) - len(inside), sync, notes
 
 
-# ---- energy per event, states, periods ----
-
-
 def _summary(values: list[float]) -> dict[str, Any] | None:
     if not values:
         return None
@@ -222,7 +208,6 @@ def _summary(values: list[float]) -> dict[str, Any] | None:
 def per_event(signals: Signals, events: list[tuple[float, float]]) -> list[dict[str, Any]]:
     out = []
     for index, (start, end) in enumerate(events):
-        # A capture without voltage has no energy at all: its events are whole by their charge.
         energy = integral(signals.series_p, start, end)["value"] if signals.series_p is not None else None
         charge = integral(signals.series_i, start, end)
         overflow = signals.overflow_in(start, end)
@@ -238,7 +223,6 @@ def per_event(signals: Signals, events: list[tuple[float, float]]) -> list[dict[
 
 
 def periods(signals: Signals, events: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """Start-to-start periods (sleep between bursts included): average power and current per period."""
     if len(events) < 2:
         return None
     power: list[float] = []
@@ -262,7 +246,6 @@ def periods(signals: Signals, events: list[dict[str, Any]]) -> dict[str, Any] | 
 
 
 def parse_states(text: str) -> list[tuple[str, float]]:
-    """`name:upper,...,name` -> [(name, upper limit in A)], the last without a limit (inf)."""
     states: list[tuple[str, float]] = []
     parts = text.split(",")
     for position, part in enumerate(parts):
@@ -288,9 +271,6 @@ def parse_states(text: str) -> list[tuple[str, float]]:
 
 
 def _pieces(i0: float, i1: float, thresholds: list[tuple[str, float]]) -> list[tuple[float, float, str]]:
-    """A sample interval whose current runs in a straight line from i0 to i1, cut where it crosses a state limit:
-    (from, to, state) in fractions of the interval. Each state gets its own share of a transition, so the charge of a
-    wake-up edge is not booked on the sleep state."""
     def state(value: float) -> str:
         return next(name for name, upper in thresholds if value < upper)
 
@@ -304,9 +284,6 @@ def _pieces(i0: float, i1: float, thresholds: list[tuple[str, float]]) -> list[t
 
 def states(signals: Signals, a: float, b: float, thresholds: list[tuple[str, float]] | None, marker: int | None,
            withheld: bool) -> dict[str, Any] | None:
-    """Time, charge and energy per state over the sample intervals inside [a, b]. With current limits an interval is
-    split where the current crosses a limit (linear between the two samples); with a marker it belongs to the level of
-    its left sample. Charge and energy are null when the window has gaps or overflow."""
     if thresholds is None and marker is None:
         return None
     t, current, power = signals.capture.t, signals.current, signals.power

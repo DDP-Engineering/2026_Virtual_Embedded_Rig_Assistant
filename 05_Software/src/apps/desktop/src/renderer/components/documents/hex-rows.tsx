@@ -8,7 +8,6 @@ export interface HexWindow {
   target: number;
 }
 export type HexSelection = { anchor: number; focus: number };
-/** Only visible rows of a bounded byte window are mounted; the byte slider spans the file. */
 export function HexRows({
   view,
   size,

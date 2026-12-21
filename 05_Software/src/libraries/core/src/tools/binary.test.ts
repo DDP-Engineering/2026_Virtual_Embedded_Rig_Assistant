@@ -18,13 +18,11 @@ it("still classifies images, executables and archives as binary", () => {
   ]);
   const exe = Buffer.concat([Buffer.from("MZ"), Buffer.from([0x90, 0, 3, 0, 0, 0, 4, 0, 0, 0, 0xff, 0xff])]);
   const zip = Buffer.concat([Buffer.from([0x50, 0x4b, 3, 4, 0x14, 0, 0, 0, 8, 0]), Buffer.alloc(20, 0)]);
-  // Compressed data has no NUL majority but is mostly invalid UTF-8.
   const deflated = Buffer.from(Array.from({ length: 4096 }, (_, index) => 0x80 + ((index * 37) % 128)));
   for (const sample of [png, exe, zip, deflated]) expect(api.isBinary(sample)).toBe(true);
 });
 
 it("keeps single-byte text binary by its sample rule; read has asText for it (REQ-FUNC-f558632e)", () => {
-  // The rule stays the active requirement's: a short Latin-1 text with >10% non-UTF-8 bytes is binary.
   expect(api.isBinary(Buffer.from("Température 25°C", "latin1"))).toBe(true);
   expect(api.isBinary(Buffer.from("Temperature 25 C plus a long ASCII tail é", "latin1"))).toBe(false);
 });

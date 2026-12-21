@@ -1,6 +1,3 @@
-"""PyBaMM runs of one cell (spec REQ-DATA-d91d48ca "Domain", "Engine"). PyBaMM is imported only here and only when a
-run needs it; the entry script has already set PYBAMM_DISABLE_TELEMETRY."""
-
 from __future__ import annotations
 
 import math
@@ -30,7 +27,7 @@ def version() -> str:
 
 @dataclass
 class Outcome:
-    status: str  # completed | error
+    status: str
     event: str
     diagnostic: str
     rows: list[dict[str, float]] = field(default_factory=list)
@@ -40,7 +37,6 @@ class Outcome:
 
 def parameter_values(project: Project, ambient: float, extra: dict[str, float] | None = None):
     values = pybamm().ParameterValues(project.set["id"])
-    # SOC 0..100 % spans the cell's rated window, not the set's own (ORegan2022 puts 100 % at 4.4 V).
     window = project.set["voltage"]
     values.update({"Open-circuit voltage at 0% SOC [V]": window["min"], "Lower voltage cut-off [V]": window["min"],
                    "Open-circuit voltage at 100% SOC [V]": window["max"], "Upper voltage cut-off [V]": window["max"]})
@@ -58,8 +54,6 @@ PROTECTED = ("Nominal cell capacity [A.h]", "Ambient temperature [K]", "Initial 
 
 
 def check_overrides(project: Project, names: list[str] | None = None, values_swept: list[float] | None = None) -> None:
-    """Every override (and swept parameter) names a numeric parameter of the set that the domain, the SOC window and
-    the conditions do not own; overrides and swept values keep the set's sign."""
     values = pybamm().ParameterValues(project.set["id"])
     known = set(values.keys())
     problems: list[dict[str, str]] = []
@@ -102,7 +96,6 @@ def check_overrides(project: Project, names: list[str] | None = None, values_swe
 
 
 def domain_findings(project: Project, profile: Profile, ambient: float, scale: float = 1.0) -> list[dict[str, Any]]:
-    """Each bound of the set's declared domain that the run leaves: ambient and the highest discharge rate."""
     domain, capacity = project.set["domain"], project.set["cell"]["capacityAh"]
     found: list[dict[str, Any]] = []
     if ambient < domain["temperatureMin"] - 1e-9:
@@ -115,7 +108,7 @@ def domain_findings(project: Project, profile: Profile, ambient: float, scale: f
                profile.peak("power") / (capacity * project.set["voltage"]["min"])) * scale
     combination = f"{project.model}/{project.thermal}"
     limit = domain["cRateByModel"].get(combination, 0.0)
-    if rate > limit * 1.01:  # 1 % for measured or rounded currents
+    if rate > limit * 1.01:
         found.append({"measured": round(rate, 4), "limit": limit, "unit": "1",
                       "text": f"discharge rate {rate:.3g}C above the {limit:g}C declared for {combination}"})
     if profile.charges():
@@ -197,7 +190,7 @@ def simulate(project: Project, profile: Profile, ambient: float, *, scale: float
         plan, count = experiment(project, profile, scale, soc)
         simulation = module.Simulation(model, parameter_values=values, experiment=plan)
         solution = simulation.solve(initial_soc=project.soc if soc is None else soc)
-    except Exception as error:  # noqa: BLE001 - PyBaMM raises many kinds; each becomes a diagnostic
+    except Exception as error:  # noqa: BLE001
         return Outcome("error", "solver-error", f"{type(error).__name__}: {str(error)[:600]}", lumped=lumped)
     elapsed = time.perf_counter() - started
     if solution is None or not getattr(solution, "cycles", None):
@@ -219,8 +212,6 @@ def simulate(project: Project, profile: Profile, ambient: float, *, scale: float
     if event == "profile-end" and ran < count:
         skipped = _skipped(project, profile, kept, scale)
         if skipped is not None:
-            # PyBaMM skips a step whose limit is already reached at its start (a burst whose instant voltage drop
-            # crosses voltageMin) and goes on with the next one: the cell could not carry the profile from here.
             index, before = skipped
             kept = kept[:before]
             event = _limit_at_start(project, profile, index, kept, soc)
@@ -267,7 +258,6 @@ def _planned(profile: Profile, scale: float) -> list[tuple[str, float]]:
 
 
 def _matches(project: Project, planned: tuple[str, float], step) -> bool:
-    """Whether a solved PyBaMM step is the planned one (its mean current, power or C-rate)."""
     mode, value = planned
     if mode == "power":
         actual = float(step["Power [W]"].entries.mean())
@@ -278,11 +268,8 @@ def _matches(project: Project, planned: tuple[str, float], step) -> bool:
 
 
 def _skipped(project: Project, profile: Profile, kept: list, scale: float) -> tuple[int, int] | None:
-    """(index of the first planned step PyBaMM skipped, solved steps before it), or None when none was skipped or a
-    drive cycle ran."""
     if profile.drive is not None:
         return None
-    # Every planned step before the first skipped one was solved, so plan and solution align index for index.
     for index, (entry, step) in enumerate(zip(_planned(profile, scale), kept, strict=False)):
         if not _matches(project, entry, step):
             return index, index
@@ -290,8 +277,6 @@ def _skipped(project: Project, profile: Profile, kept: list, scale: float) -> tu
 
 
 def _limit_at_start(project: Project, profile: Profile, index: int, kept: list, soc: float | None) -> str:
-    """The limit that kept a step from starting: a charge meets voltageMax; a discharge socMin, temperatureMax when the
-    cell is at them, else voltageMin."""
     mode, value = _planned(profile, 1.0)[index]
     if mode != "rest" and value < 0:
         return "voltage-max"
@@ -312,13 +297,12 @@ def _limit_at_start(project: Project, profile: Profile, index: int, kept: list, 
 def _worker(queue, project: Project, profile: Profile, ambient: float, options: dict[str, Any]) -> None:
     try:
         queue.put(simulate(project, profile, ambient, **options))
-    except Exception as error:  # noqa: BLE001 - reported as the case's diagnostic
+    except Exception as error:  # noqa: BLE001
         queue.put(Outcome("error", "solver-error", f"{type(error).__name__}: {str(error)[:600]}"))
 
 
 def simulate_within(seconds: float, project: Project, profile: Profile, ambient: float,
                     **options: Any) -> Outcome | None:
-    """One simulation in a child process that is stopped after `seconds`; None when the budget ran out."""
     import multiprocessing
     import queue as queues
 
@@ -337,7 +321,6 @@ def simulate_within(seconds: float, project: Project, profile: Profile, ambient:
 
 
 def initial_state(project: Project, ambient: float) -> tuple[float | None, str]:
-    """The cell voltage at the initial SOC after one second of rest, or the reason it cannot be set."""
     module = pybamm()
     try:
         model = getattr(module.lithium_ion, project.model)(options={"thermal": project.thermal})
@@ -350,7 +333,6 @@ def initial_state(project: Project, ambient: float) -> tuple[float | None, str]:
 
 
 def compare(outcome: Outcome, measured: list[list[float]]) -> dict[str, float | None]:
-    """Voltage RMSE (V) over the common time span and the discharged-capacity difference (fraction)."""
     import numpy as np
 
     times = np.array([row["time_s"] for row in outcome.rows])

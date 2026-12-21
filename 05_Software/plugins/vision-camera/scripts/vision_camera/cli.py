@@ -1,9 +1,3 @@
-"""camera: the operations of the vision-camera plugin (spec REQ-DATA-2be517ef section 3).
-
-OpenCV and the enumeration package are imported only by the operations that need them, so --help, --version and
-refusals of the command line work without them.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -131,7 +125,6 @@ def _regions(texts: list[str]) -> list[tuple[str, tuple[int, int, int, int]]]:
 
 
 def _check(args: argparse.Namespace) -> None:
-    """Bounds every operation shares; checked before anything is opened or written."""
     for name, value in vars(args).items():
         if isinstance(value, float) and not math.isfinite(value):
             raise Refused("request", f"--{name.replace('_', '-')} must be a finite number.")
@@ -223,12 +216,11 @@ def main(argv: list[str] | None = None) -> int:
         return refusal(error)
     except Problem as problem:
         return _unexpected(problem.code, problem.message)
-    except Exception as error:  # noqa: BLE001 - never a traceback without a result: exit 4, never 1 (validate fail)
+    except Exception as error:  # noqa: BLE001
         return _unexpected("error", f"{type(error).__name__}: {error}")
 
 
 def _unexpected(code: str, message: str) -> int:
-    """End the run in progress with status error and its result.json, or print an error document; exit 4."""
     from . import result as results
 
     run = results.CURRENT

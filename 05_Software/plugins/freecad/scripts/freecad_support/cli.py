@@ -1,5 +1,3 @@
-"""Command line of freecad-tool (spec REQ-DATA-10208140 §2): inspect, validate, generate, modify, export, compare."""
-
 from __future__ import annotations
 
 import argparse
@@ -166,7 +164,6 @@ def _request(cwd: Path, spelled: Path, args: argparse.Namespace) -> tuple[dict[s
 
 
 def _sweep(results: Path) -> None:
-    """Removes staging folders that a stopped run left behind hours ago."""
     try:
         for entry in results.iterdir():
             if entry.name.startswith(".staging-") and entry.is_dir() and time.time() - entry.stat().st_mtime > STALE_STAGING:
@@ -176,8 +173,6 @@ def _sweep(results: Path) -> None:
 
 
 def _preserve_gui(source: Path, candidate: Path) -> bool:
-    """FreeCAD's console writes no GuiDocument.xml; the candidate keeps the source's (colours, visibility) and the files
-    it names, so the document opens in FreeCAD as it did. Returns whether anything was carried over."""
     with zipfile.ZipFile(source) as old:
         names = set(old.namelist())
         if "GuiDocument.xml" not in names:
@@ -304,7 +299,7 @@ def main(argv: list[str]) -> int:
         shutil.rmtree(staging, ignore_errors=True)
         report.emit({**report.header(operation, run_id, _stamp(started), "failed"), "errors": [Problem(error.code, "", str(error)).json()]})
         return 3
-    except Exception as error:  # noqa: BLE001 - a run never leaves a partial folder behind
+    except Exception as error:  # noqa: BLE001
         shutil.rmtree(staging, ignore_errors=True)
         message = str(error) if isinstance(error, OSError) else f"The run failed: {type(error).__name__}: {error}"
         report.emit({**report.header(operation, run_id, _stamp(started), "failed"), "errors": [Problem("output", "", message[:600]).json()]})
@@ -328,7 +323,6 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
         if _sha(copy) != digest:
             raise engine.Failed("output", f"{shown} changed while it was copied.")
         if document.is_fcstd(str(copy)):
-            # The rules hold for the bytes FreeCAD opens: the staged copy, whatever happened to the source meanwhile.
             document.check(copy, shown, document.freecad_modules(freecad.executable))
         sources.append({"path": shown, "role": "model", "sha256": digest, "bytes": path.stat().st_size})
         copies.append(str(copy))
@@ -409,7 +403,6 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
                  or [f"new {payload.get('template', 'model')} {stem}"]}
         (out / "state.json").write_bytes(report.json_bytes(state))
     elif candidate:
-        # Only a passing candidate may be applied; a failing one is not kept as an applicable file.
         shutil.rmtree(out / "candidate", ignore_errors=True)
     result["finishedAt"] = _stamp(datetime.now(timezone.utc))
     (out / "report.md").write_text("", encoding="utf-8")

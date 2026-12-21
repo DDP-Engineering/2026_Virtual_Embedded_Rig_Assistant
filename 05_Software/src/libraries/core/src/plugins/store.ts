@@ -35,13 +35,11 @@ import { z } from "zod";
 import { parseSkill } from "../skills/catalog.js";
 import { validUtf8 } from "../tools/binary.js";
 
-/** install.json format 1, written next to the package files of an installed plugin. */
 export const pluginRecordSchema = z.strictObject({
   format: z.literal(1),
   id: pluginIdSchema,
   version: z.string().min(1).max(128),
   tier: pluginTierSchema,
-  /** Where the package came from: a folder or zip path, or the catalog zip URL. */
   source: z.strictObject({ kind: z.enum(["folder", "zip", "catalog"]), path: z.string().min(1).max(4096) }),
   sha256: z.string().regex(/^[0-9a-f]{64}$/),
   installedAt: z.iso.datetime(),
@@ -52,11 +50,8 @@ export interface LoadedPlugin {
   manifest: PluginManifest;
   record: PluginRecord;
   folder: string;
-  /** Scoped packages recheck their portable source and machine snapshot before consumption. */
   verify?: () => Promise<void>;
-  /** Separates managed environments for portable packages with the same id in different workbenches. */
   runtimeKey?: string;
-  /** Reads the module from a single integrity-checked package snapshot. */
   readToolModule?: () => Promise<Uint8Array>;
 }
 type Files = Map<string, Uint8Array>;
@@ -65,19 +60,14 @@ interface Package {
   files: Files;
   folder?: string;
   kind: "folder" | "zip";
-  /** Entries of a draft folder that are no part of the package, by package-relative path. */
   leftOut?: string[];
 }
-/** A package read with the import checks and examined, as review, install and the catalog see it. */
 export interface PluginPackage extends Package {
   manifest?: PluginManifest;
-  /** Skills and data files, whenever the manifest parses. */
   composition?: PluginComposition;
   issues: PluginIssue[];
-  /** The integrity hash install.json would record. */
   sha256: string;
 }
-/** A catalog install: the entry's tier and the zip URL recorded as the source. */
 export interface PluginOrigin {
   tier: "official" | "community";
   url: string;
@@ -85,18 +75,11 @@ export interface PluginOrigin {
 const RECORD = "install.json";
 const MANIFEST = "plugin.yaml";
 const RECORD_BYTES = 64 * 1024;
-/** The installed folder a reinstall moved aside, until the new one is in place. */
 const PREVIOUS = ".previous";
-/** Younger staging entries may belong to an install another VERA process is running right now. */
 const STALE_STAGE_MS = 60 * 60 * 1000;
-/** Store roots whose staging folder this process has already recovered and swept. */
 const recovered = new Map<string, Promise<void>>();
 const order = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const fails = (code: VeraError["code"]) => veraError(code);
-/**
- * Why a package folder or one of its files was refused, kept beside the error object: the code stays the
- * contract every caller checks, and the plugin authoring tools tell the model the reason.
- */
 const failureDetails = new WeakMap<object, string>();
 const refused = (code: VeraError["code"], detail: string) => {
   const error = fails(code);
@@ -105,12 +88,6 @@ const refused = (code: VeraError["code"], detail: string) => {
 };
 export const pluginFailureDetail = (error: unknown): string | undefined =>
   typeof error === "object" && error !== null ? failureDetails.get(error) : undefined;
-/**
- * Left out of a package read from a draft folder: version control, compiled caches, the caches of Python
- * linters and test runners, a virtual environment and desktop files turn up while a plugin is written and
- * are no part of it. An installed plugin is read
- * whole, so nothing placed in its folder escapes the integrity hash.
- */
 const DRAFT_LEFT_OUT = new Set([
   ".git",
   "__pycache__",
@@ -124,17 +101,11 @@ const DRAFT_LEFT_OUT = new Set([
 const UNPORTABLE =
   'is not a name a package can hold (no trailing dot or space, none of \\ : * ? " < > |, no device name)';
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
-/** Windows refuses to rename a folder while a file in it is open (an editor, a virus scanner). */
 const busy = (error: unknown) =>
   ["EPERM", "EBUSY", "EACCES", "ENOTEMPTY", "EEXIST"].includes(errno(error) ?? "") ? fails("BUSY") : error;
-/** Opening never follows a link (where the system supports it) and never blocks on a FIFO. */
 const TOO_MANY_FILES = `The folder holds more than ${PLUGIN_LIMITS.files} files. A plugin package is scripts and text; keep other content outside the draft folder.`;
 const READ_FLAGS = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0);
 
-/**
- * SHA-256 over every package file in ascending relative path order; each file contributes its
- * `/`-separated path, NUL, its decimal byte length, NUL and its bytes.
- */
 export function pluginIntegrity(files: ReadonlyMap<string, Uint8Array>): string {
   const hash = createHash("sha256");
   for (const path of [...files.keys()].sort(order)) {
@@ -146,13 +117,11 @@ export function pluginIntegrity(files: ReadonlyMap<string, Uint8Array>): string 
   return hash.digest("hex");
 }
 
-/** Lowercased names seen so far: case-insensitive file systems make Docs/ and docs/ one folder. */
 interface Names {
   files: Set<string>;
   folders: Map<string, string>;
 }
 const names = (): Names => ({ files: new Set(), folders: new Map() });
-/** Adds one file under the file-count limit, refusing names that collide by case or as file and folder. */
 function admit(files: Files, seen: Names, path: string, data: Uint8Array): void {
   if (!isPluginRelativePath(path)) throw refused("INVALID", `${path} ${UNPORTABLE}.`);
   const parts = path.split("/");
@@ -171,7 +140,6 @@ function admit(files: Files, seen: Names, path: string, data: Uint8Array): void 
   seen.files.add(key);
   files.set(path, data);
 }
-/** Reads the file lstat saw: a link or another file swapped in after lstat is DENIED. */
 async function readSeen(
   path: string,
   seen: Awaited<ReturnType<typeof lstat>>,
@@ -194,7 +162,6 @@ async function readSeen(
   }
 }
 
-/** Ordinary files and folders only; a link or any other entry is DENIED. */
 async function readFolder(
   root: string,
   installed: boolean,
@@ -237,11 +204,6 @@ async function readFolder(
   return files;
 }
 
-/**
- * The archive's directory is walked first and refused over the file-count or inflated-size limits or with unsafe
- * names; only then is it inflated.
- * The package is either at the root or inside one top folder, which names the package.
- */
 function readZip(data: Uint8Array): { files: Files; folder?: string } {
   let count = 0;
   let bytes = 0;
@@ -251,10 +213,8 @@ function readZip(data: Uint8Array): { files: Files; folder?: string } {
       filter: (file) => {
         if (file.name.endsWith("/")) return false;
         count++;
-        // A stored entry is copied by its compressed size, whatever the directory claims.
         if (file.compression === 0 && file.size !== file.originalSize) throw fails("INVALID");
         if (count > PLUGIN_LIMITS.files) throw fails("INVALID");
-        // Each entry inflates into a buffer of the size its directory entry declares, so these bound the memory.
         bytes += file.originalSize;
         if (file.originalSize > PLUGIN_LIMITS.inflatedFileBytes || bytes > PLUGIN_LIMITS.inflatedBytes)
           throw fails("INVALID");
@@ -312,10 +272,6 @@ function skillsAndDocumentationOnly(files: Files, manifest: PluginManifest, comp
     return skill === undefined ? docs.has(path) : skills.has(skill);
   });
 }
-/**
- * The skills (each skills/<name>/SKILL.md with its front-matter description, none when it does not parse) and the
- * data files (outside plugin.yaml, skills/, scripts/ and the package-relative documents) of a package, in path order.
- */
 function compose(files: Files, manifest: PluginManifest): PluginComposition {
   const composition: PluginComposition = { skills: [], files: [] };
   const docs = new Set(manifest.docs);
@@ -342,7 +298,6 @@ function compose(files: Files, manifest: PluginManifest): PluginComposition {
 }
 
 const HELP_BYTES = 256 * 1024;
-/** The package's help pages by language; a page that is too large or not UTF-8 is left out. */
 function helpPages(files: Files): NonNullable<PluginReview["help"]> {
   const pages: NonNullable<PluginReview["help"]> = {};
   for (const [path, bytes] of files) {
@@ -355,10 +310,6 @@ function helpPages(files: Files): NonNullable<PluginReview["help"]> {
   return pages;
 }
 
-/**
- * A plugin zip held in memory, read for its details before install: the manifest, composition, issues and help
- * pages a review shows. Nothing is written and nothing is kept.
- */
 export function previewPluginZip(data: Uint8Array, source: string): PluginReview {
   const { files, folder } = readZip(data);
   const { manifest, composition, issues } = examine(files, folder);
@@ -395,7 +346,6 @@ function decodeManifest(raw?: Uint8Array): { manifest?: PluginManifest; issues: 
   return validatePluginManifest(data);
 }
 
-/** Manifest issues of a package; the manifest and its composition are returned whenever it parses, for listing. */
 function examine(
   files: Files,
   folder: string | undefined,
@@ -426,10 +376,6 @@ async function readRecord(path: string): Promise<PluginRecord | undefined> {
   }
 }
 
-/**
- * Reads a package folder or .zip file with the install checks and examines its manifest; nothing is
- * written. A folder or one top zip folder must be named as the manifest id.
- */
 export async function readPluginPackage(path: string, signal?: AbortSignal): Promise<PluginPackage> {
   signal?.throwIfAborted();
   const source = resolve(path);
@@ -467,11 +413,6 @@ export async function readPluginPackage(path: string, signal?: AbortSignal): Pro
   };
 }
 
-/**
- * Installed plugins under `<root>/installed/<id>/`, each with install.json. Nothing is cached:
- * every list and load re-reads the files and recomputes the integrity hash, so an edit after
- * install shows as "changed" and a restart sees exactly what is on disk.
- */
 export class PluginStore {
   private queue: Promise<unknown> = Promise.resolve();
   private readonly installed: string;
@@ -479,7 +420,6 @@ export class PluginStore {
   get root(): string {
     return this.options.root;
   }
-  /** Request-bound hosts may share pending operations only for the same global/scoped identity. */
   get scopeKey(): string {
     return JSON.stringify([this.options.root, this.options.workbench ?? ""]);
   }
@@ -489,7 +429,6 @@ export class PluginStore {
     this.installed = join(options.root, "installed");
     this.staging = join(options.root, "staging");
   }
-  /** A view of the same global store plus the selected workbench's portable packages. */
   forWorkbench(workbench: string): PluginStore {
     return new PluginStore({ ...this.options, workbench });
   }
@@ -498,7 +437,6 @@ export class PluginStore {
   }
   private async scopedRoot(): Promise<string> {
     if (!this.options.workbench) throw fails("DENIED");
-    // The host selects the workbench. Below its canonical root no redirected ancestor is accepted.
     const root = await realpath(this.options.workbench);
     let path = root;
     for (const part of [".vera", "plugins"]) {
@@ -532,7 +470,6 @@ export class PluginStore {
       if (errno(error) !== "ENOENT") throw error;
       entries = [];
     }
-    // Reservations are machine-local names, not trust: load still needs a verified hash snapshot.
     let reserved: string[];
     try {
       reserved = await readdir(join((await this.scopedCache()).root, "reserved"));
@@ -547,10 +484,8 @@ export class PluginStore {
   async reviewScoped(id: string): Promise<PluginReview> {
     if (!pluginIdSchema.safeParse(id).success) throw fails("INVALID");
     const root = await this.scopedRoot();
-    // A case alias on Windows is not a correctly named portable package.
     if (!(await readdir(root)).includes(id)) throw fails("NOT_FOUND");
     const review = await this.global().review(join(root, id));
-    // Collision checks cannot depend on the bounded global presentation list.
     const installed = await lstat(join(this.installed, id)).catch((error) => {
       if (errno(error) !== "ENOENT") throw error;
       return undefined;
@@ -562,14 +497,12 @@ export class PluginStore {
     const record = await readRecord(join((await this.scopedCache()).root, "reserved", id));
     return record?.id === id && record.tier === "local" ? record : undefined;
   }
-  /** User-only action. Never exposed by the agent tool registry; does not enable or provision. */
   trustScoped(id: string, sha256: string): Promise<PluginInstalled> {
     return this.serial(async () => {
       const review = await this.reviewScoped(id);
       if (review.sha256 !== sha256) throw fails("CONFLICT");
       if (review.issues.length) throw fails("INVALID");
       const cache = await this.scopedCache(sha256);
-      // A new hash always has a new code and managed-runtime path. Never replace old reviewed bytes.
       const existing = await cache.load(id).catch(() => undefined);
       if (!existing) await cache.install(review.path, sha256);
       const snapshot = await cache.load(id);
@@ -580,7 +513,6 @@ export class PluginStore {
       await mkdir(join(root, "staging"), { recursive: true });
       const temporary = join(root, "staging", `${this.uuid()}.json`);
       try {
-        // Reuse the validated format-1 install record as the selected hash; retained bytes alone grant no trust.
         await writeFile(temporary, JSON.stringify(snapshot.record), { flag: "wx" });
         await rename(temporary, join(root, "reserved", id));
       } finally {
@@ -637,10 +569,6 @@ export class PluginStore {
         : {}),
     };
   }
-  /**
-   * Once per process and root, before the first read or change: puts back the previous copy of a plugin whose
-   * reinstall stopped between its two renames and removes what older operations left in staging. Best effort.
-   */
   private recover(): Promise<void> {
     let done = recovered.get(this.root);
     if (!done) {
@@ -673,7 +601,6 @@ export class PluginStore {
   private uuid() {
     return (this.options.uuid ?? randomUUID)();
   }
-  /** Installed folder names, including invalid ones. */
   async ids(): Promise<string[]> {
     if (this.options.workbench) {
       const ids = [...new Set([...(await this.global().ids()), ...(await this.scopedIds())])].sort(order);
@@ -747,13 +674,9 @@ export class PluginStore {
         : {}),
     };
   }
-  /**
-   * Reads run outside the install queue: during the rename window of a reinstall a plugin may list as
-   * unavailable for a moment, never as valid with mixed files.
-   */
   async list(): Promise<PluginInstalled[]> {
     if (this.options.workbench) {
-      await this.ids(); // Refuse an oversized combined IPC view before inspecting any partial list.
+      await this.ids();
       const scoped = new Set(await this.scopedIds());
       const global = await this.global().list();
       const result = global.filter((plugin) => ![...scoped].some((id) => this.sameId(id, plugin.id)));
@@ -765,7 +688,6 @@ export class PluginStore {
     for (const id of await this.ids()) result.push(await this.summary(id));
     return result;
   }
-  /** Inspect one installed package using the same scoped precedence and reporting as list(). */
   async installedSummary(id: string): Promise<PluginInstalled | undefined> {
     if (!pluginIdSchema.safeParse(id).success) return undefined;
     if (this.options.workbench) {
@@ -788,7 +710,6 @@ export class PluginStore {
       return false;
     }
   }
-  /** Load an issue-free plugin, optionally skipping packages whose manifests omit the requested program. */
   async load(id: string, program?: string): Promise<LoadedPlugin> {
     if (this.options.workbench) {
       if (!(await this.scopedIds()).some((scoped) => this.sameId(scoped, id)))
@@ -825,7 +746,6 @@ export class PluginStore {
       };
     }
     if (!pluginIdSchema.safeParse(id).success || !(await this.ids()).includes(id)) throw fails("NOT_FOUND");
-    // The preview can only rule a package out. The complete integrity check still authorizes a match.
     if (program !== undefined && !(await this.declaresProgram(join(this.installed, id), program)))
       throw fails("NOT_FOUND");
     const { folder, record, manifest, issues } = await this.inspect(id);
@@ -849,11 +769,6 @@ export class PluginStore {
   private sameId(a: string, b: string): boolean {
     return process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
   }
-  /**
-   * What installing a folder or .zip file would install, without installing it: the integrity hash
-   * install.json would record, the manifest whenever it parses, every issue and the version of an
-   * installed plugin with the same id.
-   */
   async review(path: string): Promise<PluginReview> {
     const { manifest, composition, issues, ...pkg } = await readPluginPackage(path);
     const help = manifest ? helpPages(pkg.files) : {};
@@ -879,7 +794,6 @@ export class PluginStore {
     };
   }
 
-  /** Trial installation may introduce an ID or replace another trial. */
   async assertTrialReplaceable(id: string, signal?: AbortSignal): Promise<void> {
     signal?.throwIfAborted();
     if (!pluginIdSchema.safeParse(id).success) throw fails("INVALID");
@@ -900,11 +814,6 @@ export class PluginStore {
     }
     signal?.throwIfAborted();
   }
-  /**
-   * Installs a folder or a .zip file, replacing an installed one of the same id: a local plugin, or
-   * with `origin` a catalog plugin of that tier. With `sha256` (the hash the user reviewed), a package
-   * whose files differ is CONFLICT.
-   */
   install(
     path: string,
     sha256?: string,
@@ -965,7 +874,6 @@ export class PluginStore {
           if (replaced) await rename(previous, target).catch(() => {});
           throw busy(error);
         }
-        // The new version is in place; a leftover old folder in staging is only disk space.
         if (replaced) await rm(previous, { recursive: true, force: true }).catch(() => {});
       } finally {
         await rm(stage, { recursive: true, force: true });
@@ -973,7 +881,6 @@ export class PluginStore {
       return this.summary(manifest.id);
     });
   }
-  /** Agent installation path; trust can only be raised by the separate user action. */
   installTrial(
     path: string,
     sha256: string,
@@ -982,7 +889,6 @@ export class PluginStore {
   ): Promise<PluginInstalled> {
     return this.install(path, sha256, undefined, true, assertCurrent, signal);
   }
-  /** User action bound to the healthy trial package displayed on the Plugins page. */
   promote(id: string, sha256: string): Promise<PluginInstalled> {
     return this.serial(async () => {
       const plugin = await this.load(id);
@@ -1002,7 +908,6 @@ export class PluginStore {
       return this.summary(id);
     });
   }
-  /** Export only the verified portable package, excluding the machine-local installation record. */
   export(id: string, sha256: string): Promise<Uint8Array> {
     return this.serial(async () => {
       const plugin = await this.load(id);
@@ -1014,10 +919,6 @@ export class PluginStore {
       return bytes;
     });
   }
-  /**
-   * Adds program versions to install.json after provisioning, atomically and only while the installed
-   * plugin is the one the versions were probed for (its hash); a reinstall in between is CONFLICT.
-   */
   recordPrograms(id: string, sha256: string, programs: Readonly<Record<string, string>>): Promise<void> {
     if (this.options.workbench)
       return this.serial(async () => {
@@ -1032,7 +933,6 @@ export class PluginStore {
       const record = await readRecord(path);
       if (!record || record.sha256 !== sha256) throw fails("CONFLICT");
       const next = pluginRecordSchema.parse({ ...record, programs: { ...record.programs, ...programs } });
-      // Written beside the plugins, never inside one: a stray file there would fail its integrity hash.
       await mkdir(this.staging, { recursive: true });
       const temporary = join(this.staging, `${this.uuid()}.json`);
       try {

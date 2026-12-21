@@ -49,7 +49,6 @@ async function fixture(process: DocumentProcessor) {
       f.ingest.request();
       await f.ingest.waitIdle();
     },
-    /** Closes the workbench's ingest and opens it again over the same database. */
     reopen: async () => {
       await f.ingest.close();
       f.ingest = open();
@@ -57,7 +56,6 @@ async function fixture(process: DocumentProcessor) {
   };
   return f;
 }
-/** A file last written `secondsAgo`, as a document that already lay in the folder. */
 async function writeDated(path: string, text: string, secondsAgo: number) {
   await writeFile(path, text);
   const at = new Date(Date.now() - secondsAgo * 1000);
@@ -78,7 +76,6 @@ it("does not read an indexed file again until its size or time changes or the us
   expect(f.rows.get("docs/a.md")?.status).toBe("indexed");
   await f.reconcile();
   expect(inspect).toHaveBeenCalledTimes(1);
-  // Same size, another time: read and processed again.
   await writeDated(f.path, "# B", 30);
   await f.reconcile();
   expect(inspect).toHaveBeenCalledTimes(2);
@@ -96,7 +93,6 @@ it("reads a file again when it was indexed right after its last write", async ()
   await writeFile(f.path, "# A");
   await f.reconcile();
   await f.reconcile();
-  // Its time cannot prove it unchanged, its hash does: read twice, processed once.
   expect(inspect).toHaveBeenCalledTimes(2);
   expect(process).toHaveBeenCalledTimes(1);
 });
@@ -112,7 +108,6 @@ it("tries a failed document once per open, then only after a content change or R
   await f.reconcile();
   expect(process).toHaveBeenCalledTimes(1);
   expect(f.rows.get("docs/a.md")?.status).toBe("failed");
-  // The next open gives the stored failure one more try.
   await f.reopen();
   await f.reconcile();
   await f.reconcile();
@@ -136,8 +131,6 @@ it("tries a document again after a read failure", async () => {
   expect(f.rows.get("docs/a.md")?.status).toBe("indexed");
 });
 
-// G8 of the 2026-12-19 review: the shortcut required the status "indexed", so every pass read and
-// hashed again each document that needs OCR, failed or is binary.
 it.each([
   ["needs OCR", async (): Promise<DocumentResult> => ({ status: "needs_ocr" })],
   [
@@ -155,7 +148,6 @@ it.each([
   await f.reconcile();
   expect(inspect).toHaveBeenCalledTimes(1);
   expect(process).toHaveBeenCalledTimes(1);
-  // Another open checks it once more; a change of size or time is read at once.
   await f.reopen();
   await f.reconcile();
   await f.reconcile();

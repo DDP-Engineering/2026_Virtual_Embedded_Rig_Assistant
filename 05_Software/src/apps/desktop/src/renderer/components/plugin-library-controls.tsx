@@ -1,5 +1,3 @@
-// REQ-UX-28a74094 REQ-UX-41da0f4f REQ-UX-85399085 REQ-UX-2697c05c REQ-UX-3cf252d5 REQ-UX-4ef3aa51
-// REQ-UX-97df79a8 REQ-UX-8a9de6eb
 import {
   CATALOG_ACTIVITIES,
   type CatalogActivity,
@@ -33,7 +31,6 @@ export function pluginActivityLabels(t: TFunction): Record<CatalogActivity, stri
     design: t("plugins.library.activities.design"),
   };
 }
-/** The labels shared by the Requirements filter and the card badges. */
 export function pluginRequirementLabels(t: TFunction): Record<PluginRequirement, string> {
   return {
     skills: t("plugins.requirements.skills"),
@@ -43,7 +40,6 @@ export function pluginRequirementLabels(t: TFunction): Record<PluginRequirement,
     settings: t("plugins.requirements.settings"),
   };
 }
-/** One badge per requirement of a plugin card, in the filter's order; nothing when they are unknown. */
 export function PluginRequirementBadges({
   requirements,
 }: {
@@ -57,7 +53,6 @@ export function PluginRequirementBadges({
     </span>
   ));
 }
-/** The Pre-release badge beside a plugin version; nothing for a stable version. */
 export function MaturityBadge({ version }: { version: string | undefined }) {
   const { t } = useTranslation();
   if (pluginMaturity(version) === "stable") return null;

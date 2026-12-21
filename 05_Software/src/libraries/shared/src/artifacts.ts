@@ -18,7 +18,6 @@ export const artifactSummarySchema = z.strictObject({
 export const artifactContentSchema = artifactSummarySchema.extend({
   content: z.string().refine((s) => utf8Bytes(s) <= ARTIFACT_MAX_BYTES),
 });
-/** Shared has no DOM/Node dependency; count UTF8 bytes, including replacement surrogates. */
 export function utf8Bytes(text: string): number {
   let size = 0;
   for (const character of text) {

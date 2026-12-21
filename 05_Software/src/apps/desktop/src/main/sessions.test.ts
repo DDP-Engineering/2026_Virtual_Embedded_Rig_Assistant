@@ -8,7 +8,6 @@ import { expect, it } from "vitest";
 import { fixture } from "./plan-review.test-support.js";
 import { SessionsHost } from "./sessions.js";
 
-// REQ-NFR-2b7fe7ab: exercise the host captured by each service, including light-first workbench B.
 it("binds a lightweight first session list to the newly opened workbench program host", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-light-switch-"));
   const stores: Array<
@@ -67,7 +66,6 @@ it("binds a lightweight first session list to the newly opened workbench program
   }
 });
 
-// REQ-NFR-2b7fe7ab
 it("lists recovered current-workbench sessions without awaiting pending program preparation", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-light-list-"));
   await mkdir(join(root, ".vera"));
@@ -350,7 +348,6 @@ it("denies foreign and detached subscription frames and malformed requests befor
   ).toMatchObject({ ok: false, error: { code: "DENIED" } });
 });
 
-// REQ-NFR-a881a281
 it("computes the program prompt entries once until plugins or plugin skills change", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-host-programs-"));
   await mkdir(join(root, ".vera"));
@@ -408,7 +405,6 @@ it("computes the program prompt entries once until plugins or plugin skills chan
   }
 });
 
-// D3: loading reads and hashes every enabled plugin; it ran on every send.
 it("loads the enabled plugins once until a plugin, the enabled list or the workbench changes", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-host-plugins-"));
   await mkdir(join(root, ".vera"));
@@ -435,7 +431,6 @@ it("loads the enabled plugins once until a plugin, the enabled list or the workb
     clock: { now: () => new Date(), sleep: async () => {} },
     programs: { runner: {}, resolver: { resolve: async () => undefined } },
   } as never);
-  // The program prompt entries load the plugins too, once per their own key; count only new loads.
   const send = async () => {
     const before = loads;
     await host.run(() => undefined, { purpose: "ordinary" });
@@ -458,9 +453,6 @@ it("loads the enabled plugins once until a plugin, the enabled list or the workb
   }
 });
 
-// REQ-FUNC-3f443814
-
-// REQ-FUNC-4fa3e396, REQ-SEC-3cb78ea6
 it("gives sessions the help host with the enabled plugins and names it in the prompt while offered", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-host-help-"));
   await mkdir(join(root, ".vera"));
@@ -480,7 +472,6 @@ it("gives sessions the help host with the enabled plugins and names it in the pr
         readConfig: async () => config,
         getPinned: async () => ({ content: "" }),
         skillCatalog: () => ({ list: async () => [] }),
-        // loadPlugins returns only the plugins the workbench enables.
         loadPlugins: async () => [serial],
         getWriteQueue: () => new WriteQueue(),
         assertSessionWritable: () => {},
@@ -493,7 +484,6 @@ it("gives sessions the help host with the enabled plugins and names it in the pr
     }) as never;
   type Host = {
     help?: { language(): string; plugins(): Promise<{ id: string; folder: string }[]> };
-    /** The host returns buildSystemPrompt's result; its text is what the model reads. */
     prompt(mode: string): { text: string };
   };
   const host = new SessionsHost(options(true));
@@ -517,7 +507,6 @@ it("gives sessions the help host with the enabled plugins and names it in the pr
   }
 });
 
-// REQ-FUNC-4f6389c5, REQ-FUNC-23917ffb
 it("gives sessions the workbench's Environment context and stages the snapshot in ordinary preparation", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-host-environment-"));
   await mkdir(join(root, ".vera"));
@@ -559,7 +548,6 @@ it("gives sessions the workbench's Environment context and stages the snapshot i
   };
   try {
     const seen = await host.run((service) => (service as unknown as { host: Host }).host);
-    // Absent means on; turned off in the workbench, it is off.
     expect(seen.environment.enabled()).toBe(true);
     config = { ...config, agent: { ...config.agent, environment_context: false } };
     const off = await host.run((service) => (service as unknown as { host: Host }).host);
@@ -584,7 +572,6 @@ it("gives sessions the workbench's Environment context and stages the snapshot i
   }
 });
 
-// REQ-FUNC-0278c7ba: a reopen in place keeps the session service unless the reopen replaced the database.
 it("keeps the session service through a reopen in place and rebinds it when the database was replaced", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-reopen-"));
   await mkdir(join(root, ".vera"));
@@ -608,7 +595,6 @@ it("keeps the session service through a reopen in place and rebinds it when the 
     const before = await host.run((service) => service, { purpose: "metadata" });
     await host.lifecycle(async () => {}, false);
     expect(await host.run((service) => service, { purpose: "metadata" })).toBe(before);
-    // A read-only snapshot is copied again on reopen and the previous handle closes with it.
     await host.lifecycle(async () => {
       db = copy.db;
       first.close();
@@ -624,7 +610,6 @@ it("keeps the session service through a reopen in place and rebinds it when the 
   }
 });
 
-// REQ-FUNC-0dfa01fd: the settled observer cannot fail the operation that let the host go idle.
 it("resolves host operations when the settled observer throws", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-settled-"));
   await mkdir(join(root, ".vera"));

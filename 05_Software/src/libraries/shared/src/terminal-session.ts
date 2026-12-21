@@ -7,7 +7,6 @@ import { compactionReasonSchema, sessionIdSchema, stopReasonSchema } from "./ses
 import { sessionExportFormatSchema } from "./session-export.js";
 import { questionIdSchema, questionReplySchema } from "./session-questions.js";
 
-/** The longest prompt a terminal chat sends; the profile host answers a longer one with an error. */
 export const terminalPromptMax = 1_000_000;
 
 import { capabilitiesCall, capabilityEdit, showSkillCall } from "./terminal-capabilities.js";
@@ -17,7 +16,6 @@ import { terminalScopeSchema, terminalSettingSchema } from "./terminal-settings.
 import { setTerminalLayoutSchema } from "./terminal-status.js";
 import { terminalWebCall } from "./terminal-web.js";
 
-/** Only operations on the one session opened by this connection cross the terminal boundary. */
 export const terminalCallSchema = z.discriminatedUnion("op", [
   z.strictObject({
     op: z.literal("open"),

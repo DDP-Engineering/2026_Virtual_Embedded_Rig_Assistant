@@ -1,6 +1,3 @@
-"""Cortex-M fault decoding (spec REQ-DATA-d7da2a71 section 7): exception number, active stack, CFSR/HFSR causes and
-the fault address registers. Pure functions over register values, used live and by `gdb-elf diagnose`."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -75,8 +72,6 @@ def word(data: bytes, offset: int) -> int:
 
 
 def decode(model: str, registers: dict[str, int], scb: bytes | None, frame: list[int] | None) -> dict[str, Any]:
-    """The fault view of a halted core. `scb` is the 64 bytes at 0xE000ED00 (None when unread), `frame` the eight
-    stacked words r0, r1, r2, r3, r12, lr, pc, xpsr (None when unread or outside RAM)."""
     xpsr = registers.get("xpsr")
     number = xpsr & 0x1FF if xpsr is not None else None
     out: dict[str, Any] = {"exception": None, "causes": [], "limits": []}
@@ -122,7 +117,6 @@ def decode(model: str, registers: dict[str, int], scb: bytes | None, frame: list
 
 
 def stacked_address(registers: dict[str, int]) -> int | None:
-    """Where the exception frame lies: PSP or MSP by EXC_RETURN bit 2, else SP."""
     lr = registers.get("lr")
     xpsr = registers.get("xpsr")
     if xpsr is None or xpsr & 0x1FF == 0 or lr is None or lr >> 24 != 0xFF:

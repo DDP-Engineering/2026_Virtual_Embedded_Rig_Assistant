@@ -17,7 +17,6 @@ import {
   userParts,
 } from "./session-images.test-support.js";
 
-// IMG-02-A
 it("sends resized pi-ai image parts to a vision model and only paths to a text model", async () => {
   const { root, requests, open } = await setup();
   const service = open();
@@ -91,7 +90,6 @@ it("persists only paths for initial and queued images, replays the queue and kee
   expect(await service.waitIdle(id)).toEqual({ stopReason: "aborted" });
   await service.close();
   const restored = open();
-  // Stop withdrew the queued message with its image; the delivered one keeps its path after a restart.
   expect(restored.get(id).snapshot.items.filter((item) => item.kind === "user")).toEqual([
     expect.objectContaining({ kind: "user", images: ["initial.png"] }),
   ]);
@@ -274,7 +272,6 @@ it("checks the revision and current workbench rules before reusing image pixels"
   await expect(reader.read(path, signal)).rejects.toMatchObject({ code: "DENIED" });
 });
 
-// IMG-02-B
 it("admits eight paths and a raster at the byte cap, then refuses nine and a file one byte over", async () => {
   const { root, open } = await setup();
   const service = open();

@@ -7,7 +7,6 @@ const credentialFingerprint = (key: string) => createHash("sha256").update(key).
 
 type Entry = { fingerprint: string; started: number; published: number; snapshot?: CatalogSnapshot };
 
-/** Cache the authenticated catalog per scoped connection and key inside one gateway. */
 export class PresetCatalogCache {
   private readonly entries = new Map<string, Entry>();
 

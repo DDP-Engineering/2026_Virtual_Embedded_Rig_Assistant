@@ -19,7 +19,6 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
-/** A small real executable that prints one word: `hostname` on Windows, `uname` elsewhere. */
 const probeExecutable = windows
   ? join(process.env.SystemRoot ?? "C:\\Windows", "System32", "HOSTNAME.EXE")
   : "/bin/uname";
@@ -125,7 +124,6 @@ it("keeps bytes from a cancelled HTTP transfer and resumes through a real Range 
   }
 });
 
-// REQ-FUNC-aa09d82e
 it("installs .tar.gz and .tar.xz downloads through the system tar", async () => {
   const work = await mkdtemp(join(tmpdir(), "vera-tar-"));
   roots.push(work);
@@ -163,7 +161,6 @@ it("installs .tar.gz and .tar.xz downloads through the system tar", async () => 
   expect(await readdir(join(downloads, ".staging"))).toEqual([]);
 });
 
-/** One ustar header block; `type` "0" is a file, "2" a symbolic link. */
 function tarHeader(name: string, type: "0" | "2", size: number, link = ""): Buffer {
   const header = Buffer.alloc(512);
   const put = (value: string, offset: number, length: number) => header.write(value, offset, length, "utf8");
@@ -183,7 +180,6 @@ function tarHeader(name: string, type: "0" | "2", size: number, link = ""): Buff
   return header;
 }
 
-// REQ-SEC-e51bc0d8
 it("refuses a tar archive whose link points outside its folder and keeps nothing", async () => {
   const body = Buffer.from("tool");
   const archive = gzipSync(
@@ -199,18 +195,15 @@ it("refuses a tar archive whose link points outside its folder and keeps nothing
     { tool: download("https://h.test/evil.tar.gz", archive, "tool/bin/tool") },
     new Map([["https://h.test/evil.tar.gz", archive]]),
   );
-  // GNU tar creates the link and the tree check refuses it; Windows tar may refuse to create it at all.
   expect((await s.provisioner.install("tools"))[0]).toMatchObject({ state: "missing", problem: "archive" });
   const downloads = join(s.root, "plugins", "runtime", "downloads");
   expect(await readdir(downloads)).toEqual([".staging"]);
   expect(await readdir(join(downloads, ".staging"))).toEqual([]);
 });
 
-// REQ-FUNC-c9dde429, REQ-FUNC-514708b5, REQ-SEC-ba78d876
 it("finds and probes a real program and checks its range", async () => {
   const entry = process.execPath.replaceAll("\\", "/");
   const version = () => ({ args: ["--version"], match: "v(\\d+\\.\\d+\\.\\d+)" });
-  // A fresh object per program: a shared one would become a YAML alias, which manifests refuse.
   const lists = () => (windows ? { windows: [entry] } : { linux: [entry] });
   const s = await setup(
     {

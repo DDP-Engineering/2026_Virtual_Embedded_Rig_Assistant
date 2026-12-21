@@ -51,7 +51,6 @@ async function main() {
     return text === null ? null : JSON.parse(text);
   }
   const profile = process.env.VERA_ANALYSIS_PROFILE ?? join(app.getPath("appData"), "VERA");
-  // Chromium initializes the Windows safeStorage encryption key from the owning profile.
   app.setName("VERA");
   app.setPath("userData", provider === "hosted" ? profile : join(output, "electron"));
   let service: SessionService | undefined;

@@ -1,13 +1,3 @@
-// The platformio plugin (LAB-08). Default tests check the package and its rules, and run the real helpers (pio_tool.py,
-// pio_upload.py) with the pinned Python environment: platformio.ini is always read by the real PlatformIO Core 6.2.0
-// parser, while PlatformIO's build/test/package commands are a stand-in (tests/fixtures/platformio/stand-ins/
-// fake_pio.py, a fake core folder). That is offline evidence of the helper's checks, command lines, environment, results
-// and lifecycle, never of PlatformIO's builds themselves.
-// VERA_PIO_PYTHON names a Python with the helper's pinned dependencies (a uv venv); without it the helper tests are
-// skipped. VERA_PIO_REAL names a scratch folder with a core prepared by `platformio prepare-packages` (core/) and the
-// libraries it installed (libdeps/<env>/): the opt-in tests build and test the fixture with the real PlatformIO;
-// VERA_PIO_REAL_GCC (a folder with a host gcc) adds the native host tests, VERA_RENODE_REAL (renode.exe) runs the
-// built firmware on the real Renode profile.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
@@ -57,7 +47,6 @@ const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).
 const manifest = (): PluginManifest => parse(readFileSync(join(pluginFolder, "plugin.yaml"), "utf8"));
 const OUTPUT_LIMIT = 11_000;
 const PROBE = "0483:374B:066DFF495754888367143220";
-// A project folder name with a space and non-ASCII letters (L08 paths with spaces/Unicode).
 const PROJECT = "proiect demo ș";
 
 // biome-ignore lint/suspicious/noExplicitAny: the helper's JSON documents, checked field by field.
@@ -122,14 +111,12 @@ function request(name: string, fields: Json = {}) {
   writeFileSync(join(wb, "platformio", `${name}.json`), JSON.stringify(document));
   return `platformio/${name}.json`;
 }
-/** A request whose buildDir went through prepare-packages first (the stand-in installs Unity), as a user does. */
 function ready(name: string, fields: Json = {}) {
   const path = request(name, fields);
   const prepared = pio(["prepare-packages", "--request", path]);
   expect(prepared.json.status, JSON.stringify(prepared.json)).toBe("pass");
   return path;
 }
-/** Installs the stand-in Unity into a request's libdeps (what prepare-packages leaves). */
 function libdeps(name: string, environment = "disco") {
   const target = join(wb, "build", name, "libdeps", environment);
   mkdirSync(target, { recursive: true });
@@ -153,11 +140,9 @@ function helper(script: string, args: string[], extra: Record<string, string> = 
     env.VERA_PIO_TEST = "1";
     env.VERA_PIO_TEST_PIO = fakePio;
   }
-  // Variables a user may have set: PlatformIO would append or obey them, the helper must not let them through.
   env.PLATFORMIO_EXTRA_SCRIPTS = "pre:evil.py";
   env.PLATFORMIO_BUILD_FLAGS = "!echo injected";
   env.PLATFORMIO_CORE_DIR = join(root, "user-core");
-  // prepare-packages keeps the caller's proxy on purpose, so a real run with an empty core needs the real one.
   if (!real) env.HTTPS_PROXY = "http://proxy.invalid:8080";
   const result = spawnSync(helperPython ?? "python", [script, ...args], {
     cwd: wb,
@@ -275,7 +260,6 @@ describe("package", { timeout: 60_000 }, () => {
 describe("supervised steps", { timeout: 60_000 }, () => {
   it("ends the step's process tree as soon as VERA requests a stop", async () => {
     const temp = await realpath(await mkdtemp(join(tmpdir(), "vera-pio-stop-")));
-    // The step starts a child that starts its own child, the way an upload starts the programmer.
     const child = [
       "import json, os, subprocess, sys, time",
       "inner = subprocess.Popen([sys.executable, '-c', 'import time; time.sleep(120)'])",
@@ -287,7 +271,6 @@ describe("supervised steps", { timeout: 60_000 }, () => {
       "import json, os, sys",
       "from pathlib import Path",
       "from pio_support.result import Run",
-      // VERA starts a helper as the leader of its own process group on Linux.
       "os.name == 'nt' or os.setsid()",
       "folder = Path(sys.argv[1])",
       "run = Run('upload', 'hardware')",
@@ -464,7 +447,6 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     const approvable: [string, () => Promise<void> | void, string, string][] = [
       [
         "extra-script",
-        // Reached only through extends: [env:disco_hooked] extends env:disco and the plain section [hooks].
         () => {
           ini("[hooks]\nextra_scripts = pre:gen.py\n\n[env:disco_hooked]\nextends = env:disco, hooks\n");
           writeFileSync(join(project, "gen.py"), "Import('env')\n");
@@ -537,21 +519,17 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     await cp(join(fixtures, "board-demo"), project, { recursive: true });
     const never: [string, string][] = [
       ["shell-flag", "[env:disco_extra]\nextends = env:disco\nbuild_src_flags = !python make_flags.py\n"],
-      // PlatformIO splits a one-line value on ", ": the second item still reaches SCons as a shell command.
       ["shell-flag", "[env:disco_extra]\nextends = env:disco\nbuild_flags = -Wall, !echo hi\n"],
-      // An interpolation that produces a leading '!' (the raw line does not start with it).
       [
         "shell-flag",
         // biome-ignore lint/suspicious/noTemplateCurlyInString: PlatformIO's own ${...} interpolation syntax.
         "[x]\nempty =\n\n[env:disco_extra]\nextends = env:disco\nbuild_src_flags = ${x.empty}!marker\n",
       ],
-      // SCons expands $ names after the preflight: the file judged could differ from the file run.
       ["scons-variable", "[env:disco_extra]\nextends = env:disco\nextra_scripts = pre:ok.py$NOPE\n"],
       [
         "scons-variable",
         "[env:disco_extra]\nextends = env:disco\nlib_extra_dirs = $PROJECT_DIR/x/../../elsewhere\n",
       ],
-      // PlatformIO leaves a ${expression} it cannot resolve to SCons, which evaluates it as Python.
       // biome-ignore lint/suspicious/noTemplateCurlyInString: PlatformIO's own ${...} interpolation syntax.
       ["scons-expression", "[env:disco_extra]\nextends = env:disco\nbuild_flags = -DSTAMP=${len('abc')}\n"],
       [
@@ -592,7 +570,6 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
         code,
       ).toMatchObject({ approvable: false });
     }
-    // PlatformIO still reads renamed options under their old spelling: they are judged under the current name.
     ini(
       "[env:disco_old]\nextends = env:disco\nextra_script = old.py\nlib_install = https://example.invalid/l.zip\n",
     );
@@ -618,7 +595,6 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
         "extra_configs = common.ini\n  ../../outside.ini",
       ),
     );
-    // An extra_configs pattern outside the project is refused before PlatformIO reads it (also a UNC share).
     const outside = pio(["inspect-project", "--request", request("never")]);
     expect([outside.code, outside.json.code]).toEqual([2, "config-outside"]);
     writeFileSync(
@@ -629,7 +605,6 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
       ),
     );
     expect(pio(["inspect-project", "--request", request("never")]).json.code).toBe("config-outside");
-    // A .pio-link library and more library folders than VERA judges are refused, never approvable.
     await rm(project, { recursive: true, force: true });
     await cp(join(fixtures, "board-demo"), project, { recursive: true });
     writeFileSync(
@@ -642,7 +617,6 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     for (let i = 0; i < 257; i++) mkdirSync(join(project, "lib", `a${String(i).padStart(3, "0")}`));
     const many = pio(["build", "--request", request("never")]);
     expect(many.json.detail.findings.map((f: Json) => f.code)).toEqual(["library-limit"]);
-    // A library manifest's build fields go through SCons too.
     await rm(project, { recursive: true, force: true });
     await cp(join(fixtures, "board-demo"), project, { recursive: true });
     writeFileSync(
@@ -656,7 +630,6 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     );
     const manifestRun = pio(["build", "--request", request("never")]);
     expect(manifestRun.json.detail.findings.map((f: Json) => f.code)).toEqual(["scons-expression"]);
-    // An Arduino library.properties (no library.json) hands its ldflags to SCons as well.
     await rm(project, { recursive: true, force: true });
     await cp(join(fixtures, "board-demo"), project, { recursive: true });
     await mkdir(join(project, "lib", "arduino-style"));
@@ -667,7 +640,6 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     );
     const properties = pio(["build", "--request", request("never")]);
     expect(properties.json.detail.findings.map((f: Json) => f.code)).toEqual(["scons-expression"]);
-    // A relative extra_configs pattern that reaches outside through a link is refused before the file is read.
     await cp(join(fixtures, "board-demo"), project, { recursive: true, force: true });
     await mkdir(join(root, "elsewhere"));
     writeFileSync(join(root, "elsewhere", "x.ini"), "[common_mcu]\nbuild_flags = -O0\n");
@@ -725,7 +697,6 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
       PLATFORMIO_SETTING_ENABLE_TELEMETRY: "No",
       PLATFORMIO_DISABLE_UPGRADE_CHECK: "true",
       PLATFORMIO_SETTING_ENABLE_CACHE: "No",
-      // A fresh, empty cache of this run: PlatformIO still reads and reuses a cache with the setting off.
       PLATFORMIO_CACHE_DIR: join(folderOf(disco), "pio-cache"),
       HTTPS_PROXY: "http://127.0.0.1:9",
       HTTP_PROXY: "http://127.0.0.1:9",
@@ -733,7 +704,6 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     expect(build.env.PLATFORMIO_EXTRA_SCRIPTS).toBeUndefined();
     expect(build.env.PLATFORMIO_BUILD_FLAGS).toBeUndefined();
     expect(readdirSync(join(project, ".pio"))).toEqual(["user.txt"]);
-    // L08-G: a HIL plan (LAB-03) takes the build's copied ELF and SHA-256 as its firmware, no second programming path.
     const plan = {
       format: 1,
       id: "pio-board-basics",
@@ -778,8 +748,6 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
   });
 
   it("needs one of a multi-chip platform's toolchains, not every optional one (espressif32)", () => {
-    // espressif32 declares a toolchain per chip family, all but one optional; PlatformIO installs only the board's.
-    // Changed after prepare-packages, whose stand-in copies the template core again.
     const path = ready("multi");
     const manifest = join(coreDir, "platforms", "ststm32", "platform.json");
     const platform = JSON.parse(readFileSync(manifest, "utf8"));
@@ -820,14 +788,12 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
 
   it("binds each build folder to one project, environment and core; pristine rebuilds, foreign folders stay (REQ-REL-7dde63c1)", async () => {
     expect(pio(["build", "--request", ready("a")]).code).toBe(0);
-    // The same folder for another environment: refused before any package check.
     const other = pio([
       "build",
       "--request",
       request("a2", { environment: "disco_fast", buildDir: "build/a" }),
     ]);
     expect([other.code, other.json.code]).toEqual([2, "build-dir-mismatch"]);
-    // Re-pointed at another core folder: --pristine rebuilds, deleting only the operation folders (libdeps stay).
     const core2 = join(root, "core2");
     await cp(coreDir, core2, { recursive: true });
     const moved = { core: core2.replaceAll("\\", "/"), buildDir: "build/a" };
@@ -887,14 +853,12 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
       ["pkg", "install", "-g", "-t", "platformio/tool-openocd@~3.1200.7"],
     ]);
     for (const call of installs) {
-      // The network step keeps the user's own proxy (the helper is given one); the others get the closed one.
       expect(call.env.HTTPS_PROXY).toBe("http://proxy.invalid:8080");
       expect(call.env.PLATFORMIO_LIBDEPS_DIR).toBe(join(wb, "build", "prep", "libdeps"));
     }
     expect(sha256(readFileSync(join(project, "platformio.ini")))).toBe(iniHash);
     expect(resultOf(prepared).packages.map((p: Json) => p.name)).toContain("Unity");
     expect(pio(["build", "--request", request("prep", { upload: true })]).json.status).toBe("pass");
-    // Without `upload: true` no uploader is installed (uploading is chosen at provisioning).
     const plain = pio(["prepare-packages", "--request", request("prep2")]);
     expect(plain.json.status).toBe("pass");
     expect(calls().filter((c) => c.tool === "pkg").length).toBe(5);
@@ -935,7 +899,6 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     const call = calls()
       .filter((c) => c.tool === "test")
       .at(-1) as Json;
-    // PlatformIO's runner uploads and reads the same port; never the build-only flags.
     expect(call.argv).toEqual(
       expect.arrayContaining(["--upload-port", "COM14", "--test-port", "COM14", "--filter", "test_lines"]),
     );
@@ -1083,13 +1046,11 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     expect([truncated.json.status, truncated.json.tests[0].code]).toEqual(["incomplete", "output-ended"]);
     const stopped = testRun(evidence("STOP", elf, passText, "stopped"));
     expect(stopped.json.status).toBe("incomplete");
-    // An execution that did not pass (here an unmodeled access) never yields a pass, whatever its console says.
     const unmodeled = testRun(evidence("UNMOD", elf, passText, "incomplete"));
     expect([unmodeled.json.status, unmodeled.json.tests[0].code]).toEqual([
       "incomplete",
       "execution-incomplete",
     ]);
-    // A LAB-03 HIL run of the same ELF is hardware evidence (a hand-written record here: no board is attached).
     const hil = join(wb, "embedded-lab-results", "HIL");
     mkdirSync(join(hil, "steps"), { recursive: true });
     writeFileSync(join(hil, "steps", "uart-1-1.log"), passText);
@@ -1145,7 +1106,6 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
       protocol: "stlink",
       physical: "unknown",
       probe: { alias: "stlink-a" },
-      // This run carries no VERA_REGISTRY_SHA256, so the registry was read unchecked.
       registryVerified: false,
     });
     const call = calls().find((c) => c.tool === "upload") as Json;
@@ -1166,7 +1126,6 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
   });
 
   it("takes esptool as the protocol of an espressif32 board that declares none, as the platform's code does", async () => {
-    // platform-espressif32 sets upload.protocol esptool in code for boards without one; the helper reads JSON only.
     const esp = join(coreDir, "platforms", "espressif32");
     await cp(join(coreDir, "platforms", "ststm32"), esp, { recursive: true });
     const manifest = JSON.parse(readFileSync(join(esp, "platform.json"), "utf8"));
@@ -1199,7 +1158,6 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     const first = `embedded-lab-results/${pio(["build", "--request", req]).json.runId}`;
     fake({ elf: { disco: demo }, map: { disco: join(standIns, "firmware-larger.map") } });
     const second = `embedded-lab-results/${pio(["build", "--request", req]).json.runId}`;
-    // Only output sections the ELF loads count: the map's .debug_info has an address too, discarded sections none.
     const one = pio(["size", "--build", first]);
     expect([one.code, one.json.map], one.stdout).toEqual([0, true]);
     expect(one.json.owners).toEqual([
@@ -1252,8 +1210,6 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     expect(done.json.upload).toMatchObject({ protocol: "esptool", port: "COM14", physical: "unknown" });
     expect(done.json.upload.probe).toBeUndefined();
     const call = calls().find((c) => c.tool === "upload") as Json;
-    // The port goes on the command line: through PLATFORMIO_UPLOAD_PORT it would enter PlatformIO's project checksum,
-    // which then differs from the build's and makes PlatformIO delete the build folder before uploading it.
     expect(call.argv).toEqual([
       "run",
       "-d",
@@ -1269,7 +1225,6 @@ describe.skipIf(!helperPython)("platformio helper against stand-ins (offline)", 
     ]);
     expect(call.env.PLATFORMIO_UPLOAD_PORT).toBeUndefined();
     expect(call.env.PLATFORMIO_UPLOAD_FLAGS).toBeUndefined();
-    // esptool takes a port, stlink a probe; a malformed port or both options are refused before anything opens.
     expect(upload("--probe", "stlink-a").json.code).toBe("usage");
     expect(upload("--port", "COM14 & calc").json.code).toBe("usage");
     expect(upload("--port", "COM14", "--probe", "stlink-a").json.code).toBe("usage");
@@ -1410,8 +1365,6 @@ describe.skipIf(!helperPython || !realRoot)(
       await rm(root, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
     });
     const real = (args: string[]) => helper(toolScript, args, {}, true);
-    /** The real prepare-packages (the network step; served from PlatformIO's caches once the core is filled), then
-     * the request with Unity's build script approved by hash, as the user would after reading it. */
     const readyReal = (name: string, fields: Json = {}) => {
       const environment = (fields.environment as string | undefined) ?? "disco";
       const prepared = real(["prepare-packages", "--request", request(name, fields)]);
@@ -1443,7 +1396,6 @@ describe.skipIf(!helperPython || !realRoot)(
       expect(a.inputs.before).toEqual(a.inputs.after);
       expect(existsSync(join(project, ".pio"))).toBe(false);
       if (realRenode) {
-        // The PlatformIO ELF on the LAB-06 profile: the board-basics protocol (integrated acceptance step 6/7).
         const elfFile = relativeToBench(
           join(folderOf(disco), a.artifacts.find((x: Json) => x.role === "elf").path),
         );
@@ -1525,8 +1477,6 @@ describe.skipIf(!helperPython || !realRoot)(
         );
         const packagesDir = join(realRoot as string, "core", "packages");
         if (!existsSync(join(packagesDir, "tool-stm32flash"))) {
-          // PlatformIO requires every ststm32 uploader for an upload target; only tool-openocd was provisioned here,
-          // so the helper refuses before the probe is touched and names what is missing.
           expect([upload.code, upload.json.code], JSON.stringify(upload.json)).toEqual([
             2,
             "packages-missing",
@@ -1582,7 +1532,6 @@ describe.skipIf(!helperPython || !realRoot)(
 
 const relativeToBench = (path: string) => path.slice(wb.length + 1).replaceAll("\\", "/");
 
-/** The renode plugin's helper against the real engine (LAB-06), on the stm32f4-discovery profile. */
 function renodeSim(args: string[]) {
   const [operation, ...rest] = args;
   return spawnSync(
@@ -1611,7 +1560,6 @@ function renodeSim(args: string[]) {
   );
 }
 
-/** The hook approvals of the installed Unity library's build script (the real Unity declares an extraScript). */
 function unityHooks(name: string, environment: string): Json[] {
   const folder = join(wb, "build", name, "libdeps", environment, "Unity");
   if (!existsSync(join(folder, "library.json"))) return [];

@@ -14,12 +14,10 @@ import { buildCatalogRelease, signCatalogRelease } from "./catalog-source.js";
 import { PluginStore } from "./store.js";
 
 const official = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../plugins");
-/** The versions of the plugins in the repository, which the catalog is built from: a plugin release changes no assertion. */
 const shipped = (id: string) =>
   (parse(readFileSync(join(official, id, "plugin.yaml"), "utf8")) as { version: string }).version;
 const SERIAL = shipped("serial-monitor");
 const ESPTOOL = shipped("esp32-esptool");
-/** A throwaway signing key pair: releases are signed with it and the client pins its public key. */
 const pair = (key = generateKeyPairSync("ed25519")) => ({
   privatePem: key.privateKey.export({ type: "pkcs8", format: "pem" }).toString(),
   publicPem: key.publicKey.export({ type: "spki", format: "pem" }).toString(),
@@ -43,7 +41,6 @@ type Manifest = Record<string, unknown> & {
   rules: Record<string, unknown>[];
   programs: Record<string, never>;
 };
-/** A small real two-plugin catalog; full official inventory is verified by packaging tests. */
 async function release(
   edit: (manifest: Manifest) => void = () => {},
   analysis?: "skills" | "extra" | "community" | "invalid skill" | "invalid Markdown",
@@ -93,7 +90,6 @@ async function release(
   await signCatalogRelease(out, keys.privatePem);
   return out;
 }
-/** A loopback catalog host serving `state.folder`; `state.requests` records every path. */
 async function host() {
   const state = { folder: "", requests: [] as string[], status: 200, failing: "" };
   const server = createServer(async (request, response) => {
@@ -124,7 +120,6 @@ async function fixture(
   const data = await temp("data");
   const store = new PluginStore({ root: join(data, "plugins") });
   let location = options.location;
-  // Most tests read the 0.x plugins, so the fixture defaults to the channel that lists them.
   let channel = options.channel ?? "pre-release";
   const publicKey = options.publicKey === undefined ? keys.publicPem : options.publicKey;
   const catalog = new PluginCatalog({
@@ -155,7 +150,6 @@ const sha = (folder: string) => async (name: string) => {
   const index = JSON.parse(await readFile(join(folder, "index.json"), "utf8"));
   return index.plugins.find((plugin: { id: string }) => plugin.id === name);
 };
-/** Edits the bundled and the pre-release index (the fixture's channel) and signs the release again. */
 async function rewriteIndex(folder: string, edit: (index: { plugins: Record<string, unknown>[] }) => void) {
   for (const name of ["index.json", "index-pre-release.json"]) {
     const path = join(folder, name);
@@ -166,7 +160,6 @@ async function rewriteIndex(folder: string, edit: (index: { plugins: Record<stri
   await signCatalogRelease(folder, keys.privatePem);
 }
 
-// REQ-FUNC-98ded47a
 it("reads the configured catalog and falls back to the bundled one when it is unreachable or invalid", async () => {
   const bundled = await release();
   const served = await release((manifest) => {
@@ -225,7 +218,6 @@ it("reads the configured catalog and falls back to the bundled one when it is un
   expect(none).toMatchObject({ source: "none", plugins: [], packs: [] });
 });
 
-// REQ-SEC-a3c31442
 it("treats a read redirected away from https or loopback http as unreachable", async () => {
   const { state, url } = await host();
   state.folder = await release();
@@ -259,7 +251,6 @@ it("treats a catalog read that never answers as unreachable when its timeout end
   }
 });
 
-// REQ-FUNC-f244f8f6
 it("installs a reviewed catalog plugin with its tier and the catalog source, once per review", async () => {
   const { state, url } = await host();
   state.folder = await release();
@@ -267,7 +258,6 @@ it("installs a reviewed catalog plugin with its tier and the catalog source, onc
   await catalog.view({ refresh: true });
   const timer = vi.spyOn(AbortSignal, "timeout");
   const reviewed = await catalog.review("serial-monitor");
-  // A package download gets a far longer limit than the index reads, so a slow connection still completes.
   expect(timer).toHaveBeenLastCalledWith(15 * 60_000);
   timer.mockRestore();
   expect(reviewed).toMatchObject({
@@ -280,7 +270,6 @@ it("installs a reviewed catalog plugin with its tier and the catalog source, onc
   expect(reviewed.review.manifest?.id).toBe("serial-monitor");
   expect(await kept()).toEqual([`${(await sha(state.folder)("serial-monitor")).sha256}.zip`]);
 
-  // A locked install folder keeps the reviewed zip, so Install can be retried without a new review (C14).
   const locked = vi.spyOn(store, "install").mockRejectedValueOnce(veraError("BUSY"));
   await expect(catalog.install("serial-monitor", reviewed.review.sha256)).rejects.toMatchObject({
     code: "BUSY",
@@ -314,7 +303,6 @@ it("installs a reviewed catalog plugin with its tier and the catalog source, onc
   expect((await store.list()).map((plugin) => plugin.id)).toEqual(["serial-monitor"]);
 });
 
-// REQ-SEC-449e334b
 it("refuses a zip whose hash or size differs from its entry and keeps nothing of it", async () => {
   const { state, url } = await host();
   state.folder = await release();
@@ -346,7 +334,6 @@ it("refuses a zip whose hash or size differs from its entry and keeps nothing of
   await expect(catalog.review("ghost")).rejects.toMatchObject({ code: "NOT_FOUND" });
 });
 
-// REQ-SEC-6305d7b7
 it("refuses a zip whose package does not match its entry and removes it", async () => {
   const { state, url } = await host();
   state.folder = await release();
@@ -363,7 +350,6 @@ it("refuses a zip whose package does not match its entry and removes it", async 
   expect(await kept()).toEqual([]);
 });
 
-// REQ-SEC-69f9d44d
 it("refuses to replace an installed plugin with a lower catalog version", async () => {
   const { state, url } = await host();
   state.folder = await release();
@@ -384,7 +370,6 @@ it("refuses to replace an installed plugin with a lower catalog version", async 
   expect((await catalog.review("serial-monitor")).version).toBe(manifest.version);
 });
 
-// REQ-SEC-69f9d44d - a pre-release plugin lowered from 1.0.0 is reinstalled, never migrated.
 it("keeps refusing a lowered plugin as an update and installs it after an uninstall", async () => {
   const { state, url } = await host();
   state.folder = await release();
@@ -418,7 +403,6 @@ it("keeps refusing a lowered plugin as an update and installs it after an uninst
   ]);
 });
 
-// REQ-FUNC-46079512
 it("requires a review for a first install and for updates that change programs or rules", async () => {
   const { state, url } = await host();
   state.folder = await release();
@@ -531,7 +515,6 @@ it.each(["extra", "community", "invalid skill", "invalid Markdown"] as const)(
   },
 );
 
-// REQ-FUNC-ce542246
 it("marks installed plugins with a higher catalog version as updates without fetching any zip", async () => {
   const { state, url } = await host();
   state.folder = await release();
@@ -554,13 +537,11 @@ it("marks installed plugins with a higher catalog version as updates without fet
   expect((await store.list())[0]?.version).toBe(SERIAL);
 });
 
-// REQ-PLAT-720aa4f2
 it("installs from the bundled catalog without any network", async () => {
   const bundled = await release();
   const { catalog, kept } = await fixture({ bundled });
   const view = await catalog.view({ refresh: false });
   expect(view.source).toBe("bundled");
-  // A review the user cancelled leaves nothing behind once the next review starts.
   const cancelled = await catalog.review("esp32-esptool");
   const reviewed = await catalog.review("serial-monitor");
   expect(await kept()).toEqual([`${(await sha(bundled)("serial-monitor")).sha256}.zip`]);
@@ -571,7 +552,6 @@ it("installs from the bundled catalog without any network", async () => {
     tier: "official",
     source: "catalog",
   });
-  // Overlapping calls run one after another: each review finishes before the next one clears the folder.
   const [first, second] = await Promise.all([
     catalog.review("esp32-esptool"),
     catalog.review("serial-monitor"),
@@ -580,7 +560,6 @@ it("installs from the bundled catalog without any network", async () => {
   expect(await kept()).toEqual([`${(await sha(bundled)("serial-monitor")).sha256}.zip`]);
 });
 
-// REQ-FUNC-b7ff35bf
 it("reads the selected channel's index from a remote catalog and every plugin from the bundled one", async () => {
   const bundled = await release();
   const { state, url } = await host();
@@ -608,7 +587,6 @@ it("reads the selected channel's index from a remote catalog and every plugin fr
   ]);
 });
 
-// REQ-SEC-3e11ffe4
 it("refuses a remote index without a signature and shows the bundled catalog", async () => {
   const bundled = await release();
   const { state, url } = await host();
@@ -618,7 +596,6 @@ it("refuses a remote index without a signature and shows the bundled catalog", a
   const { catalog, setLocation } = await fixture({ location: url, bundled });
   expect(await catalog.view({ refresh: true })).toMatchObject({ source: "remote" });
 
-  // A signature the server fails to send is a transfer problem, not a missing signature.
   state.failing = "index-pre-release.json.sig";
   expect(await catalog.view({ refresh: true })).toMatchObject({ source: "bundled", problem: "unreachable" });
   state.failing = "";
@@ -628,14 +605,12 @@ it("refuses a remote index without a signature and shows the bundled catalog", a
   expect(unsigned.plugins.find((plugin) => plugin.id === "serial-monitor")?.version).toBe(SERIAL);
   await expect(catalog.review("serial-monitor")).resolves.toMatchObject({ version: SERIAL });
 
-  // Offline, without a remote catalog, the bundled release needs no signature.
   setLocation(undefined);
   const offline = await catalog.view({ refresh: true });
   expect(offline.source).toBe("bundled");
   expect(offline.problem).toBeUndefined();
 });
 
-// REQ-SEC-d96c5192
 it("refuses a remote index changed after signing or signed with another key", async () => {
   const bundled = await release();
   const { state, url } = await host();
@@ -660,7 +635,6 @@ it("refuses a remote index changed after signing or signed with another key", as
   await writeFile(join(state.folder, "index-pre-release.json.sig"), "not base64 at all\n");
   expect(await changed.catalog.view({ refresh: true })).toMatchObject({ problem: "untrusted" });
 
-  // Another channel's signed index served under this channel's name: the signed channel field differs.
   await signCatalogRelease(state.folder, keys.privatePem);
   const stable = await fixture({ location: url, bundled, channel: "stable" });
   expect(await stable.catalog.view({ refresh: true })).toMatchObject({ source: "remote" });

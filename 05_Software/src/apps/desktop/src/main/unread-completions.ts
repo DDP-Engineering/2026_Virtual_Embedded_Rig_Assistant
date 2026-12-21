@@ -9,7 +9,6 @@ function sameSession(entry: ActivitySessionTarget, target: ActivitySessionTarget
   );
 }
 
-/** The newest unread completion markers for the lifetime of the desktop main process. */
 export class UnreadCompletions {
   private readonly entries = new Map<string, UnreadCompletion>();
 

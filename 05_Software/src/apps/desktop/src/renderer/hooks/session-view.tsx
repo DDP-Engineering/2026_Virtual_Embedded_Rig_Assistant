@@ -1,4 +1,3 @@
-// REQ-REL-4bea0006
 import { createContext, type ReactNode, useContext, useMemo } from "react";
 import { useSessionEvents } from "./use-session-events.js";
 
@@ -8,10 +7,6 @@ const SessionViewContext = createContext<
 >(undefined);
 function unchanged() {}
 
-/**
- * One session view per window (PERF-05): one snapshot, subscription and revision poll for the open
- * session, shared by the chat, Changes and artifacts, and Plan.
- */
 export function SessionViewProvider({
   id,
   workbenchId,
@@ -31,10 +26,6 @@ export function SessionViewProvider({
   return <SessionViewContext.Provider value={shared}>{children}</SessionViewContext.Provider>;
 }
 
-/**
- * The provider's view when it holds this session; otherwise (no provider, as in isolated component
- * tests, or another session) a view of its own, exactly as `useSessionEvents`.
- */
 export function useSessionView(
   id: string | undefined,
   changed: () => void = unchanged,

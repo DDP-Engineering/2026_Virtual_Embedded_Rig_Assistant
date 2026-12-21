@@ -103,7 +103,6 @@ test("the release-notes audit still runs, without the changelog warning, when Gi
   scratch.push(root);
   await mkdir(join(root, "release-notes"));
   await writeFile(join(root, "release-notes/unreleased.yaml"), version.emptyReleaseNotes);
-  // A search path without Git: the status call cannot start.
   vi.stubEnv("PATH", root);
   try {
     await expect(notes.auditReleaseNotes(root)).resolves.toEqual({

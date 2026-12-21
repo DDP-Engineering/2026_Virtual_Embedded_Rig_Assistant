@@ -1,12 +1,3 @@
-"""Segmentation, objects and the seven measures (spec REQ-DATA-945323e2 section 2).
-
-Objects are the 8-connected components of a ROI's segmented mask with at least `minAreaPx` pixels. Areas use each
-object's pixel count times the mapping's local area scale at its centroid (a contour polygon would lose about half a
-pixel all around a small hole); centroids come from the components; angles from the minimum-area rectangle of the
-largest object's outline mapped to the plane. A measure that needs an object and finds none, or whose largest object
-touches the ROI border, is unknown - never a pass.
-"""
-
 from __future__ import annotations
 
 import math
@@ -23,8 +14,8 @@ from .recipe import NEEDS_OBJECT, Criterion
 @dataclass
 class Blob:
     pixels: int
-    centroid: tuple[float, float]  # image pixels
-    outline: np.ndarray  # image pixels, N x 2
+    centroid: tuple[float, float]
+    outline: np.ndarray
     touches: bool
 
 
@@ -43,7 +34,6 @@ def segment(grey: np.ndarray, settings: dict[str, Any]) -> np.ndarray:
         threshold = settings["threshold"]
     above = image > threshold
     if above.all() or not above.any() or float(image[above].mean()) - float(image[~above].mean()) < settings["minContrast"]:
-        # No two populations of grey levels: a uniform background or noise holds no object.
         return np.zeros(image.shape, np.uint8)
     mask = above if settings["polarity"] == "bright" else ~above
     return mask.astype(np.uint8)

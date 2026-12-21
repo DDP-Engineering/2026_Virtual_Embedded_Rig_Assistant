@@ -62,7 +62,6 @@ class DumpcapHost extends FakeHost {
       failure = this.compileFailure;
       if (!failure) child.print("(000) ret      #4096\n");
     } else if (args.includes("-S")) {
-      // Statistics mode prints running counts until it is ended.
       child.print(`${interfaceId}\t3\t0\nrpcap://remote/eth0\t9\t0\n${interfaceId}\t41\t1\n`);
       return child;
     } else return child;
@@ -137,10 +136,8 @@ it("selects a local interface by ID or by name and refuses aliases and remote in
       reason: "interface_unavailable",
     });
   }
-  // The name discover lists selects the interface too, whatever its letter case.
   const named = await t.prepare({ ...input, interfaceId: "loopback" }).prepared;
   expect(named?.request.tool === "run_program" && named.request.args).toContain(interfaceId);
-  // dumpcap itself compiles the filter, so a host name is its business; no filter keeps every packet.
   const hostname = await t.prepare({ ...input, filter: "udp and host board.local" }).prepared;
   expect(hostname?.request.tool === "run_program" && hostname.request.args).toContain(
     "udp and host board.local",
@@ -175,7 +172,6 @@ it("prepares bounded approval and does not compile or acquire until the exact re
     risk: "device-read",
     plan: { limits: { maxSegments: 4 } },
   });
-  // The permission mode decides whether a capture asks, as for any device read.
   expect(candidate.request.explicitUserApproval).toBeUndefined();
   expect(candidate.request.args).toEqual(
     expect.arrayContaining([
@@ -189,7 +185,6 @@ it("prepares bounded approval and does not compile or acquire until the exact re
       "4096",
     ]),
   );
-  // Promiscuous unless the call turns it off.
   expect(candidate.request.args).not.toContain("-p");
   const quiet = await t.prepare({ ...rolling, promiscuous: false }).prepared;
   expect(quiet?.request.tool === "run_program" && quiet.request.args).toContain("-p");
@@ -420,7 +415,6 @@ it("keeps the complete packets of a single capture stopped before dumpcap closed
   const started = await candidate?.apply(signal);
   const [child] = t.captureProcesses();
   if (!child) throw Error("Missing capture process");
-  // A stop on Windows ends dumpcap without a close: whole packets, then a torn last block.
   await writeFile(filename(child.args), Buffer.concat([packet, packet.subarray(0, 20)]));
   const final = await t.control({ operation: "stop", captureId: started?.captureId });
   expect(final).toMatchObject({
@@ -502,7 +496,6 @@ it("uses the usual bounds when a call gives none and runs a long capture in the 
   expect(plain.request.args).toEqual(expect.arrayContaining(["duration:30"]));
   const long = await t.prepare({ ...input, durationSeconds: 600 }).prepared;
   if (long?.request.tool !== "run_program") throw Error("Missing program approval");
-  // Longer than a turn should wait: the call returns the capture's ID while dumpcap runs.
   const started = await long.apply(signal);
   expect(started).toMatchObject({ status: "running", captureId: expect.any(String) });
   expect(t.captureProcesses()).toHaveLength(1);

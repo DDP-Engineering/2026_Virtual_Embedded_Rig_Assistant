@@ -1,4 +1,3 @@
-// REQ-UX-032aab57 REQ-UX-58a693f3 REQ-UX-4a040003 REQ-UX-4a040004
 import {
   defaultFileOpenMode,
   type FileOpenMode,
@@ -11,7 +10,6 @@ import { useTranslation } from "react-i18next";
 import { setAppearancePreview } from "../hooks/appearance-preview.js";
 import { SettingsPageHeader, useSettingsDraft } from "./settings-page-header.js";
 
-/** Settings > Appearance: a draft previewed on screen at once, written only by Save. */
 export function AppearanceSettings({
   settings,
   disabled,

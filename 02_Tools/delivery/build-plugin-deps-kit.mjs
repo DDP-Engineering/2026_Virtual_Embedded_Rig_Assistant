@@ -19,9 +19,6 @@ import {
   zipFiles,
 } from "./delivery-common.mjs";
 
-// Builds the offline dependency kit of this host's platform with `vera catalog kit` (needs network and the
-// pinned uv) and zips it as 07_Delivery/vera-<version>/plugin-deps/vera-plugin-deps-<version>-<platform>.zip.
-// The other platform's zip in the same folder stays; SHA256SUMS lists both.
 const { values } = parseArgs({
   options: {
     platform: { type: "string" },

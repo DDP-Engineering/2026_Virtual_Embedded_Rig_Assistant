@@ -1,9 +1,3 @@
-"""The run's side of VERA's supervision (spec REQ-DATA-f2cbfc23 section 6, REQ-DATA-2be517ef section 5).
-
-VERA gives a supervised run a control folder ($VERA_RUN_CONTROL): the helper reports its phase and the camera's
-physical state in `state.json` and stops before the next frame when VERA creates `stop` there.
-"""
-
 from __future__ import annotations
 
 import json
@@ -41,7 +35,6 @@ class Lifecycle:
         return self.stopped
 
     def wait(self, seconds: float) -> bool:
-        """Sleep up to `seconds`, waking for a stop request; True when VERA asked to stop."""
         deadline = time.monotonic() + seconds
         while True:
             if self.stop_requested():

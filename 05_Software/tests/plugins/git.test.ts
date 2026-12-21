@@ -47,7 +47,6 @@ it("runs real Git history without approval, suppresses marker helpers, and commi
   const native = new core.NodeProcessHost(spawn);
   const home = join(root, "home");
   const starts: { args: readonly string[]; env: Readonly<Record<string, string>> }[] = [];
-  // Isolate user configuration while retaining real PATH and platform process behavior.
   const host: core.ProcessHost = {
     platform: native.platform,
     env: { ...native.env, HOME: home, USERPROFILE: home },
@@ -162,7 +161,6 @@ it("runs real Git history without approval, suppresses marker helpers, and commi
     const releaseHash = (await run(["rev-parse", "HEAD"])).output.trim();
     expect(releaseHash).toMatch(/^[0-9a-f]{40}$/);
 
-    // Git treats `stash -- list` as a push restricted to a file named list, not as a listing.
     await writeFile(join(bench, "list"), "original list file\nstashed list change\n");
     expect(classifyCommand(plugin.manifest.rules, "git", ["stash", "--", "list"], "git").risk).toBe(
       "device-write",
@@ -184,12 +182,9 @@ it("runs real Git history without approval, suppresses marker helpers, and commi
     for (const key of ["core.fsmonitor", "core.pager", "diff.external", "core.editor", "sequence.editor"])
       expect((await run(["config", key, configured], false)).exitCode).toBe(0);
     await writeFile(join(bench, ".git/hooks/pre-commit"), `#!/bin/sh\nexec '${script}'\n`, { mode: 0o755 });
-    // Positive control: the fsmonitor fixture really can execute through unguarded Git.
     await run(["status", "--short"], false);
     expect(await readFile(marker, "utf8")).toContain("executed");
     await rm(marker);
-    // Fabricated signed objects need no keys or GPG installation. The controlled verification
-    // program marks invocation even when it cannot verify the artificial signature.
     const tree = (await run(["rev-parse", "HEAD^{tree}"])).output.trim();
     const signedCommitFile = join(root, "signed.commit");
     await writeFile(
@@ -246,7 +241,6 @@ it("runs real Git history without approval, suppresses marker helpers, and commi
     expect(await readFile(marker, "utf8")).toContain("executed");
     await rm(marker);
     receipts.push({ control: "unguarded global diff.external executes the marker" });
-    // Also select a repository-local named external driver, independently of diff.external.
     expect((await run(["config", "--unset", "diff.external"], false)).exitCode).toBe(0);
     expect((await run(["config", "diff.fixture.command", configured], false)).exitCode).toBe(0);
     await writeFile(join(bench, ".git/info/attributes"), "file.txt diff=fixture\n");
@@ -350,7 +344,6 @@ it("runs real Git history without approval, suppresses marker helpers, and commi
       program: "git",
       risk: "device-write",
       args: ["commit", "-m", "Approved fixture change"],
-      // The card lists what the commit records, read by Git itself without a run.
       preview: expect.stringMatching(/file\.txt \| 1 \+\n 1 file changed, 1 insertion\(\+\)/),
     });
     expect(service.get(session.id).snapshot.approvals).toHaveLength(1);
@@ -418,8 +411,6 @@ it("runs real Git history without approval, suppresses marker helpers, and commi
     expect(refused).toEqual(Array<boolean>(5 + signatureCommands.length).fill(true));
     expect(service.get(bypass.id).snapshot.approvals).toEqual([]);
     expect(starts).toHaveLength(beforeBlocked);
-    // Git for Windows executes ':' using bundled sh, just as Linux does. The empty-message exit
-    // and successful no-op sequence-editor rebase prove the real environment, without interactive UI.
     await writeFile(join(bench, "file.txt"), "initial\nsecond\napproved change\n");
     const editor = await run(["commit", "--allow-empty"]);
     expect(editor.exitCode).not.toBe(0);
@@ -678,7 +669,6 @@ it("classifies every Git row and option-role collision at the highest risk", asy
     ["device-write", ["push", "origin", "main:other"]],
     ["device-write", ["push", "--repo=origin", "main"]],
     ["blocked", ["-c", "core.pager=echo", "branch", "-a", "-D", "x"]],
-    // The spellings a model types for everyday reads run without a card.
     ...[
       ["log", "--oneline", "-5"],
       ["log", "-1", "--format=%H"],
@@ -696,7 +686,6 @@ it("classifies every Git row and option-role collision at the highest risk", asy
       ["config", "--global", "get", "user.email"],
       ["bisect", "log"],
     ].map((args) => ["safe", args] as const),
-    // Creating a branch, unstaging and the identity of the first commit lose nothing.
     ...[
       ["checkout", "-b", "feature/adc"],
       ["checkout", "-b", "feature/adc", "origin/main"],
@@ -733,11 +722,9 @@ it("classifies every Git row and option-role collision at the highest risk", asy
   ] as const;
   for (const [risk, args] of cases) expect.soft(classify(args).risk, args.join(" ")).toBe(risk);
   expect(classify(["checkout", "--", "f"]).confirm).toBe("checkout");
-  // The typed word is one the user reads in the command, never a projected role.
   expect(classify(["reset", "--hard", "HEAD~1"]).confirm).toBe("reset");
   expect(classify(["stash", "drop"]).confirm).toBe("stash");
   expect(classify(["push", "--force-with-lease"]).confirm).toBe("push");
-  // A transfer may run long; every other command keeps the program's minute.
   for (const args of [
     ["clone", "url"],
     ["fetch"],

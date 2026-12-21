@@ -1,10 +1,6 @@
-// Cable table, format 1 (spec REQ-DATA-42ce122f): current ratings, conductor data and correction factors of one
-// cable type, typed from a cited public source. The format fixes its units: mm², A, °C, Ω/km, A·s^0.5/mm².
-// core/src/electrical/cable-table.ts checks references, order and links on top of the schema.
 import { z } from "zod";
 import { electricalIdSchema } from "./electrical-model-schema.js";
 
-/** Cable table files, `<table id>.json`, in this workbench folder. */
 export const cableTableDir = "electrical-automation-tables";
 export const cableTableLimits = {
   conductors: 40,

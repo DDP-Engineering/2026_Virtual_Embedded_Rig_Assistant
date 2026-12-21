@@ -53,7 +53,6 @@ test("built shell enforces the desktop security boundary", async () => {
     await page.locator('[data-i18n="nav.settings"]').click();
     await page.locator('[data-section="about"]').click();
     await expect(page.locator('[data-i18n="home.version"]')).toBeVisible({ timeout: 5000 });
-    // What's new starts collapsed and lists the bundled release notes when opened.
     const whatsNew = page.locator("[data-about-whats-new]");
     await expect(whatsNew).not.toHaveAttribute("open");
     await whatsNew.locator("summary").click();
@@ -74,7 +73,6 @@ test("built shell enforces the desktop security boundary", async () => {
       locale: app.getLocale(),
       portable: false,
     }));
-    // About also shows the runtime versions, read from the main process.
     const runtime = await app.evaluate(() => ({
       electron: process.versions.electron,
       chrome: process.versions.chrome,
@@ -115,7 +113,6 @@ test("built shell enforces the desktop security boundary", async () => {
     const info = await app.evaluate(({ BrowserWindow }) => {
       const window = BrowserWindow.getAllWindows()[0];
       if (!window) throw new Error("Missing window");
-      // Electron exposes this native inspection helper without public typings.
       const contents = window.webContents as unknown as { getLastWebPreferences(): Record<string, unknown> };
       return { minimum: window.getMinimumSize(), preferences: contents.getLastWebPreferences() };
     });
@@ -171,7 +168,6 @@ test("built shell enforces the desktop security boundary", async () => {
       )
       .toBe(original);
     expect(await page.evaluate(() => location.href)).toBe(original);
-    // A cancelled native navigation emits no commit event; resync Playwright's locator waiter.
     await page.reload();
     expect(await page.evaluate(() => window.open("https://example.com"))).toBeNull();
     expect(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().length)).toBe(1);
@@ -374,7 +370,6 @@ test("bridge subscriptions clean up and main denies a foreign real renderer", as
   try {
     app = await launch(userData);
     const page = await app.firstWindow();
-    // A fresh launch shows the empty canvas until a workbench is created or opened.
     await expect(page.locator("[data-empty-workbench]")).toBeVisible();
     await page.evaluate(() => {
       const bridge = (window as unknown as { vera: VeraBridge }).vera;
@@ -387,7 +382,6 @@ test("bridge subscriptions clean up and main denies a foreign real renderer", as
       app?.evaluate(async (_electron, path) => {
         const { pathToFileURL } = process.getBuiltinModule("node:url");
         const { compileFunction, constants } = process.getBuiltinModule("node:vm");
-        // The inspector evaluator has no import callback of its own.
         const load = compileFunction("return import(url);", ["url"], {
           importModuleDynamically: constants.USE_MAIN_CONTEXT_DEFAULT_LOADER,
         });
@@ -404,7 +398,6 @@ test("bridge subscriptions clean up and main denies a foreign real renderer", as
       probe.stop();
     });
     await emit();
-    // Drain a second invoke round trip after the event send, then observe no additional callback.
     await page.evaluate(() => (window as unknown as { vera: VeraBridge }).vera.invoke("app.info", {}));
     expect(
       await page.evaluate(() => (window as unknown as { probe: { events: string[] } }).probe.events),
@@ -445,7 +438,6 @@ test("validated settings update survives an application restart", async () => {
   try {
     app = await launch(userData);
     const page = await app.firstWindow();
-    // A fresh launch shows the empty canvas until a workbench is created or opened.
     await expect(page.locator("[data-empty-workbench]")).toBeVisible();
     const first = await page.evaluate(() =>
       (window as unknown as { vera: VeraBridge }).vera.invoke("app.settings.get", {}),
@@ -462,7 +454,6 @@ test("validated settings update survives an application restart", async () => {
     await page.evaluate(() => {
       const probe = { count: 0 };
       (window as unknown as { settingsProbe: typeof probe }).settingsProbe = probe;
-      // Other app events (such as session.capacity after a settings save) may arrive too; count settings ones.
       (window as unknown as { vera: VeraBridge }).vera.subscribe("app", (event) => {
         if (event.type === "settings.changed") probe.count++;
       });
@@ -570,7 +561,6 @@ test.describe("isolated development shell", () => {
       .update(readFileSync(join(desktop, "out/main/index.js")))
       .digest("hex");
   test.beforeAll(async () => {
-    // Main/preload compilation is preparation, independently bounded like the build-mode check.
     test.setTimeout(60000);
     buildRoot = await mkdtemp(join(desktop, "out-dev-test-"));
     originalEntryHash = entryHash();

@@ -1,7 +1,3 @@
-# The adaptor's worker: freecad-tool copies this folder into a staging folder and runs
-#   freecadcmd --safe-mode worker/worker_main.py
-# with VERA_FREECAD_REQUEST naming request.json. It runs inside FreeCAD's own Python, does one operation and writes
-# response.json next to the request. Nothing here reads the model's folder: the model is a copy in the staging folder.
 import json
 import os
 import sys
@@ -33,7 +29,7 @@ def _main():
         _respond({"ok": True, **result})
     except vera_ops.Refusal as refusal:
         _respond({"ok": False, "refused": True, "code": refusal.code, "message": str(refusal)})
-    except Exception as error:  # noqa: BLE001 - every failure becomes the response
+    except Exception as error:  # noqa: BLE001
         _respond({"ok": False, "code": "engine", "message": f"{type(error).__name__}: {error}"[:600],
                   "trace": traceback.format_exc()[-4000:]})
 

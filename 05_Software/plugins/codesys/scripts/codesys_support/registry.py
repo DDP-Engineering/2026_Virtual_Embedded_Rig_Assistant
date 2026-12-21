@@ -1,11 +1,3 @@
-"""The codesys-runtime targets of the workbench registry `lab/resources.json` (spec REQ-DATA-8443e166 section 6), read
-from $CODESYS_REGISTRY.
-
-VERA validates the whole document before it reserves the target; codesys-tool validates its own entries again (it
-runs without VERA in tests) and ignores entries of other kinds. A registry whose bytes differ from the approved hash
-($VERA_REGISTRY_SHA256) is refused before CODESYS starts.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -25,7 +17,6 @@ ADDRESS = re.compile(r"[0-9A-Fa-f]{1,4}(?:\.[0-9A-Fa-f]{1,4}){0,15}")
 NAME = re.compile(r"[\x20-\x7e]{1,64}")
 HOST = re.compile(r"(?:[A-Za-z0-9](?:[A-Za-z0-9.-]{0,252})|[0-9A-Fa-f:.]{2,45})")
 KEYS = {"alias", "kind", "gateway", "host", "port", "address", "runtime", "deviceName", "injection", "note"}
-# A target declared for test injection: a soft PLC without field I/O whose inputs codesys-tool test may write.
 INJECTION = ("simulated-io",)
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = 11740
@@ -85,7 +76,6 @@ def _target(raw: dict, where: str) -> Target:
 
 
 def load(alias: str) -> tuple[Target, str]:
-    """The named target and the registry's SHA-256."""
     raw_path = os.environ.get("CODESYS_REGISTRY", "")
     if not raw_path:
         raise refused("registry", "CODESYS_REGISTRY is not set; VERA sets it to <workbench>/lab/resources.json.")

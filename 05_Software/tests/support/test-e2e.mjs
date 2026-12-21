@@ -6,7 +6,6 @@ import { dirname, join } from "node:path";
 import { ensureDesktopTestBuild } from "./test-build.mjs";
 import { e2eLanes, needsSingleE2eRun } from "./test-execution.mjs";
 
-// The specs drive hooks that exist only in a build made with VERA_TEST=1; the build and Playwright inherit it.
 process.env.VERA_TEST ??= "1";
 const require = createRequire(import.meta.url);
 const vite = join(dirname(require.resolve("electron-vite/package.json")), "bin/electron-vite.js");
@@ -52,7 +51,6 @@ if (
   run(selected);
   process.exit(0);
 }
-// Stateful/interactive selection is left to one original Playwright run, never repartitioned.
 const single = needsSingleE2eRun(selected);
 if (single && (browserOnly || serialOnly))
   throw Error("Lane selection requires standard configuration, stateless filters and a text reporter");

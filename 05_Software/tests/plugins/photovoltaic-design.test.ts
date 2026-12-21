@@ -1,8 +1,3 @@
-// photovoltaic-design (REN-01, spec REQ-DATA-0bd14a9e): the helper runs as a real process on VERA_PV_PYTHON (a Python
-// with the pinned pvlib, pandas and numpy). tests/support/make-pv-weather.py writes the weather years and the overcast
-// closed form with numpy only - independent of pvlib. Without VERA_PV_PYTHON the helper tests report a skip.
-// REQ-DATA-0bd14a9e REQ-FUNC-0e104ac0 REQ-FUNC-2a26a4e6 REQ-FUNC-ebf53f3a REQ-FUNC-ad7139bc REQ-FUNC-bbc6f47c
-// REQ-FUNC-19c2d658 REQ-FUNC-9cd54312 REQ-FUNC-57c879b7 REQ-FUNC-0dec1c4d REQ-SEC-97c5b22b REQ-PLAT-f8ace924
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -324,7 +319,6 @@ describe.skipIf(!python)("photovoltaic-design helper", () => {
     expect(pv(["simulate-yield", "--project", project, "--results-dir", "../elsewhere"]).code).toBe(2);
     expect(existsSync(join(root, RESULTS))).toBe(false);
 
-    // The fall-back hour written twice in local time, once with each offset, is two distinct instants: accepted.
     const year = readFileSync(join(root, "weather", "overcast.csv"), "utf8")
       .trim()
       .split("\n");
@@ -379,7 +373,6 @@ describe.skipIf(!python)("photovoltaic-design helper", () => {
     expect(value(doc, "Clipped energy", "inv-main")).toBe(0);
     expect(existsSync(join(root, RESULTS, id, "report.md"))).toBe(true);
 
-    // Clear sky on a 2 kW inverter: AC never exceeds the limit and the clipping equals the PVWatts curve above it.
     const small = reference("clear.csv");
     small.inverters[0].acPower = 2000;
     small.method = { transposition: "perez", iam: "ashrae" };
@@ -399,7 +392,6 @@ describe.skipIf(!python)("photovoltaic-design helper", () => {
     }
     expect(clip).toBeGreaterThan(10);
     near(value(result(clipped), "Clipped energy", "inv-main"), clip, 0.001);
-    // Monthly AC and DC energy in the site's local time, from the hourly series (night hours carry the month boundary).
     const month = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Bucharest", month: "long" });
     const byMonth = new Map<string, [number, number]>();
     for (const row of rows) {
@@ -493,14 +485,12 @@ describe.skipIf(!python)("photovoltaic-design helper", () => {
       verdict: "fail",
       limit: { value: 420 },
     });
-    // Vmp follows gammaPmax - alphaIsc = -0.388 %/K (not betaVoc): 415 V at the 39.06 °C hottest cell.
     expect(criterion(doc2, "string-vmp-min", "pva-south").measured.value).toBeCloseTo(392.37, 1);
     expect(criterion(doc2, "string-vmp-max", "pva-south")).toMatchObject({
       verdict: "fail",
       limit: { value: 455 },
     });
     expect(criterion(doc2, "string-vmp-max", "pva-south").measured.value).toBeCloseTo(479.41, 1);
-    // 11.6 A of the south string and 9 A of the flat one, each at its own hottest cell temperature.
     for (const subject of ["pva-south", "pva-flat"])
       expect(criterion(doc2, "input-isc-max", subject)).toMatchObject({
         verdict: "fail",
@@ -560,11 +550,9 @@ describe.skipIf(!python)("photovoltaic-design helper", () => {
       expect(Math.abs(row.load_kw - row.self_kw - row.import_kw)).toBeLessThan(1e-5);
       expect(Math.abs(row.ac_kw - row.self_kw - row.export_kw)).toBeLessThan(1e-5);
     }
-    // 1 kW all year plus 1.2 kW on weekdays (2025 has 261 weekdays).
     near(value(doc, "Load energy", "pvp-roof-a"), 8760 + 1.2 * 24 * 261, 1e-6);
     expect(readFileSync(modelPath).equals(modelBefore)).toBe(true);
 
-    // Freshness as VERA lists it: current, then stale after a load or the weather file changes.
     const listed = async () =>
       (await listResults(root, parseModel(readFileSync(modelPath, "utf8")))).find(
         (entry) => entry.runId === id,
@@ -601,7 +589,6 @@ describe.skipIf(!python)("photovoltaic-design helper", () => {
     expect(pv(["match-load-profile", "--project", await write(project), "--run-id", id]).code).toBe(0);
     const rows = series(id);
     const at = (time: string) => rows.find((row) => row.time_utc === time)?.load_kw;
-    // Local noon in Bucharest is 10:00 UTC in winter (UTC+2) and 09:00 UTC in summer (UTC+3).
     expect([at("2025-01-15T09:00:00Z"), at("2025-01-15T10:00:00Z")]).toEqual([0, 2]);
     expect([at("2025-07-15T09:00:00Z"), at("2025-07-15T10:00:00Z")]).toEqual([2, 0]);
   });

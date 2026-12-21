@@ -6,12 +6,10 @@ import { Unzip, type UnzipFile, UnzipInflate } from "fflate";
 import type { ProcessHost } from "../ports.js";
 import { hostVariable } from "./process-tree.js";
 
-/** A download archive that is unreadable or would write outside its extraction folder. */
 export class ArchiveError extends Error {
   override name = "ArchiveError";
 }
 
-/** A zip entry path that could leave its extraction folder: absolute, a drive, an empty, `.` or `..` part. */
 function escapes(path: string): boolean {
   return (
     !path ||
@@ -22,16 +20,8 @@ function escapes(path: string): boolean {
   );
 }
 
-/** A guard against archive bombs only: far above any real dependency archive (a download ends at 2 GiB). */
 const ZIP_LIMITS = { bytes: 16 * 1024 ** 3, entries: 1_000_000 };
 
-/**
- * Extracts a zip into an empty folder, entry by entry as the file streams in (stored and deflate).
- * No entry may leave the folder (after `\` becomes `/`); entries are written as plain files and folders,
- * so a zip never creates a link. On Windows every name must also be one Windows can hold (no device name
- * such as AUX or NUL, no trailing dot): a vendor's `src/aux.c` is refused there with that reason and
- * extracts elsewhere (C14). An archive over `limits` is an ArchiveError.
- */
 export async function extractZip(
   file: string,
   target: string,
@@ -47,7 +37,6 @@ export async function extractZip(
   let bytes = 0;
   let pending: Promise<void> = Promise.resolve();
   const fail = (error: unknown) => {
-    // The cause keeps a filesystem error, such as a full disk, visible to callers.
     failure ??=
       error instanceof ArchiveError
         ? error
@@ -96,7 +85,6 @@ export async function extractZip(
       }
       chain(async () => {
         handle ??= mkdir(dirname(destination), { recursive: true }).then(async () => {
-          // `wx`: a second entry of the same name is refused instead of overwriting the first.
           const opened = await open(destination, "wx");
           handles.add(opened);
           return opened;
@@ -135,23 +123,17 @@ export async function extractZip(
   }
 }
 
-/** True when `path` is `root` or below it. */
 function inside(root: string, path: string): boolean {
   const rel = relative(root, path);
   return rel === "" || (!isAbsolute(rel) && rel.split(sep)[0] !== "..");
 }
 
-/**
- * Checks an extracted tree: files and folders, and links whose target resolves inside the tree. Any
- * other entry (FIFO, socket, device) or a link that leaves the tree is an ArchiveError.
- */
 export async function checkTree(root: string): Promise<void> {
   const walk = async (folder: string): Promise<void> => {
     for (const entry of await readdir(folder)) {
       const path = join(folder, entry);
       const info = await lstat(path);
       if (info.isSymbolicLink()) {
-        // Windows reports junction targets in the \\?\ namespace.
         const target = (await readlink(path)).replace(/^\\\\\?\\/, "");
         if (!inside(root, resolve(dirname(path), target)))
           throw new ArchiveError(`The archive link ${entry} points outside its folder.`);
@@ -162,10 +144,6 @@ export async function checkTree(root: string): Promise<void> {
   await walk(root);
 }
 
-/**
- * Whether bsdtar's whole output is its notice for entries it left out because Windows cannot represent their names
- * (non-ASCII names in a 7z), plus the closing line of a delayed exit. Anything else is a real archive problem.
- */
 export function bsdtarSkipsOnly(output: string): boolean {
   const lines = output
     .split(/\r?\n/)
@@ -181,11 +159,6 @@ export function bsdtarSkipsOnly(output: string): boolean {
   );
 }
 
-/**
- * The system tar that extracts `.tar.gz`, `.tgz`, `.tar.xz` and, on Windows, `.7z` (it detects the format itself):
- * bsdtar from System32 on Windows, GNU tar from /usr/bin or /bin elsewhere. Neither writes absolute
- * or `..` paths unless asked to; `checkTree` checks the links it leaves.
- */
 export function tarCommand(
   host: Pick<ProcessHost, "platform" | "env">,
   file: string,

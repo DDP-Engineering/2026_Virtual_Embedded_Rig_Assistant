@@ -176,7 +176,6 @@ test("native desktop accepts every size through preload and main, and retains it
   let app = await launch();
   try {
     let page = await app.firstWindow();
-    // Catch stale native/preload schemas before testing the renderer controls.
     await page.evaluate(() =>
       (window as unknown as { vera: VeraBridge }).vera.invoke("app.settings.update", {
         textScale: 0.75,

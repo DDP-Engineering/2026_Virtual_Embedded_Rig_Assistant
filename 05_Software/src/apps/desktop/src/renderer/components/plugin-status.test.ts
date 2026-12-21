@@ -10,12 +10,10 @@ const program = (more: Partial<PluginProgramStatus>): PluginProgramStatus => ({
   ...more,
 });
 
-// REQ-UX-157f139c
 it("derives the Dependencies check from the program statuses and the required plugins", () => {
   expect(dependencyCheck(undefined, false, [])).toEqual({ state: "unchecked", names: [] });
   expect(dependencyCheck([], false, [])).toEqual({ state: "ready", names: [] });
   expect(dependencyCheck([program({})], false, [])).toEqual({ state: "ready", names: [] });
-  // A missing optional program (another chip family's toolchain) leaves the dependencies ready.
   expect(
     dependencyCheck(
       [
@@ -37,7 +35,6 @@ it("derives the Dependencies check from the program statuses and the required pl
       ["serial-monitor"],
     ),
   ).toEqual({ state: "unavailable", names: ["a"] });
-  // A required plugin counts before any check.
   expect(dependencyCheck(undefined, false, ["serial-monitor"])).toEqual({
     state: "missing",
     names: ["serial-monitor"],
@@ -56,7 +53,6 @@ it("derives the Dependencies check from the program statuses and the required pl
     state: "external",
     names: ["vendor"],
   });
-  // A found external installation of a program VERA cannot download is the vendor's too.
   expect(dependencyCheck([program({ name: "ext", state: "missing", external: true })], false, [])).toEqual({
     state: "external",
     names: ["ext"],

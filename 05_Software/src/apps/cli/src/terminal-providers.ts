@@ -21,7 +21,6 @@ type Page =
   | { kind: "models"; ids: string[]; selected: Set<string>; id: string }
   | { kind: "result" };
 
-/** Keyboard-only profile management. Input is consumed locally, including redirects and API keys. */
 export async function openProviders(
   call: ControlCall,
   copy: ControlCopy,

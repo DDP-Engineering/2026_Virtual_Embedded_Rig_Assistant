@@ -2,13 +2,8 @@ import { veraError } from "@vera/shared";
 import { timeoutError } from "../llm/errors.js";
 import type { LlmEvent, LlmGateway, LlmRequest } from "../llm/gateway.js";
 
-/** How long a stopped or timed-out reply may take to answer its abort with the reply so far. */
 const PARTIAL_WAIT_MS = 500;
 
-/**
- * The reply so far that a provider sends when its request is aborted: it carries the usage of the
- * stopped or timed-out reply, which was otherwise never counted (G12). Undefined after the short wait.
- */
 async function abortedPartial(
   iterator: AsyncIterator<LlmEvent>,
   pending: Promise<IteratorResult<LlmEvent>>,
@@ -28,10 +23,6 @@ async function abortedPartial(
   }
 }
 
-/**
- * Timer runs only while requesting model output, excluding tool and approval work. Every stream event and
- * every provider activity report, reasoning included, restarts it. A model's own limit replaces the default.
- */
 export function timedGateway(gateway: LlmGateway, milliseconds: number): LlmGateway {
   if (!Number.isSafeInteger(milliseconds) || milliseconds <= 0) throw veraError("INVALID");
   const prepareModel = gateway.prepareModel?.bind(gateway);
@@ -49,7 +40,6 @@ export function timedGateway(gateway: LlmGateway, milliseconds: number): LlmGate
       const abort = () => controller.abort();
       request.signal.addEventListener("abort", abort, { once: true });
       if (request.signal.aborted) abort();
-      // Set only while a read is outstanding, so activity never starts the timer during tool work.
       let restart: (() => void) | undefined;
       const iterator = gateway
         .stream({

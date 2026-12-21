@@ -1,5 +1,3 @@
-"""Remote (board) paths: absolute, short, no dot segments, no backslash or control characters (REQ-SEC-d31255bc)."""
-
 from __future__ import annotations
 
 import re
@@ -43,5 +41,4 @@ def name(value: str) -> str:
 
 
 def startup(value: str) -> bool:
-    """boot.py or main.py in any letter case: MicroPython's FAT driver matches names case-insensitively."""
     return name(value).casefold() in STARTUP

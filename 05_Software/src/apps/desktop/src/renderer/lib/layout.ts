@@ -16,7 +16,6 @@ export const defaultLayout: Layout = {
   sidebarCollapsed: false,
   rightCollapsed: true,
 };
-/** The stored layout, or the defaults when it is missing or not in the current format. */
 export function readLayout(storage: Pick<Storage, "getItem">): Layout {
   try {
     const result = layoutSchema.safeParse(JSON.parse(storage.getItem(layoutKey) ?? "null"));
@@ -28,7 +27,5 @@ export function readLayout(storage: Pick<Storage, "getItem">): Layout {
 export function saveLayout(storage: Pick<Storage, "setItem">, layout: Layout): void {
   try {
     storage.setItem(layoutKey, JSON.stringify(layoutSchema.parse(layout)));
-  } catch {
-    /* Unavailable storage keeps this view functional. */
-  }
+  } catch {}
 }

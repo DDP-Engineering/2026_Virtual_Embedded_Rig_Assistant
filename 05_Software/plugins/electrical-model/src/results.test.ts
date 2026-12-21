@@ -1,4 +1,3 @@
-// Electrical results format 1 and freshness derived from input snapshots (spec REQ-DATA-06c0bd54 "Result document").
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import type { ElectricalModel, ElectricalResult } from "./electrical-model-schema.js";
@@ -12,7 +11,6 @@ const entity = (model: ElectricalModel, id: string): unknown =>
     ? model.project
     : [...model.objects, ...model.relations, ...model.sources].find((item) => item.id === id);
 
-/** A result of a fictional run that read the given entities of the model. */
 function resultOf(model: ElectricalModel, runId: string, ids: string[]): ElectricalResult {
   return {
     kind: "vera-electrical-result",
@@ -96,11 +94,8 @@ describe("freshness (REQ-FUNC-7f4b0a41)", () => {
     if (motor) motor.attributes = { ...(motor.attributes ?? {}), rcdTypes: "B" };
     const protection = edited.objects.find((item) => item.id === "prt-qf1");
     if (protection) protection.attributes = { ...(protection.attributes ?? {}), note: "spare way" };
-    // RCD types and protection data other than the rated current are not read by the network calculation.
     expect(resultFreshness(network, edited)).toEqual({ freshness: "current", changed: [], removed: [] });
-    // A producer that reads them sees the change.
     expect(resultFreshness(other, edited).changed).toEqual(["mot-p1", "prt-qf1"]);
-    // Built on, the network result carries what the model holds now.
     const { result, refreshed } = withCurrentInputs(network, edited);
     expect(refreshed).toEqual(["mot-p1", "prt-qf1"]);
     expect(resultFreshness({ ...result, producer: other.producer }, edited).freshness).toBe("current");
@@ -108,7 +103,6 @@ describe("freshness (REQ-FUNC-7f4b0a41)", () => {
     const current = rated.objects.find((item) => item.id === "prt-qf1")?.properties?.ratedCurrent;
     if (current) current.value = 50;
     expect(resultFreshness(network, rated).changed).toEqual(["prt-qf1"]);
-    // The curve sets the maximum disconnection length, so the network reads it too.
     const curve = structuredClone(edited);
     const breaker = curve.objects.find((item) => item.id === "prt-qf1");
     if (breaker) breaker.attributes = { ...(breaker.attributes ?? {}), curveCode: "B" };

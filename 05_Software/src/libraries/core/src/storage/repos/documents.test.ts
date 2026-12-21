@@ -33,7 +33,6 @@ it("validates chunks apart from the transaction that stores them", () => {
     expect(count("chunks")).toBe(0);
     db.transaction(() => rows.writeChunks(doc.id, valid))();
     expect([count("chunks"), count("embeddings"), count("document_extractions")]).toEqual([1, 1, 1]);
-    // A rejected chunk or vector set fails before anything is written.
     expect(() => rows.validateChunks([{ text: "x".repeat(1401), locator }])).toThrow();
     expect(() => rows.validateChunks([{ text: "page text", locator }], { ...derived, vectors: [] })).toThrow(
       "Invalid normalized embeddings.",

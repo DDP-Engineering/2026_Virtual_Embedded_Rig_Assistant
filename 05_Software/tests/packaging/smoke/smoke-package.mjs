@@ -1,4 +1,3 @@
-// REQ-TEST-8928f10f REQ-TEST-b111844b REQ-TEST-803bb75d
 import assert from "node:assert/strict";
 import { cp, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir, userInfo } from "node:os";
@@ -24,7 +23,6 @@ import {
 
 export async function smokePackage(options) {
   const root = options.resume ?? options.scratch ?? join(tmpdir(), `vera-smoke-${Date.now()}`);
-  // Claim a new root exclusively; never reuse or mutate somebody else's scratch.
   const input = await fileIdentity(options.artifact);
   let previous;
   if (options.resume) {
@@ -67,11 +65,9 @@ export async function smokePackage(options) {
     status: "FAIL",
   };
   let current, server, inferenceWatch;
-  // Windows without manual evidence: an elevated shell captures every launch with pktmon.
   const pktmonReason =
     process.platform === "win32" && !options.windowsEvidence ? pktmonUnavailable() : undefined;
   const windowsCapture = process.platform === "win32" && !options.windowsEvidence && !pktmonReason;
-  /** windows-capture.json lists each launch's capture and result; windows-evidence.json binds it to the artifact. */
   async function recordWindowsEvidence(complete) {
     const launches = report.launches.map((launch) => ({
       label: launch.label,
@@ -124,7 +120,6 @@ export async function smokePackage(options) {
     report.manual.windows = windowsEvidence(
       options.windowsEvidence ? JSON.parse(await readFile(options.windowsEvidence, "utf8")) : null,
       report.artifact.sha256,
-      // Without manual evidence: why the pktmon capture cannot run, or that it has not finished yet.
       windowsCapture ? "the automated pktmon capture did not finish" : pktmonReason,
     );
     if (options.windowsEvidence) {
@@ -145,8 +140,6 @@ export async function smokePackage(options) {
     const wb = await current.invoke("workbench.open", { folder: bench });
     assert.equal(wb.readOnly, false);
     const workbenchId = wb.config.id;
-    // REQ-SEC-b4170ade on Windows: indexing embeds the documents with ONNX Runtime in the Indexer's worker; the
-    // app's Node utility processes are sampled from now on.
     const telemetry = process.platform === "win32" ? inferenceTelemetryWatch() : undefined;
     const sampling =
       telemetry &&
@@ -171,8 +164,6 @@ export async function smokePackage(options) {
     assert(search.results.length > 0, "Real local embedding search returned no result");
     offline.search = search;
     if (telemetry) {
-      // The search above is keyword-only: ORT ran for the index's embeddings. Wait until samples saw it loaded,
-      // or the sampling failed.
       await until(
         () => telemetry.seenOnnxRuntime() || sampling.failed(),
         "ONNX Runtime loaded for the embeddings",
@@ -198,7 +189,6 @@ export async function smokePackage(options) {
     const offlineSession = await current.invoke("session.create", { modelRef: null });
     await current.page.reload();
     await current.page.locator(`[data-session="${offlineSession.id}"]`).click();
-    // The Files tab shows the workbench as a tree: open each folder of the path, then click the PDF's row.
     const filesTab = current.page.getByRole("tab", { name: "Files", exact: true });
     if (!(await filesTab.isVisible())) await current.page.locator('[data-toggle="right"]').click();
     await filesTab.click();
@@ -214,7 +204,6 @@ export async function smokePackage(options) {
     await current.page.waitForFunction(
       () => document.querySelector(".pdf-viewer")?.getAttribute("data-ready") === "true",
     );
-    // The viewer renders every page; the first one must be painted.
     offline.canvas = await current.page
       .locator(".pdf-viewer canvas")
       .first()
@@ -251,7 +240,6 @@ export async function smokePackage(options) {
     current = await launchObserved(context, "scripted", report, exactLoopback(server.port));
     await current.identity();
     await current.invoke("workbench.open", { folder: bench });
-    // Keep the copied workbench focused on the two tools the bounded provider fixture exercises.
     await current.invoke("workbench.config.update", {
       patch: { tools: { disabled: builtinToolNames.filter((name) => name !== "read" && name !== "write") } },
     });
@@ -333,7 +321,6 @@ export async function smokePackage(options) {
       await current.page.screenshot({ path: join(root, "failure.png") }).catch(() => {});
     }
   } finally {
-    // REQ-SEC-b4170ade: an offline run that failed earlier still reports what its sampling saw.
     if (inferenceWatch) {
       await inferenceWatch.sampling.stop().catch(() => {});
       inferenceWatch.run.inferenceTelemetry ??= inferenceWatch.telemetry.result();
@@ -341,7 +328,6 @@ export async function smokePackage(options) {
     await current?.finish().catch((error) => {
       report.closeError = String(error);
     });
-    // After the last launch's capture has stopped, so every launch has its result.
     if (report.error && windowsCapture && report.launches.length)
       await recordWindowsEvidence(false).catch((evidenceError) => {
         report.evidenceError = String(evidenceError);

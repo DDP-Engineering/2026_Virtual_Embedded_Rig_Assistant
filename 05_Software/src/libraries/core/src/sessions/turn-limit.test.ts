@@ -26,16 +26,11 @@ function deferred() {
   return { promise, resolve };
 }
 
-/** The text of the request's last user message. */
 function userText(request: LlmRequest): string {
   const last = [...request.messages].reverse().find((message) => message.role === "user");
   return JSON.stringify(last?.content ?? "");
 }
 
-/**
- * One replay folder and gateway shared by several workbenches: a message containing "hold" waits until the
- * test releases it (or the turn is aborted), "fail" ends with a provider failure, "edit" asks to write.
- */
 async function harness() {
   const fixtures = await mkdtemp(join(tmpdir(), "vera-turn-limit-replay-"));
   cleanup.push(() => rm(fixtures, { recursive: true, force: true }));
@@ -101,14 +96,12 @@ async function harness() {
     const sessions = () => (handle.db.prepare("SELECT COUNT(*) AS n FROM sessions").get() as { n: number }).n;
     return { service, handle, count, sessions, root };
   }
-  /** Settles once the gateway has received `n` requests. */
   const streams = (n: number) => expect.poll(() => requests.length, { timeout: 2000 }).toBe(n);
   const held = (n: number) => expect.poll(() => holds.length, { timeout: 2000 }).toBe(n);
   return { workbench, requests, holds, streams, held, prepareModel };
 }
 
 describe("App-wide concurrent-turn limit", () => {
-  // REQ-FUNC-52e97b95
   it("refuses a fourth turn across two workbenches before recording or requesting anything", async () => {
     const h = await harness();
     const limit = new TurnLimit({ limit: () => 3 });
@@ -137,7 +130,6 @@ describe("App-wide concurrent-turn limit", () => {
     for (const hold of h.holds) hold.release();
   });
 
-  // REQ-FUNC-76e132bb
   it("queues a steering message into an active turn without a new slot at the limit", async () => {
     const h = await harness();
     const limit = new TurnLimit({ limit: () => 1 });
@@ -158,7 +150,6 @@ describe("App-wide concurrent-turn limit", () => {
     await a.service.waitIdle(session.id);
   });
 
-  // REQ-REL-11f00fcd
   it("holds a slot through an approval wait and releases it once on Stop, failure, completion and close", async () => {
     const h = await harness();
     const limit = new TurnLimit({ limit: () => 3 });
@@ -195,7 +186,6 @@ describe("App-wide concurrent-turn limit", () => {
     expect(limit.state()).toEqual({ active: 0, limit: 3 });
   });
 
-  // REQ-REL-11f00fcd
   it("releases the slot when a turn cannot be created after admission", async () => {
     const h = await harness();
     const limit = new TurnLimit({ limit: () => 1 });
@@ -209,7 +199,6 @@ describe("App-wide concurrent-turn limit", () => {
     expect(limit.state()).toEqual({ active: 0, limit: 1 });
   });
 
-  // REQ-REL-1b33797f
   it("never admits more simultaneous starts than the limit across workbenches", async () => {
     const h = await harness();
     const limit = new TurnLimit({ limit: () => 2 });
@@ -230,7 +219,6 @@ describe("App-wide concurrent-turn limit", () => {
     expect(limit.state().active).toBe(0);
   });
 
-  // REQ-FUNC-56f63014
   it("applies a lowered limit to later sends and lets admitted turns finish", async () => {
     const h = await harness();
     let value = 3;
@@ -256,7 +244,6 @@ describe("App-wide concurrent-turn limit", () => {
     expect(limit.state()).toEqual({ active: 0, limit: 1 });
   });
 
-  // REQ-FUNC-74c5be27
   it("refuses a delegated launch at the limit before preparing its model or creating a child", async () => {
     const h = await harness();
     const limit = new TurnLimit({ limit: () => 1 });
@@ -271,7 +258,6 @@ describe("App-wide concurrent-turn limit", () => {
     expect(h.prepareModel.mock.calls.length).toBe(prepared);
     expect(a.sessions()).toBe(1);
 
-    // The parent agent's session_launch tool reports the same refusal as its result.
     const ctx = createToolContext(a.root);
     ctx.delegation = bindDelegatedSessionHost(a.service, parent.id, () => "turn-parent");
     const launch = delegatedSessionTools.find((tool) => tool.name === "session_launch");
@@ -289,7 +275,6 @@ describe("App-wide concurrent-turn limit", () => {
     await a.service.waitIdle(parent.id);
   });
 
-  // REQ-FUNC-74c5be27 REQ-REL-1b33797f REQ-REL-11f00fcd
   it("refuses a delegated launch whose slot is taken while its model is prepared, creating no child", async () => {
     const h = await harness();
     const limit = new TurnLimit({ limit: () => 1 });
@@ -319,7 +304,6 @@ describe("App-wide concurrent-turn limit", () => {
     expect(limit.state().active).toBe(0);
   });
 
-  // REQ-FUNC-74c5be27 REQ-FUNC-261cdc27
   it("keeps the per-workbench delegations cap below the app-wide limit", async () => {
     const h = await harness();
     const limit = new TurnLimit({ limit: () => 8 });

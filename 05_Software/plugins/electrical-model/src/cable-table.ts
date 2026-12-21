@@ -1,6 +1,3 @@
-// Cable tables (spec REQ-DATA-42ce122f "Cable table file"): strict format-1 reading, lookups and the confined
-// file access. A rating and its factors are looked up at the next tabulated value at or above the input, never
-// interpolated; where the table gives no factor, the standard's formula or table stands in (the caller records it).
 import { createHash } from "node:crypto";
 import { lstat, readdir, readFile } from "node:fs/promises";
 import { PathGuard } from "../../../src/libraries/core/src/workbench/path-guard.js";
@@ -82,7 +79,6 @@ function semanticProblems(table: CableTable, fileId: string | undefined): ModelP
   return problems;
 }
 
-/** The table, or its problems (at most 20). `fileId` is the file name the id must equal. */
 export function checkCableTable(
   raw: unknown,
   fileId?: string,
@@ -98,7 +94,6 @@ export function checkCableTable(
   return problems.length ? { problems } : { table: parsed.data };
 }
 
-/** Parses a table document; throws `Invalid cable table:` lines. */
 export function parseCableTable(text: string, fileId?: string): CableTable {
   let raw: unknown;
   try {
@@ -113,7 +108,6 @@ export function parseCableTable(text: string, fileId?: string): CableTable {
 
 const TABLE_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)+$/;
 
-/** The table ids of the workbench's table folder (file names only; reading checks each table). */
 export async function listCableTables(
   root: string,
   excludedRoots: readonly string[] = [],
@@ -137,7 +131,6 @@ export async function listCableTables(
     .slice(0, cableTableLimits.files);
 }
 
-/** Reads `electrical-automation-tables/<id>.json` strictly, using the host input guard (confined by default). */
 export async function readCableTableFile(
   root: string,
   id: string,
@@ -169,7 +162,6 @@ export async function readCableTableFile(
   };
 }
 
-/** The factor at the next tabulated point at or above `value`; undefined when the table does not cover it. */
 function pointFactor<T>(
   points: readonly T[],
   key: (point: T) => number,
@@ -216,8 +208,6 @@ export function tableRating(
     )?.current;
 }
 
-/** IEC 60364-5-52 (B.52.14 basis): sqrt((thetaMax - thetaA) / (thetaMax - thetaRef)); undefined at or above
- * the maximum conductor temperature. */
 export function temperatureFactorFormula(
   table: CableTable,
   method: string,
@@ -229,8 +219,6 @@ export function temperatureFactorFormula(
   return Math.sqrt((max - ambient) / (max - reference));
 }
 
-/** IEC 60364-5-52 Table B.52.17 row 1 (bunched in air, on a surface, embedded or enclosed); a count between two
- * columns takes the next higher one; beyond 20 circuits stays at 20. */
 const B52_17: readonly (readonly [number, number])[] = [
   [1, 1],
   [2, 0.8],
@@ -249,8 +237,6 @@ export function standardGroupingFactor(circuits: number): number {
   return (B52_17.find(([count]) => count >= circuits) ?? B52_17[B52_17.length - 1])?.[1] as number;
 }
 
-/** IEC 60364-5-54 Annex A: k = K * sqrt(ln(1 + (thetaF - thetaI) / (beta + thetaI))), copper K 226, beta 234.5,
- * aluminium K 148, beta 228; thetaI the maximum operating and thetaF the short-circuit temperature. */
 export function adiabaticK(table: CableTable): number {
   const [constant, beta] = table.cable.material === "copper" ? [226, 234.5] : [148, 228];
   const initial = table.cable.maxConductorTemperature;

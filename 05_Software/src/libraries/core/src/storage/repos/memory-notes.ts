@@ -19,7 +19,6 @@ import {
 import type Database from "better-sqlite3";
 import type { ZodType } from "zod";
 
-/** The host supplies trusted attribution. The model only supplies note content. */
 export type MemoryNoteActor = { kind: "user" } | { kind: "agent"; source: MemoryNoteSource };
 export type MemoryNoteMatch = MemoryNoteMetadata & { excerpt: string };
 export interface MemoryNotePage<T = MemoryNoteMetadata> {
@@ -68,7 +67,6 @@ function metadata({
   });
 }
 
-/** Indexed note operations on one captured workbench database. */
 export class MemoryNotesRepository {
   constructor(
     private readonly db: Database.Database,
@@ -196,7 +194,6 @@ export class MemoryNotesRepository {
     })();
   }
 
-  /** Delete the confirmed number of notes, including their FTS entries via the delete trigger. */
   reset(expectedCount: number): number {
     this.assertWritable();
     const count = checked(memoryResetCountSchema, expectedCount);
@@ -260,7 +257,6 @@ export class MemoryNotesRepository {
   ): boolean {
     if (turn?.messageId === messageId) return true;
     if (turn && turn.messageId === null) {
-      // An ordinary turn records its initiating prompt before the start, with a session update in between.
       const previous = this.db
         .prepare(
           `SELECT type,json_extract(payload_json,'$.messageId') AS messageId FROM events

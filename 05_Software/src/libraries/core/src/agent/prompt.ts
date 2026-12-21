@@ -11,49 +11,35 @@ import type { Clock } from "../ports.js";
 export interface PromptEnvironment {
   clock: Clock;
   osFamily: "windows" | "linux";
-  /** The shell run_command uses, so the model writes that shell's syntax on the first try. */
   shell?: string | undefined;
   veraVersion: string;
-  /** The current session mode, independently of the workbench default. */
   permissionMode: WorkbenchConfig["agent"]["permission_mode"];
   indexedDocuments: number;
-  /** The branch checked out in the workbench's Git repository, when it is in one. */
   gitBranch?: string | undefined;
 }
 
-/** One enabled program of the `<programs>` block. */
 export interface ProgramPromptEntry {
   name: string;
   version: string | null;
   plugin: string;
   description: string;
   skills: readonly string[];
-  /** The plugin is enabled but this program is not installed: run_program cannot run it. */
   missing?: boolean | undefined;
 }
 
 export interface SystemPromptInput {
   workbench: Pick<WorkbenchConfig, "name" | "advanced">;
-  /** Decoded .vera/WORKBENCH.md; whitespace is significant. */
   pinned: string;
-  /** Already resolved available metadata, in display order. */
   skills: readonly { name: string; description: string }[];
-  /** Enabled programs that resolve to an executable, in display order. */
   programs?: readonly ProgramPromptEntry[];
-  /** The session offers the help tool. */
   help?: boolean;
-  /** The host offers the built-in command shell. */
   commands?: boolean;
-  /** The workbench's resolved memory state; absent when the host has no workbench memory. */
   memory?: "on" | "off";
-  /** Roles beside the always-on core parts (REQ-FUNC-ae959c47); default Electronics assistant alone. */
   roles?: readonly PromptRole[];
-  /** The session's recorded machine snapshot; its Machine block follows Environment (REQ-FUNC-90aa3568). */
   machine?: MachineSnapshot;
   env: PromptEnvironment;
 }
 
-/** The part of the system prompt a section holds; text outside every section is the role line. */
 export type PromptSectionKind =
   | "rules"
   | "workbench"
@@ -62,7 +48,6 @@ export type PromptSectionKind =
   | "environment"
   | "machine"
   | "bypass";
-/** One block of the final text, as UTF-16 offsets into it (REQ-FUNC-d1ba52d3). */
 export interface PromptSection {
   kind: PromptSectionKind;
   start: number;
@@ -71,16 +56,10 @@ export interface PromptSection {
 
 export interface SystemPrompt {
   text: string;
-  /** UTF-16 code units, like String.length; distinct from bytes or tokens. */
   characters: number;
-  /** The blocks of `text` in order. The builder records them, so WORKBENCH.md content cannot move them. */
   sections: PromptSection[];
 }
 
-/**
- * One sentence group of a rule, labelled core (always kept), shared (kept while any role is on) or the role that
- * keeps it; a rule's text is its kept parts joined with one space.
- */
 type RulePart = readonly [label: "core" | "shared" | PromptRole, text: string];
 type Rule = readonly RulePart[];
 const core = (text: string): RulePart => ["core", text];
@@ -123,7 +102,6 @@ const rules: Rule[] = [
   [shared("When documents are in English, search in English even if the conversation is not.")],
   [shared("Answer in the user's language.")],
 ];
-/** Replaces the search_docs rule while no document is indexed, so turns do not start with an empty search. */
 const noDocumentsRule: Rule = [
   core("The workbench has no indexed documents yet: do not call search_docs."),
   electronics(
@@ -146,10 +124,6 @@ const programRule: Rule = [
     "Never guess serial ports, chip types or flash offsets: list the ports and read the build output.",
   ),
 ];
-/**
- * Each role's instructions, one rule per line, in prompt order after the canonical rules (REQ-FUNC-0463e27a, spec
- * REQ-FUNC-9441c5d6); keyed by role, so a role without instructions does not compile.
- */
 const roleInstructions: Record<PromptRole, readonly string[]> = {
   architect: [
     "As system architect: turn the stated requirements into a system design before detail work: functional blocks, the interfaces between them, the power budget and the split between hardware, firmware and software.",
@@ -255,7 +229,6 @@ const roleInstructions: Record<PromptRole, readonly string[]> = {
 const roleRules: Rule[] = promptRoleIds.flatMap((role) =>
   roleInstructions[role].map((line): Rule => [[role, line]]),
 );
-/** Each role's identity in the role line; Core alone sets none (REQ-FUNC-ae959c47). */
 const roleIdentity: Record<PromptRole, string> = {
   architect: "a system architect",
   electronics: "an engineering assistant for electronics and embedded work",
@@ -272,7 +245,6 @@ const roleIdentity: Record<PromptRole, string> = {
   reviewer: "a design reviewer",
   writer: "a technical writer",
 };
-/** VERA and the workbench, with the identities of the roles on in canonical order. */
 function roleLine(workbench: string, roles: readonly PromptRole[]): string {
   const identities = promptRoleIds.filter((role) => roles.includes(role)).map((role) => roleIdentity[role]);
   if (identities.length === 0) return `You are VERA, working on the workbench "${workbench}".`;
@@ -280,7 +252,6 @@ function roleLine(workbench: string, roles: readonly PromptRole[]): string {
   const named = identities.length > 0 ? `${identities.join(", ")} and ${last}` : last;
   return `You are VERA, ${named} on the workbench "${workbench}".`;
 }
-/** The rule's text for the roles, or undefined when they keep none of its parts. */
 function ruleText(rule: Rule, roles: readonly PromptRole[]): string | undefined {
   const kept = rule
     .filter(([label]) => label === "core" || (label === "shared" ? roles.length > 0 : roles.includes(label)))
@@ -308,7 +279,6 @@ function pinnedContext(pinned: string, limit: ReturnType<typeof pinnedContextLim
   return `${pinned.slice(0, end)}\n[.vera/WORKBENCH.md truncated at ${limit.kib} KiB (UTF-8).]`;
 }
 
-/** Canonical engineering context (system prompt, `.agentic/knowledge/agent-runtime.md`); host ports supply all environment data. */
 export function buildSystemPrompt({
   workbench,
   pinned,

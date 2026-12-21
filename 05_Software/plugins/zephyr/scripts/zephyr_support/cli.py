@@ -1,5 +1,3 @@
-"""Command line of the `zephyr` helper (spec REQ-DATA-d8ecee6a section 3)."""
-
 from __future__ import annotations
 
 import argparse
@@ -78,7 +76,7 @@ def main(argv: list[str] | None = None) -> int:
         return tests.test_run(cwd, spelled, args.test_build, args.scenario, args.evidence, args.results_dir)
     except Refused as error:
         return refuse(error, operation)
-    except Exception as error:  # noqa: BLE001 - every failure ends in one JSON document
+    except Exception as error:  # noqa: BLE001
         emit({"format": 1, "kind": "zephyr-result", "operation": operation, "status": "error", "code": "internal",
               "reason": f"{type(error).__name__}: {str(error)[:300]}",
               "trace": traceback.format_exc(limit=6)[-1500:]})

@@ -1,13 +1,3 @@
-// The wokwi plugin's wokwi-tool against a scripted fake wokwi-cli (tests/support/fake-wokwi-cli.py), including Stop
-// through VERA's real runner. No test reaches Wokwi's cloud and no Wokwi account or token is used: this is evidence
-// for the helper's offline checks, job binding, token handling and outcome mapping, not for a cloud simulation, an
-// electrical test or a real board. An opt-in block runs the real wokwi-cli 0.29.1 offline (VERA_TEST_WOKWI_CLI).
-// The toolchain Python needs PyYAML 6.0.3 (environment.md).
-// REQ-DATA-d985bb3d REQ-PLAT-59efa984 REQ-FUNC-718d9e1b REQ-FUNC-447f33d6 REQ-SEC-1b90a69a REQ-FUNC-380b0542
-// REQ-FUNC-c9e7ad20 REQ-FUNC-0d39321d REQ-DATA-14b295ed REQ-SEC-11ca382d REQ-SEC-450de6ab REQ-SEC-fa87b102
-// REQ-SEC-3ab66bb9 REQ-SEC-c0479ece REQ-FUNC-4ba54556 REQ-REL-85779c4c REQ-REL-fb090330
-// REQ-REL-88c06ac8 REQ-REL-6d7d4558 REQ-DATA-6e0fbd5a REQ-REL-01c5b557 REQ-FUNC-3c5b6470 REQ-FUNC-5576edcd
-// REQ-FUNC-1b2f02bd REQ-TEST-dce7445c
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -32,7 +22,6 @@ const sha = (data: string | Buffer) => createHash("sha256").update(data).digest(
 // biome-ignore lint/suspicious/noExplicitAny: printed JSON documents, checked field by field.
 type Json = Record<string, any>;
 
-/** The toolchain's Python, which runs wokwi-tool and the fake CLI; it needs PyYAML 6.0.3. */
 const python = (() => {
   const name = process.env.VERA_TEST_PYTHON ?? (windows ? "python" : "python3");
   const found = spawnSync(name, ["-I", "-c", "import sys, yaml; print(sys.executable)"], {
@@ -85,7 +74,6 @@ afterEach(async () => {
   for (const root of roots.splice(0)) await rm(root, { recursive: true, force: true });
 });
 
-/** A workbench `work/` with an Arduino Uno project whose firmware an arduino-tool compile run produced. */
 async function bench(script_: Json = {}) {
   const root = await realpath(await mkdtemp(join(tmpdir(), "vera-wokwi-")));
   roots.push(root);
@@ -171,7 +159,6 @@ async function bench(script_: Json = {}) {
     ]);
   const line = (fields: Json = {}) =>
     `${JSON.stringify({ format: 1, scope: "wokwi", ref: "ci", password: TOKEN, ...fields })}\n`;
-  /** `input` null starts the helper with stdin closed. */
   const simulate = (jobId = "job-1", runId = "run-1", input: string | null = line(), extra: string[] = []) =>
     run(
       [
@@ -246,7 +233,6 @@ describe("manifest", () => {
     ])
       expect(risk("wokwi-tool", [operation, "--x", "y"])).toBe("safe");
     expect(risk("wokwi-tool", ["--version"])).toBe("safe");
-    // An unknown subcommand matches no rule: VERA's default for unmatched commands applies, with no note.
     expect(classifyCommand(m.rules, "wokwi-tool", ["frobnicate"])).toMatchObject({
       risk: "device-write",
       notes: [],
@@ -694,10 +680,8 @@ describe("run-scenario", () => {
     const result = b.simulate();
     expect([result.code, result.doc.errors[0].code]).toEqual([2, "job-changed"]);
     expect(b.simulations()).toEqual([]);
-    // A line of another scope would end credential-missing if it were read: the job check comes first.
     expect(b.simulate("job-1", "run-2", b.line({ scope: "mqtt" })).doc.errors[0].code).toBe("job-changed");
   });
-  /** Rewrites a file of a prepared job and its job.json entry, so every hash matches again. */
   const tamper = async (folder: string, relative: string, content: string | Buffer, role = "config") => {
     const path = join(folder, ...relative.split("/"));
     await mkdir(join(path, ".."), { recursive: true });
@@ -781,7 +765,6 @@ describe("run-scenario", () => {
       { input: b.line() },
     );
     expect(other.doc.errors[0].code).toBe("credential-mismatch");
-    // With a line of another scope on stdin, the account check still answers first: stdin was not read yet.
     const first = b.run(
       [
         "run-scenario",
@@ -1172,7 +1155,6 @@ describe.skipIf(!realCli)("the real wokwi-cli 0.29.1, offline only (REQ-TEST-dce
     ]);
     const job = join(b.work, "arduino-iot-results", "job-1");
     const support = join(pluginFolder, "scripts");
-    // The argv run-scenario would use, built by the helper's own function, run against the real CLI with no token.
     const code = [
       "import json, sys, subprocess, os",
       `sys.path.insert(0, ${JSON.stringify(support)})`,

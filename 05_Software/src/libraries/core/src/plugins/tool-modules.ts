@@ -9,7 +9,6 @@ import type { PluginProgramHook, PluginProgramPrepare } from "./program-extensio
 import type { LoadedPlugin } from "./store.js";
 import { type ToolModuleTrust, trustedToolModule } from "./tool-module-trust.js";
 
-/** A catalog module is self-contained and declares the tools the host may register. */
 export interface PluginToolModule {
   tools: readonly ToolDefinition[];
   lifecycle?: PluginLifecycle;
@@ -65,7 +64,6 @@ function validModule(value: unknown, names: readonly string[]): value is PluginT
   );
 }
 
-/** The error a plugin's declared tools give when its package cannot be authenticated (C14). */
 export class UntrustedToolModuleError extends Error {
   constructor(id: string) {
     super(
@@ -75,10 +73,6 @@ export class UntrustedToolModuleError extends Error {
   }
 }
 
-/**
- * Loads exact authenticated bytes. A file replaced after verification can never become an import.
- * An unauthenticated module is not loaded; `untrusted` hears about it, so it is never dropped silently.
- */
 export async function loadPluginToolModule(
   plugin: LoadedPlugin,
   trust: ToolModuleTrust,
@@ -97,7 +91,6 @@ export async function loadPluginToolModule(
   return { ...module, tools: module.tools.map(scopeTool) };
 }
 
-/** The module gets the current call's authorities without the host's session store or credential service. */
 function scopeTool(tool: ToolDefinition): ToolDefinition {
   const { available, matches, prepare, publish } = tool;
   const scope = (ctx: ToolContext): ToolContext => {
@@ -164,7 +157,6 @@ export async function loadPluginTools(
     const id = plugin.manifest.id;
     const known = availability.get(id);
     if (known !== undefined) return known;
-    // Refuse a dependency cycle while the chain is being visited.
     availability.set(id, false);
     const available = plugin.manifest.requires.every((required) => {
       const dependency = byId.get(required);

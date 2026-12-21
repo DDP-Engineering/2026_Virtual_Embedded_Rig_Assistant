@@ -1,8 +1,3 @@
-"""Waveform amplitudes and the current descriptor (spec REQ-DATA-3d15fdfc §3 and §5.3).
-
-Peak, RMS and average are different numbers; every function here names which one it takes and returns.
-"""
-
 from __future__ import annotations
 
 import math
@@ -16,8 +11,6 @@ SHAPES = (*SYMMETRIC, "pulse", "dc")
 
 @dataclass(frozen=True)
 class Factors:
-    """Amplitudes of a shape for a peak of 1."""
-
     rms: float
     average: float
     rectified: float
@@ -34,7 +27,6 @@ def factors(shape: str, duty: float | None = None) -> Factors:
     if shape == "pulse":
         if duty is None:
             raise ValueError("A pulse needs its duty cycle.")
-        # At duty 1 the pulse train is a constant level, like dc.
         return Factors(math.sqrt(duty), duty, duty, 1.0 if duty < 1 else 0.0)
     if shape == "dc":
         return Factors(1.0, 1.0, 1.0, 0.0)
@@ -43,18 +35,14 @@ def factors(shape: str, duty: float | None = None) -> Factors:
 
 @dataclass(frozen=True)
 class Current:
-    """A current over one whole period. `average` is None when the request did not give one; `peak` is the
-    highest instantaneous value when the form defines it; `note` is the assumption a shorthand form implies."""
-
     rms: float
     average: float | None
-    form: str  # rms, dc, dc-ripple, plain, pulse, sine, triangle or square
+    form: str
     peak: float | None = None
     note: str | None = None
 
     @property
     def ripple_rms(self) -> float | None:
-        """The RMS of the part that alternates around the average (None without an average)."""
         if self.average is None:
             return None
         return math.sqrt(max(self.rms * self.rms - self.average * self.average, 0.0))
@@ -77,8 +65,6 @@ RIPPLE_NOTE = (
 
 
 def current(reader: Reader, key: str, *, required: bool = True) -> Current | None:
-    """Reads a current descriptor: a quantity (DC), `{rms, average?}`, `{dc, ripplePeakToPeak?}` or
-    `{shape, peak, duty?}`."""
     raw = reader.raw(key)
     if isinstance(raw, str) or (isinstance(raw, dict) and "value" in raw):
         value = reader.value(key, "current")
@@ -145,7 +131,6 @@ def current(reader: Reader, key: str, *, required: bool = True) -> Current | Non
 
 
 def report_current(result, found: Current) -> None:
-    """Adds the RMS and, when known, the average of a descriptor to the results, and the assumption of its form."""
     result.add("currentRms", found.rms, "current")
     if found.average is not None:
         result.add("currentAverage", found.average, "current")

@@ -16,7 +16,6 @@ export const browserLimits = {
   lifetimeMs: 30 * 60_000,
 } as const;
 
-/** Main-process operations for an owned session; page handles stay in the main process. */
 export interface BrowserSession {
   readonly closed: AbortSignal;
   newTab(): Promise<Page>;
@@ -40,7 +39,6 @@ interface HostOptions {
   launch?: typeof launchBrowser;
 }
 
-/** Owns Chromium sessions from authorization to release, including in-flight startups. */
 export class BrowserHost {
   private readonly policy: BrowserNetworkPolicy;
   private readonly launch: typeof launchBrowser;
@@ -56,7 +54,6 @@ export class BrowserHost {
     this.launch = options.launch ?? launchBrowser;
   }
 
-  /** A caller signal cancels startup. Close the session or its workbench to cancel after startup. */
   open(owner: BrowserOwner, startupSignal?: AbortSignal): Promise<BrowserSession> {
     if (this.suspended || this.shutdownPromise || startupSignal?.aborted)
       return Promise.reject(new BrowserError("cancelled"));
@@ -77,7 +74,6 @@ export class BrowserHost {
     return entry.ready;
   }
 
-  /** Read an existing lease without giving the caller a way to create a browser. */
   current(owner: BrowserOwner): Promise<BrowserSession> | undefined {
     const entry = this.entries.get(keyFor(owner));
     return entry?.controller.signal.aborted === false ? entry.ready : undefined;
@@ -157,7 +153,6 @@ export class BrowserHost {
       await untilAborted(Promise.resolve(lease.attach(context, signal)), signal);
       signal.throwIfAborted();
 
-      // Keep rejected popups off the agent surface while Chromium closes them.
       const rejected = new WeakSet<Page>();
       const discarded = new WeakSet<Page>();
       context.on("page", (page) => {
@@ -227,7 +222,6 @@ export class BrowserHost {
   }
 
   private async closeEntries(entries: Entry[]): Promise<void> {
-    // Wait for all owned sessions even if one of their cleanup steps fails.
     const results = await Promise.allSettled(entries.map((entry) => this.closeEntry(entry)));
     const failures = results.filter((result) => result.status === "rejected").map((result) => result.reason);
     if (failures.length) throw new AggregateError(failures, "Browser session cleanup failed");
@@ -253,7 +247,6 @@ export class BrowserHost {
   }
 }
 
-/** Stop waiting for browser I/O at the caller's deadline or lease revocation. */
 export async function untilAborted<T>(operation: Promise<T>, signal: AbortSignal): Promise<T> {
   let abort: () => void = () => {};
   const cancelled = new Promise<never>((_resolve, reject) => {

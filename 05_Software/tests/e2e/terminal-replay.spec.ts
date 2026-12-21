@@ -157,7 +157,6 @@ api.invoke = (channel, input) => channel.startsWith('terminal.')
     expect(count()).toBe(before);
     await query("TWO");
     expect(count()).toBe(before + 1);
-    // Hiding selectors must only detach the view, never terminate its PTY or foreground program.
     const running = join(root, "running.cjs");
     await writeFile(running, "setInterval(() => console.log('HIDDEN_TAB_TICK'), 300);\n");
     service.input(

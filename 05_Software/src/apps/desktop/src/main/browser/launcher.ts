@@ -93,10 +93,8 @@ export async function launchBrowser(
   try {
     const configuration = await prepareBrowserProfile(profile, proxyServer);
     signal.throwIfAborted();
-    // playwright-core loads with the first browser, not at app start (D5).
     const { chromium } = await import("playwright-core");
     signal.throwIfAborted();
-    // Playwright uses the local debugging pipe. Only a fresh non-persistent context is exposed.
     profileContext = await chromium.launchPersistentContext(profile, {
       ...browserLaunchOptions(executable, proxyServer, remaining(), certificatePin, configuration),
       acceptDownloads: false,
@@ -122,7 +120,6 @@ export async function launchBrowser(
       serviceWorkers: "block",
       viewport: null,
     });
-    // Linux Chromium can stop creating tabs when the only visible window closes.
     context.once("page", () => void initialPage.close().catch(cancel));
     signal.throwIfAborted();
     return {

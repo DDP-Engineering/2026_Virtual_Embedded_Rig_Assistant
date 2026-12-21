@@ -1,8 +1,3 @@
-// The power_quality write tool (spec REQ-DATA-4dc5e2c7): evaluates power factor correction at one board from an
-// optional CURRENT network result, a measurement file of that board and one industrial catalog, and prepares ONE new
-// result file through the write flow. The model, the measurement file and the catalog are only read; no step is
-// switched and no regulator is set.
-
 import type { PreparedChange } from "../../../src/libraries/core/src/tools/changes.js";
 import {
   type ToolContext,
@@ -22,7 +17,6 @@ import { catalogWarningNote, readCatalogFile } from "../../industrial-catalog/sr
 import { readMeasurementFile } from "./measurements.js";
 import { analyzePowerQuality, powerQualityRequestSchema } from "./power-quality.js";
 
-/** Runs the engine and prepares the new result file; nothing is written before the change is applied. */
 export async function preparePowerQuality(
   ctx: ToolContext,
   raw: unknown,

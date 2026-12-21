@@ -43,11 +43,6 @@ function messageCategory(message: Message): ContextCategory {
   return text.startsWith(derivedHistoryHeader) ? "checkpoint" : "user";
 }
 
-/**
- * Split a request's counted context into categories (REQ-FUNC-d1ba52d3). Each part is sized like the
- * conservative counter sizes it (UTF-8 JSON bytes plus framing, a fixed estimate per image), then the
- * sizes are scaled so the categories add up exactly to `totalTokens`, the request's own count.
- */
 export function contextBreakdown(
   input: ContextInput,
   sections: readonly PromptSection[] | undefined,
@@ -59,7 +54,6 @@ export function contextBreakdown(
     if (size > 0) raw.set(category, (raw.get(category) ?? 0) + size);
   };
 
-  // The system prompt and the request framing; text outside every section is role wording.
   let covered = 0;
   for (const section of sections ?? []) {
     if (section.start < covered || section.end > input.system.length) continue;
@@ -87,7 +81,6 @@ export function contextBreakdown(
     if (vision) add("images", imagePaths(message).length * estimatedImageTokens);
   }
 
-  // Largest-remainder rounding keeps the sum equal to the counted total.
   const sum = [...raw.values()].reduce((n, size) => n + size, 0);
   if (totalTokens <= 0 || sum <= 0) return {};
   const shares = [...raw.entries()].map(([category, size]) => {

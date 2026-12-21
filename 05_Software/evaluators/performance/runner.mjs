@@ -1,4 +1,3 @@
-// REQ-TEST-df5ff0ba REQ-TEST-a14f8f9b REQ-TEST-58d27601 REQ-TEST-5c4d259f REQ-SEC-4bebe590
 import { execFileSync, spawn } from "node:child_process";
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { cpus, hostname, platform, release, tmpdir, totalmem } from "node:os";
@@ -39,9 +38,7 @@ export async function deadline(operation, milliseconds, terminate) {
         timer = setTimeout(() => {
           try {
             terminate();
-          } catch {
-            /* rejection still owns the deadline */
-          }
+          } catch {}
           reject(Error("external-deadline"));
         }, milliseconds);
       }),
@@ -94,7 +91,6 @@ async function sourceIdentity() {
     .split("\0")
     .filter(Boolean)
     .sort();
-  // Run Git at the repository root so planning/journals and new sources are included.
   const files = [];
   for (const path of untracked) files.push([path, hash(await readFile(resolve(software, "..", path)))]);
   return {
@@ -224,11 +220,6 @@ export async function run(options) {
     await page.locator("[data-transcript]").getByText(session.last, { exact: false }).waitFor();
     await page.locator("#chat-message:not(:disabled)").waitFor();
   };
-  /*
-   * Opens side b (no other scenario verifies its content hash, and injected durable events persist),
-   * then replays one reply through the main-process hub while the renderer records heartbeat gaps
-   * until the final message.done text is rendered. No provider is called.
-   */
   const stream = { deltas: 2000, intervalMs: 2 };
   const streamSample = async (sample, session, marker, prepareStart) => {
     await select(session);
@@ -398,7 +389,6 @@ export async function run(options) {
       fixtureHash: fixture.fixtureHash,
       ...(options.typing ? { diagnostic: "typing" } : {}),
       harnessHash: hash({
-        // Only the harness code: README.md and baselines/ live in the same folder and must not change it.
         scripts: await treeHash(resolve(software, "evaluators/performance"), (path) =>
           /^[^/]+\.mjs$/.test(path),
         ),
@@ -473,7 +463,6 @@ export async function run(options) {
                     .locator("[data-transcript]")
                     .getByText(target.last, { exact: false })
                     .waitFor({ timeout: timeoutMs });
-                  // The last screen is shown; older rows may still be mounting (PERF-07).
                   firstScreenMs = performance.now() - start;
                   const composer = page.locator("#chat-message:not(:disabled)");
                   await composer.fill("performance draft", { timeout: timeoutMs });

@@ -1,8 +1,3 @@
-// The motor_drives write tool (spec REQ-DATA-79118f9a): compares starting and drive methods per motor, sizes the
-// proposed assembly from one industrial catalog and prepares ONE new result file through the write flow. A stored
-// protection-coordination result (and the network result it names) is optional: its verdicts are copied when named.
-// The model, the catalog and every device are only read; no drive is configured or parameterised.
-
 import type { PreparedChange } from "../../../src/libraries/core/src/tools/changes.js";
 import {
   type ToolContext,
@@ -22,7 +17,6 @@ import { readModelFile, readResultFile } from "../../electrical-model/src/tools.
 import { catalogWarningNote, readCatalogFile } from "../../industrial-catalog/src/catalog-tool.js";
 import { analyzeMotorDrives, motorDrivesRequestSchema } from "./motor-drives.js";
 
-/** A stored result of the named producer; a stale one is used and said so in `notes`. */
 async function storedResult(
   root: string,
   runId: string,
@@ -44,7 +38,6 @@ async function storedResult(
   return result;
 }
 
-/** Runs the engine and prepares the new result file; nothing is written before the change is applied. */
 export async function prepareMotorDrives(
   ctx: ToolContext,
   raw: unknown,
@@ -74,7 +67,6 @@ export async function prepareMotorDrives(
       toolExcludedRoots(ctx),
     );
     const networkRun = protection.conditions.networkRun;
-    // The network result only supplies the nominal voltage, which the model's source gives as well.
     try {
       if (!networkRun || !("text" in networkRun)) throw Error("it names no network run");
       network = await storedResult(

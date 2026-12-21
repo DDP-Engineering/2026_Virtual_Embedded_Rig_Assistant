@@ -11,10 +11,6 @@ import {
   veraError,
 } from "@vera/shared";
 
-/**
- * Reads a help file only when its real path stays below the real `root` and it is a regular file within the page
- * size limit; anything else, a symlink that leaves the root included, counts as absent.
- */
 export async function readHelpFile(
   root: string,
   path: string,
@@ -35,10 +31,6 @@ export async function readHelpFile(
   }
 }
 
-/**
- * An installed plugin's help: `<folder>/help/<language>.md`, else `help/en.md`; undefined when it has neither. The
- * file's real path must stay below `<folder>/help`.
- */
 export async function readPluginHelp(
   folder: string,
   language: HelpLanguage,
@@ -46,7 +38,6 @@ export async function readPluginHelp(
 ): Promise<{ title: string; language: HelpLanguage; content: string } | undefined> {
   signal?.throwIfAborted();
   const root = join(folder, "help");
-  // The help folder itself must be the package's own folder, not a link that leaves the package.
   try {
     const [base, real] = await Promise.all([realpath(folder), realpath(root)]);
     if (relative(base, real) !== "help") return undefined;
@@ -61,11 +52,9 @@ export async function readPluginHelp(
   return undefined;
 }
 
-/** App help: `<root>/<language>/<page>.md`, read-only, English when a language lacks a page. */
 export class HelpLibrary {
   constructor(private readonly root: string) {}
 
-  /** The pages of `language`, English pages filling its gaps; index first, then its links, then by name. */
   async list(language: HelpLanguage, signal?: AbortSignal): Promise<HelpPageSummary[]> {
     const pages = await this.load(language, signal);
     if (language !== "en") await this.load("en", signal, pages);
@@ -75,7 +64,6 @@ export class HelpLibrary {
     });
   }
 
-  /** One page in `language`, else in English; NOT_FOUND when neither exists, INVALID for a malformed name. */
   async read(page: string, language: HelpLanguage, signal?: AbortSignal): Promise<HelpPage> {
     signal?.throwIfAborted();
     if (!helpPageNameSchema.safeParse(page).success) throw veraError("INVALID");

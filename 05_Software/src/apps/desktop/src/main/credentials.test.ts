@@ -158,7 +158,6 @@ describe("main encrypted credential store", () => {
   ])(
     "saves without a storage choice when the system cannot encrypt, available=%s backend=%s",
     async (available, backend) => {
-      // REQ-SEC-47e726a7
       const h = harness(available, backend);
       await h.store.load();
       expect(h.store.secureStorage).toBe(false);
@@ -173,7 +172,6 @@ describe("main encrypted credential store", () => {
     },
   );
   it("reports a credential saved on a system that encrypts as encrypted", async () => {
-    // REQ-SEC-47e726a7
     const h = harness();
     await h.store.modify("openai", async () => ({ type: "api_key", key: secret }));
     expect(JSON.parse(h.disk.get("/data/credentials.json") ?? "").entries.openai).toMatchObject({
@@ -183,21 +181,20 @@ describe("main encrypted credential store", () => {
     expect(h.store.secureStorage).toBe(true);
     expect(h.store.storage("openai")).toBe("encrypted");
   });
-  it.each([
-    // Version 1 is the only credentials format during development (AGENTS.md).
-    '{"schemaVersion":2,"entries":{}}',
-    "broken",
-  ])("starts empty on a damaged file %s and keeps a copy of it", async (raw) => {
-    const h = harness();
-    h.disk.set("/data/credentials.json", raw);
-    expect(await h.store.list()).toEqual([]);
-    expect(h.disk.get("/data/credentials.json")).toBe(raw);
-    expect(h.disk.get("/data/credentials.json.damaged")).toBe(raw);
-    expect(h.logger.log).toHaveBeenCalledWith("warn", "credentials.file.damaged");
-    await h.store.modify("openai", async () => ({ type: "api_key", key: secret }));
-    expect(await h.reload().read("openai")).toEqual({ type: "api_key", key: secret });
-    expect(h.disk.get("/data/credentials.json.damaged")).toBe(raw);
-  });
+  it.each(['{"schemaVersion":2,"entries":{}}', "broken"])(
+    "starts empty on a damaged file %s and keeps a copy of it",
+    async (raw) => {
+      const h = harness();
+      h.disk.set("/data/credentials.json", raw);
+      expect(await h.store.list()).toEqual([]);
+      expect(h.disk.get("/data/credentials.json")).toBe(raw);
+      expect(h.disk.get("/data/credentials.json.damaged")).toBe(raw);
+      expect(h.logger.log).toHaveBeenCalledWith("warn", "credentials.file.damaged");
+      await h.store.modify("openai", async () => ({ type: "api_key", key: secret }));
+      expect(await h.reload().read("openai")).toEqual({ type: "api_key", key: secret });
+      expect(h.disk.get("/data/credentials.json.damaged")).toBe(raw);
+    },
+  );
   it.each([true, false])(
     "seals an entry under a rotated key again at the next save, never while loading (sealed=%s)",
     async (sealed) => {
@@ -253,7 +250,6 @@ describe("main encrypted credential store", () => {
       ["warn", "credentials.entries.skipped", { ids: ["mqtt:bench", "malformed"] }],
     ]);
     expect(h.files.writeAtomic).toHaveBeenCalledTimes(2);
-    // U11: the settings views can tell the user to enter an unreadable key again; a new key clears it.
     expect([
       store.unreadable("mqtt:bench"),
       store.unreadable("malformed"),
@@ -276,7 +272,6 @@ describe("main encrypted credential store", () => {
     h.files.writeAtomic.mockRejectedValueOnce(new Error(secret));
     await expect(
       h.store.modify("openai", async () => ({ type: "api_key", key: "fake-next-private" })),
-      // The message names the file problem, not an internal error (U11).
     ).rejects.toMatchObject({ code: "INTERNAL", messageKey: "provider.credentialsUnsaved" });
     expect(await h.store.read("openai")).toEqual({ type: "api_key", key: secret });
     expect(h.disk.get("/data/credentials.json")).toBe(raw);

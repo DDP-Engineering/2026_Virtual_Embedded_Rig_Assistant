@@ -60,11 +60,11 @@ it("reads inline rows and a CSV file to the same series in fixed units, empty ce
   expect(fromCsv.times).toEqual(inline.times);
   expect([...fromCsv.values.entries()]).toEqual([...inline.values.entries()]);
   expect(inline.values.get("activePower")).toEqual([20, 22.5, 30]);
-  expect(inline.values.get("reactivePower")).toEqual([15, null, 20]); // kvar
+  expect(inline.values.get("reactivePower")).toEqual([15, null, 20]);
   expect(inline.values.get(columnKey({ quantity: "harmonicVoltage", order: 5 }))).toEqual([
     0.015, 0.02, 0.025,
   ]);
-  expect(inline.gaps).toBe(1); // 00:15 -> 01:00 is 3 intervals
+  expect(inline.gaps).toBe(1);
   expect(inline.intervalSeconds).toBe(900);
   expect(inline.notes).toEqual([]);
   expect(inline.assumed).toEqual([]);
@@ -118,7 +118,6 @@ it("reads a CSV as an analyser exports it: ; or tab, decimal comma, quotes, padd
   const tab = read("time\tP\tQ\tU5\n2026-11-02 00:00\t20\t15000\t1.5\n2026-11-02T00:15:00\t22,5\t\t2\n");
   expect(tab.times).toEqual(["2026-11-02T00:00:00", "2026-11-02T00:15:00"]);
   expect(tab.values.get("activePower")).toEqual([20, 22.5]);
-  // An offset keeps the instant; month-first dates are recognised by a second field above 12.
   const american = read(
     "time,P,Q,U5\n11/13/2026 11:45:00 PM,20,15000,1.5\n11/14/2026 12:00:00 AM,21,15000,1.5\n",
   );
@@ -167,7 +166,7 @@ it("converts energy per interval to the average power and reads a year of 15-min
     lines.push(`${new Date(start + index * 900_000).toISOString()};5;2,5`);
   const year = read(lines.join("\n"), energy);
   expect(year.times).toHaveLength(35040);
-  expect(year.values.get("activePower")?.[0]).toBeCloseTo(20, 9); // 5 kWh in 15 min
+  expect(year.values.get("activePower")?.[0]).toBeCloseTo(20, 9);
   expect(year.values.get("reactivePower")?.[35039]).toBeCloseTo(10, 9);
   expect(year.notes.join("\n")).toMatch(/Ea is energy per interval \(kWh\): converted to the average power/);
   expect(
@@ -216,11 +215,9 @@ it("refuses a file whose columns, header or rows cannot be read, saying what was
   expect(problem({ ...base(), columns: [base().columns[1], base().columns[0]], rows })).toMatch(
     /first column/,
   );
-  // The header that was found and the names that are expected.
   expect(problem(csvFile(), csv.replace("time,P,Q,U5", "Zeit,P,Q,U7"))).toMatch(
     /Header found: "Zeit,P,Q,U7"\. Column names expected: time, P, Q, U5 \(not found: time, U5\)/,
   );
-  // A decimal comma in a comma-separated file cannot be assigned to the columns.
   expect(problem(csvFile(), "time,P,Q,U5\n2026-11-02T00:00:00+01:00,22,5,15000,1,5\n")).toMatch(
     /every row has more cells than the header \(row 1 has 6 cells, the header 4\).*decimal comma/,
   );

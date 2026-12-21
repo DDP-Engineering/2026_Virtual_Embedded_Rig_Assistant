@@ -1,4 +1,3 @@
-// REQ-NFR-83ac0a94, REQ-REL-25ceaa1d, REQ-FUNC-25254fe8
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { LlmEvent, LlmGateway, LlmRequest } from "../llm/gateway.js";
 import { timedGateway } from "./timed-gateway.js";
@@ -36,7 +35,6 @@ async function run(gateway: LlmGateway, model: string, elapse: number) {
     }))
       events.push(event);
   })();
-  // A stopped or timed-out reply then waits up to half a second for the provider's reply so far.
   await vi.advanceTimersByTimeAsync(elapse + 1_000);
   await done;
   return events;
@@ -80,7 +78,6 @@ it("reports a silent stream as a timeout naming the limit in seconds", async () 
   expect(await run(timedGateway(inner(silent), 300_000), "openai/m", 300_000)).toEqual([timeout(300)]);
 });
 
-// G12 of the 2026-12-19 review: the usage of a stopped or timed-out reply was not counted.
 it("passes on the reply so far, with its usage, that a provider sends when the request is aborted", async () => {
   const usage = { input: 1200, output: 40, cacheRead: 0, cacheWrite: 0, totalTokens: 1240 };
   const partial = { role: "assistant", content: [], usage, stopReason: "aborted" } as unknown as Extract<

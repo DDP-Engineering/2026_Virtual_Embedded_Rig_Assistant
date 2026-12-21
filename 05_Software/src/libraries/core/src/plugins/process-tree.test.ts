@@ -50,7 +50,6 @@ describe("killProcessTree", () => {
     async (termination) => {
       const host = new NodeProcessHost((executable, args, options) => {
         let script = Buffer.from(args[3] ?? "", "base64").toString("utf16le");
-        // Simulate taskkill missing a child in its snapshot. The sweep still runs against real processes.
         if (termination === "late-child sweep") script = script.replaceAll(" /T /F /PID ", " /F /PID ");
         const constrained = '$ExecutionContext.SessionState.LanguageMode = "ConstrainedLanguage"\n';
         return spawn(
@@ -118,7 +117,6 @@ describe("killProcessTree", () => {
         "D:\\Win\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
         "D:\\Win\\System32\\taskkill.exe",
       ]);
-      // A taskkill that fails leaves the stop unconfirmed.
       taskkillCode = 128;
       const failing = killProcessTree(host, 4242, manualClock());
       await vi.advanceTimersByTimeAsync(20_000);
@@ -177,7 +175,6 @@ describe("killProcessTree", () => {
   });
 });
 
-// C15: a lease compares its holder's start with the start of the process now using that id.
 describe("processStartTime", () => {
   it("dates this process from the system's own process list", { timeout: 15_000 }, async () => {
     const host = new NodeProcessHost(spawn as never);

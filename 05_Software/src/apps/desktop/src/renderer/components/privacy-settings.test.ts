@@ -78,7 +78,6 @@ it("keeps memory and background options in the Data & privacy draft until Save",
   }
 });
 
-// F9: on the Windows portable build these settings did nothing and said nothing.
 it.each([
   [true, true],
   [false, false],

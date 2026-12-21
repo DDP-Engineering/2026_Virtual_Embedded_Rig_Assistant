@@ -1,7 +1,3 @@
-"""design: request -> reconciliation -> hardware -> allocation -> ST -> check -> PLCopen -> contracts -> result,
-computed in memory, then written into one exclusively created run folder with result.json last (spec
-REQ-DATA-24a47b35 sections 2-8)."""
-
 from __future__ import annotations
 
 import os
@@ -148,7 +144,6 @@ def design(cwd: Path, spelled: Path, request_path: str, model_path: str, results
         write_bytes(folder / "report.md", report.markdown(summary).encode("utf-8"), exclusive=True)
         write_json(folder / "result.json", electrical, exclusive=True)
     except OSError as error:
-        # The folder exists but is incomplete (no result.json): name it, never remove it.
         raise RuntimeError(f"writing {workspace.relative(cwd, folder)} failed after it was created; it has no result.json: {error}") from error
 
     counts = {verdict: sum(1 for c in criteria if c["verdict"] == verdict) for verdict in ("pass", "fail", "unknown", "not-evaluated")}

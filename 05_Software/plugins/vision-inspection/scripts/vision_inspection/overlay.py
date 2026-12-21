@@ -1,6 +1,3 @@
-"""The overlay of an evaluated image: ROIs and measured objects coloured by verdict, and a legend strip below the
-image with one line per criterion (labels beside the ROIs would overlap where ROIs are close)."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -14,7 +11,6 @@ FONT = cv2.FONT_HERSHEY_SIMPLEX
 
 
 def _label(image: np.ndarray, text: str, origin: tuple[int, int], colour: tuple[int, int, int], scale: float) -> None:
-    """Text on a dark box, so it reads on any background."""
     thickness = max(1, round(scale * 1.6))
     (width, height), base = cv2.getTextSize(text, FONT, scale, thickness)
     x, y = origin

@@ -1,12 +1,3 @@
-"""The operations of each instrument class. The slots an operation sends - and so its effect - are fixed here:
-
-- identify, read, status: queries only;
-- capture: the waveform transfer settings (source, mode, format), the preamble and the data block, plus queries;
-- configure: the class's setting slots, then a readback of each;
-- close: every output off, then a readback (power supplies); nothing to switch for meters and scopes;
-- output: readback off, set-points, output on, hold with measurements, output off, readback off.
-"""
-
 from __future__ import annotations
 
 import json
@@ -43,12 +34,8 @@ class Operation:
             raise Incomplete("stopped", "A stop request ended the operation before it finished.")
 
     def act(self) -> None:
-        """Marks the first command that can change the instrument's state."""
         if self.lifecycle.physical == "unchanged":
             self.lifecycle.report("acting", "pending")
-
-
-# --- power supply ------------------------------------------------------------------------------------------------
 
 
 class Psu(Operation):
@@ -122,7 +109,6 @@ class Psu(Operation):
             actual = self.session.query_float(self.profile.command(slot, index=self.index(setting["channel"])))
             readback.append({"name": setting["name"], "requested": setting["value"], "actual": actual})
         self.result["settings"] = readback
-        # The outputs stayed off: the state is known from the readback.
         self.lifecycle.physical = "confirmed"
         wrong = [item["name"] for item in readback if not close_enough(item["requested"], item["actual"])]
         if wrong:
@@ -134,7 +120,6 @@ class Psu(Operation):
         self.apply(settings)
 
     def all_off(self) -> None:
-        """Every output off, then a readback; physical confirmed only when all read back off."""
         self.lifecycle.report("cleaning", "pending")
         problems: list[str] = []
         for channel in self.profile.channels:
@@ -180,7 +165,6 @@ class Psu(Operation):
             self.session.write(self.profile.command("outputOn", index=index))
             if self.output_on(channel) is not True:
                 raise Failed("readback-mismatch", f"{channel} output does not read back on.")
-            # The output stays on for --hold seconds by the clock, measured about once a second.
             start = time.monotonic()
             deadline = start + self.checked["hold"]
             while True:
@@ -263,9 +247,6 @@ class Psu(Operation):
             self.result.fail(Failed("readback-mismatch", f"{channel} output does not read back off after the hold."))
 
 
-# --- multimeter --------------------------------------------------------------------------------------------------
-
-
 class Dmm(Operation):
     def function(self) -> str:
         return self.session.query(self.profile.command("function")).strip().strip('"').upper()
@@ -306,7 +287,6 @@ class Dmm(Operation):
         target = settings["function"]["scpi"] if "function" in settings else self.function()
         spec = self.spec(target)
         if "range" in settings and settings["range"]["value"] != "auto":
-            # Checked against every range before opening; here against the function now selected.
             ranges = (spec or {}).get("ranges") or []
             if settings["range"]["value"] not in ranges:
                 raise Refused("limit", f"Range {settings['range']['value']:g} is not one of {ranges} for {target}.")
@@ -339,12 +319,8 @@ class Dmm(Operation):
             raise Failed("readback-mismatch", f"The instrument reports other values for {', '.join(wrong)}.")
 
     def close(self) -> None:
-        # A multimeter has no output to switch off; the identity was just read back.
         self.lifecycle.report("cleaning")
         self.lifecycle.physical = "confirmed"
-
-
-# --- oscilloscope ------------------------------------------------------------------------------------------------
 
 
 class Scope(Operation):
@@ -371,7 +347,6 @@ class Scope(Operation):
             "trigger": self.session.query(command("triggerStatus")),
         }
         self.checkpoint()
-        # Transfer settings only: they select what the data query returns, not what the scope acquires.
         self.session.write(command("waveformSource", channel=channel))
         self.session.write(command("waveformMode"))
         self.session.write(command("waveformFormat"))
@@ -457,7 +432,6 @@ class Scope(Operation):
             raise Failed("readback-mismatch", f"The instrument reports other values for {', '.join(wrong)}.")
 
     def close(self) -> None:
-        # An oscilloscope has no output to switch off; the identity was just read back.
         self.lifecycle.report("cleaning")
         self.lifecycle.physical = "confirmed"
 

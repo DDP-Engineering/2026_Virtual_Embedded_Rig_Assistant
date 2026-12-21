@@ -56,23 +56,13 @@ export interface GatewayHost {
   credentials: CredentialStore;
   now(): number;
   fetch?: typeof fetch;
-  /** Optional host observer for an existing native API-key Responses request. */
   beginOpenAiRateLimitObservation?: (
     modelRef: string,
   ) => ((headers: Headers, observedAt: number) => void) | undefined;
   subscriptionCredentials?: CredentialStore;
   presets?: readonly CuratedProviderPreset[];
-  /** Milliseconds to wait for hosted response headers, read at each request; 30 s when absent (REQ-FUNC-73ca575e). */
   headerWaitMs?: () => number;
-  /**
-   * The context length LM Studio last reported for a loaded model. The server loads a model with its
-   * own setting, often far below the maximum saved at setup; the smaller value is used.
-   */
   loadedContextWindow?: (provider: string, modelId: string) => number | undefined;
-  /**
-   * An LM Studio model's limits were read, or a request to it ended (the server has now loaded it):
-   * the host may read the loaded context length again, without delaying anything.
-   */
   localModelUsed?: (provider: string) => void;
 }
 type Custom = Settings["providers"]["custom"][number];
@@ -88,8 +78,6 @@ function customModel(
   const configured = profile?.contextWindow ?? config.contextWindow;
   if (config.protocol === "lmstudio" && !profile) throw veraError("NOT_FOUND");
   const saved = profile?.maxOutputTokens ?? config.maxOutputTokens;
-  // A model loaded with a smaller context also gets the output of a new connection of that size: the
-  // saved output alone (16,384 by default) left no input room below about 17,400 tokens.
   const lowered = !!loaded && loaded < configured;
   return {
     id,
@@ -123,7 +111,6 @@ function customProvider(
       apiKey: {
         name: custom.name,
         resolve: async ({ credential }) => {
-          // The Messages request supplies the scoped key as a header, avoiding SDK OAuth inference.
           if (messages) return { auth: {}, source: "credential" };
           const key = credential?.type === "api_key" && credential.key;
           if (custom.preset && !key) throw veraError("DENIED");
@@ -144,8 +131,6 @@ function limits(
   if (output !== undefined && (!Number.isSafeInteger(output) || output <= 0)) throw veraError("INVALID");
   const safetyMargin = Math.max(1024, Math.ceil(model.contextWindow * 0.05));
   const usableContext = model.contextWindow - safetyMargin;
-  // Some OpenAI models declare a generation limit as large as their context.
-  // A normal turn reserves at least half the usable window for input.
   const requestedOutput =
     output ?? (model.provider === "openai" ? Math.floor(usableContext / 2) : model.maxTokens);
   const effectiveMaximum =
@@ -177,10 +162,6 @@ function limits(
     ...(reasoningOptions.length ? { reasoningOptions: [...reasoningOptions] } : {}),
   };
 }
-/**
- * The streamed argument text of a tool call is whole JSON, by pi-ai's own repair of raw control characters
- * and stray backslashes. No text (a provider that sends the arguments only at the end) is not judged.
- */
 export function completeJson(raw: string): boolean {
   if (!raw.trim()) return true;
   for (const text of [raw, repairJson(raw)])
@@ -190,10 +171,6 @@ export function completeJson(raw: string): boolean {
     } catch {}
   return false;
 }
-/**
- * pi-ai fails a Chat Completions reply on a finish reason it does not know, such as llama.cpp's
- * "eos_token", though the reply is complete. A content filter or network error stays a failure.
- */
 function unknownFinishReason(message: AssistantMessage): boolean {
   const reason = message.rawStopReason;
   return (
@@ -203,7 +180,6 @@ function unknownFinishReason(message: AssistantMessage): boolean {
     message.errorMessage === `Provider finish_reason: ${reason}`
   );
 }
-/** A reply ended by an unknown finish reason, kept as a normal end of the turn. */
 function stopped(message: AssistantMessage): AssistantMessage {
   const { errorMessage: _error, ...rest } = message;
   return { ...rest, stopReason: message.content.some((c) => c.type === "toolCall") ? "toolUse" : "stop" };
@@ -217,7 +193,6 @@ export function createCollections(
 } {
   const api = createModels({ credentials });
   const builtIn = openaiProvider();
-  // Explicit store-only auth prevents upstream OPENAI_API_KEY/OAuth fallback in the API collection.
   api.setProvider({
     ...builtIn,
     auth: {
@@ -262,7 +237,6 @@ export function createPiAiGateway(
     if (!token) {
       live = undefined;
       generation++;
-      // Signed out (or the sign-in was removed): only signing in again in Providers helps.
       throw { ...veraError("PROVIDER"), messageKey: "provider.signedOut" };
     }
     const credential = await (host.subscriptionCredentials ?? host.credentials).read(
@@ -274,9 +248,7 @@ export function createPiAiGateway(
       try {
         const claims = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString("utf8"));
         account = claims["https://api.openai.com/auth"]?.chatgpt_account_id;
-      } catch {
-        /* Opaque access tokens have no optional account header. */
-      }
+      } catch {}
     }
     const accountId =
       typeof account === "string" && /^[a-zA-Z0-9_-]{1,200}$/.test(account) ? account : undefined;
@@ -359,8 +331,6 @@ export function createPiAiGateway(
     if (!parsed.success) throw veraError("INVALID");
     return parsed.data;
   };
-  // Local servers may load the model and read the whole prompt before they answer, so a custom
-  // connection sets its own wait, 300 s by default; hosted endpoints use the host's header wait.
   const customWaitMs = (custom: Custom) => (custom.responseTimeoutSeconds ?? 300) * 1000;
   const hostedWaitMs = () => host.headerWaitMs?.() ?? 30000;
   const presetCatalogs = new PresetCatalogCache(host);
@@ -688,7 +658,6 @@ export function createPiAiGateway(
     async *stream(request: LlmRequest): AsyncIterable<LlmEvent> {
       let endpoint = "";
       const failure: ProviderFailure = {};
-      // The text the inline <think> splitter still holds; set once it exists.
       let held: () => Generator<LlmEvent> = function* () {};
       try {
         if (request.model.startsWith("chatgpt/")) await chatgptModels(request.signal);
@@ -752,13 +721,11 @@ export function createPiAiGateway(
           );
           if (resolved.curated) {
             const method = init?.method ?? (input instanceof Request ? input.method : "GET");
-            // The pinned Messages SDK uses its beta resource for streaming.
             const route = messages ? "/v1/messages?beta=true" : "/chat/completions";
             if (method !== "POST" || url.href !== endpoint + route) throw veraError("DENIED");
           } else if (url.origin !== new URL(endpoint).origin) throw veraError("DENIED");
           const fetcher = host.fetch ?? globalThis.fetch;
           if (miniMax) {
-            // Forward the fixed MiniMax Messages path without the SDK's beta query marker.
             url.search = "";
             input = input instanceof Request ? new Request(url, input) : url;
           }
@@ -792,7 +759,6 @@ export function createPiAiGateway(
             }
             return response;
           } catch (error) {
-            // The SDK aborts its own signal when the header wait runs out, while the caller's stays live.
             if (!request.signal.aborted) {
               if (init?.signal?.aborted) failure.timeout = headerWaitMs / 1000;
               else failure.offline = true;
@@ -802,11 +768,9 @@ export function createPiAiGateway(
         };
         const profile = resolved.profile;
         const chosenReasoning = selectedReasoning ?? profile?.reasoning;
-        // Stateless Responses replay needs the opaque reasoning item even with provider-default effort.
         const includeEncryptedReasoning =
           resolved.model.api === "openai-responses" && resolved.model.reasoning;
         const reasoningOrigin = includeEncryptedReasoning ? { reasoningModelRef: request.model } : {};
-        // Both OpenAI connections can share the same SDK provider and model ID.
         const history =
           resolved.model.api === "openai-responses"
             ? request.messages.map((message) => {
@@ -827,7 +791,6 @@ export function createPiAiGateway(
                 };
               })
             : request.messages;
-        // LM Studio's OpenAI-compatible route uses "none" for native "off".
         const reasoningEffort =
           chosenReasoning === "off"
             ? "none"
@@ -917,10 +880,8 @@ export function createPiAiGateway(
             ...(request.sessionId ? { sessionId: request.sessionId } : {}),
           },
         );
-        // A Chat Completions server (LM Studio, llama.cpp, Ollama) may leave the model's <think> block in the reply text.
         const inlineThink = resolved.model.api === "openai-completions" ? createThinkSplitter() : undefined;
         let sourceDeltas = 0;
-        // The provider's own argument text: the parsed arguments are always an object, even from cut text.
         const rawArguments = new Map<number, string>();
         held = function* () {
           const split = inlineThink?.flush();
@@ -974,7 +935,6 @@ export function createPiAiGateway(
           }
         }
       } catch (error) {
-        // A stream that throws still releases the held tail, or the reply kept for "continue" loses it.
         yield* held();
         yield {
           type: "error",
@@ -986,7 +946,6 @@ export function createPiAiGateway(
       }
     },
   };
-  /** Lets the host read LM Studio's loaded context again when a model's limits are read or used. */
   function noteLocalModel(reference: string) {
     const { provider } = splitModelReference(reference);
     const custom = host.settings().providers.custom.find((c) => `custom:${c.slug}` === provider);

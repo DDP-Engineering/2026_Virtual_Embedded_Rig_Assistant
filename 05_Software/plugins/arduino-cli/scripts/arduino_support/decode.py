@@ -1,12 +1,3 @@
-"""decode: the addresses of a crash, turned into functions, files and lines of the build that crashed (spec
-REQ-DATA-e444904d).
-
-The addresses come from a serial log (an ESP32 panic's `PC :` and `Backtrace:`) or from --address. The build is a
-passing compile run: its ELF must still have the hash the run recorded, and its toolchain's addr2line is the one the
-compile recorded. Offline; nothing is written. A frame in the sketch is named by its path in the workbench, so the
-answer can cite the line.
-"""
-
 from __future__ import annotations
 
 import json
@@ -27,7 +18,6 @@ BACKTRACE = re.compile(r"Backtrace:((?:\s*0x[0-9A-Fa-f]{8}:0x[0-9A-Fa-f]{8})+)")
 EXCVADDR = re.compile(r"\bEXCVADDR\s*:\s*(0x[0-9A-Fa-f]{8})")
 REASON = re.compile(r"Guru Meditation Error: (.+)")
 ELF_HASH = re.compile(r"ELF file SHA256:\s*([0-9A-Fa-f]{8,64})")
-# addr2line -a -p -f -i -C: "0x400d1a25: name at file:line", then " (inlined by) name at file:line".
 FRAME = re.compile(r"^(?:(?P<address>0x[0-9A-Fa-f]+): )?(?P<inlined> \(inlined by\) )?(?P<function>.+?) at (?P<file>.+?):(?P<line>\d+|\?)(?: \(discriminator \d+\))?$")
 
 
@@ -78,7 +68,6 @@ def _addr2line(document: dict) -> Path:
 
 
 def crash(text: str) -> dict[str, Any]:
-    """What a panic log says: the reason, the faulting address, the PC and backtrace addresses, the ELF hash."""
     found: dict[str, Any] = {"addresses": []}
     reason = REASON.search(text)
     if reason:
@@ -99,7 +88,6 @@ def crash(text: str) -> dict[str, Any]:
 
 
 def _sketch_file(raw: str, name: str, source: str) -> str | None:
-    """The workbench path of a file of the compiled sketch copy (…/sketch/<name>/<file>), else None."""
     parts = re.split(r"[\\/]+", raw)
     for index in range(len(parts) - 2, -1, -1):
         if parts[index] == "sketch" and index + 1 < len(parts) and parts[index + 1] == name:

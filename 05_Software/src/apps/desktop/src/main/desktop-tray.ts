@@ -10,7 +10,6 @@ const labels = {
   fr: { open: "Ouvrir VERA", quit: "Quitter VERA" },
 } satisfies Record<HelpLanguage, { open: string; quit: string }>;
 
-/** Keeps the native tray icon available while the main window runs in the background. */
 export class DesktopTray {
   private icon: Tray | undefined;
 

@@ -1,6 +1,3 @@
-// REQ-UX-388cf31a REQ-UX-89428322 REQ-UX-be7140e4 REQ-UX-d64f086f REQ-REL-6fc27952
-// REQ-UX-e0410483 REQ-UX-6ecb6c83 REQ-UX-67abf562 REQ-UX-fd131983 REQ-UX-a45c4384 REQ-UX-968b89b0
-// REQ-UX-f261c988 REQ-UX-f5d6e9e4
 import { useQuery } from "@tanstack/react-query";
 import { veraError } from "@vera/shared";
 import { Columns2, Pin, RotateCcw, Search, X } from "lucide-react";
@@ -39,22 +36,13 @@ import { ViewerToolbarTarget } from "./viewer-toolbar.js";
 
 const tabId = (index: number) => `document-tab-${index}`;
 const panelId = (index: number) => `document-panel-${index}`;
-/** The workbench file a tab shows, from its document key (`file:<path>`). */
 const filePath = (key: string) => (key.startsWith("file:") ? key.slice(5) : undefined);
 const focusTab = (index: number) => document.getElementById(tabId(index))?.focus();
-/** Focuses a tab by its key; a moved tab is re-inserted by React and loses focus. */
 const focusKey = (key: string) =>
   [...document.querySelectorAll<HTMLElement>("[data-tab-key]")]
     .find((tab) => tab.dataset.tabKey === key)
     ?.focus();
 
-/**
- * The chat area: the Chat tab, always first and never closed, and one tab per open document
- * (TASK-79f6ffd3). The conversation stays mounted while a document is shown, so its draft and
- * scroll survive; only the selected document is mounted, at the place it was left. Document tabs
- * move by drag and drop or Ctrl+Shift+PageUp/PageDown, switch with Ctrl+Tab or Ctrl+PageUp/PageDown,
- * close with Ctrl+W, and offer the tab and file actions in their context menu (TASK-6c4aeed8).
- */
 export function DocumentTabs({ chat }: { chat: ReactNode }) {
   const { t } = useTranslation();
   const state = useDocumentTabs();
@@ -88,14 +76,12 @@ export function DocumentTabs({ chat }: { chat: ReactNode }) {
   const closeTab = (key: string) => {
     const wasActive = key === active;
     flushSync(() => state?.close(key));
-    // Closing the selected tab moves focus to the tab that replaced it.
     if (wasActive) focusKey(keysRef.current.active);
   };
   const pinGroup = (key: string) => {
     const pinned = state?.tabs.find((tab) => tab.key === key)?.pinned;
     return state?.tabs.filter((tab) => tab.pinned === pinned).map((tab) => tab.key) ?? [];
   };
-  /** Moves a document tab one place within its pin group. */
   const shift = (key: string, delta: -1 | 1) => {
     const group = pinGroup(key);
     const index = group.indexOf(key);
@@ -103,7 +89,6 @@ export function DocumentTabs({ chat }: { chat: ReactNode }) {
     if (delta < 0 && index > 0) state?.move(key, group[index - 1] ?? null);
     if (delta > 0 && index < group.length - 1) state?.move(key, group[index + 2] ?? null);
   };
-  /** A moved tab is re-inserted by React; it gets its focus back once the move has rendered. */
   const moveFocused = (key: string, delta: -1 | 1) => {
     flushSync(() => shift(key, delta));
     focusKey(key);
@@ -111,12 +96,10 @@ export function DocumentTabs({ chat }: { chat: ReactNode }) {
   const keysRef = useRef({ keys, active, closeTab, shift, selectVisible, splitVisible: split.visible });
   keysRef.current = { keys, active, closeTab, shift, selectVisible, splitVisible: split.visible };
   const { clear } = actions;
-  // An action's message belongs to the moment it ran; another tab clears it.
   useEffect(() => {
     void active;
     clear();
   }, [active, clear]);
-  // A menu whose tab closed some other way (Ctrl+W elsewhere, a session switch) goes away.
   const menuGone =
     !!menu && (menu.scope !== state?.scope || !state?.tabs.some((tab) => tab.key === menu.key));
   useEffect(() => {
@@ -130,7 +113,6 @@ export function DocumentTabs({ chat }: { chat: ReactNode }) {
   useEffect(() => {
     if (!select) return;
     const listener = (event: KeyboardEvent) => {
-      // Open dialogs and menus (the tab's or a Files row's) keep their own keys.
       if (event.altKey || event.isComposing || document.querySelector("dialog[open], [data-tree-menu]"))
         return;
       const {
@@ -284,7 +266,6 @@ export function DocumentTabs({ chat }: { chat: ReactNode }) {
     dragged.current = undefined;
     setDrop(undefined);
   };
-  /** Accepts a drop only while a document tab of this strip is dragged. */
   const over = (target: string | null) => (event: ReactDragEvent) => {
     if (dragged.current === undefined || (target !== null && !pinGroup(dragged.current).includes(target)))
       return;
@@ -361,7 +342,6 @@ export function DocumentTabs({ chat }: { chat: ReactNode }) {
                     openMenu(entry.key, event.clientX, event.clientY);
                   }}
                   onMouseDown={(event) => {
-                    // Middle-button press would start autoscroll; the release closes the tab instead.
                     if (event.button === 1 && document_) event.preventDefault();
                   }}
                   onAuxClick={(event) => {
@@ -493,7 +473,6 @@ export function DocumentTabs({ chat }: { chat: ReactNode }) {
         role="tabpanel"
         id={panelId(0)}
         aria-labelledby={tabId(0)}
-        // Inert, not hidden: the conversation keeps its layout and so its scroll position.
         inert={active !== CHAT && !split.visible}
       >
         <ChatBesideTab.Provider value={split.visible}>{chat}</ChatBesideTab.Provider>
@@ -508,14 +487,12 @@ export function DocumentTabs({ chat }: { chat: ReactNode }) {
       )}
       {shown && (
         <DocumentPanel
-          // A new open of the tab remounts its document at the requested place.
           key={`${shown.key}\n${shown.attempt}`}
           tab={shown}
           index={selectedIndex}
           leave={() => {
             const opener = state.opener(shown.key);
             flushSync(() => selectVisible(CHAT));
-            // The opener gets focus back when it is still shown; otherwise the Chat tab does.
             if (opener?.isConnected && !opener.closest("[hidden], [inert]")) opener.focus();
             else focusTab(0);
           }}
@@ -531,7 +508,6 @@ export function DocumentTabs({ chat }: { chat: ReactNode }) {
           items={menuItems(menuTab)}
           close={(restore) => {
             setMenu(undefined);
-            // Before the item runs (TreeMenu's contract), so a dialog it opens returns focus here.
             if (restore) focusKey(menuTab.key);
           }}
         />
@@ -561,7 +537,6 @@ function DocumentPanel({ tab, index, leave }: { tab: DocumentTab; index: number;
   const [findRequest, setFindRequest] = useState(0);
   const [gotoRequest, setGotoRequest] = useState(0);
   const [zoomRequest, setZoomRequest] = useState<ZoomRequest>();
-  // The document menu (TASK-0ec8c0d0): where it opened, the selection to copy and the focus to restore.
   const [menu, setMenu] = useState<{
     x: number;
     y: number;
@@ -576,9 +551,7 @@ function DocumentPanel({ tab, index, leave }: { tab: DocumentTab; index: number;
   };
   const openMenu = (x: number, y: number) => {
     const panel = node.current;
-    // An image has no document commands: no menu rather than an empty one.
     if (!panel || !content || menuItems().length === 0) return;
-    // The selection is kept now: the menu takes focus, and Copy must copy what was selected.
     const current = window.getSelection();
     const range =
       current && current.rangeCount > 0 && !current.isCollapsed ? current.getRangeAt(0) : undefined;
@@ -651,11 +624,9 @@ function DocumentPanel({ tab, index, leave }: { tab: DocumentTab; index: number;
   useEffect(() => {
     if (!state?.focusRequest.current) return;
     state.focusRequest.current = false;
-    // The body may already have focused its cited unit (it renders first when content is ready).
     if (!node.current?.contains(document.activeElement)) node.current?.focus();
   }, [state]);
   if (!state) return null;
-  // Only the document: its path is the tab's tooltip and its actions are in the tab's menu.
   return (
     <>
       <section
@@ -671,7 +642,6 @@ function DocumentPanel({ tab, index, leave }: { tab: DocumentTab; index: number;
         aria-labelledby={tabId(index)}
         tabIndex={-1}
         onContextMenu={(event) => {
-          // The find and line fields keep their own (empty) menu.
           if (!content || (event.target as Element).closest("input")) return;
           event.preventDefault();
           openMenu(event.clientX, event.clientY);
@@ -687,7 +657,6 @@ function DocumentPanel({ tab, index, leave }: { tab: DocumentTab; index: number;
             openMenu(rect.left + 16, rect.top + 16);
             return;
           }
-          // Ctrl+F finds in text and PDFs, Ctrl+G goes to a text line; each shows its field on demand.
           const mod = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey;
           const key = event.key.toLowerCase();
           if (mod && key === "f" && !tab.imageFile && (content?.kind === "pdf" || content?.kind === "text")) {
@@ -771,7 +740,6 @@ function DocumentPanel({ tab, index, leave }: { tab: DocumentTab; index: number;
           <p role="status">{t("home.loading")}</p>
         )}
       </section>
-      {/* Outside the panel, so the menu's Escape does not also leave the tab. */}
       {menu && (
         <TreeMenu
           label={t("documents.documentActions", { name: tab.label })}

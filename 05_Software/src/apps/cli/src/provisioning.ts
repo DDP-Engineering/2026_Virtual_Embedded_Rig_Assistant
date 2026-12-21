@@ -7,9 +7,6 @@ import { nodeClock } from "./host-ports.js";
 import { createCliProcessHost } from "./process-host.js";
 import { packagedResources } from "./resources.js";
 
-/**
- * The pinned uv in the installed resources directory or the exact source workspace location.
- */
 export function cliUv(from = dirname(fileURLToPath(import.meta.url))): string | undefined {
   const platform = pluginPlatform(process.platform, process.arch);
   if (!platform) return undefined;
@@ -20,7 +17,6 @@ export function cliUv(from = dirname(fileURLToPath(import.meta.url))): string | 
   return existsSync(candidate) ? candidate : undefined;
 }
 
-/** The CLI's provisioner over `<userData>/plugins`; programs install only through `vera plugin install`. */
 export function createCliProvisioner(
   store: PluginStore,
   userData: string,

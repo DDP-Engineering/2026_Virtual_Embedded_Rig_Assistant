@@ -158,7 +158,6 @@ test("toggle mode supports the mic and shortcut, and Escape owns an active dicta
   await complete(page);
   await expect(input(page)).toHaveValue("spoken words");
 
-  // The mock runs through normal session.send so Stop is available.
   await page.evaluate(async () => {
     const module = "/api/index.ts";
     const { api } = await import(module);
@@ -191,7 +190,6 @@ test("toggle mode supports the mic and shortcut, and Escape owns an active dicta
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeVisible();
-  // The Stop dialog returns focus to its opener in its close event, which fires after the dialog hides.
   await page.evaluate(() =>
     document.querySelector("dialog[open]")?.addEventListener(
       "close",
@@ -369,7 +367,6 @@ for (const [language, catalog] of Object.entries({ en, ro, de, fr })) {
     await page.keyboard.press("Control+,");
     const locale = page.locator("#language");
     await locale.selectOption(language);
-    // Appearance keeps a page draft: save the language before leaving the page.
     await saveSettings(page);
     const tab = page.locator('[data-section="dictation"]');
     await expect(tab).toHaveText(catalog.settings.dictation);

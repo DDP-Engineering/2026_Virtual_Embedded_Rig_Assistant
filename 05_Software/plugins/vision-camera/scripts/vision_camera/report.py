@@ -1,9 +1,3 @@
-"""report.md of each run: what was done, on which camera and images, with which result (spec REQ-DATA-2be517ef §4).
-
-The report repeats result.json in readable form; result.json stays the record. Device names and paths are data and
-are written inside code spans.
-"""
-
 from __future__ import annotations
 
 from typing import Any

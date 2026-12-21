@@ -13,7 +13,6 @@ const folder = fileURLToPath(new URL(".", import.meta.url));
 const preload = pathToFileURL(join(folder, "rss-preload.mjs")).href;
 const sha = (data) => createHash("sha256").update(data).digest("hex");
 
-/** Median, nearest-rank p95 and the spread (max - min) of a sample. */
 export function stats(values) {
   const sorted = values.filter((v) => typeof v === "number").sort((a, b) => a - b);
   if (!sorted.length) return null;
@@ -47,7 +46,6 @@ const maxRss = (stderr) => {
   return kb ? Number(kb) / 1024 : null;
 };
 
-/** Indexing one corpus from scratch: time, throughput and peak memory of the CLI process. */
 async function indexOnce(cli, corpus, scratch, env) {
   const place = await mkdtemp(join(scratch, "index-"));
   const workbench = join(place, "workbench");
@@ -75,10 +73,6 @@ async function indexOnce(cli, corpus, scratch, env) {
   };
 }
 
-/**
- * VERA's own time per model call: a replay model answers at once, so the gap between a tool result
- * and the next tool call is prompt build, budget, persistence and event delivery.
- */
 async function callsOnce(cli, workbench, scratch, env, steps) {
   const place = await mkdtemp(join(scratch, "calls-"));
   const copy = join(place, "workbench");
@@ -146,11 +140,8 @@ const LOWER = new Set([
   "processMs",
 ]);
 
-/** `eval:performance agent-load [--repeats 3] [--steps 4] [--output <run.json>]` */
 export async function runAgentLoad(values) {
   const repeats = Number(values.repeats ?? 3);
-  // Replay reports no token counts, so VERA's estimate is never calibrated and a 32 K budget is
-  // reached after about five tool calls; four keeps every turn complete.
   const steps = Number(values.steps ?? 4);
   if (!Number.isInteger(repeats) || repeats < 2 || repeats > 30) throw Error("--repeats must be 2 to 30");
   const output = resolve(values.output ?? defaultRunPath("performance", "agent-load"));
@@ -228,10 +219,6 @@ export async function runAgentLoad(values) {
   }
 }
 
-/**
- * Report model of an agent-load run. Each median carries a noise tolerance, the larger of 10 % and
- * twice the spread between repeats, so a comparison calls a change within it "same".
- */
 export function toAgentLoadReportModel(report, path = "run.json") {
   const unit = (m) => (m.endsWith("Ms") ? "ms" : undefined);
   const metrics = Object.entries(report.summary).flatMap(([key, measures]) =>
@@ -260,7 +247,6 @@ export function toAgentLoadReportModel(report, path = "run.json") {
       ["Repeats", String(report.repeats)],
       ["Replay steps per turn", String(id.steps)],
     ],
-    // Same host, corpora and harness; the CLI may differ, since that is what a comparison measures.
     compatibility: {
       host: id.host,
       harnessHash: id.harnessHash,

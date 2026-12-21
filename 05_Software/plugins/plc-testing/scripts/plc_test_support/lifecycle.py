@@ -1,10 +1,3 @@
-"""VERA's stop request and SIGTERM for simulate (spec REQ-DATA-1c345177 section 8; REQ-REL-a054e482).
-
-A supervised run gets a control folder ($VERA_RUN_CONTROL) in which VERA creates `stop`; SIGTERM (Linux) sets the
-same flag. Both are checked between scans, so the reports are still written. A Windows Stop of an unsupervised run
-ends the process tree: its run folder then has no result.json and no verdict.
-"""
-
 from __future__ import annotations
 
 import os

@@ -1,4 +1,3 @@
-// REQ-FUNC-66feb27c, REQ-FUNC-97540c87, REQ-FUNC-d1ba52d3
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -49,7 +48,6 @@ it("keeps the last request's prompt text in memory and its breakdown in the sess
     await rm(root, { recursive: true, force: true });
   });
   const id = service.create().id;
-  // REQ-FUNC-97540c87: nothing sent yet in this process.
   expect(service.contextPrompt(id)).toBeNull();
 
   service.send(id, "Read the board");
@@ -66,7 +64,6 @@ it("keeps the last request's prompt text in memory and its breakdown in the sess
   expect(breakdown?.workbench).toBeGreaterThan(0);
   expect(breakdown?.files).toBeGreaterThan(0);
 
-  // After a restart the breakdown is still in the session, the text is not.
   await service.close();
   storage.close();
   storage = await openDb(path, options);

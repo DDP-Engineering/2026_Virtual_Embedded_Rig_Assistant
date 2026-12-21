@@ -25,21 +25,10 @@
 #   "wsproto==1.3.2",
 # ]
 # ///
-"""PlatformIO projects for VERA (program `platformio` of the platformio plugin).
-
-Operations: tools, inspect-project, inspect-environments, prepare-packages, build, artifacts, test-host, test-device,
-test-run, clean. PlatformIO Core 6.2.0 above (with its whole dependency closure) is the tool every operation uses; it
-runs as `<this Python> -m platformio`. Exit codes: 0 pass (test-device: built), 1 fail, 2 refused (nothing written),
-3 incomplete, blocked, error or stopped.
-"""
-
 import os
 import sys
 
-# VERA hashes every file of the installed plugin folder: Python must not write a bytecode cache next to the
-# support package. Set before the first import of it.
 sys.dont_write_bytecode = True
-# Paths and project names may hold any Unicode letter: the one JSON line is UTF-8 whatever the console code page.
 sys.stdout.reconfigure(encoding="utf-8")  # type: ignore[union-attr]
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 

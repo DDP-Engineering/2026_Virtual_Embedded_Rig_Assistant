@@ -3,7 +3,6 @@ import type { SettingsService, WorkbenchService } from "@vera/core";
 import { type TerminalWebRequest, veraError, type WorkbenchConfig } from "@vera/shared";
 import type { WebAccessService } from "./web-access.js";
 
-/** Only this connection can cancel its attempt. Web writes use Desktop's serialized authority. */
 export class TerminalWeb {
   private testing = false;
   private cancel: (() => void) | undefined;

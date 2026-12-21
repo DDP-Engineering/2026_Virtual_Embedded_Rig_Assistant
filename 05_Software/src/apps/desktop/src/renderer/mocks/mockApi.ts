@@ -87,7 +87,6 @@ export function createMockApi(
   let chatgpt: ChatgptStatus = { connected: false, state: "idle" };
   let authSequence = 0;
   let indexerState: "running" | "stopped" = "running";
-  // The mock workbench's files for the Docs tree: its documents plus a few files that are not.
   const uploads = new Map<string, { data: string; thumbnail: string }>();
   const scopeImagePath = "manuals/chat-scope.png";
   const scopeImage =
@@ -114,7 +113,6 @@ export function createMockApi(
           "node_modules/pkg/index.js",
           "node_modules/pkg/README.md",
         ];
-  // What VERA hides from the agent and the index; the Docs tree lists it marked (TASK-b34f2cc7).
   const treeIgnored = (path: string) =>
     path.split("/").some((part) => [".git", ".vera", "node_modules"].includes(part.toLowerCase()));
   const treeCollator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
@@ -138,7 +136,6 @@ export function createMockApi(
   const skillFiles = new Map<string, string>();
   const officialSkill =
     "---\nname: create-plugin\ndescription: Research a CLI and draft a reviewed trial plugin.\n---\n";
-  /** Documentation files the mock folder picker's default folder holds, for scan and preview. */
   const boardDocs = [
     { path: "datasheets/stm32g474.pdf", bytes: 3_000_000, kind: "pdf" },
     { path: "datasheets/drv8305.pdf", bytes: 1_200_000, kind: "pdf" },
@@ -162,13 +159,9 @@ export function createMockApi(
       ],
     ],
   ]);
-  /** Folders that already hold .vera/WORKBENCH.md without being a workbench. */
   const folderNotes = new Map([["/mock/with-notes", "Existing bench notes\n"]]);
-  /** Installed plugins by id; install names the plugin after the chosen folder or zip. */
   const installedPlugins = new Map<string, PluginInstalled>();
-  /** Declared programs of installed mock plugins, from their manifests. */
   const pluginPrograms = new Map<string, { name: string; kind: "pip" | "script" | "download" | "find" }[]>();
-  /** The mock catalog: the ESP32 pack's official plugins and one community plugin. */
   const catalogEntry = (id: string, name: string, more: Partial<CatalogEntry> = {}): CatalogEntry => ({
     id,
     version: "1.0.0",
@@ -216,9 +209,7 @@ export function createMockApi(
       ],
     },
   ];
-  /** Plugins whose mock programs plugins.provision installed. */
   const provisionedPlugins = new Set<string>();
-  /** Program runs and their logs by workbench id, seeded with one running and one ended run. */
   const runs = new Map<string, { run: ProgramRunInfo; log: string }[]>();
   const terminals = new Map<string, { owner: string; snapshot: TerminalSnapshot }>();
   let terminalOutputRevision = 0;
@@ -270,13 +261,11 @@ export function createMockApi(
     if (!entry) throw veraError("NOT_FOUND");
     return entry;
   }
-  /** Mock packages are named by their folder or zip; the hash stands in for the integrity hash. */
   function packageHash(path: string) {
     let hash = 2166136261;
     for (const char of path) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
     return hash.toString(16).padStart(8, "0").repeat(8);
   }
-  /** Installs a mock package (folder, zip, or a catalog entry's zip with its tier). */
   function installPackage(path: string, sha256: string, entry?: CatalogEntry): PluginInstalled {
     const { manifest, issues, sha256: current } = mockPackage(path);
     if (sha256 !== current) throw veraError("CONFLICT");
@@ -387,11 +376,9 @@ export function createMockApi(
       ...(installed ? { installed: installed.version ? { version: installed.version } : {} } : {}),
     };
   }
-  /** Irreversible rules of mock plugins by id; other ids have none. */
   const irreversibleRules: Record<string, PluginInstalled["irreversible"]> = {
     "esp32-efuse": [{ match: "espefuse * burn-key *", note: "Burns a key into eFuse permanently." }],
   };
-  /** Later prefixes shadow earlier ones, as workbench skills shadow user skills. */
   function skillSummaries(prefixes: string[], disabled: readonly string[]) {
     const names = new Map<string, { content: string; source: "user" | "workbench" | "official" }>([
       [
@@ -453,7 +440,6 @@ export function createMockApi(
     farnell: false,
     rutronik: false,
   };
-  // Browser fixtures keep metadata only; production secrets are handled by desktop main.
   const providerHints = new Map<string, string | null>();
   if (scenario !== "empty") {
     const config = workbenchSchema.parse({
@@ -483,9 +469,7 @@ export function createMockApi(
       if (subscriber.topic === parsed.topic && (parsed.topic === "app" || subscriber.id === parsed.id)) {
         try {
           subscriber.on(structuredClone(parsed.event));
-        } catch {
-          /* observer isolation */
-        }
+        } catch {}
       }
   }
   function emitAppEvent(event: AppEvent) {
@@ -564,7 +548,6 @@ export function createMockApi(
     return { content, oversized: new TextEncoder().encode(content).byteLength > bytes };
   }
   function remember(snapshot: WorkbenchSnapshot) {
-    // Like main: a listed workbench keeps its place, a new one goes first.
     const recent = settings.recentWorkbenches;
     const index = recent.findIndex((entry) => entry.folder === snapshot.folder);
     const entry = {
@@ -710,7 +693,6 @@ export function createMockApi(
       return channels[channel].response.parse({ workbench, sessionId }) as Response<C>;
     }
     if (channel === "session.activity") {
-      // The browser mock keeps one workbench open: the shown one, with its running and waiting sessions.
       const shown = active ? benches.get(active) : undefined;
       const rows = shown ? (sessions.invoke("session.list", {}) as SessionSummary[]) : [];
       value = shown
@@ -886,7 +868,6 @@ export function createMockApi(
         break;
       }
       case "workbench.scanDocs": {
-        // The mock folders hold no .gitignore files, so the switch changes nothing here.
         const { folder } = channels["workbench.scanDocs"].request.parse(input.data);
         if (folder === "/mock/locked-board") throw veraError("DENIED");
         const folders = new Map<string, { bytes: number; kinds: Record<string, number> }>();
@@ -910,7 +891,6 @@ export function createMockApi(
         const { folder, include, exclude, maxFiles } = channels["workbench.previewDocs"].request.parse(
           input.data,
         );
-        // Prefix matching stands in for ingest globs: "<folder>/**", "<folder>" and "**".
         const prefix = (pattern: string) =>
           documentPatternFolder(pattern) ?? pattern.replace(/\/?\*\*$/, "").replace(/\/$/, "");
         const matches = (patterns: string[], path: string) =>
@@ -919,7 +899,6 @@ export function createMockApi(
         const folders = new Map<string, number>();
         for (const file of docFiles.get(folder) ?? [])
           if (matches(include, file.path) && !matches(exclude, file.path)) {
-            // Modern office files are indexed; legacy binary formats and RTF stay pending.
             if (file.kind === "office" && /\.(doc|ppt|xls|rtf)$/.test(file.path)) result.officePending++;
             else {
               result.files++;
@@ -928,7 +907,6 @@ export function createMockApi(
               folders.set(top, (folders.get(top) ?? 0) + 1);
             }
           }
-        // The count guard by first-level folders only; core counts every folder level.
         const guard =
           result.files > maxFiles
             ? {
@@ -1124,7 +1102,6 @@ What this plugin does.
         value = {};
         break;
       case "plugins.configuration": {
-        // Secrets from the mock stores; workbench files are present in a mock workbench, unchecked without one.
         const request = channels["plugins.configuration"].request.parse(input.data);
         const refs = (scope: string) =>
           scope === "mqtt"
@@ -1444,7 +1421,6 @@ What this plugin does.
           throw veraError(
             treeFiles().some((f) => f.startsWith(`${request.path}/`)) ? "INVALID" : "NOT_FOUND",
           );
-        // Linux registers two applications for PNG images in the mock.
         const apps = request.path.endsWith(".png")
           ? [
               { id: "org.gnome.eog.desktop", name: "Image Viewer" },
@@ -1877,7 +1853,6 @@ What this plugin does.
       case "app.openPath": {
         current();
         const { path } = channels["app.openPath"].request.parse(input.data);
-        // Like PathGuard: what VERA ignores never reaches the default application.
         if (!opensExternally(path) || treeIgnored(path) || path.split("/").includes(".."))
           throw veraError("DENIED");
         value = {};
@@ -2620,7 +2595,6 @@ export const mockApi = createMockApi(
     : "empty",
 ).api;
 
-/** Like the desktop: a new connection ticks its chosen model; edits keep ticks and add a changed model. */
 function mockTickChosen(
   list: string[] | undefined,
   model: string,

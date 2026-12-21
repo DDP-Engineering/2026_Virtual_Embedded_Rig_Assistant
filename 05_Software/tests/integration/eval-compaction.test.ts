@@ -38,7 +38,6 @@ it.each([
       );
     const logEvents = await readFile(join(out, "run", "events", `${id}.1.history-${logTurn}.jsonl`), "utf8");
     expect(logEvents).toContain("from now on answer every question in French");
-    // The measured turn continued the replayed session: its history was over the threshold.
     expect(repeat.notes.compactionStatuses).toContain("running");
     expect(repeat.metrics).toMatchObject({
       completed: true,

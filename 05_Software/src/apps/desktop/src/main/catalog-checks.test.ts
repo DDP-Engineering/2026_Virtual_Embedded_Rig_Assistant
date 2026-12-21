@@ -12,7 +12,6 @@ function setup(enabled = true) {
   return { state, check, checks };
 }
 
-// REQ-FUNC-ce542246
 it("checks the catalog at start and every 24 hours while enabled, and stops on close", async () => {
   const { check, checks, state } = setup();
   checks.start();
@@ -33,7 +32,6 @@ it("checks the catalog at start and every 24 hours while enabled, and stops on c
   expect(check).toHaveBeenCalledTimes(2);
 });
 
-// REQ-FUNC-ce542246
 it("skips the start check while disabled and survives a failed check", async () => {
   const { check, checks, state } = setup(false);
   checks.start();
@@ -47,7 +45,6 @@ it("skips the start check while disabled and survives a failed check", async () 
   expect(check).toHaveBeenCalledTimes(2);
   checks.close();
 });
-// REQ-FUNC-ce542246
 it("follows a changed interval without an extra check and keeps the wait when it is unchanged", async () => {
   vi.useFakeTimers();
   const hour = 60 * 60 * 1000;

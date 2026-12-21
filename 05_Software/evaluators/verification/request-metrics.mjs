@@ -3,7 +3,6 @@ import { formatValue } from "../shared/report-html.mjs";
 const jsonBytes = (value) => Buffer.byteLength(JSON.stringify(value));
 const textBytes = (text) => jsonBytes(text) - 2;
 
-/** Counts disjoint parts of the serialized request, without retaining their contents. */
 export function measureCompletion(entry) {
   const body = JSON.parse(entry.body);
   const utf8Bytes = Buffer.byteLength(entry.body);
@@ -52,7 +51,6 @@ const byteColumns = {
   envelope: "Envelope",
 };
 
-/** Summarizes the first and subsequent requests without estimating tokens per component. */
 export function requestTable(run) {
   const turns = run.cases
     .flatMap((item) => item.repeats)

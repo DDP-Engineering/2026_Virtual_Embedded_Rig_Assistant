@@ -1,9 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { modelOptionLabel, useModelCatalog } from "./model-catalog.js";
 
-/**
- * A conversation model for a workbench: empty means the application default.
- */
 export function ModelSelect({
   id,
   value,

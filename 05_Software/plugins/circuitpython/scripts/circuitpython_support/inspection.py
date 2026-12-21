@@ -1,9 +1,3 @@
-"""identify, inspect-code and inspect-libraries: reads of a CIRCUITPY volume (spec REQ-DATA-8f309a53).
-
-REQ-FUNC-96d699ae (identify), REQ-FUNC-33fb01a8 (inspect-code),
-REQ-FUNC-e51d0294 (inspect-libraries: .mpy ABI verdicts). Nothing here writes to the volume.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -34,7 +28,6 @@ def sha256_file(path: Path, limit: int | None = None) -> str | None:
 
 
 def startup_file(root: Path) -> str | None:
-    """The file CircuitPython runs at start: the first of code.txt, code.py, main.txt, main.py that exists."""
     for name in STARTUP:
         if (root / name).is_file():
             return "/" + name
@@ -121,7 +114,6 @@ def _head(path: Path) -> bytes:
 
 
 def module_entry(root: Path, path: Path) -> dict[str, Any] | None:
-    """One /lib module: kind, version and ABI verdict (REQ-FUNC-e51d0294)."""
     if path.name.startswith("."):
         return None
     if path.is_dir():

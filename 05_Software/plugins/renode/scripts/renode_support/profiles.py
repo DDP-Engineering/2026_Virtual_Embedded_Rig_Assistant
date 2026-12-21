@@ -1,11 +1,3 @@
-"""Platform profiles of renode-sim and their validators (spec REQ-DATA-8a943977 section 3, REQ-SEC-1190bf53).
-
-A profile is `profile.json`, one `.repl` and one `.resc`, in the plugin's `profiles/<id>/` or the workbench's
-`renode/profiles/<id>/`. The `.repl` may use only the pinned engine's own platform files (by their recorded hash) or
-`.repl` files beside it, and may not contain monitor commands, host-binding objects or host paths. The `.resc` is
-parsed into a small set of approved commands; its text is never sent to the engine.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -42,17 +34,12 @@ KEYS = {
     "format", "id", "title", "platform", "engine", "verification", "repl", "resc", "engineFiles", "cpu", "boot",
     "memory", "uarts", "console", "peripherals", "stimuli", "observables", "unsupported", "slice",
 }
-# Constructs a workbench .repl may not contain: host-binding objects, scripts, monitor commands, host paths.
-# A word counts where it stands alone or as one word of a CamelCase name (`ServerSocketTerminal`, `Backends`), not
-# inside an ordinary word such as "empty" or "description".
 DENIED_WORDS = re.compile(
     r"(?:(?<![A-Za-z])|(?<=[a-z])(?=[A-Z]))"
     r"(?i:python|script|socket|pty|tap|switch|hostnetwork|usbip|gdb|terminal|backend|filename|filepath)"
     r"(?:e?s)?(?![a-z])"
 )
 QUOTED = re.compile(r'"([^"\\]*)"')
-# `@ sysbus <...>`, `@ gpioPortA`, `@ none` and `@ { ... }` register a peripheral; nothing else may follow an @.
-# and `-> nvic@38`, `-> gpioPortA@0`, `[0-3] -> nvic@[19-22]` connect interrupt lines.
 REGISTRATION = re.compile(r"@\s*(?:\{|\[|[0-9]|[A-Za-z_][A-Za-z0-9_]*(?=\s|$|[<{;,\]]))")
 
 
@@ -86,7 +73,6 @@ class Profile:
         return [(m["name"], m["kind"], int(m["start"], 16), int(m["size"], 16)) for m in self.data["memory"]]
 
     def row(self) -> dict[str, Any]:
-        """The compact listing row; `profiles --profile ID` shows the whole summary."""
         data = self.data
         return {
             "id": self.id, "origin": self.origin, "sha256": self.sha256, "title": data["title"], "engine": data["engine"],
@@ -213,9 +199,6 @@ def _check_document(pid: str, data: Any) -> None:
 
 
 def _strip_comments(name: str, pid: str, text: str) -> list[str]:
-    """The lines of a platform description with `//` and `/* */` comments removed in one quote-aware pass (a comment
-    marker inside a string is part of the string). A string that spans lines or holds a comment marker is refused,
-    so the validator and the engine can never disagree about where a comment ends."""
     out: list[str] = []
     in_block = False
     for number, raw in enumerate(text.splitlines(), 1):
@@ -261,7 +244,6 @@ def _strip_comments(name: str, pid: str, text: str) -> list[str]:
 
 
 def _strip_comment(line: str) -> str:
-    """The line without a `//` comment outside a quoted string."""
     quoted = False
     for index, char in enumerate(line):
         if char == '"':
@@ -272,7 +254,6 @@ def _strip_comment(line: str) -> str:
 
 
 def check_repl(pid: str, folder: Path, name: str, engine_files: dict[str, str], seen: dict[str, str]) -> None:
-    """Validates one profile .repl and the local .repl files it uses (REQ-SEC-1190bf53); fills `seen` with hashes."""
     if name in seen:
         return
     if len(seen) >= REPL_FILES:
@@ -311,7 +292,6 @@ def check_repl(pid: str, folder: Path, name: str, engine_files: dict[str, str], 
             raise refuse("only using \"<file>\" is allowed")
         if re.search(r"\binit\b", line):
             raise refuse("init blocks run monitor commands and are not allowed")
-        # `@ sysbus <...>` registers a peripheral; `@` before anything but a peripheral name is a file path.
         for index in (i for i, char in enumerate(line) if char == "@"):
             if not REGISTRATION.match(line, index):
                 raise refuse("@ file paths are not allowed; @ may only register a peripheral on a bus")
@@ -330,7 +310,6 @@ def check_repl(pid: str, folder: Path, name: str, engine_files: dict[str, str], 
 
 
 def parse_resc(pid: str, text: str, repl: str) -> list[tuple[str, ...]]:
-    """The approved commands of a profile .resc (spec section 3); any other line is refused with its number."""
     commands: list[tuple[str, ...]] = []
     for number, raw in enumerate(text.splitlines(), 1):
         line = raw.strip()
@@ -404,7 +383,6 @@ def roots(plugin: Path, cwd: Path) -> list[tuple[str, Path]]:
 
 
 def listing(plugin: Path, cwd: Path) -> tuple[list[Profile], list[dict[str, Any]]]:
-    """Every profile: the valid ones and the refused ones with their reason (REQ-FUNC-0000b585)."""
     valid: list[Profile] = []
     refused: list[dict[str, Any]] = []
     owners: dict[str, str] = {}
@@ -419,7 +397,7 @@ def listing(plugin: Path, cwd: Path) -> tuple[list[Profile], list[dict[str, Any]
             except Refused as error:
                 refused.append({"id": folder.name[:48], "origin": origin, "code": error.code, "reason": error.message, **error.detail})
                 continue
-            except Exception as error:  # noqa: BLE001 - one malformed workbench profile never hides the others
+            except Exception as error:  # noqa: BLE001
                 refused.append({"id": folder.name[:48], "origin": origin, "code": "profile-refused",
                                 "reason": f"Profile {folder.name[:48]} cannot be read: {type(error).__name__}."})
                 continue
@@ -447,7 +425,6 @@ def find(plugin: Path, cwd: Path, pid: str) -> Profile:
 
 
 def engine_root(executable: Path) -> Path | None:
-    """The folder that holds the engine's `platforms/`: the executable's folder or one of its 3 parents."""
     folder = executable.resolve().parent
     for candidate in [folder, *list(folder.parents)[:3]]:
         if (candidate / "platforms").is_dir():
@@ -456,11 +433,6 @@ def engine_root(executable: Path) -> Path | None:
 
 
 def check_engine_files(profile: Profile, executable: Path) -> dict[str, str]:
-    """Hashes the profile's engine platform files under the engine root (REQ-SEC-1190bf53, REQ-PLAT-d03a51af).
-
-    A missing or changed file blocks the run, and so does an engine file that would download something or run
-    monitor commands (an `init` block or a URL) or that uses an engine file the profile does not hash.
-    """
     found: dict[str, str] = {}
     files = profile.data["engineFiles"]
     if not files:

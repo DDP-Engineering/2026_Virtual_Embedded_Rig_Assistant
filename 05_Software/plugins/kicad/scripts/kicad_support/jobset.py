@@ -1,12 +1,3 @@
-"""`kicad-tool jobset`: the user's KiCad jobset, run on the work copy (spec REQ-DATA-c32834e3 §6.10).
-
-A jobset names where its outputs go: each destination's `output_path` and each job's output names. kicad-tool
-runs a rewritten copy: every destination writes below `kicad-tool-out/<n>/` inside the work copy and an absolute or
-climbing job output keeps only its file name, so nothing lands next to the project or elsewhere (observed: KiCad
-10.0.8 writes an archive destination's absolute path as it is). After the run every new file of the work copy
-goes to the run folder under `exports/jobset/`.
-"""
-
 from __future__ import annotations
 
 import json
@@ -21,7 +12,6 @@ _SKIP = re.compile(r"(\.kicad_prl|\.lck|fp-info-cache|-cache\.lib|\.bak)$|(^|/)_
 
 
 def _safe(value: str) -> str:
-    """A relative path that stays below its base: absolute or climbing paths keep their last part."""
     text = value.replace("\\", "/")
     if PureWindowsPath(value).is_absolute() or PureWindowsPath(value).drive or text.startswith("/") or ".." in PurePosixPath(text).parts or "$" in text:
         name = PurePosixPath(text.rstrip("/")).name.replace("$", "_")
@@ -30,7 +20,6 @@ def _safe(value: str) -> str:
 
 
 def rewrite(data: dict[str, Any]) -> tuple[dict[str, Any], list[str]]:
-    """The jobset with every output kept inside the work copy, and what was changed."""
     notes: list[str] = []
     for index, destination in enumerate(data.get("outputs") or []):
         settings = destination.setdefault("settings", {}) if isinstance(destination, dict) else None

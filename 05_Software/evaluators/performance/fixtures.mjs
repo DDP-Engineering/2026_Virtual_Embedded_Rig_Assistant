@@ -1,4 +1,3 @@
-// REQ-TEST-df5ff0ba REQ-SEC-4bebe590
 import { contentHash, hash } from "./report.mjs";
 
 export const tiers = { small: 20, medium: 200, large: 2000, payload: 200 };
@@ -36,7 +35,6 @@ export function fixtures() {
             args: { path: "board.txt" },
             status: "ok",
             summary: "Captured board output",
-            // The renderer receives the 8 KiB excerpt of the 64 KiB payload preview (PERF-06).
             ...(tier === "payload"
               ? { preview: "captured output\n".repeat(512), truncated: { preview: 65536 } }
               : { preview: "board ready" }),

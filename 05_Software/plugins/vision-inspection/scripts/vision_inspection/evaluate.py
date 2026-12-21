@@ -1,5 +1,3 @@
-"""One image against a recipe: quality, criteria, verdict, overlay (spec REQ-DATA-945323e2 sections 2 and 4)."""
-
 from __future__ import annotations
 
 import argparse
@@ -42,7 +40,6 @@ def grey_of(image: np.ndarray) -> np.ndarray:
 
 
 def inspect(recipe: recipes.Recipe, image: np.ndarray) -> dict[str, Any]:
-    """The verdicts of one decoded image of the recipe's size; drawing data under `_blobs`."""
     grey = grey_of(image)
     measured = quality(grey)
     reasons = unfit(measured, recipe.quality)
@@ -75,7 +72,6 @@ def summary(rows: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def applies(recipe: recipes.Recipe, images: imageset.ImageSet) -> list[tuple[str, str]]:
-    """Refuse images of another size, or that the recipe's calibration does not apply to."""
     width, height = imageset.check_sizes(images)
     if (width, height) != (recipe.width, recipe.height):
         raise Refused("size-mismatch", f"The images are {width}x{height}; the recipe {recipe.name} is for "

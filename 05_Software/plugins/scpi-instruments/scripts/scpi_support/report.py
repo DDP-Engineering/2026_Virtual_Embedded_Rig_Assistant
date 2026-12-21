@@ -1,5 +1,3 @@
-"""The format 1 result document and its run folder (spec REQ-DATA-b3e2930f section 4)."""
-
 from __future__ import annotations
 
 import hashlib
@@ -58,7 +56,6 @@ class Result:
             self.document["status"] = problem.status
 
     def create_folder(self, cwd: Path, spelled: Path, raw: str | None) -> None:
-        """A new run folder `<results-dir>/<run-id>/`, never inside .vera, never an existing one."""
         try:
             base = results_directory(cwd, raw or DEFAULT_RESULTS, spelled)
         except PathRefused as error:
@@ -101,7 +98,6 @@ class Result:
         return exit_code
 
     def summary(self) -> dict[str, Any]:
-        """The printed document: bulky lists are left to result.json."""
         shown = {key: value for key, value in self.document.items() if key not in ("commands",)}
         if self.folder is not None and self.cwd is not None:
             shown["result"] = Path(os.path.relpath(self.folder / "result.json", self.cwd)).as_posix()

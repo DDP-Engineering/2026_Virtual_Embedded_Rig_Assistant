@@ -1,4 +1,3 @@
-// REQ-FUNC-396279ff, REQ-FUNC-1d0e3cf1, REQ-FUNC-42610620 (prompt roles)
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -11,13 +10,11 @@ import { openDb } from "../storage/db.js";
 import { type SessionHost, SessionService } from "./service.js";
 
 const cleanup: (() => Promise<void>)[] = [];
-/** "none" for no role, else the roles joined with "+". */
 const label_ = (roles: readonly string[]) => (roles.length ? roles.join("+") : "none");
 afterEach(async () => {
   for (const close of cleanup.splice(0).reverse()) await close();
 });
 
-/** A session service over a replay gateway whose host reports `workbench.roles` as the current setting. */
 async function harness(model = "replay/read-then-answer", build?: SessionHost["prompt"]) {
   const root = await mkdtemp(join(tmpdir(), "vera-prompt-profile-"));
   await mkdir(join(root, ".vera"));
@@ -33,7 +30,6 @@ async function harness(model = "replay/read-then-answer", build?: SessionHost["p
     return original(request);
   });
   const workbench: { roles: PromptRole[] } = { roles: ["electronics"] };
-  /** The roles of each prompt the service asked the host for, in order, as a label ("none" for no role). */
   const prompts: string[] = [];
   const host = (db = storage.db): SessionHost => ({
     root,
@@ -77,7 +73,6 @@ async function harness(model = "replay/read-then-answer", build?: SessionHost["p
 it("records the roles at the first request and keeps them for later turns, Compact now and after reopening", async () => {
   const h = await harness();
   const id = h.state.service.create().id;
-  // A session with no request yet follows the current setting.
   h.workbench.roles = [];
   h.state.service.send(id, "Read the board");
   await h.state.service.waitIdle(id);
@@ -120,7 +115,6 @@ it("resolves a session with requests but no recorded roles to Electronics assist
   const id = h.state.service.create().id;
   h.state.service.send(id, "Read the board");
   await h.state.service.waitIdle(id);
-  // Stored as before prompt profiles existed: the turn is there, no choice is.
   h.db()
     .prepare(
       "UPDATE events SET payload_json=json_remove(payload_json,'$.promptRoles') WHERE session_id=? AND type='session.updated'",
@@ -144,7 +138,6 @@ it("maps a recorded older profile: core to no role, policy to Electronics assist
     const id = h.state.service.create().id;
     h.state.service.send(id, "Read the board");
     await h.state.service.waitIdle(id);
-    // Recorded as before roles existed: promptProfile instead of promptRoles.
     h.db()
       .prepare(
         "UPDATE events SET payload_json=json_set(json_remove(payload_json,'$.promptRoles'),'$.promptProfile',?) WHERE session_id=? AND type='session.updated' AND json_type(payload_json,'$.promptRoles') IS NOT NULL",
@@ -195,7 +188,6 @@ it("keeps citation fields and the same citation repair without Electronics, and 
   expect(snapshot.items.some((i) => i.kind === "error")).toBe(false);
 });
 
-// REQ-UX-c705b5c0
 it("previews the prompt the host builds for draft roles and WORKBENCH.md, recording nothing", async () => {
   const h = await harness();
   const id = h.state.service.create().id;
@@ -208,7 +200,6 @@ it("previews the prompt the host builds for draft roles and WORKBENCH.md, record
   expect(h.recorded(id)).toEqual([]);
 });
 
-// REQ-UX-c705b5c0
 it("previews exactly what the prompt builder produces for the draft, as a session with those roles would get", async () => {
   const workbench = workbenchSchema.parse({ format: 1, id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", name: "Bench" });
   const env = {
@@ -245,7 +236,6 @@ it("previews exactly what the prompt builder produces for the draft, as a sessio
     expect(preview.includes("Answer in the user's language.")).toBe(roles.length > 0);
     expect(preview.includes("As tester:")).toBe(roles.includes("tester" as never));
   }
-  // A session with those roles gets the same rules from the same builder.
   h.workbench.roles = [];
   const id = h.state.service.create("replay/read-then-answer", "auto-edit").id;
   h.state.service.send(id, "Read the board");

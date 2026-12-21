@@ -1,6 +1,3 @@
-"""The output contracts the later PLC, HMI and commissioning plugins read (spec REQ-DATA-24a47b35 section 3;
-REQ-FUNC-4545289b): plc-io-list, plc-tags (JSON and CSV), commissioning-io-list and the candidate trace."""
-
 from __future__ import annotations
 
 import csv
@@ -67,7 +64,6 @@ def _ref(model: Model, entity_id: str) -> str:
 
 
 def commissioning(model: Model, request: Any, run_id: str, rows: list[dict[str, Any]], software: list[dict[str, Any]]) -> dict[str, Any]:
-    """The io list contract of the commissioning plugin, written from the I/O list (source plugin plc-engineering)."""
     objects: dict[str, dict[str, Any]] = {}
 
     def add(entity_id: str) -> str:

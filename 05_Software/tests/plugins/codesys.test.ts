@@ -1,13 +1,3 @@
-// The codesys plugin without a real CODESYS. Default tests check the package, the risk rules, and codesys-tool
-// against a CODESYS.exe stand-in (tests/support/fake-codesys): a real executable made from pip's distlib launcher and
-// a zip, placed in a fake "CODESYS <version>" install, that runs the plugin's fixed adapter script against a fake
-// scripting API written from the spec's API description and imports nothing from the plugin. It is offline evidence of
-// the adapter's own behaviour only, never proof that a real CODESYS or soft PLC answers this way. The import consumes
-// a plcopen.xml that plc-engineering's plc-tool writes in this test. The stand-in needs Windows.
-// REQ-DATA-8443e166 REQ-FUNC-f8a6c2c0 REQ-FUNC-508726b2 REQ-FUNC-4b3128f0 REQ-SEC-74d11a3a REQ-FUNC-02bfd2c4
-// REQ-FUNC-650e1735 REQ-FUNC-cd2b3c0a REQ-FUNC-3a98e9af REQ-FUNC-7415f5e1 REQ-FUNC-26da324a REQ-SEC-ea583bc0
-// REQ-FUNC-e837134a REQ-FUNC-af904396 REQ-REL-2b64df9a REQ-REL-f1af3883 REQ-PLAT-33f4a0b3 REQ-TEST-d85f46c7
-// REQ-FUNC-d681d877 REQ-FUNC-a8c1275d REQ-SEC-a1374c9c REQ-REL-c7ef9db7
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -48,7 +38,6 @@ const python = (() => {
   if (found.status !== 0) throw new Error(`These tests need Python 3.11+ as ${name}: ${found.stderr}`);
   return found.stdout.trim();
 })();
-/** pip's distlib console launcher, which turns the stand-in into a real CODESYS.exe. */
 const launcher = (() => {
   const found = spawnSync(
     python,
@@ -73,7 +62,6 @@ const TARGET = {
   runtime: "control-win",
   deviceName: "VERA-LAB-PLC",
 };
-// A placeholder device user of the stand-in runtime, generated for the tests; it is not a credential of anything.
 const USER = "vera-test";
 const PASSWORD = `pläceholder-ü-${process.pid}`;
 const USERS = { [USER]: createHash("sha256").update(PASSWORD).digest("hex") };
@@ -93,7 +81,6 @@ beforeAll(async () => {
     });
     expect(made.status, made.stderr).toBe(0);
   }
-  // A real plc-engineering output to import: plc-tool design on the plugin's own two-pump example.
   const plc = join(base, "plc");
   await mkdir(join(plc, "plc"), { recursive: true });
   await mkdir(join(plc, "electrical-automation-catalogs"));
@@ -349,13 +336,11 @@ describe("package", () => {
       join(software, "plugins", "modbus", "scripts", "modbus_support", "workspace.py"),
     );
     expect(ours.equals(shared)).toBe(true);
-    // The stand-in is independent of the adapter: it imports nothing from the plugin.
     const fake = readFileSync(join(standIn, "fake_codesys.py"), "utf8");
     expect(fake).not.toMatch(/codesys_support|codesys_tool/);
   });
 });
 
-// Discovery reads the Windows Program Files folder; on another system it finds no install by design.
 describe.skipIf(!windows)("discovery and refusals before CODESYS starts", { timeout: 60_000 }, () => {
   it("lists installs with version, profiles and scripting, and selects the pinned or the only one", async () => {
     const b = await bench();
@@ -578,9 +563,6 @@ describe.skipIf(!STAND_IN)("engineering through the stand-in", { timeout: 120_00
     expect(run.code, run.stdout).toBe(0);
     expect(run.json.imported.length).toBeGreaterThan(3);
     expect(run.json.imported).toEqual(run.json.xml.names);
-    // plc-engineering's PLCopen configuration goes to CODESYS in CODESYS's form: its global variables as a global
-    // variable list in CODESYS's addData, its task reported for the Task Configuration (the stand-in, like CODESYS
-    // 3.5.22.50, rejects a configuration under an application).
     expect(run.json.xml.adapted.globalVars).toEqual(["GVL_Resource"]);
     expect(run.json.imported).toContain("GVL_Resource");
     expect(run.json.xml.adapted.tasks).toEqual([
@@ -668,7 +650,6 @@ describe.skipIf(!STAND_IN)("engineering through the stand-in", { timeout: 120_00
     expect(replaced.json.replaced).toEqual(["PLC_PRG"]);
     expect(replaced.json.imported).toEqual(["FB_New"]);
     expect(replaced.json.lost).toEqual([]);
-    // preserved: every earlier object still present, the replaced PLC_PRG included (the fixture holds 7).
     expect(replaced.json.preserved).toBe(7);
     expect(replaced.json.objects).toHaveLength(8);
   });
@@ -810,7 +791,6 @@ describe.skipIf(!STAND_IN)("runtime operations on the stand-in soft PLC", { time
     expect(launchesSince(count)).toBe(0);
     run = online("login", [], "not json\n");
     expect(codes(run.json)).toEqual(["credential-missing"]);
-    // A device user in codesys-tool's own environment never replaces --credential.
     count = b.launches().length;
     run = b.run(["login", "--target", "softplc", "--build", build], {
       VERA_CODESYS_DEVICE_USER: USER,
@@ -1038,9 +1018,6 @@ describe.skipIf(!STAND_IN)("stop and timeout", { timeout: 120_000 }, () => {
   });
 });
 
-// codesys-tool test runs a plc-testing prepared plan on the stand-in soft PLC. The stand-in's `rules` stand in for the
-// PLC program; the verdict comes from plc-testing's own plc-test-tool evaluate. REQ-FUNC-a8c1275d REQ-SEC-a1374c9c
-// REQ-REL-c7ef9db7 REQ-FUNC-634190e1
 const plcTestTool = join(software, "plugins", "plc-testing", "scripts", "plc_test_tool.py");
 const GVL = "GVL_Resource";
 const RULES = [
@@ -1214,7 +1191,6 @@ describe.skipIf(!STAND_IN)("plc-testing plans on the stand-in soft PLC", { timeo
     ]);
     expect(effects(b)).not.toContain("force_prepared_values");
     expect(effects(b)).toContain("write_prepared_values");
-    // After the restart the field input Tank_Level_Raw is written again; the %M command Auto_Mode is not.
     const lastWrite = calls.filter((entry) => entry.call === "write_prepared_values").at(-1);
     expect(lastWrite?.values).toEqual({ [`${GVL}.Tank_Level_Raw`]: "23501" });
     const evaluated = tool([
@@ -1288,13 +1264,11 @@ describe.skipIf(!STAND_IN)("plc-testing plans on the stand-in soft PLC", { timeo
     const file = join(b.work, prepared, "prepared-plan.json");
     const document = JSON.parse(readFileSync(file, "utf8"));
     document.scenarios[0].steps[0].values.P1_Cmd = true;
-    // The labels inside the prepared plan claim an input; the application's plc-tags.json decides.
     document.tags.P1_Cmd = { type: "BOOL", class: "DI", address: "%IX0.0", stimulus: true };
     await writeFile(file, JSON.stringify(document));
     run = test(prepared);
     expect(run.code).toBe(2);
     expect(codes(run.json)).toEqual(["output-write"]);
-    // An application changed after prepare is stale for codesys-tool too.
     const fresh = await prepare(TEST_PLAN, "prepared-2");
     const main = join(b.work, "electrical-automation-results", "app", "program", "prg_main.st");
     await writeFile(main, readFileSync(main, "utf8").replace("Limit := 90.0", "Limit := 95.0"));
@@ -1303,7 +1277,6 @@ describe.skipIf(!STAND_IN)("plc-testing plans on the stand-in soft PLC", { timeo
     expect(codes(run.json)).toEqual(["plan-stale"]);
     expect(b.launches().length - count).toBe(0);
     expect(effects(b)).not.toContain("set_prepared_value");
-    // plc-test-tool refuses the edited prepared plan as stale as well.
     expect(tool(["evaluate", "--prepared", prepared, "--observations", "x.json"]).json.errors[0].code).toBe(
       "plan-stale",
     );
@@ -1406,9 +1379,6 @@ describe.skipIf(!STAND_IN)("plc-testing plans on the stand-in soft PLC", { timeo
   });
 });
 
-// VERA_TEST_CODESYS_PROJECT names a real CODESYS project (a Control Win V3 x64 device, a task and PLC_PRG) for the
-// installed CODESYS under Program Files: discover, inspect, build, export and import of plc-engineering's plcopen.xml
-// then run on the real tool. Nothing goes online.
 const realProject =
   process.env.VERA_TEST_CODESYS_PROJECT && existsSync(process.env.VERA_TEST_CODESYS_PROJECT)
     ? process.env.VERA_TEST_CODESYS_PROJECT
@@ -1419,7 +1389,6 @@ describe.skipIf(!windows || realProject === undefined)("a real CODESYS install",
     roots.push(work);
     await copyFile(realProject as string, join(work, "real.project"));
     await copyFile(plcopen, join(work, "plcopen.xml"));
-    // The environment VERA's runner gives a program: its allow-list only, no ProgramFiles or ProgramData.
     const allowed = [
       "SystemRoot",
       "USERPROFILE",
@@ -1465,14 +1434,11 @@ describe.skipIf(!windows || realProject === undefined)("a real CODESYS install",
       "--run-id",
       "real-import",
     ]);
-    // The configuration goes in CODESYS's form: POUs, data types and GVL_Resource import, the task is reported.
     expect(imported.code, JSON.stringify(imported.json.errors)).toBe(0);
     expect(imported.json.lost).toEqual([]);
-    // CODESYS adds data types before POUs; every name of the file is imported once.
     expect([...imported.json.imported].sort()).toEqual([...imported.json.xml.names].sort());
     expect(imported.json.imported).toContain("GVL_Resource");
     expect(codes({ errors: imported.json.warnings })).toEqual(["task-not-imported"]);
-    // The imported program compiles: build the imported copy.
     await copyFile(
       join(work, "electrical-automation-results", "real-import", "project", "real.project"),
       join(work, "imported.project"),
@@ -1483,10 +1449,6 @@ describe.skipIf(!windows || realProject === undefined)("a real CODESYS install",
   });
 });
 
-// The real runtime: VERA_TEST_CODESYS_PROJECT as above, a CODESYS Control Win V3 runtime reachable through the CODESYS
-// gateway named Gateway-1, its device name in VERA_TEST_CODESYS_DEVICE, and a device user the user created in CODESYS,
-// given only to this test as VERA_TEST_CODESYS_USER and VERA_TEST_CODESYS_PASSWORD. It builds, logs in, downloads,
-// starts, reads the running state, stops and leaves the application stopped. Skipped unless all are set.
 const realRuntime =
   realProject !== undefined &&
   process.env.VERA_TEST_CODESYS_DEVICE &&
@@ -1544,7 +1506,6 @@ describe.skipIf(!windows || realRuntime === undefined)(
       const stop = run(["stop", ...target]);
       expect(stop.code, JSON.stringify(stop.json.errors)).toBe(0);
       expect(stop.json.runtime.applicationState).toBe("stop");
-      // Nothing of CODESYS's engineering tool is left running.
       const tasks = spawnSync("tasklist", ["/FI", "IMAGENAME eq CODESYS.exe"], { encoding: "utf8" });
       expect(tasks.stdout).not.toMatch(/CODESYS\.exe/i);
     });

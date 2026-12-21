@@ -20,15 +20,10 @@ import {
   zipFiles,
 } from "./delivery-common.mjs";
 
-// The offline components part of a delivery: the browser runtime and the dictation models that Desktop otherwise
-// downloads on first use. Every file is the exact upstream artifact, or a ZIP of exact upstream files, checked
-// against the pins compiled into Desktop; those pins verify them again when Desktop installs from the file.
-
 export const componentsPart = "components";
 export const noticesName = "THIRD-PARTY-NOTICES.md";
 export const apacheLicense = new URL("./licenses/Apache-2.0.txt", import.meta.url);
 
-/** The files of the part, from the Desktop pins: one Chrome for Testing ZIP per platform, one ZIP per model. */
 export function componentPins(
   releases = [browserRelease("win32", "x64"), browserRelease("linux", "x64")],
   catalog = dictationCatalog,
@@ -57,7 +52,6 @@ export function componentPins(
   };
 }
 
-/** The file names the part holds besides `SHA256SUMS`, sorted. */
 export function componentNames(pins) {
   return [
     ...pins.browsers.map((item) => item.name),
@@ -66,7 +60,6 @@ export function componentNames(pins) {
   ].sort();
 }
 
-/** Stream one pinned file to `destination`, refusing it when it is unreadable or differs from its pin. */
 async function fetchPinned(fetchFile, pin, destination, label) {
   let response;
   try {
@@ -105,7 +98,6 @@ const modelTitle = (id) =>
     .join(" ");
 const licenceTitle = (license) => (license === "Apache-2.0" ? "Apache License 2.0" : license);
 
-/** `THIRD-PARTY-NOTICES.md`: each component with its version or revision, source and licence, then the Apache text. */
 export function formatNotices(pins, apache) {
   const browsers = pins.browsers;
   const version = browsers[0]?.version;
@@ -139,7 +131,6 @@ export function formatNotices(pins, apache) {
   return lines.join("\n") + apache;
 }
 
-/** Fetch, check and write every component file and `SHA256SUMS` into the empty folder `out`. */
 export async function buildComponents(
   out,
   { pins = componentPins(), apache, fetch: fetchFile = globalThis.fetch },
@@ -168,10 +159,6 @@ export async function buildComponents(
   return files;
 }
 
-/**
- * Build the part in staging next to it, move it in only when complete and record it in `delivery.json` with the
- * Chrome for Testing version, the model revisions and every file; a failure keeps the earlier part and record.
- */
 export async function writeComponentsPart(
   delivery,
   { replace = false, pins = componentPins(), ...options } = {},
@@ -195,7 +182,6 @@ export async function writeComponentsPart(
   return files;
 }
 
-/** Problems of a components part against the Desktop pins: missing, unexpected and changed files or members. */
 export async function verifyComponents(folder, { pins = componentPins(), hash = sha256File } = {}) {
   const problems = [];
   const present = new Set((await listFiles(folder)).filter((name) => name !== sumsName));
@@ -214,7 +200,6 @@ export async function verifyComponents(folder, { pins = componentPins(), hash = 
     if (!present.has(model.name)) continue;
     let members;
     try {
-      // A Buffer is a Uint8Array: no second copy of a ZIP of up to 250 MB.
       members = unzipSync(await readFile(join(folder, model.name)));
     } catch {
       problems.push(`${model.name}: not a readable ZIP`);

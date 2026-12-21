@@ -203,7 +203,6 @@ it("rejects every release test hook including the audit environment name", async
   const { verifyAppCode, documentWorkerMarkers } = await import(
     pathToFileURL(join(root, "../02_Tools/release/package.mjs")).href
   );
-  // Any VERA_TEST_ name is refused, also one no list ever named.
   for (const marker of [
     "VERA_REPLAY_DIR",
     "VERA_NETWORK_AUDIT",
@@ -457,7 +456,6 @@ it("ships runtime resources without fictional workbench fixtures", async () => {
   expect(shipped.some((path: string) => /demo-board|fixtures/.test(path))).toBe(false);
 });
 
-/** A one-file ustar archive, gzip-compressed, like uv's Linux release. */
 function tarGz(name: string, data: Buffer): Buffer {
   const header = Buffer.alloc(512);
   header.write(name, 0, 100);
@@ -481,7 +479,6 @@ function tarGz(name: string, data: Buffer): Buffer {
   return gzipSync(Buffer.concat([header, data, padding, Buffer.alloc(1024)]));
 }
 
-// REQ-PLAT-c99d7918, REQ-SEC-1a151052
 it("prepares the pinned uv for the build platform and refuses altered archives or binaries", async () => {
   const { prepareUv } = await import(
     pathToFileURL(join(root, "../02_Tools/environment/prepare-uv.mjs")).href
@@ -532,7 +529,6 @@ it("prepares the pinned uv for the build platform and refuses altered archives o
     await rm(join(dir, "windows-x64", "uv.exe"));
     await prepareUv(manifest, dir, { fetchImpl, platform: "windows-x64", offline: true });
     expect(requests).toBe(2);
-    // REQ-REL-21eeae69: pin changes reuse neither an older filename cache nor its binary.
     const newer = structuredClone(manifest);
     newer.version = "0.13.7";
     const newBinary = Buffer.from("new-uv-binary");
@@ -571,7 +567,6 @@ it("prepares the pinned uv for the build platform and refuses altered archives o
   }
 });
 
-// REQ-PLAT-1ecf3d4f
 it("stages the uv binary as a package resource and verifies the packaged bytes", async () => {
   const config = parse(await readFile(join(root, "src/apps/desktop/electron-builder.yml"), "utf8"));
   expect(config.extraResources).toContainEqual({ from: "resources/uv", to: "uv", filter: ["**/*"] });
@@ -598,7 +593,6 @@ it("stages the uv binary as a package resource and verifies the packaged bytes",
   }
 });
 
-// REQ-PLAT-73bc566c
 it("stages the app help as <resources>/help and refuses a help folder without the English index", async () => {
   const config = parse(await readFile(join(root, "src/apps/desktop/electron-builder.yml"), "utf8"));
   expect(config.extraResources).toContainEqual({ from: "resources/help", to: "help", filter: ["**/*.md"] });

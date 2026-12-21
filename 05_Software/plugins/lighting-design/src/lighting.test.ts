@@ -1,7 +1,3 @@
-// The lighting engine (spec REQ-DATA-affb2e6b "Method", "Result") against hand calculations fixed before the
-// comparison: room index k = L W / (hm (L + W)); lumen method E = N Phi UF MF d / A; UF linear between two tabulated
-// room indices; inverse-square cosine law E = I(g) cos(theta) / r^2. Tolerance 0.5 % unless stated otherwise (the
-// integrated flux carries up to 0.5 %, so comparisons with the nominal 4320 lm use 1 %).
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import type { ElectricalModel } from "../../electrical-model/src/electrical-model-schema.js";
@@ -113,12 +109,10 @@ describe("preliminary estimate", () => {
     near(value(result, "roomIndex", "scn-work"), k, 0.005);
     const uf = 0.7 + ((k - 1.5) / 0.5) * 0.06;
     near(value(result, "utilisationFactor", "scn-work"), uf, 0.005);
-    // 12 x 4317.3 lm x 0.7207 x 0.8 / 48 m^2 = 622.3 lx (hand calculation; 622.7 lx with the nominal 4320 lm).
     const expected = (12 * panel.luminaireFlux * uf * 0.8) / 48;
     near(value(result, "estimatedAverageIlluminance", "scn-work"), expected, 0.005);
     near(value(result, "estimatedAverageIlluminance", "scn-work"), (12 * 4320 * uf * 0.8) / 48, 0.01);
     near(value(result, "estimatedAverageIlluminance", "scn-cleaning"), expected * 0.5, 0.005);
-    // 500 x 48 / (4317.3 x 0.7207 x 0.8) = 9.64: 10 luminaires.
     expect(value(result, "luminairesNeeded", "scn-work")).toBe(10);
     expect(result.preliminary).toBe(true);
     expect(result.method.title).toMatch(/preliminary/);
@@ -137,7 +131,6 @@ describe("preliminary estimate", () => {
     const reflect = baseProject.reflectances;
     expect(utilisationFactorAt(entries, "typ-panel", reflect, 1.5)).toMatchObject({ value: 0.7 });
     expect(utilisationFactorAt(entries, "typ-panel", reflect, 1.75)).toMatchObject({ value: 0.73 });
-    // k = 2.5 beyond the table: the UF at k = 2 (0.76), stated.
     expect(utilisationFactorAt(entries, "typ-panel", reflect, 2.5)).toMatchObject({
       value: 0.76,
       notes: [expect.stringMatching(/outside the tabulated room indices.*k = 2 is used/)],
@@ -149,7 +142,6 @@ describe("preliminary estimate", () => {
     const other = run({ project: variant((p) => (p.reflectances.floor = 0.3)) });
     expect(criterion(other, "estimated-average-illuminance", "scn-work")?.verdict).toBe("pass");
     expect(other.assumptions.join("\n")).toMatch(/nearest to the room's/);
-    // No UF table: direct component + inter-reflected component by flux transfer, labelled so.
     const none = run({ project: variant((p) => delete p.utilisationFactors) });
     const estimate = value(none, "estimatedAverageIlluminance", "scn-work") ?? 0;
     near(
@@ -159,7 +151,6 @@ describe("preliminary estimate", () => {
       1e-6,
     );
     expect(criterion(none, "estimated-average-illuminance", "scn-work")?.note).toMatch(/flux transfer/);
-    // Heights within 10 % of hm: their mean; further apart: the computed estimate.
     const close = run({ project: variant((p) => ((p.luminaires[0] as { z: number }).z = 2.75)) });
     expect(close.assumptions.join("\n")).toMatch(/mounting heights within 0.05 m/);
     const far = run({ project: variant((p) => ((p.luminaires[0] as { z: number }).z = 2.2)) });
@@ -193,7 +184,6 @@ describe("preliminary estimate", () => {
       }),
     });
     const u0 = value(result, "estimatedUniformity", "scn-work") ?? 0;
-    // U0 = (Emin direct + E indirect) / (E avg direct + E indirect).
     const indirect = value(result, "indirectIlluminance", "scn-work") ?? 0;
     near(
       u0,
@@ -204,7 +194,6 @@ describe("preliminary estimate", () => {
     expect(criterion(result, "estimated-uniformity", "scn-work")?.verdict).toBe(u0 >= 0.6 ? "pass" : "fail");
     for (const id of ["estimated-walls", "estimated-ceiling", "estimated-cylindrical"])
       expect(criterion(result, id, "scn-work")?.verdict).toMatch(/pass|fail/);
-    // The fixture panel's EULUMDAT CRI field is 80.
     expect(criterion(result, "colour-rendering", "scn-work")).toMatchObject({
       verdict: "pass",
       measured: { value: 80 },
@@ -228,7 +217,6 @@ describe("preliminary estimate", () => {
       ["cylindricalIlluminance scn-work", "pnt-face"],
     ] as const)
       expect(value(result, name, id)).toBeGreaterThan(0);
-    // Under lum-1: the direct value plus the inter-reflected plane average is above the direct value alone.
     expect(value(result, "horizontalIlluminance scn-work", "pnt-desk") ?? 0).toBeGreaterThan(
       directIlluminance(panel, { x: 1, y: 1, z: 2.8, rotation: 0, tilt: 0 }, { x: 1, y: 1, z: 0.75 }) * 0.8,
     );
@@ -247,7 +235,6 @@ describe("preliminary estimate", () => {
   });
 
   it("gives LENI with the published defaults and checks a limit (N7)", () => {
-    // 12 x 36 W = 432 W over 48 m^2: (1080 + 48) / 48 = 23.5 kWh/m^2 a (see lighting-physics.test.ts).
     const result = run({ project: variant((p) => (p.energy = { leniMax: 20 })) });
     near(value(result, "leni", "lgt-office-a"), 23.5, 1e-6);
     expect(criterion(result, "leni", "lgt-office-a")?.verdict).toBe("fail");
@@ -259,13 +246,11 @@ describe("direct component", () => {
   const above = { x: 4, y: 3, z: 2.75, rotation: 0, tilt: 0 };
   it("follows the inverse-square cosine law below and beside a luminaire (REQ-FUNC-b78b7b15)", () => {
     near(directIlluminance(downlight, above, { x: 4, y: 3, z: 0.75 }), 1000 / 4, 0.005);
-    // r^2 = 1 + 4, cos(g) = cos(theta) = 2 / sqrt(5): E = 1000 cos^2 / r^2 = 160 lx.
     near(directIlluminance(downlight, above, { x: 5, y: 3, z: 0.75 }), 160, 0.005);
     expect(directIlluminance(downlight, above, { x: 4, y: 3, z: 2.9 })).toBe(0);
   });
 
   it("turns C0 from +x toward +y (REQ-FUNC-b78b7b15)", () => {
-    // Bilateral IES with I = 1000 cos(g) (1 + 0.5 cos C): the C0 side is three times the C180 side.
     const horizontal = Array.from({ length: 13 }, (_, i) => i * 15);
     const vertical = Array.from({ length: 19 }, (_, i) => i * 5);
     const ies = [
@@ -280,7 +265,7 @@ describe("direct component", () => {
       ),
     ].join(String.fromCharCode(10));
     const p = parsePhotometry("b.ies", ies);
-    const point = { x: 4, y: 4, z: 0.75 }; // +y of the luminaire
+    const point = { x: 4, y: 4, z: 0.75 };
     near(
       directIlluminance(p, { ...above, rotation: 90 }, point) /
         directIlluminance(p, { ...above, rotation: -90 }, point),
@@ -306,15 +291,11 @@ describe("direct component", () => {
     const min = value(result, "directIlluminanceMin", "scn-work") ?? 0;
     const avg = value(result, "directIlluminanceAverage", "scn-work") ?? 0;
     expect(min).toBeLessThan(avg);
-    // Independent oracle: a Python midpoint sum of the analytic panel distribution on a 0.05 m grid of the same inner
-    // area gives 725.53 lx before MF, 580.42 lx with MF 0.8 (scratch script, 2026-11-15); tolerance 1 %.
     near(avg, 580.42, 0.01);
     expect(result.limits.join(" ")).toMatch(/direct component/i);
-    // 0.05 m spacing over 7 x 5 m is 140 x 100 = 14000 points: coarsened, stated, not refused.
     const fine = run({ project: variant((p) => (p.plane.spacing = 0.05)) });
     expect(value(fine, "gridPoints", "scn-work")).toBeLessThanOrEqual(10000);
     expect(fine.assumptions.join("\n")).toMatch(/instead of 0.05 m: the grid holds at most 10000 points/);
-    // No spacing: EN 12464-1, d = 7 m, p = 0.779 m: 9 x 7 points.
     const standard = run({ project: variant((p) => delete p.plane.spacing) });
     expect(value(standard, "gridPoints", "scn-work")).toBe(63);
   });
@@ -433,7 +414,6 @@ describe("diagnostics", () => {
 
 describe("lighting loads of the model (R11, N6)", () => {
   it("passes a load whose activePower matches N x W and proposes the change when it does not", () => {
-    // 12 x 36 W = 432 W; the fixture load says 0.432 kW.
     const ok = runFull();
     expect(criterion(ok.result, "load-power", "lod-l1")).toMatchObject({
       verdict: "pass",
@@ -499,7 +479,6 @@ describe("layout (N3)", () => {
     const csv = layoutCsv(proposal.layout, empty.types);
     expect(csv.split("\n")[0]).toBe("id,type,photometry,x_m,y_m,z_m,rotation_deg,tilt_deg");
     expect(csv.trimEnd().split("\n")).toHaveLength(count + 1);
-    // A type's mounting height places the proposed layout below the ceiling.
     const hung = runFull({
       project: variant((p) => {
         p.luminaires = [];
@@ -507,7 +486,6 @@ describe("layout (N3)", () => {
       }),
     });
     expect(new Set(hung.layout.map((entry) => entry.z))).toEqual(new Set([2.5]));
-    // With luminaires, layout true proposes without replacing them.
     const asked = runFull({ layout: true });
     expect(asked.proposedLayout).toBe(false);
     expect(value(asked.result, "proposedLuminaires", "lgt-office-a")).toBeGreaterThan(0);
@@ -540,20 +518,16 @@ describe("emergency profile (N4)", () => {
       };
     });
     const result = run({ project });
-    // Under lum-e1 at the floor: 1000 cd x 0.1 x MF 0.8 / 3^2 = 8.9 lx; the route ends at x = 1, 1 m beside a
-    // luminaire 3 m up: I = 1000 cos g with cos g = 3 / sqrt(10), E = 80 x (3/sqrt(10))^2 / 10 = 7.2 lx.
     expect(criterion(result, "emergency-route", "rte-1")).toMatchObject({
       verdict: "pass",
       limit: { value: 1, unit: "lx" },
     });
-    // High-risk area: required max(10 % of 500, 15) = 50 lx, far above 8.9 lx.
     expect(criterion(result, "emergency-high-risk", "har-1")).toMatchObject({
       verdict: "fail",
       limit: { value: 50 },
     });
     expect(criterion(result, "emergency-open-area", "lgt-office-a")?.verdict).toMatch(/pass|fail/);
     expect(result.assumptions.join("\n")).toMatch(/routeMin 1, bandMin 0.5, openAreaMin 0.5, ratioMax 40/);
-    // Scenario dimming does not reach the emergency check; the message names emergencyFactor.
     const dimmed = run({
       project: { ...project, scenarios: [{ id: "scn-em", title: "Battery", dimming: 0.1 }] },
     });
@@ -615,7 +589,6 @@ describe("catalog (REQ-FUNC-50fa2fc0, N8)", () => {
       verdict: "fail",
       note: expect.stringMatching(/luminousFlux/),
     });
-    // R14: the attribute is compared without case.
     expect(
       criterion(
         run({ catalog: withItem((item) => (item.attributes = { photometry: "FICT-PANEL.LDT" })) }),
@@ -676,7 +649,6 @@ describe("catalog (REQ-FUNC-50fa2fc0, N8)", () => {
     const rows = result.summary?.rows ?? [];
     expect(rows.map((row) => row.subject)).toEqual(["itm-panel", "itm-big", "itm-dim"]);
     expect(rows[2]?.cells[4]).toBe("-");
-    // Each candidate's layout reaches 500 lx: installed power = luminaires x W.
     const count = value(result, "candidateLuminaires", "itm-panel") ?? 0;
     expect(value(result, "candidatePower", "itm-panel")).toBe(count * 36);
   });
@@ -721,7 +693,6 @@ describe("verification (REQ-FUNC-addd6a2f)", () => {
       expect(criterion(result, "report-match", "scn-work")?.verdict).toBe("fail");
       expect(criterion(result, "maintained-illuminance", "scn-work")?.verdict).toBe("unknown");
     }
-    // The cleaning scenario is dimmed to 0.5: a surface without dimming does not match it.
     const dimmed = structuredClone(baseReport);
     (dimmed.surfaces[0] as { scenario: string }).scenario = "scn-cleaning";
     const result = run({ report: dimmed, scenarios: ["scn-cleaning"] });
@@ -733,7 +704,6 @@ describe("verification (REQ-FUNC-addd6a2f)", () => {
       verdict: "fail",
       note: expect.stringMatching(/no surface/),
     });
-    // Values a record does not hold are not compared and named.
     const sparse = structuredClone(baseReport);
     delete sparse.room;
     delete sparse.maintenanceFactor;

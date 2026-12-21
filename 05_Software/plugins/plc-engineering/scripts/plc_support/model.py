@@ -1,10 +1,3 @@
-"""The workbench's electrical model (kind vera-electrical-model, format 1), read only (spec REQ-DATA-24a47b35 2, 3.1).
-
-plc-tool reads the shape it needs - objects and relations by ID - and records which entities it read, so the result's
-input snapshots let VERA mark it stale. The strict model rules (units, relation types, cycles) are VERA's own
-electrical_model check; plc-tool never writes the model.
-"""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -37,7 +30,7 @@ class Model:
             if not isinstance(entry, dict) or not all(isinstance(entry.get(key), str) for key in ("id", "type", "from", "to")):
                 raise refused("model-format", f"{loaded.path} holds a relation without id, type, from or to.")
             self.relations.append(entry)
-        self.read: dict[str, Any] = {}  # entity id -> snapshot, in reading order
+        self.read: dict[str, Any] = {}
 
     def use(self, entity: dict[str, Any]) -> dict[str, Any]:
         self.read.setdefault(entity["id"], entity)
@@ -50,7 +43,6 @@ class Model:
         return entity
 
     def related(self, kind: str, *, source: str | None = None, target: str | None = None) -> list[dict[str, Any]]:
-        """Relations of a type from and/or to an object; every relation returned counts as read."""
         found = [
             relation
             for relation in self.relations
@@ -73,8 +65,6 @@ def open_model(file: Path, shown: str) -> Model:
 
 
 def check_references(model: Model, request: Any) -> None:
-    """Model IDs the request names exist with the right type (unknown-entity)."""
-
     def need(entity_id: str, where: str, types: tuple[str, ...]) -> None:
         entity = model.objects.get(entity_id)
         if entity is None:

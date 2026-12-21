@@ -1,13 +1,3 @@
-"""Inspection, fabrication and 3D exports with their checks (spec REQ-DATA-c32834e3 §6.6).
-
-Layers are taken as kicad-cli takes them: canonical (`F.SilkS`), standard (`F.Silkscreen`) or the board's own
-user name, in any letter case. kicad-cli plots a layer list partially when one name is unknown (observed with
-KiCad 10.0.8), so an unknown name is dropped with a warning before plotting. Without `--layers` each kind has a
-default set: every copper layer with masks, silkscreens, pastes and the outline for Gerbers; copper,
-silkscreens and fabrication layers over the outline for PDF and SVG; the outline and fabrication layers for DXF.
-A check that fails is reported, never hidden.
-"""
-
 from __future__ import annotations
 
 import json
@@ -42,7 +32,6 @@ VARIANT_KINDS = frozenset({"sch-pdf", "sch-svg", "pcb-pdf", "pcb-svg", "gerbers"
 POS_HEADER = "Ref,Val,Package,PosX,PosY,Rot,Side"
 _TOOL = re.compile(r"^T(\d+)C([\d.]+)")
 _PAGE = re.compile(rb"/Type\s*/Page(?![a-zA-Z])")
-# A hole: a coordinate line, or the start of a slot (G00 in KiCad's "alternate" oval format, G85 in one line).
 _HIT = re.compile(r"^(?:G00)?(?:X-?[\d.]+)?(?:Y-?[\d.]+)?(?:G85(?:X-?[\d.]+)?(?:Y-?[\d.]+)?)?$")
 FAB_LAYERS = ("F.Mask", "B.Mask", "F.SilkS", "B.SilkS", "F.Paste", "B.Paste", "Edge.Cuts")
 VIEW_LAYERS = ("F.SilkS", "B.SilkS", "F.Fab", "B.Fab")
@@ -58,7 +47,6 @@ def layer_list(text: str) -> list[str]:
 
 
 def choose_layers(board: Board, kind: str, requested: list[str] | None) -> tuple[list[str], list[str], list[str], list[str]]:
-    """(layers, common layers, warnings, assumptions) for a plot of `kind`."""
     present = board.layer_names()
     warnings: list[str] = []
     assumptions: list[str] = []
@@ -153,7 +141,6 @@ _FUNCTION_TEXT = {
 
 
 def _function(layer: str) -> Callable[[str], bool] | None:
-    """What the Gerber X2 file function of a layer must look like, when KiCad's layer fixes it."""
     if layer in _FUNCTIONS:
         start, end = _FUNCTIONS[layer]
         return lambda function: function.startswith(start) and function.endswith(end)
@@ -179,8 +166,6 @@ def _entry(path: str, reason: str | None, **more: Any) -> dict[str, Any]:
 
 
 class Export:
-    """The inputs one export needs; `call` runs kicad-cli, `keep` marks a file for the run folder."""
-
     def __init__(self, *, stem: str, schematic: Path | None, board: Path | None, facts: Board | None, sheets: list[tuple[str, str]], out: Path, call: Callable[..., str], keep: Callable[[Path, str, str], str], variant: str | None) -> None:
         self.stem, self.schematic, self.board, self.facts = stem, schematic, board, facts
         self.sheets, self.out, self.call, self.keep, self.variant = sheets, out, call, keep, variant

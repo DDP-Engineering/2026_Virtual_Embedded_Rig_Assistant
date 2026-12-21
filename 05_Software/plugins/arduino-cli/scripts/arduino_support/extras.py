@@ -1,8 +1,3 @@
-"""What goes beyond build and upload (spec REQ-DATA-e444904d): the examples of installed libraries, the largest
-symbols of a build, any other arduino-cli command in VERA's own Arduino environment, and the removal of old run
-folders from the workbench.
-"""
-
 from __future__ import annotations
 
 import json
@@ -18,8 +13,6 @@ from .environment import Cli
 from .report import Refused, problem
 
 SYMBOL = re.compile(r"^[0-9A-Fa-f]+ ([0-9A-Fa-f]+) (\S) (.+)$")
-# The section nm names for a symbol: text (code and tables kept in flash) and rodata take flash, data takes flash
-# and RAM, bss takes RAM only.
 KINDS = {**dict.fromkeys("TtWwVv", "text"), **dict.fromkeys("Rr", "rodata"), **dict.fromkeys("DdGg", "data"), **dict.fromkeys("BbCSs", "bss")}
 EXAMPLES_SHOWN = 300
 PASSED_SHOWN = 8000
@@ -28,8 +21,6 @@ REFUSED_COMMANDS = {"daemon": "it never ends", "--config-file": "VERA's own conf
 
 
 def toolchain_tool(properties: list[str], tool: str) -> Path | None:
-    """A binutils program of the build's toolchain (nm, addr2line), found next to the size tool the core's recipes
-    name: xtensa-esp32-elf-size gives xtensa-esp32-elf-addr2line."""
     values = dict(item.split("=", 1) for item in properties if "=" in item)
     folder = values.get("compiler.path", "")
     size = re.split(r"[\\/]", values.get("compiler.size.cmd", ""))[-1]
@@ -45,13 +36,10 @@ def toolchain_tool(properties: list[str], tool: str) -> Path | None:
 
 
 def symbol_tool(properties: list[str]) -> Path | None:
-    """The toolchain's nm, found next to the size tool the core's recipes name."""
     return toolchain_tool(properties, "nm")
 
 
 def symbols(properties: list[str], elf: Path, limit: int) -> dict[str, list[dict]] | None:
-    """The largest symbols of a build by what they take: flash (code, constants, initial values) and RAM. None when
-    the toolchain's nm or the linked program is not there."""
     tool = symbol_tool(properties)
     if tool is None or not elf.is_file():
         return None
@@ -79,7 +67,6 @@ def symbols(properties: list[str], elf: Path, limit: int) -> dict[str, list[dict
 
 
 def _below(path: Path, base: Path) -> str | None:
-    """`path` relative to `base` when it lies below it; arduino-cli spells one folder in more than one case on Windows."""
     left, right = path.parts, base.parts
     fold = (lambda text: text.casefold()) if os.name == "nt" else (lambda text: text)
     if len(left) > len(right) and all(fold(one) == fold(other) for one, other in zip(left, right)):
@@ -88,7 +75,6 @@ def _below(path: Path, base: Path) -> str | None:
 
 
 def example_sets(cli: Cli, library: str | None, fqbn: str | None) -> list[dict]:
-    """Installed libraries with their example sketches: name relative to the library's examples folder, and folder."""
     from . import compile as build
 
     args = ["lib", "examples"]
@@ -126,7 +112,6 @@ def list_examples(cli: Cli, library: str | None, fqbn: str | None, document: dic
 
 
 def copy_example(cwd: Path, spelled: Path, cli: Cli, args: Any, document: dict) -> None:
-    """Copies one example of an installed library into the workbench as a new sketch; nothing is overwritten."""
     sets = example_sets(cli, args.library, args.fqbn)
     wanted = args.example.replace("\\", "/").strip("/").casefold()
     exact = [(item, name) for item in sets for name in item["folders"] if name.casefold() == wanted]
@@ -147,7 +132,6 @@ def copy_example(cwd: Path, spelled: Path, cli: Cli, args: Any, document: dict) 
         raise Refused([problem("exists", f"{workspace.relative(cwd, destination)} exists already; name another folder with --to.")])
     files, _, _ = sketch.scan(source, "--example")
     sketch.sync(files, source, destination)
-    # A sketch's main file is named after its folder.
     main = destination / f"{source.name}.ino"
     if destination.name != source.name and main.is_file():
         main.rename(destination / f"{destination.name}.ino")
@@ -156,7 +140,6 @@ def copy_example(cwd: Path, spelled: Path, cli: Cli, args: Any, document: dict) 
 
 
 def passthrough(cwd: Path, cli: Cli, args: list[str], document: dict) -> int:
-    """Any other arduino-cli command, with VERA's own configuration, run in the working directory."""
     args = args[1:] if args[:1] == ["--"] else args
     if not args:
         raise Refused([problem("arguments", "cli needs the arduino-cli command after '--', for example: arduino-tool cli -- lib deps Servo")])
@@ -190,8 +173,6 @@ def _folder_bytes(folder: Path) -> int:
 
 
 def prune_runs(cwd: Path, spelled: Path, results_dir: str, keep: int) -> dict[str, Any]:
-    """Removes arduino-tool's run folders from the results folder, except the newest `keep`; folders of other tools
-    and anything that is not a run folder stay."""
     try:
         results = workspace.results_directory(cwd, results_dir, spelled)
     except workspace.PathRefused as error:

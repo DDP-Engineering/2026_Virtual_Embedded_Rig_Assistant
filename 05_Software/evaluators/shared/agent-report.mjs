@@ -6,7 +6,6 @@ const mean = (values) => {
   return numbers.length ? numbers.reduce((a, b) => a + b, 0) / numbers.length : null;
 };
 
-/** Mean of a per-repeat metric over every repeat of every case; booleans count as 0 or 1. */
 export function rate(cases, key) {
   return mean(
     cases.flatMap((c) =>
@@ -69,12 +68,10 @@ function repeatBlocks(repeat, units) {
       : []),
     ...(s.errors.length ? [{ title: "Errors", list: s.errors.map((e) => `${e.code} ${e.messageKey}`) }] : []),
     { title: "Outcome", table: { columns: ["Field", "Value"], rows: outcome } },
-    // Relative to the run folder, where report.html is written.
     { title: "Events", link: { label: repeat.eventsPath, href: repeat.eventsPath } },
   ];
 }
 
-/** Report model of an agent family run (see report-html.mjs). */
 export function agentReportModel(run, spec = {}, runPath = "run.json") {
   const folder = dirname(runPath);
   const keys = [...new Set(run.cases.flatMap((c) => c.repeats.flatMap((r) => Object.keys(r.metrics))))];

@@ -1,4 +1,3 @@
-// REQ-FUNC-83ad0f58
 import { describe, expect, it } from "vitest";
 import { testProgramResolver } from "./program-resolver.js";
 

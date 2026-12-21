@@ -1,10 +1,3 @@
-"""Toolchain headers for cross units (spec REQ-DATA-4dccfd8a section 3.4).
-
-Without --query-driver the toolchain layout is read from the file system and the compiler never runs. With a
---query-driver glob that matches a gcc-like compiler's resolved path, that compiler runs once per distinct
-(compiler, language, flags) as `-E -v -x <lang> -` on empty input, which prints its target and header search list.
-"""
-
 from __future__ import annotations
 
 import fnmatch
@@ -47,7 +40,6 @@ def _version_key(path: Path) -> tuple[int, ...]:
 
 
 def layout(compiler: Path, triple: str, cxx: bool) -> list[str]:
-    """Header folders of a GCC cross toolchain, read from its layout next to bin/."""
     root = compiler.parent.parent
     gcc = root / "lib" / "gcc" / triple
     versions = sorted((p for p in gcc.glob("*") if p.is_dir()), key=_version_key) if gcc.is_dir() else []
@@ -80,8 +72,6 @@ def sha256(path: Path) -> str:
 
 
 class Drivers:
-    """The include folders and target of each unit's toolchain, with one record per distinct driver."""
-
     def __init__(self, globs: list[str], allowed_roots: list[Path]):
         self.globs = globs
         self.roots = allowed_roots
@@ -104,7 +94,6 @@ class Drivers:
         return flags
 
     def apply(self, unit: Unit) -> None:
-        """Add the toolchain's include folders (and a queried target) to unit.kept."""
         if unit.kind in ("msvc", "unknown"):
             return
         compiler = resolve(unit)

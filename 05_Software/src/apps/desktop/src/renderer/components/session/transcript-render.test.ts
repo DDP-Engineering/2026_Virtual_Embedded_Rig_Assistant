@@ -1,6 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-4bea0002 REQ-UX-0165dafe
-// PERF-03 (#251): collapsed tool details are not built, and one live event re-renders only its row.
 
 import userEvent from "@testing-library/user-event";
 import { applySessionEvent, emptySessionState, type SessionState } from "@vera/shared";
@@ -11,7 +9,6 @@ import i18n from "../../i18n.js";
 import { Transcript } from "./transcript.js";
 import { streamingBlocks } from "./transcript-projection.js";
 
-/** Markdown renders per text, counted, memoized like the real one; markdown.test.ts covers the pipeline. */
 const renders = vi.hoisted(() => new Map<string, number>());
 vi.mock("./markdown.js", async () => {
   const { memo } = await import("react");
@@ -130,7 +127,6 @@ it("re-parses only the growing last block of a streaming answer", async () => {
     "Two\n```c\nx\n\ny\n```",
     "Tail",
   ]);
-  // A list with blank lines between its items is one block, as it is once the message completes.
   expect(streamingBlocks("Steps:\n1. One\n\n2. Two\n\n   more\n\n- Three\n\nAfter\n\n- New")).toEqual([
     "Steps:\n1. One\n\n2. Two\n\n   more\n\n- Three",
     "After",

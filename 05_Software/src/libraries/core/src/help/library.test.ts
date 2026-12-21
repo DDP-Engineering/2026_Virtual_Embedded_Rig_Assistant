@@ -69,7 +69,6 @@ it("never reads a file that resolves outside the help root (REQ-SEC-8e27b5ca)", 
   await expect(help.read("../outside/secret" as string, "en")).rejects.toMatchObject({ code: "INVALID" });
 });
 
-// REQ-FUNC-559bba00
 it("reads a plugin's help in the language, else English, never outside its help folder", async () => {
   const temporary = join(root, "..");
   const plugin = join(temporary, "plugin");

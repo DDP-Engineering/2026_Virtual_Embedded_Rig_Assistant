@@ -7,12 +7,10 @@ import { z } from "zod";
 import type { CredentialStore } from "../ports.js";
 import type { ToolDefinition } from "./context.js";
 
-/** The host's stored credentials as the tool reads them; the tool itself limits what it reads to the plugin scopes. */
 export type StoredCredentials = Pick<CredentialStore, "list" | "read">;
 
 const scopes = pluginCredentialScopeSchema.options;
 const SCOPES = "mqtt, wokwi or codesys";
-/** A reference needs its scope (TASK-6b91b3d8 RULING-002); there is no default scope. */
 const params = z
   .strictObject({
     ref: credentialReferenceSchema.optional(),
@@ -25,7 +23,6 @@ const params = z
 const where = (scope: PluginCredentialScope) =>
   `The user adds ${scope} credentials in the plugin's Configuration on the Plugins page.`;
 
-/** The reference the model plainly meant: an environment variable's spelling, extra spaces or `<scope>:<ref>`. */
 function repairCredentialCall(raw: unknown): unknown {
   if (typeof raw !== "object" || raw === null) return raw;
   const { ref } = raw as { ref?: unknown };
@@ -42,7 +39,6 @@ type Entry = {
   key: string;
   env: Readonly<Record<string, string>>;
 };
-/** The readable entries of the plugin scopes, in scope order and by reference. Nothing else is read. */
 async function entries(
   store: StoredCredentials,
   only: PluginCredentialScope | undefined,
@@ -70,7 +66,6 @@ async function entries(
   }
   return found;
 }
-/** Stored plugin credentials for the model, read without approval (REQ-FUNC-aa99a848, REQ-SEC-b1761fc4). */
 export const credentialGetTool: ToolDefinition = {
   name: "credential_get",
   class: "read",

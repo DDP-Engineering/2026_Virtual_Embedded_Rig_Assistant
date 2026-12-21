@@ -1,5 +1,3 @@
-"""Build independent synthetic wire fixtures for offline networking profiles."""
-
 import struct
 import sys
 from importlib import import_module

@@ -1,6 +1,3 @@
-// industrial_catalog_import (spec REQ-DATA-d7e27def "Import", N8, N9): a CSV, XLSX or ODS table in the header
-// convention becomes a NEW catalog through the write flow with every value extracted; confirming marks them confirmed
-// in place; the starter catalog of the skill is written as it ships; an existing catalog is never replaced.
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -97,7 +94,6 @@ describe("CSV import in the header convention (N8)", () => {
       conditions: { utilisationCategory: { text: "AC-3" }, voltageMax: { value: 440, unit: "V" } },
       source: { id: "src-se-com-uk-en-product-lc1d09p7", page: "1" },
     });
-    // "6-10" in the setting current column is a range: settingCurrentMin 6 A and settingCurrentMax 10 A.
     const gv2 = catalog.items.find((item) => item.orderCode === "GV2ME14");
     expect(gv2?.parameters.map((parameter) => [parameter.name, parameter.value, parameter.unit])).toEqual(
       expect.arrayContaining([
@@ -124,7 +120,6 @@ describe("CSV import in the header convention (N8)", () => {
     });
     expect(before.items[0].criteria[0]).toMatchObject({ verdict: "unknown", reason: "unconfirmed" });
     const { applied } = await importCatalog({ confirm: "cat-contactors" });
-    // LC1D09P7 ratedCurrent, controlVoltage and poles; GV2ME14 settingCurrentMin, settingCurrentMax and poles: 6.
     expect((applied.notes as string[])[0]).toBe(
       "6 extracted values marked confirmed: confirm only what you checked against the source.",
     );
@@ -219,7 +214,6 @@ describe("XLSX import and the starter catalog (N8, N9)", () => {
       expect.objectContaining({ id: "cat-vera-starter", valid: true, items: 21 }),
     ]);
     expect(listed.catalogs[0]).not.toHaveProperty("warnings");
-    // GV2ME14 6..10 A from the starter: covers 8.5 A on confirmed product-page values.
     const chosen = await select({
       requirements: [{ parameter: "settingCurrent", op: "covers", value: "8.5 A" }],
       category: "motor circuit breakers",

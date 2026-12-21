@@ -1,12 +1,3 @@
-"""VERA's remote helper on a Linux board (raspberry-pi-linux plugin; spec REQ-DATA-44547a17 sections 4-5).
-
-pi-tool installs this file once per version (by itself when a call finds it missing); the run stub of the same
-version executes it only when its SHA-256 equals the bundled copy. It reads one request line (JSON) and
-`payloadBytes` raw bytes from stdin, performs one finite operation and writes one JSON response. Every child is
-started from an argv list; a command the user asks for with `exec` is the one thing handed to a shell. Standard
-library only, Python >= 3.9, Linux only.
-"""
-
 from __future__ import annotations
 
 import base64
@@ -29,7 +20,6 @@ PYTHON = "/usr/bin/python3"
 STATE = ".vera-pi"
 DEFAULT_ROOT = "vera-projects"
 VENV = ".venv"
-# Folders that never hold project files: not listed as remote-only and never walked.
 SKIPPED = (STATE, VENV, "__pycache__", ".git")
 REQUEST_LIMIT = 1024 * 1024
 FILE_LIMIT = 16 * 1024 * 1024
@@ -62,9 +52,6 @@ class Refusal(Exception):
         self.fields = fields
 
 
-# --- facts -------------------------------------------------------------------------------------------------------
-
-
 def _read(path: str, limit: int = 4096) -> str | None:
     try:
         with open(path, "rb") as handle:
@@ -78,7 +65,6 @@ def boot_id() -> str | None:
 
 
 def start_ticks(pid: int) -> int | None:
-    """Field 22 of /proc/<pid>/stat (start time in clock ticks since boot); None when the process is gone."""
     text = _read(f"/proc/{pid}/stat", 8192)
     if not text or ")" not in text:
         return None
@@ -90,7 +76,6 @@ def start_ticks(pid: int) -> int | None:
 
 
 def same_process(pid: object, ticks: object, boot: object) -> bool:
-    """Whether the recorded process still runs: same PID, start time and boot."""
     if not isinstance(pid, int) or pid <= 1 or not isinstance(ticks, int):
         return False
     return boot == boot_id() and start_ticks(pid) == ticks
@@ -148,12 +133,10 @@ def check_identity(request: dict, found: dict) -> None:
 
 
 def home() -> str:
-    """The login user's home as sshd set it ($HOME), else the account's."""
     return os.path.realpath(os.path.expanduser("~"))
 
 
 def check_root(request: dict) -> str:
-    """The folder projects live in: the declared one, else ~/vera-projects; created when it is missing."""
     root = request.get("root")
     if root is None:
         root = os.path.join(home(), DEFAULT_ROOT)
@@ -180,8 +163,6 @@ def check_root(request: dict) -> str:
     return root
 
 
-# --- health ------------------------------------------------------------------------------------------------------
-
 THROTTLED = ((0, "under-voltage"), (1, "frequency-capped"), (2, "throttled"), (3, "soft-temperature-limit"))
 
 
@@ -193,7 +174,6 @@ def _number(text: str | None) -> float | None:
 
 
 def _throttled() -> dict | None:
-    """`vcgencmd get_throttled` of a Raspberry Pi, decoded: what is wrong now and what happened since boot."""
     tool = shutil.which("vcgencmd", path="/usr/bin:/opt/vc/bin:/usr/local/bin")
     if tool is None:
         return None
@@ -238,9 +218,6 @@ def health(root: str | None) -> dict[str, object]:
     return found
 
 
-# --- paths -------------------------------------------------------------------------------------------------------
-
-
 def check_relative(path: object) -> list[str]:
     if not isinstance(path, str) or not path or len(path) > 1024:
         raise Refusal("path", "A project path must be a relative path of at most 1024 characters.")
@@ -253,7 +230,6 @@ def check_relative(path: object) -> list[str]:
 
 
 def ensure_dir(path: str, mode: int) -> None:
-    """Creates a missing folder; an existing one must be a real folder, not a link."""
     try:
         info = os.lstat(path)
     except FileNotFoundError:
@@ -281,7 +257,6 @@ def state_dir(root: str, *parts: str) -> str:
 
 
 def file_hash(path: str) -> str | None:
-    """SHA-256 of a regular file that is not a link; None when absent; 'not-a-file' for anything else."""
     try:
         info = os.lstat(path)
     except FileNotFoundError:
@@ -319,9 +294,6 @@ def project_dir(root: str, request: dict) -> tuple[str, str]:
     if not isinstance(name, str) or not NAME.fullmatch(name):
         raise Refusal("manifest", "The project name must match [a-z0-9][a-z0-9-]{0,63}.")
     return name, os.path.join(root, name)
-
-
-# --- deploy ------------------------------------------------------------------------------------------------------
 
 
 def _files(request: dict) -> list[dict]:
@@ -366,14 +338,11 @@ def _remote_only(folder: str, listed: set[str]) -> tuple[list[str], bool]:
 
 
 def _applied(root: str, name: str) -> dict:
-    """The hashes VERA last applied for a project; read without creating VERA's state folder."""
     found = (read_json(os.path.join(root, STATE, "projects", f"{name}.json")) or {}).get("files")
     return found if isinstance(found, dict) else {}
 
 
 def _plan(root: str, name: str, folder: str, files: list[dict]) -> list[dict]:
-    """What applying each file would do: new, changed, unchanged or conflict (edited on the board since VERA last
-    applied it). `modeDiffers` marks an unchanged file whose executable bit is not the wanted one."""
     applied = _applied(root, name)
     plan = []
     for item in files:
@@ -396,14 +365,12 @@ def _plan(root: str, name: str, folder: str, files: list[dict]) -> list[dict]:
 
 
 def venv_state(folder: str) -> dict:
-    """The project's virtual environment: whether it exists and which requirements file it was built from."""
     python = os.path.join(folder, VENV, "bin", "python")
     marker = _read(os.path.join(folder, VENV, ".vera-requirements"), 128)
     return {"exists": os.path.isfile(python), "requirements": marker if marker and re.fullmatch(r"[0-9a-f]{64}", marker) else None}
 
 
 def op_plan(request: dict, payload: bytes) -> dict:
-    """Compares the project's files with the board's copy; changes nothing."""
     root = check_root(request)
     name, folder = project_dir(root, request)
     files = _files(request)
@@ -419,8 +386,6 @@ def op_stage(request: dict, payload: bytes) -> dict:
     if sum(item["size"] for item in sent) != len(payload):
         raise Refusal("candidate-invalid", "The transferred bytes do not match the file sizes.")
     plan = _plan(root, name, folder, files)
-    # A file that travels without its bytes is one the board already holds, or one edited there that stays as it
-    # is; if it now needs bytes, the board changed after the caller compared.
     unsent = {item["path"] for item in files if not item.get("sent", True)}
     stale = [step["path"] for step in plan if step["path"] in unsent and step["action"] in ("new", "changed")]
     if stale:
@@ -445,18 +410,15 @@ def op_stage(request: dict, payload: bytes) -> dict:
             with os.fdopen(fd, "wb") as handle:
                 handle.write(data)
     except BaseException:
-        # A staging that did not finish leaves nothing behind: only the files it wrote, then its empty folders.
         _remove_staging(base, written)
         raise
     write_json(os.path.join(base, "candidate.json"), {"format": 1, "project": name, "files": files, "plan": plan, "createdAt": time.time()})
-    # Only once the new candidate is complete do the project's earlier candidates go.
     pruned = _prune_candidates(candidates, name, candidate_id)
     remote_only, truncated = _remote_only(folder, {item["path"] for item in files})
     return {"candidateId": candidate_id, "remoteDir": folder, "plan": plan, "remoteOnly": remote_only, "remoteOnlyTruncated": truncated, "prunedCandidates": pruned}
 
 
 def _prune_candidates(candidates: str, name: str, keep: str) -> list[str]:
-    """Removes the earlier staged candidates of the same project: only the newest one can still be applied."""
     pruned = []
     for entry in sorted(os.listdir(candidates)):
         base = os.path.join(candidates, entry)
@@ -468,7 +430,6 @@ def _prune_candidates(candidates: str, name: str, keep: str) -> list[str]:
 
 
 def _remove_staging(base: str, files: list[dict]) -> list[str]:
-    """Unlinks the staged files this candidate listed, then its now empty folders; never a recursive delete."""
     left: list[str] = []
     staged = os.path.join(base, "files")
     folders: set[str] = set()
@@ -503,8 +464,6 @@ def _remove_staging(base: str, files: list[dict]) -> list[str]:
 
 
 def _plain_parents(folder: str, path: str) -> bool:
-    """Whether every existing parent folder of a project file is a plain folder (no link, no file in the way), so
-    applying never stops halfway on a parent."""
     if os.path.lexists(folder) and (os.path.islink(folder) or not os.path.isdir(folder)):
         return False
     current = folder
@@ -534,7 +493,6 @@ def op_apply(request: dict, payload: bytes) -> dict:
     if len(by_path) != len(files):
         raise Refusal("candidate-invalid", "The request does not list the staged candidate's files.")
     overwrite = set(request.get("overwrite") or [])
-    # The board's own plan of this candidate decides; the approved request must repeat it.
     plan = {item.get("path"): item for item in record.get("plan") or []}
     asked = {item.get("path"): (item.get("action"), item.get("base")) for item in request.get("plan") or []}
     if asked != {path: (item.get("action"), item.get("base")) for path, item in plan.items()}:
@@ -572,7 +530,6 @@ def op_apply(request: dict, payload: bytes) -> dict:
         os.chmod(source, int(item["mode"], 8))
         os.replace(source, target)
         applied.append(item["path"])
-    # A file whose content is right but whose executable bit is not (set by hand, or lost on another host) is repaired.
     mode_fixed = []
     for item in files:
         if (plan.get(item["path"]) or {}).get("action") == "unchanged":
@@ -595,8 +552,6 @@ def op_apply(request: dict, payload: bytes) -> dict:
 
 
 def op_deploy(request: dict, payload: bytes) -> dict:
-    """Stages and applies in one call: new and changed files are replaced, a conflict only when `overwrite` names
-    it. Files the board already holds travel without their bytes (`sent: false`)."""
     staged = op_stage(request, payload)
     plan = staged["plan"]
     conflicts = {step["path"] for step in plan if step["action"] == "conflict"}
@@ -616,9 +571,6 @@ def op_deploy(request: dict, payload: bytes) -> dict:
     return {**applied, "plan": plan, "remoteOnly": staged["remoteOnly"], "remoteOnlyTruncated": staged["remoteOnlyTruncated"], "venv": venv_state(folder)}
 
 
-# --- tasks -------------------------------------------------------------------------------------------------------
-
-
 def _task_dir(root: str, handle: object) -> str:
     if not isinstance(handle, str) or not HANDLE.fullmatch(handle):
         raise Refusal("task-unknown", "The task handle is malformed.")
@@ -629,8 +581,6 @@ def _task_dir(root: str, handle: object) -> str:
 
 
 def _environment(folder: str | None = None) -> dict[str, str]:
-    """What a task, a command or systemctl sees: the user's own tools, the system's (sbin holds i2cdetect and
-    friends) and, in a project with a virtual environment, that environment first, as `activate` would set it."""
     account = pwd.getpwuid(os.getuid())
     path = [os.path.join(home(), ".local", "bin"), "/usr/local/sbin", "/usr/local/bin", "/usr/sbin", "/usr/bin", "/sbin", "/bin"]
     env = {"HOME": home(), "USER": account.pw_name, "LOGNAME": account.pw_name, "LANG": os.environ.get("LANG", "C.UTF-8"), "PYTHONUNBUFFERED": "1", "DEBIAN_FRONTEND": "noninteractive"}
@@ -645,8 +595,6 @@ def _environment(folder: str | None = None) -> dict[str, str]:
 
 
 def _program(program: str, folder: str | None, env: dict[str, str]) -> str:
-    """The file a task's first argument names: a deployed project file, an absolute path, or a program found on
-    the task's PATH (the virtual environment first, so python3 and pip are the project's own)."""
     if folder and "\x00" not in program and not program.startswith("/"):
         candidate = os.path.join(folder, *program.split("/"))
         if os.path.isfile(candidate) and not os.path.islink(candidate):
@@ -666,7 +614,6 @@ def _program(program: str, folder: str | None, env: dict[str, str]) -> str:
 
 
 def _prune_tasks(tasks: str) -> None:
-    """Keeps the newest finished task folders: only the files the supervisor writes are removed, then the folder."""
     finished = []
     for handle in os.listdir(tasks):
         directory = os.path.join(tasks, handle)
@@ -687,8 +634,6 @@ def _prune_tasks(tasks: str) -> None:
 
 
 def op_task_start(request: dict, payload: bytes, source: bytes) -> dict:
-    """Starts a declared task (`argv`) or a command the user asked for (`shell`, handed to bash or sh) under its
-    own supervisor: in the project's folder with its virtual environment, or in the home folder without a project."""
     root = check_root(request)
     name, folder = project_dir(root, request) if request.get("project") else (None, None)
     if folder is not None and (not os.path.isdir(folder) or os.path.islink(folder)):
@@ -745,8 +690,6 @@ def op_task_start(request: dict, payload: bytes, source: bytes) -> dict:
 
 
 def supervise(directory: str) -> None:
-    """The detached owner of one task: starts it in its own process group, copies its output into the logs up to
-    the limit, ends it at the budget, the limit or a stop request, and records its end."""
     signal.signal(signal.SIGHUP, signal.SIG_IGN)
     request = read_json(os.path.join(directory, "request.json")) or {}
     status_path = os.path.join(directory, "status.json")
@@ -795,7 +738,6 @@ def supervise(directory: str) -> None:
             break
     code = child.wait()
     _end_group(pid, None)
-    # What the task wrote before it ended, still within the limit; never wait for a pipe a stray process holds.
     for key in list(selector.get_map().values()):
         try:
             data = os.read(key.fileobj.fileno(), 1024 * 1024)  # type: ignore[union-attr]
@@ -828,7 +770,6 @@ def _group_exists(pgid: int) -> bool:
 
 
 def _end_group(pgid: int, child: subprocess.Popen | None) -> None:
-    """SIGTERM to the task's own process group, SIGKILL after the grace; members left behind are ended too."""
     if not _group_exists(pgid):
         return
     try:
@@ -849,8 +790,6 @@ def _end_group(pgid: int, child: subprocess.Popen | None) -> None:
 
 
 def _members(pgid: object, ticks: object, handle: str) -> list[int]:
-    """Processes of the task's process group started no earlier than the task whose environment carries the task's
-    VERA_TASK_HANDLE (its own children included): a later group that reuses the number is never taken for the task."""
     if not isinstance(pgid, int) or pgid <= 1 or not isinstance(ticks, int) or not HANDLE.fullmatch(handle):
         return []
     marker = b"VERA_TASK_HANDLE=" + handle.encode("ascii")
@@ -882,7 +821,6 @@ def _members(pgid: object, ticks: object, handle: str) -> list[int]:
 
 
 def derive(directory: str) -> dict:
-    """The task's status as recorded, corrected by what runs now (supervisor, task identity, boot)."""
     status = read_json(os.path.join(directory, "status.json")) or {"state": "unknown"}
     state = status.get("state")
     if state in FINAL:
@@ -901,11 +839,9 @@ def derive(directory: str) -> dict:
         return status
     if same_process(status.get("pid"), status.get("startTicks"), status.get("bootId")) or _members(status.get("pgid"), status.get("startTicks"), os.path.basename(directory)):
         return {**status, "state": "running", "supervisorLost": True}
-    # The supervisor may have written the final status just now.
     again = read_json(os.path.join(directory, "status.json")) or status
     if again.get("state") in FINAL:
         return again
-    # Recorded as final, so no later look at /proc can take another process for this task.
     lost = {**status, "state": "supervisor-lost", "endedAt": time.time(), "note": "The supervisor is gone and the task no longer runs; its outcome is unknown."}
     lost.pop("supervisorLost", None)
     write_json(os.path.join(directory, "status.json"), lost)
@@ -913,7 +849,6 @@ def derive(directory: str) -> dict:
 
 
 def _since(path: str, offset: int) -> dict:
-    """The log's text from a byte offset, at most LIVE_BYTES and never cut inside a UTF-8 character."""
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
     except OSError:
@@ -933,8 +868,6 @@ def _since(path: str, offset: int) -> dict:
 
 
 def op_task_wait(request: dict, payload: bytes) -> dict:
-    """Waits up to `waitS` for the task's end; with `offsets` it returns as soon as the task wrote something new,
-    together with that output."""
     directory = _task_dir(check_root(request), request.get("handle"))
     wait = min(max(float(request.get("waitS") or 0), 0.0), 2.0)
     offsets = request.get("offsets") if isinstance(request.get("offsets"), dict) else None
@@ -1013,7 +946,6 @@ def op_stop_owned(request: dict, payload: bytes) -> dict:
 
 
 def _tail(path: str, limit: int) -> dict:
-    """The last `limit` bytes of a log and, when it is longer, its first 4 KiB as `head`."""
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
     except OSError:
@@ -1033,8 +965,6 @@ def op_task_logs(request: dict, payload: bytes) -> dict:
 
 
 def op_read_file(request: dict, payload: bytes) -> dict:
-    """One file of the board as the login user may read it: an absolute path, `~/...`, or a path relative to the
-    project's folder (to the home folder without a project)."""
     root = check_root(request)
     path = request.get("path")
     if not isinstance(path, str) or not 0 < len(path) <= 1024 or "\x00" in path:
@@ -1056,9 +986,6 @@ def op_read_file(request: dict, payload: bytes) -> dict:
     except OSError as error:
         raise Refusal("path", f"{path} cannot be read: {error.strerror or error}.") from None
     return {"path": path, "size": len(data), "sha256": hashlib.sha256(data).hexdigest(), "modifiedAt": info.st_mtime, "data": base64.b64encode(data).decode("ascii")}
-
-
-# --- services ----------------------------------------------------------------------------------------------------
 
 
 def _tool(name: str) -> str:
@@ -1095,7 +1022,6 @@ def _systemctl(*args: str) -> dict:
 
 
 def _install_unit(request: dict, unit: str) -> str | None:
-    """Copies the unit file the project deploys into ~/.config/systemd/user when it is new or changed."""
     relative = request.get("unitFile")
     if relative is None:
         return None
@@ -1127,7 +1053,6 @@ def _install_unit(request: dict, unit: str) -> str | None:
 
 
 def _linger(account: str, wanted: bool) -> bool:
-    """Whether the user's services outlive the SSH session; turned on for a service declared to keep running."""
     marker = os.path.join("/var/lib/systemd/linger", account)
     if os.path.exists(marker) or not wanted:
         return os.path.exists(marker)
@@ -1157,7 +1082,6 @@ def op_service(request: dict, payload: bytes) -> dict:
     if action == "start":
         installed = _install_unit(request, unit)
         linger = _linger(account, keep)
-        # A unit that is already running takes the new file and the new code only through a restart.
         done = _systemctl("restart", "--", unit)
         if keep:
             done["enable"] = _systemctl("enable", "--", unit)
@@ -1175,8 +1099,6 @@ def op_journal(request: dict, payload: bytes) -> dict:
     lines = request.get("lines")
     if not isinstance(lines, int) or not 1 <= lines <= 2000:
         raise Refusal("usage", "--lines is 1 to 2000.")
-    # With a journal kept in memory (the Raspberry Pi OS default) a user has no journal of their own: the lines of
-    # the user's unit are in the system journal, which members of the adm or systemd-journal group may read.
     for selector in (["--user", "-u", unit], [f"--user-unit={unit}"]):
         result = subprocess.run([_tool("journalctl"), "--no-pager", "-o", "json", "-n", str(lines), *selector], capture_output=True, timeout=60, env=_environment(), stdin=subprocess.DEVNULL)
         if result.stdout.strip():
@@ -1197,9 +1119,6 @@ def op_journal(request: dict, payload: bytes) -> dict:
             break
         entries.append(item)
     return {"unit": unit, "entries": entries, "journalExit": result.returncode, "stderr": result.stderr.decode("utf-8", "replace")[-2000:]}
-
-
-# --- dispatch ----------------------------------------------------------------------------------------------------
 
 
 def op_identify(request: dict, payload: bytes) -> dict:

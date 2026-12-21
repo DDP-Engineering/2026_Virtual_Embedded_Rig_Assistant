@@ -1,10 +1,3 @@
-"""Approved test sets of renode-sim (spec REQ-DATA-8a943977 section 6, REQ-FUNC-d89b80fd).
-
-A test set is data: cases of fixed step kinds that read UART lines, count them, apply stimuli the profile declares and
-read observables the profile declares. Nothing in it is executed; parameters are checked by their own expression and
-inserted regex-escaped.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -129,7 +122,6 @@ def _step(sid: str, where: str, step: Any, profile: Profile, params: dict[str, s
             text = step.get("text")
             if set(step) != {"do", "name", "text"} or not isinstance(text, str):
                 raise _refuse(sid, f"{where}: a UART stimulus takes text.")
-            # Checked after the parameters are inserted: what is sent must be 1-64 printable ASCII characters.
             text = _substitute(sid, text, params, escape=False)
             if not 0 < len(text) <= 64 or not _printable(text) or not text.isascii():
                 raise _refuse(sid, f"{where}: a UART stimulus takes text of 1-64 printable ASCII characters (CR and LF allowed).")

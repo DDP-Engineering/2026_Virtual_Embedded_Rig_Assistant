@@ -1,4 +1,3 @@
-// REQ-TEST-f84d343e: isolated instrumented-build renderer probe; never release acceptance.
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -44,8 +43,6 @@ export async function calibrate(executable, appPath, root) {
       exactLoopback(permittedPort),
       true,
     );
-    // A separate fixture window in the test app has an explicit fixture CSP. The
-    // production vera://app renderer, its CSP and security policy are untouched.
     report.renderer = await managed.app.evaluate(async ({ BrowserWindow }, endpoint) => {
       const probe = new BrowserWindow({
         show: false,
@@ -104,7 +101,6 @@ export async function calibrate(executable, appPath, root) {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   assert(process.argv.length === 4, "Usage: smoke-calibration.mjs <built test app dir> <new owned scratch>");
   const app = resolve(process.argv[2]);
-  // The caller supplies a test app path; Electron is the pinned development runtime.
   const executable = fileURLToPath(new URL("../../../node_modules/electron/dist/electron", import.meta.url));
   process.exitCode = await calibrate(executable, app, resolve(process.argv[3]));
 }

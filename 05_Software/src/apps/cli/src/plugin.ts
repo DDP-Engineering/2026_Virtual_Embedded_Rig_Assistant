@@ -6,10 +6,6 @@ import type { PluginOptions, ScopedPluginOptions } from "./args.js";
 import { createNodeFiles, createPaths, nodeClock } from "./host-ports.js";
 import { createCliProvisioner } from "./provisioning.js";
 
-/**
- * `vera plugin install`: installs the plugin into `<data>/plugins`, then its programs, and prints one
- * JSON status per program. Exit 0 when every required program is ready, 1 otherwise.
- */
 export async function runPluginInstall(options: PluginOptions, signal: AbortSignal): Promise<number> {
   const location = await createPaths(options.data);
   let releaseRuntime: (() => Promise<void>) | undefined;
@@ -44,15 +40,10 @@ export async function runPluginInstall(options: PluginOptions, signal: AbortSign
   }
 }
 
-/**
- * Every program the plugin needs is ready. An optional program that is not installed does not count, as on the
- * desktop (requiredPrograms); it made the command exit 1 (E6).
- */
 export function pluginProgramsReady(statuses: readonly PluginProgramStatus[]): boolean {
   return requiredPrograms(statuses).every((status) => status.state === "ready");
 }
 
-/** User commands: portable source discovery/review and explicit hash acceptance; never auto provision. */
 export async function runScopedPlugin(options: ScopedPluginOptions, signal: AbortSignal): Promise<number> {
   const location = await createPaths(options.data);
   let releaseRuntime: (() => Promise<void>) | undefined;

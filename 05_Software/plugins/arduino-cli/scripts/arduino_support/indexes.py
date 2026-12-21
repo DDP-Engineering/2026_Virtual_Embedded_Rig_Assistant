@@ -1,11 +1,3 @@
-"""Searches over the downloaded package and library indexes, without arduino-cli.
-
-arduino-cli 1.6 refreshes an index older than 24 hours before `core search` and `lib search`; under the offline
-configuration that refresh fails, so arduino-tool reads `data/package_index.json`, the `data/package_*_index.json` of
-added index URLs and `data/library_index.json` itself. Matching: every word of the text, case-insensitive, appears in
-the entry's id, name, sentence or board names. Libraries rank the exact name first, then names holding every word.
-"""
-
 from __future__ import annotations
 
 import json
@@ -17,11 +9,10 @@ LIMIT = 50
 
 
 class IndexMissing(Exception):
-    """The index file is not downloaded yet."""
+    pass
 
 
 def version_key(version: str) -> tuple:
-    """Numeric parts compare as numbers; a pre-release sorts before its release."""
     main, _, pre = str(version).partition("-")
     parts = [int(part) if part.isdigit() else -1 for part in re.split(r"[.+]", main)]
     return (*parts, 0 if not pre else -1, pre)
@@ -89,7 +80,6 @@ def search_libraries(data: Path, text: str) -> list[dict]:
 
 
 def _rank(name: str, text: str) -> int:
-    """0 for the exact name, 1 when every word is in the name, 2 for a match in the sentence only."""
     folded, wanted = name.casefold(), text.casefold().strip()
     if folded == wanted:
         return 0
@@ -97,9 +87,6 @@ def _rank(name: str, text: str) -> int:
 
 
 def providers(data: Path, header: str, limit: int = 5) -> list[dict]:
-    """The index libraries that most likely provide `header` (their latest versions), best guess first: a library
-    named like the header, then one whose index entry lists the header (about half of them do), then one whose
-    name holds every word of the header's name."""
     document = _load(data / "library_index.json")
     entries = document.get("libraries") if isinstance(document, dict) else None
     stem = header.rsplit(".", 1)[0]

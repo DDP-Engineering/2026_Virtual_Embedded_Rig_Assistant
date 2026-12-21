@@ -1,12 +1,10 @@
 import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import { createSecureContext } from "node:tls";
 
-// A short-lived X.509 leaf for the loopback proxy. Chrome trusts only this
-// session's public key. Public server certificates are verified by Node.
 export function createProxyIdentity() {
   const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
   const spki = publicKey.export({ format: "der", type: "spki" });
-  const algorithm = der(0x30, Buffer.from("06082a8648ce3d040302", "hex")); // ECDSA with SHA-256
+  const algorithm = der(0x30, Buffer.from("06082a8648ce3d040302", "hex"));
   const name = der(
     0x30,
     der(0x31, der(0x30, Buffer.from("0603550403", "hex"), der(0x0c, Buffer.from("VERA browser")))),

@@ -20,10 +20,8 @@ it("reclaims abandoned capture profiles only after VERA and their viewer have bo
     await writeFile(join(unrelated, "other.txt"), "unrelated data");
     await writeFile(join(previousViewer.folder, "verified.pcapng"), "test capture");
 
-    // An active VERA owner may be preparing its frame, even when a viewer has not started yet.
     await snapshots.reclaim((pid) => pid === process.pid);
     expect(await readdir(root)).toHaveLength(4);
-    // VERA has exited while one viewer is still reading its snapshot.
     await snapshots.reclaim((pid) => pid === viewerPid);
     expect(await readdir(root)).toHaveLength(2);
     expect(isAbsolute(activeViewer.folder)).toBe(true);

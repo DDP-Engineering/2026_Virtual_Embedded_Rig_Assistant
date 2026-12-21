@@ -1,8 +1,3 @@
-// The ngspice plugin. Default tests check the package, catalog and skill, and every refusal of ngspice-tool that
-// comes before the engine (hostile netlists, missing models, pin counts, limits). Where an engine is available -
-// VERA_TEST_NGSPICE names one, else the helper's own search - the real-engine tests run the fixtures of
-// tests/fixtures/ngspice against the references its README derives. VERA_NGSPICE_UV names a real uv: the opt-in test
-// installs the plugin through VERA's provisioner, downloading the pinned ngspice-47 7z on Windows, and runs it.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -30,7 +25,6 @@ const python = (() => {
   if (found.status !== 0) throw new Error(`These tests need Python 3.11 or newer as ${name}.`);
   return found.stdout.trim();
 })();
-/** The engine for the real tests: VERA_TEST_NGSPICE, else what the helper finds itself. */
 const engine = (() => {
   if (process.env.VERA_TEST_NGSPICE) return process.env.VERA_TEST_NGSPICE;
   for (const candidate of windows
@@ -162,8 +156,6 @@ it("keeps the shared path module byte-identical in the electronics, lab and mech
 });
 
 it("copies netlist files from outside the working directory into the run folder (REQ-SEC-ce869437)", () => {
-  // In Bypass mode an include may lie above the working directory or on another drive; its copy keeps a place
-  // below input/ so cleanup of the run folder removes it. ltspice-tool maps paths the same way.
   const check = [
     "import sys, pathlib, importlib",
     "netlist = importlib.import_module(sys.argv[2] + '.netlist')",
@@ -241,7 +233,6 @@ it("leaves out and counts series rows that are not finite numbers", async () => 
 it("stops an engine whose log outgrows the output limit and names the limit", async () => {
   const root = await realpath(await mkdtemp(join(tmpdir(), "vera-ngspice-limit-")));
   try {
-    // A stand-in engine prints without end (or only sleeps); the limit is lowered so a second of output meets it.
     const harness = [
       "import json, pathlib, subprocess, sys",
       "sys.dont_write_bytecode = True",
@@ -273,7 +264,6 @@ it("stops an engine whose log outgrows the output limit and names the limit", as
     });
     expect(limited.seconds).toBeLessThan(10);
     expect(late).toMatchObject({ status: "timeout", exit: null, problems: [{ kind: "timeout" }] });
-    // Both stand-ins were killed: their logs can be removed and the first one stopped growing near the limit.
     expect((await stat(join(root, "ngspice0.log"))).size).toBeLessThan(4 * 1024 * 1024);
   } finally {
     await rm(root, { recursive: true, force: true });
@@ -300,12 +290,9 @@ describe("ngspice-tool refusals before the engine", { timeout: 120_000 }, () => 
       ["hostile/deep.cir", "include", "deeper than 16"],
       ["missing-model.cir", "model", "DNOPE".toLowerCase()],
       ["pins.cir", "pins", "3 ports"],
-      // ngspice runs a `*#` comment line as a control command, in the netlist and in its includes.
       ["hostile/star-hash.cir", "directive", "*#"],
       ["hostile/star-hash-include.cir", "directive", "*#"],
-      // XSPICE code models can start programs (d_process), load libraries (d_cosim) or read files.
       ["hostile/xspice.cir", "element", "XSPICE"],
-      // ngspice turns a leading ';' (and other punctuation) into '*': ';#' is a control line too.
       ["hostile/semi-hash.cir", "directive", "#"],
       ["hostile/semi-hash-include.cir", "directive", "#"],
       ["hostile/bang-hash.cir", "directive", "#"],
@@ -391,7 +378,6 @@ describe.skipIf(!engine)("ngspice-tool with the real engine", { timeout: 300_000
     ]);
     expect(ac.code, ac.stdout).toBe(0);
     expect(measured(ac.doc, "f_corner")).toMatchObject({ status: "ok", unit: "Hz", direction: "falling" });
-    // 20 points per decade: the logarithmic interpolation still lands within 0.2 % of 1/(2 pi RC).
     close(measured(ac.doc, "f_corner").value, 159.155, 0.002);
     const tran = run(dir, [
       "run",
@@ -495,7 +481,6 @@ describe.skipIf(!engine)("ngspice-tool with the real engine", { timeout: 300_000
     expect(peak).toBeGreaterThanOrEqual(9.0);
     expect(peak).toBeLessThanOrEqual(9.6);
     close(measured(rect.doc, "avg").value, peak / Math.PI, 0.05);
-    // DC sweep: v(out) at 12 V is the divider value; complex AC vectors keep real and imaginary columns.
     const dc = run(dir, [
       "run",
       "--json",
@@ -526,7 +511,6 @@ describe.skipIf(!engine)("ngspice-tool with the real engine", { timeout: 300_000
       "rc-complex",
     ]);
     expect(complex.doc.status).toBe("ok");
-    // RC step: min 0, max = peak-to-peak = ripple = 1 - e^-5, no overshoot, settled within 2 % at -ln(0.026603) ms.
     const step = run(dir, [
       "run",
       "--json",
@@ -801,7 +785,6 @@ describe.skipIf(!engine)("ngspice-tool with the real engine", { timeout: 300_000
     expect(slow.code, slow.stdout).toBe(3);
     expect(slow.doc.status).toBe("timeout");
     expect(enginesRunning()).toBe(0);
-    // Stop as VERA's runner does it: the helper's process tree is ended while the engine runs.
     const child = spawn(
       python,
       [
@@ -841,7 +824,6 @@ describe.skipIf(!engine)("ngspice-tool with the real engine", { timeout: 300_000
     );
     expect(changed.status, changed.stderr + changed.stdout).toBe(3);
     expect(existsSync(join(dir, "electronics-results", "changed"))).toBe(false);
-    // A request file deleted during the run is a changed input too: exit 3 and no run folder left behind.
     await writeFile(join(dir, "vanishing.json"), body);
     const vanished = spawnSync(
       python,
@@ -906,7 +888,6 @@ describe.skipIf(!engine)("ngspice-tool review round 1 cases", { timeout: 300_000
       "ac-measure",
     ]);
     expect(remeasured.code, remeasured.stdout).toBe(0);
-    // |H(10 Hz)| = 1/sqrt(1 + (2 pi 10 x 1 ms)^2).
     const expected = 1 / Math.sqrt(1 + (2 * Math.PI * 10 * 1e-3) ** 2);
     expect(Math.abs((measured(remeasured.doc, "low").value as number) - expected)).toBeLessThanOrEqual(1e-6);
     const noise = run(dir, [
@@ -1053,7 +1034,6 @@ describe.skipIf(!engine)("ngspice-tool review round 1 cases", { timeout: 300_000
       (input: { path: string }) => input.path === "models/diodes.lib",
     );
     expect(library.header).toEqual(["fictional small-signal diode"]);
-    // A successful validate lists subcircuit ports, models and the analysis cards it will not run.
     await writeFile(
       join(dir, "listed.cir"),
       "Listed\n.subckt AMP in out\nR1 in out 1k\n.ends\n.model DX D(Is=1e-14)\nV1 a 0 DC 1\nX1 a b AMP\nD1 b 0 DX\n.tran 1u 1m\n.end\n",
@@ -1090,10 +1070,8 @@ describe.skipIf(!engine)("ngspice-tool review round 1 cases", { timeout: 300_000
       "signs",
     ]);
     expect(ran.code, ran.stdout).toBe(0);
-    // The supply delivers power: i(V1) flows out of its + node, so v x i is negative - 12 V x 12/10.1 A x 0.5.
     const supply = measured(ran.doc, "supply").value as number;
     expect(Math.abs(supply - -7.1287) / 7.1287).toBeLessThanOrEqual(0.005);
-    // RMS of a 50 % square current of 12/10.1 A: I_on x sqrt(0.5).
     expect(
       Math.abs((measured(ran.doc, "irms").value as number) - (12 / 10.1) * Math.SQRT1_2) /
         ((12 / 10.1) * Math.SQRT1_2),
@@ -1161,8 +1139,6 @@ it.skipIf(!uv)(
         platform: core.pluginPlatform(process.platform, process.arch),
         clock: { sleep: (ms: number) => new Promise<void>((done) => setTimeout(done, ms)) },
         settings: () => undefined,
-        // The suite's network guard refuses outbound connections: the pinned archive comes from VERA_NGSPICE_ARCHIVE
-        // (the official ngspice-47_64.7z downloaded beforehand); its SHA-256 is still checked by the provisioner.
         fetch: async (url) => {
           const archive = process.env.VERA_NGSPICE_ARCHIVE;
           if (!archive || !url.endsWith("/ngspice-47_64.7z"))

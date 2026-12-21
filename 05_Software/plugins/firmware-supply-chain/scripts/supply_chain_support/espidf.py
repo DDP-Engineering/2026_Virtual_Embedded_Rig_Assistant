@@ -1,10 +1,3 @@
-"""ESP-IDF component manager locks (spec REQ-DATA-fdc4b47f section 4).
-
-Syft does not read `dependencies.lock`; the helper does. Each locked entry becomes a component with its exact version,
-source, component hash and dependency relations; `idf` also gets the ESP-IDF CPE so a scan can match it. Nothing is
-derived from a version range.
-"""
-
 from __future__ import annotations
 
 import re
@@ -20,7 +13,6 @@ _HASH = re.compile(r"[0-9a-f]{64}")
 
 
 def read(path: Path, shown: str) -> tuple[list[dict[str, Any]], str | None]:
-    """Components of one lock, or ([], error text) when the lock does not have the expected structure."""
     try:
         document = exportyaml.load(path.read_text(encoding="utf-8-sig"))
     except (OSError, UnicodeDecodeError, ValueError) as error:

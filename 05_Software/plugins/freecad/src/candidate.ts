@@ -42,11 +42,6 @@ async function fcstdBytes(path: string, label: string): Promise<Buffer> {
 }
 const isFcstd = (path: string) => /\.fcstd$/i.test(path);
 
-/**
- * A freecad-tool candidate (spec REQ-DATA-10208140 §6): a passing modify run replaces its source FCStd, a passing
- * generate run becomes a new FCStd at `target`. FreeCAD writes no lock file; the base hash guards against a document
- * saved since the run, and commitChange checks it again right before the write.
- */
 export async function prepareFreecad(
   ctx: ToolContext,
   raw: unknown,
@@ -132,7 +127,6 @@ export async function prepareFreecad(
       added: patch.added,
       removed: patch.removed,
       result: { path: changePath, sha256: afterSha256, bytes: after.length, run: run.relative },
-      // The approval covers these bytes: a candidate changed since then stops the write.
       check: async () => {
         workbench.assertAuthorized();
         const guard = await toolPathGuard(ctx);

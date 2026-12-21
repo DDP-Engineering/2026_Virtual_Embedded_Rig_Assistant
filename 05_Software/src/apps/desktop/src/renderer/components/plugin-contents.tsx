@@ -14,7 +14,6 @@ import { helpLanguage } from "./help.js";
 import { MaturityBadge } from "./plugin-library-controls.js";
 import { Markdown } from "./session/markdown.js";
 
-/** The approval prompt's risk labels, so the page and the prompt name a risk the same way. */
 export function useRiskLabels(): Record<PluginRisk, string> {
   const { t } = useTranslation();
   return {
@@ -62,7 +61,6 @@ function SubcommandHelp({
     </details>
   );
 }
-/** Where a program comes from: its install kind with the requirement, script path, search roots or downloads. */
 function InstallSource({ program }: { program: PluginProgram }) {
   const { t } = useTranslation();
   const { install } = program;
@@ -90,11 +88,6 @@ function InstallSource({ program }: { program: PluginProgram }) {
     </>
   );
 }
-/**
- * What a plugin brings and what it may do, from its manifest and package composition: the same view before
- * install (the reviewed package) and after (the installed package), one section per kind. Operations are the
- * manifest rules the approval policy classifies with, one collapsed group per risk so large plugins stay readable.
- */
 export function PluginContents({
   manifest,
   composition,
@@ -209,10 +202,6 @@ export function PluginContents({
   );
 }
 
-/**
- * Everything about one plugin, in the same sections before install, in the review and after install:
- * description, facts, any installed-only sections (`children`), its help page and its contents.
- */
 export function PluginDetails({
   manifest,
   composition,
@@ -223,12 +212,9 @@ export function PluginDetails({
 }: {
   manifest: PluginManifest;
   composition?: PluginComposition | undefined;
-  /** The plugin's help page in the interface language (English when it has no page in that language). */
   help?: string | ReactElement | undefined;
-  /** Additional terms and definitions in the same list as the manifest facts. */
   facts?: ReactNode;
   children?: ReactNode;
-  /** The heading and dependency section on a library card already show the version and requirements. */
   card?: boolean;
 }) {
   const { t, i18n } = useTranslation();
@@ -306,7 +292,6 @@ export function PluginHelp({ content }: { content: string | ReactElement }) {
   );
 }
 
-/** The exact program and rule changes that made a catalog update require confirmation. */
 export function PluginUpdateChanges({ changes }: { changes: NonNullable<PluginCatalogReview["changes"]> }) {
   const { t } = useTranslation();
   const risks = useRiskLabels();
@@ -382,7 +367,6 @@ export function PluginUpdateChanges({ changes }: { changes: NonNullable<PluginCa
   );
 }
 
-/** The help page of a review in `language`, else the English one. */
 export function reviewHelp(review: PluginReview | undefined, language: string): string | undefined {
   return review?.help?.[helpLanguage(language)] ?? review?.help?.en;
 }

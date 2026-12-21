@@ -1,13 +1,7 @@
-// Power measurement file, format 1 (spec REQ-DATA-4dc5e2c7 "Measurement file"): a P/Q/S and harmonic profile at
-// one board with its units; origin, licence, conventions and frequency are optional and get stated defaults. Rows are
-// inline or in a CSV file next to it. The schema checks the shape; core/src/electrical/measurements.ts checks units,
-// columns, rows and timestamps on top of it and reads the CSV as an analyser or meter exports it.
 import { z } from "zod";
 import { electricalIdSchema } from "../../electrical-model/src/electrical-model-schema.js";
 
-/** Measurement files, `<id>.json` (and an optional `<id>.csv`), in this workbench folder. */
 export const powerMeasurementsDir = "electrical-automation-measurements";
-// One year of 1-minute data does not fit; one year of 5-minute data and several years of 15-minute data do.
 export const powerMeasurementLimits = { columns: 64, rows: 200000, fileBytes: 64 * 1024 * 1024 } as const;
 export const measurementQuantities = [
   "date",

@@ -1,8 +1,3 @@
-"""Document rules (spec REQ-DATA-10208140 §3): what freecad-tool checks in an FCStd with the standard library before
-FreeCAD opens it. A document can name Python modules whose classes FreeCAD imports while it loads the document, carry
-pickled values that Python would execute, and link other files; only modules of the FreeCAD installation, JSON values
-and self-contained documents pass."""
-
 from __future__ import annotations
 
 import base64
@@ -24,8 +19,6 @@ _MODULE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(\.[A-Za-z_][A-Za-z0-9_]*)*")
 
 
 def freecad_modules(executable: str) -> frozenset[str]:
-    """Top-level Python module names that ship with the FreeCAD installation of `executable` (…/bin/freecadcmd):
-    the files and packages directly under Mod/<workbench>/, Mod/<workbench>/<folder>/ and Ext/freecad/."""
     root = Path(executable).resolve().parent.parent
     names: set[str] = set()
     folders = []
@@ -43,7 +36,6 @@ def freecad_modules(executable: str) -> frozenset[str]:
                 names.add(entry.stem)
             elif entry.is_dir() and ((entry / "__init__.py").exists() or any(entry.glob("*.py"))):
                 names.add(entry.name)
-    # Linux distribution packages keep the workbenches in <prefix>/share/freecad/Mod of the same installation.
     for share in (root / "share" / "freecad" / "Mod",):
         if share.is_dir() and share != mod:
             for workbench in share.iterdir():
@@ -65,9 +57,6 @@ def _decoded(element: ElementTree.Element) -> str:
 
 
 def python_value(element: ElementTree.Element, modules: frozenset[str]) -> tuple[str, str] | None:
-    """Why FreeCAD would run code while restoring this <Python> value, or None. FreeCAD's PropertyPythonObject imports
-    `module` and takes `class` when both are present; otherwise a value starting with the pickle header
-    `(i<module>\\n<name>\\n` makes it import that module and call that name, before any JSON handling."""
     module, cls = element.get("module"), element.get("class")
     value = _decoded(element)
     if element.get("pickle") is not None or _PICKLE_HEADER.match(value):
@@ -84,7 +73,6 @@ def python_value(element: ElementTree.Element, modules: frozenset[str]) -> tuple
 
 
 def check(path: Path, shown: str, modules: frozenset[str]) -> dict[str, object]:
-    """Checks an FCStd and returns its facts (entries, Document.xml size, Python objects); refuses with every problem."""
     problems: list[Problem] = []
     try:
         with zipfile.ZipFile(path) as archive:
@@ -109,8 +97,6 @@ def check(path: Path, shown: str, modules: frozenset[str]) -> dict[str, object]:
     except ElementTree.ParseError as error:
         raise Refused([Problem("document", shown, f"{shown}'s Document.xml is not well-formed XML: {error}.")]) from error
     python_objects = 0
-    # Depth first without recursion (a hostile document may nest deeply); the owner is the nearest Object, else the
-    # document itself, whose own properties count too.
     stack: list[tuple[ElementTree.Element, str, str]] = [(root, "Document", "?")]
     while stack:
         element, owner, prop = stack.pop()

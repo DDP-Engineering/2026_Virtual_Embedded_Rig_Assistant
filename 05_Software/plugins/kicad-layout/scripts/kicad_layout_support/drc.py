@@ -1,7 +1,3 @@
-"""kicad-cli on the saved candidate (spec REQ-DATA-891d5b5d §8): DRC with zones refilled (and schematic parity when
-the candidate folder holds the board's schematic), the comparison with the DRC after open, the objectives, and
-per-layer SVG previews. kicad-cli never saves the board here (no --save-board)."""
-
 from __future__ import annotations
 
 import json
@@ -25,7 +21,7 @@ def _run(arguments: list[str], seconds: int, what: str) -> None:
         raise fail("kicad", "kicad-cli", f"kicad-cli {what} did not finish within {seconds} s.") from error
     except OSError as error:
         raise fail("kicad", "kicad-cli", f"kicad-cli could not start: {error.strerror or error}.") from error
-    if done.returncode not in (0, 5):  # 5: violations found with --exit-code-violations (not used, accepted)
+    if done.returncode not in (0, 5):
         tail = ((done.stderr or done.stdout or "").strip().splitlines()[-1:] or [""])[0]
         raise fail("kicad", "kicad-cli", f"kicad-cli {what} failed (exit {done.returncode}): {tail[:200]}")
 
@@ -57,7 +53,6 @@ def unconnected(report: dict[str, Any]) -> int:
 
 
 def new_violations(before: dict[str, Any], after: dict[str, Any]) -> list[dict[str, Any]]:
-    """Violations of `after` that no violation of `before` matches by type, description and item UUIDs."""
     old = Counter(_key(v) for v in [*before.get("violations", []), *before.get("schematic_parity", [])])
     fresh: list[dict[str, Any]] = []
     for violation in [*after.get("violations", []), *after.get("schematic_parity", [])]:
@@ -87,7 +82,6 @@ def objectives(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
 
 
 def warnings(report: dict[str, Any]) -> list[str]:
-    """Notes on a DRC of the candidate copy that are not about the edit."""
     library = sum(1 for v in report.get("violations", []) if str(v.get("type", "")).startswith("lib_footprint"))
     if not library:
         return []

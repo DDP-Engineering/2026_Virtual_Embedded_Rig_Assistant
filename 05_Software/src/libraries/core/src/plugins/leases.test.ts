@@ -81,7 +81,6 @@ describe("ResourceLeases", () => {
     );
     expect(read.states).toEqual({});
     await read.release();
-    // The marker stays until a confirmed state clears it.
     const again = await next.acquire([claim()], owner("RUN3"));
     expect(Object.keys(again.states)).toEqual(["psu"]);
     await again.clear();
@@ -102,7 +101,6 @@ describe("ResourceLeases", () => {
         now: () => new Date("2026-11-13T12:00:00Z"),
         uptime: () => uptime,
       });
-    // Two hours later: a machine that has run for three hours still has the holder, one started an hour ago cannot.
     await expect(at(3 * 3600).acquire([claim()], owner("RUN1"))).rejects.toEqual(
       busy({ holder: "process 999" }),
     );
@@ -113,7 +111,6 @@ describe("ResourceLeases", () => {
     await held.release();
   });
 
-  // C15: within one boot a crashed holder's PID can name another process; the lease stayed BUSY until a reboot.
   it("removes a lease whose PID now names a process that started at another time", async () => {
     const holderStart = Date.parse("2026-11-13T09:00:00Z");
     const holder = new ResourceLeases({ root, app: "test", pid: 999, started: holderStart });
@@ -128,7 +125,6 @@ describe("ResourceLeases", () => {
         alive: () => true,
         processStarted: async () => started,
       });
-    // The holder itself (start within the margin) and a process the system cannot date keep the lease held.
     await expect(asking(holderStart + 2_000).acquire([claim()], owner("RUN1"))).rejects.toEqual(
       busy({ holder: "process 999" }),
     );

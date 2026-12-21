@@ -1,9 +1,3 @@
-"""The command line of `scpi` and the checks of its values against the profile and the bench limits.
-
-The operation is the first argument and nothing else (VERA's rules classify it there). Every value is checked here,
-before any instrument is opened (spec REQ-DATA-b3e2930f sections 1-2).
-"""
-
 from __future__ import annotations
 
 import math
@@ -127,7 +121,6 @@ def channel(profile: Profile, name: str | None) -> str:
 
 
 def limit(profile: Profile, entry: Entry, channel_name: str, quantity: str) -> float | None:
-    """The lower of the profile's limit and the bench limit the registry entry declares, or None."""
     values = [profile.channels[channel_name]["limits"].get(quantity), entry.limits.get(channel_name, {}).get(quantity)]
     present = [float(value) for value in values if value is not None]
     return min(present) if present else None
@@ -150,7 +143,6 @@ def within(value: float, low: float, high: float | None, name: str) -> float:
 
 
 def validate(request: Request, profile: Profile, entry: Entry) -> dict[str, Any]:
-    """The checked values of an instrument operation; Refused before anything is opened."""
     check_bench_limits(profile, entry)
     op = request.operation
     if op in CLASSES and profile.kind not in CLASSES[op]:

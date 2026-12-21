@@ -1,4 +1,3 @@
-// Deterministic vendor replay is not ESP-IDF toolchain or hardware acceptance.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
@@ -51,7 +50,6 @@ it("ships the vendor find declarations and both skills (REQ-FUNC-10e10007)", asy
     version: { range: ">=5.4,<7" },
     timeout: 1200,
   });
-  // Each toolchain serves one chip family, so either one alone leaves the plugin ready.
   for (const name of ["xtensa-addr2line", "riscv-addr2line"])
     expect(manifest.programs[name]).toMatchObject({ install: { find: expect.anything() }, optional: true });
   expect(manifest.programs["idf-decode"]).toMatchObject({
@@ -126,7 +124,6 @@ it("classifies every planned IDF command and mixed action (REQ-SEC-10e10008)", (
 
 it("decodes an Xtensa and a RISC-V panic log with the matching addr2line and checks the ELF", async () => {
   const dir = await realpath(await mkdtemp(join(base, "decode-")));
-  // An ELF header is enough: idf-decode reads the machine and hashes the file; addr2line is a stand-in.
   const elf = (machine: number) => {
     const head = Buffer.alloc(64);
     head.write("\x7fELF", 0, "latin1");
@@ -204,7 +201,6 @@ it("decodes an Xtensa and a RISC-V panic log with the matching addr2line and che
     ref: "main/app.c#L5-L5",
   });
   expect(xtensa.doc.frames.at(-1)).toMatchObject({ function: null, project: false });
-  // A RISC-V ELF uses the RISC-V toolchain and the MEPC and RA registers; a log of another build warns.
   const riscv = decode(["--elf", "build/riscv.elf", "--log", "riscv.log"], {
     VERA_PROGRAM_RISCV_ADDR2LINE: tool,
   });
@@ -215,7 +211,6 @@ it("decodes an Xtensa and a RISC-V panic log with the matching addr2line and che
     addresses: ["0x42000a10", "0x42000b20"],
   });
   expect(riscv.doc.warnings.map((warning: { code: string }) => warning.code)).toEqual(["elf-mismatch"]);
-  // The toolchain of the ELF's architecture must be there; other refusals name their cause.
   expect(
     decode(["--elf", "build/riscv.elf", "--log", "riscv.log"], { VERA_PROGRAM_XTENSA_ADDR2LINE: tool }).doc
       .errors[0].code,
@@ -238,7 +233,6 @@ async function rig(mode: PermissionMode, steps: object[]) {
   if (setup.status !== 0) throw Error(setup.stderr);
   const host = new core.NodeProcessHost(spawn);
   const probeOutput: string[] = [];
-  // Real provisioner searches only the test vendor PATH; all network is refused.
   const vendorHost: core.ProcessHost = {
     platform: host.platform,
     env: {
@@ -301,7 +295,6 @@ async function rig(mode: PermissionMode, steps: object[]) {
     statuses.map((s) => [s.name, s.state]),
     JSON.stringify({ statuses, probeOutput }),
   ).toEqual([
-    // A script program is installed by Install dependencies, which this rig does not run.
     ["idf-decode", "missing"],
     ["idf.py", "ready"],
     ["riscv-addr2line", "ready"],

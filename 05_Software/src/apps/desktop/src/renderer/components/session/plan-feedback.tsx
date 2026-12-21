@@ -15,7 +15,6 @@ import { PlanComments, PlanFeedbackHistory } from "./plan-feedback-history.js";
 import { PlanItems } from "./plan-items.js";
 import { currentPlanTarget, selectedPlanTarget, wholePlanTarget } from "./plan-target.js";
 
-/** Owns live actions and local unsaved text; all durable feedback comes from the shared session view. */
 export function PlanFeedback({
   workbenchId,
   sessionId,
@@ -64,7 +63,6 @@ export function PlanFeedback({
     const current = generation.current;
     try {
       await operation();
-      // The live plan events update the shared view; a reload here would blank a streaming chat.
       return current === generation.current;
     } catch (error) {
       if (current !== generation.current) return false;

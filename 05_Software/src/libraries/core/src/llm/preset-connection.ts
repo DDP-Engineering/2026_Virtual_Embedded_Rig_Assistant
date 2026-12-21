@@ -49,7 +49,6 @@ export function providerKeyMatches(binding: ProviderBinding, key: string): boole
   }
 }
 
-/** A dedicated Token Plan key cannot be used as a Standard key or vice versa. */
 export function qwenCloudKeyMatches(plan: QwenCloudPlan, key: string): boolean {
   return key.startsWith("sk-sp-") === (plan === "token-plan");
 }
@@ -111,7 +110,6 @@ export function resolveProviderBinding(presets: readonly CuratedProviderPreset[]
   return { preset, binding };
 }
 
-/** Resolve the fixed routes and the private slot together before a saved key can be read. */
 export function resolveCuratedConnection(
   config: Settings["providers"]["custom"][number],
   presets: readonly CuratedProviderPreset[],
@@ -138,10 +136,6 @@ export function resolveCuratedConnection(
   return { preset, binding, slot: `preset:${config.slug}:${scope}` };
 }
 
-/**
- * Merge verified limits and the saved draft. Other models use the limits the user saved for them in
- * Settings (`modelLimits`), capped by the model's own output limit, and independent defaults otherwise.
- */
 export function curatedTokenLimits(
   configured: { contextWindow: number; maxOutputTokens: number },
   profile: CuratedModel | undefined,
@@ -171,7 +165,6 @@ export function curatedTokenLimits(
   return { contextWindow, maxOutputTokens };
 }
 
-/** Read a curated catalog from its registry URL; callers resolve the key before entering. */
 export async function discoverPresetModels(
   binding: ProviderBinding,
   key: string | undefined,
@@ -236,7 +229,6 @@ export async function discoverPresetModels(
           ...(qwenCloud ? { qwenCloud: { plan: qwenCloud, operation: "catalog", body } } : {}),
           retryAfter: response.headers.get("retry-after") ?? undefined,
         });
-        // QwenCloud documents both 401 and 404 when a model listing is unavailable.
         if (
           !opencode &&
           !seenTokens.size &&

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-b5edf930
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";

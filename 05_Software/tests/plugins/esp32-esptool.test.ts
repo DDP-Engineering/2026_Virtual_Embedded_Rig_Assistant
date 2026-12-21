@@ -1,7 +1,3 @@
-// The esp32-esptool plugin (plugins/esp32-esptool) without a board or the network. A fake uv installs a stub esptool
-// (tests/fixtures/esp32-esptool/fake_esptool.py) as the pip entry point, so the real Provisioner installs, probes and
-// resolves the program and the real runner starts it; serial-monitor runs its script against PLG-08's fake pyserial.
-
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -27,7 +23,6 @@ const serialSource = join(software, "plugins/serial-monitor");
 const fixtures = join(software, "tests/fixtures/esp32-esptool");
 const fakePyserial = join(software, "tests/fixtures/serial-monitor/fake-pyserial");
 const windows = process.platform === "win32";
-/** The toolchain's Python (02_Tools requires 3.11+); VERA_TEST_PYTHON names another one. */
 const python = (() => {
   const name = process.env.VERA_TEST_PYTHON ?? (windows ? "python" : "python3");
   const found = spawnSync(name, ["-c", "import sys; print(sys.executable)"], { encoding: "utf8" });
@@ -40,11 +35,6 @@ let base: string;
 let manifest: PluginManifest;
 const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
-/**
- * A uv stand-in. `tool install` writes the stub esptool into UV_TOOL_BIN_DIR (an .exe launcher from pip's distlib on
- * Windows, a shebang script elsewhere); `sync --script` succeeds; `run --quiet --offline --script` runs serial-monitor's
- * script in-process against the fake pyserial.
- */
 async function fakeUv(dir: string, version: string) {
   const file = join(dir, "fake_uv.py");
   const serialEnv = {
@@ -105,7 +95,6 @@ async function rig(version = VERSION_5_6) {
     host: new core.NodeProcessHost(spawn),
     clock: { sleep },
     platform: core.pluginPlatform(process.platform, process.arch),
-    // Local only: no test reaches the network.
     fetch: async () => new Response("offline", { status: 404 }),
     settings: () => undefined,
   });
@@ -296,7 +285,6 @@ describe("risk rules", () => {
     expect(commands).toContain("chip-id");
     expect(commands.length).toBeGreaterThanOrEqual(23);
     const rules = manifest.rules ?? [];
-    // A rule matches when its marker note comes back; the platform default carries no note.
     const matches = (rule: (typeof rules)[number], args: string[]) =>
       classifyCommand([{ ...rule, note: "matched" }], "esptool", args).notes.length > 0;
     for (const name of commands)
@@ -304,7 +292,6 @@ describe("risk rules", () => {
         rules.some((rule) => matches(rule, [name]) || matches(rule, ["--port", "COM7", name])),
         name,
       ).toBe(true);
-    /** Command names a rule list spells out; options and wildcards are not commands. */
     const named = (list: { match: string }[]) =>
       list.flatMap((rule) =>
         rule.match
@@ -315,7 +302,6 @@ describe("risk rules", () => {
       );
     expect(named(rules).length).toBeGreaterThan(0);
     for (const name of named(rules)) expect(commands, name).toContain(name);
-    // A misspelt command in a rule is caught: the name is not in the help, and the real command loses its rule.
     const misspelt = rules.map((rule) => ({
       ...rule,
       match: rule.match.replace("write-flash-status", "write-flash-statuz"),
@@ -351,7 +337,6 @@ describe("in VERA", () => {
     serial_number: "F4:12:FA:00:11:22",
     description: "USB JTAG/serial debug unit (COM7)",
   };
-  /** Offset and workbench path of each image, as esp32-flash reads them from build/flasher_args.json. */
   const IMAGES: [string, string][] = Object.entries(
     (
       JSON.parse(readFileSync(join(fixtures, "flasher_args.json"), "utf8")) as {
@@ -375,7 +360,6 @@ describe("in VERA", () => {
     await provisioner.install("esp32-esptool");
     const root = join(dir, "bench");
     await mkdir(join(root, ".vera"), { recursive: true });
-    // A prebuilt ESP-IDF build: flasher_args.json and its images.
     await mkdir(join(root, "build", "bootloader"), { recursive: true });
     await mkdir(join(root, "build", "partition_table"), { recursive: true });
     await writeFile(
@@ -470,7 +454,6 @@ describe("in VERA", () => {
   ];
 
   it("identifies, flashes with the image hashes and captures the boot log (REQ-TEST-fe972de0, REQ-DATA-b4e317de)", async () => {
-    // The boot-log capture is the one esp32-flash tells the agent to run.
     const skill = await readFile(join(source, "skills/esp32-flash/SKILL.md"), "utf8");
     const until = /serial capture --port P --reset --until "([^"]+)" --duration 10/.exec(skill)?.[1];
     expect(until).toBeDefined();

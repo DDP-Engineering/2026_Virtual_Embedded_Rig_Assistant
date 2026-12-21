@@ -1,13 +1,3 @@
-"""The project manifest `vera-pi.json` and its files (spec REQ-DATA-44547a17 section 3).
-
-Paths are judged by their text first (the remote helper judges them again): relative, `/`-separated, no `.` or `..`
-segment, no control character or backslash, never VERA's `.vera-pi` state folder. Spaces and shell characters are
-ordinary characters: nothing on the board passes them through a shell.
-
-A script with a `#!` line saved with Windows line ends would not start on the board ("No such file or directory":
-the kernel looks for an interpreter named `sh\r`), so such a file is deployed with Unix line ends.
-"""
-
 from __future__ import annotations
 
 import fnmatch
@@ -27,10 +17,8 @@ MANIFEST_BYTES = 256 * 1024
 FILES = 512
 FILE_BYTES = 16 * 1024 * 1024
 TOTAL_BYTES = 64 * 1024 * 1024
-# The longest task budget: pi-tool waits at most 30 s more, within the 3600 s limit of a VERA run.
 BUDGET_S = 3500
 DEFAULT_BUDGET_S = 600
-# Never project files: a virtual environment or cache made on this computer is of no use on the board.
 ALWAYS_EXCLUDED = (".venv", "__pycache__", ".git")
 SEGMENT = re.compile(r"[^/\\\x00-\x1f\x7f]{1,128}")
 NAME = re.compile(r"[a-z0-9][a-z0-9-]{0,63}")
@@ -54,7 +42,6 @@ class File:
         return {"path": self.path, "size": self.size, "sha256": self.sha256, "mode": self.mode}
 
     def read(self) -> bytes:
-        """The bytes the board receives."""
         data = self.absolute.read_bytes()
         return data.replace(b"\r\n", b"\n") if self.unix_line_ends else data
 
@@ -89,7 +76,6 @@ def check_path(path: object, where: str) -> list[str]:
 def _mode(path: Path, info: os.stat_result) -> str:
     if os.name != "nt":
         return "0755" if info.st_mode & 0o111 else "0644"
-    # Windows keeps no executable bit: a shell script, a script with #! or an ELF binary is executable on the board.
     if path.suffix.lower() == ".sh":
         return "0755"
     try:
@@ -135,7 +121,6 @@ def _collect(folder: Path, entries: list[str], exclude: list[str]) -> list[File]
             raise refused("path", f"The project file {relative[:120]!r} cannot be read: {error.strerror or error}.") from error
         real, named = os.path.realpath(absolute), os.path.abspath(absolute)
         if real != named and os.path.normcase(real) == os.path.normcase(named):
-            # Windows opens the file under either spelling; the board would not.
             raise refused("path", f"The project file {relative[:120]!r} is spelled {os.path.basename(real)!r} on disk; a Linux board tells upper and lower case apart, so use the same spelling.")
         if stat.S_ISLNK(info.st_mode) or not stat.S_ISREG(info.st_mode) or real != named:
             raise refused("path", f"The project file {relative[:120]!r} is not a regular file inside the project folder (links are refused).")

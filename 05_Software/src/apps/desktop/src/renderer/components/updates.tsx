@@ -31,7 +31,6 @@ export function UpdateBanner({ onOpen }: { onOpen?: (() => void) | undefined }) 
   const { confirm, confirmation } = useConfirmation();
   const phase = state.data?.phase;
   const offer = state.data?.offer;
-  // Notify mode: the offer is announced here; downloading stays a choice made on the Updates page.
   if (phase === "available" && offer && dismissed !== offer.version)
     return (
       <div className="update-banner" data-update-banner="available" role="status">
@@ -147,7 +146,6 @@ export function UpdatesPanel({
   update: (patch: SettingsPatch) => void;
   dirtyChanged?: ((dirty: boolean) => void) | undefined;
 }) {
-  // Mode and channel are a draft written by Save; Check, Download and Restart stay actions (REQ-UX-032aab57).
   const { draft, edits, dirty, set, reset } = useSettingsDraft(preferences, dirtyChanged);
   const { t } = useTranslation(),
     { state, action } = useUpdates();
@@ -170,7 +168,6 @@ export function UpdatesPanel({
     UNCONFIGURED: t("updates.unconfigured"),
   };
   const busy = action.isPending || snapshot?.phase === "checking" || snapshot?.phase === "downloading";
-  // Portable and deb builds get the confirmed download link instead of an in-app download.
   const linked = snapshot?.distribution === "portable" || snapshot?.distribution === "managed";
   return (
     <section className="surface" id="section-updates" data-settings-section="updates">

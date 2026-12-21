@@ -1,5 +1,3 @@
-// Cable tables, format 1 (spec REQ-DATA-42ce122f "Cable table file"): strict reading, lookups at the next tabulated
-// point, and the cited Nexans NYM-J fixture typed from the public product page.
 import { readFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -87,13 +85,10 @@ describe("cable table format (REQ-DATA-42ce122f)", () => {
   });
   it("gives the standard's factors and k where a table has none", () => {
     const table = test();
-    // sqrt((70 - 35) / (70 - 30)) = 0.93541 (IEC 60364-5-52 B.52.14 gives 0.94 for PVC); 70 °C and above: none.
     expect(temperatureFactorFormula(table, "air", 35)).toBeCloseTo(0.93541, 5);
     expect(temperatureFactorFormula(table, "air", 30)).toBe(1);
     expect(temperatureFactorFormula(table, "air", 70)).toBeUndefined();
-    // Table B.52.17 row 1: 5 -> 0.60, 10 -> the 12 column 0.45, 30 -> the 20 column 0.38.
     expect([1, 5, 9, 10, 13, 30].map(standardGroupingFactor)).toEqual([1, 0.6, 0.5, 0.45, 0.41, 0.38]);
-    // IEC 60364-5-54 Annex A, 70 -> 160 °C: copper 115, aluminium 76 (Table 43A).
     expect(adiabaticK(table)).toBeCloseTo(115, 0);
     const aluminium = test();
     aluminium.cable.material = "aluminium";
@@ -134,7 +129,6 @@ describe("the cited Nexans NYM-J table (PWR-02-C)", () => {
     expect(table.source).toMatchObject({ publisher: "Nexans (La Triveneta Cavi)", readAt: "2026-11-15" });
     expect(table.source.uri).toMatch(/^https:\/\/latrivenetacavi\.nexans\.com\//);
     expect(table.conductors.every((conductor) => conductor.reactance === null)).toBe(true);
-    // Spot values from the page: NYM-J 5G2,5 7.41 Ω/km, 24 A in air and 20 A in pipe/air at 30 °C.
     expect(table.conductors.find((conductor) => conductor.crossSection === 2.5)?.resistance20).toBe(7.41);
     expect(tableRating(table, "air", 2.5, 3)).toBe(24);
     expect(tableRating(table, "pipe-air", 2.5, 3)).toBe(20);
@@ -169,17 +163,13 @@ describe("the cited Nexans NYM-J table (PWR-02-C)", () => {
     const section = (result: ReturnType<typeof run>) =>
       result.intermediate.find((entry) => entry.name === "crossSection" && entry.subject === "cbl-w2")?.value;
     const cool = run(30);
-    // M1 Ib 20.75 A -> proposed In 25 A: 2.5 mm² 5G is rated 24 A in air at 30 °C, 4 mm² 32 A.
     expect(section(cool)).toBe(4);
     expect(cool.assumptions.join(" ")).toMatch(/reactance 0\.08 Ω\/km .*assumedReactance/);
-    // Without an agreed reactance the typical 0.08 Ω/km stands in, as an assumption.
     const noX = run(30, null);
     expect(
       noX.criteria.find((entry) => entry.id === "cable-section" && entry.subject === "cir-m1")?.verdict,
     ).toBe("pass");
     expect(noX.assumptions.join(" ")).toMatch(/reactance 0\.08 Ω\/km .*CLC\/TR 50480/);
-    // 35 °C is beyond the page's 30 °C point: k_theta = sqrt(35/40) = 0.935, 2.5 mm²: 24 x 0.935 = 22.4 A
-    // < 25 A; 4 mm²: 32 x 0.935 = 29.9 A.
     const warm = run(35);
     expect(section(warm)).toBe(4);
     const capacity = warm.criteria.find(

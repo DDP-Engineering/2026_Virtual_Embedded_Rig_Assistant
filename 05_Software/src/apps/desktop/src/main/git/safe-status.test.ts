@@ -57,7 +57,6 @@ async function commitFiles(paths: string[]) {
   git("commit", "-m", "Fixture");
 }
 
-// REQ-FUNC-1883b36f REQ-SEC-b24a8722
 it("reports combined comparisons, scoped renames, absent paths, untracked paths and ignore rules", async () => {
   await mkdir(join(root, "bench"));
   await commitFiles([
@@ -126,7 +125,6 @@ it("reads a linked worktree with its own index and the common repository refs", 
   expect((await status()).status).toMatchObject({ state: "ready", changed: 0 });
 });
 
-// REQ-FUNC-238c4375 REQ-SEC-1b68aa62
 it("reports staged and unstaged changes with worktreeConfig enabled and no local config", async () => {
   await commitFiles(["file.txt"]);
   git("config", "extensions.worktreeConfig", "true");
@@ -148,7 +146,6 @@ it("reports staged and unstaged changes with worktreeConfig enabled and no local
   expect(await readFile(index)).toEqual(before);
 });
 
-// REQ-FUNC-238c4375 REQ-REL-92f883f5 REQ-SEC-1b68aa62
 it("refreshes for safe local Git settings and rejects unsupported worktree config", async () => {
   git("config", "core.autocrlf", "false");
   await commitFiles(["file.txt"]);
@@ -408,7 +405,6 @@ it("fails closed before status when a nested repo contains an ordinary outer ind
   ).toBe(false);
 });
 
-// REQ-SEC-1b68aa62 REQ-REL-3cbc93f2
 it("ignores inherited Git and repository execution settings and rejects includes and filters", async () => {
   await commitFiles(["visible.txt"]);
   git("config", "core.fsmonitor", "vera-benign-missing-fixture-program");
@@ -559,7 +555,6 @@ it("says when the repository is too large or Git too slow, instead of a generic 
   expect((await failing("output-limit")).status).toEqual({ state: "too-large" });
   expect((await failing("timed-out")).status).toEqual({ state: "timed-out" });
   expect((await failing("failed")).status).toEqual({ state: "failed" });
-  // A status with more records than VERA reads is too large, not a failure.
   const many = await readStatus(
     {
       status: async () => ({
@@ -573,7 +568,6 @@ it("says when the repository is too large or Git too slow, instead of a generic 
     new AbortController().signal,
   );
   expect(many.status).toEqual({ state: "too-large" });
-  // An index with more entries than VERA reads is the same size limit, not a malformed index.
   const index = Buffer.from("x ".repeat(100_001));
   await expect(
     checkIndexScope({ root } as GitRepository, index, new AbortController().signal),
@@ -586,7 +580,6 @@ it("applies the user's inherited core.autocrlf, so checked-out CRLF files are no
   git("add", "crlf.txt");
   git("commit", "-m", "Fixture");
   git("config", "--unset", "core.autocrlf");
-  // Forces Git to compare content rather than trust the index's stat data.
   await file("crlf.txt", "first\r\nsecond\r\n");
   const global = join(fixture, "global.gitconfig");
   const ignored = join(fixture, "ignored.gitconfig");
@@ -597,7 +590,6 @@ it("applies the user's inherited core.autocrlf, so checked-out CRLF files are no
   );
   reader = new GitReader(scratch, installedGit, undefined, () => [join(fixture, "missing"), ignored, global]);
   expect((await status()).status).toMatchObject({ state: "ready", entries: [] });
-  // Without the inherited setting the same file reads as modified.
   reader = new GitReader(scratch, installedGit, undefined, () => []);
   expect((await status()).status).toMatchObject({
     state: "ready",
@@ -618,7 +610,6 @@ it("parses an inherited config file once per content and again after it changes 
   expect(await inheritedLineEndings([global], readConfig, parsed)).toEqual([["core.autocrlf", "true"]]);
   expect(await inheritedLineEndings([global], readConfig, parsed)).toEqual([["core.autocrlf", "true"]]);
   expect(spawns).toBe(1);
-  // Same size and, on a coarse clock, the same modification time: the content still decides.
   await writeFile(global, "[core]\n\tautocrlf = false\n");
   expect(await inheritedLineEndings([global], readConfig, parsed)).toEqual([["core.autocrlf", "false"]]);
   expect(spawns).toBe(2);

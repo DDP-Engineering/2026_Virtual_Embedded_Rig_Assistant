@@ -13,9 +13,6 @@ const logger = new ConsoleLogger((line) => {
   process.stderr.write(line);
 });
 const controller = new AbortController();
-// The first signal aborts the run; a second one exits at once, so a hung cleanup can be interrupted.
-// A closed terminal (SIGHUP) or a reader that went away (EPIPE) aborts too, so cleanup still stops
-// programs and releases leases instead of the process dying first (C13).
 const stop = (signal?: NodeJS.Signals) => {
   if (signal !== "SIGHUP" && controller.signal.aborted) process.exit(signal === "SIGTERM" ? 143 : 130);
   controller.abort();
@@ -24,12 +21,10 @@ process.on("SIGINT", stop);
 process.on("SIGTERM", stop);
 process.on("SIGHUP", stop);
 process.stdout.on("error", () => controller.abort());
-/** The folder a command works in, for a plain-words error after the JSON event. */
 let workbench: unknown;
 try {
   const argv = process.argv.slice(2);
   const loaded = new Map<string, { key?: string; error?: unknown }>();
-  // Read all explicit key-files before the strict parser runs.
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i] ?? "";
     const path = arg === "--key-file" ? argv[++i] : arg.startsWith("--key-file=") ? arg.slice(11) : undefined;
@@ -80,7 +75,6 @@ try {
     process.exitCode = 2;
   } else {
     reportError(error, logger);
-    // The JSON event alone said only "errors.NOT_FOUND" for a folder that is not a workbench (U22).
     if (typeof workbench === "string" && (error as { code?: unknown } | null)?.code === "NOT_FOUND")
       process.stderr.write(
         `vera: ${workbench} is not a VERA workbench, or it was not found. Create it with New Workbench in the desktop app, or pass the folder of an existing one.\n`,

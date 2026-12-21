@@ -14,7 +14,6 @@ export class CaptureError extends Error {
   constructor(
     readonly reason: string,
     message: string,
-    /** The field names TShark does not know, for `field_unavailable`. */
     readonly fields: readonly string[] = [],
   ) {
     super(message);
@@ -34,12 +33,10 @@ export const defaultFields = [
 const intrinsic = ["frame.number", "frame.interface_id", "frame.time_epoch", "frame.len", "frame.cap_len"];
 export const emptyPcap = Buffer.from("d4c3b2a1020004000000000000000000ffff000001000000", "hex");
 
-/** The fields of a query, each once. TShark itself says which names it does not know. */
 export function selectedFields(fields: string[] = defaultFields) {
   return [...new Set(fields)];
 }
 
-/** What TShark wrote about a refused field or filter, as one line the agent can act on. */
 function nativeReason(stderr: string) {
   const lines = stderr
     .split(/\r?\n/)
@@ -90,7 +87,6 @@ export class OfflineTshark {
 
   private preferences: string[] = [];
 
-  /** Preference options every later read of a capture takes, such as a TLS key log. */
   prefer(options: string[]) {
     this.preferences = options;
   }
@@ -213,7 +209,6 @@ export class OfflineTshark {
     );
   }
 
-  /** The frame numbers after frame `from` up to frame `maxFrames`, optionally those a filter matches. */
   async numbers(path: string, analysis: CaptureAnalysis, maxFrames: number, filter?: string, from = 0) {
     const window = from > 0 ? `frame.number > ${from}` : undefined;
     const scope = window && filter ? `(${window}) && (${filter})` : (window ?? filter);
@@ -281,7 +276,6 @@ export class OfflineTshark {
       throw invalidOutput();
     }
     const parsed = schema.safeParse(output);
-    // A frame past the end of the capture gives no rows at all.
     if (parsed.success && parsed.data.length === 0) return [];
     if (!parsed.success || parsed.data.length !== frames.length) throw invalidOutput();
     const packets: CapturePacket[] = [];
@@ -328,7 +322,6 @@ export class OfflineTshark {
     return packets;
   }
 
-  /** One frame as TShark prints it: the dissection tree (`-V`) or the hex dump of its bytes (`-x`). */
   async frameText(path: string, analysis: CaptureAnalysis, frame: number, view: "tree" | "bytes") {
     const limit = view === "tree" ? captureLimits.frameTreeChars : captureLimits.frameHexChars;
     const stdout = await this.run(
@@ -384,7 +377,6 @@ function inertText(value: string) {
   return value.replace(/[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "\ufffd");
 }
 
-/** Multi-line native text with its line ends kept and every other control character made inert. */
 function inertLines(value: string) {
   return value
     .split(/\r?\n/)

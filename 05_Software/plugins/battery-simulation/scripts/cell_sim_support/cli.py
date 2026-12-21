@@ -1,5 +1,3 @@
-"""cell-sim: the operations of the battery-simulation plugin (spec REQ-DATA-d91d48ca)."""
-
 from __future__ import annotations
 
 import argparse
@@ -437,8 +435,6 @@ def compare_measured(args: argparse.Namespace, cwd: Path, spelled: Path) -> int:
     rows = [[row[0] * scale, row[1], row[2]] for row in rows]
     digest = hashlib.sha256(data).hexdigest()
     times, currents = [row[0] for row in rows], [row[1] for row in rows]
-    # A measurement that ended at the cut-off is continued at its last current, so the simulated capacity to the
-    # cut-off can come out above the measured one as well as below it.
     to_cutoff = rows[-1][2] <= project.voltage_min + 0.05 and currents[-1] > 0
     if to_cutoff:
         times.append(times[-1] * 1.5)
@@ -528,7 +524,7 @@ def main(argv: list[str] | None = None) -> int:
                 "compare-measured": compare_measured}[args.operation](args, cwd, spelled)
     except Refused as error:
         return refusal(error)
-    except Exception as error:  # noqa: BLE001 - never a traceback without a result: exit 4
+    except Exception as error:  # noqa: BLE001
         emit({"format": 1, "kind": "sim-run", "status": "error",
               "problems": [{"message": f"{type(error).__name__}: {str(error)[:400]}"}]})
         return 4

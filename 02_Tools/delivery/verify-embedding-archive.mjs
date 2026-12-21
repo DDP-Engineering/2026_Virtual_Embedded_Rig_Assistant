@@ -48,7 +48,6 @@ function oneMember(members, pattern, description) {
   return matches[0];
 }
 
-/** Inspect only archive members. Installers and executable images are never launched. */
 export async function verifyEmbeddingArchive(artifact, files, tool) {
   const scratch = await mkdtemp(join(tmpdir(), "vera-delivery-models-"));
   try {

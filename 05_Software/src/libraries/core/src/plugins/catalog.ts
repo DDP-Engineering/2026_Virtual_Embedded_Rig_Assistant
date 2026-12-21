@@ -26,18 +26,10 @@ import { type SignedCatalogProof, verifyCatalogSignature, writeCatalogProof } fr
 
 export interface PluginCatalogOptions {
   store: PluginStore;
-  /** Verified zips wait here between review and install: `<userData>/plugins/catalog`. */
   root: string;
-  /** The configured catalog folder URL (settings, else the build default); anything invalid counts as none. */
   location(): string | undefined;
-  /** The remote catalog's release channel (settings `plugins.channel`); `stable` when absent. */
   channel?(): CatalogChannel | undefined;
-  /**
-   * The Ed25519 public key (SPKI PEM) pinned in the build. A remote index is used only when its
-   * signature verifies with it, so without a key every remote index is `untrusted`.
-   */
   publicKey?: string;
-  /** The bundled release folder of the official plugins, when the build has one. */
   bundled?: string;
   fetch(url: string, init: { signal?: AbortSignal | undefined }): Promise<Response>;
   now?: () => Date;
@@ -46,7 +38,6 @@ export interface PluginCatalogOptions {
 type Origin = { kind: "remote"; url: string; channel: CatalogChannel } | { kind: "bundled"; folder: string };
 type Problem = NonNullable<PluginCatalogView["problem"]>;
 interface Snapshot {
-  /** The remote URL and channel the snapshot was read for; a change of either reads again. */
   location: string | undefined;
   origin?: Origin;
   index?: CatalogIndex;
@@ -54,15 +45,9 @@ interface Snapshot {
   problem?: Problem;
   checkedAt: string;
 }
-/** An index signature file is 88 base64 characters; anything longer is not one. */
 const SIGNATURE_BYTES = 1024;
-/** How long one remote file, headers and body, may take: the index or its signature, and a package zip. */
 const INDEX_TIMEOUT_MS = 30_000;
 const ZIP_TIMEOUT_MS = 15 * 60_000;
-/**
- * A read that failed in transfer: network, HTTP status, a redirect off HTTPS, or a missing file. `missing`
- * when the server answered 404 Not Found.
- */
 class Unreachable extends Error {
   constructor(readonly missing = false) {
     super();
@@ -75,7 +60,6 @@ const failure = (code: VeraError["code"], key: string, params?: VeraError["param
   ...(params ? { params } : {}),
 });
 const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
-/** JSON with object keys sorted at every level, so equal data compares equal whatever its key order. */
 function canonical(value: unknown): string {
   return JSON.stringify(value, (_key, item: unknown) =>
     item && typeof item === "object" && !Array.isArray(item)
@@ -88,7 +72,6 @@ function packageSource(origin: Origin, entry: CatalogEntry): string {
   return origin.kind === "remote" ? `${origin.url}${entry.url}` : join(origin.folder, entry.url);
 }
 
-/** Align unchanged rules first. Pair moves by definition, then edits by pattern. */
 function ruleChanges(before: PluginManifest["rules"], after: PluginManifest["rules"]) {
   const positioned = (rules: PluginManifest["rules"]) =>
     rules.map((rule, index) => ({ value: { position: index + 1, rule }, key: canonical(rule) }));
@@ -114,7 +97,6 @@ function ruleChanges(before: PluginManifest["rules"], after: PluginManifest["rul
   ];
 }
 
-/** Where a response finally came from must still be https, or http on this computer. */
 function securelyServed(url: string): boolean {
   try {
     const parsed = new URL(url);
@@ -127,26 +109,16 @@ function securelyServed(url: string): boolean {
   }
 }
 
-/**
- * The plugin catalog client (spec REQ-DATA-b40d3f9b §5): reads the configured catalog, else the bundled
- * one; downloads and verifies a plugin zip for review; installs it bound to the reviewed hash with its
- * tier. It never installs on its own.
- */
 export class PluginCatalog {
   private current: Snapshot | undefined;
   private queue: Promise<unknown> = Promise.resolve();
   constructor(private readonly options: PluginCatalogOptions) {}
-  /** Reviews and installs share the kept-zip folder, so they run one at a time. */
   private serial<T>(task: () => Promise<T>): Promise<T> {
     const run = this.queue.then(task, task);
     this.queue = run.catch(() => {});
     return run;
   }
 
-  /**
-   * Bytes of one catalog file, at most `limit` of them; `over` when there were more. Transfer failures,
-   * HTTP errors and redirects off HTTPS are Unreachable.
-   */
   private async read(
     origin: Origin,
     name: string,
@@ -167,7 +139,6 @@ export class PluginCatalog {
       }
     }
     let response: Response;
-    // A server that stops answering ends the read like any other failed transfer.
     const bounded = AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(timeoutMs)]);
     try {
       response = await this.options.fetch(`${origin.url}${name}`, { signal: bounded });
@@ -205,10 +176,6 @@ export class PluginCatalog {
     return { bytes: Buffer.concat(parts), over: false };
   }
 
-  /**
-   * The bundled release's `index.json` (trusted through the installer), or a remote channel index whose
-   * detached signature verifies with the pinned key; the signature is checked before the index is parsed.
-   */
   private async readIndex(
     origin: Origin,
     signal?: AbortSignal,
@@ -228,7 +195,6 @@ export class PluginCatalog {
       try {
         signature = await this.read(origin, `${name}.sig`, SIGNATURE_BYTES, INDEX_TIMEOUT_MS, signal);
       } catch (error) {
-        // Only a signature the server does not have is "unsigned"; any other failed read is a transfer problem.
         if (error instanceof Unreachable) return error.missing ? "unsigned" : "unreachable";
         throw error;
       }
@@ -241,7 +207,6 @@ export class PluginCatalog {
         JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(read.bytes)),
       );
       if (!parsed.success) return "invalid";
-      // The channel is inside the signed bytes: another channel's signed index served under this name is refused.
       if (origin.kind === "remote" && parsed.data.channel !== origin.channel) return "untrusted";
       return { index: parsed.data, ...(proof && { proof }) };
     } catch {
@@ -249,10 +214,6 @@ export class PluginCatalog {
     }
   }
 
-  /**
-   * The last catalog read for the current location and channel, or a new read (`refresh`, or either
-   * changed).
-   */
   private async snapshot(refresh: boolean, signal?: AbortSignal): Promise<Snapshot> {
     const url = catalogUrl(this.options.location() ?? "");
     const channel = this.options.channel?.() ?? "stable";
@@ -275,7 +236,6 @@ export class PluginCatalog {
       if (typeof index !== "string") return { location, origin, ...index, checkedAt };
       problem = index;
     }
-    // The bundled catalog stands in silently: its own read failures leave the view empty.
     if (this.options.bundled) {
       const origin: Origin = { kind: "bundled", folder: this.options.bundled };
       const index = await this.readIndex(origin, signal);
@@ -285,7 +245,6 @@ export class PluginCatalog {
     return { location, checkedAt, ...(problem ? { problem } : {}) };
   }
 
-  /** The catalog as the Plugins page shows it, with the installed state and updates of this machine. */
   async view(options: { refresh?: boolean; signal?: AbortSignal } = {}): Promise<PluginCatalogView> {
     const snapshot = await this.snapshot(options.refresh ?? false, options.signal);
     const installed = new Map((await this.options.store.list()).map((plugin) => [plugin.id, plugin]));
@@ -318,7 +277,6 @@ export class PluginCatalog {
     if (!entry || !snapshot.origin) throw veraError("NOT_FOUND");
     return { entry, origin: snapshot.origin };
   }
-  /** A catalog version lower than the installed one never replaces it. */
   private async refuseDowngrade(entry: CatalogEntry): Promise<void> {
     const installed = await this.options.store.installedSummary(entry.id);
     if (installed?.version !== undefined && compareVersions(entry.version, installed.version) < 0)
@@ -327,7 +285,6 @@ export class PluginCatalog {
   private kept(entry: CatalogEntry): string {
     return join(this.options.root, `${entry.sha256}.zip`);
   }
-  /** Only validated official skills and documentation can skip a first-install confirmation. */
   private async reviewPolicy(
     entry: CatalogEntry,
     review: PluginReview,
@@ -359,19 +316,10 @@ export class PluginCatalog {
     return { required: manifest.tools !== undefined || previous.tools !== undefined };
   }
 
-  /**
-   * Downloads the entry's zip, verifies its size and SHA-256 against the index, keeps it for install and
-   * returns the store's review of it with whether the user must see that review. Only the zip of the
-   * latest review is kept: the zip of a review the user cancelled goes when the next review starts.
-   */
   review(id: string, signal?: AbortSignal): Promise<PluginCatalogReview> {
     return this.serial(() => this.download(id, signal));
   }
 
-  /**
-   * The entry's package read in memory for its details before install, verified against the index like a
-   * review. Nothing is written, so a review in progress keeps its zip.
-   */
   async preview(id: string, signal?: AbortSignal): Promise<PluginReview> {
     const { entry, origin } = this.entry(await this.snapshot(false, signal), id);
     let read: { bytes: Uint8Array; over: boolean };
@@ -427,12 +375,6 @@ export class PluginCatalog {
     }
   }
 
-  /**
-   * Installs the kept zip of a reviewed entry with the integrity hash its review showed, recording the
-   * entry's tier and the zip URL. A missing or changed kept zip is CONFLICT. The zip is removed after the
-   * install, except when the install folder was busy (locked by a running program or a scanner): then the
-   * reviewed zip stays for the retry instead of forcing a new review and download (C14).
-   */
   install(id: string, sha: string): Promise<PluginInstalled> {
     return this.serial(() => this.installKept(id, sha));
   }

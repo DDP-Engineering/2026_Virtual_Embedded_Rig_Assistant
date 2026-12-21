@@ -1,4 +1,3 @@
-// REQ-FUNC-b975a8b5, REQ-DATA-fd1933a1, REQ-REL-45112294, REQ-REL-39e8cc78, REQ-FUNC-4c3f4f0c
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { link, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
@@ -19,7 +18,6 @@ const bytes = Buffer.from("%PDF-1.7\n\x00\xfflocal PDF fixture\n%%EOF");
 const sendBytes =
   (data: Buffer, finalUrl: string, mime: string): typeof transferFile =>
   async (_url, signal, ports) => {
-    // Split the signature across chunks to exercise the staging prefix check.
     await ports.write(data.subarray(0, 3), signal);
     await ports.write(data.subarray(3), signal);
     return { bytes: data.length, finalUrl, mime };
@@ -72,7 +70,6 @@ it("stores exact immutable binary/provenance, reopens offline, and never creates
   cleanups.push(() => second.close());
   expect(await second.list()).toEqual([record]);
 });
-// REQ-SEC-740f01ff
 it("saves a download whose URL carries a user name and password and keeps both URLs as written", async () => {
   const f = await fixture();
   const source = "https://admin:pw@192.168.1.20/files/chip.pdf",
@@ -87,7 +84,6 @@ it("saves a download whose URL carries a user name and password and keeps both U
   expect(record).toMatchObject({ sourceUrl: source, finalUrl: final, name: "chip.pdf" });
   expect(await store.list()).toEqual([record]);
 });
-// REQ-FUNC-17f34e4b
 it("refuses a response above the approved size and saves no file", async () => {
   const f = await fixture();
   const large = sendBytes(
@@ -103,7 +99,6 @@ it("refuses a response above the approved size and saves no file", async () => {
   );
   expect(existsSync(join(f.root, target.path))).toBe(false);
   expect(f.transfer.mock.calls[0]?.[2]).toMatchObject(budget);
-  // Within a larger approved size the same response is saved.
   f.transfer.mockImplementationOnce(large);
   const wider = f.store.allocate("https://datasheets.example.org/big.bin");
   const saved = await f.store.save(wider, f.context, new AbortController().signal, {
@@ -112,7 +107,6 @@ it("refuses a response above the approved size and saves no file", async () => {
   });
   expect(saved.bytes).toBe(12 * 1024 * 1024);
 });
-// REQ-FUNC-aa35b135
 it("parses a downloaded PDF with the session's Document extraction time limit", async () => {
   const f = await fixture();
   await f.store.save(f.target, f.context, new AbortController().signal, {
@@ -122,7 +116,6 @@ it("parses a downloaded PDF with the session's Document extraction time limit", 
   });
   expect(f.pdf.count.mock.calls[0]?.[2]).toEqual({ baseMs: 900_000 });
 });
-// REQ-FUNC-dfe84577
 it("ends a stalled download at its time limit and saves no file", async () => {
   const f = await fixture();
   f.transfer.mockImplementationOnce(

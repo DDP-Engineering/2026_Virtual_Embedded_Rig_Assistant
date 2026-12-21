@@ -60,7 +60,6 @@ describe("lab/resources.json", () => {
   });
 });
 
-// REQ-DATA-9fe47866 REQ-FUNC-4dadea40
 describe("bus-adapter entries", () => {
   const adapter = (fields: Record<string, unknown> = {}) => ({
     alias: "bp",
@@ -115,7 +114,6 @@ describe("bus-adapter entries", () => {
   });
 });
 
-// REQ-DATA-bc2b27d1
 describe("ble-device entries", () => {
   const device = (fields: Record<string, unknown> = {}) => ({
     alias: "thermo",

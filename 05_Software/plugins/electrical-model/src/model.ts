@@ -1,5 +1,3 @@
-// Pure services of the electrical model (spec REQ-DATA-06c0bd54): strict reading, semantic validation, canonical
-// serialization, entity hashes and completeness issues. Nothing here touches the filesystem.
 import { createHash } from "node:crypto";
 import type { z } from "zod";
 import {
@@ -41,12 +39,9 @@ const ANY: readonly ElectricalObjectType[] = [
 interface RelationRule {
   from: readonly ElectricalObjectType[];
   to: readonly ElectricalObjectType[];
-  /** At most this many relations of the type end at one object. */
   maxIn?: number;
-  /** At most this many relations of the type start at one object. */
   maxOut?: number;
 }
-/** Endpoint types and cardinalities per relation type (spec "Relations"). */
 export const relationRules: Readonly<Record<ElectricalRelationType, RelationRule>> = {
   feeds: {
     from: ["source", "board", "busbar", "circuit"],
@@ -70,7 +65,6 @@ export const relationRules: Readonly<Record<ElectricalRelationType, RelationRule
   documents: { from: ["document"], to: ANY },
 };
 
-/** A JSON path such as `objects[3].properties.ratedPower.unit`. */
 export function jsonPath(path: readonly PropertyKey[]): string {
   let out = "";
   for (const part of path)
@@ -83,7 +77,6 @@ function zodProblems(error: z.ZodError): ModelProblem[] {
     .map((issue) => ({ path: jsonPath(issue.path), message: issue.message }));
 }
 
-/** Semantic rules on a document that already has the schema's shape. */
 function semanticProblems(model: ElectricalModel): ModelProblem[] {
   const problems: ModelProblem[] = [];
   const add = (path: string, message: string) => {
@@ -182,7 +175,6 @@ function semanticProblems(model: ElectricalModel): ModelProblem[] {
       feeds.set(relation.from, [...(feeds.get(relation.from) ?? []), relation.to]);
   }
 
-  // A feeds cycle: depth-first search with an on-stack mark.
   const state = new Map<string, 1 | 2>();
   const visit = (id: string, trail: string[]): string[] | undefined => {
     state.set(id, 1);
@@ -208,7 +200,6 @@ function semanticProblems(model: ElectricalModel): ModelProblem[] {
   return problems;
 }
 
-/** The model, or the problems that make it invalid (at most 20, each with its JSON path). */
 export function checkModel(raw: unknown): { model: ElectricalModel } | { problems: ModelProblem[] } {
   const parsed = electricalModelSchema.safeParse(raw);
   if (!parsed.success) return { problems: zodProblems(parsed.error) };
@@ -220,7 +211,6 @@ export function problemsText(label: string, problems: readonly ModelProblem[]): 
     "\n",
   );
 }
-/** Strictly reads a model document from JSON text; throws `Invalid <label>:` with its problems. */
 export function parseModel(text: string, label = "electrical model"): ElectricalModel {
   let raw: unknown;
   try {
@@ -241,7 +231,6 @@ function sortedRecord<T>(record: Record<string, T> | undefined, map: (value: T) 
       .map((key) => [key, map(record[key] as T)]),
   );
 }
-/** Canonical bytes: schema key order, record keys sorted, two-space indentation and a final newline. */
 export function serializeModel(model: ElectricalModel): string {
   const parsed = electricalModelSchema.parse(model);
   const canonical = {
@@ -259,7 +248,6 @@ export function serializeModel(model: ElectricalModel): string {
   return `${JSON.stringify(canonical, null, 2)}\n`;
 }
 
-/** JSON with every object's keys sorted and no whitespace: the input of entity hashes. */
 export function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
   if (value !== null && typeof value === "object")
@@ -273,7 +261,6 @@ export function canonicalJson(value: unknown): string {
 export function entityHash(value: unknown): string {
   return createHash("sha256").update(canonicalJson(value)).digest("hex");
 }
-/** Every entity of the model by ID: the project, sources, objects and relations. */
 export function modelEntities(model: ElectricalModel): Map<string, unknown> {
   return new Map<string, unknown>([
     [model.project.id, model.project],
@@ -283,7 +270,6 @@ export function modelEntities(model: ElectricalModel): Map<string, unknown> {
   ]);
 }
 
-/** Valid but incomplete parts: unfed boards, circuits, loads and motors, and unprotected circuits and motors. */
 export function modelIssues(model: ElectricalModel): ModelIssue[] {
   const fed = new Map<string, string>();
   const protectedIds = new Set<string>();

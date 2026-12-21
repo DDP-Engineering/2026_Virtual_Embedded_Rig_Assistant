@@ -1,4 +1,3 @@
-// REQ-UX-18000003 REQ-REL-18000004 REQ-REL-18000006
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
@@ -16,7 +15,6 @@ function ChangesView({ workbenchId, sessionId }: { workbenchId: string; sessionI
   const { view, error, retry } = useSessionView(sessionId);
   const open = useDocumentViewer();
   const active = useDocumentTabs()?.active;
-  // Replay from the snapshot sequence before the first list read, so live edits refresh it.
   const revision = view?.state.changes.map((c) => c.changeId).join(",");
   const list = useQuery({
     queryKey: ["changes.list", workbenchId, sessionId, revision],

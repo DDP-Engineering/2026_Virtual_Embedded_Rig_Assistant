@@ -4,7 +4,6 @@ import type { GrepFileResult, GrepMatch, WorkerPool, WorkerResult, WorkerTask } 
 
 export interface WorkerHostOptions {
   capacity?: number;
-  /** A fixed deadline, or the host's current Worker deadline read as each task starts (REQ-FUNC-5eacaf9f). */
   deadlineMs?: number | (() => number);
 }
 const validDeadline = (value: number) => Number.isFinite(value) && value > 0;
@@ -15,7 +14,6 @@ interface Pending {
   matches: GrepMatch[];
   files?: GrepFileResult[];
   value?: WorkerResult["value"];
-  /** Grep: the last file searched, from the worker's progress after each batch. */
   searched?: string;
   worker?: Worker;
   terminal: boolean;
@@ -25,10 +23,6 @@ interface Pending {
   onPartial?: (value: unknown) => void;
 }
 
-/**
- * Absolute deadlines belong to this host and start when a task gets its worker: a task waiting behind
- * others is never reported as timed out without having run. One task per worker.
- */
 export class NodeWorkerPool implements WorkerPool {
   private readonly deadline: () => number;
   private readonly capacity: number;
@@ -46,7 +40,6 @@ export class NodeWorkerPool implements WorkerPool {
     const deadline = options.deadlineMs ?? 10000;
     this.deadline = typeof deadline === "function" ? deadline : () => deadline;
     this.capacity = options.capacity ?? 2;
-    // A getter is read only when a task starts: the host may build the pool before its settings exist.
     if (
       (typeof deadline === "number" && !validDeadline(deadline)) ||
       !Number.isInteger(this.capacity) ||
@@ -54,7 +47,6 @@ export class NodeWorkerPool implements WorkerPool {
     )
       throw Error("Invalid worker host limits.");
   }
-  /** The deadline the next task starts with; an invalid host value falls back to 10 s. */
   get deadlineMs(): number {
     let value: number;
     try {
@@ -90,7 +82,6 @@ export class NodeWorkerPool implements WorkerPool {
       const job = this.queue.shift();
       if (!job || job.terminal) continue;
       this.active.add(job);
-      // Read once as the task starts: a running task keeps the deadline it started with.
       const deadlineMs = this.deadlineMs;
       job.deadline = performance.now() + deadlineMs;
       job.timer = setTimeout(() => {
@@ -145,9 +136,7 @@ export class NodeWorkerPool implements WorkerPool {
             if (partial !== undefined)
               try {
                 job.onPartial?.(structuredClone(partial));
-              } catch {
-                /* observers cannot strand tasks */
-              }
+              } catch {}
           },
         );
         worker.on("error", () => {

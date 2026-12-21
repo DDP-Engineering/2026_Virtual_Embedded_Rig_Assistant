@@ -62,7 +62,6 @@ export function LmStudioEditor({
     setModels([]);
     setSelected("");
     try {
-      // Imperative call keeps the draft key out of query/mutation caches.
       const result = await api.invoke("providers.discover", {
         endpoint,
         ...(clearKey
@@ -208,7 +207,6 @@ export function LmStudioEditor({
                 setKey(event.target.value);
               }}
             />
-            {/* Read as the field's description, not as part of its name. */}
             <span id={`${prefix}-key-hint`} className="muted" aria-hidden="true">
               {t("providers.lmstudioKeyHint")}
             </span>
@@ -278,7 +276,6 @@ export function LmStudioEditor({
   );
 }
 
-/** Edits one saved model profile without changing the connection's selected model. */
 export function LmStudioModelEditor({
   provider,
   model,

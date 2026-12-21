@@ -1,8 +1,3 @@
-// The kicad-layout plugin (spec .agentic/specs/REQ-DATA-891d5b5d.md). Default tests check the package, its catalog
-// registration, the rules, the shared path module and the helper's refusals on the toolchain's Python, without KiCad.
-// With a uv on PATH (or VERA_TEST_UV) the connection failures run on the helper's pinned API client. The PCB editor
-// tests open real KiCad 10 windows (no clicks) and run only with VERA_TEST_KICAD_GUI set, KiCad's API enabled and no
-// KiCad window holding the API; otherwise they are skipped with that reason.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -22,7 +17,6 @@ const source = fileURLToPath(new URL("kicad-layout/", plugins));
 const tool = join(source, "scripts", "kicad_layout_tool.py");
 const fixtures = fileURLToPath(new URL("../fixtures/kicad-layout/", import.meta.url));
 const hooks = join(fixtures, "hooks");
-/** The helper with the tests' seams: hook.py at its named points and editor_stub.py as the PCB editor. */
 const hooked = join(hooks, "tool_with_hooks.py");
 const windows = process.platform === "win32";
 const sha256 = (data: string | Uint8Array) => createHash("sha256").update(data).digest("hex");
@@ -57,7 +51,6 @@ const apiEnabled = (() => {
     return false;
   }
 })();
-/** Runs the second API client (fixtures/kicad-layout/hooks/nudge.py) through uv. */
 const nudge = (...args: string[]) =>
   spawnSync(uv ?? "uv", ["run", "--quiet", "--script", join(hooks, "nudge.py"), ...args], {
     encoding: "utf8",
@@ -99,12 +92,10 @@ const baseEnv = (extra: NodeJS.ProcessEnv = {}) => ({
   VERA_PROGRAM_KICAD_CLI: kicadCli,
   ...extra,
 });
-/** uv's own cache: the runner's environment has no LOCALAPPDATA, where uv would look for it by default. */
 const uvCache = (() => {
   const found = uv ? spawnSync(uv, ["cache", "dir"], { encoding: "utf8" }) : undefined;
   return found?.status === 0 ? found.stdout.trim() : undefined;
 })();
-/** The environment VERA's program runner gives a plugin program (core programEnvironment), plus uv's cache. */
 const veraEnv = (extra: Record<string, string> = {}) =>
   core.programEnvironment({ platform: process.platform, env: process.env } as never, [], {
     ...(uvCache ? { UV_CACHE_DIR: uvCache } : {}),
@@ -112,7 +103,6 @@ const veraEnv = (extra: Record<string, string> = {}) =>
     VERA_PROGRAM_KICAD_CLI: kicadCli,
     ...extra,
   });
-/** Running PCB editor processes (a refused open must not start one). */
 const editorCount = () =>
   windows
     ? String(
@@ -138,13 +128,11 @@ const settle = (result: ReturnType<typeof spawnSync>, label: string) => {
     doc: JSON.parse(stdout) as LayoutDocument,
   };
 };
-/** The helper on the toolchain's Python: every refusal that comes before the API client is imported. */
 const plain = (args: string[], cwd: string, env: NodeJS.ProcessEnv = baseEnv()) =>
   settle(
     spawnSync(python, [tool, ...args], { cwd, encoding: "utf8", env, timeout: 120_000 }),
     args.join(" "),
   );
-/** The helper through uv with the pinned PEP 723 dependencies; `offline` as VERA runs it (run --offline). */
 const helper = (
   args: string[],
   cwd: string,
@@ -194,9 +182,7 @@ const killTree = (pid: number) => {
   else {
     try {
       process.kill(pid, "SIGKILL");
-    } catch {
-      // already gone
-    }
+    } catch {}
   }
 };
 const request = (candidate: string, operations: object[]) =>
@@ -227,14 +213,12 @@ it("publishes the official kicad-layout package, its pack and skill (REQ-PLAT-39
   expect(m.programs["kicad-layout-tool"]).toMatchObject({
     install: { script: "scripts/kicad_layout_tool.py" },
     uses: ["kicad-cli"],
-    // It starts KiCad's PCB editor (a declaration: every run gets the user's environment, REQ-SEC-f5c114de).
     gui: true,
   });
   const script = await readFile(tool, "utf8");
   expect(script).toMatch(
     /# dependencies = \["kicad-python==0\.8\.0", "protobuf==5\.29\.6", "pynng==0\.9\.0"\]/,
   );
-  // The tests' wrapper runs the helper on the same pinned API client.
   const pinned = /^# dependencies = .*$/m;
   expect((await readFile(hooked, "utf8")).match(pinned)?.[0]).toBe(script.match(pinned)?.[0]);
   const catalog = parse(await readFile(new URL("catalog.yaml", plugins), "utf8"));
@@ -397,7 +381,6 @@ describe("kicad-layout-tool without KiCad", { timeout: 300_000 }, () => {
       expect(network.warnings).toEqual([
         expect.stringMatching(/fp-lib-table.*library "corp".*host\.invalid/),
       ]);
-      // A project text variable that a library path may use.
       await writeFile(join(work, "boards/fp-lib-table"), table);
       const project = await json(join(work, "boards/layout.kicad_pro"));
       await writeFile(
@@ -537,7 +520,6 @@ describe("kicad-layout-tool without KiCad", { timeout: 300_000 }, () => {
       expect(done.code, label).toBe(2);
       expect(done.doc.problems[0]?.kind, label).toBe("request");
     }
-    // More than 1024 operations (a routed request is long, so it comes as a file).
     await writeFile(
       join(dir, "many.json"),
       request(
@@ -562,7 +544,6 @@ describe("kicad-layout-tool without KiCad", { timeout: 300_000 }, () => {
       where: "operations[1]",
       message: expect.stringContaining("operations[0]"),
     });
-    // A request from a file in the workbench (for requests beyond the 4096-character argument limit).
     await writeFile(join(dir, "big-request.json"), request("0".repeat(64), [place]));
     const fromFile = plain(
       ["edit", "--run", "electronics-results/offline", "--request", "big-request.json"],
@@ -602,7 +583,6 @@ describe("kicad-layout-tool without KiCad", { timeout: 300_000 }, () => {
     "reports an editor that never answers and a valid edit with no KiCad as connection failures (REQ-REL-d2fd6d58, REQ-REL-233d6e0f)",
     async () => {
       const pidFile = join(dir, "stub.pid");
-      // The stub editor stands in for KiCad's; any existing file passes the kicad-cli check, which comes first.
       const env = baseEnv({
         KICAD_LAYOUT_WAIT_SECONDS: "4",
         STUB_PID_FILE: pidFile,
@@ -635,7 +615,6 @@ describe("kicad-layout-tool without KiCad", { timeout: 300_000 }, () => {
       );
       expect(done.code, done.stdout).toBe(3);
       expect(done.doc.problems[0]?.kind).toBe("connection");
-      // Without kicad-cli an edit fails before it connects: nothing is touched.
       const noCli = helper(
         [
           "edit",
@@ -659,7 +638,6 @@ describe.skipIf(!gui)(
   () => {
     let dir: string;
     const editors: number[] = [];
-    // Every helper run gets the environment and the uv arguments of VERA's program runner.
     const run = (args: string[], env: NodeJS.ProcessEnv = veraEnv(), script = tool) =>
       helper(args, dir, env, true, script);
     const open = (runId: string, board = "boards/layout.kicad_pcb") =>
@@ -678,7 +656,6 @@ describe.skipIf(!gui)(
         env,
         script,
       );
-    /** result.json's inputs and artifacts name files of the run folder (or the workbench) with their SHA-256. */
     const checkFiles = async (runId: string, doc: LayoutDocument) => {
       const folder = join(dir, "electronics-results", runId);
       expect(doc.artifacts.length).toBeGreaterThan(2);
@@ -704,7 +681,6 @@ describe.skipIf(!gui)(
       dir = await bench();
       await mkdir(join(dir, ".vera"));
     });
-    /** The helper started by VERA's own ProgramRunner (closed stdin, the user's environment). */
     const viaRunner = async (args: string[]) => {
       const runner = new core.ProgramRunner({ host: new core.NodeProcessHost(spawn), clock: { sleep } });
       const started = await runner.start({
@@ -736,7 +712,6 @@ describe.skipIf(!gui)(
 
     it("opens a candidate copy in the PCB editor and leaves the source unchanged (REQ-FUNC-32022bcd, REQ-DATA-891d5b5d)", async () => {
       const before = await hashes(join(dir, "boards"));
-      // This open runs through VERA's ProgramRunner and process host, as run_program starts it.
       const done = await viaRunner(["open", "--board", "boards/layout.kicad_pcb", "--run-id", "a"]);
       expect(done.code, JSON.stringify(done.doc)).toBe(0);
       expect(done.doc).toMatchObject({
@@ -797,8 +772,6 @@ describe.skipIf(!gui)(
       await cp(join(dir, "boards/layout.kicad_pcb"), join(dir, "boards/other.kicad_pcb"));
       const docs = JSON.parse(nudge("docs").stdout);
       const editors = editorCount();
-      // Another results folder: open closes only the windows its own folder's earlier runs left open, so run a's
-      // window stays and holds the API.
       const done = run([
         "open",
         "--board",
@@ -849,7 +822,6 @@ describe.skipIf(!gui)(
       expect(routed.doc.inputs[0].sha256).toBe(
         sha256(await readFile(join(dir, "electronics-results/a/requests/002.json"))),
       );
-      // The fixture's untouched items: 8 footprints, 6 track segments, 1 via, no zone.
       expect(routed.doc.unchanged).toEqual({ footprints: 8, tracks: 6, vias: 1, zones: 0 });
       expect(routed.doc.drc.before).toEqual({ error: expect.any(Number), warning: expect.any(Number) });
       expect(routed.doc.drc.after).toEqual({ error: expect.any(Number), warning: expect.any(Number) });
@@ -887,7 +859,6 @@ describe.skipIf(!gui)(
       ).toBe(true);
       const report = await readFile(join(dir, "electronics-results/a/report.md"), "utf8");
       expect(report).toContain("| C1 | (140, 125) 0 deg | (124, 112) 90 deg |");
-      // report.md prints lengths with Python's general format: six significant digits.
       expect(report).toContain(`0.25 mm x ${Number(vinTrack.length.toPrecision(6))} mm`);
       expect(report).toMatch(/\| GND \| [\d.]+ mm \| [\d.]+ mm \| \d+ \| \d+ \|/);
       expect(report).toContain(
@@ -924,7 +895,6 @@ describe.skipIf(!gui)(
       );
       for (const n of ["001", "002", "003"])
         expect(existsSync(join(dir, "electronics-results/a/requests", `${n}.json`))).toBe(true);
-      // The report matches the saved candidate read again through the API (E06-G).
       const docs = JSON.parse(nudge("docs").stdout);
       expect(docs.memory).toBe(s.candidate.memorySha256);
     });
@@ -1032,7 +1002,6 @@ describe.skipIf(!gui)(
 
     it("refuses a track across another net's copper, which KiCad would move to that net (REQ-SEC-a6a6482e)", async () => {
       const before = await unchangedFiles("b");
-      // GND across the VOUT track: KiCad connects new copper to what it touches and saves it as VOUT.
       const crossing = await edit("b", [
         {
           op: "track",
@@ -1052,7 +1021,6 @@ describe.skipIf(!gui)(
         message: expect.stringContaining("VOUT"),
       });
       expect(crossing.doc.problems[0]?.message).toContain("(117, 108) to (121, 108)");
-      // A VIN via on the locked GND track of B.Cu: KiCad would make it a GND via.
       const via = await edit("b", [
         { op: "place", footprint: "R3", at: [110, 124] },
         { op: "via", net: "VIN", at: [120, 115.5], diameter: 0.8, drill: 0.4 },
@@ -1069,13 +1037,11 @@ describe.skipIf(!gui)(
     });
 
     it("fails the objectives of a short, a clearance violation and a broken connection (REQ-FUNC-9c4d809c)", async () => {
-      // R4's SENSE pad placed on the VIN track: a short between a pad and a track.
       const short = await edit("b", [{ op: "place", footprint: "R4", at: [110, 112] }]);
       expect(short.code, short.stdout).toBe(0);
       expect(short.doc.objectives.status).toBe("fail");
       expect(short.doc.drc.new.map((v: { type: string }) => v.type)).toContain("shorting_items");
       expect((await state("b")).objectives.status).toBe("fail");
-      // A SENSE track 0.125 mm from the 0.5 mm VIN track: closer than the 0.2 mm clearance, without touching it.
       const near = await edit("b", [
         {
           op: "track",
@@ -1091,7 +1057,6 @@ describe.skipIf(!gui)(
       expect(near.code, near.stdout).toBe(0);
       expect(near.doc.objectives.status).toBe("fail");
       expect(near.doc.drc.new.map((v: { type: string }) => v.type)).toContain("clearance");
-      // The regulator moved away from its tracks: its pads lose their connections.
       const pulled = await edit("b", [{ op: "place", footprint: "U1", at: [120, 120] }]);
       expect(pulled.code, pulled.stdout).toBe(0);
       expect(pulled.doc.unconnected.after).toBeGreaterThan(pulled.doc.unconnected.before);
@@ -1100,7 +1065,6 @@ describe.skipIf(!gui)(
 
     it("records an edit that KiCad saved when its checks fail afterwards (REQ-REL-233d6e0f)", async () => {
       const before = await state("b");
-      // A kicad-cli that cannot run DRC: the save has happened when its failure shows.
       const failed = await edit(
         "b",
         [{ op: "place", footprint: "R1", at: [130, 106] }],
@@ -1125,7 +1089,6 @@ describe.skipIf(!gui)(
       expect(
         JSON.parse(await readFile(join(dir, "electronics-results/b", requestFile), "utf8")).operations,
       ).toEqual([{ op: "place", footprint: "R1", at: [130, 106] }]);
-      // result.json describes this failure, not the previous edit.
       const result = await json(join(dir, "electronics-results/b/result.json"));
       expect(result).toMatchObject({
         status: "failed",
@@ -1135,7 +1098,6 @@ describe.skipIf(!gui)(
       expect(await readFile(join(dir, "electronics-results/b/report.md"), "utf8")).toContain(
         "was saved to the candidate",
       );
-      // The run continues: the next edit checks the candidate again, with the saved move in its report.
       const next = await edit("b", [{ op: "place", footprint: "R2", at: [133, 111] }]);
       expect(next.code, next.stdout).toBe(0);
       expect(["pass", "fail"]).toContain((await state("b")).objectives.status);
@@ -1148,7 +1110,6 @@ describe.skipIf(!gui)(
           ["R2", [133, 111]],
         ]),
       );
-      // Its previews still start with open's before previews (REQ-FUNC-350e262a).
       expect(next.doc.previews).toEqual(
         expect.arrayContaining(["previews/before-F_Cu.svg", "previews/after-F_Cu.svg"]),
       );
@@ -1156,7 +1117,6 @@ describe.skipIf(!gui)(
 
     it("checks the run-folder files before the commit and reports any failure after the save as saved (REQ-REL-233d6e0f)", async () => {
       const runDir = join(dir, "electronics-results/b");
-      // A corrupt drc-before.json: nothing is saved.
       const drcBefore = await readFile(join(runDir, "drc-before.json"), "utf8");
       await writeFile(join(runDir, "drc-before.json"), "{");
       const unchanged = await unchangedFiles("b");
@@ -1169,10 +1129,8 @@ describe.skipIf(!gui)(
       });
       expect(await unchangedFiles("b")).toEqual(unchanged);
       await writeFile(join(runDir, "drc-before.json"), drcBefore);
-      // result.json is not an input of the edit: a foreign one does not matter.
       await writeFile(join(runDir, "result.json"), "[1]\n");
 
-      // board.json cannot be written after the save: the checks did not finish, the run continues.
       const before = await state("b");
       await rm(join(runDir, "board.json"));
       await mkdir(join(runDir, "board.json", "blocked"), { recursive: true });
@@ -1194,7 +1152,6 @@ describe.skipIf(!gui)(
       expect((await readdir(runDir)).filter((name) => name.endsWith(".tmp"))).toEqual([]);
       await rm(join(runDir, "board.json"), { recursive: true });
 
-      // The request cannot be recorded after the save: the problem says so; the failed report has no request.
       await rename(join(runDir, "requests"), join(runDir, "requests-kept"));
       await writeFile(join(runDir, "requests"), "not a folder\n");
       const unrecorded = await edit("b", [{ op: "place", footprint: "R1", at: [130, 106] }]);
@@ -1212,7 +1169,6 @@ describe.skipIf(!gui)(
       await rm(join(runDir, "requests"));
       await rename(join(runDir, "requests-kept"), join(runDir, "requests"));
 
-      // The run folder is whole again: the next edit checks the candidate.
       const next = await edit("b", [{ op: "place", footprint: "R1", at: [130, 106] }]);
       expect(next.code, next.stdout).toBe(0);
       expect(next.doc.previews).toEqual(expect.arrayContaining(["previews/before-F_Cu.svg"]));
@@ -1250,8 +1206,6 @@ describe.skipIf(!gui)(
 
     it("fails an edit after which a footprint exists twice (REQ-FUNC-cd7d1b3f)", async () => {
       const before = await unchangedFiles("b");
-      // A second client updates the placed footprint twice in one commit: KiCad then holds two copies with its
-      // UUID, which only the counts reveal (the UUID comparison skips placed footprints).
       const done = await edit(
         "b",
         [{ op: "place", footprint: "R4", at: [114, 126] }],
@@ -1287,7 +1241,6 @@ describe.skipIf(!gui)(
         {
           cwd: dir,
           env: veraEnv({
-            // After the first operation: the footprint has moved inside the open commit.
             HOOK_POINT: "after-operation",
             HOOK_ACTION: "sleep",
             HOOK_MARKER: marker,
@@ -1306,7 +1259,6 @@ describe.skipIf(!gui)(
         expect(await readFile(join(dir, "electronics-results/b/candidate/layout.kicad_pcb"), "utf8")).toBe(
           saved,
         );
-        // The window keeps KiCad's own state of the killed commit: revert it to the last save for the next tests.
         expect(nudge("revert").status).toBe(0);
         await sleep(1500);
       }
@@ -1335,13 +1287,11 @@ describe.skipIf(!gui)(
       expect(done.code, done.stdout).toBe(2);
       expect(done.doc.problems[0]?.kind).toBe("binding");
       expect(JSON.parse(nudge("docs").stdout)).toEqual(docs);
-      // a's editor is gone: close only removes its lock files and leaves c's window alone.
       const closedA = run(["close", "--run", "electronics-results/a"]);
       expect(closedA.code, closedA.stdout).toBe(0);
       expect(closedA.doc.note).toContain("already closed");
       expect(alive((await state("c")).editor.pid)).toBe(true);
       expect(JSON.parse(nudge("docs").stdout)).toEqual(docs);
-      // A run whose recorded editor is c's window (a stale or tampered state.json): close connects and refuses.
       await cp(join(dir, "electronics-results/a"), join(dir, "electronics-results/a2"), { recursive: true });
       const a2 = await state("a2");
       await writeFile(

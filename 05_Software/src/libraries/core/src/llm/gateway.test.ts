@@ -217,7 +217,6 @@ describe("model gateway", () => {
     expect(resolveModelReference("custom:a/org/model", "openai/b", "openai/c")).toBe("custom:a/org/model");
     expect(resolveModelReference(null, "openai/b", "openai/c")).toBe("openai/b");
     expect(resolveModelReference(undefined, null, "openai/c")).toBe("openai/c");
-    // No model anywhere names the setup step instead of "The request is invalid."
     expect(() => resolveModelReference(null, null, null)).toThrow(
       expect.objectContaining({ code: "INVALID", messageKey: "provider.noModel" }),
     );
@@ -464,7 +463,6 @@ describe("model gateway", () => {
   });
 });
 
-// REQ-NFR-543124b7, REQ-FUNC-25254fe8
 it("waits for response headers up to the custom connection's timeout, 300 s by default and 30 s for OpenAI", async () => {
   const settings = defaultSettings("00000000-0000-4000-8000-000000000001");
   const custom = {
@@ -489,7 +487,6 @@ it("waits for response headers up to the custom connection's timeout, 300 s by d
     },
   ];
   let calls = 0;
-  // A server that never answers: the request ends only when the SDK's own timer aborts it.
   const hang: typeof fetch = (_input, init) => {
     calls++;
     return new Promise((_resolve, reject) =>
@@ -540,7 +537,6 @@ it("waits for response headers up to the custom connection's timeout, 300 s by d
         error: { code: "PROVIDER", messageKey: "provider.timeout", params: { reason: "timeout", seconds } },
       });
     }
-    // A caller abort during the header wait stays an abort, not a timeout.
     const before = calls;
     const caller = new AbortController();
     const seen: LlmEvent[] = [];
@@ -566,7 +562,6 @@ it("waits for response headers up to the custom connection's timeout, 300 s by d
   }
 });
 
-// REQ-FUNC-73ca575e
 it("waits for hosted response headers as long as the host's header wait, read at each request", async () => {
   const settings = defaultSettings("00000000-0000-4000-8000-000000000001");
   settings.providers.custom = [
@@ -602,7 +597,6 @@ it("waits for hosted response headers as long as the host's header wait, read at
     for (const [model, seconds, next] of [
       ["openai/gpt-4.1", 12, 90_000],
       ["openai/gpt-4.1", 90, 90_000],
-      // A custom endpoint keeps its own wait.
       ["custom:slow/m", 45, 90_000],
     ] as const) {
       const before = calls;
@@ -624,7 +618,6 @@ it("waits for hosted response headers as long as the host's header wait, read at
   }
 });
 
-// REQ-REL-25ceaa1d
 it("reports provider activity for every streamed reasoning delta", async () => {
   const chunk = (delta: object, finish: string | null = null) =>
     `data: ${JSON.stringify({ id: "test", model: "org/model", choices: [{ index: 0, delta, finish_reason: finish }] })}
@@ -658,11 +651,9 @@ it("reports provider activity for every streamed reasoning delta", async () => {
   const reasoning = await count(
     `${chunk({ reasoning_content: "a" })}${chunk({ reasoning_content: "b" })}${chunk({ reasoning_content: "c" })}${answer}`,
   );
-  // The three reasoning deltas each add at least one activity report beyond the same answer without them.
   expect(reasoning - plain).toBeGreaterThanOrEqual(3);
 });
 
-// H2 of the 2026-12-18 review: 1,048,576 tokens saved at setup, 96,000 loaded by LM Studio.
 it("budgets an LM Studio model for the context the server loaded when it is smaller than the saved one", async () => {
   const { url } = await endpoint((req, res) => {
     req.resume();
@@ -704,18 +695,14 @@ it("budgets an LM Studio model for the context the server loaded when it is smal
     loadedContextWindow: (provider, id) => loaded.get(`${provider}/${id}`),
     localModelUsed: (provider) => used.push(provider),
   });
-  // Unknown until the server reports a loaded instance: the saved value stands.
   expect(gateway.capabilities("custom:local/org/model").contextWindow).toBe(1048576);
   await events(gateway);
-  // Reading the limits and ending a request both let the host read the loaded context again.
   expect(used).toEqual(["custom:local", "custom:local"]);
   loaded.set("custom:local/org/model", 96000);
   expect(gateway.capabilities("custom:local/org/model").contextWindow).toBe(96000);
   expect((await gateway.models("custom:local")).models[0]?.contextWindow).toBe(96000);
-  // A loaded context larger than the saved one does not raise it: the user's value is a ceiling.
   loaded.set("custom:local/org/model", 2_000_000);
   expect(gateway.capabilities("custom:local/org/model").contextWindow).toBe(1048576);
-  // A small loaded context lowers the saved output too, so input room remains and the model answers.
   loaded.set("custom:local/org/model", 8192);
   const small = gateway.capabilities("custom:local/org/model");
   expect(small).toMatchObject({ contextWindow: 8192, maxOutputTokens: 2048 });
@@ -797,7 +784,6 @@ it("sends the OpenAI API model's output budget and keeps input room on smaller m
     },
   });
   expect(gateway.capabilities("openai/gpt-5.4").maxOutputTokens).toBe(128_000);
-  // o3 declares 100k output in a 200k window: the output is capped so half the usable window stays for input.
   expect(gateway.capabilities("openai/o3")).toMatchObject({
     maxOutputTokens: 95_000,
     inputBudget: 95_000,
@@ -1044,13 +1030,10 @@ it("gives a curated connection's other models the limits saved for them, capped 
   const limits = (id: string) => gateway.capabilities(`custom:${slug}/${id}`);
   expect(limits("main")).toMatchObject({ contextWindow: 65536, maxOutputTokens: 8192 });
   expect(limits("open")).toMatchObject({ contextWindow: 131072, maxOutputTokens: 32768 });
-  // The model's documented maximum still caps the saved value.
   expect(limits("capped").maxOutputTokens).toBe(16384);
-  // A model without saved limits keeps the independent default.
   expect(limits("unset").maxOutputTokens).toBe(4096);
 });
 
-// G3 of the 2026-12-19 review: the arguments are parsed leniently for display, so cut text became a short `write`.
 it("flags tool calls whose streamed argument text is not whole JSON, even when the server says tool_calls", async () => {
   const chunk = (delta: object, finish: string | null = null) =>
     `data: ${JSON.stringify({ id: "test", model: "org/model", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`;
@@ -1089,11 +1072,9 @@ it("flags tool calls whose streamed argument text is not whole JSON, even when t
     part.type === "toolCall" ? [[index, part.id] as const] : [],
   );
   const flagged = (done.invalidArguments ?? []).map((index) => calls.find(([at]) => at === index)?.[1]);
-  // Unescaped quotes and cut text are flagged; a raw newline (repaired), split deltas and no text are not.
   expect(flagged.sort()).toEqual(["call_0", "call_1"]);
 });
 
-// U20 of the 2026-12-19 review: these refusals showed the server's raw JSON, and a quota read "rate limit".
 it("words a missing, unloaded or loading local model and an exhausted quota plainly", async () => {
   let reply: [number, object] = [404, {}];
   const { url } = await endpoint((req, res) => {
@@ -1147,7 +1128,6 @@ it("words a missing, unloaded or loading local model and an exhausted quota plai
   }
 });
 
-// U20 of the 2026-12-19 review: llama.cpp's "eos_token" finish reason turned a complete reply into an error.
 it("keeps a reply whose finish reason is unknown as a normal end, while a content filter still fails", async () => {
   let finish = "eos_token";
   const { url } = await endpoint((_req, res) => {
@@ -1167,7 +1147,6 @@ it("keeps a reply whose finish reason is unknown as a normal end, while a conten
   expect((await events(gateway)).at(-1)?.type).toBe("error");
 });
 
-// M16 of the 2026-12-19 review: a local model's inline reasoning was shown and stored as the answer.
 it("moves a local model's inline <think> block, split across deltas, from the answer to its reasoning", async () => {
   let parts = ["<thi", "nk>Let me", " check.</th", "ink>\n\nThe answer", " is 4."];
   const { url } = await endpoint((_req, res) => {
@@ -1194,7 +1173,6 @@ it("moves a local model's inline <think> block, split across deltas, from the an
     { type: "thinking", thinking: "Let me check." },
     expect.objectContaining({ type: "text", text: "The answer is 4." }),
   ]);
-  // A block never closed is reasoning to the end: no answer, rather than the reasoning as one.
   parts = ["<think>Still", " thinking <"];
   const open = await events(gateway);
   expect(open.filter((event) => event.type === "text")).toEqual([]);

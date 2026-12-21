@@ -1,7 +1,6 @@
 import { boundLogResult, formatLineRef, parseLineRef, parseLogResultSchema } from "@vera/shared";
 import type { WebSource } from "../web/provider.js";
 
-/** Tools offered only when the host composes a program host. */
 export const programToolNames: readonly string[] = [
   "run_program",
   "run_command",
@@ -9,7 +8,6 @@ export const programToolNames: readonly string[] = [
   "program_stop",
 ];
 
-/** The default Tool result size; sessions resolve their own (REQ-FUNC-f6f79cd2). */
 export const TOOL_RESULT_CAP = 32000;
 
 function resultPrefix(text: string, limit: number): string {
@@ -20,10 +18,6 @@ function resultSuffix(text: string, limit: number): string {
   return text.slice(text.length - limit).replace(/^[\uDC00-\uDFFF]/, "");
 }
 
-/**
- * The length one shortening round keeps: only the excess (plus room for the truncation marker),
- * but never less than half, so that several large fields share the cut instead of one losing all.
- */
 function keptLength(length: number, size: number, excess: number): number {
   const proportional = Math.floor((length * (size - excess - 64)) / size);
   return Math.min(length - 1, Math.max(Math.floor(length / 2), proportional));
@@ -44,7 +38,6 @@ function jsonExcerpt(content: string, budget: number, side: "start" | "end") {
     : resultSuffix(content, low);
 }
 
-/** Reserve space for complete citations before distributing the remaining budget to excerpts. */
 function capWebResult(result: Record<string, unknown>, limit: number, page: boolean) {
   if (
     !Array.isArray(result.sources) ||
@@ -63,7 +56,6 @@ function capWebResult(result: Record<string, unknown>, limit: number, page: bool
     source.content = "";
     return content;
   });
-  // A page window cut here continues where the kept text ends, not where the provider's window ended.
   const start = typeof result.offset === "number" ? result.offset : 0;
   const window = page ? (excerpts[0] ?? "").length : 0;
   const next = result.nextOffset;
@@ -145,8 +137,6 @@ export function capToolResult(value: Record<string, unknown>, limit = TOOL_RESUL
     for (let round = 0; text.length > limit && round < 100; round++) {
       type Candidate = { owner: Record<string, unknown>; key: string; size: number };
       let best: Candidate | undefined;
-      // A one-element array is shortened inside its element, not emptied: one very long grep match keeps
-      // its path, line and the start of its text (H4). Emptying it is the last resort.
       let single: Candidate | undefined;
       const visit = (owner: Record<string, unknown>) => {
         for (const [key, item] of Object.entries(owner)) {
@@ -204,7 +194,6 @@ export function capToolResult(value: Record<string, unknown>, limit = TOOL_RESUL
       }
       if (Array.isArray(item)) {
         best.owner[best.key] = item.slice(0, kept);
-        // The model is told how many elements it does not see, e.g. "matchesOmitted": 312.
         if (!Array.isArray(best.owner)) {
           const counter = `${best.key}Omitted`;
           const before = best.owner[counter];
@@ -222,5 +211,3 @@ export function capToolResult(value: Record<string, unknown>, limit = TOOL_RESUL
   }
   return { text, truncated };
 }
-
-/** The stable refusal of an analysis tool's arguments, with the argument and its problem named. */

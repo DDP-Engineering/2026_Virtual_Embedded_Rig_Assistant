@@ -29,14 +29,8 @@ export interface NotificationTarget {
   aboutPlan?: true;
 }
 
-/**
- * Bounds of the bookkeeping, which otherwise grew all day on Windows: an unclicked notification stays
- * in Action Center and was never released, and every alerted event stayed in `seen` (G11). The
- * oldest go first; a notification released this way no longer opens its session when clicked.
- */
 const MAX_SEEN = 2000;
 const MAX_LIVE = 100;
-/** Deletes the oldest entries of a set (its insertion order) until it holds `max`. */
 function trim<T>(set: Set<T>, max: number, drop?: (value: T) => void): void {
   for (const value of set) {
     if (set.size <= max) return;
@@ -45,11 +39,9 @@ function trim<T>(set: Set<T>, max: number, drop?: (value: T) => void): void {
   }
 }
 
-/** Delivers live session alerts and hands out a target only after a click on the OS notification. */
 export class SessionNotifications {
   private readonly seen = new Set<string>();
   private readonly requests = new Map<string, (() => void) | undefined>();
-  // Electron can keep Windows notifications in Action Center after the banner has timed out.
   private readonly live = new Set<NativeNotice>();
   private activation?: { token: string; key: string; target: NotificationTarget } | undefined;
   constructor(
@@ -69,7 +61,6 @@ export class SessionNotifications {
   ) {}
 
   observe(workbench: Workbench, sessionId: string, event: LiveSessionActivity): void {
-    // Even Electron's capability query can register a persistent Windows toast activator.
     if (this.host.platform === "win32" && this.host.portable) return;
     const workbenchId = workbench.config.id;
     if (!workbenchIdSchema.safeParse(workbenchId).success || !sessionIdSchema.safeParse(sessionId).success)
@@ -100,7 +91,6 @@ export class SessionNotifications {
       ...(event.type === "question.requested" && event.aboutPlan && { aboutPlan: event.aboutPlan }),
     };
     if (target.pending) this.requests.set(key, undefined);
-    // A request may settle synchronously when published. Keep the native presenter outside that stack.
     queueMicrotask(() => {
       if (target.pending && !this.requests.delete(key)) return;
       try {
@@ -158,7 +148,6 @@ export class SessionNotifications {
     if (target.pending) {
       this.requests.set(key, () => {
         resolved = true;
-        // Windows creates the WinRT toast asynchronously. It is safe to close after 'show'.
         if (shown) queueMicrotask(dismiss);
       });
     }
@@ -210,8 +199,6 @@ export class SessionNotifications {
   private reportFailure(): void {
     try {
       this.host.failed();
-    } catch {
-      // Native notifications are optional even if recording the failure also fails.
-    }
+    } catch {}
   }
 }

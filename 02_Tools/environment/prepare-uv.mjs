@@ -9,12 +9,10 @@ const { unzipSync } = await importSoftware("fflate");
 const root = software;
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
-/** The uv platform key of this build host (plugin platform names). */
 export function uvPlatform(platform = process.platform, arch = process.arch) {
   return `${platform === "win32" ? "windows" : platform}-${arch}`;
 }
 
-/** The manifest entry of a platform, validated before any download or file write. */
 export function uvEntry(manifest, platform) {
   const entry = manifest.platforms?.[platform];
   if (!entry) throw new Error(`No pinned uv for ${platform}`);
@@ -33,7 +31,6 @@ export function uvEntry(manifest, platform) {
   return entry;
 }
 
-/** The bytes of one regular file of a ustar/GNU tar archive (long names through `L` records). */
 function tarMember(archive, member) {
   let longName;
   for (let offset = 0; offset + 512 <= archive.length; ) {
@@ -56,7 +53,6 @@ function tarMember(archive, member) {
   return undefined;
 }
 
-/** Extracts the uv binary from a pinned release archive (zip on Windows, tar.gz on Linux). */
 function extractMember(archive, entry) {
   if (entry.url.endsWith(".zip")) {
     const files = unzipSync(archive, { filter: (file) => file.name === entry.member });
@@ -65,18 +61,11 @@ function extractMember(archive, entry) {
   return tarMember(gunzipSync(archive), entry.member);
 }
 
-/** Fails unless the file at `path` is the pinned uv binary of `entry`. */
 export async function checkUvBinary(path, entry) {
   if (sha256(await readFile(path)) !== entry.binarySha256)
     throw new Error(`Packaged uv integrity mismatch: ${entry.binary}`);
 }
 
-/**
- * Writes `<destination>/<platform>/<binary>` from the pinned archive only when the archive and the
- * extracted binary match the manifest. The archive is cached in `<destination>/.cache/` and reused
- * once verified; a cached archive that no longer matches is downloaded again. A mismatch of a fresh
- * download or of the binary fails naming the file and leaves no binary behind.
- */
 export async function prepareUv(
   manifest,
   destination,
@@ -96,7 +85,6 @@ export async function prepareUv(
   let archive = await readFile(cached).catch((error) => {
     if (error.code !== "ENOENT") throw error;
   });
-  // A damaged cache entry (an interrupted write, a disk fault) is downloaded again, not trusted and not fatal.
   if (!archive || sha256(archive) !== entry.sha256) {
     if (offline)
       throw new Error(

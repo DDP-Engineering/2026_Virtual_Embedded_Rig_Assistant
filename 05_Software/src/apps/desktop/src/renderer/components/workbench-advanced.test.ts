@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-fcd1ad10 REQ-UX-9ea9184f REQ-DATA-96ef3dd6
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import {
@@ -53,7 +52,6 @@ async function mount(showAdvanced: boolean, stored?: Record<string, unknown>) {
     if (channel === "workbench.config.get") return wb;
     if (channel === "workbench.config.update")
       return { ...wb, config: mergeWorkbench(wb.config, workbenchPatchSchema.parse(request.patch)) };
-    // Plugin and folder lists are empty in this workbench.
     return [];
   }) as never);
   container = document.createElement("div");
@@ -106,7 +104,6 @@ it("does not let an untouched invalid value from the file block Save", async () 
   expect(save().disabled).toBe(false);
 });
 
-// REQ-UX-91d7a481 REQ-FUNC-cae0533c
 it("shows the inherited switch state and saves a workbench switch as a boolean", async () => {
   await mount(true);
   await act(async () =>

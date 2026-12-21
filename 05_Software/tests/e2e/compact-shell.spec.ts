@@ -69,7 +69,6 @@ test("native compact chrome retains window controls and a persistent navigation 
     await page.locator('[data-i18n="nav.settings"]').click();
     await page.locator('[data-section="appearance"]').click();
     await expect(page.locator("#language")).toBeVisible();
-    // Settings replaces the primary navigation with its Back action.
     await page.locator('[data-action="leave-settings"]').click();
     await page.locator('[data-i18n="nav.welcome"]').click();
     await expect(page.locator("[data-workbench-create]")).toBeVisible();

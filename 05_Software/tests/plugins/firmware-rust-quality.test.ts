@@ -1,8 +1,3 @@
-// The firmware-rust-quality plugin. Default tests check the package, the refusals before cargo runs (lock file, paths,
-// lint names, fuzzing platform) and the clippy flow on the fake cargo (tests/support/fake-cargo.py): argument list,
-// findings, SARIF, fix candidates, baseline, comparison and compile errors. VERA_TEST_CARGO names a real cargo (a
-// rustup proxy; VERA_TEST_RUSTUP_HOME and VERA_TEST_CARGO_HOME select an isolated install): the real block runs clippy
-// on tests/fixtures/rust (README lists the expected lints) and, on Linux with nightly and cargo-fuzz, fuzzes it.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
@@ -61,7 +56,6 @@ type Manifest = {
   tools: { cargo: string; clippy: string };
 };
 
-/** Runs rust-quality; `cargo` null runs it without any cargo. */
 function run(cwd: string, args: string[], cargo: string | null = fake, extra: Record<string, string> = {}) {
   const env: Record<string, string | undefined> = { ...process.env, PYTHONDONTWRITEBYTECODE: "1", ...extra };
   if (cargo) env.VERA_PROGRAM_CARGO = cargo;
@@ -94,7 +88,6 @@ const read = async (dir: string, ...parts: string[]) =>
   JSON.parse(await readFile(join(dir, "firmware-quality-results", ...parts), "utf8"));
 const errorCode = (doc: unknown) => (doc as { errors: { code: string }[] }).errors[0]?.code;
 const at = (m: Manifest) => m.findings.map((f) => `${f.line}:${f.check}`).sort();
-/** Hashes of every file of the project copy, to prove a run wrote none. */
 async function tree(dir: string): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const entry of await readdir(dir, { recursive: true, withFileTypes: true })) {
@@ -206,7 +199,6 @@ describe("before cargo runs (REQ-SEC-e53aaec1)", () => {
       errorCode({ errors: (inspected.doc as { problems: unknown[] }).problems }),
     ]).toEqual([0, null, "lock-missing"]);
     expect(await tree(join(dir, "frame-parser"))).toEqual(before);
-    // fetch, the network step, creates the missing lock once and writes nothing else in the project.
     const fetched = run(dir, ["fetch", "--manifest", "frame-parser"]);
     expect(fetched.code).toBe(0);
     expect((fetched.doc as { results: { lockCreated: boolean }[] }).results[0]?.lockCreated).toBe(true);

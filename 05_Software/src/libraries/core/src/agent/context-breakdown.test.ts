@@ -98,7 +98,6 @@ describe("contextBreakdown (REQ-FUNC-d1ba52d3)", () => {
       expect(breakdown[category as keyof typeof breakdown], category).toBeGreaterThan(0);
     expect(breakdown.skills).toBeUndefined();
     expect(breakdown.programs).toBeUndefined();
-    // Relative sizes follow the request: the large read result dominates, and image pixels are not counted by size.
     expect(breakdown.files ?? 0).toBeGreaterThan(breakdown.search ?? 0);
     expect(breakdown.search ?? 0).toBeGreaterThan(breakdown.web ?? 0);
     expect(breakdown.workbench ?? 0).toBeGreaterThan(breakdown.environment ?? 0);

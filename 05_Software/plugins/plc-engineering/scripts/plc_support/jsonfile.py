@@ -1,5 +1,3 @@
-"""Refusals, bounded JSON files, atomic writes and field checks shared by every operation (spec REQ-DATA-24a47b35)."""
-
 from __future__ import annotations
 
 import hashlib
@@ -14,7 +12,6 @@ from typing import Any
 _CONTROL = re.compile(r"[\x00-\x1f\x7f]")
 IEC_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,31}")
 REQ_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,31}")
-# IEC 61131-3 keywords and the type names a tag may not take.
 KEYWORDS = frozenset(
     word.upper()
     for word in """ABS AND ANY ARRAY AT BOOL BY BYTE CASE CONFIGURATION CONSTANT DATE DINT DO DT DWORD ELSE ELSIF END_CASE
@@ -26,8 +23,6 @@ KEYWORDS = frozenset(
 
 
 class Refused(Exception):
-    """Refused before anything changed: `{code, message}` problems, exit 2."""
-
     def __init__(self, problems: list[dict[str, Any]]) -> None:
         super().__init__(problems[0]["message"] if problems else "refused")
         self.problems = problems
@@ -54,7 +49,6 @@ def sha256(data: bytes) -> str:
 
 
 def load(file: Path, shown: str, limit: int, code: str, kind: str | None = None) -> Loaded:
-    """A UTF-8 JSON object of at most `limit` bytes with `format` 1 (and `kind`, when given)."""
     try:
         size = file.stat().st_size
         if size > limit:
@@ -96,7 +90,6 @@ def _bounded(text: str) -> int:
 
 
 def write_json(path: Path, document: Any, exclusive: bool = False) -> bytes:
-    """Written aside and renamed (or created exclusively), so a killed helper never leaves half a document."""
     data = (json.dumps(document, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
     write_bytes(path, data, exclusive)
     return data
@@ -113,8 +106,6 @@ def write_bytes(path: Path, data: bytes, exclusive: bool = False) -> None:
 
 
 class Fields:
-    """Typed reads of one JSON object; every violation is refused with `code` and the field's path."""
-
     def __init__(self, data: Any, where: str, code: str, allowed: tuple[str, ...] | None = None) -> None:
         if not isinstance(data, dict):
             raise refused(code, f"{where} must be an object.")
@@ -195,7 +186,6 @@ class Fields:
 
 
 def clean_text(value: str, option: str, high: int) -> str:
-    """A text option: 1-`high` characters without control characters."""
     if not 1 <= len(value) <= high or _CONTROL.search(value):
         raise refused("arguments", f"{option} takes 1-{high} characters without control characters.")
     return value

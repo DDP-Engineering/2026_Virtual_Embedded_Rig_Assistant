@@ -1,11 +1,3 @@
-"""The binary port of a Bus Pirate in BPIO2 mode: one request, one reply, each sent once (spec section 5).
-
-Only the registry entry's `resource` port is ever opened; the terminal port is checked by identity and left closed.
-A reply that does not arrive in time is NoReply, bytes that are no BPIO2 frame are NotBpio, a failing port is Lost.
-Asynchronous DataResponse frames (UART receive) are kept in `received` and never taken for a reply. A reply that
-arrives after its request was given up is discarded before the next request, so it is never taken for that one's.
-"""
-
 from __future__ import annotations
 
 import os
@@ -34,7 +26,7 @@ class Lost(Exception):
 
 class Link:
     def __init__(self, port: str, transcript: list[dict[str, Any]]) -> None:
-        import serial  # noqa: PLC0415 - pyserial is needed only once an adapter is opened
+        import serial  # noqa: PLC0415
 
         self.serial_module = serial
         self.transcript = transcript
@@ -55,11 +47,10 @@ class Link:
     def close(self) -> None:
         try:
             self.port.close()
-        except Exception:  # noqa: BLE001 - closing a lost port must not hide the result
+        except Exception:  # noqa: BLE001
             pass
 
     def _frames(self, deadline: float) -> Any:
-        """Yields decoded frames until `deadline`; raises NotBpio for invalid bytes, Lost when the port fails."""
         while True:
             while 0 in self.buffer:
                 end = self.buffer.index(0)
@@ -91,11 +82,9 @@ class Link:
         return False
 
     def forget(self) -> None:
-        """Drops the asynchronous data kept so far (what arrived before a UART exchange began)."""
         self.received, self.count = [], 0
 
     def _discard_late(self) -> None:
-        """Before a request: a reply still on its way to an earlier, given-up request must not answer this one."""
         try:
             waiting = int(getattr(self.port, "in_waiting", 0) or 0)
             if waiting:
@@ -106,10 +95,9 @@ class Link:
         except NotBpio:
             self.buffer.clear()
         except (self.serial_module.SerialException, OSError):
-            pass  # the write that follows reports a lost port
+            pass
 
     def exchange(self, kind: str, packet: bytes, timeout: float, entry: dict[str, Any] | None = None, kept: bool = True) -> dict[str, Any]:
-        """Sends one request once and returns its reply; NoReply when none arrives before `timeout` seconds."""
         line = {"request": kind, **(entry or {})}
         if kept:
             self.transcript.append(line)
@@ -132,8 +120,6 @@ class Link:
         raise NoReply(f"The adapter did not answer the {kind} request within {timeout:g} s.")
 
     def listen(self, seconds: float, limit: int, stop: Any, gap: float | None = None) -> None:
-        """Collects asynchronous data for up to `seconds` or `limit` bytes; stops early when `stop()` is true, and
-        with `gap` once data arrived and nothing more did for that many seconds."""
         deadline = time.monotonic() + seconds
         while time.monotonic() < deadline and self.count < limit:
             if stop() or (gap is not None and self.count and time.monotonic() - self.last > gap):
@@ -155,7 +141,6 @@ def status(link: Link) -> dict[str, Any]:
 
 
 def describe(response: dict[str, Any]) -> dict[str, Any]:
-    """The adapter fields of a result from a status response, with the supported verdict (spec section 1)."""
     hardware, protocol, firmware = response.get("hardware") or [0, 0], response.get("protocol") or [0, 0], response.get("firmware") or [0, 0]
     return {
         "hardware": f"{hardware[0]} REV{hardware[1]}",
@@ -175,11 +160,6 @@ def describe(response: dict[str, Any]) -> dict[str, Any]:
 
 
 def pins(response: dict[str, Any]) -> list[dict[str, Any]]:
-    """The voltage on each IO pin (adc_mv, IO0 first) with the label the current mode gives it.
-
-    The firmware lists a label for every header pin, the supply pin first and ground last, so ten labels frame
-    eight readings; labels are left out when the counts fit neither way, and a pin the mode does not use has none.
-    """
     readings = list(response.get("adcMv") or [])
     labels = list(response.get("pinLabels") or [])
     if len(labels) == len(readings) + 2:

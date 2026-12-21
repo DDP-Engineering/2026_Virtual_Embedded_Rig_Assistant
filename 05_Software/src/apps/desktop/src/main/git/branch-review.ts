@@ -1,4 +1,3 @@
-// REQ-FUNC-1038fc3b REQ-FUNC-0fa72521 REQ-FUNC-9ea1dadf REQ-SEC-c10a8e90
 import {
   GIT_DIFF_PATCH_LIMIT,
   GIT_HISTORY_PAGE_SIZE,
@@ -14,7 +13,6 @@ const oid = /^[0-9a-f]{40}$/;
 const zeroOid = "0".repeat(40);
 const utf8 = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
 
-/** Validate branch metadata from the isolated refs snapshot, never from IPC. */
 export async function readBranchTips(run: GitCommand, head: string, looseBranches: boolean) {
   const symbolic = head.startsWith("ref: ");
   const label = symbolic ? head.slice(5) : "HEAD";
@@ -55,7 +53,6 @@ export async function readBranchTips(run: GitCommand, head: string, looseBranche
   return { head: { label, oid: headOid }, branches };
 }
 
-/** Read bounded commit summaries from the local HEAD snapshot. */
 export async function readCommitTips(run: GitCommand, head: string) {
   const revision = utf8
     .decode(await run(["rev-parse", "--verify", "--quiet", "HEAD"], 64, "allow-unborn-head"))
@@ -135,7 +132,6 @@ export async function readBranchChanges(repo: GitRepository, base: string, head:
 
 export type BranchChange = Awaited<ReturnType<typeof readBranchChanges>>[number];
 
-/** Extract hunks for one admitted record; confirm Git returned that exact record again. */
 export async function readBranchPatch(
   repo: GitRepository,
   base: string,

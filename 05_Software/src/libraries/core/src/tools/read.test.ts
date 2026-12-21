@@ -71,7 +71,6 @@ it("reads numbered offset/limit lines with canonical refs and independent sessio
   await api.readTool.execute(second, { path: "docs/notes.md" }, new AbortController().signal);
   expect(first.lastReads.get(guarded.key)?.sha256).not.toBe(second.lastReads.get(guarded.key)?.sha256);
 });
-// REQ-FUNC-150dcb0b REQ-FUNC-f041ba07
 it("reads up to the session's Read window lines and Read output size", async () => {
   const limits: Record<string, number> = { readLines: 3000, readChars: 120000 };
   const ctx = { ...context(), advanced: ((key: string) => limits[key]) as never };
@@ -122,7 +121,6 @@ it("handles empty files, offset beyond end, line limit and byte ceiling", async 
     await api.readTool.execute(ctx, { path: "large.txt", offset: 2, limit: 1 }, new AbortController().signal),
   ).toMatchObject({ text: "2: last line", totalLines: 2, truncated: false, ref: "large.txt#L2-L2" });
   const large = await api.readTool.execute(ctx, { path: "large.txt" }, new AbortController().signal);
-  // The clipped line continues where it was cut.
   expect(large).toMatchObject({
     truncated: true,
     lineClipped: true,
@@ -137,7 +135,6 @@ it("handles empty files, offset beyond end, line limit and byte ceiling", async 
 });
 it("returns a binary file's size and SHA-256 instead of text, refuses PDFs and records no fingerprint", async () => {
   const ctx = context();
-  // Larger than one read block, so the hash covers every block of a flash backup.
   const blob = Buffer.concat([Buffer.from([0, 1, 0, 0]), Buffer.alloc(200_000, 0xff)]);
   await writeFile(join(root, "blob"), blob);
   await writeFile(join(root, "vendor.PDF"), "%PDF");
@@ -150,14 +147,12 @@ it("returns a binary file's size and SHA-256 instead of text, refuses PDFs and r
     api.readTool.execute(ctx, { path: "vendor.PDF" }, new AbortController().signal),
   ).rejects.toThrow(/read_doc/);
   expect(ctx.lastReads.size).toBe(0);
-  // A text read carries the whole file's hash too.
   await writeFile(join(root, "notes.txt"), "a\nb\n");
   expect(
     await api.readTool.execute(ctx, { path: "notes.txt", limit: 1 }, new AbortController().signal),
   ).toMatchObject({ text: "1: a", sha256: createHash("sha256").update("a\nb\n").digest("hex") });
 });
 it("decodes text that is not UTF-8 as Windows-1252, not as C1 control characters (H4)", async () => {
-  // cp1252: euro sign, curly quotes, en dash and every byte the encoding leaves undefined.
   const bytes = Buffer.concat([
     Buffer.from("price "),
     Buffer.from([0x80, 0x20, 0x93]),
@@ -175,7 +170,6 @@ it("decodes text that is not UTF-8 as Windows-1252, not as C1 control characters
 });
 it("reads a short single-byte text that looks binary when asked to read it as text (H4)", async () => {
   const ctx = context();
-  // 16 bytes of Latin-1 text: more than 10% of it is not UTF-8.
   const latin1 = Buffer.from("Température 25°C", "latin1");
   await writeFile(join(root, "short.txt"), latin1);
   expect(await api.readTool.execute(ctx, { path: "short.txt" }, new AbortController().signal)).toMatchObject({
@@ -185,7 +179,6 @@ it("reads a short single-byte text that looks binary when asked to read it as te
   expect(
     await api.readTool.execute(ctx, { path: "short.txt", asText: true }, new AbortController().signal),
   ).toMatchObject({ text: "1: Température 25°C", totalLines: 1 });
-  // A real binary file read as text is still bounded text, and stays binary without asText.
   const png = Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0x0d]),
     Buffer.from("IHDR"),
@@ -194,7 +187,6 @@ it("reads a short single-byte text that looks binary when asked to read it as te
   await writeFile(join(root, "image.png"), png);
   const image = await api.readTool.execute(ctx, { path: "image.png" }, new AbortController().signal);
   expect(image).toMatchObject({ binary: true, bytes: png.length });
-  // A file with NUL bytes gets no text hint.
   expect(image).not.toHaveProperty("note");
   expect(
     await api.readTool.execute(ctx, { path: "image.png", asText: true }, new AbortController().signal),
@@ -203,11 +195,9 @@ it("reads a short single-byte text that looks binary when asked to read it as te
     sha256: createHash("sha256").update(png).digest("hex"),
   });
 });
-// M14 of the 2026-12-19 review: asText always decoded as Windows-1252 and no result named the encoding.
 it("names the encoding it decoded and reads another one when asked", async () => {
   const ctx = context();
   const signal = new AbortController().signal;
-  // "Привет" in Windows-1251.
   const cyrillic = Buffer.from([0xcf, 0xf0, 0xe8, 0xe2, 0xe5, 0xf2]);
   await writeFile(join(root, "ru.txt"), cyrillic);
   await writeFile(join(root, "plain.txt"), "plain\n");
@@ -219,7 +209,6 @@ it("names the encoding it decoded and reads another one when asked", async () =>
     text: "1: Привет",
     encoding: "windows-1251",
   });
-  // Edit and write keep the encoding the read used.
   expect(
     ctx.lastReads.get([...ctx.lastReads.keys()].find((key) => key.endsWith("ru.txt")) ?? ""),
   ).toMatchObject({ asText: true, encoding: "windows-1251" });
@@ -228,7 +217,6 @@ it("names the encoding it decoded and reads another one when asked", async () =>
     'Unknown encoding "klingon". Use a label such as windows-1251',
   );
 });
-// U19 of the 2026-12-19 review: a locked file returned the raw EBUSY system error with the absolute path.
 it("says a locked file is locked by another program", async () => {
   await writeFile(join(root, "locked.log"), "data\n");
   const busy = Object.assign(Error("EBUSY: resource busy or locked, open 'C:\\x\\locked.log'"), {
@@ -262,7 +250,6 @@ it("names a missing file and a folder instead of passing on the system error", a
   const signal = new AbortController().signal;
   const missing = api.readTool.execute(context(), { path: "docs/missing.c" }, signal);
   await expect(missing).rejects.toThrow("File not found: docs/missing.c. Check the path with list or glob.");
-  // The system message would carry the absolute path of the workbench.
   await expect(missing).rejects.not.toThrow(root);
   await expect(api.readTool.execute(context(), { path: "docs" }, signal)).rejects.toThrow(
     "docs is a folder. Use list to see its entries.",
@@ -272,8 +259,6 @@ it("reads a log that is appended to while it is read, as it was when opened", as
   const path = join(root, "serial.log");
   await writeFile(path, "boot\nready\n");
   const ctx = context();
-  // The tool checks its signal once before it opens the file and then before every block: the second
-  // check runs after the size was taken, which is when another process appends.
   let checks = 0;
   const appending = {
     aborted: false,
@@ -290,7 +275,6 @@ it("reads a log that is appended to while it is read, as it was when opened", as
   const settled = await api.readTool.execute(ctx, { path: "serial.log" }, new AbortController().signal);
   expect(settled).toMatchObject({ text: "1: boot\n2: ready\n3: later", totalLines: 3 });
   expect(settled).not.toHaveProperty("growing");
-  // Other readers of the same window keep the strict check: a citation must match its indexed source.
   checks = 0;
   await expect(readWindow(await api.PathGuard.create(root), "serial.log", 1, 10, appending)).rejects.toThrow(
     "File changed while reading",
@@ -308,7 +292,6 @@ it("reads the full log of a command run, the only readable file under .vera", as
     /ignored/,
   );
 });
-// The FIFO has no writer: opening it would block the read for good.
 it.skipIf(process.platform === "win32")("refuses a FIFO without opening it", async () => {
   execFileSync("mkfifo", [join(root, "pipe")]);
   const signal = new AbortController().signal;
@@ -380,7 +363,6 @@ it("marks a partial first line and continues inside it when serialized text is t
 });
 
 it("reads the whole of an over-long line by following nextOffset and nextColumn (H4)", async () => {
-  // A one-line JSON document of 226,900 characters, with a multi-byte character across page ends.
   const line = `{"data":"${"ab€😀".repeat(45_378)}"}`.slice(0, 226_900);
   await writeFile(join(root, "wide.json"), `${line}\nafter\n`);
   const registry = new api.ToolRegistry();

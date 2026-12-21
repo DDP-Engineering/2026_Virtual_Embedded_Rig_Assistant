@@ -1,10 +1,3 @@
-"""PLCopen TC6 XML 2.01 in the mapped subset (spec REQ-DATA-24a47b35 section 6; REQ-FUNC-1329fe4f, REQ-DATA-9faf9540).
-
-The mapper marks every element and attribute it maps; a sweep lists everything else as unmapped at the top of its
-subtree, so nothing outside the subset is dropped silently. A DOCTYPE is refused before parsing (no entity
-expansion, no external entities). The file is data: nothing in it is executed.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -25,9 +18,6 @@ OWN_HEADER = {"companyName": "VERA", "productName": "plc-engineering", "productV
 
 def q(name: str) -> str:
     return f"{{{TC6}}}{name}"
-
-
-# ---------------------------------------------------------------- export
 
 
 def _type(parent: ET.Element, kind: str | None) -> None:
@@ -52,7 +42,6 @@ def _variable(parent: ET.Element, variable: dict[str, Any]) -> None:
 
 
 def export(model: dict[str, Any], created: str) -> bytes:
-    """The mapped model as PLCopen TC6 XML 2.01 bytes (UTF-8, LF)."""
     ET.register_namespace("", TC6)
     ET.register_namespace("xhtml", XHTML)
     project = ET.Element(q("project"))
@@ -106,8 +95,6 @@ def export(model: dict[str, Any], created: str) -> bytes:
 
 
 def from_program(program: Any, name: str, cycle_ms: float) -> dict[str, Any]:
-    """The design's program as a mapped model (the same shape `read` produces)."""
-
     def variables(items: list[Any]) -> list[dict[str, Any]]:
         return [{"name": n, "type": t, "address": None, "initial": i} for n, t, i in items]
 
@@ -142,9 +129,6 @@ def from_program(program: Any, name: str, cycle_ms: float) -> dict[str, Any]:
             }
         ],
     }
-
-
-# ---------------------------------------------------------------- import
 
 
 class _Mapper:
@@ -199,8 +183,6 @@ class _Mapper:
         root = self.take(self.root)
         model: dict[str, Any] = {"name": "", "dataTypes": [], "pous": [], "configurations": []}
         for header in self.children(root, "fileHeader")[:1]:
-            # Header attributes of the TC6 schema are written anew on export (listed as regenerated); an attribute in
-            # another namespace stays unmapped.
             own = [name for name in header.attrib if not name.startswith("{")]
             self.take(header, *own)
             self.regenerated += [name for name in own if OWN_HEADER.get(name) != header.get(name)]
@@ -208,7 +190,6 @@ class _Mapper:
             self.take(content, "name")
             model["name"] = content.get("name", "")
             for info in self.children(content, "coordinateInfo")[:1]:
-                # Only the unit scalings the export writes are mapped; any other scaling or content is listed.
                 self.take(info)
                 for language in info:
                     if language.tag not in (q("fbd"), q("ld"), q("sfc")):
@@ -241,7 +222,6 @@ class _Mapper:
                             for holder in self.children(interface, tag):
                                 entry["variables"].setdefault(section, []).extend(self.variables(holder))
                     for body in self.children(pou, "body"):
-                        # The body itself is mapped, so a graphical or IL language below it is listed as a body entry.
                         self.take(body)
                         st = self.children(body, "ST")
                         if len(list(body)) != 1 or not st:
@@ -310,14 +290,12 @@ class _Mapper:
 
 
 class _Declared(Exception):
-    """A DOCTYPE or entity declaration met by the pre-scan."""
+    pass
 
 
 def parse_bytes(raw: bytes, shown: str) -> ET.Element:
     if len(raw) > XML_LIMIT:
         raise refused("xml-format", f"{shown} has {len(raw)} bytes; at most {XML_LIMIT} are read.")
-    # expat itself refuses a DOCTYPE or an entity declaration, whatever the file's encoding (UTF-16 included), before
-    # ElementTree builds anything: no entity is ever expanded.
     scanner = expat.ParserCreate()
 
     def doctype(*_: Any) -> None:
@@ -381,7 +359,6 @@ def summary(model: dict[str, Any]) -> dict[str, Any]:
 
 
 def bodies(raw: bytes) -> dict[str, str]:
-    """POU name -> ST body of a PLCopen file, for the exchange-stale check."""
     model, _, _ = read(raw, "plcopen.xml")
     return {pou["name"]: pou["body"] for pou in model["pous"] if pou["body"] is not None}
 

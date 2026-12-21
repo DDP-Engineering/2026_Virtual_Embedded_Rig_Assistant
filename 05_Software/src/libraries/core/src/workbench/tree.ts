@@ -6,7 +6,6 @@ import { readIgnorePolicy } from "../knowledge/selection.js";
 import { isBinary } from "../tools/binary.js";
 import { validateRelativePath } from "./path-guard.js";
 
-/** The Docs tree's bounds (TASK-66b7d4aa). */
 export const FOLDER_ENTRY_LIMIT = 5000;
 export const FIND_MATCH_LIMIT = 200;
 export const FIND_WALK_LIMIT = 50_000;
@@ -16,18 +15,12 @@ export interface TreeEntry {
   name: string;
   path: string;
   type: "folder" | "file";
-  /**
-   * Left out of the index by the .vera, .git, node_modules and .veraignore rules (which also hide it
-   * from the agent) or, with docs.gitignore on, by a .gitignore file.
-   */
   ignored: boolean;
 }
 export interface EntryProperties {
   path: string;
   type: "folder" | "file";
-  /** Bytes of a file; null for a folder. */
   size: number | null;
-  /** ISO time of the last modification. */
   modified: string;
 }
 export interface TextView {
@@ -45,11 +38,6 @@ const textError = (key: string): VeraError => ({ code: "INVALID", messageKey: ke
 const missing = (error: unknown) =>
   ["ENOENT", "ENOTDIR"].includes((error as NodeJS.ErrnoException).code ?? "");
 
-/**
- * Workbench-relative segments; absolute, backslash, empty, "." and ".." parts are refused, and so
- * are the Windows aliases PathGuard refuses (trailing dot or space, streams, device names): the OS
- * would open another entry than the one named, past the ignore marking and the link checks.
- */
 function segments(path: string): string[] {
   if (path === "") return [];
   if (isAbsolute(path) || path.startsWith("/") || path.includes("\\")) throw veraError("DENIED");
@@ -62,10 +50,6 @@ function segments(path: string): string[] {
   }
   return parts;
 }
-/**
- * Every ancestor and the target are ordinary (never a link) and of the expected kind. Ignored
- * entries pass: the tree shows them to the user (TASK-b34f2cc7); the agent's PathGuard does not.
- */
 async function ordinary(root: string, parts: string[], last: "folder" | "file"): Promise<Stats> {
   let info: Stats | undefined;
   for (let n = 1; n <= parts.length; n++) {
@@ -82,12 +66,6 @@ async function ordinary(root: string, parts: string[], last: "folder" | "file"):
   return info;
 }
 
-/**
- * One folder of the workbench for the Docs tree: folders then files in natural name order, without
- * links, at most 5,000. Entries the ignore policy leaves out of the index (permanent and .veraignore
- * rules, and .gitignore files when `gitignore` is on) are listed and marked `ignored`, and so is
- * everything inside an ignored folder.
- */
 export async function listFolder(
   root: string,
   path: string,
@@ -113,10 +91,6 @@ export async function listFolder(
   return { entries: entries.slice(0, FOLDER_ENTRY_LIMIT), truncated: entries.length > FOLDER_ENTRY_LIMIT };
 }
 
-/**
- * Visible files whose workbench-relative path contains the fragment, ignoring case: a breadth-first
- * walk that stops after 200 matches or 50,000 entries and then reports `truncated`.
- */
 export async function findFiles(
   root: string,
   fragment: string,
@@ -159,7 +133,6 @@ export async function findFiles(
   return { paths: paths.sort(byName), truncated };
 }
 
-/** An ordinary file or folder of the workbench, ignored or not; the workbench folder, links and outside paths are refused. */
 async function entry(root: string, path: string): Promise<{ absolute: string; info: Stats }> {
   const parts = segments(path);
   if (!parts.length) throw veraError("DENIED");
@@ -176,7 +149,6 @@ async function entry(root: string, path: string): Promise<{ absolute: string; in
   return { absolute, info };
 }
 
-/** The type, size and modified time of a workbench entry, ignored or not, for the Docs tree's Properties. */
 export async function statEntry(root: string, path: string): Promise<EntryProperties> {
   const { info } = await entry(root, path);
   const folder = info.isDirectory();
@@ -188,10 +160,6 @@ export async function statEntry(root: string, path: string): Promise<EntryProper
   };
 }
 
-/**
- * The absolute path and kind of a workbench entry, ignored or not, for the Docs tree's actions that
- * reach the OS: open with a program, show in the file manager, copy its path (TASK-eae3a69e).
- */
 export async function locateEntry(
   root: string,
   path: string,
@@ -200,11 +168,6 @@ export async function locateEntry(
   return { absolute, type: info.isDirectory() ? "folder" : "file" };
 }
 
-/**
- * An ordinary UTF-8 text file of the workbench, ignored or not, for the Source tab, at most 5 MiB.
- * Binary content (NUL probe or invalid UTF-8) and larger files are refused with their own message
- * keys.
- */
 export async function readText(root: string, path: string): Promise<TextView> {
   const parts = segments(path);
   if (!parts.length) throw veraError("DENIED");

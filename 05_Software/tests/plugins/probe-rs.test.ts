@@ -97,7 +97,6 @@ it("covers every risk row, global options, equals syntax and highest-risk escala
         if (risk !== "safe") expect(classify(...args).notes.join(" ").length).toBeGreaterThan(10);
       }
   for (const width of ["b8", "b16", "b32", "b64"]) {
-    // A memory write asks like any device write: no typed word.
     expect(classify("write", width, "0x40000000", "1")).toMatchObject({
       risk: "device-write",
       confirm: null,
@@ -131,7 +130,6 @@ it("covers every risk row, global options, equals syntax and highest-risk escala
   const commands = [...help.matchAll(/^ {2}([a-z][a-z-]*) {2,}/gm)].map((m) => m[1] as string);
   expect(commands).toContain("itm");
   expect(commands.length).toBeGreaterThanOrEqual(20);
-  // Explicit coverage keeps a safe option value from overriding the fallback of a real hardware command.
   for (const command of commands) {
     expect(
       m.rules.some((r) =>
@@ -143,7 +141,6 @@ it("covers every risk row, global options, equals syntax and highest-risk escala
     for (const name of ["help", "chip", "list"])
       expect(classify(command, "--log-file", name).risk, `${command} --log-file ${name}`).toBe(base);
   }
-  // Every declared rule must actually match a representative line (rather than the default).
   for (const rule of m.rules) {
     const line = rule.match
       .split(/\s+/)
@@ -161,12 +158,10 @@ it("keeps the chip registry and help free, asks before a profile that flashes an
   const classify = (...args: string[]) =>
     classifyCommand(m.rules, "probe-rs", args, program?.optionSyntax, program?.subcommandHelp);
   const select = ["--probe", "0483:374b:FIXTURE", "--chip", "STM32F401RETx", "--non-interactive"];
-  // "info" is the hardware command only as the command: the registry lookup of a chip name touches no probe.
   expect(classify("chip", "info", "STM32F401RETx").risk).toBe("safe");
   expect(classify("chip", "list").risk).toBe("safe");
   expect(classify("info", ...select).risk).toBe("device-read");
   expect(classify("--log-to-folder", "info", ...select).risk).toBe("device-read");
-  // Help of every command that touches hardware is free; a blocked command stays blocked.
   const commands = program?.subcommandHelp?.commands ?? [];
   expect(commands).toEqual(
     expect.arrayContaining([
@@ -184,14 +179,12 @@ it("keeps the chip registry and help free, asks before a profile that flashes an
   for (const command of commands) expect(classify(command, "--help").risk, command).toBe("safe");
   expect(classify("gdb", "--help").risk).toBe("blocked");
   expect(classify("read", "--help", "b32").risk).toBe("device-read");
-  // Profiling reads; with --flash it writes the firmware first, like download.
   const profile = ["--duration", "10", "build/app.elf", "flat", "naive"];
   expect(classify("profile", ...select, ...profile).risk).toBe("device-read");
   expect(classify("profile", ...select, "--flash", ...profile)).toMatchObject({
     risk: "device-write",
     notes: expect.arrayContaining(["Flashes the ELF before profiling."]),
   });
-  // Flashing, memory, profiles, tests and logs may run long; the quick commands keep the program's 120 seconds.
   const limits: [string[], number | null][] = [
     [["download", ...select, "--verify", "--reset", "build/app.elf"], 1800],
     [["verify", ...select, "build/app.elf"], 1800],
@@ -247,7 +240,6 @@ it("loads six installed skills and includes the plugin in the official catalog",
       "SHA-256",
       "approval",
       "Finished in",
-      // probe-rs verify exits 0 on a mismatch: the skill names the line that decides.
       "always exits 0",
       "Verification successful",
       "Verification failed: contents do not match",
@@ -342,7 +334,6 @@ it("finds PATH before cargo, never installs implicitly and rejects an unsupporte
         executable: path,
         version: "0.32.0",
       });
-      // An in-place downgrade rewrites the program; found versions are reused while the file is unchanged.
       version = "0.31.0";
       await writeFile(path, `fake ${version}`, { mode: 0o755 });
       provisioner.invalidate();
@@ -355,7 +346,6 @@ it("finds PATH before cargo, never installs implicitly and rejects an unsupporte
       ]);
       version = "0.32.0";
       await rm(path);
-      // A failure the install observed stays authoritative until the user checks again ("Check again").
       await provisioner.check("probe-rs");
     }
     expect(await provisioner.resolve(plugin, "probe-rs")).toBeUndefined();
@@ -546,7 +536,6 @@ it("refuses flashing an ELF changed after the approval was prepared", async () =
   }
 });
 
-// Genuine release archives are opt-in, local transport only; ordinary tests never need network/hardware.
 const archives = process.env.VERA_PROBE_RS_ARCHIVES;
 reportSkip(
   !archives,

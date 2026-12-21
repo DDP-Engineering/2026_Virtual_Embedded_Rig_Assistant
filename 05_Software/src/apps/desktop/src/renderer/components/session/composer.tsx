@@ -1,5 +1,3 @@
-// REQ-UX-4bea0003 REQ-REL-4bea0004 REQ-UX-f8ec3a43 REQ-FUNC-47287974
-// REQ-UX-72b09d3a REQ-UX-c3961c76 REQ-UX-9427b929 REQ-FUNC-4436607c
 import {
   COMPOSER_IMAGE_ACCEPT,
   type DictationRecordingMode,
@@ -39,7 +37,6 @@ import { ImageAttachmentChip } from "./image-attachment-chip.js";
 import { ReasoningPicker } from "./reasoning-picker.js";
 
 const turnDrafts = new Map<string, TurnConfiguration>();
-/** Grows the message box with its text. */
 function fitHeight(element: HTMLTextAreaElement) {
   element.style.height = "auto";
   element.style.height = `${element.scrollHeight}px`;
@@ -71,13 +68,11 @@ export function Composer({
   nextStepOnTab,
   dropZone,
 }: {
-  /** Where a dropped file is attached: the whole conversation; the message box without it. */
   dropZone?: RefObject<HTMLElement | null>;
   inspectorControls?: ReactNode;
   dictationMode?: DictationRecordingMode | undefined;
   chatVisible?: boolean;
   waitingForReply?: boolean;
-  /** A memory proposal of this turn waits for Save note or Reject. */
   awaitingMemory?: boolean;
   answeringQuestion?: boolean;
   sessionId?: string;
@@ -87,7 +82,6 @@ export function Composer({
   state: ComposerState;
   disabled: boolean;
   draftDisabled?: boolean;
-  /** An action (Stop, a model or mode change) is settling: its controls wait, the draft stays editable. */
   controlsDisabled?: boolean;
   sendDisabled?: boolean;
   awaitingSend?: boolean;
@@ -128,7 +122,6 @@ export function Composer({
     else drafts.delete(shownKey.current);
     draftUpdates.dispatchEvent(new Event(shownKey.current));
   }, []);
-  // A composer remounted during send must observe that draft's eventual acknowledgement.
   useLayoutEffect(() => {
     const sync = () => {
       const saved = draftKey ? drafts.get(draftKey) : undefined;
@@ -144,7 +137,6 @@ export function Composer({
   }, [draftKey]);
   const [token, setToken] = useState<{ start: number; end: number; query: string }>();
   const [matches, setMatches] = useState<string[]>([]);
-  /** More files match than the list shows (A11): the list says so, typing more narrows it. */
   const [moreMatches, setMoreMatches] = useState(false);
   const [selected, setSelected] = useState(0);
   const [completionError, setCompletionError] = useState<unknown>();
@@ -158,7 +150,6 @@ export function Composer({
     if (pending && draft.current.revision === pending.revision && input.current?.value === text)
       input.current?.setSelectionRange(pending.caret, pending.caret);
   }, [text]);
-  // Docs tree entries attached to this session's next message, sent as @path mentions.
   const attachments = useAttachments();
   const attached = sessionId ? (attachments?.list(sessionId) ?? []) : [];
   const imageDraft = sessionId && workbenchId ? attachments?.imageDraft?.(workbenchId, sessionId) : undefined;
@@ -169,7 +160,6 @@ export function Composer({
     const element = input.current;
     if (element && element.value === text) fitHeight(element);
   }, [text]);
-  // One observer for the composer's life, not one per keystroke (P8): a width change rewraps the draft.
   useLayoutEffect(() => {
     const element = input.current;
     if (!element || typeof ResizeObserver === "undefined") return;
@@ -193,8 +183,6 @@ export function Composer({
       ? turnDraft
       : undefined;
   const waitForIdle = running && !!configuration && !answeringQuestion;
-  // A message queued into the active turn keeps that turn's model, so a draft with next-turn choices
-  // cannot join it: Send instead holds the draft and starts it as the next turn once this one ends.
   const [sendAfterTurn, setSendAfterTurn] = useState(false);
   const stageSelections = (running && !draftDisabled) || !!turnDraft;
   const submitting = useRef(false);
@@ -202,7 +190,6 @@ export function Composer({
   const suggestion = !locked && !text ? nextStepOnTab : undefined;
   const showsFirstStep = !locked && !!nextStepOnTab && (!text || text === nextStepOnTab);
   const sendingBlocked = locked || sendingLocked || state.status === "awaiting_approval";
-  // Reopening an editable session restores focus if the host temporarily disabled the composer.
   const refocus = useRef(false);
   useEffect(() => {
     if (locked || !refocus.current) return;
@@ -251,7 +238,6 @@ export function Composer({
     if (!imageLocked && sessionId && workbenchId && !submitting.current)
       void attachments?.addImages?.(workbenchId, sessionId, files);
   }
-  // A file dropped anywhere on the conversation, not only on the message box, is attached (U13).
   const form = useRef<HTMLFormElement>(null);
   const dropHandlers = useRef({ over: (_event: DragEvent) => {}, drop: (_event: DragEvent) => {} });
   dropHandlers.current = {
@@ -356,7 +342,6 @@ export function Composer({
     if (sendDisabled || submitting.current) return;
     if (waitForIdle) {
       setSendAfterTurn(true);
-      // Send is disabled while the draft is held; the draft keeps the focus.
       input.current?.focus();
       return;
     }
@@ -375,8 +360,6 @@ export function Composer({
         : await (sentImages.length ? send(message, sentImages) : send(message));
       if (accepted) {
         if (draftKey && sentConfiguration && turnDrafts.get(draftKey) === sentConfiguration) storeTurnDraft();
-        // Text typed after the sent text while the send was pending stays; the sent text itself goes.
-        // A draft edited elsewhere (not only appended to) is left whole rather than guessed at.
         const unsent = (current: { text: string } | undefined) =>
           current === submitted
             ? ""
@@ -403,13 +386,9 @@ export function Composer({
       }
     } finally {
       submitting.current = false;
-      // Never disabled meanwhile, so focus was never lost.
       if (!input.current?.disabled) refocus.current = false;
     }
   }
-  // The held draft is sent as it then stands, with its choices, when the turn ends without error.
-  // Stop (or any action that starts meanwhile), an emptied draft, dropped choices or leaving the
-  // session release it unsent; dictation in progress is waited for, never cut off.
   const actionSeen = useRef(controlsDisabled);
   useEffect(() => {
     const actionStarted = controlsDisabled && !actionSeen.current;
@@ -446,7 +425,6 @@ export function Composer({
                 aria-label={t("chat.removeAttachment", { path })}
                 onClick={() => {
                   attachments?.remove(sessionId, path);
-                  // The chip and its button go away; focus stays in the composer.
                   input.current?.focus();
                 }}
               >
@@ -499,7 +477,6 @@ export function Composer({
               const files = Array.from(event.clipboardData.files).filter(
                 (file) => file.type.startsWith("image/") || rasterExtension(file.name),
               );
-              // A spreadsheet or document puts text and a picture of it on the clipboard: the text is meant.
               if (!files.length || event.clipboardData.getData("text/plain")) return;
               event.preventDefault();
               addImages(files);
@@ -573,7 +550,6 @@ export function Composer({
             ))}
           </div>
         )}
-        {/* Beside the listbox, not in it: arrow keys and Enter move only between the paths. */}
         {matches.length > 0 && moreMatches && (
           <p className="muted path-completions-more" data-path-more>
             {t("chat.morePaths")}
@@ -596,7 +572,6 @@ export function Composer({
             >
               <option value="">{t("chat.defaultModelShort")}</option>
               {selectedModel && !models.some((m) => m.reference === selectedModel) && (
-                // Kept as the session's choice, but named for what it is: sending needs a new sign-in.
                 <option value={selectedModel}>
                   {selectedModel.startsWith("chatgpt/") && subscription.data?.connected === false
                     ? t("chat.modelUnavailable", { model: selectedModel })
@@ -684,7 +659,6 @@ export function Composer({
                 onClick={() => {
                   setSendAfterTurn(false);
                   stop();
-                  // The button leaves with the turn; what the user types next belongs in the draft.
                   input.current?.focus();
                 }}
               >

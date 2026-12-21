@@ -21,7 +21,6 @@ async function zipFile(root: string, entries: Record<string, Uint8Array>, level:
   return file;
 }
 
-// REQ-FUNC-aa09d82e
 it("extracts the files and folders of a zip as a stream", async () => {
   const root = await temp();
   const big = new Uint8Array(3 * 1024 * 1024).map((_, index) => index % 251);
@@ -44,7 +43,6 @@ it("extracts the files and folders of a zip as a stream", async () => {
   expect(await readFile(join(stored, "x.txt"), "utf8")).toBe("plain");
 });
 
-// REQ-SEC-e51bc0d8
 it("refuses zip entries that leave the extraction folder", async () => {
   for (const name of [
     "../evil.txt",
@@ -84,13 +82,11 @@ it("refuses a zip that inflates past the byte limit or holds too many entries", 
   expect((await readFile(join(target, "b.bin"))).length).toBe(4096);
 });
 
-// REQ-SEC-e51bc0d8
 it("refuses a tree with a link that resolves outside it and accepts links inside", async () => {
   const root = await temp();
   const tree = join(root, "tree");
   await mkdir(join(tree, "lib"), { recursive: true });
   await writeFile(join(tree, "lib/real.txt"), "x");
-  // Junctions need no privilege on Windows; elsewhere the type is ignored and a symlink is made.
   await symlink(join(tree, "lib"), join(tree, "inside"), "junction");
   await expect(checkTree(tree)).resolves.toBeUndefined();
   await mkdir(join(root, "outside"));
@@ -106,7 +102,6 @@ it("refuses a vendor entry named like a Windows device on Windows only, saying w
   await expect(extractZip(file, windows, undefined, undefined, true)).rejects.toThrow(
     /"src\/aux\.c" has a name Windows cannot hold/,
   );
-  // Writing such a name on a Windows test host could reach the device, so the other platforms run it.
   if (process.platform === "win32") return;
   const posix = join(root, "posix");
   await mkdir(posix);

@@ -36,7 +36,6 @@ async function launch(root: string, folder: string) {
     "node:child_process",
   ) as typeof import("node:child_process");
   const originalSpawn = childProcess.spawn;
-  // Capture at the real spawn boundary, before Playwright waits for Electron debugging.
   childProcess.spawn = ((...args: Parameters<typeof spawn>) => {
     observedLaunches.push(args[0]);
     const child = originalSpawn(...args);

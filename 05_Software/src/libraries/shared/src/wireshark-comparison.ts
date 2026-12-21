@@ -94,7 +94,6 @@ const row = z.strictObject({
   candidate: observation.nullable(),
 });
 
-/** Typed format-1 result for later assertions and local report generation. */
 export const captureComparisonResultSchema = z.strictObject({
   analysis: captureAnalysisSchema,
   comparison: z.strictObject({

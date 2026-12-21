@@ -1,12 +1,3 @@
-// power-profiler (LAB-05, spec REQ-DATA-dd3e4fe1): both helpers run as real processes on the test Python. The live
-// helper runs against the scripted pyjoulescope_driver stand-in in tests/fixtures/power-profiler/fake-driver - offline
-// evidence of the helper's handling, never of a real JS220. The numeric fixtures have closed-form integrals
-// (tests/fixtures/power-profiler/README.md). The opt-in VERA_POWER_REAL_PYTHON names a Python with the real
-// pyjoulescope_driver 2.5.5 from PyPI: import, enumeration and a missing meter, nothing more.
-// REQ-DATA-dd3e4fe1 REQ-DATA-f13cc264 REQ-SEC-71e25799 REQ-FUNC-72b39f27 REQ-FUNC-cd01d9d7 REQ-FUNC-3f8d4501
-// REQ-SEC-f040d125 REQ-FUNC-a3c452bc REQ-REL-a711fe43 REQ-REL-6447ba8f REQ-FUNC-cd1e687f REQ-FUNC-4995f945
-// REQ-REL-d02aa9e4 REQ-FUNC-02cea0ef REQ-FUNC-b22a6d3f REQ-SEC-cf1a9ecb REQ-FUNC-3ca637cb REQ-FUNC-9d7b62ea
-// REQ-REL-a2fa28e4 REQ-FUNC-f22a86bb REQ-FUNC-93ac5faa REQ-FUNC-cdc1b00a REQ-FUNC-eda5feb3 REQ-PLAT-cd7e4f2c
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -151,8 +142,6 @@ const close = (actual: number, expected: number, relative = 1e-9) =>
     relative * Math.abs(expected) + 1e-15,
   );
 
-// Sleep/wake fixture A split at 1 mA: the 19 burst edges in [0, 0.9995] s (9 rising, 10 falling) each give the sleep
-// state the share f0 of their interval, where the straight line between 10 uA and 20 mA runs below 1 mA.
 const sleepMean = (seconds: number) => {
   const edges = 19 * 0.0005 * ((1e-3 - 1e-5) / (0.02 - 1e-5));
   return (1e-5 * (seconds - edges) + (edges * (1e-5 + 1e-3)) / 2) / seconds;
@@ -347,7 +336,6 @@ describe("integrals on offline fixtures (L05-B, REQ-FUNC-4995f945, REQ-REL-d02aa
     close(doc.metrics.charge.covered, 0.01 * 0.949);
     close(doc.metrics.gapSeconds, 0.051, 1e-9);
     expect(doc.problems.map((p: Json) => p.code)).toContain("gaps");
-    // Outside the gap the window is whole again.
     const after = analyze([
       "measure-energy",
       "--capture",
@@ -410,7 +398,6 @@ describe("integrals on offline fixtures (L05-B, REQ-FUNC-4995f945, REQ-REL-d02aa
   });
 
   it("decimates a file beyond the 1 000 000-sample budget instead of refusing it, keeping the charge (R4)", async () => {
-    // 1 000 002 rows of 1 mA at 1 kHz: two rows per stored sample, the charge the same as the file's.
     const rows = Array.from({ length: 1_000_002 }, (_, k) => `${k / 1000},1,3,3`);
     await writeFile(join(root, "data", "long.csv"), `t,i_mA,v,p_mW\n${rows.join("\n")}\n`);
     const long = analyze(importArgs("long.csv", "long"));
@@ -421,7 +408,6 @@ describe("integrals on offline fixtures (L05-B, REQ-FUNC-4995f945, REQ-REL-d02aa
     expect(
       analyze(["measure-energy", "--capture", "embedded-lab-results/long", "--run-id", "m-long"]).code,
     ).toBe(0);
-    // Bin centres run from 0.0005 s to 1000.0005 s: 1000 s of 1 mA.
     close((await result("m-long")).metrics.charge.value, 1.0, 1e-9);
   });
 
@@ -489,8 +475,6 @@ describe("events and states (L05-C offline, REQ-FUNC-b22a6d3f, REQ-SEC-cf1a9ecb)
     expect(thr.sync.method).toBe("threshold");
     expect(thr.statistics.complete).toBe(9);
     close(thr.statistics.energy.mean, 3 * event.charge);
-    // A transition interval is split where the current crosses 1 mA (R6): each of the 9 whole bursts gets 39 whole
-    // intervals and the crossing share f of its rising and falling ones; the burst at t = 0 has no rising one.
     const f = (0.02 - 1e-3) / (0.02 - 1e-5);
     close(thr.states.states.active.seconds, 0.0005 * (9 * (39 + 2 * f) + 39 + f));
     close(thr.states.states.sleep.meanCurrent, sleepMean(thr.states.states.sleep.seconds));
@@ -525,7 +509,6 @@ describe("events and states (L05-C offline, REQ-FUNC-b22a6d3f, REQ-SEC-cf1a9ecb)
       provenance: "firmware trace decoded on the meter clock",
     });
     close(ts.statistics.energy.mean, 3 * event.charge);
-    // Another clock (the PC's arrival time of a UART line) or another capture's hash is used and noted (R12).
     await file("host-receive");
     const uart = analyze([
       "segment",
@@ -611,7 +594,6 @@ describe("firmware A/B through lab-validate (L05-D, REQ-FUNC-3ca637cb, REQ-FUNC-
     const verdict = await result("lv-ab");
     const status = Object.fromEntries(verdict.criteria.map((c: Json) => [c.id, c.status]));
     expect(status).toEqual({ "C-A-energy": "fail", "C-B-energy": "pass" });
-    // The same numeric core: 8 periods of 1.2024 mJ (A) in both engines.
     const a = verdict.measurements.find((m: Json) => m.id === "A-energy");
     close(a.value, 8 * 0.1 * 0.012024);
   });
@@ -687,8 +669,6 @@ describe("battery life (L05-E, REQ-FUNC-9d7b62ea, REQ-REL-a2fa28e4)", () => {
     );
     expect(run.code, run.stdout).toBe(0);
     const estimate = (await result("lin")).estimate;
-    // low = 0.8 x 792 C / (4.008 mA + 2 uA) = 158 005 s; central = 0.85 x 828 C / (4.008 mA + 1.5 uA) = 175 533 s;
-    // high = 0.9 x 864 C / (4.008 mA + 1 uA) = 193 964 s; two significant figures to nearest (R9).
     expect(estimate).toMatchObject({ domain: "charge", conversion: "linear" });
     expect(estimate.life).toMatchObject({
       value: 180000,
@@ -702,7 +682,6 @@ describe("battery life (L05-E, REQ-FUNC-9d7b62ea, REQ-REL-a2fa28e4)", () => {
       maxDays: 2.2,
     });
     expect(estimate.assumptions.join(" ")).toMatch(/repeats unchanged/);
-    // The capacity stays in the unit it was given, the coulombs beside it under their own name (R7).
     expect(estimate.inputs.capacity).toEqual({
       min: 220,
       max: 240,
@@ -773,7 +752,6 @@ describe("battery life (L05-E, REQ-FUNC-9d7b62ea, REQ-REL-a2fa28e4)", () => {
   });
 
   it("estimates from a profile without whole periods as a steady load, said in the assumptions (R8)", async () => {
-    // One whole event and no period: the load is the window's mean current.
     await profile(["--to", "0.15"]);
     const run = await battery({ capacity, usable, conversion: { kind: "direct" } }, "few");
     expect(run.code, run.stdout).toBe(0);
@@ -823,7 +801,6 @@ describe("the live helper against the fake driver (offline evidence; REQ-FUNC-a3
     const rows = samples.toString("utf8").trim().split("\n");
     expect(rows[0]).toBe("t_s,current_A,voltage_V,power_W,range,gpi0,flags");
     expect(rows).toHaveLength(2001);
-    // Row 0 is the first sample every signal covers; each row follows the meter clock and the marker.
     const base = doc.timebase.firstSampleId / doc.timebase.decimate;
     rows.slice(1).forEach((row, k) => {
       const on = (base + k) % 500 < 100;
@@ -836,7 +813,6 @@ describe("the live helper against the fake driver (offline evidence; REQ-FUNC-a3
     const allowed =
       /^(?:h\/fs|s\/i\/range\/mode|s\/i\/range\/select|s\/v\/range\/(?:mode|select)|s\/(?:i|v|p)\/ctrl|s\/i\/range\/ctrl|s\/gpi\/[0-3]\/ctrl)$/;
     for (const entry of published()) expect(entry.topic).toMatch(allowed);
-    // Option names go to the device as its values (metadata): mode off would be 0, and is never sent.
     expect(published().some((e) => e.topic === "s/i/range/mode" && [0, "off"].includes(e.value))).toBe(false);
   });
 
@@ -846,7 +822,6 @@ describe("the live helper against the fake driver (offline evidence; REQ-FUNC-a3
     expect(run.code).toBe(3);
     const doc = await result("c2");
     expect(doc.status).toBe("incomplete");
-    // The fake's sample numbers are absolute; row 0 is the first sample every signal covers.
     const base = doc.timebase.firstSampleId / doc.timebase.decimate;
     expect(doc.gaps).toEqual([
       { from: 500 - base, samples: 30, seconds: 0.003, cause: "skip" },
@@ -878,7 +853,6 @@ describe("the live helper against the fake driver (offline evidence; REQ-FUNC-a3
     expect(m.metrics.current.bound).toBe(true);
     expect(m.problems.map((p: Json) => p.code)).toContain("overflow");
     expect(m.metrics.ranges.switches).toBeGreaterThan(0);
-    // Auto-ranging: time per range code (by each interval's left sample) adds up to the window's sample intervals.
     const perRange = Object.values(m.metrics.ranges.seconds as Record<string, number>);
     expect(perRange.length).toBeGreaterThan(1);
     close(
@@ -1006,7 +980,6 @@ describe("ends of a capture (L05-F, REQ-REL-6447ba8f)", { timeout: 60_000 }, () 
     const ok = live(["release", "--meter", "js1"], { VERA_CLEANUP_OF: "01JRUN" });
     expect(ok.code, ok.stdout).toBe(0);
     expect(ok.json).toMatchObject({ kind: "power-release", physical: "confirmed", of: "01JRUN" });
-    // "auto" goes to the device as its option value 1 (from the topic's metadata).
     expect(published().filter((p) => p.topic === "s/i/range/mode")).toEqual([
       { op: "publish", topic: "s/i/range/mode", value: 1 },
     ]);
@@ -1214,9 +1187,6 @@ describe("lab-validate and reports read power captures as recorded (L05-G, REQ-F
   });
 });
 
-// Opt-in: VERA_POWER_REAL_PYTHON = a Python with pyjoulescope_driver 2.5.5 from PyPI (for example a uv venv). It proves
-// the real driver imports and enumerates with no meter attached, and that a missing meter leaves the live evidence of
-// L05-A, L05-C and L05-H explicitly unmet (blocked, device-missing), never a pass.
 const realPython = process.env.VERA_POWER_REAL_PYTHON ?? "";
 reportSkip(
   !realPython,
@@ -1230,7 +1200,6 @@ describe.skipIf(!realPython)("the real pyjoulescope_driver 2.5.5 without a meter
     expect(run.code, run.stdout + run.stderr).toBe(0);
     expect(run.json.driver).toEqual({ package: "pyjoulescope_driver", version: "2.5.5" });
     expect(run.json.devices).toEqual([]);
-    // Windows ships WinUSB; Linux needs the vendor udev rule, which VERA reports but never installs.
     if (process.platform === "win32") expect(run.json.usb.ok).toBe(true);
     else if (!run.json.usb.ok) expect(run.json.usb.hint).toContain("72-joulescope.rules");
   });
@@ -1372,7 +1341,6 @@ describe("review round 1 cases (REQ-SEC-f040d125, REQ-REL-a711fe43, REQ-REL-6447
   it("separates captures that differ only in the meter's voltage range readback (setup-difference)", async () => {
     const segmentOf = async (id: string, select: number, firmware: string) => {
       await rm(paths().state, { force: true });
-      // 1.8 V lies inside both the 15 V and the 2 V range (3.0 V would be voltage overflow on 2 V).
       await scenario({
         waveform: { ...sleepwake, voltage: 1.8 },
         devices: { [METER]: { settings: { "s/v/range/mode": 1, "s/v/range/select": select } } },
@@ -1444,7 +1412,6 @@ describe("review round 1 cases (REQ-SEC-f040d125, REQ-REL-a711fe43, REQ-REL-6447
       ["incomplete", true],
       ["ok", false],
     ]);
-    // Both window boundaries are low, so only the pulse with the gap is partial.
     const marked = analyze([
       "segment",
       "--capture",
@@ -1505,7 +1472,6 @@ describe("other instruments' files and defaults that are noted, not refused (R1-
   const bursts = (k: number) => k % 1000 >= 200 && k % 1000 < 250;
 
   it("imports a current-only export with a decimal comma, a preamble and a units row: charge without energy (R1, R2, R15)", async () => {
-    // 1 kHz for 10 s, 10 uA with 20 mA for 50 ms each second, as a German logger writes it.
     const rows = Array.from(
       { length: 10001 },
       (_, k) => `${(k / 1000).toFixed(3).replace(".", ",")};${bursts(k) ? "20,000" : "0,010"}`,
@@ -1528,7 +1494,6 @@ describe("other instruments' files and defaults that are noted, not refused (R1-
     );
     const m = await result("lg-m");
     expect(m.status).toBe("pass");
-    // Trapezoid: dt x (sum of the samples - half the two ends) = 1 ms x (500 x 20 mA + 9501 x 10 uA - 10 uA).
     const charge = 1e-3 * (500 * 0.02 + 9500 * 1e-5);
     close(m.metrics.charge.value, charge);
     close(m.metrics.charge.mAh, charge / 3.6);
@@ -1537,7 +1502,6 @@ describe("other instruments' files and defaults that are noted, not refused (R1-
     expect(m.metrics.energy).toMatchObject({ value: null, mWh: null });
     expect(m.metrics.energySource).toBe("none");
     expect(codes(m)).toContain("no-voltage");
-    // A declared constant rail gives the energy, said in a note.
     expect(analyze([...base, "--voltage", "3.3", "--run-id", "lg3"]).code).toBe(0);
     expect(codes(await result("lg3"))).toContain("voltage-declared");
     analyze(["measure-energy", "--capture", "embedded-lab-results/lg3", "--run-id", "lg3-m"]);
@@ -1571,7 +1535,6 @@ describe("other instruments' files and defaults that are noted, not refused (R1-
     const isoDoc = await result("iso");
     expect(isoDoc.inputs.detected).toMatchObject({ time: "date-time", firstStamp: "2026-11-28 10:00:00" });
     expect(isoDoc.timebase.rate).toBe(1);
-    // millis() stamps at 2 kHz: every second row repeats; all rows are kept, spaced over the file's span.
     const millis = Array.from(
       { length: 400 },
       (_, k) => `${Math.floor(k / 2)},12.5,${k % 50 < 5 ? "00000010" : "00000000"}`,
@@ -1611,7 +1574,6 @@ describe("other instruments' files and defaults that are noted, not refused (R1-
   });
 
   it("keeps a logger's uneven steps as data by default and names --uniform false when a uniform read makes gaps (R3)", async () => {
-    // 1 s steps with a 2 s step every 20th row (a late reading).
     const rows: string[] = [];
     let t = 0;
     for (let k = 0; k < 200; k++) {
@@ -1814,7 +1776,6 @@ describe("other instruments' files and defaults that are noted, not refused (R1-
     ]);
     expect(run.code, run.stdout).toBe(0);
     const estimate = (await result("bf")).estimate;
-    // 225 mAh = 810 C at a steady 10 mA: 81 000 s = 22.5 h, to two significant figures 22 h (a tie rounds to even).
     expect(estimate.load).toMatchObject({ source: "steady" });
     expect(estimate.life).toMatchObject({ value: 81000, min: 81000, max: 81000, hours: 22 });
     expect(estimate.inputs.capacity).toEqual({
@@ -1879,11 +1840,9 @@ describe("other instruments' files and defaults that are noted, not refused (R1-
         "--current-unit",
         "A",
       ];
-      // Outside Bypass the program's own path rules keep it inside the workbench.
       const refused = analyze([...args, "--run-id", "out-ask"]);
       expect(refused.code).toBe(2);
       expect(JSON.stringify(refused.json)).toContain("inside the working directory");
-      // VERA's runner sets VERA_PATH_SCOPE in Bypass: the file is read and the run folder stays in the workbench.
       const run = exec(analyzeScript, [...args, "--run-id", "out-bypass"], { VERA_PATH_SCOPE: "filesystem" });
       expect(run.code, run.stdout).toBe(0);
       expect((await result("out-bypass")).timebase).toMatchObject({ samples: 3 });

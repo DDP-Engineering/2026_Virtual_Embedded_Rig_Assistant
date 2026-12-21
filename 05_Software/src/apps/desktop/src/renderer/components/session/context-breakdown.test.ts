@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-cc81d242, REQ-UX-e16d9d83, REQ-FUNC-66feb27c, REQ-FUNC-97540c87
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { emptySessionState, type SessionState } from "@vera/shared";
 import { act, createElement } from "react";
@@ -140,7 +139,6 @@ it("opens the exact text of each prompt category and copies it", async () => {
   expect(await open("system")).toBe("You are VERA.\n\nRules:\n- Answer.");
   expect(await open("tools")).toBe('read\nRead a file.\n{\n  "type": "object"\n}');
   expect(api.invoke).toHaveBeenCalledWith("session.context.prompt", { sessionId: "s1" });
-  // Messages are not prompt text: no viewer for them.
   expect(row("user")?.querySelector("button")).toBeNull();
 
   await act(async () =>
@@ -151,7 +149,6 @@ it("opens the exact text of each prompt category and copies it", async () => {
   });
 });
 
-// REQ-FUNC-90aa3568
 it("shows the Machine block under Environment and keeps it out of the system rules", async () => {
   const machine = "Machine (recorded when this session started; not refreshed):\n- Git: not a Git repository";
   const text = `${system}\n\n${machine}`;

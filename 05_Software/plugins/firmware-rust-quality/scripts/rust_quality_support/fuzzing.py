@@ -1,6 +1,3 @@
-"""cargo-fuzz runs on Linux (spec REQ-DATA-47799708 section 6): argument lists and the reading of libFuzzer's output
-with Rust panics."""
-
 from __future__ import annotations
 
 import os
@@ -27,8 +24,6 @@ def run_argv(cargo: list[str], target: str, fuzz_dir: Path, target_dir: Path, in
 
 
 def _panic_file(raw: str, project: Path, fuzz_dir: Path) -> tuple[str, str]:
-    """(project-relative file or the raw text, class): a panic in the fuzz folder is the harness's, one in the project
-    the application's, anything else (the standard library, a dependency) unknown."""
     path = Path(raw)
     candidates = [path] if path.is_absolute() else [fuzz_dir / path, project / path]
     for candidate in candidates:

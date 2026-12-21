@@ -1,5 +1,3 @@
-// The host credential hand-off of run_program (spec REQ-DATA-96d18686 section 1).
-// REQ-SEC-3f57f781 REQ-SEC-9976af2e REQ-FUNC-00c788bb
 import { mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

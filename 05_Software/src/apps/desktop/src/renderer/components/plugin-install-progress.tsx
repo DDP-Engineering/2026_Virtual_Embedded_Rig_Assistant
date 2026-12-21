@@ -7,7 +7,6 @@ import { ErrorMessage } from "./error-message.js";
 
 type Progress = Extract<AppEvent, { type: "plugins.provision.progress" }>;
 
-/** The current stage of a running dependency install, with cancellation for that plugin and scope. */
 export function PluginInstallProgress({ id, workbenchId }: Request<"plugins.cancelProvision">) {
   const { t } = useTranslation();
   const [progress, setProgress] = useState<Progress>();

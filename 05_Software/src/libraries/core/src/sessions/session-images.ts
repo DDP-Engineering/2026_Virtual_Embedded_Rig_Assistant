@@ -4,7 +4,6 @@ import { imagePaths, imageRequestMessage } from "../agent/message-images.js";
 import { readRasterFile } from "../tools/raster-file.js";
 import { PathGuard } from "../workbench/path-guard.js";
 
-/** Validates and prepares ordinary raster files under primary-workbench authority. */
 export class SessionImages {
   private guard?: Promise<PathGuard>;
   private readonly prepared = new Map<string, Awaited<ReturnType<typeof readRasterFile>>>();
@@ -15,7 +14,6 @@ export class SessionImages {
   ) {}
 
   beginRequest(paths: readonly (readonly string[])[]): void {
-    // Ignore rules may change between continuations, even when the raster bytes did not.
     delete this.guard;
     if (!this.prepared.size) return;
     const included = new Set(paths.flat());
@@ -46,7 +44,6 @@ export class SessionImages {
   }
 }
 
-/** Project durable references into a single provider request. Missing files keep their path. */
 export async function projectMessageImages(
   messages: Message[],
   signal: AbortSignal,

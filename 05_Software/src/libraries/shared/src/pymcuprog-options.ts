@@ -1,5 +1,3 @@
-// pymcuprog 3.19.4.61 arguments (pymcuprog.py): argparse with abbreviations, attached (`-mfuses`, `-m=fuses`) and
-// grouped short options, the action positional anywhere, `-m` defaulting to `all` and `-l` taking one or more values.
 const shortValues: Readonly<Record<string, string>> = {
   d: "device",
   p: "packpath",
@@ -24,7 +22,6 @@ const shortFlags: Readonly<Record<string, string>> = {
   U: "user-row-locked-device",
   C: "chip-erase-locked-device",
 };
-/** Long options and whether they take a value. */
 const longOptions: Readonly<Record<string, boolean>> = {
   device: true,
   packpath: true,
@@ -65,25 +62,18 @@ const actions = new Set([
   "reset",
   "makeuf2",
 ]);
-/** Memories whose writes set fuses, configuration or code protection; `all` includes them. */
 const protectedMemories = new Set(["fuses", "lockbits", "config_words", "all"]);
 const roles = ["<info>", "<protect>", "<high-voltage>", "<locked>", "<unknown>"] as const;
 type Role = (typeof roles)[number];
 
-/** argparse treats a word as an option unless it is `-` or a negative number (pymcuprog has no such options). */
 const looksLikeOption = (arg: string) => arg.startsWith("-") && arg !== "-" && !/^-\d|^-\.\d/.test(arg);
 
-/** argparse long-option resolution: an exact name, else the only name it abbreviates. */
 function longName(name: string): string | undefined {
   if (Object.hasOwn(longOptions, name)) return name;
   const matches = Object.keys(longOptions).filter((option) => option.startsWith(name));
   return name && matches.length === 1 ? matches[0] : undefined;
 }
 
-/**
- * Project pymcuprog's parsed arguments for rules only; the original argv is executed unchanged. The result is the
- * action (or `<none>`) followed by role tokens, so irreversible rules can name the action as the typed word.
- */
 export function pymcuprogRuleArguments(args: readonly string[]): string[] {
   const found = new Set<Role>();
   const positionals: string[] = [];
@@ -95,10 +85,7 @@ export function pymcuprogRuleArguments(args: readonly string[]): string[] {
     values[name] = value;
   };
   let index = 0;
-  /** The value of an option that takes one: the attached text, else the next word unless it is an option. */
   const value = (attached: string | undefined, name: string): string | undefined => {
-    // An attached or `=` value is the only literal (measured: `-l0x01 write` writes); a separate list runs to the
-    // next option, so `-l 0x01 write` swallows the action.
     if (name === "literal" && attached === undefined) {
       const literals: string[] = [];
       while (
@@ -153,8 +140,6 @@ export function pymcuprogRuleArguments(args: readonly string[]): string[] {
         found.add("<unknown>");
         break;
       }
-      // argparse 3.12+ splits `-m=fuses` (also after grouped flags) at the first `=`; older versions keep it, which
-      // pymcuprog then rejects, so dropping one `=` can only raise the classification.
       const attached = at + 1 < arg.length ? arg.slice(at + 1).replace(/^=/, "") : undefined;
       const given = value(attached, name);
       if (given === undefined) found.add("<unknown>");

@@ -41,8 +41,8 @@ it("stages failed review feedback explicitly, preserves later drafts, and reconc
   });
   await env.reopen();
   const before = env.service.get(env.id);
-  env.service.restorePlanReview(env.id, restore); // Lost first acknowledgement, not another restore.
-  env.service.restorePlanReview(env.id, { ...restore, expectedFeedbackRevision: 5 }); // Existing linked draft is never overwritten.
+  env.service.restorePlanReview(env.id, restore);
+  env.service.restorePlanReview(env.id, { ...restore, expectedFeedbackRevision: 5 });
   expect(env.service.get(env.id)).toEqual(before);
   expect(env.service.get(env.id).snapshot.planReviews[0]).toEqual(submitted);
   expect(env.service.get(env.id).snapshot.planComments.map((comment) => comment.text)).toEqual([
@@ -138,7 +138,6 @@ it("closes an interrupted accepted review on recovery without automatic resubmis
   expect(() =>
     env.service.restorePlanReview(env.id, { reviewId: receipt.reviewId, expectedFeedbackRevision: 2 }),
   ).toThrow(expect.objectContaining({ code: "CONFLICT" }));
-  // A crash after a response but before its terminal persistence leaves this committed prefix.
   env.host.db.prepare("DELETE FROM events WHERE session_id=? AND type='turn.done'").run(env.id);
   env.host.db.prepare("UPDATE sessions SET status='running' WHERE id=?").run(env.id);
   await env.reopen();

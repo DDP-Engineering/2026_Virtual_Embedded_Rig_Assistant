@@ -1,14 +1,3 @@
-// The modbus plugin without a Modbus device. Default tests check the package, the risk rules and modbus-tool against
-// tests/support/modbus-test-sim.py, a Modbus TCP and RTU server written from the protocol specification without
-// pymodbus, on 127.0.0.1 only. RTU cases reach the simulator's RTU port through a serial stand-in
-// (tests/fixtures/modbus/fake-serial) that takes pyserial's place, so the helper's real pymodbus RTU client and framer
-// run unchanged. This is offline evidence only, never proof of a real device. Expected values are computed here with
-// Buffer, independently of the helper's codec. The runner block uses the real ProgramRunner, lease folder, Stop and
-// cleanup run. The test Python needs pymodbus 3.16.2 and pyserial 3.5 (environment.md).
-// REQ-DATA-50e0a9b5 REQ-DATA-1b28277d REQ-FUNC-2a73cba7 REQ-SEC-a7f6a654 REQ-SEC-a42fc641 REQ-FUNC-790aedb4
-// REQ-REL-121dadfd REQ-FUNC-4b09ea07 REQ-FUNC-63a54b9e REQ-SEC-951e177c REQ-SEC-8f1607a3 REQ-FUNC-624e5832
-// REQ-REL-1e178e18 REQ-REL-b1d51edb REQ-REL-663160ca REQ-SEC-b6c37755 REQ-FUNC-5dd07ae1 REQ-SEC-73a0137e
-// REQ-FUNC-f22a5acc REQ-TEST-85cbd9f5
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -33,7 +22,6 @@ const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 // biome-ignore lint/suspicious/noExplicitAny: printed JSON documents and fixture data, checked field by field.
 type Json = Record<string, any>;
 
-/** The test Python, which runs modbus-tool and the simulator; it needs pymodbus 3.16.2 and pyserial 3.5. */
 const python = (() => {
   const name = process.env.VERA_TEST_PYTHON ?? (windows ? "python" : "python3");
   const found = spawnSync(
@@ -48,7 +36,6 @@ const python = (() => {
   return found.stdout.trim();
 })();
 
-// Independent encodings of the fixture values: big-endian bytes, split into 16-bit registers.
 const words = (buffer: Buffer): number[] =>
   Array.from({ length: buffer.length / 2 }, (_, index) => buffer.readUInt16BE(index * 2));
 const int32 = (value: number) => {
@@ -193,9 +180,7 @@ async function sim(fields: Json = {}) {
     JSON.stringify({ generation, units: [1, 3], data: DATA(), identity: IDENTITY, ...fields }),
   );
 }
-const register = (table: string, address: number) =>
-  // The simulator's store is not exposed; read it through one FC 3 request of its own: the helper never runs here.
-  readThroughSim(table, address);
+const register = (table: string, address: number) => readThroughSim(table, address);
 function readThroughSim(table: string, address: number): number {
   const fn = { coil: 1, "discrete-input": 2, "holding-register": 3, "input-register": 4 }[table];
   const out = spawnSync(
@@ -1112,8 +1097,6 @@ describe("capture, stop and compare", { timeout: 90_000 }, () => {
       "--retries",
       "2",
     ]);
-    // One silent point costs 900 ms a cycle: the capture still ends at its duration, one cycle late at most, and
-    // skips the slots it missed instead of sending them in a burst.
     expect(Date.now() - started).toBeLessThan(5000);
     expect(slow.code).toBe(3);
     expect(slow.json.errors[0].code).toBe("missing-samples");
@@ -1176,7 +1159,6 @@ describe("capture, stop and compare", { timeout: 90_000 }, () => {
 
   async function waitForSamples(id: string) {
     const csv = join(root, "electrical-automation-results", id, "capture.csv");
-    // Exclude Python startup from the sampling interval. Always send Stop, even if sampling stalls.
     const deadline = Date.now() + 10_000;
     while (Date.now() < deadline) {
       if (existsSync(csv) && readFileSync(csv, "utf8").trim().split("\n").length >= 3) return;
@@ -1380,10 +1362,7 @@ describe("the runner reserves and supervises the device", { timeout: 90_000 }, (
     );
     const result = await run.done;
     expect(result.timedOut).toBe(true);
-    // The runner calls a cleanup that cannot confirm a state "failed": release truthfully reports unknown, since a
-    // Modbus device has no safe state to return to, and the endpoint stays marked unknown for the next run.
     expect(result).toMatchObject({ physical: "unknown", cleanup: "failed" });
-    // The cleanup's own document follows the killed run's output: one release, which opened nothing.
     expect(result.output.match(/"operation": "release"/g)).toHaveLength(1);
     expect(result.output).toMatch(/"physical": "unknown"/);
     expect(requests()).toHaveLength(1);

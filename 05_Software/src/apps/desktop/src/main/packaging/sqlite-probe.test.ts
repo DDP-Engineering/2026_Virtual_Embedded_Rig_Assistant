@@ -9,7 +9,6 @@ it("queries real native WAL unicode61 and trigram databases and reports node:sql
   expect(result.primary.walFile).toBe(true);
   expect(result.primary.trigram).toEqual({ text: "I2C1_CR1 enables the peripheral clock" });
   expect(result.primary.loadMs).toBeGreaterThanOrEqual(0);
-  // Node's availability is a measured fallback outcome, not assumed Electron parity.
   expect(["passed", "unavailable"]).toContain(result.fallback.status);
 });
 

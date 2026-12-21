@@ -40,7 +40,6 @@ function group(headers: Headers, kind: string, observedAt: number): OpenAiRateLi
   };
 }
 
-/** Retains only normalized native inference observations for the active credential. */
 export class OpenAiRateLimits {
   private readonly models = new Map<string, { snapshot: OpenAiRateLimitsSnapshot | null }>();
   private suspended = false;
@@ -73,7 +72,6 @@ export class OpenAiRateLimits {
     };
   }
 
-  /** Called inside the serialized provider settings transaction. */
   suspendForCredentialChange(): () => void {
     this.suspended = true;
     this.models.clear();

@@ -23,7 +23,6 @@ test("the release feed is the latest-release download folder of the public repos
   expect(feed).toBe(
     "https://github.com/DDP-Engineering/2026_Virtual_Embedded_Rig_Assistant/releases/latest/download/",
   );
-  // The build accepts it unchanged as the fixed update feed.
   expect(config.updateFeed(feed)).toBe(feed);
   expect(() => config.releaseFeed("owner/repo/../other")).toThrow();
   expect(release.releaseTag("1.2.0")).toBe("v1.2.0");
@@ -192,7 +191,6 @@ test("uploaded assets must match the local files by name, size and digest, with 
     ...extra,
   });
   expect(release.assetProblems(local, [asset()])).toEqual([]);
-  // Older releases report no digest; the size still has to match.
   expect(release.assetProblems(local, [asset({ digest: undefined })])).toEqual([]);
   expect(release.assetProblems(local, [])).toEqual(["latest.yml: not uploaded"]);
   expect(release.assetProblems(local, [asset({ state: "starter" })])).toEqual(["latest.yml: upload starter"]);

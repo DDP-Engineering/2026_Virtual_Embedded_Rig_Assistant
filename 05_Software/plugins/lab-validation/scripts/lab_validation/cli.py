@@ -1,8 +1,3 @@
-"""Command line of `lab-validate` (spec REQ-DATA-53797d16 section 1).
-
-Exit codes: 0 pass, 1 fail, 2 refused before anything was written, 3 incomplete or error.
-"""
-
 from __future__ import annotations
 
 import json
@@ -119,7 +114,7 @@ def main(argv: list[str] | None = None) -> int:
         report.emit({**report.header(operation if operation in OPERATIONS else "unknown", None, started), "status": "blocked",
                      "problems": [{"code": error.code, "message": error.message}]})
         return 2
-    except Exception as error:  # noqa: BLE001 - every defect ends in a document, never a bare traceback.
+    except Exception as error:  # noqa: BLE001
         traceback.print_exc(file=sys.stderr)
         report.emit({**report.header(operation if operation in OPERATIONS else "unknown", None, started), "status": "error",
                      "problems": [{"code": "internal", "message": f"{type(error).__name__}: {str(error)[:300]}"}]})
@@ -339,8 +334,6 @@ def _criterion(spec: dict[str, Any], measured: dict[str, dict[str, Any]], compar
         status = result.status if value is not None else "unknown"
         codes = list(result.diagnostics)
         if statistic in ("lag", "correlation"):
-            # The lag is found from the samples that overlap; a reference that ends before the window does not make
-            # the found lag uncertain (it limits the difference statistics only).
             codes = [code for code in codes if code != "reference-short"]
         comparison = next(c for c in req.comparisons if c["id"] == target)
         involved = [sigs[comparison["signal"]].source, sigs[comparison["reference"]].source]

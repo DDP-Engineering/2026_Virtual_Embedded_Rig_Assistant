@@ -1,4 +1,3 @@
-// REQ-UX-b93197aa
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { veraError, type WebDownload, webDownloadResultSchema } from "@vera/shared";
 import { useEffect, useState } from "react";
@@ -43,7 +42,6 @@ function DownloadItem({ download }: { download: WebDownload }) {
           if (isPdf) open?.({ downloadId: download.downloadId });
           else {
             setError(undefined);
-            // `.vera/` paths are refused by app.revealPath; main locates the managed file by id.
             void api.invoke("downloads.reveal", { downloadId: download.downloadId }).catch(setError);
           }
         }}

@@ -155,7 +155,6 @@ describe("prepareProgramRequest", () => {
       input(root, args, { plugin: board, program: "micropython-tool" }),
     );
     expect(request.deviceArgs).toEqual([2, 3, 7]);
-    // Only the host file is bound; a board path is never read here, even when the workbench has the same path.
     expect(request.files).toEqual([{ arg: 5, path: "key.bin", sha256: sha("key") }]);
     await verifyProgramFiles(request);
     await expect(
@@ -198,7 +197,6 @@ describe("prepareProgramRequest", () => {
     await expect(
       prepareProgramRequest(input(root, ["version"], { cwd: elsewhere, pathGuard })),
     ).rejects.toThrow();
-    // A folder that does not exist is refused with the reason, not with a file system error.
     await expect(prepareProgramRequest(input(root, ["version"], { cwd: "missing" }))).rejects.toMatchObject({
       code: "DENIED",
       params: { cwd: "missing" },
@@ -294,8 +292,6 @@ describe("Windows spellings of named files", () => {
     ).rejects.toMatchObject({ code: "DENIED", params: { reason: "stream", index: 0 } });
     const ordinary = await prepareProgramRequest(input(root, ["missing.bin:payload", "host:1234"]));
     expect(ordinary.files).toEqual([]);
-    // After a folder name the colon is text: an ESP-IDF tag in a --until pattern, or a board name such as
-    // `build:avr:uno` in a project that has a `build` folder. A file's stream stays refused, spaced or not.
     const pattern = await prepareProgramRequest(
       input(root, ["--until", "build: Counter: 5$|Guru Meditation|Rebooting\\.\\.\\."]),
     );
@@ -333,8 +329,6 @@ describe("Windows spellings of named files", () => {
     await expect(prepareProgramRequest(input(root, [`${unc}:payload`]))).rejects.toMatchObject({
       code: "DENIED",
     });
-    // A local share path is refused without reading it; a remote one is an ordinary argument and is never
-    // opened, so an agent cannot make VERA connect to another host before the approval.
     await expect(
       prepareProgramRequest(input(root, ["\\\\localhost\\share\\missing.bin"])),
     ).rejects.toMatchObject({ params: { reason: "unbound", index: 0 } });
@@ -344,7 +338,6 @@ describe("Windows spellings of named files", () => {
     );
     expect(remote.files).toEqual([]);
     expect(Date.now() - started).toBeLessThan(1000);
-    // Other spellings of this machine are local too.
     const local = [
       `${hostname()}.localdomain`,
       "127.0.0.1",
@@ -409,7 +402,6 @@ describe("Windows spellings of named files", () => {
   );
   windows("refuses a literal trailing-dot file reached through ::$DATA (REQ-SEC-aaeae5cb)", async () => {
     const root = await bench();
-    // Node writes the trailing-dot name through the \\?\ namespace, which Win32 programs can open.
     await writeFile(join(root, "build", "app.bin."), "other");
     await expect(prepareProgramRequest(input(root, ["build/app.bin.::$DATA"]))).rejects.toMatchObject({
       params: { reason: "unbound", index: 0 },
@@ -434,7 +426,6 @@ describe("names that only look like parent paths", () => {
 describe("files the guard cannot bind outside Windows (REQ-SEC-aaeae5cb)", () => {
   it("refuses an existing reserved-name file and keeps missing ones ordinary", async () => {
     const root = await bench();
-    // Node writes a trailing-dot name through the \?\ namespace on Windows, as Linux would.
     await writeFile(join(root, "image.bin."), "odd");
     await expect(
       prepareProgramRequest(input(root, ["x", "image.bin."], { platform: "linux" })),

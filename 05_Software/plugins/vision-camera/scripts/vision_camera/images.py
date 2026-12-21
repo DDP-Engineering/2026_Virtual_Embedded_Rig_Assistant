@@ -1,8 +1,3 @@
-"""Image sets: a capture run folder (hash-checked) or a plain folder of images (spec REQ-DATA-2be517ef section 3).
-
-Images are decoded from bytes (cv2.imdecode), so non-ASCII Windows paths work; a set's images share one size.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -32,12 +27,12 @@ class Item:
 
 @dataclass
 class ImageSet:
-    source: str  # capture-run or folder
+    source: str
     folder: Path
     shown: str
     items: list[Item]
     capture: dict[str, Any] | None = None
-    size: tuple[int, int] | None = None  # width, height
+    size: tuple[int, int] | None = None
     unreadable: list[dict[str, str]] = field(default_factory=list)
 
     def describe(self) -> dict[str, Any]:
@@ -122,7 +117,6 @@ def decode(item: Item) -> np.ndarray | None:
 
 
 def check_sizes(images: ImageSet) -> tuple[int, int]:
-    """Decode every image once: refuse undecodable, oversized or mixed sizes before any run folder exists."""
     size: tuple[int, int] | None = None
     for item in images.items:
         image = decode(item)

@@ -11,7 +11,6 @@ beforeAll(async () => {
   ({ createLogger, logFailureDetails } = await import("./logger.js"));
 });
 
-// REQ-FUNC-85cdd296
 it("keeps the first line of a failure and its cause as written, URLs and credentials included, without stack lines", () => {
   const cause = Object.assign(new Error("Authorization: Bearer synthetic-value"), { code: "EACCES" });
   const error = new Error(
@@ -128,7 +127,6 @@ it("writes text with JSON delimiters verbatim as valid JSON", async () => {
     await rm(dir, { recursive: true, force: true });
   }
 });
-// REQ-FUNC-4a030008
 it("retains the resolved number of daily files, from the next entry after a change", async () => {
   const dir = await mkdtemp(join(tmpdir(), "vera-logs-"));
   const fallback = await mkdtemp(join(tmpdir(), "vera-logs-"));
@@ -137,8 +135,6 @@ it("retains the resolved number of daily files, from the next entry after a chan
     let keep = 7;
     const clock = { now: () => date, sleep: async () => {} };
     const logger = createLogger(dir, clock, () => keep);
-    // Built before the settings it reads, as in the desktop main process: while the getter throws, nothing
-    // is pruned; the first entry after the settings load prunes with the resolved value.
     let loaded = false;
     const early = createLogger(fallback, clock, () => {
       if (!loaded) throw new ReferenceError("settings is not initialized");
@@ -167,7 +163,6 @@ it("retains the resolved number of daily files, from the next entry after a chan
     await rm(fallback, { recursive: true, force: true });
   }
 });
-// REQ-NFR-935d7356: a burst of Extended logging lines is written in batches and its waiting debug lines are bounded.
 it("bounds waiting debug entries, keeps every other level and reports the dropped count", async () => {
   const dir = await mkdtemp(join(tmpdir(), "vera-log-bound-"));
   try {
@@ -187,7 +182,6 @@ it("bounds waiting debug entries, keeps every other level and reports the droppe
     await rm(dir, { recursive: true, force: true });
   }
 });
-// G9 of the 2026-12-19 review: one repeated entry filled the daily log.
 it("counts an entry identical to the one before it instead of writing it again", async () => {
   const dir = await mkdtemp(join(tmpdir(), "vera-logs-"));
   try {

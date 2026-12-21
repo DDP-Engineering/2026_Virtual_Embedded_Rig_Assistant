@@ -1,5 +1,3 @@
-"""MQTT topic and filter rules of mqtt-tool (spec REQ-DATA-96d18686 sections 3-4, REQ-FUNC-3b81d7a2)."""
-
 from __future__ import annotations
 
 MAX_TOPIC_BYTES = 1024
@@ -10,12 +8,10 @@ def _clean(text: str) -> bool:
 
 
 def literal_topic(text: str) -> bool:
-    """A publish or response topic: no wildcard, not a `$` system topic."""
     return _clean(text) and "+" not in text and "#" not in text and not text.startswith("$")
 
 
 def valid_filter(text: str) -> bool:
-    """A syntactically valid MQTT filter: `#` only as the whole last level, `+` only as a whole level."""
     if not _clean(text):
         return False
     levels = text.split("/")
@@ -28,7 +24,6 @@ def valid_filter(text: str) -> bool:
 
 
 def bounded_filter(text: str) -> bool:
-    """A profile filter: valid, its first level a literal that does not start with `$` (no `#`, `+/#` or `$SYS`)."""
     if not valid_filter(text):
         return False
     first = text.split("/")[0]
@@ -36,7 +31,6 @@ def bounded_filter(text: str) -> bool:
 
 
 def covers(allowed: str, requested: str) -> bool:
-    """Whether every topic `requested` can match is matched by `allowed`, level by level."""
     a, r = allowed.split("/"), requested.split("/")
     for index, level in enumerate(a):
         if level == "#":
@@ -53,7 +47,6 @@ def covers(allowed: str, requested: str) -> bool:
 
 
 def matches(filter_: str, topic: str) -> bool:
-    """Whether a received topic matches a filter."""
     f, t = filter_.split("/"), topic.split("/")
     for index, level in enumerate(f):
         if level == "#":

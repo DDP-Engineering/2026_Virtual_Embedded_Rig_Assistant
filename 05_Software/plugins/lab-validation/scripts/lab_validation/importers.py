@@ -1,8 +1,3 @@
-"""Importers, a registry (spec section 3): each reads its files once, hashes the bytes it parses and returns a Source.
-
-Later plans add importers with `register`; the engine downstream never depends on where a series came from.
-"""
-
 from __future__ import annotations
 
 import csv
@@ -27,8 +22,8 @@ CHANNEL = re.compile(r"[A-Za-z0-9_-]{1,16}")
 CHANNELS = re.compile(r";\s*Channels\s*\(\d+/\d+\):\s*(.+?)\s*$")
 SAMPLERATE = re.compile(r";\s*[Ss]amplerate:\s*(\d+(?:\.\d+)?)\s*([kKmMgG]?)[Hh][Zz]\s*$")
 MISSING = {"", "nan", "-nan", "+nan"}
-VALUE_LIMIT = 1e30  # larger magnitudes are refused: their squares must stay finite
-POINT_LIMIT = 8_000_000  # samples of one source (rows x channels)
+VALUE_LIMIT = 1e30
+POINT_LIMIT = 8_000_000
 
 
 @dataclass
@@ -51,12 +46,12 @@ class Source:
     files: list[dict[str, Any]]
     channels: dict[str, Channel]
     time_zero: str
-    bandwidth: float | None = None  # Hz; math.inf = unlimited; None = unknown
+    bandwidth: float | None = None
     captured: dict[str, Any] | None = None
     identity: dict[str, Any] | None = None
     diagnostics: list[str] = field(default_factory=list)
     info: dict[str, Any] = field(default_factory=dict)
-    conditions: dict[str, str] = field(default_factory=dict)  # as the request states them for this source
+    conditions: dict[str, str] = field(default_factory=dict)
     probe: str | None = None
     bandwidth_text: str | None = None
 
@@ -85,9 +80,6 @@ def register(name: str, fields: set[str], description: str) -> Callable[[Callabl
         return function
 
     return wrap
-
-
-# ---- Files ----
 
 
 def _file(ctx: Context, raw: str, field_name: str, limit: int) -> tuple[Path, bytes, dict[str, Any]]:
@@ -173,9 +165,6 @@ def _text(data: bytes, what: str) -> str:
         return data.decode("utf-8-sig")
     except UnicodeDecodeError as error:
         raise Refused("source", f"{what} is not UTF-8 text.") from error
-
-
-# ---- scpi-capture: a LAB-01 run folder (REQ-DATA-b3e2930f) ----
 
 
 @register("scpi-capture", set(), "a scpi-instruments capture run folder: result.json (kind scpi-result) and waveform-<CH>.csv, hash-checked; clipping from raw-<CH>.bin and preamble-<CH>.json")
@@ -265,7 +254,6 @@ def scpi_capture(source_id: str, spec: dict[str, Any], ctx: Context) -> Source:
 
 def _clipped(ctx: Context, folder: Path, field_name: str, artifacts: dict[str, dict[str, Any]], channel: str,
              what: str, files: list[dict[str, Any]], count: int) -> list[bool] | None:
-    """Whether each of the waveform's `count` samples sits on a clip code of the raw block; None without one."""
     preamble_name, raw_name = f"preamble-{channel}.json", f"raw-{channel}.bin"
     if preamble_name not in artifacts or raw_name not in artifacts:
         return None
@@ -281,7 +269,6 @@ def _clipped(ctx: Context, folder: Path, field_name: str, artifacts: dict[str, d
     files += [preamble_record, raw_record]
     if len(raw) % width:
         raise Refused("source", f"{raw_name} is not a whole number of {width}-byte samples.")
-    # Compared before the block is decoded: a raw file of another length never becomes a list of its samples.
     if len(raw) // width != count:
         raise Refused("source", f"{what}: {raw_name} holds {len(raw) // width} samples, the waveform {count}.")
     low, high = form.get("clipLow"), form.get("clipHigh")
@@ -290,11 +277,9 @@ def _clipped(ctx: Context, folder: Path, field_name: str, artifacts: dict[str, d
     return [code == low or code == high for code in codes]
 
 
-# ---- power-capture: a power-profiler (LAB-05) capture or import folder (REQ-DATA-dd3e4fe1 sections 6 and 9) ----
-
 POWER_COLUMNS = {"current_A": ("current", "A", "i"), "voltage_V": ("voltage", "V", "v"), "power_W": ("power", "W", "iv")}
 POWER_MARKER = re.compile(r"gpi[0-9]")
-POWER_CSV_LIMIT = 128 * 1024 * 1024  # power-profiler's own bound: up to 1 000 000 rows with four markers
+POWER_CSV_LIMIT = 128 * 1024 * 1024
 
 
 @register("power-capture", set(), "a power-profiler capture or import run folder: result.json (kind power-result) and samples.csv, "
@@ -336,7 +321,7 @@ def power_capture(source_id: str, spec: dict[str, Any], ctx: Context) -> Source:
             raise Refused("source", f"samples.csv has an unknown column {name[:40]}.")
     if "current" not in columns:
         raise Refused("source", "samples.csv has no current_A column.")
-    built = {name: ([], [], [], set()) for name in columns}  # t, v, clipped, missing_after
+    built = {name: ([], [], [], set()) for name in columns}
     previous = -math.inf
     for row, line in zip(rows[1:], lines[1:]):
         if len(row) != len(header):
@@ -394,8 +379,6 @@ def power_capture(source_id: str, spec: dict[str, Any], ctx: Context) -> Source:
     return source
 
 
-# ---- csv and sigrok-csv ----
-
 CSV_FIELDS = {"delimiter", "comment", "header", "time", "sampleRate", "start", "columns", "uniform"}
 DELIMITERS = {",": ",", ";": ";", "\t": "\t", " ": " ", "tab": "\t", "space": " "}
 
@@ -428,8 +411,6 @@ def _column(header: list[str] | None, ref: Any, field_name: str) -> tuple[int, s
 
 
 def _sigrok_columns(text: str, header: list[str] | None, prefix: str) -> dict[str, dict[str, Any]]:
-    """A sigrok-csv source without `columns`: every channel its '; Channels (n/m): D0, D2' comment names, in column
-    order. A logic column (header `logic`) holds the states 0 and 1, read as 0/1 V; an analog column holds volts."""
     for line in text.splitlines()[:50]:
         match = CHANNELS.match(line.strip())
         if match:
@@ -542,9 +523,6 @@ def sigrok_csv(source_id: str, spec: dict[str, Any], ctx: Context) -> Source:
     return _csv(source_id, spec, ctx, sigrok=True)
 
 
-# ---- spice: ngspice-tool and ltspice-tool run folders (REQ-DATA-29b9a988 section 6) ----
-
-
 @register("spice", set(), "an ngspice-tool or ltspice-tool run folder of a transient analysis: result.json and series.csv, hash-checked; v(...) in V, i(...) in A")
 def spice(source_id: str, spec: dict[str, Any], ctx: Context) -> Source:
     field_name = f"sources.{source_id}.path"
@@ -612,11 +590,7 @@ def read(source_id: str, spec: dict[str, Any], ctx: Context) -> Source:
     return source
 
 
-# ---- inspect --path ----
-
-
 def inspect_path(ctx: Context, raw: str) -> dict[str, Any]:
-    """What a path holds: a capture or simulation run folder through its importer, or the first lines of a text file."""
     try:
         path = confined(ctx.cwd, raw, "--path", ctx.spelled)
     except PathRefused as error:

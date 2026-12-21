@@ -19,13 +19,11 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
 
 const COPIED_FEEDBACK_MS = 2000;
-/** Typing in WORKBENCH.md settles before the preview is built again. */
 const PREVIEW_DELAY_MS = 300;
 
 function defineTranslationKeys<const T extends readonly string[]>(keys: T): T {
   return keys;
 }
-/** Each role's name and description, in promptRoleIds order. */
 const roleNameKeys = defineTranslationKeys([
   "projects.promptProfile.architect",
   "projects.promptProfile.electronics",
@@ -58,7 +56,6 @@ const roleDescriptionKeys = defineTranslationKeys([
   "projects.promptProfile.reviewerDescription",
   "projects.promptProfile.writerDescription",
 ]);
-/** Each role's position in the key lists above. */
 const roleIndex = {
   architect: 0,
   electronics: 1,
@@ -76,7 +73,6 @@ const roleIndex = {
   writer: 13,
 } as const satisfies Record<PromptRole, number>;
 
-/** A label followed by its switch, like Show Git status in Files; the description is the tooltip. */
 function Switch({
   label,
   description,
@@ -108,11 +104,6 @@ function Switch({
   );
 }
 
-/**
- * Core (always on), Environment context, then the Role drop-down of every built-in role plus No role, for new
- * sessions of the workbench, in one compact row, with the prompt the draft produces (REQ-UX-9d1fa801,
- * REQ-UX-81b7a8c8).
- */
 export function WorkbenchPromptProfile({
   config,
   setConfig,
@@ -123,7 +114,6 @@ export function WorkbenchPromptProfile({
   config: WorkbenchConfig;
   setConfig: Dispatch<SetStateAction<WorkbenchConfig>>;
   instructions: string;
-  /** The saved workbench whose host builds the preview; absent while a workbench is being created. */
   workbenchId?: string | undefined;
   disabled: boolean;
 }) {
@@ -138,12 +128,10 @@ export function WorkbenchPromptProfile({
       : t(roleDescriptionKeys[roleIndex[value]]);
   return (
     <div className="prompt-profile">
-      {/* The visible Prompt label names the group of Core, Environment context and Role. */}
       <fieldset className="prompt-profile-row" aria-labelledby={heading}>
         <span id={heading} className="prompt-profile-label">
           {t("projects.promptProfile.label")}
         </span>
-        {/* Core is always part of the prompt: shown on and locked (REQ-UX-9d1fa801). */}
         <Switch
           label={t("projects.promptProfile.core")}
           description={t("projects.promptProfile.coreDescription")}
@@ -161,7 +149,6 @@ export function WorkbenchPromptProfile({
           }
           data={{ "data-environment-context": "" }}
         />
-        {/* The label wraps its drop-down so the two stay together; each option's tooltip is its description. */}
         <label className="prompt-profile-option prompt-role" title={t("projects.promptProfile.note")}>
           {t("projects.promptProfile.role")}
           <select
@@ -199,7 +186,6 @@ export function WorkbenchPromptProfile({
   );
 }
 
-/** Read-only text of the system prompt the open workbench's host builds from the draft (REQ-UX-c705b5c0). */
 function PromptPreview({
   workbenchId,
   mode,
@@ -219,7 +205,6 @@ function PromptPreview({
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(copiedTimer.current), []);
-  // A new array each render: the effect depends on its content.
   const roleKey = roles.join(",");
   useEffect(() => {
     if (!open) return;
@@ -264,7 +249,6 @@ function PromptPreview({
                     clearTimeout(copiedTimer.current);
                     copiedTimer.current = setTimeout(() => setCopied(false), COPIED_FEEDBACK_MS);
                   })
-                  // The text stays selectable in the preview; the button keeps saying Copy.
                   .catch(() => setCopied(false));
               }}
             >

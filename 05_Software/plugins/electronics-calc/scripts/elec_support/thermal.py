@@ -1,9 +1,3 @@
-"""Operation `thermal` (spec REQ-DATA-3d15fdfc §5.5).
-
-thetaJA describes the whole junction-to-ambient path on the board of its characterization. It is never added to a
-junction-to-case path: the two are different descriptions of the same heat flow, not resistances in series.
-"""
-
 from __future__ import annotations
 
 import math
@@ -12,7 +6,7 @@ from .contract import Reader, Result, shown
 
 CASE_PATH_KEYS = ("thetaJC", "thetaCS", "thetaSA", "thetaCA")
 STEADY = "Steady state with one heat source; no heat spreading to or from neighbouring parts."
-SLACK = 1e-12  # Relative rounding allowance of the limit checks, as in the other models.
+SLACK = 1e-12
 
 
 def _junction_limit(result: Result, junction: float, maximum: float | None) -> None:
@@ -21,7 +15,7 @@ def _junction_limit(result: Result, junction: float, maximum: float | None) -> N
         return
     margin = maximum - junction
     if abs(margin) <= SLACK * max(abs(maximum), abs(junction)):
-        margin = 0.0  # Rounding noise of a junction exactly at its limit.
+        margin = 0.0
     result.add("junctionMargin", margin, "temperature-difference")
     passed = margin >= 0
     result.check(
@@ -34,8 +28,6 @@ def _junction_limit(result: Result, junction: float, maximum: float | None) -> N
 def _solve_limit(
     result: Result, mode: str, power: float | None, ambient: float | None, theta: float, maximum: float, symbol: str
 ) -> None:
-    """solveFor power: the largest power that keeps the junction at tJunctionMax; solveFor tAmbient: the
-    highest ambient temperature at the given power."""
     if mode == "power":
         assert ambient is not None
         budget = maximum - ambient
@@ -60,7 +52,6 @@ def _solve_limit(
 
 
 def _unused_for_mode(reader: Reader, result: Result, mode: str | None) -> None:
-    """The value a solve mode computes is ignored when the request gives it too."""
     if mode in ("power", "tAmbient") and mode in reader.data:
         result.warn(f"{mode} is the result of solveFor {mode}; the given value is not used.")
 
@@ -256,7 +247,6 @@ def foster(reader: Reader, result: Result) -> None:
         if pulse >= period:
             on = period
             result.warn("The pulse fills the whole period: the train is a constant power, and the result is the steady state.")
-        # Each stage settles to a periodic state; its peak at the end of a pulse is exact for a Foster network.
         periodic = sum(
             resistance * math.expm1(-on / tau) / math.expm1(-period / tau) for resistance, tau in network
         )
@@ -270,7 +260,6 @@ def foster(reader: Reader, result: Result) -> None:
         result.assumptions.append("A periodic train of equal rectangular pulses in its settled state; the peak is at the end of a pulse.")
     response = []
     for moment in times:
-        # A single pulse is a step up at 0 and a step down at t_p; a train's table shows its first pulse.
         impedance = step(moment.si) - (step(moment.si - pulse) if pulse is not None else 0.0)
         response.append(
             {

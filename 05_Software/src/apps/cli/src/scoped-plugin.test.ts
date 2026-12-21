@@ -1,4 +1,3 @@
-// REQ-FUNC-13ab0007
 import { expect, it } from "vitest";
 import { parseCommand } from "./args.js";
 

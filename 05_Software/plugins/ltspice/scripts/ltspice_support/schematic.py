@@ -1,6 +1,3 @@
-"""LTspice schematics (spec REQ-DATA-0f9e36a3 §4): the symbol check, the copy of the schematic's folder and the
-conversion of the copy with `LTspice -netlist`."""
-
 from __future__ import annotations
 
 import hashlib
@@ -27,11 +24,10 @@ class Schematic:
     path: Path
     rel: str
     sha256: str
-    siblings: list[tuple[Path, str, bytes, str]] = field(default_factory=list)  # path, rel, content, sha256 (itself included)
+    siblings: list[tuple[Path, str, bytes, str]] = field(default_factory=list)
 
     @property
     def netlist_rel(self) -> str:
-        """Where the converted netlist is taken to lie: next to the schematic, with the extension .net."""
         return self.rel[: -len(Path(self.rel).suffix)] + ".net"
 
 
@@ -40,8 +36,6 @@ def is_schematic(name: str) -> bool:
 
 
 def _readings(data: bytes) -> list[str]:
-    """Every text LTspice may read from these bytes: UTF-8 or Latin-1 (Latin-1 keeps every ASCII line), and UTF-16LE
-    or UTF-16BE with or without a BOM - the symbol check looks at all of them, so no encoding hides a line from it."""
     texts = [data.decode("latin-1")]
     for encoding, bom in (("utf-16-le", b"\xff\xfe"), ("utf-16-be", b"\xfe\xff")):
         body = data[2:] if data[:2] == bom else data
@@ -66,8 +60,6 @@ def _symbol_problems(data: bytes, rel: str) -> list[Problem]:
 
 
 def load(cwd: Path, spelled: Path, raw: str, option: str) -> Schematic:
-    """The schematic and the schematics and symbols of its folder, read once; every schematic of the folder (LTspice
-    reads hierarchical sheets from there) has its SYMBOL lines checked."""
     try:
         resolved = workspace.regular_file(cwd, raw, option, spelled)
         if resolved.stat().st_size > FILE_LIMIT:
@@ -78,7 +70,7 @@ def load(cwd: Path, spelled: Path, raw: str, option: str) -> Schematic:
     except OSError as error:
         raise Refused([Problem("path", option, f"'{raw[:120]}' cannot be read: {error.strerror or error}.")]) from error
     rel = workspace.relative(cwd, resolved)
-    if unicodedata.normalize("NFC", rel) != rel:  # the converted netlist would lie there too (netlist.load refuses it)
+    if unicodedata.normalize("NFC", rel) != rel:
         raise Refused([Problem("path", rel, f"The workbench path '{rel[:120]}' is not in Unicode NFC (a folder copied from a Mac, for example); LTspice composes include names and would read another file than the one checked. Rename it.")])
     if len(entries) > FOLDER_COUNT:
         raise Refused([Problem("limit", rel, f"The schematic's folder has more than {FOLDER_COUNT} schematics and symbols.")])
@@ -121,8 +113,6 @@ def hashes_unchanged(schematic: Schematic) -> bool:
 
 
 def convert(engine: Engine, schematic: Schematic, run_dir: Path) -> tuple[Path | None, list[dict[str, str]]]:
-    """Copies the checked bytes of the schematic's folder below input/ (keeping its workbench path) and converts the
-    copy there. Returns the written netlist, or None and the problems."""
     for _, rel, content, _ in schematic.siblings:
         target = run_dir / "input" / rel
         target.parent.mkdir(parents=True, exist_ok=True)

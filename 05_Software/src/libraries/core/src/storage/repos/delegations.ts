@@ -13,7 +13,6 @@ export interface DelegationChildRow extends DelegationRequestRow {
   parent_session_id: string;
 }
 
-/** Durable relationships and request identities owned by a single workbench database. */
 export class DelegationsRepository {
   constructor(private readonly db: Database.Database) {}
 
@@ -69,7 +68,6 @@ export class DelegationsRepository {
       .run(parentId, requestId, hash, JSON.stringify(result));
   }
 
-  /** Resolve model/reasoning changes without scanning unrelated conversation events. */
   configurationRevision(id: string): number {
     const row = this.db
       .prepare(`SELECT seq FROM events WHERE session_id=? AND type='session.updated'
@@ -86,7 +84,6 @@ export class DelegationsRepository {
       .get(id, turnId) as { seq: number; messageId: string | null } | undefined;
   }
 
-  /** Read status events within the addressed turn's sequence range. */
   turnEvents(id: string, turnId: string, fromSeq: number, throughSeq: number): SessionEvent[] {
     const terminal = this.db
       .prepare(`SELECT MAX(seq) AS seq FROM events WHERE session_id=?
@@ -100,7 +97,6 @@ export class DelegationsRepository {
     return rows.map((row) => JSON.parse(row.payload_json) as SessionEvent);
   }
 
-  /** Track an instruction from its originating parent, including delivery in a later turn. */
   messageDelivery(id: string, parentId: string, messageId: string) {
     const message = this.db
       .prepare(`SELECT seq,type FROM events WHERE session_id=? AND type IN ('message.user','message.queued')
@@ -124,7 +120,6 @@ export class DelegationsRepository {
     return { messageId, delivery: "delivered" as const, deliveredTurnId: turn?.turnId };
   }
 
-  /** Read latest outcomes through the turn indexes without replaying child transcripts. */
   outcomes() {
     const rows = this.db
       .prepare(

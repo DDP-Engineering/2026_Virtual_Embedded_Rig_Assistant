@@ -1,4 +1,3 @@
-// REQ-TEST-58d27601 REQ-TEST-c0e68f23 REQ-TEST-7cc7bf91
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
@@ -19,7 +18,6 @@ export const metrics = [
   "payloadBytes",
 ];
 export const budgetMetrics = ["loadMs", "mainGapMs", "rendererGapMs"];
-/** A reply replayed into an open session: renderer time to the final render, main emission time, gaps. */
 export const streamMetrics = ["streamMs", "emitMs", "mainGapMs", "rendererGapMs"];
 export const streamBudgetMetrics = ["mainGapMs", "rendererGapMs"];
 export const scenarios = ["first", "warm", "cross", "stream"];
@@ -240,7 +238,6 @@ export function compare(report, reference) {
     !Array.isArray(reference.runs)
   )
     throw Error("invalid reference");
-  // Recompute from original complete runs: edited summaries cannot bypass calibration.
   const verified = calibrate(reference.runs, reference.budgets);
   compatible(reference.identity, verified.identity);
   compatible(report.identity, verified.identity);
@@ -270,13 +267,11 @@ export function compare(report, reference) {
       }
   return { status: failures.length ? "failed" : "passed", failures, differences, summary };
 }
-/** The Markdown summary beside a report: summary.md next to run.json, otherwise <name>.json.md. */
 export const summaryPathFor = (path) =>
   basename(path) === "run.json" ? join(dirname(path), "summary.md") : `${path}.md`;
 
 export async function saveReport(path, report) {
   const summary = report.kind ? report.summary : summarize(report);
-  // A run gets its own folder under evaluation-outputs/performance/; the harness creates it.
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, `${JSON.stringify({ ...report, ...(summary ? { summary } : {}) }, null, 2)}\n`, {
     flag: "wx",
@@ -290,7 +285,6 @@ export async function saveReport(path, report) {
     "|---|---:|---:|---:|---:|---:|",
   ];
   for (const [key, value] of Object.entries(summary ?? {})) {
-    // A stream case has no load; its headline is the time to the final render.
     const head = value.metrics[streaming(key) ? "streamMs" : "loadMs"];
     lines.push(
       `| ${key} | ${head?.count ?? 0} | ${value.failed} | ${head?.median.toFixed(1) ?? "—"} | ${head?.p95?.toFixed(1) ?? "—"} | ${head?.max.toFixed(1) ?? "—"} |`,

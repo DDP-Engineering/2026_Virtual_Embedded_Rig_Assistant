@@ -18,7 +18,6 @@ import {
 import { isFeedbackChannel, mockPlanFeedback } from "./plan-feedback.js";
 import { sessionFixtures } from "./session-fixtures.js";
 
-/** Mock program commands: a prompt starting with "flash" or "burn" requests one of them. */
 const mockPrograms: Record<"flash" | "burn", ProgramApproval> = {
   flash: {
     pluginId: "esp32-esptool",
@@ -82,19 +81,11 @@ export class MockSessions {
       mode: SessionSummary["mode"];
     },
     private readonly reasoningLevels: (model: string) => string[] = () => [],
-    /**
-     * The Concurrent turns limit across every mock workbench and the capacity announcement, and the session
-     * activity announcement (a turn started or ended, an approval was requested or decided), like main.
-     */
     private readonly turns: { limit: () => number; changed: () => void; activity?: () => void } = {
       limit: () => Number.MAX_SAFE_INTEGER,
       changed: () => {},
     },
   ) {}
-  /**
-   * Turns started by session.send over every mock workbench and the limit that admits new ones; the seeded
-   * streaming fixture only displays a live answer and holds no slot.
-   */
   capacity(): TurnCapacity {
     return {
       active: [...this.sessions.values()].filter((row) => row.active && !row.live).length,
@@ -142,9 +133,7 @@ export class MockSessions {
     for (const on of this.listeners.get(key) ?? [])
       try {
         on(structuredClone(event));
-      } catch {
-        /* observer */
-      }
+      } catch {}
     if (
       ["turn.started", "turn.done", "session.interrupted", "approval.requested", "approval.decided"].includes(
         event.type,
@@ -373,7 +362,6 @@ export class MockSessions {
       return {};
     }
     if (channel === "session.context.prompt") {
-      // The mock has no model: a session with a reply shows a fixed sample of the text a request carries.
       if (!foldSessionEvents(row.events).items.some((item) => item.kind === "assistant")) return null;
       const rules = ["Rules:", "- Answer in the user's language."].join("\n");
       const workbench = ["<workbench>", "# Demo board", "</workbench>"].join("\n");
@@ -409,7 +397,6 @@ export class MockSessions {
       this.writable();
       if (row.summary.archived) throw veraError("DENIED");
       if (foldSessionEvents(row.events).activeTurnId) throw veraError("BUSY");
-      // The mock has no model: a session with history counts as summarized.
       const history = foldSessionEvents(row.events).items.some((item) => item.kind === "assistant");
       return { status: history ? "completed" : "unavailable" };
     }
@@ -448,7 +435,6 @@ export class MockSessions {
       return row.changes.map(({ diff: _, ...summary }) => structuredClone(summary));
     if (channel === "session.revision") return { seq: row.events.length };
     if (channel === "session.item.detail") {
-      // Mock snapshots are never cut; this mirrors main's lookup of the item's latest stored event.
       const { itemId, field } = raw as { itemId: string; field: "preview" | "args" | "diff" };
       for (const event of [...row.events].reverse()) {
         if (field === "diff" && event.type === "approval.requested" && event.approvalId === itemId)
@@ -548,7 +534,6 @@ export class MockSessions {
     }
     this.idle(id);
     if (channel === "session.send") {
-      // A new turn at the Concurrent turns limit is refused before anything changes, like main.
       const { active, limit } = this.capacity();
       if (active >= limit) throw { code: "TURN_LIMIT", messageKey: "errors.TURN_LIMIT", params: { limit } };
     }
@@ -770,7 +755,6 @@ export class MockSessions {
               await new Promise((done) => setTimeout(done, 300));
             }
           }
-          // Browser-test scaffolding: a long history and a slowly streamed reply (REQ-TEST-ef975c5d).
           const seeded = /^seed (\d+) messages(?:\s|$)/i.exec(request.text);
           if (seeded && !row.stop)
             for (let index = 1; index <= Math.min(1000, Number(seeded[1])); index += 1) {

@@ -23,7 +23,6 @@ const manifest = (install: unknown, version: Record<string, unknown> = {}) => ({
 const paths = (data: unknown) => [...new Set(validatePluginManifest(data).issues.map((issue) => issue.path))];
 const sha256 = "b".repeat(64);
 
-// REQ-DATA-4d4471f9
 it("accepts a strict find with pinned download fallback in format 1", () => {
   const download = { "linux-x64": { url: "https://h.test/t.zip", sha256, path: "bin/tool" } };
   const install = { find: { linux: ["$PATH"] }, download, hint: "Install from Plugins." };
@@ -42,7 +41,6 @@ it("accepts a strict find with pinned download fallback in format 1", () => {
   ).toContain("programs.tool.install");
 });
 
-// REQ-DATA-4d4471f9
 it("validates supported ranges, pip requirements, find patterns and archive paths", () => {
   expect(paths(manifest({ pip: "esptool>=5,<6" }, { range: ">=5,<6" }))).toEqual([]);
   expect(paths(manifest({ pip: "esptool" }, { range: ">= 2.40 , != 2.41.1" }))).toEqual([]);
@@ -52,7 +50,6 @@ it("validates supported ranges, pip requirements, find patterns and archive path
     expect(paths(manifest({ pip })), pip).toEqual(["programs.tool.install.pip"]);
   expect(paths(manifest({ find: { windows: ["C:/Program Files/Git/cmd/git.exe", "%PATH%"] } }))).toEqual([]);
   expect(paths(manifest({ find: { linux: ["~/x-*/bin", "$PATH"] } }))).toEqual([]);
-  // Each system expands only its own variable style: the other one would never match.
   expect(paths(manifest({ find: { windows: ["$PATH", "%USERPROFILE%/.cargo/bin/cargo.exe"] } }))).toEqual([
     "programs.tool.install.find.windows",
   ]);
@@ -60,7 +57,6 @@ it("validates supported ranges, pip requirements, find patterns and archive path
   expect(paths(manifest({ find: { windows: ["C:/**/git.exe"] } }))).toEqual([
     "programs.tool.install.find.windows.0",
   ]);
-  // At most two segments with *: more would enumerate whole drives.
   expect(paths(manifest({ find: { linux: ["/*/*/*/x"] } }))).toEqual(["programs.tool.install.find.linux.0"]);
   expect(paths(manifest({ find: { windows: ["C:\\a*\\b*\\c*"] } }))).toEqual([
     "programs.tool.install.find.windows.0",
@@ -96,7 +92,6 @@ it("validates supported ranges, pip requirements, find patterns and archive path
     expect(paths(entry(url)), url).toEqual(["programs.tool.install.download.linux-x64.path"]);
 });
 
-// REQ-FUNC-aa09d82e, REQ-FUNC-d30d568c
 it("tells archives from single files and names the stored file", () => {
   expect(downloadForm("https://h.test/a/probe-rs.tar.xz")).toBe("tar");
   expect(downloadForm("https://h.test/a/x.TGZ?sig=1")).toBe("tar");
@@ -112,7 +107,6 @@ it("tells archives from single files and names the stored file", () => {
   expect(downloadName({ url: "https://h.test/r/" })).toBeUndefined();
 });
 
-// REQ-FUNC-514708b5, REQ-SEC-ba78d876
 it("compares dotted versions numerically against every comparator of a range", () => {
   expect(versionInRange("2.44.0", ">=2.40")).toBe(true);
   expect(versionInRange("2.39.1", ">=2.40")).toBe(false);
@@ -127,7 +121,6 @@ it("compares dotted versions numerically against every comparator of a range", (
   expect(versionInRange("dev", ">=0")).toBe(false);
 });
 
-// REQ-FUNC-13ef1c0c, REQ-FUNC-86daf060
 it("validates program statuses and the programs and provision channels", () => {
   const statuses = [
     { name: "esptool", kind: "pip", state: "ready", version: "5.6.0" },
@@ -151,7 +144,6 @@ it("validates program statuses and the programs and provision channels", () => {
     { name: "x", kind: "pip", state: "missing", problem: "other" },
   ])
     expect(pluginProgramStatusSchema.safeParse(bad).success, JSON.stringify(bad)).toBe(false);
-  // REQ-FUNC-751e430e: plugins.reinstall shares the provision contract.
   for (const name of ["plugins.programs", "plugins.provision", "plugins.reinstall"] as const) {
     const channel = channels[name];
     expect(channel.request.parse({ id: "esp32-esptool" })).toEqual({ id: "esp32-esptool" });
@@ -161,7 +153,6 @@ it("validates program statuses and the programs and provision channels", () => {
   }
 });
 
-// REQ-FUNC-c12941f3, REQ-SEC-0bc97768
 it("accepts http and https index and proxy settings, with or without credentials", () => {
   for (const plugins of [
     { index: "https://mirror.example/simple", proxy: "http://proxy.example:3128" },
@@ -180,7 +171,6 @@ it("accepts http and https index and proxy settings, with or without credentials
     expect(settingsPatchSchema.safeParse({ plugins: bad }).success, JSON.stringify(bad)).toBe(false);
 });
 
-// REQ-FUNC-12ee8b64, REQ-DATA-fcbcb9dc
 it("reads .7z downloads as their own form, for windows-x64 only, with a named executable", () => {
   expect(downloadForm("https://h.test/r/ngspice-47_64.7z")).toBe("7z");
   expect(downloadForm("https://h.test/r/x.7Z?mirror=1")).toBe("7z");
@@ -194,7 +184,6 @@ it("reads .7z downloads as their own form, for windows-x64 only, with a named ex
   expect(paths(seven("linux-x64", "bin/ngspice"))).toEqual(["programs.tool.install.download.linux-x64.url"]);
 });
 
-// REQ-FUNC-38f964da, REQ-DATA-fcbcb9dc
 it("accepts uses only for find or download programs of the same plugin, once each, never itself", () => {
   const version = { args: ["--version"], match: "(d+)" };
   const plugin = (uses: unknown, engine: unknown = { find: { linux: ["$PATH"] } }) => ({

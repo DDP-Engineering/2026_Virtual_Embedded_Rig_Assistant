@@ -1,7 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-/** Searches the tab strip's current Display-safe labels and paths. */
 export function TabSearch({
   tabs,
   select,

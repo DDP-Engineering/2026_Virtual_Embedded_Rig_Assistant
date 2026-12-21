@@ -3,7 +3,6 @@ import type { Request } from "@vera/shared";
 import { useEffect } from "react";
 import { api } from "../api/index.js";
 
-/** Drops cached run presentation and cancels old replies when app or workbench settings change. */
 export function useRunPresentation(workbenchId?: string) {
   const client = useQueryClient();
   useEffect(() => {
@@ -49,7 +48,6 @@ export function useRunPresentation(workbenchId?: string) {
   }, [client, workbenchId]);
 }
 
-/** A passive read that publishes a plugin's current program statuses under its key. */
 export function readProgramStatuses(
   client: QueryClient,
   queryKey: QueryKey,
@@ -63,7 +61,6 @@ export function readProgramStatuses(
   });
 }
 
-/** Actions retain their lifetime; only a fresh passive read publishes their current presentation. */
 export async function observeProgramAction(
   client: QueryClient,
   queryKey: QueryKey,
@@ -75,7 +72,6 @@ export async function observeProgramAction(
   try {
     result = await action();
   } catch (error) {
-    // Keep dependency failure/readiness semantics without putting an action back into the query function.
     await client.cancelQueries({ queryKey, exact: true });
     await client
       .fetchQuery({

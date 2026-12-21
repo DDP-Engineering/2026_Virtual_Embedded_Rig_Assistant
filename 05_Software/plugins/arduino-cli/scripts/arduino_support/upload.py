@@ -1,12 +1,3 @@
-"""upload: the verified binary of a passing compile run, to a serial port (spec REQ-DATA-e444904d).
-
-This module binds everything the compile's result.json records: the sketch copy and the binaries in the run folder
-and the original sketch. The binaries are copied to staging, checked again and uploaded from there, so nothing
-changed after the check reaches the board. Nothing is recompiled. The port is the call's, else sketch.yaml's default,
-else the one port that fits; a board that cannot be identified is uploaded to with a warning. With --watch the
-board's serial output after the upload is part of the result.
-"""
-
 from __future__ import annotations
 
 import json
@@ -53,7 +44,6 @@ def _load_build(cwd: Path, spelled: Path, raw: str) -> tuple[Path, dict, str]:
 
 
 def _verify(cwd: Path, run: Path, document: dict) -> None:
-    """Every recorded hash still holds: the sketch copy, the binaries and the original sketch. CONFLICT otherwise."""
     source = document["source"]
     name = source.get("name")
     if not isinstance(name, str) or not sketch.NAME.fullmatch(name):
@@ -78,9 +68,6 @@ def _verify(cwd: Path, run: Path, document: dict) -> None:
 
 
 def choose_port(records: list[dict], port: str | None, identity: str | None, fqbn: str, default: str | None) -> tuple[dict, list[dict]]:
-    """The port of an upload and what to warn about: the call's --port (checked against --identity when given), the
-    port that carries --identity, sketch.yaml's default port, the one port whose board is the build's, or the one
-    USB port. A board that is not the build's, or that cannot be identified, is a warning: the user knows the board."""
     windows = os.name == "nt"
     listed = ", ".join(f"{item['address']} ({item['boards'][0]['name'] if item['boards'] else item.get('bridge') or 'unidentified'})" for item in records) or "none"
     record = None
@@ -121,7 +108,6 @@ def choose_port(records: list[dict], port: str | None, identity: str | None, fqb
 
 
 def _shown(text: str) -> str:
-    """All of a short text, else its beginning and end."""
     if len(text) <= SHOWN:
         return text
     return f"{text[:1200]}\n[... {len(text) - 3700} characters left out, all of them in serial.log ...]\n{text[-2500:]}"
@@ -135,8 +121,6 @@ def _list(cli: Cli) -> list[dict]:
 
 
 def _stage_sketch(run: Path, source: dict, target: Path) -> None:
-    """Copies exactly the recorded sketch files to staging and checks them again: a file added to the run folder's
-    copy afterwards (a sketch.yaml with a profile or programmer) never reaches arduino-cli."""
     for item in source.get("files") or []:
         relative = item.get("path") if isinstance(item, dict) else None
         if not isinstance(relative, str) or relative.startswith(("/", "\\")) or ".." in Path(relative).parts or (os.name == "nt" and ":" in relative):
@@ -182,7 +166,6 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
     _verify(cwd, run, build)
     fqbn = build["fqbn"]
     vendor, arch, board, _ = parse_fqbn(fqbn)
-    # sketch.yaml of the sketch as it is now: its default port and baud rate.
     try:
         defaults = sketch.defaults((workspace.confined(cwd, build["source"].get("path"), "source.path") / "sketch.yaml").read_text(encoding="utf-8", errors="replace"))
     except (OSError, TypeError, workspace.PathRefused):
@@ -192,7 +175,6 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
     try:
         cli = Cli(stage)
         if args.network:
-            # A board on the network is named by its address; no serial port is looked for.
             record, port_warnings = {"address": args.port, "identity": f"network:{args.port}", "identified": False, "boards": []}, []
         else:
             record, port_warnings = choose_port(_list(cli), args.port, args.identity, fqbn, defaults.get("port"))
@@ -254,10 +236,8 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
             document["verified"] = bool(args.verify)
         listed = True
         try:
-            # A network address is the board's identity: there is no port to look for again.
             after = [record["address"]] if args.network else [item["address"] for item in _list(cli) if item["identity"] == identity]
         except (Refused, ToolFailed):
-            # The upload's outcome stands; only the port it returned on stays unknown.
             listed, after = False, []
         updated = (result or {}).get("updated_upload_port") if isinstance(result, dict) else None
         if isinstance(updated, dict) and updated.get("address"):
@@ -267,14 +247,12 @@ def run(cwd: Path, spelled: Path, environment: Environment, args: Any, document:
         elif len(after) == 1:
             document["port"]["after"] = after[0]
         elif record["address"] in after:
-            # Several ports share this identity (two boards behind the same bridge chip): the board stayed where it was.
             document["port"]["after"] = record["address"]
         else:
             document["warnings"].append(
                 problem("identity-not-found" if not after else "identity-ambiguous", f"After the upload {identity} is " + ("on no port." if not after else f"on {', '.join(after)}."), ports=after)
             )
         if success and args.watch:
-            # Opening the port restarts most boards, so the sketch's first lines are in what arrives.
             port = document["port"]["after"] or record["address"]
             baud = args.baud or defaults.get("baud") or BAUD
             received, complaint = cli.watch(port, baud, float(args.watch))

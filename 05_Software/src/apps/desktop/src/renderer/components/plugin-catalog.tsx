@@ -18,14 +18,9 @@ import { catalogRequirements, isNewCatalogEntry } from "./plugin-library.js";
 import { MaturityBadge, PluginRequirementBadges, pluginActivityLabels } from "./plugin-library-controls.js";
 import { useSettingsDraft } from "./settings-page-header.js";
 
-/** Under the `plugins` prefix, so every plugin change also reloads the catalog's installed states. */
 export const catalogKey = ["plugins", "catalog"] as const;
 const settingsKey = ["app.settings"];
 
-/**
- * The plugins of `ids` that are not installed, each after the catalog plugins it requires (also when
- * they were not selected), in selection order.
- */
 export function installOrder(view: PluginCatalogView, ids: readonly string[]): string[] {
   const byId = new Map(view.plugins.map((plugin) => [plugin.id, plugin]));
   const order: string[] = [];
@@ -40,7 +35,6 @@ export function installOrder(view: PluginCatalogView, ids: readonly string[]): s
   return order;
 }
 
-/** The catalog URL and release channel take effect together after Save. */
 function CatalogSourceSettings({
   changed,
   dirtyChanged,
@@ -166,7 +160,6 @@ function CatalogSourceSettings({
     </form>
   );
 }
-/** Why the catalog section does not show the configured remote catalog. */
 function CatalogProblem({ problem }: { problem: NonNullable<PluginCatalogView["problem"]> }) {
   const { t } = useTranslation();
   const text =
@@ -184,10 +177,6 @@ function CatalogProblem({ problem }: { problem: NonNullable<PluginCatalogView["p
   );
 }
 
-/**
- * A catalog plugin before installing it: name, version, type and summary, with a warning when the host
- * platform is known and not supported, and one when a rule can write to or permanently change a device.
- */
 export function CatalogItem({
   plugin,
   platform,
@@ -196,17 +185,13 @@ export function CatalogItem({
   install,
 }: {
   plugin: CatalogPlugin;
-  /** The host's plugin platform; undefined while unknown, which shows no platform warning. */
   platform?: PluginPlatform | undefined;
-  /** The ids of the installed plugins, for the required plugins in the details. */
   installed: ReadonlySet<string>;
   busy: boolean;
-  /** `programs`: Install with dependencies also installs the programs of every installed plugin. */
   install: (id: string, programs: boolean) => void;
 }) {
   const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
-  // The package itself, read only when the details open: everything the review shows, before install.
   const preview = useQuery({
     queryKey: ["plugins", "catalogPreview", plugin.id, plugin.sha256],
     queryFn: () => api.invoke("plugins.catalogPreview", { id: plugin.id }),
@@ -336,7 +321,6 @@ export function CatalogItem({
   );
 }
 
-/** Publication facts are distinct from installation/check times, including unknown dates. */
 export function PluginDiscoveryFacts({ entry }: { entry?: CatalogPlugin | undefined }) {
   const { t } = useTranslation();
   const activities = pluginActivityLabels(t);
@@ -356,7 +340,6 @@ export function PluginDiscoveryFacts({ entry }: { entry?: CatalogPlugin | undefi
   );
 }
 
-/** Explicit refresh action shares the global management toolbar. */
 export function CatalogUpdateCheck() {
   const { t } = useTranslation();
   const client = useQueryClient();
@@ -383,7 +366,6 @@ export function CatalogUpdateCheck() {
   );
 }
 
-/** Source settings stay above the library; packs are installed through Install a pack (plugin-packs.tsx). */
 export function CatalogSettings({
   catalog,
   dirtyChanged,

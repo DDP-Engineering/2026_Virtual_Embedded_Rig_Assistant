@@ -1,4 +1,3 @@
-// REQ-UX-b429f75e REQ-FUNC-d574903d REQ-FUNC-f2e13325 REQ-DATA-9d9c02ca REQ-REL-4565527c REQ-SEC-52ab6119
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";

@@ -51,19 +51,16 @@ export type DelegatedConfiguration = z.infer<typeof delegatedConfigurationSchema
 
 export type DelegatedLaunchRequest = z.input<typeof delegatedLaunchRequestSchema>;
 
-/** Durable identifiers for the first turn of a delegated session. */
 export interface DelegatedTurnIdentity {
   sessionId: string;
   turnId: string;
   messageId: string;
 }
 
-/** A launch result also reports the child's current mode, so the parent sees an Auto-edit start. */
 export interface DelegatedLaunch extends DelegatedTurnIdentity {
   mode: PermissionMode;
 }
 
-/** Keep launch and child shutdown cancellable when provider metadata is still pending. */
 export async function prepareDelegatedModel(gateway: LlmGateway, model: string, signal: AbortSignal) {
   signal.throwIfAborted();
   const preparation = gateway.prepareModel?.(model, signal);

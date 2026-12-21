@@ -1,4 +1,3 @@
-// REQ-DATA-c4be21a4 REQ-SEC-e7d03547
 import type { DiagnosticEntry, DiagnosticManifest, ProgramRunRecord } from "@vera/shared";
 import type { WorkbenchHistory } from "./bundle.js";
 
@@ -102,7 +101,6 @@ function eventLine(entry: DiagnosticEntry): string {
     .join(", ")}`;
 }
 
-/** Renders the export's human-readable summary from its observed outcomes and existing metadata. */
 export function summaryMarkdown(
   manifest: DiagnosticManifest,
   entries: readonly DiagnosticEntry[],

@@ -1,7 +1,6 @@
 import { pluginManifestSchema } from "@vera/shared";
 import type { LoadedPlugin } from "./store.js";
 
-/** A loaded plugin without files on disk; the first program gets version 5.1.0. */
 export function plugin(
   id: string,
   programs: string[],

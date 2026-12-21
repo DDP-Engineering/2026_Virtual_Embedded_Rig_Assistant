@@ -1,4 +1,3 @@
-// REQ-REL-6b7f009b REQ-UX-a033771c
 import { GIT_HISTORY_PAGE_SIZE, type GitHistoryResponse } from "@vera/shared";
 import { useTranslation } from "react-i18next";
 

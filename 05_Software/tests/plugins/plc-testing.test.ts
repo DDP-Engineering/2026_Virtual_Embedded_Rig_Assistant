@@ -1,11 +1,3 @@
-// The plc-testing plugin without a PLC or a vendor tool. plc-tool designs plc-engineering's two-pump example (placeholder
-// data) into an application run folder; plc-test-tool prepares the plugin's example plan against it, simulates it on
-// its scan interpreter of the generated Structured Text and evaluates observations. Every helper call runs under a
-// sitecustomize guard that makes opening a socket or starting a process fail. Passing these tests proves neither a
-// vendor runtime nor CPU timing: the simulator is a simplified scan model.
-// REQ-DATA-1c345177 REQ-FUNC-7076c09d REQ-SEC-8b1b06a1 REQ-FUNC-2677eee0 REQ-REL-e5841024 REQ-FUNC-9f3dd79c
-// REQ-REL-8cd28bdd REQ-FUNC-8e1fe64d REQ-REL-a054e482 REQ-FUNC-ec001af1 REQ-FUNC-634190e1 REQ-FUNC-3e8e5324
-// REQ-TEST-23cb3bec
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -29,7 +21,6 @@ const manifest = (): PluginManifest => parse(readFileSync(join(pluginFolder, "pl
 // biome-ignore lint/suspicious/noExplicitAny: printed JSON documents and fixture data, checked field by field.
 type Json = Record<string, any>;
 
-/** plc-test-tool uses the standard library only: any Python 3.11+ runs it. */
 const python = (() => {
   const name = process.env.VERA_TEST_PYTHON ?? (windows ? "python" : "python3");
   const found = spawnSync(
@@ -86,7 +77,6 @@ function helper(file: string, args: string[], env: Record<string, string> = {}):
   }
   return { code: result.status, json, stdout: result.stdout ?? "", stderr: result.stderr ?? "" };
 }
-/** plc-test-tool, always under the socket and process guard. */
 const ptt = (args: string[], env: Record<string, string> = {}) => helper(script, args, env);
 const codes = (run: Run): string[] => (run.json.errors ?? []).map((error: Json) => error.code);
 const sha = (file: string) => createHash("sha256").update(readFileSync(file)).digest("hex");
@@ -109,7 +99,6 @@ async function changeText(file: string, from: string, to: string) {
   expect(before, `${file} holds ${from}`).toContain(from);
   await writeFile(file, before.replace(from, to));
 }
-/** prepare the (possibly changed) plan; returns the prepared run folder, workbench-relative. */
 function prepare(runId = "prepared", plan = PLAN): string {
   const run = ptt(["prepare", "--plan", plan, "--application", APP, "--run-id", runId]);
   expect(run.code, run.stdout + run.stderr).toBe(0);
@@ -408,8 +397,6 @@ describe("simulate", { timeout: 120_000 }, () => {
       prepared: { sha256: sha(join(root, prepared, "prepared-plan.json")) },
     });
     expect(observations.backend.statement).toContain("not a timing test");
-    // Times: samples carry simulated time (scans x 10 ms), no runtime time; the feedback timer of T#5S runs out at
-    // 5030 ms (the run command comes in the second scan, the timer starts in the third).
     const timeout = scenario(observations, "feedback-timeout").steps as Json[];
     const [, , hold = {}, within = {}] = timeout;
     const failed = within.samples.find((sample: Json) => sample.values["Pump1_Status.Failed"] === true);
@@ -419,7 +406,6 @@ describe("simulate", { timeout: 120_000 }, () => {
     expect(hold.samples.at(-1).simulatedMs - hold.samples[0].simulatedMs).toBeGreaterThanOrEqual(4900);
     const first = scenario(observations, "auto-start-stop").steps[1].samples as Json[];
     expect(first.map((sample) => sample.values.P1_Cmd)).toEqual([false, false, true]);
-    // Every scenario starts from a cold start: the second one starts the first pump again.
     expect(scenario(observations, "alternation").steps[1].samples.at(-1).values).toEqual({
       P1_Cmd: true,
       P2_Cmd: false,
@@ -494,12 +480,10 @@ describe("simulate", { timeout: 120_000 }, () => {
       expect(failure).toHaveProperty("expected");
       expect(failure).toHaveProperty("observed");
       expect(typeof failure.simulatedMs).toBe("number");
-      // A failed expect ends the scenario: the steps after it did not run and are not counted as passed.
       expect(scenario(tested, firstFailing).steps.at(-1).verdict).not.toBe("passed");
       expect(readFileSync(join(root, run.json.run.path, "junit.xml"), "utf8")).toContain("<failure");
       await writeFile(app(file), original);
     }
-    // The protection trip is ignored and the interlocks removed: both interlock scenarios fail.
     await changeText(app("program/fb_motor.st"), "IF tFeedback.Q OR Fault THEN", "IF tFeedback.Q THEN");
     await changeText(
       app("program/prg_main.st"),
@@ -550,7 +534,6 @@ describe("simulate", { timeout: 120_000 }, () => {
       ],
       [
         "prepared-plan.json was edited",
-        // JSON 1 is not true, although Python's == calls them equal: the comparison is byte for byte.
         () =>
           changeJson(
             join(root, "electrical-automation-results/prepared/prepared-plan.json"),
@@ -708,7 +691,6 @@ describe("evaluate", { timeout: 120_000 }, () => {
       change(document);
       await writeFile(crafted, JSON.stringify(document));
     };
-    // A backend that claims success but whose samples contradict the expectation fails the scenario.
     await craft((document) => {
       const step = scenario(document, "manual-interlock").steps[1];
       step.samples[3].values.P1_Cmd = true;
@@ -722,7 +704,6 @@ describe("evaluate", { timeout: 120_000 }, () => {
       expected: { equals: false },
       observed: true,
     });
-    // Aborted, not started, skipped and missing steps are never passed.
     await craft((document) => {
       scenario(document, "auto-start-stop").status = "aborted";
       scenario(document, "auto-start-stop").error = { code: "stopped", message: "stop request" };
@@ -795,8 +776,6 @@ describe("evaluate", { timeout: 120_000 }, () => {
 });
 
 describe("hand-written Structured Text (review 2026-12-02)", { timeout: 120_000 }, () => {
-  // A two-conveyor line as a model writes it by hand: an enumeration, several names per declaration, R_TRIG, TON,
-  // TOF and TP, no plc-tags.json and no design request.
   const TYPES = "TYPE E_Line : (IDLE, START_CV2, RUN); END_TYPE\n";
   const GVL = [
     "VAR_GLOBAL",

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-c514899c REQ-FUNC-6d1fb02f REQ-UX-160f9f68
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ViewerContent } from "@vera/shared";
 import { act, createElement } from "react";
@@ -14,7 +13,6 @@ vi.mock("../../api/index.js", async () => {
   const { createMockApi } = await import("../../mocks/mockApi.js");
   return { api: createMockApi(undefined, "chat").api };
 });
-// pdf.js cannot draw in jsdom: one 600 x 800 page that renders at once.
 vi.mock("pdfjs-dist/build/pdf.worker.mjs?url", () => ({ default: "" }));
 vi.mock("pdfjs-dist", () => ({
   GlobalWorkerOptions: {},
@@ -47,7 +45,6 @@ let copied: string[] = [];
 beforeEach(() => {
   HTMLCanvasElement.prototype.getContext = (() => ({})) as never;
   copied = [];
-  // jsdom has no clipboard; record what the copy command would copy.
   document.execCommand = ((command: string) => {
     if (command === "copy") copied.push(window.getSelection()?.toString() ?? "");
     return true;
@@ -86,7 +83,6 @@ const targets: Record<string, ViewerTarget> = {
   md: { path: "docs/a.md" },
   png: { path: "img/board.png" },
 };
-// The first bytes of a PNG file.
 const png = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
 async function mount() {
@@ -215,14 +211,12 @@ it("lists a text document's commands with their shortcuts and copies only a sele
     { label: "Find text", keys: "Control+F", shown: "Ctrl+F", disabled: false },
     { label: "Go to line", keys: "Control+G", shown: "Ctrl+G", disabled: false },
   ]);
-  // Without a selection Copy does nothing; Escape closes the menu and the document keeps focus.
   await h.choose("copy-text");
   expect(copied).toEqual([]);
   await h.key(document.activeElement, "Escape");
   expect(h.menu()).toBeNull();
   expect(h.panel()?.contains(document.activeElement)).toBe(true);
   expect(h.view.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("uart.log");
-  // A selection inside the document is copied even though the menu took focus.
   const text = h.panel()?.querySelector('[data-line="2"] span:last-child')?.firstChild;
   const range = document.createRange();
   if (text) range.setStart(text, 0);
@@ -234,7 +228,6 @@ it("lists a text document's commands with their shortcuts and copies only a sele
   await h.choose("copy-text");
   expect(copied).toEqual(["uart 5"]);
   expect(h.menu()).toBeNull();
-  // A selection outside the document leaves Copy disabled.
   const outside = h.view.querySelector('[data-open="log"]')?.firstChild;
   const away = document.createRange();
   if (outside) away.selectNodeContents(outside);
@@ -298,7 +291,6 @@ it("offers only Copy for other documents and zooms a PDF from its menu like the 
 });
 
 it("opens no document menu for an image, which has no document commands", async () => {
-  // jsdom has no object URLs.
   Object.assign(URL, { createObjectURL: () => "blob:board", revokeObjectURL: () => {} });
   const h = await mount();
   await h.open("png");

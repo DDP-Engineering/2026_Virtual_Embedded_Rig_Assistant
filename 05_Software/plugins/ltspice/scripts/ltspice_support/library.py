@@ -1,7 +1,3 @@
-"""A part of LTspice's own library (spec REQ-DATA-0f9e36a3 §10): its symbol's model file, prefix and pins in netlist
-order, and the component values and directives of LTspice's example schematic for it. Read-only; paths are given
-relative to the LTspice folder (`lib/...`, `examples/...`)."""
-
 from __future__ import annotations
 
 import re
@@ -16,7 +12,6 @@ SUGGESTIONS = 12
 
 
 def _text(path: Path) -> str:
-    """LTspice writes symbols and schematics as UTF-16 (with or without a BOM), UTF-8 or Latin-1 (`µ` as 0xB5)."""
     data = path.read_bytes()[: 2 * 1024 * 1024]
     if data.startswith((b"\xff\xfe", b"\xfe\xff")):
         return data.decode("utf-16", errors="replace")
@@ -67,7 +62,6 @@ def _example(text: str) -> dict[str, Any]:
                 key = {"InstName": "inst", "Value": "value", "Value2": "value2", "SpiceLine": "spiceLine"}[parts[1]]
                 components[-1][key] = parts[2].strip()
         elif stripped.startswith("TEXT "):
-            # TEXT x y align size !directive (a leading ';' marks a comment, not a directive)
             fields = stripped.split(None, 5)
             if len(fields) == 6 and fields[5].startswith("!"):
                 directives.extend(d.strip() for d in fields[5][1:].split("\\n") if d.strip())
@@ -101,7 +95,6 @@ def part(name: str) -> dict[str, Any]:
         "model": {"file": model_name, "found": [p.relative_to(top).as_posix() for p in model_files],
                   "include": f".lib {model_name}" if model_name else None},
         "pins": pins,
-        # The instance line with each pin's name where its node goes; the user's circuit names the nodes.
         "instance": f"{prefix or 'X'}U1 {' '.join('<' + (p['name'] or str(p['order'])) + '>' for p in pins)} {value}" if pins else None,
     }
     examples = sorted(_find(top / "examples", f"{name}.asc") + [p for p in (top / "examples").rglob(f"{name}*.asc") if p.stem.casefold() != name.casefold()],

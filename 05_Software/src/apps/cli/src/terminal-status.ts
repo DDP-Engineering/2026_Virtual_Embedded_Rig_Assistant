@@ -20,7 +20,6 @@ type Copy = ControlCopy["status"];
 const missing = "—";
 const clean = (value: string) => stripVTControlCharacters(value).replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ");
 
-/** Match the Desktop meter, including small overruns that round to 100. */
 function values(s: TerminalStatus, c: Copy) {
   const u = s.usage;
   const mark = u.estimated ? "~" : "";
@@ -70,7 +69,6 @@ export function statusDetails(state: TerminalStatus, c: Copy) {
   ].join("\n");
 }
 
-/** Make room for core fields before shortening the model. Clip in terminal cells. */
 export function statusLine(
   state: TerminalStatus,
   c: Copy,

@@ -1,7 +1,6 @@
 import type { SessionState } from "@vera/shared";
 import { api } from "../../api/index.js";
 
-/** The activity entry pins a focus request to one session in one workbench. */
 export interface QuestionFocus {
   workbenchId: string;
   sessionId: string;
@@ -26,7 +25,6 @@ export function pendingQuestionFocus(
   );
 }
 
-/** Consult current activity, then deliver a still-pending card for synchronous focus. */
 export async function confirmPendingQuestionFocus(
   target: QuestionFocus,
   card: HTMLElement,
@@ -44,10 +42,7 @@ export async function confirmPendingQuestionFocus(
           (session) => session.id === target.sessionId && session.pendingQuestionId === target.questionId,
         ),
     );
-  } catch {
-    // A failed refresh cannot confirm pending status.
-  }
-  // Apply focus in this continuation so a settlement cannot change the card between check and focus.
+  } catch {}
   finish(
     pending &&
       workspace.isConnected &&

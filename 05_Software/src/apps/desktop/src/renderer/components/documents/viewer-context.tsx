@@ -1,4 +1,3 @@
-// REQ-UX-28ad0002
 import {
   type ChangeDetail,
   type FileOpenMode,
@@ -42,7 +41,6 @@ import { readTextFile } from "./read-text-file.js";
 import { TextViewer } from "./text-viewer.js";
 
 const PdfViewer = lazy(() => import("./pdf-viewer.js"));
-// Retain exact portable target variants without workbench identity supplied by callers.
 export type ViewerTarget =
   | { helpPage: string | undefined }
   | { sessionChange: { sessionId: string; changeId: number; path: string } }
@@ -59,21 +57,15 @@ export type ViewerTarget =
   | { path: string }
   | { ref: string }
   | { downloadId: string }
-  /**
-   * A workbench file shown as plain text, indexed or not (TASK-66b7d4aa); `ignored` files have no
-   * Open in default app, which PathGuard refuses (TASK-b34f2cc7).
-   */
   | { textPath: string; ignored?: boolean; hex?: true }
   | { sessionId: string; messageId: string; ref: string };
 const ViewerContext = createContext<
   ((target: ViewerTarget, imageFormat?: RasterFormat, mode?: FileOpenMode) => void) | undefined
 >(undefined);
-/** Opens a target in its document tab of the chat area (TASK-79f6ffd3). */
 export function useDocumentViewer() {
   return useContext(ViewerContext);
 }
 
-/** Where a document was left: the PDF page, the first shown text line or a scroll offset. */
 export type DocumentPlace = { page: number } | { line: number } | { scroll: number } | { offset: number };
 export interface DocumentTab {
   key: string;
@@ -88,7 +80,6 @@ export interface DocumentTab {
   gitDiff?: GitDiffResponse | undefined;
   gitHistory?: GitHistoryResponse | undefined;
   gitBranchPatch?: Response<"git.branchPatch"> | undefined;
-  /** Small-file bytes, transient and invalidated with the content attempt. */
   textBytes?: Uint8Array | undefined;
   largeText?: LargeTextFile | undefined;
   hexFile?: HexFile | undefined;
@@ -98,10 +89,8 @@ export interface DocumentTab {
   modeChoice?: FileMode | undefined;
   rememberMode?: boolean | undefined;
   error?: unknown;
-  /** Bumped by every open of the tab and by Retry; a load answers only its own attempt. */
   attempt: number;
 }
-/** The Chat tab's key in a session's tab set. */
 export const CHAT = "chat";
 const HELP = "help";
 function isGitPatch(target: ViewerTarget) {
@@ -114,9 +103,7 @@ type ClosedTab = Pick<
 interface TabSet {
   tabs: DocumentTab[];
   active: string;
-  /** Visible commit patches do not replace the ordinary tab selection in storage. */
   beforeCommitPatch?: string | undefined;
-  /** Closing the first commit patch can show Chat while the saved selection is still being restored. */
   passiveChatAfterCommitPatch?: true | undefined;
   closed: ClosedTab[];
 }
@@ -134,7 +121,6 @@ function discardHiddenPdfContent(set: TabSet, visible?: string): TabSet {
 }
 
 function watchShownFile(key: string, recheck: (key: string) => void) {
-  // Keep the timer outside the tab provider's render scope, which can retain closed PDF payloads.
   const timer = window.setInterval(() => {
     if (!document.hidden) recheck(key);
   }, 2000);
@@ -215,13 +201,11 @@ const displayName = (path: string) =>
   path.replace(/__vera_(?:display|reference)_[A-Za-z0-9_-]+\.?/g, "[REDACTED]");
 const sourcePath = (path: string) => path.replace(/\/__vera_reference_[A-Za-z0-9_-]+\.$/, "");
 const fileName = (path: string) => path.split("/").at(-1) || path;
-/** The workbench path of a plain file tab; every other tab shows a fixed revision or generated content. */
 function filePath(target: ViewerTarget): string | undefined {
   if ("textPath" in target) return target.textPath;
   if ("path" in target) return target.path;
   return undefined;
 }
-/** One tab per document: the workbench path, the artifact or the download (REQ-FUNC-89161a95). */
 export function documentKey(target: ViewerTarget): string {
   if ("helpPage" in target) return HELP;
   if ("sessionChange" in target) return `session-change:${target.sessionChange.changeId}`;
@@ -273,19 +257,14 @@ interface TabsState {
   reopen: () => void;
   togglePin: (key: string) => void;
   close: (key: string) => void;
-  /** Closes several tabs; `keep` is selected when the selected tab is among them (TASK-6c4aeed8). */
   closeMany: (keys: readonly string[], keep: string) => void;
-  /** Moves a document tab before another one, or to the end with `null`. */
   move: (key: string, before: string | null) => void;
   retry: (key: string) => void;
   refreshGitPatch: (key: string, target?: ViewerTarget, manual?: boolean) => void;
   setMode: (key: string, mode: FileMode) => void;
-  /** The place a tab was left at, given back when its document mounts again (REQ-UX-1f53a583). */
   place: (key: string) => DocumentPlace | undefined;
   setPlace: (key: string, place: DocumentPlace) => void;
-  /** The control that opened a tab's document, for Escape to return to (REQ-UX-d64f086f). */
   opener: (key: string) => HTMLElement | null;
-  /** Set by open and consumed once by the opened document, so selecting a tab never steals focus. */
   focusRequest: { current: boolean };
 }
 const TabsContext = createContext<TabsState | undefined>(undefined);
@@ -293,11 +272,6 @@ export function useDocumentTabs() {
   return useContext(TabsContext);
 }
 
-/**
- * The open documents of each session as tabs of the chat area (TASK-79f6ffd3). `scope` names the
- * session (`<workbench>/<session>`); every session keeps its own tabs for the application run.
- * `reveal` asks the app to show the chat area when a document opens behind another page.
- */
 export function DocumentViewerProvider({
   workbenchId,
   workbenchFolder,
@@ -310,7 +284,6 @@ export function DocumentViewerProvider({
   workbenchId: string;
   workbenchFolder?: string | undefined;
   scope?: string;
-  /** The session whose tabs are saved and restored (TASK-061fe00e); none keeps them for the run only. */
   sessionId?: string | undefined;
   gitLease?: number | undefined;
   reveal?: () => void;
@@ -336,7 +309,6 @@ export function DocumentViewerProvider({
   }, [scope]);
   const selectedSet = sets.get(scope) ?? EMPTY;
   const current = useMemo(() => currentGitTabs(selectedSet, gitLease), [selectedSet, gitLease]);
-  // Attempts come from one counter, so a closed and reopened tab never takes an older answer.
   const attempts = useRef(0);
   const places = useRef(new Map<string, DocumentPlace>()),
     openers = useRef(new Map<string, HTMLElement | null>()),
@@ -393,7 +365,6 @@ export function DocumentViewerProvider({
         latestSets.current.get(scope)?.tabs.find((tab) => documentKey(tab.target) === targetKey)?.key ??
         targetKey;
       const modeChoice: FileMode | undefined = imageFormat && "path" in target ? "rendered" : undefined;
-      // Reopening from inside a document keeps the control that first opened it.
       const active = document.activeElement as HTMLElement | null;
       if (!active?.closest("[data-source-current]")) openers.current.set(`${scope}\n${key}`, active);
       places.current.delete(`${scope}\n${key}`);
@@ -417,7 +388,6 @@ export function DocumentViewerProvider({
         const next: DocumentTab = {
           key: known?.key ?? key,
           target,
-          // A download keeps the file name it learned when it loaded.
           label: known && "downloadId" in target ? known.label : label,
           title: known && "downloadId" in target ? known.title : title,
           pinned: known?.pinned,
@@ -434,8 +404,6 @@ export function DocumentViewerProvider({
     },
     [scope, change, download, help, reveal, gitLease, sessionId],
   );
-  // Size and time of each loaded workbench file. A tab shown again reloads when its file changed
-  // meanwhile, for example after the agent edited it; an unchanged file keeps its loaded content.
   const stamps = useRef(new Map<string, string>());
   const fileStamp = useCallback(
     async (path: string) => {
@@ -444,7 +412,6 @@ export function DocumentViewerProvider({
     },
     [workbenchId],
   );
-  /** Load a file tab again when its file is no longer the one that was loaded. */
   const recheck = useCallback(
     (key: string) => {
       const tab = latestSets.current.get(scope)?.tabs.find((entry) => entry.key === key);
@@ -479,7 +446,6 @@ export function DocumentViewerProvider({
             });
           });
         },
-        // A file that is gone keeps its last content; opening it again reports the error.
         () => {},
       );
     },
@@ -522,8 +488,6 @@ export function DocumentViewerProvider({
     },
     [change],
   );
-  // While a file tab is shown, also beside Chat, it follows the file: the agent or another program
-  // may write it at any time.
   const shownKey = selectedSet.active;
   useEffect(() => {
     if (shownKey === CHAT || shownKey === HELP) return;
@@ -539,7 +503,6 @@ export function DocumentViewerProvider({
         const tab = set.tabs[index];
         if (!tab) return set;
         const tabs = set.tabs.filter((tab) => tab.key !== key);
-        // The closed tab's right neighbour takes its place, else the left one, else Chat.
         const closingActiveCommit = set.active === key && preservesSelection(set, key);
         const active =
           set.active !== key
@@ -626,7 +589,6 @@ export function DocumentViewerProvider({
   );
   const retry = useCallback(
     (key: string) => {
-      // The retried document takes focus again once it loads.
       focusRequest.current = true;
       change((set) => ({
         ...set,
@@ -700,8 +662,6 @@ export function DocumentViewerProvider({
     },
     [current.tabs, scope, change],
   );
-  // ---- Saving and restoring a session's tabs in localStorage (TASK-061fe00e).
-  /** Sessions whose stored tabs were read (and checked) in this run; only those are saved. */
   const restored = useRef(new Set<string>());
   const owners = useRef(new Map<string, TabStorageOwner>());
   const pending = useRef(new Set<string>());
@@ -714,7 +674,6 @@ export function DocumentViewerProvider({
       if (!owner) continue;
       const set = latestSets.current.get(owned) ?? EMPTY;
       const record = projectTabs(set, (key) => places.current.get(`${owned}\n${key}`));
-      // A restore can schedule the same semantic record; do not rewrite its original bytes.
       if (JSON.stringify(record) !== JSON.stringify(readTabs(localStorage, owner)))
         writeTabs(localStorage, owner, record);
     }
@@ -735,7 +694,6 @@ export function DocumentViewerProvider({
       flush();
     };
   }, [flush]);
-  // Only changes to the saved projection schedule a write; patch content and focus are transient.
   useEffect(() => {
     const previous = seen.current.get(scope);
     if (previous === current) return;
@@ -750,14 +708,11 @@ export function DocumentViewerProvider({
     if (previous && JSON.stringify(projectTabs(previous)) !== JSON.stringify(projectTabs(current)))
       schedule(scope);
   }, [current, scope, schedule]);
-  // A session's stored tabs come back the first time it is shown in a run, without those whose
-  // documents are gone; tabs opened meanwhile stay after them.
   useEffect(() => {
     if (!sessionId || restored.current.has(scope) || !workbenchId || !workbenchFolder) return;
     const owner = { folder: workbenchFolder, workbenchId, sessionId };
     owners.current.set(scope, owner);
     const record = readTabs(localStorage, owner);
-    // The record's schema mirrors ViewerTarget and DocumentPlace; it only spells optionals out.
     const stored = record && {
       active: record.active,
       tabs: record.tabs.map((tab) => ({
@@ -795,7 +750,6 @@ export function DocumentViewerProvider({
             await api.invoke("docs.stat", { workbenchId, path: key.slice(5) });
             return true;
           } catch (error) {
-            // Only a document that is gone is left out; any other failure shows in its tab.
             return (error as { code?: unknown } | null)?.code !== "NOT_FOUND";
           }
         }),
@@ -804,7 +758,6 @@ export function DocumentViewerProvider({
       const kept = stored.tabs.filter((_, i) => exists[i]);
       setSets((map) => {
         const live = map.get(owned) ?? EMPTY;
-        // A document opened while the check ran keeps its live tab, target and place.
         const liveKeys = new Set([...live.tabs, ...live.closed].map((tab) => tab.key));
         const fresh = kept.filter((tab) => !liveKeys.has(documentKey(tab.target)));
         for (const tab of fresh)
@@ -819,7 +772,6 @@ export function DocumentViewerProvider({
           attempt: ++attempts.current,
         }));
         const restoredKeys = new Set(restoredTabs.map((tab) => tab.key));
-        // Passive Chat after closing an early commit patch is not a user selection.
         const savedActive = restoredKeys.has(stored.active) ? stored.active : CHAT;
         const passiveChat = live.active === CHAT && live.passiveChatAfterCommitPatch;
         const active = map.has(owned) && !passiveChat ? live.active : savedActive;
@@ -842,14 +794,12 @@ export function DocumentViewerProvider({
         });
       });
       restored.current.add(owned);
-      // A record that lost tabs is rewritten without them.
       if (kept.length !== stored.tabs.length) schedule(owned);
     })();
     return () => {
       alive = false;
     };
   }, [scope, sessionId, workbenchId, workbenchFolder, download, help, schedule]);
-  // Restored tabs cost nothing until shown. PDFs release their payload when hidden and load on return.
   const loading = useRef(new Set<string>());
   const runningGitPreviews = useRef(0);
   const waitingGitPreview = useRef(false);
@@ -907,7 +857,6 @@ export function DocumentViewerProvider({
         setSets((map) => {
           const set = map.get(scope);
           const found = set?.tabs.find((entry) => entry.key === key);
-          // A closed, reopened or retried tab ignores this late answer.
           if (!set || !found || found.attempt !== attempt) return map;
           if (result.content?.kind === "pdf" && (scope !== activeScope.current || set.active !== key))
             return map;
@@ -1004,7 +953,6 @@ export function DocumentViewerProvider({
         "runId" in target
           ? api.invoke("runs.log", { workbenchId, id: target.runId, full: true }).then((log) => {
               if (log.id !== target.runId) throw veraError("NOT_FOUND");
-              // A log longer than the host sends arrives as its tail; the first line says so.
               const lines = (log.truncated ? `[${t("runs.tailOnly")}]\n${log.text}` : log.text).split("\n");
               return {
                 workbenchId,
@@ -1203,14 +1151,11 @@ export function DocumentBody({
   largeText?: LargeTextFile | undefined;
   hexFile?: HexFile | undefined;
   imageFile?: ImageFile | undefined;
-  /** Where the document was left; without it the cited unit is shown (REQ-UX-1f53a583). */
   place?: DocumentPlace | undefined;
   onPlace?: ((place: DocumentPlace) => void) | undefined;
   retry?: (() => void) | undefined;
-  /** Bumped by Ctrl+F and Ctrl+G in the tab (TASK-4c04273a). */
   findRequest?: number;
   gotoRequest?: number;
-  /** A zoom step from the document menu (TASK-0ec8c0d0); PDFs only. */
   zoomRequest?: ZoomRequest | undefined;
 }) {
   const { t } = useTranslation();
@@ -1218,7 +1163,6 @@ export function DocumentBody({
   const kept = useRef(place);
   const report = useRef(onPlace);
   report.current = onPlace;
-  // Scrolled documents report their offset as their place (paged and line views report their own).
   useEffect(() => {
     const body = node.current;
     if (!body) return;

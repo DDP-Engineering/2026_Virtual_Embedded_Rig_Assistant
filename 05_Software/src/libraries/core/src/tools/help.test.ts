@@ -1,4 +1,3 @@
-// REQ-FUNC-2a87401e, REQ-SEC-3cb78ea6
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -192,7 +191,6 @@ it("loads a skill by a name or file written another way and says which of the tw
     JSON.parse((await registry.execute(ctx, "load_skill", args, signal)).text);
   for (const name of ["Pin-Check", "pin_check", "pin check"])
     expect(await load({ name })).toEqual({ name: "pin-check", text: "See ./reference/pins.md.\n" });
-  // The file as the instructions cite it.
   for (const file of ["./reference/pins.md", "reference/./pins.md", "reference/pins.md"])
     expect(await load({ name: "pin-check", file })).toEqual({
       name: "pin-check",
@@ -207,7 +205,6 @@ it("loads a skill by a name or file written another way and says which of the tw
     code: "NOT_FOUND",
     error: "There is no skill pincheck. Enabled skills: create-plugin, pin-check.",
   });
-  // Leaving the skill folder is still refused.
   expect(await load({ name: "pin-check", file: "../other/SKILL.md" })).toMatchObject({ code: "DENIED" });
 });
 

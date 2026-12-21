@@ -64,11 +64,6 @@ function fixture(changed?: (owner: string, id: string) => void) {
   };
 }
 
-/**
- * ConPTY's echo of keys typed one by one into PSReadLine, as captured from powershell.exe at 36 columns:
- * each key is drawn at an explicit position, and a key in the last column is followed by a space and a
- * CR that wrap the row.
- */
 function conptyEcho(text: string, row: number, column: number, columns: number): string {
   let out = "";
   for (const char of text) {
@@ -86,7 +81,6 @@ function conptyEcho(text: string, row: number, column: number, columns: number):
 
 describe("agent copy of a terminal narrower than its lines", () => {
   const command = "Write-Output 'TERMINAL-MARKER-7731'; Get-Content -Encoding UTF8 nothing.txt";
-  // The capture, byte for byte: startup queries, the prompt, a first frame, then one frame per key.
   const capture = `\x1b[1t\x1b[c\x1b[?1004h\x1b[?9001hPS C:\\> \x1b[1;9H${command.slice(0, 16)}${conptyEcho(command.slice(16), 1, 25, 36)}\r\nTERMINAL-MARKER-7731\r\n`;
   async function shared() {
     const f = fixture();
@@ -99,24 +93,20 @@ describe("agent copy of a terminal narrower than its lines", () => {
 
   it("joins a typed command the line editor wrapped at the panel width", async () => {
     const { f, terminal, agent, print } = await shared();
-    // PTY callbacks split anywhere.
     for (let at = 0; at < capture.length; at += 7) print(capture.slice(at, at + 7));
     expect(capture).toContain("E \r\x1b[2;1H");
     expect(agent()).toBe(`PS C:\\> ${command}\nTERMINAL-MARKER-7731\n`);
-    // The panel keeps the raw stream; its emulator draws the wrap itself.
     expect(f.service.output("bench-a", terminal.id).output).toContain("E \r\x1b[2;1H");
     await f.service.closeAll();
   });
 
   it("joins readline's wrap without cursor positioning and follows a resize", async () => {
     const { f, terminal, agent, print } = await shared();
-    // Two PTY callbacks: one ends with the wrap's space, the next starts with its CR.
     print(`$ ${"x".repeat(34)} `);
     print("\ryz\r\n");
     expect(agent()).toBe(`$ ${"x".repeat(34)}yz\n`);
     f.service.resize("bench-a", terminal.id, 20, 24);
     print(`$ ${"a".repeat(18)} \rbc\r\n$ ${"d".repeat(33)} \re\r\n`);
-    // At 20 columns the 33-character line is no wrap: its CR is a redraw, which keeps the last state (S7).
     expect(agent()).toBe(`$ ${"x".repeat(34)}yz\n$ ${"a".repeat(18)}bc\ne\n`);
     await f.service.closeAll();
   });
@@ -126,7 +116,6 @@ describe("agent copy of a terminal narrower than its lines", () => {
     const full = "y".repeat(36);
     print(`50% \r60% \r70%\r\n${full}\r\n${full}\r${full}\r\n`);
     print(`${"z".repeat(35)}  \rw\r\n`);
-    // A progress line redrawn with CR costs one line (S7); the wrap of the typed line is still joined.
     expect(agent()).toBe(`70%\n${full}\n${full}\n${"z".repeat(35)} w\n`);
     await f.service.closeAll();
   });
@@ -341,7 +330,6 @@ describe("user terminal host", () => {
     const reader = f.service.reader("bench-a");
     const result = JSON.parse(reader.publish(JSON.stringify(reader.read(a.id))));
     expect(result.text.length).toBeLessThanOrEqual(12000);
-    // The bounded window starts at a whole line, never inside one.
     expect(result.text).toMatch(/^0123456789\n/);
     expect(result.truncated).toBe(true);
   });
@@ -350,7 +338,6 @@ describe("user terminal host", () => {
       a = await f.service.create("bench-a", 80, 24);
     const reader = f.service.reader("bench-a");
     const listed = () => JSON.parse(reader.publish(JSON.stringify(reader.read())));
-    // An open terminal the user has not shared: an empty list alone would read as "no terminal".
     expect(listed()).toMatchObject({
       terminals: [],
       message: expect.stringContaining("Allow agent to read this terminal"),
@@ -439,7 +426,6 @@ describe("user terminal host", () => {
       start: 11,
       output: `${line.slice(11)}\n${"y".repeat(20)}`,
     });
-    // A line break close to the cut still starts the kept output at a whole line.
     f.processes[0]?.print(`${"z".repeat(30)}\n${"w".repeat(f.limits.bufferChars - 40)}`);
     expect(f.service.output("bench-a", a.id).output).toBe("w".repeat(f.limits.bufferChars - 40));
   });
@@ -475,7 +461,6 @@ describe("user terminal host", () => {
     f.service.resume();
     expect(await f.service.create("bench-a", 80, 24)).toMatchObject({ shared: false });
   });
-  // REQ-FUNC-7509bd1e
   it("refuses a terminal above the resolved count and keeps open ones when it is lowered", async () => {
     const f = fixture();
     f.limits.terminals = 2;
@@ -489,7 +474,6 @@ describe("user terminal host", () => {
     await Promise.all(Array.from({ length: 7 }, () => f.service.create("bench-a", 80, 24)));
     expect(f.service.list("bench-a")).toHaveLength(9);
   });
-  // REQ-FUNC-240f4e02
   it("keeps the buffer each terminal had when it opened, trimmed at a line", async () => {
     const f = fixture();
     f.limits.bufferChars = 64 * 1024;
@@ -504,7 +488,6 @@ describe("user terminal host", () => {
     expect(small.start + small.output.length).toBe(110000);
     expect(f.service.output("bench-a", b.id).output).toHaveLength(110000);
   });
-  // REQ-FUNC-ef931b1f
   it("gives the agent the resolved output size within the given tool result size", async () => {
     const f = fixture();
     const a = await f.service.create("bench-a", 80, 24);
@@ -513,7 +496,6 @@ describe("user terminal host", () => {
     const reader = f.service.reader("bench-a");
     const read = () => JSON.parse(reader.publish(JSON.stringify(reader.read(a.id)), 64000));
     expect(read()).toMatchObject({ text: expect.any(String), truncated: true });
-    // The window is the given size, less the start of the line it cut: 11 characters a line.
     const whole = (size: number) => Math.floor(size / 11) * 11;
     expect(read().text).toHaveLength(whole(12000));
     f.limits.agentChars = 3000;
@@ -562,7 +544,6 @@ it("keeps the tail of a bounded capture and gives the agent a clean VT projectio
   expect(JSON.parse(reader.publish(capture)).text).toContain("private-token-123");
 });
 
-// S6, S7 and M11 of the 2026-12-19 review: what terminal_read gives the agent.
 describe("agent copy after a clear, of redraws and of the only shared terminal", () => {
   it("starts after the last clear screen, like the panel, and is not marked cut by the text before it", async () => {
     const f = fixture(),
@@ -572,7 +553,6 @@ describe("agent copy after a clear, of redraws and of the only shared terminal",
     const agent = () => JSON.parse(reader.publish(JSON.stringify(reader.read(a.id))));
     f.processes[0]?.print("old error: flash failed\r\n".repeat(20_000));
     expect(agent().truncated).toBe(true);
-    // What `clear` sends.
     f.processes[0]?.print("\u001b[H\u001b[2J\u001b[3J$ make\r\nok\r\n");
     expect(agent()).toEqual({ terminals: [expect.objectContaining({ id: a.id })], text: "$ make\nok\n" });
     await f.service.closeAll();
@@ -600,7 +580,6 @@ describe("agent copy after a clear, of redraws and of the only shared terminal",
     const listed = () => JSON.parse(reader.publish(JSON.stringify(reader.read())));
     f.service.consent("bench-a", a.id, true);
     expect(listed()).toMatchObject({ terminals: [{ id: a.id }], text: "first\n" });
-    // With two shared terminals the agent chooses: only the list.
     f.service.consent("bench-a", b.id, true);
     expect(listed().terminals).toHaveLength(2);
     expect(listed()).not.toHaveProperty("text");
@@ -620,7 +599,6 @@ describe("agent copy after a clear, of redraws and of the only shared terminal",
       "$ vi\r\n\u001b[?47hscreen\u001b[?47l\u001b[?1047hscreen\u001b[?1047l$ make\r\nok\r\n",
     );
     expect(agent()).toBe("$ less log.txt\n$ vi\n$ make\nok\n");
-    // A program still on the alternate screen is what the panel shows.
     f.processes[0]?.print("$ top\r\n\u001b[?1049hTasks: 12\r\n");
     expect(agent()).toBe("$ less log.txt\n$ vi\n$ make\nok\n$ top\nTasks: 12\n");
     await f.service.closeAll();
@@ -635,7 +613,6 @@ describe("agent copy after a clear, of redraws and of the only shared terminal",
     const agent = () => JSON.parse(reader.publish(JSON.stringify(reader.read(a.id)))).text as string;
     const block = "Get-Item .\n'private-token-123'";
     const codes = Array.from(block, (char) => char.charCodeAt(0)).join(",");
-    // PSReadLine colours the echoed line.
     f.processes[0]?.print(
       `PS C:\\bench> \u001b[93mInvoke-Expression\u001b[0m (-join [char[]](${codes}))\r\nDirectory: C:\\\r\n`,
     );

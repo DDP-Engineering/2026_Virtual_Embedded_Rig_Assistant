@@ -89,7 +89,6 @@ export class ChatgptAuth {
       signal: attempt.ctrl.signal,
       notify: (event) => {
         if (event.type !== "auth_url" || this.pending !== attempt || attempt.ctrl.signal.aborted) return;
-        // Promise rejection is consumed and aborts login; no raw URL is projected to renderer.
         void this.host.openExternal(event.url).catch(() => {
           if (this.pending !== attempt || attempt.ctrl.signal.aborted) return;
           this.error = { code: "PROVIDER", messageKey: "chatgpt.browserFailed" };

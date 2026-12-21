@@ -7,7 +7,6 @@ import { runPreview } from "./terminal-preview.js";
 vi.mock("./terminal-preview.js", () => ({ runPreview: vi.fn(async () => {}) }));
 vi.mock("./session-host.js", () => ({ withSessionHost: vi.fn() }));
 vi.mock("./profile-terminal.js", () => ({
-  // A connection with --provider is a standalone chat; any other uses the desktop profile.
   profileOptions: vi.fn((args: string[]) => (args.includes("--provider") ? undefined : { open: {} })),
   withProfileSession: vi.fn(),
 }));
@@ -79,7 +78,6 @@ it("finds the nearest workbench above the terminal directory", async () => {
   }
 });
 
-/** Runs `body` with an interactive console; `added(signal)` returns the listeners the command registered. */
 async function interactive(
   body: (added: (signal: NodeJS.Signals) => ((s: NodeJS.Signals) => void)[]) => Promise<void>,
 ) {
@@ -112,7 +110,6 @@ it("exits at once on a Ctrl+C during cleanup after the chat screen closed, and r
     vi.mocked(withSessionHost).mockImplementationOnce(async (_options, _logger, signal, _key, use) => {
       await use({} as never);
       expect(signal.aborted).toBe(false);
-      // The screen is closed; programs and leases are being released when the user presses Ctrl+C.
       for (const listener of added("SIGINT")) listener("SIGINT");
       expect(exit).toHaveBeenCalledWith(130);
     });
@@ -131,7 +128,6 @@ it("starts cleanup when the terminal closes (SIGHUP) or its output breaks, witho
     vi.mocked(runPreview).mockImplementationOnce(async (_language, signal) => {
       for (const listener of added("SIGHUP")) listener("SIGHUP");
       expect(signal?.aborted).toBe(true);
-      // Closing the console repeats the event; it never cuts the cleanup short.
       for (const listener of added("SIGHUP")) listener("SIGHUP");
     });
     vi.mocked(withSessionHost).mockImplementationOnce(async (_options, _logger, signal, _key, use) => {

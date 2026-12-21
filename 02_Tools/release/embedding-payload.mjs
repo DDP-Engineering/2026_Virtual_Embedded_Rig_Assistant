@@ -11,7 +11,6 @@ function sha256(bytes) {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-/** Build the package member list using the registered models and source checkout pins. */
 export async function embeddingPayload(manifests = undefined) {
   const models = manifests ?? (await Promise.all(embeddingModelIds.map(readBundledModel)));
   const files = [];
@@ -28,7 +27,6 @@ export async function embeddingPayload(manifests = undefined) {
   return files;
 }
 
-/** Check installed paths against source pins, independent of any delivered manifest. */
 export async function checkEmbeddingPayload(files, readMember) {
   for (const file of files) {
     let bytes;

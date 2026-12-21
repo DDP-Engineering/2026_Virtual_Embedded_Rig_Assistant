@@ -1,8 +1,6 @@
 import { resolveConfig } from "electron-vite";
 import { build, createServer } from "vite";
 
-// Keep the development probe's builds separate from the native acceptance app.
-// Preparation finishes before the renderer readiness deadline starts.
 const mode = process.argv[2];
 if (!["--prepare", "--serve"].includes(mode) || !process.env.VERA_BUILD_ROOT) {
   throw new Error("Use --prepare or --serve with an isolated VERA_BUILD_ROOT");

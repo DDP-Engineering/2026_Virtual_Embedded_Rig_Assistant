@@ -1,4 +1,3 @@
-// REQ-SEC-13ab0003: real approval gate + process at the verify/spawn replacement boundary.
 import { spawn } from "node:child_process";
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -51,7 +50,6 @@ it("an approved run executes its original helper when a new hash is trusted afte
       ...request,
       beforeSpawn: async () => {
         await request.beforeSpawn?.();
-        // Deterministic barrier: old approval already consumed and its final integrity check succeeded.
         await writeFile(join(source, "helper.mjs"), "export const value='NEW-HASH-CODE';\n");
         await store.trustScoped("echo-tools", (await store.reviewScoped("echo-tools")).sha256);
         changed = true;

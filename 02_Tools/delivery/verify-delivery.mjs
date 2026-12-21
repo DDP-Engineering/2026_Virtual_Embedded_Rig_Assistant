@@ -26,11 +26,6 @@ import {
 } from "./delivery-common.mjs";
 import { verifyEmbeddingArchive } from "./verify-embedding-archive.mjs";
 
-// Checks a delivery folder (default: the one this checkout builds) without changing or publishing anything:
-// every SHA256SUMS and delivery.json entry, pinned desktop model members, the expected files per part,
-// the apt repository of the deb (signature with gpgv, hashes), the plugin zips against the catalog indexes
-// and the offline components against the Desktop pins. Exit 1 on any mismatch. --gpgv names gpgv when it is
-// neither on PATH nor in Git for Windows.
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: {
@@ -59,7 +54,6 @@ const version = manifest?.version;
 if (manifest && basename(folder) !== deliveryFolderName(version))
   problem(manifestName, `version ${version} does not match the folder name ${basename(folder)}`);
 
-/** The files of a part folder, and their SHA256SUMS problems. */
 async function partFiles(part) {
   const path = join(folder, part);
   if (!existsSync(path)) return undefined;
@@ -147,7 +141,6 @@ if (pluginFiles) {
     const sig = `${name}.sig`;
     if (!pluginFiles.includes(sig)) {
       if (signed) problem("plugins", `${sig}: missing`);
-      // Judged by the signature files, not by the flag that the folder under test records about itself.
       else unsigned.push(name);
       continue;
     }
@@ -197,7 +190,6 @@ for (const name of depsFiles ?? [])
   if (!platforms.some((platform) => name === `vera-plugin-deps-${version}-${platform}.zip`))
     problem("plugin-deps", `${name}: unexpected file`);
 
-// Loaded only for a delivery with components: it reads the pins from the Desktop TypeScript sources.
 const componentFiles = await partFiles("components");
 present.components = Boolean(componentFiles);
 if (componentFiles) {

@@ -1,11 +1,9 @@
-// REQ-FUNC-b975a8b5, REQ-DATA-fd1933a1
 import { z } from "zod";
 import { advancedSettings } from "./advanced-settings.js";
 import { validArtifactName } from "./refs.js";
 import { sessionIdSchema } from "./session.js";
 
 const MiB = 1024 * 1024;
-/** The largest Download size; each approval binds the session's own value (REQ-FUNC-8a1eea8b). */
 export const DOWNLOAD_MAX_BYTES = advancedSettings.downloadMB.max * MiB;
 export const downloadIdSchema = z
   .string()
@@ -18,7 +16,6 @@ export const downloadFilenameSchema = z
 const downloadUrlSchema = z
   .url({ protocol: /^https?$/ })
   .max(4096)
-  // A host is required; a user name and password before it are kept as written (REQ-SEC-740f01ff).
   .regex(/^https?:\/\/(?:[^\\/?#@]*@)?[^\\/?#@]+(?:[/?#]|$)/i);
 export const downloadApprovalSchema = z.strictObject({
   url: downloadUrlSchema,

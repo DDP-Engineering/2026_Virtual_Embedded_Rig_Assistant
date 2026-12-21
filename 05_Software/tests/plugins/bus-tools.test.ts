@@ -1,16 +1,3 @@
-// The bus-tools plugin without a bus adapter. Default tests check the package, the risk rules and bus-tool against a
-// simulated Bus Pirate 5 in BPIO2 mode: a fake pyserial (tests/fixtures/bus-tools/fake-serial) parses the helper's
-// COBS/FlatBuffers requests with the official flatbuffers runtime and answers for a simulated BME280, I2C EEPROM, SPI
-// flash and UART peer - offline evidence only, never proof of a real adapter. Its error text, asynchronous UART data
-// and pin labels follow the firmware source. The runner block uses the real
-// ProgramRunner, lease folder, Stop and cleanup run. VERA_TEST_BUS_PIRATE_PORT, VERA_TEST_BUS_PIRATE_TERMINAL and
-// VERA_TEST_BUS_PIRATE_IDENTITY name a real adapter for the read-only hardware test.
-// REQ-DATA-634d35da REQ-SEC-9350b6ae REQ-FUNC-4dadea40 REQ-FUNC-0163b91b REQ-SEC-1c72e308 REQ-FUNC-971cb423
-// REQ-REL-793a44d8 REQ-REL-023c37ad REQ-FUNC-ebf73436 REQ-SEC-2ec2103d REQ-SEC-145e1953 REQ-FUNC-edb1741e
-// REQ-REL-28754edd REQ-FUNC-e5a016ac REQ-SEC-b30461f8 REQ-SEC-a8f13a1a REQ-SEC-85225742 REQ-FUNC-1dcdbb05
-// REQ-REL-077448a5 REQ-REL-87418271 REQ-REL-f430ec06 REQ-REL-737b96ec REQ-FUNC-3223c457 REQ-FUNC-d9a201a5
-// REQ-REL-c63f36b2 REQ-REL-10ae6ea5 REQ-FUNC-cd3227bc REQ-SEC-d8671786 REQ-FUNC-e62ad15a
-// REQ-SEC-f0aa9c76 REQ-FUNC-1f2ee7cc REQ-TEST-e0a0dfe1
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -33,7 +20,6 @@ const windows = process.platform === "win32";
 const manifest = (): PluginManifest => parse(readFileSync(join(pluginFolder, "plugin.yaml"), "utf8"));
 const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 
-/** The toolchain's Python, which runs bus-tool against the fake pyserial; it needs flatbuffers 25.12.19. */
 const python = (() => {
   const name = process.env.VERA_TEST_PYTHON ?? (windows ? "python" : "python3");
   const found = spawnSync(name, ["-c", "import sys, flatbuffers; print(sys.executable)"], {
@@ -518,7 +504,6 @@ describe("profiles and requests refused before the adapter", { timeout: 60_000 }
       final: "release",
     });
     expect(described.json.profile.devices[0].registers[0]).toMatchObject({ read: 1, access: "read" });
-    // Without --device and --register: the one device, every register it declares.
     const run = bt(["read-register", "--adapter", "bp", "--bus", path]);
     expect(run.code).toBe(0);
     expect(run.json.registers).toEqual([
@@ -582,7 +567,6 @@ describe("profiles and requests refused before the adapter", { timeout: 60_000 }
     expect(on.json.bus.power).toEqual({ mv: 3300, ma: 50 });
     expect(fakeState()).toMatchObject({ psu: true, psuMv: 3300, psuMa: 50 });
     expect(requests("configuration")[0]).toMatchObject({ psuEnable: true, psuSetMv: 3300, psuSetMa: 50 });
-    // A bench that declares no limits takes the call's own values.
     await setRegistry({ power: undefined });
     await clearWire();
     expect(configure("--mode", "i2c", "--supply", "1800", "--supply-ma", "20").code).toBe(0);
@@ -663,7 +647,6 @@ describe("profiles and requests refused before the adapter", { timeout: 60_000 }
   });
 });
 
-// Each case spawns several Python processes, some waiting out a reply timeout.
 describe("transactions against the simulated adapter", { timeout: 60_000 }, () => {
   it("configures the bus, reads it back and leaves it configured", async () => {
     const path = await profile("i2c.json", i2cProfile());
@@ -843,7 +826,6 @@ describe("transactions against the simulated adapter", { timeout: 60_000 }, () =
     ]);
     expect(echo.code).toBe(0);
     expect(echo.json.transactions[0]).toMatchObject({ read: "6869", text: "hi" });
-    // The write is the only request: what the UART receives arrives by itself.
     expect(requests("data")).toEqual([
       expect.objectContaining({ startMain: false, stopMain: false, write: "6869", read: 0 }),
     ]);
@@ -896,7 +878,6 @@ describe("transactions against the simulated adapter", { timeout: 60_000 }, () =
     expect(nack.json.errors[0].message).toMatch(/ghost at 0x77 did not acknowledge.*Protocol request failed/);
     expect(requests("data")).toHaveLength(1);
     expect(nack.json.final.physical).toBe("confirmed");
-    // A line that stays low after the configuration is named with its voltage.
     await setBench({ faults: { lowLines: [0] } });
     const low = bt([
       "read-register",
@@ -1190,7 +1171,6 @@ describe("transactions against the simulated adapter", { timeout: 60_000 }, () =
       "read",
     ]);
     expect(run.json.transactions[3]).toMatchObject({ write: "a010", read: "0102" });
-    // One configuration and one release for the whole sequence.
     expect(requests("configuration").map((entry) => entry.mode)).toEqual(["I2C", "HiZ"]);
     expect(requests("data")).toHaveLength(5);
     await clearWire();
@@ -1210,7 +1190,6 @@ describe("transactions against the simulated adapter", { timeout: 60_000 }, () =
     expect(several.json.registers.map((item: Json) => item.name)).toEqual(["chip_id", "temp_raw"]);
     expect(requests("configuration").map((entry) => entry.mode)).toEqual(["I2C", "HiZ"]);
     await clearWire();
-    // A device that does not answer ends the sequence there.
     const stopped = bt([
       "sequence",
       "--adapter",

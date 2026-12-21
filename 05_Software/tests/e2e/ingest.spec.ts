@@ -90,10 +90,8 @@ test("native hosts ingest and reindex through confined IPC/events, then close an
         ),
       );
     try {
-      // The first pass starts the native indexer and opens the bundled embedding model.
       await expect.poll(records, { timeout: 20_000 }).toHaveLength(1);
     } catch (error) {
-      // Preserve phase evidence on failure without changing the assertion or its deadline.
       const evidence: Record<string, unknown> = {};
       let diagnosticTimer: ReturnType<typeof setTimeout> | undefined;
       try {
@@ -148,7 +146,6 @@ test("native hosts ingest and reindex through confined IPC/events, then close an
     const fixtures = join(desktop, "../../../tests/fixtures/documents");
     await writeFile(join(folder, "docs/pages.pdf"), await readFile(join(fixtures, "pages.pdf")));
     await writeFile(join(folder, "docs/scanned.pdf"), await readFile(join(fixtures, "scanned.pdf")));
-    // Code and logs beside the documents are not indexed (TASK-e5310cdb).
     await writeFile(join(folder, "docs/firmware.c"), "int main(void) { return 0; }");
     await writeFile(join(folder, "docs/build.log"), "build ok");
     await page.evaluate(async () => {

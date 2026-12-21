@@ -37,7 +37,6 @@ export const parseLogResultSchema = z.strictObject({
     stopReason: z.enum(["eof", "timeout"]),
     lines: count,
     bytes: count,
-    /** The log was appended to while it was read: the result describes the bytes it had when opened. */
     growing: z.literal(true).optional(),
   }),
   counts: z.strictObject({
@@ -71,7 +70,6 @@ export const parseLogResultSchema = z.strictObject({
 });
 export type ParseLogResult = z.infer<typeof parseLogResultSchema>;
 
-/** These expressions are trusted profiles; custom patterns compile only in the worker. */
 export const logProfiles = {
   "esp-idf":
     /^(?<level>[EWIDV]) \((?<time>\d+|\d{2}:\d{2}:\d{2}\.\d+)\)\s+(?<source>[^:]+):\s*(?<message>.*)$/i,
@@ -119,7 +117,6 @@ export function emptyLogResult(args: Pick<ParseLogArgs, "path" | "profile">): Pa
     unparsedSamples: [],
   };
 }
-/** Preserve metadata/citations, shrink only the event preview before serialization. */
 export function boundLogResult(result: ParseLogResult, limit = 32000): ParseLogResult {
   if (JSON.stringify(result).length <= limit) return result;
   result.preview.truncated = true;

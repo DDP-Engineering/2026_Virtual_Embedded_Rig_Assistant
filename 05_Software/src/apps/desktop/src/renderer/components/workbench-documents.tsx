@@ -19,10 +19,8 @@ import { Pager, usePaged } from "./pager.js";
 type Docs = WorkbenchConfig["docs"];
 const clean = (values: readonly string[]) => values.map((s) => s.trim()).filter(Boolean);
 const kindOrder: DocumentScanKind[] = ["pdf", "office", "markdown", "html", "text"];
-// The folder's contents can change between visits, so scans and previews are never served from cache.
 const fresh = { staleTime: 0, gcTime: 0, refetchOnMount: "always" } as const;
 
-/** The value after it has stopped changing for `delay` milliseconds. */
 function useSettled<T>(value: T, delay: number): T {
   const [settled, setSettled] = useState(value);
   const key = JSON.stringify(value);
@@ -34,10 +32,6 @@ function useSettled<T>(value: T, delay: number): T {
   return settled;
 }
 
-/**
- * A size in MB; empty means the fixed limits. "," is a decimal mark only as in "2,5", so "1,000"
- * is refused rather than read as 1.
- */
 const parseFileMB = (text: string) => {
   const trimmed = text.trim();
   if (!trimmed) return undefined;
@@ -46,10 +40,6 @@ const parseFileMB = (text: string) => {
 };
 const parseCount = (text: string) => (/^\d+$/.test(text.trim()) ? Number(text.trim()) : Number.NaN);
 
-/**
- * A limit typed as text, so text that is not a number stays visible and is refused. The draft gets
- * the number, undefined when empty, or NaN, which the workbench schema refuses.
- */
 function LimitField({
   field,
   label,
@@ -62,7 +52,6 @@ function LimitField({
 }: {
   field: "max-file-mb" | "max-files";
   label: string;
-  /** The alert shown while the value is refused, or undefined while it is valid. */
   invalid: string | undefined;
   value: number | undefined;
   parse: (text: string) => number | undefined;
@@ -71,7 +60,6 @@ function LimitField({
   change: (value: number | undefined) => void;
 }) {
   const [text, setText] = useState(value === undefined ? "" : String(value));
-  // A draft changed elsewhere is shown as it is; typed text is kept while it still means the value.
   const shown = Object.is(parse(text), value)
     ? text
     : value === undefined || Number.isNaN(value)
@@ -98,10 +86,6 @@ function LimitField({
   );
 }
 
-/**
- * The count guard as the preview sees it: indexing this selection will stop before it starts. A
- * warning only; Create and Save stay available, and the Docs tab then offers Index anyway.
- */
 function PreviewGuard({
   guard,
   atLeast,
@@ -129,7 +113,6 @@ function PreviewGuard({
   );
 }
 
-/** Documentation folders of a workbench folder: detected checkboxes, Add folder, preview and raw globs. */
 export function WorkbenchDocuments({
   folder,
   docs,
@@ -141,7 +124,6 @@ export function WorkbenchDocuments({
   docs: Docs;
   setDocs: (docs: Docs) => void;
   disabled?: boolean;
-  /** The resolved Document volume warning of the draft; the default when absent (REQ-UX-d64e808a). */
   volumeLimit?: DocumentVolume;
 }) {
   const { t, i18n } = useTranslation();
@@ -162,8 +144,6 @@ export function WorkbenchDocuments({
     queryFn: () => api.invoke("workbench.scanDocs", { folder, gitignore }),
     ...fresh,
   });
-  // Typing a pattern or a limit walks the folder once it pauses, not on every keystroke. The preview
-  // counts with the limits indexing applies, so it waits while one of them is refused.
   const limits = workbenchDocsSchema.safeParse(docs).success
     ? { ...(docs.maxFileMB === undefined ? {} : { maxFileMB: docs.maxFileMB }), maxFiles: docs.maxFiles }
     : undefined;
@@ -188,18 +168,14 @@ export function WorkbenchDocuments({
     size: bytes(preview.data?.bytes ?? 0),
   };
   const detected = scan.data?.folders ?? [];
-  // Literal folder patterns that the scan did not report: added by hand, or listed in the YAML.
-  // They stay listed after unchecking so keyboard focus is not lost.
   const [manual, setManual] = useState<string[]>([]);
   const listed = include
     .map(documentPatternFolder)
     .filter((path): path is string => !!path && !detected.some((f) => f.path === path));
-  // Until the scan answers, rows would be mislabelled and then remounted, so they wait for it.
   const others = scan.isPending
     ? []
     : [...new Set([...manual, ...listed])]
         .filter((path) => !detected.some((f) => f.path === path))
-        // A stable order keeps rows in place when one is unchecked and moves between the sources.
         .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   function toggle(path: string, checked: boolean) {
     const pattern = documentFolderPattern(path);
@@ -215,7 +191,6 @@ export function WorkbenchDocuments({
   async function addFolder() {
     setError(undefined);
     try {
-      // Documentation folders live inside the workbench, so browsing starts at its root.
       const picked = await api.invoke("app.chooseFolder", { start: folder });
       if (!picked.folder) return;
       const { path } = await api.invoke("workbench.relativeFolder", { root: folder, folder: picked.folder });
@@ -231,7 +206,6 @@ export function WorkbenchDocuments({
       ...kindOrder.filter((k) => entry.kinds[k]).map((k) => `${entry.kinds[k]} ${kinds[k]}`),
       bytes(entry.bytes),
     ].join(" · ");
-  // Detected folders, then the ones added by hand, one page at a time.
   const { rows, pager } = usePaged([
     ...detected.map((entry) => ({ path: entry.path, detail: summary(entry) })),
     ...others.map((path) => ({ path, detail: t("documentsSetup.addedByHand") })),
@@ -254,7 +228,6 @@ export function WorkbenchDocuments({
   );
   return (
     <div className="workbench-documents" data-docs>
-      {/* Left: actions and what will be indexed; right: the folder selection, visible without scrolling. */}
       <div className="workbench-documents-side">
         <button
           type="button"
@@ -310,7 +283,6 @@ export function WorkbenchDocuments({
         {scan.data?.truncated && <p className="muted">{t("documentsSetup.truncated")}</p>}
         {preview.data && (
           <p role="status" className="workbench-documents-preview" data-docs-preview>
-            {/* Stopped by its time limit, the count is a lower bound and never stated as exact. */}
             {preview.data.truncated
               ? t("documentsSetup.previewAtLeast", counted)
               : t("documentsSetup.preview", counted)}

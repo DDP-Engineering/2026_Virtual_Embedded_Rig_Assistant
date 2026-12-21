@@ -50,7 +50,6 @@ function pluginEntry(p: PluginInstalled, selected: string[]) {
   );
 }
 
-/** Resolve program and parameter state only when the operator inspects this package. */
 async function setup(
   host: TerminalCapabilityHost,
   folder: string,
@@ -83,7 +82,6 @@ function toolEntries(
   const rows = definitions
     .filter((tool) => reservedTools.has(tool.name))
     .map((tool) => entry({ ...tool, enabled: enabled(tool.name), source: "core" }));
-  // Several official plugins may contribute a single merged write tool.
   const providers = new Map<string, PluginInstalled[]>();
   for (const plugin of plugins) {
     for (const name of plugin.manifest?.tools?.names ?? []) {
@@ -127,7 +125,6 @@ function toolEntries(
 
 type Request = Extract<TerminalCall, { op: "capabilities" | "setCapability" | "showSkill" }>;
 
-/** Always resolve targets against the leased workbench. Never take paths or skill sources from the client. */
 export async function terminalCapabilities(
   call: Request,
   host: TerminalCapabilityHost,
@@ -167,7 +164,6 @@ export async function terminalCapabilities(
     if (call.name && kind === "plugins" && selected) {
       const p = plugins.find((p) => p.id === call.name);
       if (p) {
-        // A failed probe must not hide a package or prevent disabling it.
         try {
           await setup(host, folder, p, selected);
         } catch {

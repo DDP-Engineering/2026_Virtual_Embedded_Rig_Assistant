@@ -1,7 +1,3 @@
-// Pure services of the industrial catalog (spec REQ-DATA-d7e27def): tolerant reading, item lookup, selection by firm
-// requirements, coordination and partner lookup, the shared voltage and derating rules, coverage and equivalents.
-// Nothing here touches the filesystem or the network; the tool in catalog-tool.ts reads the files and passes their stamp.
-
 import type { z } from "zod";
 import {
   type ElectricalCondition,
@@ -34,7 +30,6 @@ import {
 } from "./industrial-catalog-schema.js";
 
 export type CatalogProblem = ModelProblem;
-/** What a selection or coordination answer cites as its catalog; a result's `catalog` takes {id, version}. */
 export interface CatalogStamp {
   id: string;
   version: string;
@@ -51,7 +46,6 @@ const KELVIN = 273.15;
 const sig = (value: number) => Number(value.toPrecision(6));
 const base = (entry: { value: number; unit: string }) => toBaseUnit(entry.value, entry.unit);
 
-/** Why a link may not be kept in a catalog: it is not an http(s) link. Any other link is kept as written. */
 export function linkProblem(uri: string): string | undefined {
   let url: URL;
   try {
@@ -63,24 +57,17 @@ export function linkProblem(uri: string): string | undefined {
   return undefined;
 }
 
-/** The dimension a condition key implies: `voltageMax` and `voltage` are voltages. */
 function conditionProperty(key: string): string | undefined {
   if (knownProperties[key] !== undefined) return key;
   const stem = key.replace(/(Min|Max)$/, "");
   return knownProperties[stem] !== undefined ? stem : undefined;
 }
 
-// ---- quantities written as text ----------------------------------------------------------------------------------
-
 export interface QuantityText {
-  /** Values in the given unit (or none). */
   values: number[];
-  /** Two values joined by "-", "to" or "..": a range. */
   range: boolean;
-  /** The table's spelling of the unit written after the numbers, when there is one. */
   unit: string | undefined;
 }
-/** Numbers at the start of a text with the unit after them: "9 A", "50/60 Hz", "200-240 V AC", "1,5 kW". */
 export function parseQuantityText(text: string): QuantityText | undefined {
   const written = text
     .normalize("NFKC")
@@ -106,13 +93,9 @@ export function parseQuantityText(text: string): QuantityText | undefined {
   return { values, range: range && values.length === 2, unit };
 }
 
-// ---- tolerant reading ----------------------------------------------------------------------------------------------
-
 export interface CatalogReading {
   catalog: IndustrialCatalog;
-  /** What was ignored, defaulted or set aside, by path; at most WARNING_LIMIT. */
   warnings: CatalogProblem[];
-  /** Warnings beyond the listed ones. */
   moreWarnings: number;
 }
 
@@ -124,7 +107,6 @@ function stripKeys(value: unknown, path: readonly PropertyKey[], keys: readonly 
   return copy;
 }
 
-/** Reads a catalog document tolerantly (spec "Reading"); only a document that is not a catalog has problems. */
 export function checkCatalog(raw: unknown, fileId?: string): CatalogReading | { problems: CatalogProblem[] } {
   const warnings: CatalogProblem[] = [];
   let moreWarnings = 0;
@@ -139,7 +121,6 @@ export function checkCatalog(raw: unknown, fileId?: string): CatalogReading | { 
     return { problems: [{ path: "kind", message: 'must be "vera-industrial-catalog"' }] };
   if (document.format !== 1) return { problems: [{ path: "format", message: "must be 1" }] };
 
-  /** Parses with the schema; unknown keys are dropped with a warning, anything else gives undefined. */
   const lenient = <T>(schema: z.ZodType<T>, value: unknown, path: string): T | undefined => {
     let current = value;
     for (let round = 0; round < 8; round++) {
@@ -193,7 +174,6 @@ export function checkCatalog(raw: unknown, fileId?: string): CatalogReading | { 
     )
       warn(key, "unknown key ignored");
 
-  // Identity: the file name wins, so a copied file stays reachable under its own name.
   let id = electricalIdSchema.safeParse(document.id).success ? (document.id as string) : undefined;
   if (fileId !== undefined && id !== fileId && electricalIdSchema.safeParse(fileId).success) {
     warn(
@@ -261,7 +241,6 @@ export function checkCatalog(raw: unknown, fileId?: string): CatalogReading | { 
     if (family && claim(family.id, path)) families.set(family.id, family);
   });
 
-  /** A quantity's unit in the table's spelling; undefined (with a warning) when it cannot be read. */
   const unitOf = (unit: unknown, property: string | undefined, path: string): string | undefined => {
     if (typeof unit !== "string") {
       warn(path, "missing unit; set aside");
@@ -474,7 +453,6 @@ export function checkCatalog(raw: unknown, fileId?: string): CatalogReading | { 
   return { catalog: checked.data, warnings, moreWarnings };
 }
 
-/** Reads a catalog from JSON text with its warnings; throws `Invalid industrial catalog:` only for a non-catalog. */
 export function readCatalogText(text: string, fileId?: string): CatalogReading {
   let raw: unknown;
   try {
@@ -486,12 +464,9 @@ export function readCatalogText(text: string, fileId?: string): CatalogReading {
   if ("problems" in checked) throw Error(problemsText(LABEL, checked.problems));
   return checked;
 }
-/** The catalog of readCatalogText without its warnings. */
 export function parseCatalog(text: string, fileId?: string): IndustrialCatalog {
   return readCatalogText(text, fileId).catalog;
 }
-
-// ---- indexes and citations ------------------------------------------------------------------------------------------
 
 interface CatalogIndex {
   families: Map<string, IndustrialCatalog["families"][number]>;
@@ -553,7 +528,6 @@ interface ItemHeader {
   name?: string;
   variant?: { base: string; label: string };
   accessories: { item: string; orderCode: string; role: string; note?: string }[];
-  /** Items that list this one as their accessory. */
   usedBy?: { item: string; orderCode: string; role: string }[];
   distributors: NonNullable<CatalogItem["distributors"]>;
 }
@@ -582,7 +556,6 @@ function header(catalog: IndustrialCatalog, item: CatalogItem): ItemHeader {
 const byOrderCode = <T extends { orderCode: string; id: string }>(a: T, b: T) =>
   compareText(a.orderCode, b.orderCode) || compareText(a.id, b.id);
 
-/** A family ID for a family ID, name or manufacturer and name written loosely; undefined when none matches. */
 export function resolveFamily(catalog: IndustrialCatalog, text: string): string | undefined {
   if (catalog.families.some((family) => family.id === text)) return text;
   const key = textKey(text);
@@ -597,7 +570,6 @@ export function resolveFamily(catalog: IndustrialCatalog, text: string): string 
   return partial.length === 1 ? partial[0]?.id : undefined;
 }
 const singular = (key: string) => key.replace(/s$/, "");
-/** A catalog category for a category written loosely ("Contactors", "motor circuit breaker"). */
 export function resolveCategory(catalog: IndustrialCatalog, text: string): string | undefined {
   const key = singular(textKey(text));
   const found = [...new Set(catalog.families.map((family) => family.category))].filter(
@@ -617,10 +589,6 @@ export interface CatalogFoundItem extends ItemHeader {
   attributes: Record<string, string | boolean>;
   parameters: ({ name: string } & CatalogCitedValue)[];
 }
-/**
- * Items by order code or distributor SKU (never confusing the two), family or category. An exact match wins; when
- * there is none, case, spacing and dashes are ignored and the match says so.
- */
 export function findItems(catalog: IndustrialCatalog, query: CatalogItemQuery): CatalogFoundItem[] {
   const orderCode = query.orderCode?.trim();
   const sku = query.sku?.trim();
@@ -661,12 +629,9 @@ export function findItems(catalog: IndustrialCatalog, query: CatalogItemQuery): 
     .sort(byOrderCode);
 }
 
-// ---- conditions ------------------------------------------------------------------------------------------------------
-
 type Want =
   | { kind: "text"; text: string }
   | { kind: "number"; low?: number; high?: number; dimension: string };
-/** The requested conditions by their stem: `voltage`, `voltageMin` and `voltageMax` together give one range. */
 function wanted(requested: Conditions): Map<string, Want> {
   const out = new Map<string, Want>();
   for (const [key, condition] of Object.entries(requested)) {
@@ -698,7 +663,6 @@ function wanted(requested: Conditions): Map<string, Want> {
   }
   return out;
 }
-/** An offered condition as a base-unit range, a set of values or a text. */
 function offeredNumbers(
   condition: ElectricalCondition,
   dimension: string,
@@ -717,16 +681,9 @@ const atMost = (a: number, b: number) => a <= b + EPSILON * Math.max(1, Math.abs
 
 interface Coverage {
   ok: boolean;
-  /** Requested stems the offered conditions do not name, taken as met (`unstated`). */
   unevaluated: string[];
-  /** Requested stems the offered conditions do not name, not taken as met. */
   silent: string[];
 }
-/**
- * Whether offered conditions (a value's or a table's) cover the requested ones (spec "Selection algorithm" 2): a
- * requested value or range must lie within the offered value, bounds or text list ("50/60 Hz"); texts compare by
- * their key. A requested stem the offered conditions do not name fails, unless `unstated` names it.
- */
 function covers(offered: Conditions, requested: Conditions, unstated?: ReadonlySet<string>): Coverage {
   const result: Coverage = { ok: true, unevaluated: [], silent: [] };
   for (const [stem, want] of wanted(requested)) {
@@ -775,11 +732,7 @@ function covers(offered: Conditions, requested: Conditions, unstated?: ReadonlyS
   return result;
 }
 
-// ---- selection ---------------------------------------------------------------------------------------------------
-
 export type CatalogVerdict = "pass" | "fail" | "unknown";
-/** absent: no value; conditions: values only under other conditions; unconfirmed: only extracted values; unit: values
- * only in a unit of another dimension (or a requirement unit outside the table). */
 export type CatalogUnknownReason = "absent" | "conditions" | "unconfirmed" | "unit";
 export interface CatalogCriterion {
   requirement: string;
@@ -789,13 +742,9 @@ export interface CatalogCriterion {
   limit: { op: CatalogRequirement["op"]; value: number; unit: string } | { op: "=="; text: string };
   available?: Conditions[];
   evidence?: CatalogCitedValue;
-  /** Requested conditions no value of the parameter names (reason conditions). */
   silentOn?: string[];
-  /** Requested conditions the deciding values do not name, taken as met (selection `unstated`). */
   unevaluated?: string[];
-  /** Extracted values under the requested conditions that would decide otherwise; they never decide. */
   conflicts?: CatalogCitedValue[];
-  /** How the value was read when it is not a cited parameter of that name, or why the unit did not fit. */
   note?: string;
 }
 export interface CatalogSelectedItem extends ItemHeader {
@@ -806,9 +755,7 @@ export interface CatalogSelectionRequest {
   family?: string | undefined;
   category?: string | undefined;
   requirements: CatalogRequirement[];
-  /** Requested condition stems a value that names none of them is taken to meet (listed as unevaluated). */
   unstated?: readonly string[] | undefined;
-  /** Items left out (an equivalent search leaves out its reference). */
   exclude?: readonly string[] | undefined;
 }
 export interface CatalogSelection {
@@ -821,7 +768,6 @@ export interface CatalogSelection {
 const COMMERCIAL =
   "Distributor SKUs and capture times are as recorded in the catalog; nothing was looked up live. Price, stock and similar names are not evidence of equivalence.";
 
-/** Requirements with units in the table's spelling; a duplicate id gets a suffix. */
 function readRequirements(requirements: readonly CatalogRequirement[]): CatalogRequirement[] {
   const seen = new Set<string>();
   return requirements.map((raw) => {
@@ -858,7 +804,6 @@ function evaluate(
     const limit = { op: "==" as const, text: want.text };
     const attribute = item.attributes?.[requirement.parameter];
     if (attribute === undefined) {
-      // A text naming a quantity ("230 V") on a cited parameter is read as that number.
       const read = parseQuantityText(want.text);
       if (
         read?.unit &&
@@ -929,7 +874,6 @@ function evaluate(
     (parameter) => names.includes(parameter.name) && parameter.value !== null,
   );
   if (all.length === 0) {
-    // A number in an attribute ("poles": "3P") is read when no cited value exists; it is not a cited value.
     const attribute = item.attributes?.[requirement.parameter];
     const read = typeof attribute === "string" ? parseQuantityText(attribute) : undefined;
     if (read && read.values.length === 1 && !read.range) {
@@ -1061,7 +1005,6 @@ function evaluate(
     if (requirement.op === "<=") return amount <= target + tolerance;
     return Math.abs(amount - target) <= tolerance;
   };
-  // The most conservative value decides: the smallest for >=, the largest for <=, a differing one for ==.
   const conservative = (list: CatalogParameter[]) =>
     requirement.op === ">="
       ? list.reduce((best, next) => (value(next) < value(best) ? next : best))
@@ -1090,7 +1033,6 @@ function evaluate(
 }
 
 const RANK = { eligible: 0, unknown: 1, eliminated: 2 } as const;
-/** Firm-requirement selection (spec "Selection algorithm"). */
 export function selectItems(
   catalog: IndustrialCatalog,
   stamp: CatalogStamp,
@@ -1119,7 +1061,6 @@ export function selectItems(
   return { catalog: stamp, requirements, counts, items, commercial: COMMERCIAL };
 }
 
-/** The most conservative cited value of one item: the smallest (`low`) or the largest (`high`) covering `wanted`. */
 export function pickValue(
   catalog: IndustrialCatalog,
   stamp: CatalogStamp,
@@ -1151,10 +1092,6 @@ export function pickValue(
   return { criterion, value: measured ? base(measured) : null, measured };
 }
 
-// ---- shared engineering rules -----------------------------------------------------------------------------------------
-
-/** Parameters whose value cited at a higher voltage holds at a lower one (IEC 60947-2, IEC 60269: breaking capacities
- * fall and let-through energy rises with the voltage). */
 export const heldBelowParameters: readonly string[] = [
   "breakingCapacity",
   "ultimateBreakingCapacity",
@@ -1164,7 +1101,6 @@ export const heldBelowParameters: readonly string[] = [
   "enhancedBreakingCapacity",
   "letThroughEnergy",
 ];
-/** The voltage u (V), then the higher voltages these parameters are cited at, ascending: a value cited there holds below. */
 export function voltagesAbove(item: CatalogItem, names: readonly string[], u: number): number[] {
   return [
     u,
@@ -1185,23 +1121,14 @@ export function voltagesAbove(item: CatalogItem, names: readonly string[], u: nu
 
 export interface DeratingStep {
   kind: "ambientTemperature" | "altitude";
-  /** Share per K or per 100 m (ratio). */
   rate: number;
-  /** Where derating starts: K for the ambient, m for the altitude. */
   from: number;
 }
 export interface DeratedValue {
-  /** In the base unit; null when no cited value or derating applies. */
   value: number | null;
-  /** The direct criterion, or the one of the basis value that was derated. */
   criterion: CatalogCriterion;
-  /** Present when the value was derated from a basis. */
   derated?: { basis: number; factor: number; steps: DeratingStep[] };
 }
-/**
- * A rating at the panel conditions (°C, m), derated by cited per-kelvin / per-100 m factors above their bounds
- * (`ambientDeratingPerKelvin` with `ambientTemperatureMin`/`Max`, `altitudeDeratingPer100m` with `altitudeMin`/`Max`).
- */
 export function deratedValue(
   catalog: IndustrialCatalog,
   stamp: CatalogStamp,
@@ -1278,8 +1205,6 @@ export function deratedValue(
   };
 }
 
-// ---- coordination and partners ------------------------------------------------------------------------------------------
-
 export interface CatalogCoordinationEntry {
   table: string;
   title: string;
@@ -1287,7 +1212,6 @@ export interface CatalogCoordinationEntry {
   items: string[];
   conditions: Conditions;
   parameters: ({ name: string } & CatalogCitedValue)[];
-  /** Requested conditions the table does not name: the entry says nothing about them. */
   unevaluated?: string[];
   note?: string;
 }
@@ -1303,7 +1227,6 @@ export interface CatalogCoordinationAnswer {
     condition?: string;
   }[];
 }
-/** Whether a table applies under the requested conditions, and the requested stems it does not name. */
 function tableApplies(
   table: IndustrialCatalog["coordination"][number],
   conditions: Conditions,
@@ -1349,7 +1272,6 @@ const normalizedConditions = (conditions: Conditions) =>
         : condition,
     ]),
   );
-/** Coordination entries for exactly these items under these conditions (spec "Coordination lookup"). */
 export function coordinationFor(
   catalog: IndustrialCatalog,
   stamp: CatalogStamp,
@@ -1398,7 +1320,6 @@ export interface CatalogPartnerEntry extends CatalogCoordinationEntry {
   reason?: "conditions" | "missing-condition";
   condition?: string;
 }
-/** Every coordination entry naming this item, with its partner items, applicable under the conditions or not. */
 export function partnersFor(
   catalog: IndustrialCatalog,
   itemId: string,
@@ -1426,9 +1347,6 @@ export function partnersFor(
   return out.sort((a, b) => Number(b.applies) - Number(a.applies) || compareText(a.table, b.table));
 }
 
-// ---- vocabulary, coverage and equivalents -------------------------------------------------------------------------------
-
-/** Per device category, the parameters a consumer reads and which consumer reads them (spec "Vocabulary"). */
 export const categoryParameters: Readonly<Record<string, { parameters: readonly string[]; readBy: string }>> =
   {
     contactor: {
@@ -1528,7 +1446,6 @@ export const categoryParameters: Readonly<Record<string, { parameters: readonly 
       readBy: "battery-ups-sizing",
     },
   };
-/** The vocabulary entry of a category written loosely. */
 export function vocabularyOf(
   category: string,
 ): { category: string; parameters: readonly string[]; readBy: string } | undefined {
@@ -1543,13 +1460,10 @@ export interface CatalogCoverage {
   categories: {
     category: string;
     items: number;
-    /** Per parameter name: items with a confirmed value, with only extracted values, with only null values. */
     parameters: Record<string, { confirmed: number; extracted: number; unknown: number }>;
-    /** Vocabulary parameters some items lack, and the tool that reads them. */
     missing: { parameter: string; items: number; readBy: string }[];
   }[];
 }
-/** What a catalog holds per category and parameter, and what its readers will find missing (view check). */
 export function catalogCoverage(catalog: IndustrialCatalog): CatalogCoverage {
   const index = indexOf(catalog);
   const byCategory = new Map<string, CatalogItem[]>();
@@ -1614,7 +1528,6 @@ const LOWER_PARAMETERS = new Set([
   "altitudeDeratingPer100m",
   "ambientDeratingPerKelvin",
 ]);
-/** The operator a requirement on this parameter usually takes: equal coil voltage, at most a loss, else at least. */
 export function defaultOperator(name: string): ">=" | "<=" | "==" {
   return EQUAL_PARAMETERS.has(name) ? "==" : LOWER_PARAMETERS.has(name) ? "<=" : ">=";
 }
@@ -1625,11 +1538,6 @@ const SKIPPED_PARAMETERS = new Set([
   "inductance",
   "capacitance",
 ]);
-/**
- * Requirements an equivalent of `item` must meet: each confirmed value of the reference (at `conditions` when given,
- * else under each condition set it is cited for) becomes a requirement - at least the rating, at most a loss or a
- * lower limit, equal for coil voltage, frequency and the like. Trip points and component values are not compared.
- */
 export function equivalentRequirements(
   catalog: IndustrialCatalog,
   stamp: CatalogStamp,

@@ -1,6 +1,3 @@
-"""diagram.json: structural checks, boards and wokwi-cli's offline linter (spec REQ-DATA-d985bb3d sections 3-4;
-REQ-FUNC-380b0542)."""
-
 from __future__ import annotations
 
 import json
@@ -27,7 +24,6 @@ def _error(message: str, part: str | None = None) -> dict[str, Any]:
 
 
 def structure(path: Path) -> dict[str, Any]:
-    """Parts, boards and structural issues of a diagram; a file that is not a diagram at all is one issue."""
     issues: list[dict[str, Any]] = []
     try:
         if path.stat().st_size > DIAGRAM_LIMIT:
@@ -72,7 +68,6 @@ def structure(path: Path) -> dict[str, Any]:
 
 
 def validate(cwd: Path, path: Path, cli: str) -> dict[str, Any]:
-    """Structure, then wokwi-cli's linter on the same file; errors from either make it fail."""
     found = structure(path)
     linted = engine.lint(cli, path)
     issues = found["issues"] + linted["issues"]

@@ -5,7 +5,6 @@ import { CHAT, useDocumentTabs } from "../documents/viewer-context.js";
 import { currentIndex } from "./transcript-navigation.js";
 import type { NavigatorMessage } from "./transcript-navigator.js";
 
-/** Dispatch bookmark shortcuts through the same jump and focus path as the conversation rail. */
 export function useBookmarkNavigation({
   viewport,
   messages,
@@ -19,7 +18,6 @@ export function useBookmarkNavigation({
   bookmarked: (id: string) => boolean;
   layout: { ids: string[]; starts: number[]; height: number };
   onNavigate: (id: string) => boolean;
-  /** `quiet` arrivals come from the Bookmarks tab, which keeps focus. */
   onArrive: (id: string, ordinal: number, quiet: boolean) => void;
 }) {
   const bindings = useContext(ShortcutContext);
@@ -28,7 +26,6 @@ export function useBookmarkNavigation({
   const [target, setTarget] = useState<{ id: string; quiet: boolean } | null>(null);
   const pending = target?.id ?? null;
   const setPending = (id: string | null, quiet = false) => setTarget(id === null ? null : { id, quiet });
-  // Near neighbours and end-clamped jumps can share the reading line or scroll position.
   const last = useRef<{ id: string; top: number } | null>(null);
   const remember = (id: string) => {
     last.current = { id, top: viewport.current?.scrollTop ?? 0 };
@@ -74,7 +71,6 @@ export function useBookmarkNavigation({
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
-  /** Jump to a bookmarked message, mounting older history first when needed. */
   const go = (id: string, quiet: boolean) => {
     if (!shown) {
       tabs?.select(CHAT);

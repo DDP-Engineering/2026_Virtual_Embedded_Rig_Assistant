@@ -1,5 +1,3 @@
-// GLib short names are case-sensitive. Keep values out of the rule token stream
-// except for the driver identity and the config shape needed to classify output changes.
 const shortOptions: Readonly<Record<string, string>> = {
   V: "version",
   L: "list-supported",
@@ -54,7 +52,6 @@ const offlineShowTargets = new Set([
   "--transform-module",
 ]);
 
-/** Project the fork's option names for rules only. The original argv is executed unchanged. */
 export function sigrokRuleArguments(args: readonly string[]): string[] {
   const flags: string[] = [];
   const configs: string[] = [];
@@ -81,7 +78,6 @@ export function sigrokRuleArguments(args: readonly string[]): string[] {
       if (name === "driver") {
         explicitDriver = true;
         const [id, ...options] = value?.split(":") ?? [];
-        // The fork uses the same hash key for the driver id and an explicit sigrok_key option.
         if (
           id &&
           /^[a-z\d][a-z\d-]*$/i.test(id) &&
@@ -98,8 +94,6 @@ export function sigrokRuleArguments(args: readonly string[]): string[] {
       }
     }
   }
-  // `--show` of a saved file, a decoder or a format describes it and opens no device. With no driver
-  // and no scan it is projected as `--show-offline`, so only a device's `--show` is a device read.
   const offline =
     !explicitDriver && !flags.includes("--scan") && flags.some((flag) => offlineShowTargets.has(flag));
   const shown = offline ? flags.map((flag) => (flag === "--show" ? "--show-offline" : flag)) : flags;

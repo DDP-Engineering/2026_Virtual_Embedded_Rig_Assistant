@@ -1,4 +1,3 @@
-// REQ-FUNC-f9d5ae8d REQ-FUNC-362ebed9 REQ-FUNC-276a5da8 REQ-REL-4761ac1e
 import { expect, it, vi } from "vitest";
 import { createIndexerHandler } from "./indexer-handler.js";
 
@@ -20,7 +19,6 @@ function services() {
     cached: false,
     worker: {
       embed: vi.fn(async () => [new Float32Array([1])]),
-      // Like EmbeddingHost: rows are read only when the worker's epoch cache misses.
       rank: vi.fn(async function (this: unknown, _root: string, _epoch: string, rows: unknown) {
         if (!self.cached) typeof rows === "function" ? rows() : rows;
         return [{ id: 1, score: 0.5 }];
@@ -62,7 +60,6 @@ it("answers process, select and inspect requests with each service's result and 
     value: { paths: [{ path: "docs/a.md", size: 1 }], skipped: [], retry: false },
   });
   expect(sent).toContainEqual(expect.objectContaining({ id: 3, ok: true }));
-  // An unknown request type or a failing service answers with an error, never a crash.
   s.select.mockRejectedValueOnce(Error("glob failed"));
   handle({ id: 4, type: "select", input: { root: "/b", docs: { include: ["docs/**"], exclude: [] } } });
   handle({ id: 5, type: "unknown" });
@@ -84,7 +81,6 @@ it("aborts a cancelled request and answers it as aborted", async () => {
   handle({ type: "cancel", id: 7 });
   await flush();
   expect(sent.find((m) => m.id === 7)).toMatchObject({ ok: false, error: { aborted: true } });
-  // After a cancel the request may not write anything more (its extraction cache included).
   const call = s.process.mock.calls[0]?.[0] as { assertWritable: () => void };
   expect(() => call.assertWritable()).toThrow();
 });
@@ -103,7 +99,6 @@ it("asks for vectors only when the epoch is not cached, embeds queries and relea
   await flush();
   expect(s.worker.rank).toHaveBeenLastCalledWith("/b", "3", rows, "supply", expect.any(AbortSignal));
   expect(sent).toContainEqual({ id: 2, ok: true, value: { hits: [{ id: 1, score: 0.5 }] } });
-  // A cached epoch never asks for vectors: the lazy rows are not read.
   s.cached = true;
   handle({ id: 3, type: "rank", model, root: "/b", epoch: "3", query: "supply" });
   await flush();
@@ -143,7 +138,6 @@ it("passes a failure's error code, such as ENOENT, back to main", async () => {
   expect(sent).toContainEqual({ id: 10, ok: false, error: failure });
 });
 
-// REQ-FUNC-aa35b135 REQ-FUNC-bfbd70b6
 it("hands the document limits of each message to the process before the message runs", async () => {
   const s = services();
   const seen: unknown[] = [];
@@ -159,7 +153,6 @@ it("hands the document limits of each message to the process before the message 
     limits: { extractionMs: 900_000, embeddingIdleMs: 0 },
   });
   await flush();
-  // An invalid value is left out, so the process keeps its previous or default value.
   expect(seen).toEqual([{ extractionMs: 900_000 }]);
   expect(s.select).toHaveBeenCalledOnce();
 });

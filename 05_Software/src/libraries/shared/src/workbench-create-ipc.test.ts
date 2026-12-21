@@ -13,7 +13,6 @@ it("binds local storage measurements to a workbench and rejects invalid byte cou
     expect(channel.request.safeParse(request).success).toBe(false);
 });
 
-// REQ-FUNC-38107da8 REQ-FUNC-81ce68df
 it("validates strict workbench creation drafts and inspection results", () => {
   const create = channels["workbench.create"].request;
   expect(create.parse({ folder: "C:/bench", name: "Board" })).toEqual({ folder: "C:/bench", name: "Board" });
@@ -61,7 +60,6 @@ it("validates strict workbench creation drafts and inspection results", () => {
   ).toBe(false);
 });
 
-// REQ-UX-5b390823 REQ-UX-b96730c7
 it("escapes literal documentation folder names into include patterns and reads them back", () => {
   for (const [folder, pattern] of [
     ["datasheets", "datasheets/**"],
@@ -78,7 +76,6 @@ it("escapes literal documentation folder names into include patterns and reads t
     expect(documentPatternFolder(glob)).toBeUndefined();
 });
 
-// REQ-FUNC-4ee03ca8 REQ-FUNC-ad5868a2 REQ-FUNC-03b73d56
 it("validates strict documentation scan, preview and relative-folder channels", () => {
   expect(channels["workbench.scanDocs"].request.safeParse({ folder: "" }).success).toBe(false);
   expect(
@@ -98,7 +95,6 @@ it("validates strict documentation scan, preview and relative-folder channels", 
   expect(channels["workbench.previewDocs"].request.safeParse({ ...preview, maxFileMB: 25 }).success).toBe(
     true,
   );
-  // The preview counts with the indexer's limits, so the file limit is required.
   const { maxFiles: _maxFiles, ...withoutLimit } = preview;
   expect(channels["workbench.previewDocs"].request.safeParse(withoutLimit).success).toBe(false);
   expect(

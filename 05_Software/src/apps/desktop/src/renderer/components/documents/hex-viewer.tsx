@@ -15,7 +15,6 @@ import type { DocumentPlace } from "./viewer-context.js";
 import { ViewerToolbar } from "./viewer-toolbar.js";
 import "./hex-viewer.css";
 
-/** Read-only byte viewer; every async operation belongs to this mounted Display attempt. */
 export function HexViewer({
   file,
   place,

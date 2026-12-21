@@ -1,4 +1,3 @@
-// REQ-DATA-4a830b9a REQ-UX-b94a613e REQ-UX-0165dafe REQ-UX-84087df1 REQ-UX-91b1b112
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -113,7 +112,6 @@ test("native chat detail save, cancel, ordered projection, full history and rest
     await detail(page, id, "minimal");
     await expect(page.locator("[data-tool-row]")).toHaveCount(0);
     await expect(page.locator('[data-message-kind="assistant"]')).toContainText("3.3 V");
-    // Minimal hides the tool rows only; the session still holds both tool calls.
     expect((await snapshot(page, id)).items.filter((i) => i.kind === "tool")).toHaveLength(2);
     await edit(page);
     await page.locator("select[data-chat-detail]").selectOption("verbose");
@@ -126,7 +124,6 @@ test("native chat detail save, cancel, ordered projection, full history and rest
     expect(await snapshot(page, id)).toEqual(state);
     const yaml = await readFile(join(host.folder, ".vera/workbench.yaml"), "utf8");
     expect(yaml).toContain("detail: verbose");
-    // A second current-format workbench has its own default; opening it does not alter the first.
     const other = join(host.root, "Other");
     await mkdir(other);
     const second = await invoke<{ config: { chat: { detail: string } } }>(page, "workbench.create", {
@@ -181,7 +178,6 @@ test("native Minimal keeps exact Ask approval and Stop usable", async () => {
   }
 });
 
-// REQ-UX-b94a613e
 test("browser Chat detail stays usable in en/ro/de at minimum size and enlarged text", {
   tag: "@parallel-browser",
 }, async ({ page, rendererUrl }) => {
@@ -209,7 +205,6 @@ test("browser Chat detail stays usable in en/ro/de at minimum size and enlarged 
     const picker = page.locator("select[data-chat-detail]");
     await expect(picker).toHaveValue("normal");
     for (const theme of ["light", "dark"]) {
-      // Theme-only visual matrix; persistence of preferences has its own acceptance.
       await page.locator("html").evaluate((html, value) => {
         html.dataset.theme = value;
       }, theme);

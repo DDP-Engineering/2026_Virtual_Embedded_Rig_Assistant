@@ -83,7 +83,6 @@ it("Tavily reads a long document in windows, although its whole text is above 1 
   expect(last.sources[0]?.content).toBe(`${"p".repeat(10)}END`);
   expect(last.truncated).toBe(false);
   expect(last).not.toHaveProperty("nextOffset");
-  // A search reply keeps the 1 MiB limit.
   f.mockResolvedValueOnce(new Response(new Uint8Array(1048577)));
   await expect(provider.search({ query: "topic" }, signal())).rejects.toThrow(/size limit/);
 });

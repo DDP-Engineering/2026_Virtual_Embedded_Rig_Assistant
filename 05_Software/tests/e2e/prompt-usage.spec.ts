@@ -1,4 +1,3 @@
-// REQ-DATA-e31bdc18 REQ-UX-bc9adf3a
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -49,7 +48,6 @@ test("native chat retains per-prompt tokens and initial context through tools, l
     await page.locator("#workbench-name").fill("Usage bench");
     await page.locator('[data-action="choose-create"]').click();
     await page.locator('[data-action="create-workbench"]').click();
-    // The per-question usage line shows under each question only at the Verbose detail level.
     await page.locator("[data-workbench-entry] .workbench-group-name").click();
     await page.locator('[data-action="edit-workbench-overview"]').click();
     await page.locator('[data-project-section="agent"]').click();
@@ -158,7 +156,6 @@ test("native chat retains per-prompt tokens and initial context through tools, l
     await page.locator('[data-i18n="nav.welcome"]').click();
     await page.locator("[data-workbench-entry] .workbench-group-name").click();
     await page.locator(`[data-session="${id}"]`).click();
-    // The Verbose detail level is kept in the workbench configuration across the restart.
     await expect(page.locator(".transcript-frame")).toHaveAttribute("data-chat-detail", "verbose");
     await expect(page.locator("[data-transcript] [data-prompt-usage]")).toHaveCount(2);
     await expect(page.locator("[data-transcript] [data-prompt-usage]").nth(0)).toContainText("320");

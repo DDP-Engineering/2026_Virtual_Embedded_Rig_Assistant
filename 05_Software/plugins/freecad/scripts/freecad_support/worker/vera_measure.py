@@ -1,13 +1,10 @@
-"""Checks of a template-made candidate (runs inside FreeCAD). Each check measures the geometry FreeCAD computed -
-ray sections, cylindrical faces, volumes - and compares it with the value vera_templates.expected() derived from the
-request alone, so a wrong expression or boolean shows as a failed check."""
 import math
 
 import Part
 from FreeCAD import Vector
 
 LENGTH_TOL = 1e-3
-VOLUME_TOL = 1e-6  # relative
+VOLUME_TOL = 1e-6
 
 
 def _check(cid, ok, expected=None, measured=None, tolerance=None, detail=""):
@@ -26,7 +23,6 @@ def _r(value):
 
 
 def segments(shape, start, end):
-    """Intervals (distance from start) where the segment start..end runs inside `shape`, sorted."""
     p0, p1 = Vector(*start), Vector(*end)
     direction = p1 - p0
     length = direction.Length
@@ -48,7 +44,6 @@ def segments(shape, start, end):
 
 
 def gap_around(shape, start, end, at):
-    """Length and centre (distance from start) of the empty interval containing `at` on the ray, or None."""
     inside = segments(shape, start, end)
     total = math.dist(start, end)
     edges = [0.0] + [v for seg in inside for v in seg] + [total]
@@ -60,7 +55,6 @@ def gap_around(shape, start, end, at):
 
 
 def cylinders(shape, radius, axis):
-    """Centres of the cylindrical faces of `radius` whose axis is parallel to `axis` (0 x, 1 y, 2 z)."""
     out = []
     for face in shape.Faces:
         surface = face.Surface
@@ -88,7 +82,7 @@ def validity(obj, single=True):
         problems.append("the shape is not valid")
     try:
         shape.check(True)
-    except Exception as error:  # noqa: BLE001 - OCC reports its findings as an exception
+    except Exception as error:  # noqa: BLE001
         problems.append(str(error).strip()[:300] or "the boolean check failed")
     if single and len(shape.Solids) != 1:
         problems.append(f"{len(shape.Solids)} solids instead of 1")
@@ -120,7 +114,6 @@ def enclosure(doc, exp):
     cuts = [c for c in exp["cutouts"] if c["wall"] != "lid"]
 
     def free(axis_value, wall, z):
-        """Whether a ray at `axis_value` along the wall, height z, misses every cutout of that wall."""
         for c in cuts:
             if c["wall"] != wall:
                 continue
@@ -129,7 +122,6 @@ def enclosure(doc, exp):
                 return False
         return True
 
-    # Walls: rays above the standoffs, at the first position along each wall that misses the cutouts.
     z = (f["boardTop"] if "boardTop" in f else f["boardZ"]) + (hb - f["boardZ"]) / 2
     walls, clearances = {}, {}
     zb = f["boardZ"] + exp["board"]["size"][2] / 2
@@ -156,7 +148,6 @@ def enclosure(doc, exp):
         first, last = (inside[0], inside[-1])
         seg = first if wall in ("left", "front") else last
         walls[wall] = seg[1] - seg[0]
-        # Board clearance: the inner face at board height against the board's edge.
         seg_b = inside_b[0] if wall in ("left", "front") else inside_b[-1]
         origin = exp["board"]["origin"]
         board_lo = origin[0] if axis == 0 else origin[1]
@@ -173,7 +164,6 @@ def enclosure(doc, exp):
     board = Part.makeBox(sz[0], sz[1], sz[2], Vector(*origin))
     overlap = board.common(base.Shape).Volume + board.common(lid.Shape).Volume
     checks.append(_check("board-collision", overlap <= 1e-6, 0, _r(overlap), 1e-6, "board volume inside the enclosure's material, mm^3"))
-    # Floor: a vertical ray through the cavity away from the standoffs.
     spot = None
     for fx in (0.5, 0.3, 0.7, 0.4, 0.6):
         for fy in (0.5, 0.3, 0.7):

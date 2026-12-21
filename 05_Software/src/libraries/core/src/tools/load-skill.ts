@@ -14,10 +14,6 @@ const skillErrors = {
   CONFLICT: "The skill changed while it was being read. Start again from its first page.",
 } as const;
 
-/**
- * The call the model plainly meant: a skill name in another letter case or with spaces or underscores,
- * and a file written the way SKILL.md cites it, with a leading `./`.
- */
 function repairSkillCall(raw: unknown): unknown {
   if (typeof raw !== "object" || raw === null) return raw;
   const call = raw as { name?: unknown; file?: unknown };
@@ -54,7 +50,6 @@ export const loadSkillTool: ToolDefinition = {
       const known = veraErrorSchema.safeParse(error).data;
       if (known?.messageKey === "skills.disabled")
         return { isError: true, code: "DENIED", error: "This skill is disabled in the workbench." };
-      // A missing file is a system error from reading it; a missing skill is the catalog's own answer.
       if ((error as NodeJS.ErrnoException | undefined)?.code === "ENOENT")
         return {
           isError: true,

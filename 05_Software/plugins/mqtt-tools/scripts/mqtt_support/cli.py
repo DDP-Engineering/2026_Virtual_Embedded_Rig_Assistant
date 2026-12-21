@@ -1,9 +1,3 @@
-"""Arguments, dispatch and the one JSON document of mqtt-tool (spec REQ-DATA-96d18686 sections 2 and 6).
-
-There is no broker administration, free client or console (REQ-SEC-5423bb1e): every network operation names a
-profile file that VERA's approval binds by hash, and publishes only to the topics it declares.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -22,14 +16,10 @@ NETWORK = ("connect-test", "subscribe", "publish", "request")
 
 
 def _terminate(_signum: int, _frame: Any) -> None:
-    """SIGTERM (VERA's Stop on Linux) or the console break event on Windows: the running operation unsubscribes and
-    disconnects at its next step."""
     STOP.requested = True
 
 
 class Parser(argparse.ArgumentParser):
-    """argparse that refuses with a JSON document instead of printing usage."""
-
     def error(self, message: str) -> None:  # type: ignore[override]
         raise Refused([problem("usage", f"{self.prog}: {message}")])
 
@@ -68,7 +58,7 @@ def _parser() -> Parser:
 
 
 def _network(args: Any, document: dict[str, Any], cwd: Path, spelled: Path) -> Path:
-    from . import operations  # noqa: PLC0415 - paho is imported only by network operations
+    from . import operations  # noqa: PLC0415
 
     if args.run_id and not workspace.valid_run_id(args.run_id):
         raise Refused([problem("usage", "--run-id takes 1-64 letters, digits, '.', '_' or '-', starting and ending with a letter or digit.")])
@@ -85,7 +75,7 @@ def _network(args: Any, document: dict[str, Any], cwd: Path, spelled: Path) -> P
     except (Refused, Ended) as stop:
         stop.folder = folder  # type: ignore[attr-defined]
         raise
-    except Exception as error:  # noqa: BLE001 - the run folder gets the same document as stdout
+    except Exception as error:  # noqa: BLE001
         end = Ended("error", "internal", f"{type(error).__name__}: {str(error)[:300]}")
         end.folder = folder  # type: ignore[attr-defined]
         raise end from error
@@ -99,7 +89,6 @@ def main(argv: list[str]) -> int:
     started = report.stamp()
     operation = next((value for value in argv if not value.startswith("-")), "usage")
     document = report.header(operation if operation in OPERATIONS else "usage", started)
-    # Windows delivers no SIGTERM a process can handle; its catchable stop request is the break event.
     signal.signal(signal.SIGBREAK if os.name == "nt" else signal.SIGTERM, _terminate)
     folder: Path | None = None
     try:
@@ -129,9 +118,8 @@ def main(argv: list[str]) -> int:
         document["errors"] = [end.problem]
         code = report.EXIT[end.status]
     except SystemExit as exit_:
-        # --version and --help print their text and exit 0.
         return int(exit_.code or 0)
-    except Exception as error:  # noqa: BLE001 - one JSON document on every path
+    except Exception as error:  # noqa: BLE001
         document["status"] = "error"
         document["errors"] = [problem("internal", f"{type(error).__name__}: {str(error)[:300]}")]
         code = 3

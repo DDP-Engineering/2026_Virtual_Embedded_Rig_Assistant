@@ -1,9 +1,3 @@
-// The motor drives engine (spec REQ-DATA-79118f9a) on the fictional plant M and the cited motor-drives catalog, run
-// through the real pipeline: electrical-network -> protection-coordination -> motor-drives. References were fixed
-// before the comparison (journal TASK-37f3835b): closed-form hand calculations 0.5 %, the ABB worked example 25 %.
-// Synthetic model or catalog edits are made in memory only, to reach the branches the fixture does not: the pump
-// started against a closed valve (30 Nm instead of 65 Nm) is the star-delta case, because the loaded pump's star stage
-// ends at 84 % of rated speed, where the delta stage still draws the full direct-on-line current.
 import { readFile } from "node:fs/promises";
 import { beforeAll, describe, expect, it } from "vitest";
 import { parseCableTable } from "../../electrical-model/src/cable-table.js";
@@ -98,7 +92,6 @@ const PUMP = {
   overloadRelay: "itm-lrd21",
   softstarter: "itm-ats22d32q",
 };
-/** The star-delta case: the pump against a closed valve (`valve()`), switched over at 97 % of rated speed. */
 const STAR = { ...PUMP, switchover: 0.97 };
 const CONVEYOR = {
   motor: "mot-c3",
@@ -115,7 +108,6 @@ const run = (
   options: {
     model?: ElectricalModel;
     catalog?: IndustrialCatalog;
-    /** `null` runs without a protection and a network result. */
     protection?: ElectricalResult | null;
     notes?: string[];
     extra?: Record<string, unknown>;
@@ -150,7 +142,6 @@ const find = (result: ElectricalResult, id: string, subject: string) => {
 const stored = (result: ElectricalResult, name: string, subject: string) =>
   result.intermediate.find((entry) => entry.name === name && entry.subject === subject)?.value;
 const assumed = (result: ElectricalResult) => result.assumptions.join("\n");
-/** The plant model with one motor's properties or attributes changed (null removes them). */
 const edited = (
   motor: string,
   properties: Record<string, [number, string] | null>,
@@ -180,15 +171,12 @@ const omegaRated = (rpm: number) => (2 * Math.PI * rpm) / 60;
 
 describe("acceleration model against independent references (REQ-FUNC-31a5706e, REQ-TEST-c04129a0)", () => {
   it("matches closed-form hand calculations within 0.5 %", () => {
-    // Constant accelerating torque A: t = J 2 pi / 60 x n / A.
     const constant = accelerationTime(1.2, 0, 1400, () => 50);
     within(constant.time, ((1.2 * 2 * Math.PI) / 60) * (1400 / 50), 0.005);
-    // a(n) = A - B (n/ns)^2: t = J 2 pi / 60 x ns / sqrt(A B) x atanh(sqrt(B/A) x n/ns).
     const [A, B, ns, n, j] = [100, 50, 1500, 1400, 0.8];
     const closed =
       ((j * 2 * Math.PI) / 60) * (ns / Math.sqrt(A * B)) * Math.atanh(Math.sqrt(B / A) * (n / ns));
     within(accelerationTime(j, 0, n, (x) => A - B * (x / ns) ** 2).time, closed, 0.005);
-    // A stall is the first speed where the accelerating torque is not positive (here 500 rpm).
     const stall = accelerationTime(1, 0, 1000, (x) => 10 - x / 50);
     expect(stall.time).toBeNull();
     expect(stall.stall).toBeGreaterThan(499);
@@ -197,7 +185,6 @@ describe("acceleration model against independent references (REQ-FUNC-31a5706e, 
 
   it("follows the Kloss curve through the rated point and the lower torque below breakdown speed", () => {
     const curve = { ns: 1500, nN: 1440, tn: 14.5892, tst: 33.555, tu: 29.178, tk: 43.768 };
-    // sN = 0.04, k = 3.0, sk = 0.04 x (3 + sqrt(8)) = 0.233137, nk = 1500 x (1 - sk) = 1150.29 rpm.
     within(breakdownSpeed(curve), 1150.29, 0.0005);
     within(motorTorque(curve, 1440), 14.5892, 0.0005);
     within(motorTorque(curve, 1200), (2 * 43.768) / (0.2 / 0.233137 + 0.233137 / 0.2), 0.0005);
@@ -206,9 +193,6 @@ describe("acceleration model against independent references (REQ-FUNC-31a5706e, 
   });
 
   it("is within 25 % of the ABB worked starting-time example for constant and quadratic loads", () => {
-    // ABB, Three-phase asynchronous motors (worked example, read 2026-11-15): 160 kW, 4 poles, 1487 rpm, JM 2.9 +
-    // JL 60 kg m2, Cs 2.4 CN, Cmax 2.9 CN, CL 1600 Nm: 11.6 s constant torque (KL 1), 5.14 s quadratic (KL 0.33).
-    // The rated current is not part of the example and does not enter the acceleration.
     const abb = (characteristic: string) =>
       edited(
         "mot-c3",
@@ -236,7 +220,6 @@ describe("acceleration model against independent references (REQ-FUNC-31a5706e, 
 
   it("gives the VFD acceleration of the conveyor as J w / (Tv - Tl) by hand", () => {
     const result = run([CONVEYOR]);
-    // Tn = 5500 / (2 pi 1455 / 60) = 36.0969 Nm; Tv = 19.8 / 11.2 x Tn = 63.8143 Nm; J = 0.022 + 0.5 kg m2.
     const tn = 5500 / omegaRated(1455);
     const tv = (19.8 / 11.2) * tn;
     within(stored(result, "startingTorque:vfd", "mot-c3"), tv, 0.005);
@@ -246,7 +229,6 @@ describe("acceleration model against independent references (REQ-FUNC-31a5706e, 
   it("fails a star-delta start whose star torque stays below a constant load", () => {
     const delta = edited("mot-c3", {}, { connection: "delta" });
     const result = run([{ ...CONVEYOR, switchover: 0.8 }], { model: delta });
-    // Star torque = Tu / 3 = 1.9 x 36.0969 / 3 = 22.861 Nm < 32.5 Nm: the stall is at standstill.
     const torque = find(result, "starting-torque:star-delta", "mot-c3");
     expect(torque.verdict).toBe("fail");
     expect(torque.note).toContain("at 0 rpm");
@@ -254,7 +236,6 @@ describe("acceleration model against independent references (REQ-FUNC-31a5706e, 
 
   it("runs the stall check without the inertia and leaves only the time unknown", () => {
     const result = run([PUMP], { model: edited("mot-p2", { loadInertia: null }) });
-    // Tu 143.4 Nm against at most 65 Nm of load: no stall, whatever the inertia.
     expect(find(result, "starting-torque:dol", "mot-p2").verdict).toBe("pass");
     expect(find(result, "starting-torque:star-delta", "mot-p2").verdict).toBe("pass");
     expect(find(result, "acceleration-time:star-delta", "mot-p2").verdict).toBe("unknown");
@@ -278,7 +259,6 @@ describe("three load fixtures (REQ-TEST-c04129a0, REQ-FUNC-179328ee, REQ-FUNC-27
       ["mot-p2", "cir-m2", "star-delta"],
       ["mot-c3", "cir-m3", "vfd"],
     ]);
-    // The pump: Ist 7.5 x 21.5 = 161.25 A fails 70 A; star 161.25 / 3 = 53.75 A passes.
     expect(find(result, "starting-current:dol", "mot-p2")).toMatchObject({
       verdict: "fail",
       measured: { value: 161.25 },
@@ -287,20 +267,16 @@ describe("three load fixtures (REQ-TEST-c04129a0, REQ-FUNC-179328ee, REQ-FUNC-27
       verdict: "pass",
       measured: { value: 53.75 },
     });
-    // Delta stage at 0.97 x 1465 = 1421.05 rpm: nk = 1500 x (1 - 0.023333 x (3 + sqrt(8))) = 1296.0 rpm,
-    // I = (7.5 - 6.5 x (1421.05 - 1296.0) / (1465 - 1296.0)) x 21.5 = 57.84 A.
     const switchover = find(result, "switchover-current:star-delta", "mot-p2");
     expect(switchover.verdict).toBe("pass");
     within(switchover.measured?.value, 57.84, 0.005);
     expect(find(result, "star-delta-eligibility:star-delta", "mot-p2").verdict).toBe("pass");
-    // The conveyor does not admit star-delta (star at 400 V) and the softstarter stalls: Tu x (3.5/7)² = 17.15 Nm.
     expect(find(result, "star-delta-eligibility:star-delta", "mot-c3").verdict).toBe("fail");
     expect(find(result, "starting-torque:softstarter", "mot-c3")).toMatchObject({
       verdict: "fail",
       measured: { value: 17.1461 },
     });
     expect(find(result, "method:vfd", "mot-c3").verdict).toBe("pass");
-    // Each assembly is otherwise established, so the copied protective-device verdict decides the proposal.
     for (const [motor, code] of [
       ["mot-f1", "GV2ME10"],
       ["mot-p2", "C10G32"],
@@ -314,17 +290,14 @@ describe("three load fixtures (REQ-TEST-c04129a0, REQ-FUNC-179328ee, REQ-FUNC-27
   });
 
   it("fails star-delta for the loaded pump on the current of the delta stage", () => {
-    // Switch-over at 0.8 x 1465 = 1172 rpm, below breakdown speed 1296 rpm: the delta stage draws Ist = 161.25 A.
     const result = run([PUMP]);
     expect(find(result, "starting-current:star-delta", "mot-p2").verdict).toBe("pass");
     const switchover = find(result, "switchover-current:star-delta", "mot-p2");
     expect(switchover).toMatchObject({ verdict: "fail", measured: { value: 161.25 }, limit: { value: 70 } });
     expect(switchover.note).toContain("reconnection transient can exceed it");
-    // A later switch-over does not help: Tu / 3 = 47.8 Nm meets the load 7 + 58 (n / 1465)² at 1229 rpm.
     expect(switchover.note).toContain("The star stage reaches 1229");
     expect(find(result, "method:star-delta", "mot-p2").verdict).toBe("fail");
     expect(result.assemblies?.[0]?.method).toBe("vfd");
-    // Without a limit the current is reported only.
     const { startingCurrentMax: _limit, ...free } = PUMP;
     expect(find(run([free]), "switchover-current:star-delta", "mot-p2")).toMatchObject({
       verdict: "not-evaluated",
@@ -383,7 +356,6 @@ describe("process function (REQ-FUNC-30561076)", () => {
       expect.arrayContaining(["GV2ME10", "LC1D09P7", "LAD9V2"]),
     );
     expect(assembly?.interlocks.map((lock) => lock.kind)).toEqual(["mechanical", "electrical"]);
-    // Each coil circuit runs through the other contactor's NC contact.
     expect(assembly?.connections).toEqual(
       expect.arrayContaining([
         { from: "KM2", to: "KM1", kind: "control" },
@@ -400,7 +372,6 @@ describe("process function (REQ-FUNC-30561076)", () => {
   it("passes a stated acceleration limit the start meets, with the missing locked-rotor time as a note", () => {
     const model = edited("mot-f1", { lockedRotorTime: null });
     const result = run([{ ...FAN, accelerationTimeMax: 5 }], { model });
-    // 0.34 s against 5 s: stating the limit must not give a worse verdict than stating none.
     const time = find(result, "acceleration-time:dol", "mot-f1");
     expect(time).toMatchObject({ verdict: "pass", limit: { value: 5 } });
     expect(time.note).toContain("locked-rotor time is not stated");
@@ -411,15 +382,12 @@ describe("process function (REQ-FUNC-30561076)", () => {
   });
 
   it("scales the locked-rotor time of a softstarter and a star-delta start by the winding heating", () => {
-    // Fan at a stated 3.5 x In against Ist 7 x In: 10 s x (7 / 3.5)² = 40 s; the 20.5 s start passes.
     const slow = edited("mot-f1", { loadTorque: [9, "Nm"], loadInertia: [0.6, "kg·m²"] });
     const soft = run([{ ...FAN, softstarter: "itm-ats22d32q", currentLimit: 3.5 }], { model: slow });
     const softTime = find(soft, "acceleration-time:softstarter", "mot-f1");
     expect(softTime).toMatchObject({ verdict: "pass", limit: { value: 40 } });
     expect(softTime.measured?.value).toBeGreaterThan(10);
-    // A direct start is still held to the locked-rotor time itself.
     expect(find(soft, "acceleration-time:dol", "mot-f1").limit).toEqual({ value: 10, unit: "s" });
-    // Pump with 3 kg m2 of load: 13.5 s, of which td in delta; allowed 3 x 12 s - 2 td.
     const heavy = edited("mot-p2", { loadTorque: [30, "Nm"], loadInertia: [3, "kg·m²"] });
     const star = run([STAR], { model: heavy });
     const starTime = find(star, "acceleration-time:star-delta", "mot-p2");
@@ -444,12 +412,10 @@ describe("process function (REQ-FUNC-30561076)", () => {
       note: "Fails: motor-voltage fail.",
     });
     expect(find(result, "proposal", "mot-f1").verdict).toBe("fail");
-    // 415 V on 400 V is within 10 %; a motor without a stated voltage is not judged.
     expect(
       find(run([FAN], { model: edited("mot-f1", { ratedVoltage: [415, "V"] }) }), "motor-voltage", "mot-f1")
         .verdict,
     ).toBe("pass");
-    // Star-delta eligibility uses the same 10 % band: a 415 V delta winding runs in delta on 400 V.
     const pump415 = run([PUMP], { model: edited("mot-p2", { ratedVoltage: [415, "V"] }) });
     expect(find(pump415, "star-delta-eligibility:star-delta", "mot-p2").verdict).toBe("pass");
     const unstated = run([FAN], { model: edited("mot-f1", { ratedVoltage: null }) });
@@ -458,7 +424,6 @@ describe("process function (REQ-FUNC-30561076)", () => {
   });
 
   it("caps the softstarter line current at the direct-on-line starting current", () => {
-    // currentLimit 8 x In is above Ist / In = 7: the line current stays 7 x 4.6 = 32.2 A.
     const result = run([{ ...FAN, softstarter: "itm-ats22d32q", currentLimit: 8 }]);
     expect(stored(result, "startingCurrent:softstarter", "mot-f1")).toBe(32.2);
   });
@@ -475,12 +440,10 @@ describe("process function (REQ-FUNC-30561076)", () => {
 describe("derived and defaulted inputs are recorded as assumptions (REQ-FUNC-31a5706e)", () => {
   it("derives the rated current from power, voltage, efficiency and power factor", () => {
     const result = run([PUMP], { model: edited("mot-p2", { ratedCurrent: null }) });
-    // 11000 / (sqrt(3) x 400 x 0.90 x 0.84) = 21.0015 A; Ist = 7.5 x that.
     const current = 11000 / (Math.sqrt(3) * 400 * 0.9 * 0.84);
     within(stored(result, "startingCurrent:dol", "mot-p2"), 7.5 * current, 0.0005);
     expect(assumed(result)).toContain("M2 (mot-p2): rated current 21.0015 A derived");
     expect(result.messages.join(" ")).not.toContain("ratedCurrent");
-    // Without efficiency the current stays unknown and the message says what derives it.
     const bare = run([PUMP], { model: edited("mot-p2", { ratedCurrent: null, efficiency: null }) });
     expect(stored(bare, "startingCurrent:dol", "mot-p2")).toBeNull();
     expect(bare.messages.join(" ")).toContain("ratedCurrent (or efficiency and powerFactor to derive it)");
@@ -496,13 +459,10 @@ describe("derived and defaulted inputs are recorded as assumptions (REQ-FUNC-31a
     expect(result.assemblies?.[0]?.interlocks.map((lock) => lock.note).join(" ") ?? "").not.toContain(
       "not stated",
     );
-    // A stated switch-over is no assumption.
     expect(assumed(run([STAR], { model: valve() }))).not.toContain("switch-over at 80 %");
   });
 
   it("finds the lowest softstarter current limit that accelerates the load", () => {
-    // Fan with 6 Nm: 2 and 2.5 x In stall, 3 x In accelerates: 3 x 4.6 = 13.8 A meets the 15 A limit that the
-    // device maximum 3.5 x In = 16.1 A would fail.
     const light = edited("mot-f1", { loadTorque: [6, "Nm"] });
     const result = run([{ ...FAN, startingCurrentMax: 15, softstarter: "itm-ats22d32q" }], { model: light });
     expect(find(result, "starting-current:softstarter", "mot-f1")).toMatchObject({
@@ -517,11 +477,9 @@ describe("derived and defaulted inputs are recorded as assumptions (REQ-FUNC-31a
     });
     expect(result.assemblies?.[0]).toMatchObject({ method: "softstarter" });
     expect(result.assemblies?.[0]?.devices[1]).toMatchObject({ tag: "A1", setting: { value: 3, unit: "1" } });
-    // Without a device the search runs to the direct-on-line ratio: the loaded pump needs 5 x In = 107.5 A.
     const pump = run([{ motor: "mot-p2" }]);
     expect(stored(pump, "startingCurrent:softstarter", "mot-p2")).toBe(107.5);
     expect(find(pump, "starting-torque:softstarter", "mot-p2").verdict).toBe("pass");
-    // A stated limit is used as it is.
     const stated = run([{ ...FAN, softstarter: "itm-ats22d32q", currentLimit: 3.5 }], { model: light });
     expect(stored(stated, "startingCurrent:softstarter", "mot-f1")).toBe(16.1);
     expect(assumed(stated)).not.toContain("softstarter current limit");
@@ -545,7 +503,6 @@ describe("starter assembly (REQ-FUNC-12507326, REQ-FUNC-028689c0)", () => {
       verdict: "pass",
       measured: { value: 12.413 },
     });
-    // Star stage: 7.5 / sqrt(3) = 4.33 x Ir < 7.2 x Ir and the start is shorter than 2 s (class 10A).
     expect(find(result, "overload-start:LRD21", "mot-p2").verdict).toBe("pass");
     const assembly = result.assemblies?.[0];
     expect(assembly?.devices.map((device) => [device.tag, device.role, device.orderCode])).toEqual([
@@ -572,7 +529,6 @@ describe("starter assembly (REQ-FUNC-12507326, REQ-FUNC-028689c0)", () => {
     );
     expect(power).toContainEqual({ from: "Q1", to: "KM1", kind: "power" });
     expect(power).toContainEqual({ from: "Q1", to: "KM2", kind: "power" });
-    // Behind KM1 only the overload relay and the motor: a delta contactor there would load KM1 with In.
     expect(power.filter((link) => link.from === "KM1")).toEqual([{ from: "KM1", to: "F1", kind: "power" }]);
     expect(power).toContainEqual({ from: "F1", to: "motor:U1,V1,W1", kind: "power" });
   });
@@ -590,14 +546,12 @@ describe("starter assembly (REQ-FUNC-12507326, REQ-FUNC-028689c0)", () => {
       "KM3>KM2",
       "KM2>KM3",
     ]);
-    // The timer holds the star stage: the modelled time to the switch-over, just below the whole start.
     const timer = assembly?.devices.find((device) => device.tag === "KT1");
     const whole = stored(result, "accelerationTime:star-delta", "mot-p2") as number;
     expect(timer?.setting?.unit).toBe("s");
     expect(timer?.setting?.value).toBeLessThan(whole);
     expect(timer?.setting?.value).toBeGreaterThan(0.9 * whole);
     expect(assembly?.interlocks[2]?.devices).toEqual(["KM3", "KM1", "KT1", "KM2"]);
-    // A direct starter and a drive get their control connection too.
     const links = (motor: unknown) =>
       (run([motor]).assemblies?.[0]?.connections ?? [])
         .filter((link) => link.kind === "control")
@@ -628,7 +582,6 @@ describe("starter assembly (REQ-FUNC-12507326, REQ-FUNC-028689c0)", () => {
 
   it("fails a contactor below its position current and leaves AC-4 inching unknown", () => {
     const small = run([{ ...STAR, contactor: "itm-lc1d09p7" }], { model: valve() });
-    // 12.413 A line current > 9 A AC-3.
     expect(find(small, "contactor-line:LC1D09P7", "mot-p2").verdict).toBe("fail");
     expect(find(small, "proposal", "mot-p2").verdict).toBe("fail");
     const inching = run([{ ...FAN, inching: true }]);
@@ -637,14 +590,12 @@ describe("starter assembly (REQ-FUNC-12507326, REQ-FUNC-028689c0)", () => {
   });
 
   it("derates the softstarter by 2.2 %/K above 40 °C", () => {
-    // The fan with a lighter load, so that a current limit within the device's 3.5 x In accelerates it.
     const light = edited("mot-f1", { loadTorque: [9, "Nm"] });
     const result = run([{ ...FAN, startingCurrentMax: 20, softstarter: "itm-ats22d32q" }], {
       model: light,
       extra: { ambientTemperature: 50 },
     });
     expect(result.assemblies?.[0]?.method).toBe("softstarter");
-    // 32 A x (1 - 0.022 x 10) = 24.96 A.
     expect(find(result, "softstarter:ATS22D32Q", "mot-f1")).toMatchObject({
       verdict: "pass",
       measured: { value: 24.96 },
@@ -658,7 +609,6 @@ describe("drive selection (REQ-FUNC-f19b1719)", () => {
     const result = run([CONVEYOR]);
     const drive = find(result, "drive-current:ATV930U75N4", "mot-c3");
     expect(drive.verdict).toBe("pass");
-    // Needed: (32.5 + 0.522 x 152.367 / 5) / 36.0969 x 11.2 = 15.02 A <= 19.8 A transient; 16.5 A >= 11.2 A.
     expect(drive.note).toContain("Duty normal selected (by current, not by power)");
     expect(drive.note).toContain("15.0195 A needed");
     expect(find(result, "motor-cable:ATV930U75N4", "mot-c3").verdict).toBe("unknown");
@@ -667,7 +617,6 @@ describe("drive selection (REQ-FUNC-f19b1719)", () => {
 
   it("adds no braking resistor when the load stops the motor within the stop time by itself", () => {
     const result = run([CONVEYOR]);
-    // Coast-down under 32.5 Nm: 0.522 x 152.367 / 32.5 = 2.447 s < 10 s. Kinetic energy 0.5 x 0.522 x 152.367² J.
     within(stored(result, "coastTime", "mot-c3"), (0.522 * omegaRated(1455)) / 32.5, 0.005);
     within(stored(result, "brakingEnergy", "mot-c3"), 0.5 * 0.522 * omegaRated(1455) ** 2, 0.005);
     expect(find(result, "braking:ATV930U75N4", "mot-c3")).toMatchObject({
@@ -680,7 +629,6 @@ describe("drive selection (REQ-FUNC-f19b1719)", () => {
 
   it("reports the mean and the peak braking power and the resistor for a stop the load does not make", () => {
     const result = run([{ ...CONVEYOR, stopTimeMax: 1 }]);
-    // Braking torque 0.522 x 152.367 / 1 - 32.5 = 47.04 Nm: peak x 152.367 rad/s = 7167 W, mean half of it.
     const peak = (0.522 * omegaRated(1455) - 32.5) * omegaRated(1455);
     within(stored(result, "brakingPowerPeak", "mot-c3"), peak, 0.005);
     within(stored(result, "brakingPower", "mot-c3"), peak / 2, 0.005);
@@ -703,12 +651,10 @@ describe("drive selection (REQ-FUNC-f19b1719)", () => {
     expect(find(result, "overload-relay", "mot-c3").verdict).toBe("unknown");
     expect(result.assemblies?.[0]?.devices.map((device) => device.role)).toContain("overload-relay");
     const relayed = run([{ ...CONVEYOR, overloadRelay: "itm-lrd21" }], { catalog: plain });
-    // 11.2 A is below the LRD21 range 12..18 A.
     expect(find(relayed, "overload-relay:LRD21", "mot-c3").verdict).toBe("fail");
   });
 
   it("sizes the method chosen in the request and takes order codes for the items", () => {
-    // The fan passes DOL; the user asked for a VFD, so the drive is sized and proposed.
     const result = run([{ ...FAN, method: "vfd", drive: "ATV930U75N4", protection: "gv2me10" }]);
     expect(result.conditions.proposal1).toEqual({ text: "mot-f1 vfd" });
     expect(find(result, "proposal", "mot-f1").note).toContain("the method chosen in the request");
@@ -723,7 +669,6 @@ describe("drive selection (REQ-FUNC-f19b1719)", () => {
   it("runs a VFD start without the torque ratios while the transient current stays within 1.6 x In", () => {
     const tn = 5500 / omegaRated(1455);
     const bare = { startingTorqueRatio: null, pullUpTorqueRatio: null, breakdownTorqueRatio: null } as const;
-    // 19.8 A / 13 A = 1.523 x In <= 1.6 (IEC 60034-1 breakdown minimum): Tv = 1.523 x Tn.
     const within16 = run([CONVEYOR], { model: edited("mot-c3", { ...bare, ratedCurrent: [13, "A"] }) });
     const tv = (19.8 / 13) * tn;
     within(
@@ -733,7 +678,6 @@ describe("drive selection (REQ-FUNC-f19b1719)", () => {
     );
     expect(find(within16, "starting-torque:vfd", "mot-c3").verdict).toBe("pass");
     expect(find(within16, "starting-torque:vfd", "mot-c3").note).toContain("IEC 60034-1");
-    // 19.8 A / 11.2 A = 1.77 x In: the unstated breakdown torque decides.
     const above = run([CONVEYOR], { model: edited("mot-c3", bare) });
     expect(find(above, "starting-torque:vfd", "mot-c3").verdict).toBe("unknown");
     expect(find(above, "starting-torque:vfd", "mot-c3").note).toContain("breakdownTorqueRatio");
@@ -754,7 +698,6 @@ describe("drive selection (REQ-FUNC-f19b1719)", () => {
       loadTorque: [tn, "Nm"],
     });
     const result = run([{ ...CONVEYOR, accelerationTimeMax: 3 }], { model: big });
-    // Needed (Tn + 0.522 x 152.367 / 3) / Tn x 15.5 = 23.85 A > 19.8 A; heavy duty 12.7 A < 15.5 A.
     expect(find(result, "drive-current:ATV930U75N4", "mot-c3").verdict).toBe("fail");
   });
 });
@@ -777,7 +720,6 @@ describe("request, result and report (REQ-DATA-79118f9a, REQ-DATA-e3d5c15f, REQ-
   it("finds a motor by its ID, reference or name without regard to case and lists the motors otherwise", () => {
     for (const motor of ["mot-p2", "M2", "m2", "Feed pump", "FEED PUMP"])
       expect(run([{ motor }]).conditions.proposal1).toEqual({ text: "mot-p2 dol" });
-    // The same motor under two spellings is one motor.
     expect(() => run([FAN, { motor: "M1" }])).toThrow("motors must be unique");
     for (const motor of ["cir-m1", "pump 7"])
       expect(() => run([{ motor }])).toThrow(
@@ -793,7 +735,6 @@ describe("request, result and report (REQ-DATA-79118f9a, REQ-DATA-e3d5c15f, REQ-
     expect(assumed(result)).toContain("Nominal voltage 400 V taken from the model's source T1 (sup-t1)");
     expect(result.messages[0]).toContain("No protection result named");
     expect(find(result, "protection:GV2ME10", "mot-f1").verdict).toBe("not-evaluated");
-    // The contactor is still checked at the model's 400 V and the proposal is not held back.
     expect(find(result, "contactor-line:LC1D09P7", "mot-f1").verdict).toBe("pass");
     expect(find(result, "proposal", "mot-f1").verdict).toBe("pass");
     expect(result.inputs.map((entry) => entry.id)).toEqual(

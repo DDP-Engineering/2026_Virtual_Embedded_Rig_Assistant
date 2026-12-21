@@ -1,7 +1,6 @@
 import { expect, it } from "vitest";
 import { decodeTextLines, detectTextEncoding } from "./text-encoding.js";
 
-// REQ-FUNC-c5def0c3 REQ-UX-5a886e34
 it("detects UTF BOM variants and defaults to strict UTF8 with explicit replacement", () => {
   for (const [bytes, encoding] of [
     [Uint8Array.of(0xef, 0xbb, 0xbf, 0x61), "utf-8"],

@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-8d3039aa
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { emptySessionState, type SessionEvent, type TodoItem, veraError } from "@vera/shared";
 import { act, createElement } from "react";

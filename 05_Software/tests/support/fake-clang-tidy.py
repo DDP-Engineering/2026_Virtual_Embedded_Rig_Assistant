@@ -1,12 +1,3 @@
-"""A stand-in for clang-tidy in the firmware-static-analysis tests (STATIC_ANALYSIS_CLANG_TIDY as a JSON argv).
-
-It answers --version and --list-checks, and for a unit writes an --export-fixes document in the form LLVM's YAML
-writer produces: parser.c gets a null dereference (with a path note), a stray-semicolon fix and, with
--DCONFIG_RX_DOUBLE_FREE, a double free; board.c fails to parse without boards/a on the include path; a source
-whose name holds "slow" writes its PID next to the export and sleeps for a minute so a test can stop the run;
--DFAKE_FAIL makes any unit fail to parse. Standard library only.
-"""
-
 import os
 import sys
 import time

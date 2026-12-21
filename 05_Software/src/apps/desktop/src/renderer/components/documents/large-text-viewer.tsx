@@ -12,7 +12,6 @@ import { type TextEncoding, textEncodings } from "./text-encoding.js";
 import type { DocumentPlace } from "./viewer-context.js";
 import { ViewerToolbar } from "./viewer-toolbar.js";
 
-/** Byte navigation, progressive sparse indexing and cancellable search without file-wide text state. */
 export function LargeTextViewer({
   file,
   content,

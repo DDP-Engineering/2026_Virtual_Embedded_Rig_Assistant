@@ -70,7 +70,6 @@ it("reloads the lists once after a burst of index.document events, and never aft
     expect(listed()).toBe(before);
     await wait();
     expect(listed()).toBe(before + 1);
-    // Delay a refresh after it has read the old snapshot. A later publication must win.
     holdList = true;
     await act(async () => {
       void client.invalidateQueries({ queryKey: ["docs.list", id] });

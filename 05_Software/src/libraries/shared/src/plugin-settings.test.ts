@@ -19,7 +19,6 @@ const base = {
 const issues = (manifest: unknown) =>
   validatePluginManifest(manifest).issues.map((issue) => `${issue.code}:${issue.path ?? ""}`);
 
-// REQ-DATA-af8807e1
 it("accepts a manifest without settings and keeps the declared parameters in manifest order", () => {
   expect(validatePluginManifest(base).manifest?.settings).toBeUndefined();
   const declared = validatePluginManifest({
@@ -83,7 +82,6 @@ it("reports each invalid settings entry as a field issue naming it", () => {
   expect(issues({ ...base, settings: many })).toEqual(["field:settings"]);
 });
 
-// REQ-UX-05e0ed17
 it("names missing secrets, missing required files and invalid files as configuration needs", () => {
   const settings = {
     key: { kind: "secret", scope: "mqtt", description: "x" },
@@ -109,7 +107,6 @@ it("names missing secrets, missing required files and invalid files as configura
   expect(configurationNeeds(settings, undefined)).toEqual([]);
 });
 
-// REQ-FUNC-cbdb46ac
 it("carries declared settings to the configuration channel and no secret value back", () => {
   const request = pluginConfigurationRequestSchema.safeParse({
     plugins: [

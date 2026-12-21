@@ -1,11 +1,3 @@
-"""The Modbus devices of the workbench registry `lab/resources.json` (spec REQ-DATA-50e0a9b5 section 3), read from
-$MODBUS_REGISTRY.
-
-VERA validates the whole document before it reserves the device; modbus-tool validates its own entries again (it runs
-without VERA in tests) and ignores entries of other kinds. A registry whose bytes differ from the approved hash
-($VERA_REGISTRY_SHA256) is refused before any connection (REQ-SEC-73a0137e).
-"""
-
 from __future__ import annotations
 
 import hashlib

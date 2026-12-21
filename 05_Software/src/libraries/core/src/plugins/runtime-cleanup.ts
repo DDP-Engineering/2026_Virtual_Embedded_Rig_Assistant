@@ -37,12 +37,10 @@ function downloads(manifest: PluginManifest): string[] {
   ];
 }
 
-/** CLI provisioning and runs register before accessing the runtime shared with the desktop. */
 export async function registerPluginRuntime(userData: string): Promise<() => Promise<void>> {
   const root = join(await realpath(userData), "plugins");
   const gate = join(root, "runtime-cleanup");
   let releaseGate = await acquireGuard(gate);
-  // Concurrent CLI invocations only hold the gate long enough to register.
   for (let attempt = 0; !releaseGate && attempt < 20; attempt++) {
     await wait(25);
     releaseGate = await acquireGuard(gate);
@@ -60,7 +58,6 @@ export async function registerPluginRuntime(userData: string): Promise<() => Pro
   }
 }
 
-/** Record the package's dependencies before removal so shutdown can clean them after programs stop. */
 export async function queuePluginRuntimeCleanup(store: PluginStore, id: string): Promise<void> {
   const approvedId = pluginIdSchema.parse(id);
   const plugin = await store.load(approvedId).catch(() => undefined);
@@ -114,7 +111,6 @@ async function removeUnusedDownloads(root: string, candidates: Set<string>): Pro
     if (candidates.has(name)) await rm(join(path, name), { recursive: true });
 }
 
-/** Runs only after the desktop drains programs, and only while no CLI is using the runtime. */
 export async function collectPluginRuntime(store: PluginStore): Promise<void> {
   const root = await realpath(store.root).catch((error) => {
     if (isMissing(error)) return undefined;

@@ -1,4 +1,3 @@
-// REQ-SEC-0634fcfa
 import {
   type GitComparison,
   type GitDiffResponse,
@@ -15,7 +14,6 @@ const sameActivation = (first: Scope, second: Scope | undefined) =>
   second.indexLease === first.indexLease &&
   second.folder === first.folder;
 
-/** Resolves Display identities and owns bounded diff reads for the current workbench activation. */
 export class GitDiffService {
   private readonly pending = new Set<Pending>();
 
@@ -54,7 +52,6 @@ export class GitDiffService {
       const value = await this.options.read(scope.folder, path, comparison, signal);
       if (!signal.aborted) result = value;
     } catch {
-      // Diagnostics may contain host paths. Only the bounded result state crosses IPC.
     } finally {
       this.pending.delete(pending);
     }

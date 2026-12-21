@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-FUNC-c3ab7fe5 REQ-SEC-e7d03547
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
 import type { DiagnosticCaptureStatus } from "@vera/shared";
@@ -62,7 +61,6 @@ it.each(["en", "ro", "de", "fr"])(
             ],
           };
         case "diagnostics.capture.preview":
-          // The first run's preview answers after the second one.
           await new Promise((resolve) => setTimeout(resolve, request.runId === RUN ? 15 : 0));
           return {
             text: request.runId === RUN ? "error: exit 3 [REDACTED]" : "echo done",
@@ -110,7 +108,6 @@ it.each(["en", "ro", "de", "fr"])(
       ).toBe("user");
       await user.click(container.querySelector('[data-action="capture-export-choose"]') as HTMLElement);
       await settle();
-      // Nothing is selected until the user checks a run; checking it shows the masked preview first.
       expect(container.querySelector("[data-capture-preview]")).toBeNull();
       const boxes = container.querySelectorAll<HTMLInputElement>('[data-action="capture-excerpt"]');
       const button = (action: string) =>

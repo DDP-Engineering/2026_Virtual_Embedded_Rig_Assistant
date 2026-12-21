@@ -1,24 +1,17 @@
-// REQ-UX-efe126c0 REQ-UX-05e0ed17
 import type { PluginParameters, PluginSettingState } from "@vera/shared";
 import { useTranslation } from "react-i18next";
 import { ErrorMessage } from "./error-message.js";
 import { PartsAccessPanel } from "./parts-access.js";
 import { PluginCredentialsPanel } from "./plugin-credentials.js";
 
-/** One plugin's declared parameters and their states, as the configuration query reports them. */
 export interface ConfigurationView {
   states?: readonly PluginSettingState[] | undefined;
-  /** The parameters that mark the plugin Needs configuration. */
   needs: readonly string[];
   fetching: boolean;
   error?: unknown;
   check: () => void;
 }
 
-/**
- * The plugin page's Configuration section, built from the manifest's `settings`: secrets stored or missing with their
- * forms (add, replace, remove), workbench files checked in the open workbench and read-only values.
- */
 export function PluginConfiguration({
   settings,
   view,

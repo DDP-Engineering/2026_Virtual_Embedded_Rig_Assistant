@@ -1,7 +1,3 @@
-// industrial_catalog 0.2.0 through the real tool registry (repair, argument check, result-size cap): every answer fits
-// the session's tool result size and `next` reaches every item (R1); defaults are listed as assumptions (R2, N3);
-// arguments are read tolerantly (R9, R13, R14); the shared voltage and derating rules (R7, N4); check, partners and
-// equivalent views (N6, N11, N12). Counts are hand-checked in the comments.
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -48,7 +44,6 @@ afterEach(async () => {
 });
 
 describe("answers that fit the tool result size (R1, N1)", () => {
-  /** 600 items: the first seven fixture items (4 LC1D, 3 GV2ME) repeated 86 times, cut at 600. */
   const big = async () => {
     const catalog = JSON.parse(await readFile(TESYS, "utf8"));
     catalog.id = "cat-big";
@@ -96,8 +91,6 @@ describe("answers that fit the tool result size (R1, N1)", () => {
         },
       ],
     });
-    // Per group of 7: LC1D12P7 and LC1D18P7 pass (12, 18 A), LC1D09P7/B7 fail (9 A), the GV2ME have no ratedCurrent.
-    // 86 groups, the last cut after 5 items: eligible 172, eliminated 172, unknown 86 x 3 - 2 = 256.
     expect(first.counts).toEqual({ eligible: 172, unknown: 256, eliminated: 172 });
     expect(first.summary.eligible).toHaveLength(40);
     expect(first.summary.moreEligible).toBe(132);
@@ -158,7 +151,6 @@ describe("defaults recorded as assumptions (R2, N3)", () => {
         { id: "icu", parameter: "ultimateBreakingCapacity", op: ">=", value: { value: 20, unit: "kA" } },
       ],
     });
-    // At 400 V every GV2ME has 100 kA (400..415 V row): all eligible, none eliminated by the 3 kA at 690 V.
     expect(answer.data.counts).toEqual({ eligible: 3, unknown: 0, eliminated: 0 });
     expect(answer.data.assumed).toEqual(
       expect.arrayContaining([
@@ -180,7 +172,6 @@ describe("defaults recorded as assumptions (R2, N3)", () => {
         { id: "icu", parameter: "ultimateBreakingCapacity", op: ">=", value: { value: 20, unit: "kA" } },
       ],
     });
-    // At 690 V every GV2ME has 3 kA < 20 kA.
     expect(answer.data.counts).toEqual({ eligible: 0, unknown: 0, eliminated: 3 });
     expect(answer.data.assumed.join("\n")).toContain(
       "Voltage 690 V (the rated voltage of the model's source T1)",
@@ -193,7 +184,6 @@ describe("defaults recorded as assumptions (R2, N3)", () => {
       category: "contactor",
       requirements: [{ id: "ie", parameter: "ratedCurrent", op: ">=", value: { value: 12, unit: "A" } }],
     });
-    // AC-3: LC1D12P7 12 A and LC1D18P7 18 A pass; LC1D09 9 A fail (the AC-1 25 A no longer decides).
     expect(defaulted.data.summary.eligible).toEqual(["LC1D12P7", "LC1D18P7"]);
     expect(defaulted.data.assumed.join("\n")).toContain("Utilisation category AC-3");
     const shared = await call({
@@ -220,7 +210,6 @@ describe("defaults recorded as assumptions (R2, N3)", () => {
         },
       ],
     });
-    // No row covers 380 V; the next higher cited voltage is 400 V (400..415 V row, 100 kA >= 20 kA).
     expect(answer.data.counts).toEqual({ eligible: 3, unknown: 0, eliminated: 0 });
     expect(answer.data.items[0].criteria[0]).toMatchObject({
       verdict: "pass",
@@ -247,7 +236,6 @@ describe("defaults recorded as assumptions (R2, N3)", () => {
           },
         ],
       });
-    // 32 A to 40 °C, 2.2 %/K above: 32 x 0.78 = 24.96 A at 50 °C.
     const passes = await at50(24);
     expect(passes.data.items[0].criteria[0]).toMatchObject({
       verdict: "pass",
@@ -331,7 +319,6 @@ describe("arguments read tolerantly and hints instead of empty answers (R9, R13,
   it("says how many catalog files are beyond the listed 50", async () => {
     for (let n = 0; n < 51; n++) await place(`cat-extra-${String(n).padStart(2, "0")}.json`, "{}");
     const listed = await call({ view: "list" });
-    // 52 files: cat-extra-00..50 and cat-schneider-tesys; 50 listed, 2 more.
     expect(listed.data.catalogs).toHaveLength(50);
     expect(listed.data.more).toBe("2 more catalog files are not listed (at most 50)");
   });
@@ -348,7 +335,6 @@ describe("check, partners and equivalent views (N6, N11, N12)", () => {
       "items[0]: unknown key price ignored",
       "items[4].parameters[1].unit: unit V is not a unit of current (A, kA, mA); set aside",
     ]);
-    // GV2ME08 lost its settingCurrentMin: 2 of 3 breakers have it confirmed.
     const breakers = answer.data.coverage.categories.find(
       (entry: { category: string }) => entry.category === "motor-circuit-breaker",
     );
@@ -364,7 +350,6 @@ describe("check, partners and equivalent views (N6, N11, N12)", () => {
   it("lists the coordination partners of a contactor", async () => {
     await place("cat-schneider-tesys.json", await readFile(TESYS));
     const answer = await call({ view: "partners", items: ["LC1D18P7"] });
-    // LC1D18P7: type 1 50 A gG and type 2 35 A gG, each for the contactor alone.
     expect(
       answer.data.items.map((entry: { table: string; applies: boolean; parameters: { value: number }[] }) => [
         entry.table,
@@ -382,7 +367,6 @@ describe("check, partners and equivalent views (N6, N11, N12)", () => {
     const answer = await call({ view: "equivalent", orderCode: "LC1D09P7" });
     expect(answer.data.reference).toMatchObject({ orderCode: "LC1D09P7" });
     const b7 = answer.data.items.find((item: { orderCode: string }) => item.orderCode === "LC1D09B7");
-    // Same ratings, 24 V coil instead of 230 V: eliminated on the coil voltage.
     expect(b7.outcome).toBe("eliminated");
     expect(b7.criteria.map((entry: { requirement: string }) => entry.requirement)).toEqual([
       "control-voltage",

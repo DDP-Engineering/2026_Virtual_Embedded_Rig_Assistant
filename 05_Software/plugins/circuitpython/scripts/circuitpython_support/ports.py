@@ -1,10 +1,3 @@
-"""Serial ports from pyserial and their identity keys, as the micropython plugin keys them (REQ-FUNC-1bb6b2bb).
-
-Identity: `usb:<vid>:<pid>:<serial number>` when the port reports a USB serial number (stable across ports), else
-`usb:<vid>:<pid>` or `serial:<address>`, both unstable. A CircuitPython board's USB serial number is the UID its
-boot_out.txt names, which binds its CIRCUITPY volume to the port (volumes.py).
-"""
-
 from __future__ import annotations
 
 import os
@@ -76,7 +69,6 @@ def check_address(address: str) -> None:
 
 
 def find(address: str, identity: str) -> dict[str, Any]:
-    """The listed port `address`, refused when it is missing or shows another identity."""
     check_address(address)
     if not identity or len(identity) > 300 or _CONTROL.search(identity):
         raise Refused([problem("arguments", "--identity takes the identity key that the devices operation lists.")])

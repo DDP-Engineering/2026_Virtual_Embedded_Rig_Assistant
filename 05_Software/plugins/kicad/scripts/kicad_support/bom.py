@@ -1,7 +1,3 @@
-"""The normalized BOM (spec REQ-DATA-c32834e3 §6.3): groups of equal value, footprint, manufacturer, MPN, DNP flag
-and any extra field asked for. Its CSV columns are the ones parts-search's `bom-import` reads (Quantity,
-References, Value, Footprint, Manufacturer, MPN, Datasheet, DNP), so a BOM goes to parts-search unchanged."""
-
 from __future__ import annotations
 
 import csv
@@ -16,7 +12,6 @@ HEADER = ["Quantity", "References", "Value", "Footprint", "Manufacturer", "MPN",
 
 
 def natural(text: str) -> tuple:
-    """R2 before R10."""
     return tuple((1, int(part), "") if part.isdigit() else (0, 0, part) for part in _DIGITS.split(text))
 
 
@@ -60,7 +55,6 @@ def build(instances: list[dict[str, Any]], extra: list[str] | None = None) -> di
 
 
 def _csv_cell(text: str) -> str:
-    """A cell a spreadsheet would run as a formula gets a leading quote; values such as +3V3 or -5V stay as they are."""
     formula = text.startswith(("=", "@", "\t", "\r")) or (text.startswith(("+", "-")) and any(mark in text for mark in "(|!"))
     return "'" + text if formula else text
 

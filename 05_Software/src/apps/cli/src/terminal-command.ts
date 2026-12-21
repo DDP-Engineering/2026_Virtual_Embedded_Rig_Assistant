@@ -12,7 +12,6 @@ function supported(value: string): value is PreviewLanguage {
   return Object.hasOwn(previewCopy, value);
 }
 
-/** Explicit --lang stays local to the process. System follows the launch locale. */
 export async function profileLanguage(
   language: PreviewLanguage,
   explicit: boolean,
@@ -34,7 +33,6 @@ const chatUsage = [
   "  --provider replay --script <file>",
 ].join("\n");
 
-/** Locate the nearest manifest; the workbench service validates it when opening the session. */
 export async function workbenchAncestor(directory: string): Promise<string | undefined> {
   let current = directory;
   for (;;) {
@@ -50,7 +48,6 @@ export async function workbenchAncestor(directory: string): Promise<string | und
   }
 }
 
-/** Run the terminal only when both streams belong to an interactive console. */
 export async function terminalCommand(args: string[], discover = false): Promise<number> {
   const system = Intl.DateTimeFormat().resolvedOptions().locale.split("-")[0] ?? "en";
   let language: PreviewLanguage = supported(system) ? system : "en";
@@ -77,16 +74,11 @@ export async function terminalCommand(args: string[], discover = false): Promise
   }
   const controller = new AbortController();
   let signInKeys: { handoff(): void; restore(): void } | undefined;
-  // Set once the chat screen has closed and only cleanup (programs, leases, the workbench lock) is left.
   let closing = false;
   const closed = () => {
     closing = true;
-    // Sign-in left the console raw, where Ctrl+C is a key nobody reads any more; cleanup needs it as a signal.
     signInKeys?.restore();
   };
-  // The first Ctrl+C or SIGTERM stops the chat. Another, or one during cleanup, exits at once, so a hung
-  // cleanup can always be interrupted. A closed terminal (SIGHUP) or a broken output stream starts the
-  // cleanup instead of killing the process before it stops programs and releases leases (C13).
   const stop = (signal?: NodeJS.Signals) => {
     if (signal !== "SIGHUP" && (controller.signal.aborted || closing))
       process.exit(signal === "SIGTERM" ? 143 : 130);
@@ -111,7 +103,6 @@ export async function terminalCommand(args: string[], discover = false): Promise
       connection.push("--workbench", folder);
     }
     if (consoleInput && !process.stdin.isTTY) {
-      // Only the console host can confirm that stdin was a TTY before Electron replaced fd 0.
       const fd = openSync(String.raw`\\.\CONIN$`, "r+");
       try {
         keyboard = new ReadStream(fd);
@@ -122,7 +113,6 @@ export async function terminalCommand(args: string[], discover = false): Promise
       Object.defineProperty(process, "stdin", { configurable: true, value: keyboard });
     }
     if (process.platform === "win32") {
-      // Windows raw input can miss resize notifications. Node refreshes the cached dimensions on SIGWINCH.
       resize = setInterval(() => process.emit("SIGWINCH", "SIGWINCH"), 80).unref();
     }
     const { runPreview } = await import("./terminal-preview.js");
@@ -169,7 +159,6 @@ export async function terminalCommand(args: string[], discover = false): Promise
       const { ConsoleLogger } = await import("./host-ports.js");
       const { environmentKey } = await import("./provider-key.js");
       const { readFile } = await import("node:fs/promises");
-      // The renderer owns the console. Diagnostics must never interleave with its raw-mode frames.
       const logger = new ConsoleLogger(() => {});
       const key = options.keyFile
         ? (await readFile(options.keyFile, "utf8")).trim()

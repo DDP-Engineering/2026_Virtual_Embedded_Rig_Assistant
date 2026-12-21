@@ -1,14 +1,3 @@
-"""The one way opcua-tool reaches a server (spec REQ-DATA-cc17ab09 sections 1, 6 and 7).
-
-`session` opens a discovery channel without a session for GetEndpoints and refuses, before any session, an endpoint
-that is not offered with the declared policy and mode (REQ-SEC-a3527e4d), another application URI (REQ-SEC-9ca26e9e)
-or a certificate other than the pinned one (REQ-SEC-4177e3c6); it then opens the secure session with the pinned
-certificate and reads the namespace array (REQ-REL-cc9c587e). asyncua's own reconnect stays off: `plain` repeats a
-Read or Browse up to --retries times, with a new session when the connection is gone (REQ-REL-9964b9ef), and `once`
-sends a Write or Call exactly once and turns a missing answer into ResponseLost (REQ-REL-ce3f5cd6). Only the services
-below exist (REQ-SEC-daaa82ea).
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -22,8 +11,6 @@ from .lifecycle import Lifecycle
 from .registry import Server
 from .report import Ended, refused
 
-# asyncua logs to stderr itself (certificate warnings, lost transports); stdout carries one JSON document only and the
-# client key never reaches a log.
 logging.disable(logging.CRITICAL)
 
 from asyncua import Client, ua  # noqa: E402
@@ -36,7 +23,6 @@ POLICY_CLASSES = {
     "Aes128_Sha256_RsaOaep": security_policies.SecurityPolicyAes128Sha256RsaOaep,
     "Aes256_Sha256_RsaPss": security_policies.SecurityPolicyAes256Sha256RsaPss,
 }
-# Status codes that mean the answer did not come, not that the server refused the request.
 LOST = {
     ua.StatusCodes.BadTimeout,
     ua.StatusCodes.BadRequestTimeout,
@@ -47,35 +33,30 @@ LOST = {
     ua.StatusCodes.BadServerNotConnected,
     ua.StatusCodes.BadDisconnect,
 }
-# Status codes of a server that refuses the client's certificate, identity or session.
 REJECTED_NAMES = ("BadSecurityChecksFailed", "BadCertificate", "BadIdentityToken", "BadUserAccessDenied", "BadSecurityPolicyRejected", "BadNoValidCertificates", "BadApplicationSignatureInvalid")
 
 
 class ResponseLost(Exception):
-    """A request was sent and its answer never came: it may have been applied."""
+    pass
 
 
 class NoAnswer(Exception):
-    """No answer to a plain request after every allowed attempt."""
-
     def __init__(self, attempts: int) -> None:
         super().__init__(f"no answer after {attempts} attempt(s)")
         self.attempts = attempts
 
 
 class Stopped(Exception):
-    """VERA asked the run to stop before the next request."""
+    pass
 
 
 def _missing(error: BaseException) -> bool:
-    """Whether an exception means no answer (timeout, closed connection), rather than a refusal."""
     if isinstance(error, ua.UaStatusCodeError):
         return error.code in LOST
     return isinstance(error, (TimeoutError, asyncio.TimeoutError, ConnectionError, OSError, ua.UaError, asyncio.CancelledError))
 
 
 def _first_certificate(data: bytes) -> bytes:
-    """The first DER certificate of a chain as an endpoint carries it."""
     if len(data) < 2 or data[0] != 0x30:
         return data
     if data[1] < 0x80:
@@ -101,15 +82,13 @@ class Link:
         self.namespaces: list[str] = []
         self.requests: Counter[str] = Counter()
 
-    # -- discovery and session ----------------------------------------------------------------------------------
 
     async def endpoints(self) -> list[Any]:
-        """GetEndpoints on a discovery channel (policy None, no session, no identity), closed again."""
         client = Client(self.server.endpoint, timeout=self.timeout, watchdog_intervall=WATCHDOG)
         self.requests["GetEndpoints"] += 1
         try:
             return list(await asyncio.wait_for(client.connect_and_get_server_endpoints(), self.timeout * 3))
-        except Exception as error:  # noqa: BLE001 - every failure to reach the server is one result
+        except Exception as error:  # noqa: BLE001
             if isinstance(error, ua.UaStatusCodeError) and error.code not in LOST:
                 raise Ended("fail", "endpoints-refused", f"The server refused GetEndpoints: {type(error).__name__}.") from error
             raise Ended("incomplete", "unreachable", f"The server {self.server.alias} at {self.server.endpoint} could not be reached ({type(error).__name__}); no session was opened.") from error
@@ -143,18 +122,13 @@ class Link:
         return endpoint
 
     async def session(self, renumbered: bool = False) -> None:
-        """Discovery checks, then the secure session and the namespace array. A later session whose namespace array
-        differs from the first one's ends the run (`namespace-changed`): node ids built earlier would address other
-        nodes. `renumbered` allows it for callers that build their node ids again."""
         previous = self.namespaces
         await self.close()
         self.choose(await self.endpoints())
-        # asyncua's watchdog would send its own Read every second; the helper sees a lost transport by its state.
         client = Client(self.server.endpoint, timeout=self.timeout, watchdog_intervall=WATCHDOG)
         client.name = "VERA opcua-tool"
         client.application_uri = self.plan.client_uri or "urn:vera:opcua-tool"
         if self.plan.secure:
-            # The certificates go as their checked DER bytes and the key as PEM, whatever the files are called.
             await client.set_security(
                 POLICY_CLASSES[self.plan.policy],
                 self.plan.client_der,
@@ -165,7 +139,7 @@ class Link:
         self.requests.update(["OpenSecureChannel", "CreateSession", "ActivateSession"])
         try:
             await asyncio.wait_for(client.connect(), self.timeout * 5)
-        except Exception as error:  # noqa: BLE001 - mapped to one result
+        except Exception as error:  # noqa: BLE001
             await self._drop(client)
             name = type(error).__name__
             if isinstance(error, ua.UaStatusCodeError) and error.code not in LOST:
@@ -174,8 +148,6 @@ class Link:
                 raise Ended("fail", "session-refused", f"The server refused the session ({name}).") from error
             if isinstance(error, (ConnectionRefusedError, OSError)) and not isinstance(error, ConnectionResetError) and not self.plan.secure:
                 raise Ended("incomplete", "unreachable", f"The server could not be reached ({name}); no session was opened.") from error
-            # The discovery channel answered moments ago: a channel the server closes or leaves unanswered while
-            # opening the secure session means it does not accept this client.
             raise Ended("fail", "authentication-rejected", f"The server closed or ignored the session request ({name}); the client certificate or session was not accepted. It was not retried.") from error
         self.client = client
         self.requests["Read"] += 1
@@ -192,7 +164,6 @@ class Link:
         self.namespaces = namespaces
 
     def index(self, uri: str) -> int:
-        """The namespace index of a URI in this session; refuses a URI the server does not have."""
         if not uri:
             return 0
         if uri not in self.namespaces:
@@ -205,7 +176,7 @@ class Link:
     async def _drop(self, client: Client) -> None:
         try:
             client.disconnect_socket()
-        except Exception:  # noqa: BLE001 - dropping never decides a result
+        except Exception:  # noqa: BLE001
             pass
 
     async def close(self) -> None:
@@ -217,14 +188,12 @@ class Link:
             try:
                 await asyncio.wait_for(client.disconnect(), self.timeout * 2)
                 return
-            except Exception:  # noqa: BLE001 - closing never decides a result
+            except Exception:  # noqa: BLE001
                 pass
         await self._drop(client)
 
-    # -- requests -------------------------------------------------------------------------------------------------
 
     async def plain(self, service: str, call: Callable[[Client], Awaitable[Any]]) -> Any:
-        """A request without effect (Read, Browse, BrowseNext), sent again up to --retries times without an answer."""
         attempts = 1 + self.retries
         lost = False
         for attempt in range(attempts):
@@ -233,7 +202,6 @@ class Link:
             if attempt == 0 and self.client is None:
                 raise Ended("incomplete", "connection-lost", "The connection to the server was lost before the request.")
             if lost or not self.connected():
-                # A new session, checked like the first one, before the request is sent again.
                 await self.session()
             assert self.client is not None
             self.requests[service] += 1
@@ -246,8 +214,6 @@ class Link:
         raise NoAnswer(attempts)
 
     async def once(self, service: str, call: Callable[[Client], Awaitable[Any]], effect: bool = False) -> Any:
-        """A request sent exactly once: a Write or Call (`effect`: the physical state turns pending only now), a
-        readback or the check before a write."""
         if self.lifecycle.stop_requested():
             raise Stopped()
         if not self.connected():

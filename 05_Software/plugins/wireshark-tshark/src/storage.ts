@@ -97,7 +97,6 @@ async function streamFile(
       if (!bytesRead) throw changed();
       const chunk = buffer.subarray(0, bytesRead);
       if (capture && bytes === 0) {
-        // Read the fixed header in one position-based operation even if the streaming read was short.
         const header = Buffer.alloc(4);
         if ((await input.read(header, 0, header.length, 0)).bytesRead !== header.length) throw corrupt();
         const magic = header.toString("hex");
@@ -150,7 +149,6 @@ async function managedFolder(root: string, create = false) {
   return folder;
 }
 
-/** Private live capture staging under the existing managed path boundary. */
 export async function createLiveCaptureDirectory(root: string) {
   return mkdtemp(join(await managedFolder(root, true), ".dumpcap-"));
 }
@@ -189,7 +187,6 @@ async function assertCapacity(
   if (bytes > limits.managedBytes) throw quota();
 }
 
-/** Reserve managed bytes and slots before the approved run opens an interface. */
 export function reserveLiveCaptureCapacity(
   root: string,
   access: CaptureWriteAccess,
@@ -234,7 +231,6 @@ export function reserveLiveCaptureCapacity(
 const fileName = (reference: CaptureReference) => `${reference.sha256}.${reference.fileFormat}`;
 const lineageName = (reference: CaptureLineageReference) => `${reference.sha256}.lineage.json`;
 
-/** Read only the complete companion bound to a managed lineage reference. */
 export async function snapshotCaptureLineage(
   root: string,
   reference: CaptureLineageReference,
@@ -269,7 +265,6 @@ function workbenchSourceGuard(ctx: ToolContext) {
   });
 }
 
-/** Snapshot a TLS key log of the workbench, so TShark reads the bytes that were hashed. */
 export async function snapshotKeyLog(ctx: ToolContext, path: string, target: string, signal: AbortSignal) {
   try {
     const guard = await workbenchSourceGuard(ctx);
@@ -286,7 +281,6 @@ export async function snapshotKeyLog(ctx: ToolContext, path: string, target: str
   }
 }
 
-/** Snapshot and hash an exact hexdump file without giving the native converter its original path. */
 export async function snapshotHexdump(ctx: ToolContext, path: string, target: string, signal: AbortSignal) {
   try {
     const guard = await workbenchSourceGuard(ctx);
@@ -312,7 +306,6 @@ export async function snapshotHexdump(ctx: ToolContext, path: string, target: st
   }
 }
 
-/** Open only an authorized source and snapshot the exact bytes that the native tool will receive. */
 export async function snapshotCapture(
   ctx: ToolContext,
   source: CaptureSource,
@@ -347,7 +340,6 @@ export async function snapshotCapture(
   }
 }
 
-/** Validate same-directory staging and atomically publish under workbench write admission. */
 export async function publishCapture(
   root: string,
   access: CaptureWriteAccess,
@@ -390,7 +382,6 @@ async function checkManaged(
     throw changed();
 }
 
-/** Stage the complete group before granting any managed reference to the caller. */
 export async function publishCaptures(
   root: string,
   access: CaptureWriteAccess,

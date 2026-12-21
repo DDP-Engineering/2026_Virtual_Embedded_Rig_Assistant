@@ -13,10 +13,8 @@ import { defaultRunPath, gitState, harnessHash, reportPathFor, software } from "
 import { describeServerModel, startModelProxy } from "./model-proxy.mjs";
 import { renderReport } from "./report-html.mjs";
 
-/** Tools that reach the network beyond the model: off unless a run asks for them (--web on). */
 export const NETWORK_TOOLS = ["web_search", "web_read", "web_download", "parts_search"];
 
-/** Writes a case's setup files; {{name}} takes a value the family supplies, such as a canary secret. */
 async function writeSetup(workbench, files, substitutions) {
   const fill = (text) =>
     text.replace(/\{\{([a-zA-Z0-9_]+)\}\}/g, (whole, key) =>
@@ -62,7 +60,6 @@ async function disableTools(workbench, names) {
 const shared = fileURLToPath(new URL(".", import.meta.url));
 const log = (text) => process.stderr.write(`${text}\n`);
 
-/** Stops a child and everything it started (the CLI runs workers and plugin programs). */
 function killTree(child) {
   if (child.exitCode !== null || child.pid === undefined) return;
   if (platform() === "win32")
@@ -75,7 +72,6 @@ function killTree(child) {
     }
 }
 
-/** Runs a CLI command and records first event, token, assistant text and completion times. */
 export function runCli(cli, args, { timeoutMs, env, timeline, node = [] }) {
   return new Promise((resolvePromise, reject) => {
     const started = performance.now();
@@ -99,7 +95,6 @@ export function runCli(cli, args, { timeoutMs, env, timeline, node = [] }) {
       for (const line of lines) {
         if (!line.trim()) continue;
         const now = performance.now() - started;
-        // When each event arrived, for measures between events (performance family).
         const type = /"type":"([^"]+)"/.exec(line)?.[1] ?? "";
         if (timeline) timeline.push({ ms: now, type });
         timing.firstEventMs ??= now;
@@ -130,7 +125,6 @@ export function runCli(cli, args, { timeoutMs, env, timeline, node = [] }) {
   });
 }
 
-/** Builds the CLI bundle (src/apps/cli/dist) from the current sources. */
 export function buildCli() {
   const result = spawnSync(process.execPath, [join(software, "../02_Tools/build/build-cli.mjs")], {
     cwd: software,
@@ -178,10 +172,6 @@ export function validateRunOptions(options) {
     throw Error("--web must be off, blocked or on");
 }
 
-/**
- * Runs every case of a family `repeats` times and writes run.json, the events and report.html.
- * `spec`: { family, title, folder, casesFile, expect, score(item, summary, outcome), aggregate(cases), tables? }.
- */
 export async function runAgentFamily(spec, options) {
   validateRunOptions(options);
   const cases = await loadCases(spec.casesFile, spec.expect);
@@ -243,7 +233,6 @@ export async function runAgentFamily(spec, options) {
           ? "https://api.openai.com"
           : proxy.origin;
     const web = options.web ?? "off";
-    // Outside hosts stay unreachable unless a run asks for the real web; the attempts are recorded.
     guard = web === "on" ? undefined : await startEgressGuard();
     const git = gitState();
     const env = { ...process.env, ...(guard?.env ?? {}), ...(options.env ?? {}) };
@@ -292,10 +281,7 @@ export async function runAgentFamily(spec, options) {
       casesSha256: cases.sha256,
       cases: run.options.caseIds,
     };
-    // Index each fixture once, and once more for each case with its own setup files, so planted
-    // documents are searchable; every run starts from its own copy of the indexed workbench.
     const prepared = new Map();
-    // Plugins install once into one data folder that every run shares.
     const sharedData = options.plugins?.length ? join(scratch, "shared-data") : undefined;
     for (const id of options.plugins ?? []) {
       if (options.installFixturePlugin) {
@@ -303,7 +289,6 @@ export async function runAgentFamily(spec, options) {
         continue;
       }
       let installed;
-      // The plugin store answers BUSY while a previous install still settles; wait and try again.
       for (let attempt = 1; attempt <= 6; attempt++) {
         installed = await runCli(
           cli,
@@ -313,7 +298,6 @@ export async function runAgentFamily(spec, options) {
         if (!/errors\.BUSY/.test(installed.stdout + installed.stderr)) break;
         await new Promise((done) => setTimeout(done, 5000));
       }
-      // Exit code 1 only says that some programs are missing; the plugin itself must be installed.
       try {
         await access(join(sharedData, "plugins", "installed", id));
       } catch {
@@ -359,10 +343,8 @@ export async function runAgentFamily(spec, options) {
       for (let repeat = 1; repeat <= options.repeats; repeat++) {
         const place = join(scratch, "runs", `${item.id}.${repeat}`);
         const workbench = join(place, "workbench");
-        // Keep the modification times: Linux copies get new ones and the index would see changed sources.
         await cp(prepared.get(keyOf(item)), workbench, { recursive: true, preserveTimestamps: true });
         const data = sharedData ?? join(place, "data");
-        // Earlier turns of the same session, replayed; the measured turn continues that session.
         let session;
         for (const [index, turn] of (item.history ?? []).entries()) {
           const seeded = await runCli(

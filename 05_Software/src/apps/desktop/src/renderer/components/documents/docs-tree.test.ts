@@ -1,7 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-c28dde55 REQ-UX-795a7f61 REQ-UX-775eb693 REQ-UX-9f16abf2 REQ-UX-2d9cdf43 REQ-UX-fdd495b8
-// REQ-UX-541a5bee REQ-UX-4d1b3324 REQ-UX-ed65cbbc REQ-UX-2504362b REQ-UX-d455531b
-// REQ-UX-25c814e1 REQ-UX-89cdb49d REQ-UX-3a3d67c1 REQ-UX-ef3e2304 REQ-UX-b5edf930
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { getByRole, queryByRole } from "@testing-library/dom";
 import userEvent from "@testing-library/user-event";
@@ -79,7 +76,6 @@ beforeEach(async () => {
 afterEach(async () => {
   vi.restoreAllMocks();
   if (container?.isConnected) await unmount();
-  // A Git view outlives its Files tab for a while; each test starts without one.
   closeKeptGitStatus();
 });
 const row = (path: string) =>
@@ -93,7 +89,6 @@ const key = (element: Element | null, name: string, init: KeyboardEventInit = {}
       new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...init }),
     );
   });
-/** Types into the Docs tab's single search box. */
 const type = (value: string) =>
   act(async () => {
     const input = container.querySelector<HTMLInputElement>("[data-docs-search]") as HTMLInputElement;
@@ -107,7 +102,6 @@ const contextMenu = (element: Element | null) =>
     );
   });
 const menu = () => container.querySelector<HTMLElement>('[role="menu"][data-tree-menu]');
-/** The main menu's own items, without those of an open submenu. */
 const menuItems = () =>
   [...(menu()?.querySelectorAll<HTMLElement>('[role="menuitem"][data-menu-depth="0"]') ?? [])].map(
     (item) => item.dataset.menuAction,
@@ -155,7 +149,6 @@ function mockGit(
   }) as typeof api.invoke);
 }
 
-// REQ-UX-d3f4505a REQ-UX-7656913e
 it("voices comparison and folder counts and gives virtual deletions only Git actions", async () => {
   const invoke = mockGit(() => ({
     state: "ready",
@@ -220,7 +213,6 @@ it("keeps the Git view of a hidden Files tab for a minute, so coming back does n
   expect(actions()).toEqual(["open"]);
   await unmount();
   await mount(id, undefined, true);
-  // Shown at once from the kept view: no second open, no close in between.
   expect(actions()).toEqual(["open"]);
   expect(container.querySelector(".git-info")?.textContent).toContain("Branch main");
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -448,7 +440,6 @@ it("keeps Git-visible ignored search matches inert until ordinary Files metadata
   expect(menuItems()).toContain("open");
 });
 
-// REQ-REL-3cbc93f2
 it("keeps ordinary Files available when Git is missing and invokes nothing when disabled", async () => {
   const invoke = mockGit(() => ({ state: "missing-git" }));
   await mount();
@@ -543,7 +534,6 @@ it("shows the workbench as a lazily expanded tree with document status and dimme
   await mount();
   expect(container.querySelector('[role="tree"]')).not.toBeNull();
   expect(container.querySelector(".documents-list")).toBeNull();
-  // Folders first, then files, top level only while folders are collapsed.
   expect(visible()).toEqual([
     ".git",
     ".vera",
@@ -569,7 +559,6 @@ it("shows the workbench as a lazily expanded tree with document status and dimme
   expect(row("firmware/main.c")?.dataset.indexed).toBe("false");
   expect(row("firmware/drivers")?.dataset.treeType).toBe("folder");
   const invoke = vi.spyOn(api, "invoke");
-  // The search box narrows the tree to name matches instead of the whole folder.
   await type("main");
   await vi.waitFor(() => expect(visible()).toEqual(["firmware", "firmware/main.c"]), { timeout: 3000 });
   invoke.mockClear();
@@ -594,18 +583,15 @@ it("lists document matches under the filtered tree from the same search box", as
   expect(hits.querySelector("h3")?.textContent).toBe("In documents");
   expect(hits.textContent).toContain("docs/a.md#h=power");
   expect(hits.textContent).toContain("3.3 V supply");
-  // The hits come after the tree.
   expect(container.querySelector('[role="tree"]')?.compareDocumentPosition(hits) ?? 0).toBe(
     Node.DOCUMENT_POSITION_FOLLOWING,
   );
-  // No file is named after the query, and the tree says so while the hits still show.
   expect(container.querySelector('[role="tree"]')).not.toBeNull();
   expect(visible()).toEqual([]);
   expect(container.textContent).toContain("No files match.");
   await click(hits.querySelector("button"));
   await settle();
   expect(container.querySelector('[data-heading="power"]')?.textContent).toContain("3.3 V");
-  // A name match without document hits.
   await type("rm0440");
   await vi.waitFor(() => expect(visible()).toEqual(["manuals", "manuals/rm0440-reference.txt"]), {
     timeout: 3000,
@@ -624,7 +610,6 @@ it("collapses expanded folders with the accessible icon beside search and preser
   await click(row("docs"));
   await settle();
   expect(collapse()?.disabled).toBe(false);
-  // Matches show expanded while searching, so Collapse all waits for the box to be cleared.
   await type("main");
   expect(collapse()?.disabled).toBe(true);
   await type("");
@@ -666,7 +651,6 @@ it("shows entries ignored by VERA in italic with faded icons, announced, expanda
     expect.objectContaining({ workbenchId: id, path: ".git/config", offset: 0 }),
   );
   expect(container.querySelector("[data-source-current]")?.textContent).toContain(".git/config");
-  // An ignored allowlisted file has no Open in default app, in the menu or in its document tab.
   await click(row("node_modules"));
   await settle();
   await click(row("node_modules/pkg"));
@@ -679,7 +663,6 @@ it("shows entries ignored by VERA in italic with faded icons, announced, expanda
   const source = container.querySelector("[data-source-current]");
   expect(source?.textContent).toContain("node_modules/pkg/README.md");
   expect(source?.querySelector('[data-action="open-external"]')).toBeNull();
-  // The name filter stays outside ignored folders.
   await type("config");
   await vi.waitFor(() => expect(container.textContent).toContain("No files match."), { timeout: 3000 });
   expect(row(".git/config")).toBeNull();
@@ -736,12 +719,10 @@ it("opens indexed documents and other text files in a document tab", async () =>
 
 it("filters the whole workbench by name, expands matching folders and restores the tree afterwards", async () => {
   await mount();
-  // One search box drives the filter; the Docs tab has no other text input.
   expect(container.querySelectorAll("input")).toHaveLength(1);
   await click(row("docs"));
   await settle();
   await type("rm0440");
-  // Debounced, then searched: wait for the filtered rows.
   await vi.waitFor(() => expect(visible()).toEqual(["manuals", "manuals/rm0440-reference.txt"]), {
     timeout: 3000,
   });
@@ -757,13 +738,11 @@ it("filters the whole workbench by name, expands matching folders and restores t
   expect(container.querySelector("[data-tree-more]")).not.toBeNull();
   await type("");
   await vi.waitFor(() => expect(row("docs/a.pdf")).not.toBeNull(), { timeout: 3000 });
-  // The expansion from before the filter comes back.
   expect(row("docs")?.getAttribute("aria-expanded")).toBe("true");
   expect(row("docs/a.pdf")).not.toBeNull();
 });
 
 it("remembers expanded folders per workbench and collapses them all", async () => {
-  // Another workbench's memory is neither applied nor touched.
   const other = "vera.docs.tree.wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0D";
   localStorage.setItem(other, JSON.stringify(["firmware"]));
   await mount();
@@ -840,7 +819,6 @@ it("offers file actions in a keyboard-accessible context menu instead of row but
   await key(document.activeElement, "Escape");
   expect(menu()).toBeNull();
   expect(document.activeElement).toBe(row("docs/a.pdf"));
-  // Open expands a folder and opens a file in a document tab.
   await contextMenu(row("manuals"));
   await click(menuItem("open"));
   await settle();
@@ -852,7 +830,6 @@ it("offers file actions in a keyboard-accessible context menu instead of row but
     "docs.open",
     expect.objectContaining({ workbenchId: id, path: "docs/a.md", requestId: expect.any(String) }),
   );
-  // Shift+F10 and the context menu key open it from the keyboard; keys wrap and Tab closes.
   (row("board.txt") as HTMLElement).focus();
   await key(row("board.txt"), "F10", { shiftKey: true });
   expect(document.activeElement).toBe(menuItem("open"));
@@ -868,7 +845,6 @@ it("offers file actions in a keyboard-accessible context menu instead of row but
   expect(menu()).toBeNull();
   await key(row("board.txt"), "ContextMenu");
   expect(menu()).not.toBeNull();
-  // A pointer press outside closes it.
   await act(async () => {
     document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
   });
@@ -884,7 +860,6 @@ it("attaches an entry to the chat unless VERA ignores it, the chat is full or no
   await click(menuItem("attach"));
   expect(attach).toHaveBeenCalledWith("board.txt");
   expect(menu()).toBeNull();
-  // An ignored entry: the item is shown disabled, stays focusable and does nothing.
   await contextMenu(row("node_modules"));
   expect(menuItem("attach")?.getAttribute("aria-disabled")).toBe("true");
   await click(menuItem("attach"));
@@ -928,23 +903,19 @@ it("operates the Open in and Copy submenus by keys and pointer", async () => {
   expect(document.activeElement).toBe(menuItem("open-in"));
   await key(document.activeElement, "Enter");
   expect(document.activeElement).toBe(submenu("open-in")?.querySelector('[role="menuitem"]'));
-  // Escape in a submenu closes only the submenu.
   await key(document.activeElement, "Escape");
   expect(submenu("open-in")).toBeNull();
   expect(menu()).not.toBeNull();
   expect(document.activeElement).toBe(menuItem("open-in"));
-  // Space opens it too, with focus on its first item.
   await key(document.activeElement, " ");
   expect(document.activeElement).toBe(submenu("open-in")?.querySelector('[role="menuitem"]'));
   await key(document.activeElement, "ArrowLeft");
   expect(submenu("open-in")).toBeNull();
-  // A pointer hovers before it clicks: the click keeps the submenu that hover opened.
   await hover(menuItem("copy"));
   await click(menuItem("copy"));
   expect(submenu("copy")).not.toBeNull();
   await click(menuItem("copy"));
   expect(submenu("copy")).not.toBeNull();
-  // Hovering an item with a submenu opens it; only one submenu is open at a time.
   await hover(menuItem("copy"));
   expect(submenu("copy")).not.toBeNull();
   await hover(menuItem("open-in"));
@@ -959,7 +930,6 @@ it("operates the Open in and Copy submenus by keys and pointer", async () => {
 });
 
 it("opens Docs tree items in the default app and the detected programs from Open in", async () => {
-  // The real invoke, taken before the spy replaces it.
   const original = api.invoke.bind(api);
   const invoke = vi.spyOn(api, "invoke");
   await mount();
@@ -992,7 +962,6 @@ it("opens Docs tree items in the default app and the detected programs from Open
   await click(menuItem("open-in"));
   expect(subItems("open-in")).toEqual(["open-in-vscode", "open-in-terminal"]);
   expect(menuItem("open-in-terminal")?.textContent).toBe("Terminal");
-  // An ignored document has editors but no default application.
   await act(async () => {
     document.body.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
   });
@@ -1003,7 +972,6 @@ it("opens Docs tree items in the default app and the detected programs from Open
   await contextMenu(row("node_modules/pkg/README.md"));
   await click(menuItem("open-in"));
   expect(subItems("open-in")).toEqual(["open-in-vscode", "open-in-notepadpp"]);
-  // A failure shows under the tree.
   invoke.mockImplementation((async (channel: string, request: unknown) =>
     channel === "docs.openWith"
       ? Promise.reject({ code: "INTERNAL", messageKey: "errors.INTERNAL" })
@@ -1011,7 +979,6 @@ it("opens Docs tree items in the default app and the detected programs from Open
   await click(menuItem("open-in-notepadpp"));
   await settle();
   expect(container.querySelector('.docs-tree [data-i18n="errors.INTERNAL"]')).not.toBeNull();
-  // With no detected programs, a file outside the allowlist has no Open in.
   invoke.mockImplementation((async (channel: string, request: unknown) =>
     channel === "docs.openers"
       ? { apps: [] }
@@ -1028,7 +995,6 @@ it("lists the system's applications for a file on Linux and Other app on Windows
   await mount();
   await click(row("manuals"));
   await settle();
-  // The mock reports linux and two applications registered for PNG files.
   await contextMenu(row("manuals/scope-capture.png"));
   await click(menuItem("open-in"));
   await settle();
@@ -1046,13 +1012,11 @@ it("lists the system's applications for a file on Linux and Other app on Windows
     path: "manuals/scope-capture.png",
     app: "gimp.desktop",
   });
-  // Folders get neither system applications nor Other app.
   await contextMenu(row("manuals"));
   await click(menuItem("open-in"));
   await settle();
   expect(subItems("open-in")).toEqual(["open-in-vscode", "open-in-terminal"]);
   await unmount();
-  // Windows: Other app comes last for files; no system application list is asked for.
   invoke.mockClear();
   invoke.mockImplementation((async (channel: string, request: unknown) =>
     channel === "docs.openers"
@@ -1060,7 +1024,6 @@ it("lists the system's applications for a file on Linux and Other app on Windows
       : original(channel as never, request as never)) as typeof api.invoke);
   vi.spyOn(api, "getAppInfo").mockResolvedValue({ ...mockAppInfo, platform: "win32" });
   await mount();
-  // The expansion is remembered from before the remount.
   expect(row("manuals")?.getAttribute("aria-expanded")).toBe("true");
   await contextMenu(row("manuals/scope-capture.png"));
   await click(menuItem("open-in"));
@@ -1081,7 +1044,6 @@ it("lists the system's applications for a file on Linux and Other app on Windows
 });
 
 it("copies a Docs tree item's path from the Copy submenu and says so", async () => {
-  // The real invoke, taken before the spy replaces it.
   const original = api.invoke.bind(api);
   const invoke = vi.spyOn(api, "invoke");
   await mount();
@@ -1111,12 +1073,10 @@ it("copies a Docs tree item's path from the Copy submenu and says so", async () 
 });
 
 it("shows a Docs tree item in the file manager under the platform's name", async () => {
-  // The real invoke, taken before the spy replaces it.
   const original = api.invoke.bind(api);
   const invoke = vi.spyOn(api, "invoke");
   await mount();
   await contextMenu(row("docs"));
-  // The mock reports linux.
   expect(menuItem("reveal")?.textContent).toBe("Show in folder");
   await click(menuItem("reveal"));
   await settle();

@@ -13,7 +13,6 @@ export interface TerminalProviderHost {
   providerChanged?(id: string | undefined): void;
 }
 
-/** One login attempt belongs to one terminal. Closing it cannot cancel a different client. */
 export class TerminalProviders {
   private owner: symbol | undefined;
   constructor(
@@ -39,7 +38,6 @@ export class TerminalProviders {
           this.owner = undefined;
           return {};
         }
-        // The loopback callback can still win after the manual fallback appears.
         if (start && current.state === "manual" && current.promptId) return { prompt: current.promptId };
         if (current.state !== "pending" && current.state !== "manual") throw veraError("PROVIDER");
         await wait(180, undefined, { signal: this.signal });

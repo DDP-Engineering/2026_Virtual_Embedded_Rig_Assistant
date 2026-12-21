@@ -1,4 +1,3 @@
-// REQ-SEC-1b68aa62 REQ-SEC-b24a8722 REQ-FUNC-238c4375
 import { createHash } from "node:crypto";
 import { constants } from "node:fs";
 import { lstat, mkdir, open, opendir, realpath, symlink, utimes, writeFile } from "node:fs/promises";
@@ -37,7 +36,6 @@ export async function gitEntry(path: string) {
   }
 }
 
-/** Find the nearest physical repository boundary without asking Git to discover configuration. */
 export async function containingRepository(
   folder: string,
   signal: AbortSignal,
@@ -142,7 +140,6 @@ async function copyMetadata(source: string, destination: string, limit: number, 
   const bytes = await boundedFile(source, limit);
   if (!bytes) return;
   await writeFile(destination, bytes);
-  // Git uses index mtime to decide when an index entry needs a racy-stat content check.
   if (stat) await utimes(destination, stat.atime, stat.mtime);
 }
 
@@ -168,7 +165,6 @@ function safeConfig(entries: [string, string][], repo: GitRepository): string {
         relative(resolve(repo.metadata, raw), repo.root) !== ""
       )
         throw new GitReadError("unsupported");
-      // The backlink admits the submodule. Only the app-supplied work tree is passed to Git.
       hasWorktree = true;
       continue;
     }
@@ -307,7 +303,6 @@ async function linkObjects(source: string, target: string, signal: AbortSignal) 
     if (entry.name !== "pack" && !/^[a-f0-9]{2}$/.test(entry.name)) continue;
     const path = join(source, entry.name);
     if (!entry.isDirectory() || (await realpath(path)) !== path) throw new GitReadError("unsupported");
-    // Do not expose objects/info: the private store cannot inherit any alternate object databases.
     await symlink(path, join(target, entry.name), windows ? "junction" : "dir");
   }
 }
@@ -317,11 +312,6 @@ const lineEndingValues: Record<string, readonly string[]> = {
   "core.eol": ["lf", "crlf", "native"],
 };
 
-/**
- * Git's system, XDG and global configuration files, lowest precedence first. Git for Windows keeps its
- * system file beside the installation (`etc/gitconfig`, older builds under `mingw64`), plus
- * `%ProgramData%\Git\config`.
- */
 export function inheritedConfigFiles(
   executable: string,
   env: NodeJS.ProcessEnv = process.env,
@@ -340,13 +330,6 @@ export function inheritedConfigFiles(
   return files;
 }
 
-/**
- * The line-ending settings (`core.autocrlf`, `core.eol`) of the user's system and global Git
- * configuration, which the isolated read otherwise ignores: on Windows the installer sets
- * `core.autocrlf=true` there, and without it checked-out CRLF files read as modified. Nothing else is
- * taken; an unreadable file or an invalid value is skipped. `parsed` keeps the settings of each file's
- * content, so a file read before costs no `git config` process (about 0.1 s each on Windows).
- */
 export async function inheritedLineEndings(
   files: readonly string[],
   readConfig: (config: Buffer) => Promise<Buffer>,
@@ -357,7 +340,6 @@ export async function inheritedLineEndings(
     try {
       const bytes = await boundedFile(file, 64 * 1024);
       if (!bytes) continue;
-      // Keyed by path and content: an edited file is parsed again, whatever its modification time.
       const key = `${file}\0${createHash("sha256").update(bytes).digest("hex")}`;
       let settings = parsed.get(key);
       if (!settings) {
@@ -369,14 +351,11 @@ export async function inheritedLineEndings(
         parsed.set(key, settings);
       }
       entries.push(...settings);
-    } catch {
-      // A missing, oversized or unreadable file leaves Git's default.
-    }
+    } catch {}
   }
   return entries;
 }
 
-/** Copy bounded data into an app-owned gitdir and project only execution-free core settings. */
 export async function prepareRepository(
   repo: GitRepository,
   scratch: string,
@@ -400,14 +379,12 @@ export async function prepareRepository(
   if (worktreeFlags.some((flag) => flag !== "true" && flag !== "false"))
     throw new GitReadError("unsupported");
 
-  // The repository's own settings come after the inherited ones, so they win, as in Git.
   const entries = [...inherited, ...sharedEntries.filter(([key]) => key !== worktreeKey)];
   const localConfig = await boundedFile(join(source, "config.worktree"), 64 * 1024);
   if (localConfig) {
     if (worktreeFlags.at(-1) !== "true") throw new GitReadError("unsupported");
     entries.push(...configEntries(await readConfig(localConfig)));
   }
-  // Git reads only the allowlisted projection, so the extension never reaches the private config.
   const settings = safeConfig(entries, repo);
   if (repo.submodule) {
     const { superproject, name, path } = repo.submodule;
@@ -422,7 +399,6 @@ export async function prepareRepository(
   await mkdir(target);
   await Promise.all(["objects", "refs", "info"].map((dir) => mkdir(join(target, dir))));
   await writeFile(join(target, "config"), settings);
-  // Snapshot the shallow boundary before HEAD and verify it is still the same after preparation.
   const shallowPath = join(common, "shallow");
   if (mode === "head-history" && (await realpath(common)) !== common) throw new GitReadError("unsupported");
   const shallowBefore = mode === "head-history" ? await gitEntry(shallowPath) : undefined;

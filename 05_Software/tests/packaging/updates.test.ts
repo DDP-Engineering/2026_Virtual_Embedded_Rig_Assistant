@@ -28,7 +28,6 @@ it("fixes HTTPS feed at build time and permits HTTP loopback only in test builds
   expect(updateFeed("http://127.0.0.1:1234", true)).toBe("http://127.0.0.1:1234/");
   expect(() => updateFeed("http://192.168.1.2", true)).toThrow();
 });
-// REQ-SEC-a3c31442
 it("fixes the default plugin catalog at build time under the update feed rule", () => {
   expect(pluginCatalogFeed()).toBe("");
   expect(pluginCatalogFeed("https://catalog.test/vera")).toBe("https://catalog.test/vera/");
@@ -36,7 +35,6 @@ it("fixes the default plugin catalog at build time under the update feed rule", 
   for (const url of ["http://catalog.test/", "http://127.0.0.1/", "https://catalog.test/?t=1"])
     expect(() => pluginCatalogFeed(url)).toThrow("Invalid plugin catalog build setting");
 });
-// REQ-PLAT-dad138cf
 it("pins the catalog signing public key from the build input, else the committed key file", async () => {
   const pinned = pluginCatalogKey();
   expect(pinned).toContain("BEGIN PUBLIC KEY");

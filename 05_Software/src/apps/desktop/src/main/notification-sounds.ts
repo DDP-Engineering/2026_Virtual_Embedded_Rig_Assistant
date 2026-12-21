@@ -15,7 +15,6 @@ type WaveResult = { wav: Buffer } | { reason: Rejection };
 const invalidWave = { reason: "format" } as const;
 const storedSound = /^([a-f0-9]{64})--([A-Za-z0-9_-]+)\.wav$/;
 
-/** Validate PCM and keep just the canonical WAV header and audio frames. */
 export function normalizeNotificationWave(bytes: Buffer): WaveResult {
   if (
     bytes.length < 44 ||
@@ -128,7 +127,6 @@ function digest(wav: Buffer): string {
   return createHash("sha256").update(wav).digest("hex");
 }
 
-/** Stores approved, deduplicated PCM snippets in the desktop profile. */
 export class NotificationSounds {
   private readonly profile: string;
   private pending: Promise<unknown> = Promise.resolve();

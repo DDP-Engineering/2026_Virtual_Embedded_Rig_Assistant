@@ -6,8 +6,6 @@ import { afterAll, expect, it } from "vitest";
 import { SettingsService } from "../settings/service.js";
 import { WorkbenchService } from "./service.js";
 
-// Opt-in timing (PERF-09, #257): VERA_OPEN_TIMING_MB=200 npx vitest run open-timing
-// Reports total open time and the longest event-loop gap while a workbench of that size opens.
 const megabytes = Number(process.env.VERA_OPEN_TIMING_MB ?? 0);
 const roots: string[] = [];
 afterAll(async () => {
@@ -64,7 +62,6 @@ it.skipIf(!megabytes)(
     await first.close();
     const owned = await service(root);
     const ownedTiming = await timed(() => owned.open(folder));
-    // A live foreign owner makes the next open read-only, through the private copy.
     const foreign = await service(root);
     const readOnlyTiming = await timed(() => foreign.open(folder));
     expect(foreign.getSnapshot().readOnly).toBe(true);

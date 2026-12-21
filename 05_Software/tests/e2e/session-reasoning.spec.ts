@@ -1,4 +1,3 @@
-// REQ-UX-09ed27ff REQ-FUNC-6014ce37 REQ-FUNC-68b75ba4
 import { once } from "node:events";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -19,7 +18,6 @@ test("native reasoning persists per session and sends selected or provider-defau
   let holdReply: Promise<void> | undefined;
   let releaseReply: (() => void) | undefined;
   const server = createServer(async (request, response) => {
-    // VERA reads the endpoint's model list before a chat; only chat requests carry a payload.
     if (request.method === "GET")
       return void response
         .writeHead(200, { "content-type": "application/json" })
@@ -80,12 +78,9 @@ test("native reasoning persists per session and sends selected or provider-defau
             name: "Reasoning fixture",
             baseUrl: `http://127.0.0.1:${port}/v1`,
             model: "org/reasoner",
-            // This fixture exercises reasoning transport with the complete current tool catalog.
-            // Context-limit refusal has separate coverage; do not make this a small-context model.
             contextWindow: 131072,
             maxOutputTokens: 1024,
             protocol: "lmstudio",
-            // A new connection offers only its chosen model; the test also switches to org/plain.
             enabledModels: ["org/reasoner", "org/plain"],
             models: [
               {
@@ -116,7 +111,6 @@ test("native reasoning persists per session and sends selected or provider-defau
       },
       { folder, port: address.port },
     );
-    // Open it from the sidebar so the renderer shows it active even if it missed the IPC create.
     await page.locator(".workbench-group-name", { hasText: "Reasoning workbench" }).click();
     await page.locator('[data-action="new-session"]').click();
     const id = await page.locator('[data-session][aria-current="page"]').getAttribute("data-session");
@@ -149,8 +143,6 @@ test("native reasoning persists per session and sends selected or provider-defau
     await running().close();
     app = undefined;
     page = await boot();
-    // Reopen it as a user does: the sidebar entry opens and expands it. A direct IPC open right after
-    // the restart can land before the renderer listens and leave the entry collapsed.
     await page.locator(".workbench-group-name", { hasText: "Reasoning workbench" }).click();
     await page.locator(`[data-session="${id}"]`).click();
     picker = page.locator("[data-reasoning-picker]");
@@ -203,7 +195,6 @@ test("native reasoning persists per session and sends selected or provider-defau
     await expect(draft).toHaveValue("Use the next model");
     await expect(model).toHaveValue(reference);
     await expect(picker).toHaveValue("high");
-    // Send during the turn holds the draft and starts it as the next turn with its choices.
     await expect(send).toBeEnabled();
     await send.click();
     await expect(page.locator('[data-next-turn-send="held"]')).toBeVisible();

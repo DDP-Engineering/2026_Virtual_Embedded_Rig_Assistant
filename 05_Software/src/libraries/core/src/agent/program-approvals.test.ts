@@ -465,7 +465,6 @@ describe("program commands allowed for the workbench", () => {
         decision: "approved",
         commandPrefix,
       });
-    // The grant names the pending command's own leading words.
     expect(grant("tool write")).toBe("tool write");
     expect(grant("tool")).toBe("tool");
     expect(() => grant("tool burn")).toThrow();
@@ -479,7 +478,6 @@ describe("program commands allowed for the workbench", () => {
     expect(t.rows().at(-1)).toMatchObject({ decision: "approved", decided_by: "mode" });
     t.gate.consume(again);
 
-    // A command that reserves a bench resource (a board, an instrument) is granted like any other.
     const reserved = {
       ...(await t.prepare(["write", "build/app.bin"])),
       resources: [
@@ -491,7 +489,6 @@ describe("program commands allowed for the workbench", () => {
     expect(t.rows().at(-1)).toMatchObject({ decision: "approved", decided_by: "mode" });
     t.gate.consume(reserved);
 
-    // An irreversible command keeps its typed word and cannot be granted.
     const burn = t.gate.request(await t.prepare(["burn", "key.bin"]), signal());
     expect(await settled(burn)).toBe("pending");
     const burning = t.pending();
@@ -508,7 +505,6 @@ describe("program commands allowed for the workbench", () => {
     decide(t, { confirmation: "burn" });
     expect(await burn).toBe("approved");
 
-    // A trial plugin and Ask mode ask each time.
     const trial = t.gate.request(await t.prepare(["write", "build/app.bin"], true), signal());
     expect(await settled(trial)).toBe("pending");
     decide(t);

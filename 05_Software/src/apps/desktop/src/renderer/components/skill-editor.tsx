@@ -5,7 +5,6 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
 import { ErrorMessage } from "./error-message.js";
 
-/** Instructions are editable only for workbench/user skills in a writable workbench. */
 export function SkillEditor({
   skill,
   workbenchId,

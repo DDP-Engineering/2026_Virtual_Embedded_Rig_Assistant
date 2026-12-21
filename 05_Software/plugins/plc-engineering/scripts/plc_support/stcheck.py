@@ -1,10 +1,3 @@
-"""Static rules over the parsed ST subset (spec REQ-DATA-24a47b35 section 5; REQ-FUNC-469cc8aa, REQ-REL-7aff021a).
-
-Types, addressing, usage, CASE states and reset, interlocks and timers, checked within the parser's domain. Passing
-is not vendor compilation and does not validate a safety function; a construct outside the subset is an `unparsed`
-finding and makes the status incomplete.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -21,7 +14,6 @@ TIMERS = {
     "TOF": ({"IN": "BOOL", "PT": "TIME"}, {"Q": "BOOL", "ET": "TIME"}),
     "TP": ({"IN": "BOOL", "PT": "TIME"}, {"Q": "BOOL", "ET": "TIME"}),
 }
-# Standard function blocks without time: edge detection.
 TRIGGERS = {
     "R_TRIG": ({"CLK": "BOOL"}, {"Q": "BOOL"}),
     "F_TRIG": ({"CLK": "BOOL"}, {"Q": "BOOL"}),
@@ -78,7 +70,6 @@ class Checker:
             severity = "unparsed" if code == "unparsed" else ("warning" if code in WARNINGS else "error")
             self.findings.append({"code": code, "severity": severity, "file": file, "line": line, "message": message[:500]})
 
-    # symbol tables
     def collect(self) -> None:
         for unit in self.units:
             for line, what in unit.unparsed:
@@ -129,7 +120,6 @@ class Checker:
             elif entry["address"].upper() != address:
                 self.add("address-mismatch", file, decl.line, f"{decl.name} AT {address}; the tag table has {entry['address']}.")
 
-    # scopes and names
     def lookup(self, scope: Scope, name: str) -> tuple[str, Decl] | None:
         key = name.upper()
         if key in scope.names:
@@ -229,7 +219,6 @@ class Checker:
         self.add("type-mismatch", scope.file, line, message + ".")
         return None
 
-    # statements
     def walk(self, scope: Scope, statements: list[Any], cases: list[tuple[str, list[int]]], states: dict[str, Any]) -> None:
         for statement in statements:
             kind = statement[0]

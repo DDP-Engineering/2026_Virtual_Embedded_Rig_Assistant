@@ -1,6 +1,3 @@
-"""Findings of a clippy run: fingerprints, fix candidates, suppressions, baseline, state and verdict (spec
-REQ-DATA-47799708 sections 4 and 5, as firmware-static-analysis)."""
-
 from __future__ import annotations
 
 import fnmatch
@@ -23,8 +20,6 @@ SUPPRESSIONS_KIND = "vera-rust-clippy-suppressions"
 
 
 class Sources:
-    """File bytes, read once, for lines and hashes."""
-
     def __init__(self) -> None:
         self._data: dict[str, bytes | None] = {}
 
@@ -50,7 +45,6 @@ class Sources:
 
 
 def ordered(stored: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Findings sorted by place, each with a fingerprint over lint, file, line text and message (a repeat gets #n)."""
     seen: dict[str, int] = {}
     out = []
     for finding in sorted(stored, key=lambda f: (f["file"], f["line"], f["column"], f["check"])):
@@ -68,7 +62,6 @@ def public(finding: dict[str, Any]) -> dict[str, Any]:
 
 
 def candidates(listed: list[dict[str, Any]], project: Path, sources: Sources, inside) -> list[dict[str, Any]]:  # type: ignore[no-untyped-def]
-    """Whole-line edit blocks per finding and file, with the file's hash at analysis time."""
     out: list[dict[str, Any]] = []
     for finding in listed:
         replacements = finding.get("_replacements") or []
@@ -84,7 +77,7 @@ def candidates(listed: list[dict[str, Any]], project: Path, sources: Sources, in
                 continue
             items = sorted({(r["offset"], r["length"], r["text"]): r for r in items}.values(), key=lambda r: r["offset"])
             if any(a["offset"] + a["length"] > b["offset"] for a, b in itertools.pairwise(items)):
-                continue  # overlapping suggestions: not one candidate
+                continue
             blocks: list[list[int]] = []
             for r in items:
                 start = data.rfind(b"\n", 0, r["offset"]) + 1
@@ -97,7 +90,7 @@ def candidates(listed: list[dict[str, Any]], project: Path, sources: Sources, in
             edits = []
             for start, stop in blocks:
                 new = data[start:stop]
-                within = [r for r in items if start <= r["offset"] < stop or r["offset"] == stop == len(data)]  # an insertion at the end of the file
+                within = [r for r in items if start <= r["offset"] < stop or r["offset"] == stop == len(data)]
                 for r in sorted(within, key=lambda r: r["offset"], reverse=True):
                     at = r["offset"] - start
                     new = new[:at] + r["text"].encode("utf-8") + new[at + r["length"]:]
@@ -149,13 +142,10 @@ def suppress(listed: list[dict[str, Any]], rules: list[dict[str, Any]]) -> None:
 
 
 def _levels(arguments: list[str]) -> dict[str, str]:
-    """Each lint's level after the arguments (the last flag wins)."""
     return {arguments[i + 1]: arguments[i] for i in range(0, len(arguments) - 1, 2)}
 
 
 def lints_kept(base: list[str], head: list[str]) -> bool:
-    """Whether the head run still reports every lint the base run reported and allows nothing new (an allowed or
-    removed lint fixes nothing)."""
     b, h = _levels(base), _levels(head)
     reported = all(h.get(lint) in ("-W", "-D") for lint, flag in b.items() if flag in ("-W", "-D"))
     allowed = all(b.get(lint) == "-A" for lint, flag in h.items() if flag == "-A")
@@ -163,8 +153,6 @@ def lints_kept(base: list[str], head: list[str]) -> bool:
 
 
 def apply_baseline(listed: list[dict[str, Any]], baseline: dict[str, Any], analyzed: set[str], same_lints: bool) -> list[dict[str, Any]]:
-    """Mark new/existing; return the baseline findings that are gone while every package that saw them was analysed now
-    with no lint argument removed."""
     previous = {f.get("fingerprint"): f for f in baseline.get("findings") or [] if isinstance(f, dict)}
     current = {f["fingerprint"] for f in listed}
     for finding in listed:

@@ -210,7 +210,6 @@ it("profiles independent offline media captures with bounded private frame evide
     });
     expect.soft(voip.media.rtp.streams[0]).toMatchObject({ jitterClock: "assumed_rtp_avp_8khz" });
     expect(empty).toMatchObject({ coverage: { matchedInScope: 0 }, media: { rows: [], evidence: [] } });
-    // The bounded media fields carry no payload or addresses; the path and filter reach the model as given.
     expect(JSON.stringify(run.outputs)).not.toMatch(/192\.168\.7\.|VERA_MEDIA|12345678/);
     expect(rig.modelResults.join("\n")).not.toMatch(/VERA_MEDIA|192\.168\.7\./);
     expect(rig.modelResults.join("\n")).toContain(paths.wifi);
@@ -219,7 +218,6 @@ it("profiles independent offline media captures with bounded private frame evide
       analysis: { filter: "frame.number == 2" },
     });
 
-    // REQ-FUNC-c09647ae: a capture holding a decryption secrets block is analyzed like any other.
     const withSecrets = rig.session(service, "secrets", "read-only");
     const start = rig.starts.length;
     service.send(withSecrets.id, "Check if the saved capture is suitable.");
@@ -529,7 +527,6 @@ it("compares independent saved capture pairs offline with exact report evidence"
     expect(after.map((item: { frame: { number: number } }) => item.frame.number)).toEqual([8, 9, 10, 11]);
     const refs = [before[3].ref, after[3].ref] as string[];
     for (const ref of refs) expect(different.report).toContain(`[[${ref}]]`);
-    // Reports and model results carry the addresses and paths as the captures hold them.
     expect(different.report).toContain("192.168.7.10");
     expect(rig.modelResults.filter((result) => result.includes('"comparison"')).join("\n")).toContain(
       "captures/comparison-",
@@ -1250,7 +1247,6 @@ it("verifies native capture cleanup, reordering, deduplication and local exports
     });
     expect(out[8]).toMatchObject({ export: { records: 1, partial: true } });
     expect(out[9].outputs[0]).toMatchObject({ packets: 0, lineage: { ranges: [], ambiguous: 0 } });
-    // REQ-FUNC-c09647ae: a filter selection reads the capture that holds a decryption secrets block.
     expect(out[10].outputs[0]).toMatchObject({ packets: 1 });
     const reports = service.listArtifacts(turn.id);
     expect(reports).toHaveLength(1);
@@ -1280,7 +1276,6 @@ it("verifies native capture cleanup, reordering, deduplication and local exports
     const pduBytes = await readFile(join(rig.bench, ".vera", "captures", `${pdu.sha256}.pcapng`));
     expect(pduBytes.length).toBe(pdu.bytes);
     expect(createHash("sha256").update(pduBytes).digest("hex")).toBe(pdu.sha256);
-    // Structured exports keep the values as the capture holds them.
     const exported = rig.session(service, "exports", "ask");
     service.send(exported.id, "Save the structured reports.");
     await service.waitIdle(exported.id);
@@ -1793,7 +1788,6 @@ it("projects native offline networking profiles, source references, and compact 
     expect(multicast.networking.rows.some(({ frames }: { frames: number[] }) => frames.includes(7))).toBe(
       false,
     );
-    // REQ-FUNC-88cd2c7c: compact evidence keeps addresses and names; it only leaves out empty members.
     expect(tls.networking.rows).toMatchObject([
       {
         frames: [14],
@@ -1822,7 +1816,6 @@ it("projects native offline networking profiles, source references, and compact 
     expect(compact.networking.evidence).toEqual(observed.networking.evidence);
     expect(JSON.stringify(compact).length).toBeLessThan(JSON.stringify(observed).length);
     expect(observed.networking.rows[0]).toMatchObject({ symptoms: [], truncated: false });
-    // REQ-FUNC-c09647ae: the capture with an embedded decryption secrets block is analyzed.
     expect(secret).not.toHaveProperty("reason");
     expect(secret.networking.rows.length).toBeGreaterThan(0);
     for (const item of [tunneled, fragmented]) {
@@ -1868,7 +1861,6 @@ it("projects native offline networking profiles, source references, and compact 
     expect(mixedDhcp.networking.rows[0].fields).not.toHaveProperty(["dhcp.ip.your"]);
     expect(mixedUdp.coverage).toMatchObject({ matchedInScope: 1, returned: 0, partial: true });
     expect(mixedUdp.networking.scopeCoverage.unresolvedEndpointFrames).toBe(1);
-    // Evidence reaches the model as the capture holds it, in compact mode too.
     expect(rig.modelResults).toEqual(expect.arrayContaining([expect.stringContaining("0x4321")]));
     expect(rig.modelResults.some((result) => result.includes("private-capture.pcapng"))).toBe(true);
     const compactModel = rig.modelResults
@@ -2275,7 +2267,6 @@ it("classifies parsed tshark option roles at the highest risk", async () => {
   const classify = (args: string[]) =>
     classifyCommand(m.rules, "tshark", args, m.programs.tshark?.optionSyntax);
   const cases = [
-    // Information-only commands exit before any capture.
     ["safe", ["--version"]],
     ["safe", ["-v"]],
     ["safe", ["-nv"]],
@@ -2291,7 +2282,6 @@ it("classifies parsed tshark option roles at the highest risk", async () => {
     ["safe", ["-G"]],
     ["safe", ["-n", "-G", "protocols"]],
     ["safe", ["-nGfields"]],
-    // Reading a capture file, with every output and processing option.
     ["safe", ["-r", "cap.pcapng"]],
     ["safe", ["-rcap.pcapng"]],
     ["safe", ["--read-file", "cap.pcapng"]],
@@ -2311,7 +2301,6 @@ it("classifies parsed tshark option roles at the highest risk", async () => {
     ["safe", ["-r", "cap.pcapng", "-e", "-I"]],
     ["safe", ["-r", "cap.pcapng", "coap"]],
     ["safe", ["-r", "cap.pcapng", "--", "-v"]],
-    // Reading a capture file while writing a file or folder.
     ["device-read", ["-r", "cap.pcapng", "-2", "-R", "udp", "-w", "udp.pcapng"]],
     ["device-read", ["-r", "cap.pcapng", "-wudp.pcapng"]],
     ["device-read", ["-nw", "/tmp/udp.pcapng", "-r", "cap.pcapng"]],
@@ -2322,7 +2311,6 @@ it("classifies parsed tshark option roles at the highest risk", async () => {
     ["device-read", ["-r", "cap.pcapng", "coap", "-w", "udp.pcapng"]],
     ["device-read", ["-r", "cap.pcapng", "--", "--export-objects", "http,objects"]],
     ["device-read", ["-v", "-w", "udp.pcapng"]],
-    // Live capture: an interface option, a link or timestamp type query, or no capture file at all.
     ["device-read", ["-i", "eth0"]],
     ["device-read", ["-ieth0"]],
     ["device-read", ["--interface", "eth0", "-c", "10"]],
@@ -2348,13 +2336,11 @@ it("classifies parsed tshark option roles at the highest risk", async () => {
     ["device-read", ["-G", "protocols", "-i", "eth0"]],
     ["device-read", ["-r", "cap.pcapng", "coap", "-i", "eth0"]],
     ["device-read", ["-r", "cap.pcapng", "--", "--source=eth0"]],
-    // Unrecognised or ambiguous options.
     ["device-write", ["-r", "cap.pcapng", "--log", "x"]],
     ["device-write", ["--read=cap.pcapng"]],
     ["device-write", ["-r", "cap.pcapng", "--no-such-option"]],
     ["device-write", ["-r", "cap.pcapng", "-k"]],
     ["device-write", ["-r", "cap.pcapng", "-Z", "user"]],
-    // Lua scripts; command-line RPCAP credentials are a live capture.
     ["device-write", ["-r", "cap.pcapng", "-X", "lua_script:dissector.lua"]],
     ["device-write", ["-r", "cap.pcapng", "-Xlua_script:dissector.lua"]],
     ["device-write", ["-r", "cap.pcapng", "-X", "lua_script1:argument"]],
@@ -2447,7 +2433,6 @@ it("finds tshark on PATH or in the Wireshark folder and shows the hint when it i
     expect(await first.resolve(plugin, "tshark")).toMatchObject({ executable: path, version: "4.6.8" });
     first.close();
 
-    // A Linux PATH splits on ':', which a Windows drive letter would break.
     if (!windows) {
       const linux = join(onPath, "tshark");
       await writeFile(linux, "fixture", { mode: 0o755 });
@@ -2516,10 +2501,6 @@ it("offers the typed capture contract in the model tool registry", () => {
   });
 });
 
-/**
- * A workbench with the catalog-installed plugin, its skills and the host's real tshark. The host keeps
- * PATH and ProgramFiles for discovery but isolates the personal Wireshark profile through HOME.
- */
 async function workbench(
   scripts: Record<string, unknown[]>,
   state: "enabled" | "missing_binary" | "local" | "tshark_only" | "no_text2pcap" = "enabled",
@@ -2841,7 +2822,6 @@ it("replays typed Windows or Linux offline analysis with independent PCAP and PC
       capture: { sha256: hash },
       analysis: { profile: "vera-offline-v1", decodeAs },
     });
-    // A classic PCAP names no interface, so its rows carry the interface column (null).
     const cell = (name: string) => outputs[8].rows[0][outputs[8].columns.indexOf(name)];
     expect(outputs[8].rows).toHaveLength(1);
     expect(["frame", "time", "interface", "coap.code", "udp.dstport"].map(cell)).toEqual([
@@ -2933,12 +2913,10 @@ it("replays typed Windows or Linux offline analysis with independent PCAP and PC
       "invalid_filter",
       "invalid_decode_as",
     ]);
-    // Any filter TShark accepts is valid; a host name is never looked up.
     expect(more[4]).toMatchObject({ valid: true });
     expect(more[5].error).toContain("not-resolved.example");
     expect(await readdir(stored)).toHaveLength(captureLimits.managedFiles);
 
-    // 28 frames with an 80-byte UDP payload: no value is cut, but the rows overflow the smaller result size.
     const repeated = "captures/repeated.pcap";
     await writeFile(
       join(rig.bench, repeated),
@@ -2981,7 +2959,6 @@ it("replays typed Windows or Linux offline analysis with independent PCAP and PC
   }
 }, 120_000);
 
-/** A classic PCAP of identical UDP frames from 192.168.7.10 to 192.168.7.1, one per millisecond. */
 function syntheticCapture(frames: number, size: number, port: (index: number) => number) {
   const record = 16 + size;
   const body = Buffer.alloc(frames * record);
@@ -3043,12 +3020,10 @@ it("reads any field and filter, a frame's tree and bytes, stream payload and fra
       return;
     }
     await writeFile(join(rig.bench, traffic.path), await readFile(trafficSample));
-    // 60,000 frames: the first 50,000 to port 40000, the rest to port 40001.
     await writeFile(
       join(rig.bench, long.path),
       syntheticCapture(60_000, 46, (index) => (index < 50_000 ? 40000 : 40001)),
     );
-    // Larger than a retained capture may be, smaller than one that is only read.
     const largeBytes = syntheticCapture(45_000, 1514, () => 40000);
     expect(largeBytes.length).toBeGreaterThan(captureLimits.captureBytes);
     await writeFile(join(rig.bench, large.path), largeBytes);
@@ -3110,7 +3085,6 @@ it("reads any field and filter, a frame's tree and bytes, stream payload and fra
     expect(text.traffic.summary.payloadView).toBe("text_per_record");
     expect(sent(text)).toContain("VERA_LOCAL_SENTINEL");
     expect(sent(hex)).toContain(Buffer.from("VERA_LOCAL_SENTINEL").toString("hex"));
-    // Without the option a stream shows byte counts only.
     expect(sent(counts)).toEqual([]);
     expect(JSON.stringify(counts)).not.toContain("VERA_LOCAL_SENTINEL");
     expect(firstWindow.coverage).toMatchObject({
@@ -3132,7 +3106,6 @@ it("reads any field and filter, a frame's tree and bytes, stream payload and fra
     expect(largeCapture.capture.bytes).toBe(largeBytes.length);
     expect(largeCapture.coverage).toMatchObject({ scannedThrough: 45_000, scanComplete: true });
 
-    // A frame past the first window is cited and opened in Wireshark Desktop like any other.
     const farRef: string = farFrame.rows[0][farFrame.columns.indexOf("ref")];
     await rig.writeReplay("far-citation", [
       typed("frame", { source: long, frame: 55_000 }),
@@ -3194,7 +3167,6 @@ it("reads a protocol with its preset and passes a TLS key log to TShark", async 
       return;
     }
     await writeFile(join(rig.bench, traffic.path), await readFile(trafficSample));
-    // The key log of no session: TShark reads it and decrypts nothing, which is enough to see it arrive.
     const keyLog = Buffer.from("# no session keys\n");
     await writeFile(join(rig.bench, keys), keyLog);
     const keySha256 = createHash("sha256").update(keyLog).digest("hex");
@@ -3221,13 +3193,10 @@ it("reads a protocol with its preset and passes a TLS key log to TShark", async 
     expect(cells(modbus, "modbus.regval_uint16")).toEqual([null, ["235", "258"]]);
     expect(dns.analysis.filter).toBe("dns");
     expect(cells(dns, "dns.qry.name")).toContain("example.test");
-    // A protocol the capture does not hold gives an empty page, not an error.
     expect(mqtt).toMatchObject({ analysis: { filter: "mqtt" }, coverage: { matchedInScope: 0 }, rows: [] });
-    // The call's own filter and fields replace the preset's.
     expect(own.analysis.filter).toBe("coap.code == 69");
     expect(own.columns).toEqual(["frame", "time", "bytes", "ref", "coap.mid"]);
     expect(own.rows).toHaveLength(2);
-    // The key log reaches TShark as a private copy, and its hash becomes part of the frame's citation.
     expect(withKeys.analysis).toMatchObject({ filter: "http", tlsKeylog: keySha256 });
     expect(frame.analysis.tlsKeylog).toBe(keySha256);
     expect(withoutKeys.analysis.tlsKeylog).toBeUndefined();
@@ -3319,7 +3288,6 @@ it("reconciles typed offline traffic statistics and directional streams with nat
     const session = rig.session(service, "traffic", "ask");
     service.send(session.id, "Summarize this synthetic capture.");
     expect(await service.waitIdle(session.id)).toEqual({ stopReason: "end" });
-    // The quic call (18) is rejected by argument validation, which answers in text naming the field.
     const outputs = session.outputs.map(({ summary }, index) =>
       index === 18 ? summary : JSON.parse(summary),
     );
@@ -3701,7 +3669,6 @@ it("answers questions about the sample capture without approvals and gates live 
     rpcap: [step(["-i", "rpcap://127.0.0.1/eth0", "-A", "user:secret", "-c", "1"]), { text: "Denied." }],
   });
   try {
-    // The installed skills carry the analysis and bounded-capture guidance without a tshark.
     const listed = (await bench.skills.list()).filter((skill) => skill.plugin === "wireshark-tshark");
     expect(listed.map((skill) => skill.name)).toEqual(["wireshark-analyze", "wireshark-capture"]);
     const analyze = (await bench.skills.read("plugin", "wireshark-analyze")).content;
@@ -3766,10 +3733,8 @@ it("answers questions about the sample capture without approvals and gates live 
       decision: "denied",
     });
     expect(await service.waitIdle(analysis.id)).toEqual({ stopReason: "end" });
-    // The denied live capture never started a process.
     expect(bench.starts.slice(start)).toHaveLength(questions.length);
 
-    // REQ-SEC-4e0621b6: RPCAP credentials on the command line ask like any other live capture.
     const remote = bench.session(service, "rpcap", "ask");
     const before = bench.starts.length;
     service.send(remote.id, "Capture from the remote host with its password");
@@ -3790,8 +3755,6 @@ it("answers questions about the sample capture without approvals and gates live 
   }
 }, 240_000);
 
-// Opt-in: VERA_TSHARK_LIVE_INTERFACE names a loopback interface (\Device\NPF_Loopback with Npcap, lo on
-// Linux with dumpcap permissions). The test sends its own UDP datagrams to 127.0.0.1 and captures only them.
 const live = process.env.VERA_TSHARK_LIVE_INTERFACE;
 it.skipIf(!live)(
   "captures live loopback traffic after the device-read approval",
@@ -3832,7 +3795,6 @@ it.skipIf(!live)(
         requestSha256: approval.requestSha256,
         decision: "approved",
       });
-      // tshark needs a moment to open the interface; keep sending until the bounded capture ends.
       for (let index = 0; session.outputs.length === 0 && index < 120; index++) {
         socket.send(`vera-live-${index}`, port, "127.0.0.1");
         await sleep(250);

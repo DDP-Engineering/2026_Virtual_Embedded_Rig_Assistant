@@ -1,5 +1,3 @@
-"""The computer a measurement ran on: CPU name, logical cores and the process's peak memory."""
-
 from __future__ import annotations
 
 import os
@@ -29,7 +27,6 @@ def cpu() -> str:
 
 
 def peak_memory_mb() -> float | None:
-    """Peak resident memory of this process (the whole helper: Python, OpenCV and ONNX Runtime)."""
     if sys.platform == "win32":
         import ctypes
         from ctypes import wintypes
@@ -44,7 +41,6 @@ def peak_memory_mb() -> float | None:
         counters = Counters()
         counters.cb = ctypes.sizeof(Counters)
         kernel = ctypes.windll.kernel32
-        # Typed: an untyped call truncates the 64-bit process handle and the query fails.
         kernel.GetCurrentProcess.restype = wintypes.HANDLE
         query = kernel.K32GetProcessMemoryInfo
         query.argtypes = [wintypes.HANDLE, ctypes.POINTER(Counters), wintypes.DWORD]
@@ -55,7 +51,7 @@ def peak_memory_mb() -> float | None:
     try:
         import resource
 
-        return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)  # kilobytes on Linux
+        return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024, 1)
     except (ImportError, OSError):
         return None
 

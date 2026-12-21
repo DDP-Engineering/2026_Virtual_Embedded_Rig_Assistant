@@ -12,7 +12,6 @@ import Database from "better-sqlite3";
 import { loadCorpus } from "./corpus.mjs";
 import { summarize, validateFixture } from "./evaluation.mjs";
 
-/** `modelId` selects one of the shipped embedding models; the default is the product's default. */
 export async function evaluate(software, scratch, modelId) {
   const workbench = join(software, "tests/fixtures/workbenches/demo-board");
   const corpus = await loadCorpus(workbench, pathToFileURL(join(scratch, "pdf-worker.mjs")));
@@ -42,14 +41,12 @@ export async function evaluate(software, scratch, modelId) {
       const doc = repository.save({
         ...source,
         kind: source.path.endsWith(".pdf") ? "pdf" : source.path.endsWith(".md") ? "markdown" : "text",
-        // Search omits a source whose file no longer matches the index, so record the real time.
         mtime: (await stat(join(workbench, source.path))).mtime.toISOString(),
         pages: null,
         status: "indexed",
         error: null,
         indexedAt: null,
       });
-      // Evaluation exercises current persistence/search; full extraction reads are covered by ingest/replay.
       repository.replaceChunks(
         doc.id,
         chunks.map(({ text, locator }) => ({ text, locator })),

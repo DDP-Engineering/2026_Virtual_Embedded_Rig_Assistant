@@ -28,7 +28,6 @@ import { packagedResources } from "./resources.js";
 import type { CliSession } from "./session-host.js";
 
 type Open = Extract<TerminalCall, { op: "open" }>;
-/** Explicit standalone providers retain the script/endpoint/key options used by automation. */
 export function profileOptions(args: string[]): { open: Open; data?: string } | undefined {
   const definitions = {
     workbench: { type: "string" },
@@ -85,7 +84,6 @@ function launch(invite: TerminalInvitation, data: string | undefined, failed: (e
   child.unref();
 }
 
-/** The client binds a private local endpoint first. Electron proves receipt of its one-time invitation. */
 export async function withProfileSession<T>(
   options: { open: Open; data?: string },
   signal: AbortSignal,
@@ -97,7 +95,6 @@ export async function withProfileSession<T>(
   const address = terminalAddress(invitation.id);
   const unix = process.platform !== "win32";
   const authenticated = terminalPromise<Socket>();
-  // The caller can cancel while the server is still binding.
   void authenticated.promise.catch(() => {});
   const disconnected = new AbortController();
   const live = AbortSignal.any([signal, disconnected.signal]);
@@ -237,7 +234,6 @@ export async function withProfileSession<T>(
           listeners.delete(onEvent);
         };
       },
-      // The desktop app prepares the send, including the session's machine snapshot (REQ-FUNC-4f6389c5).
       async send(text) {
         idle = call({ op: "send", text }).then((value) => terminalIdleSchema.parse(value));
       },
@@ -257,7 +253,6 @@ export async function withProfileSession<T>(
       },
     };
     const result = await use(session, live);
-    // The chat ended because the desktop app went away, not because the user left it.
     if (disconnected.signal.aborted && !signal.aborted)
       throw Object.assign(Error("The desktop host closed the connection."), { name: "TerminalHostLost" });
     return result;

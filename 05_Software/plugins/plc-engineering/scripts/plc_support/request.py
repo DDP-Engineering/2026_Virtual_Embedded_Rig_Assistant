@@ -1,9 +1,3 @@
-"""The design request, kind vera-plc-design format 1 (spec REQ-DATA-24a47b35 section 2; REQ-REL-ca1e3b1f).
-
-Every check here runs before any folder exists: a problem is a refusal with exit 2. Model references are checked
-later against the model (model.py), catalog contents in catalog.py.
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -34,7 +28,7 @@ class Request:
     software: list[dict[str, Any]]
     functions: list[dict[str, Any]]
     interlocks: list[dict[str, Any]]
-    tags: dict[str, dict[str, Any]] = field(default_factory=dict)  # tag name -> {kind signal|software, class|type}
+    tags: dict[str, dict[str, Any]] = field(default_factory=dict)
 
     def tag_type(self, tag: str) -> str:
         entry = self.tags[tag]
@@ -253,7 +247,6 @@ def parse(loaded: Loaded) -> Request:
 
 
 def _names(request: Request) -> None:
-    """Tag names and the names the program generates from them are unique, case-insensitively (IEC names are)."""
     seen: dict[str, str] = {}
 
     def claim(name: str, what: str) -> None:
@@ -290,8 +283,6 @@ def _names(request: Request) -> None:
 
 
 def _references(request: Request) -> None:
-    """Every tag a function or interlock names exists with the class or type its role needs (function-field)."""
-
     def need(where: str, tag: str, allowed: tuple[str, ...]) -> None:
         entry = request.tags.get(tag)
         if entry is None:
@@ -318,7 +309,6 @@ def _references(request: Request) -> None:
         else:
             need(f"{where}.input", function["input"], ("AI",))
             need(f"{where}.output", function["output"], ("DO", "SW BOOL"))
-    # One driver per output and one sequence per motor: a second claim would silently replace the first.
     drivers: dict[str, str] = {}
     sequenced: dict[str, str] = {}
     for function in request.functions:

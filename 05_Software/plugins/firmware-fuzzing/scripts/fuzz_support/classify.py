@@ -1,5 +1,3 @@
-"""Findings from libFuzzer and sanitizer output (spec REQ-DATA-19157fe0 section 5)."""
-
 from __future__ import annotations
 
 import re
@@ -20,7 +18,6 @@ def _norm(path: str) -> str:
 
 
 def _project(file: str, harness: str, sources: list[str]) -> tuple[str | None, str | None]:
-    """(class, project-relative path) of a frame's file when it is one of the project's files."""
     path = _norm(file).lower()
     for rel in sources:
         if path.endswith("/" + _norm(rel).lower()) or path == _norm(rel).lower():
@@ -31,17 +28,16 @@ def _project(file: str, harness: str, sources: list[str]) -> tuple[str | None, s
 
 
 def frames(text: str, start: int) -> list[dict[str, Any]]:
-    """The first stack after `start`."""
     out: list[dict[str, Any]] = []
     seen = False
     for line in text[start:].splitlines():
         if not re.match(r"^\s*#\d+ ", line):
             if seen:
-                break  # the first line after the stack ends it
+                break
             continue
         seen = True
         match = _FRAME.match(line)
-        if match:  # a frame without file:line (a system library) is skipped, not the end of the stack
+        if match:
             out.append({"function": match.group(2), "file": match.group(3).strip(), "line": int(match.group(4))})
         if len(out) >= 32:
             break
@@ -93,7 +89,7 @@ def parse(text: str, harness: str, sources: list[str]) -> dict[str, Any]:
         if finding["type"] in ("timeout", "oom"):
             finding["class"] = "resource"
         elif finding["summary"] == "fuzz target exited":
-            finding["class"] = cls or "harness"  # exit() called by the module is the module's; with no project frame, the harness's
+            finding["class"] = cls or "harness"
         else:
             finding["class"] = cls or "unknown"
         finding["frames"] = stack

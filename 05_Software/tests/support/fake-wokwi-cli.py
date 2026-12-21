@@ -1,11 +1,3 @@
-"""A scripted stand-in for wokwi-cli 0.29.1, for tests/plugins/wokwi.test.ts. It never opens a network connection.
-
-The test launches it through a generated wrapper named wokwi-cli(.cmd). VERA_FAKE_WOKWI names a scenario JSON file;
-every call is appended to `<scenario>.calls.jsonl` with its argv, working directory, the WOKWI_*/NO_COLOR variables it
-received and the files of the project folder it was given, so a test can check what wokwi-tool asked for. Its output
-texts are those of the real wokwi-cli 0.29.1 source (commands/simulate.ts, commands/lint.ts).
-"""
-
 import json
 import os
 import signal
@@ -17,7 +9,6 @@ BANNER = "Wokwi CLI v0.29.1 (0aa185144b92)"
 
 
 def main(argv):
-    # The real CLI (Node) writes UTF-8 to its pipes whatever the console code page.
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
     scenario_path = Path(os.environ["VERA_FAKE_WOKWI"])
@@ -61,7 +52,6 @@ def main(argv):
             signal.signal(number, stopped)
     serial = option("--serial-log-file")
     if serial:
-        # The real CLI opens the serial log as the simulation starts, so it exists even when nothing was printed.
         Path(serial).write_text(run.get("serial", ""), encoding="utf-8")
     token = os.environ.get("WOKWI_CLI_TOKEN", "")
     if run.get("echoToken"):

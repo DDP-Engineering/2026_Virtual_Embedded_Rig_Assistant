@@ -46,8 +46,6 @@ const parent = resolve(values.scratch ?? join(software, "node_modules/.cache/eva
 await mkdir(parent, { recursive: true });
 const scratch = await mkdtemp(join(parent, "eval-"));
 try {
-  // Inside 05_Software the bundle finds node_modules by walking up; a link there would point at its
-  // own ancestor. Only a --scratch outside 05_Software needs one.
   const inside = relative(software, scratch);
   if (inside.startsWith("..") || isAbsolute(inside))
     await symlink(
@@ -79,7 +77,6 @@ try {
     .update(await readFile(join(software, "evaluators/retrieval/cases/demo-board.yaml")))
     .digest("hex");
   result.identity = { harnessHash: await harnessHash([folder]), ...gitState(), startedAt };
-  // A run gets its own folder under evaluation-outputs/retrieval/, named after the embedding model.
   const model = result.modelId.split("@")[0].split("/").pop();
   const output = resolve(values.output ?? defaultRunPath("retrieval", ["demo-board", model]));
   await mkdir(dirname(output), { recursive: true });

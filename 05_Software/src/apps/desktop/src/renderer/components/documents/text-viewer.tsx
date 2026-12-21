@@ -1,4 +1,3 @@
-// REQ-UX-8a994f4b REQ-UX-58cf59b2 REQ-UX-fe9ec5c2 REQ-NFR-0fe89e49
 import type { ViewerContent } from "@vera/shared";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -27,10 +26,6 @@ function marked(text: string, query: string): ReactNode {
   return parts.length ? parts : " ";
 }
 
-/**
- * Continuous numbered text with measured wrapped rows and a bounded DOM. Find and Go to line
- * keep source-line identities while the layout changes.
- */
 export function TextViewer({
   content,
   bytes,
@@ -41,10 +36,8 @@ export function TextViewer({
 }: {
   content: Extract<ViewerContent, { kind: "text" }>;
   bytes?: Uint8Array | undefined;
-  /** The first visible line the tab was left at. */
   line?: number | undefined;
   onLine?: ((line: number) => void) | undefined;
-  /** Bumped by Ctrl+F and Ctrl+G in the document's tab. */
   findRequest: number;
   gotoRequest: number;
 }) {
@@ -72,7 +65,6 @@ export function TextViewer({
   const [current, setCurrent] = useState(0);
   const count = lines.length;
   const needle = query.trim().toLowerCase();
-  // Lowered once per document, so each keystroke of a search only scans.
   const lower = useMemo(() => lines.map((text) => text.toLowerCase()), [lines]);
   const matches = useMemo(
     () => (needle ? lower.flatMap((text, i) => (text.includes(needle) ? [i + 1] : [])) : []),

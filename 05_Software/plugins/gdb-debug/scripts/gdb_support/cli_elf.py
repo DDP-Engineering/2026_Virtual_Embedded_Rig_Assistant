@@ -1,6 +1,3 @@
-"""`gdb-elf`: offline ELF inspection and re-diagnosis of a saved snapshot (spec REQ-DATA-d7da2a71 sections 2 and 6;
-REQ-FUNC-0c6807c8, REQ-SEC-e1493c9b, REQ-FUNC-ccbd4442). Starts no process and opens no device."""
-
 from __future__ import annotations
 
 import argparse
@@ -34,7 +31,6 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def facts(image: elf.Elf, shown: str, size: int) -> dict[str, Any]:
-    """The inspection document of one ELF."""
     attributes = image.arm_attributes()
     debug = dwarf.read(image)
     syms = image.symbols()

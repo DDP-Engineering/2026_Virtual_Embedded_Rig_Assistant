@@ -12,7 +12,6 @@ import type {
 } from "@vera/core";
 import type { EmbeddingModelId } from "@vera/shared";
 
-/** The parts of an Electron UtilityProcess the host uses; tests script it. */
 export interface IndexerEndpoint {
   readonly pid?: number | undefined;
   postMessage(message: unknown): void;
@@ -25,17 +24,11 @@ export interface IndexerHostOptions {
   spawn: () => IndexerEndpoint;
   modelId: (model: EmbeddingModelId) => string;
   now?: () => number;
-  /** Reports "stopped" after repeated crashes and "running" after every (re)start. */
   status?: (state: IndexerState) => void;
-  /**
-   * The application's document limits, sent with every message: the indexer process has no settings of its
-   * own (REQ-FUNC-aa35b135, REQ-FUNC-bfbd70b6). Read when a message is sent, never at construction.
-   */
   limits?: () => DocumentLimits;
 }
 const CRASH_LIMIT = 3;
 const CRASH_WINDOW_MS = 60_000;
-/** Calls lost with the process are retried by the next reconciliation (REQ-REL-6a962d80). */
 const interrupted = (message: string) => Object.assign(Error(message), { retry: true });
 type Reply = {
   id?: unknown;
@@ -44,11 +37,6 @@ type Reply = {
   error?: { message?: string; aborted?: boolean; code?: string };
 };
 
-/**
- * Runs document selection, hashing, processing and embeddings in the VERA Indexer utility process
- * (TASK-f09609fd). Main keeps every SQLite write. A crash fails the calls in flight with a retry
- * error and restarts the process; three crashes within a minute stop it until restart().
- */
 export class IndexerHost {
   readonly processor: DocumentProcessor;
   private readonly embeddingPorts = new Map<EmbeddingModelId, EmbeddingPort>();
@@ -93,7 +81,6 @@ export class IndexerHost {
     this.processor = processor;
   }
 
-  /** Bind the protocol calls and stored identity to one registered model. */
   embeddings(model: EmbeddingModelId): EmbeddingPort {
     const existing = this.embeddingPorts.get(model);
     if (existing) return existing;
@@ -119,19 +106,13 @@ export class IndexerHost {
   state(): IndexerState {
     return this.stopped ? "stopped" : "running";
   }
-  /** The indexer process id while it runs (tests kill it). */
   pid(): number | undefined {
     return this.endpoint?.pid;
   }
-  /**
-   * Asks the indexer to free a workbench's embedding worker without waiting: after its calls are
-   * cancelled nothing of a closed workbench is shared, so closing never waits on the indexer.
-   */
   private release(root: string): void {
     if (!this.endpoint || this.stopped || this.closed) return;
     this.call({ type: "release", root }).catch(() => {});
   }
-  /** Starts the indexer again after it stopped; Docs offers it as Restart. */
   restart(): void {
     if (this.closed) return;
     this.stopped = false;
@@ -149,7 +130,6 @@ export class IndexerHost {
   private now(): number {
     return this.options.now?.() ?? Date.now();
   }
-  /** Starts the indexer; a failed start counts as a crash (RULING-007). */
   private start(): IndexerEndpoint | undefined {
     let endpoint: IndexerEndpoint;
     try {
@@ -173,7 +153,6 @@ export class IndexerHost {
     const reply = (message ?? {}) as Reply;
     if (typeof reply.id !== "number") return;
     const call = this.pending.get(reply.id);
-    // A late answer to a cancelled call has no taker.
     if (!call) return;
     this.pending.delete(reply.id);
     if (reply.ok === true) call.resolve(reply.value);
@@ -188,12 +167,10 @@ export class IndexerHost {
   private exited(endpoint: IndexerEndpoint): void {
     if (endpoint !== this.endpoint) return;
     this.endpoint = undefined;
-    // Marked as crashed: ingest counts these per document (RULING-006).
     this.fail(Object.assign(interrupted("The indexer process stopped."), { crashed: true }));
     if (this.closed) return;
     this.crashed();
   }
-  /** Counts a crash; restarts, or stops after three within a minute. */
   private crashed(): void {
     const now = this.now();
     this.crashes = [...this.crashes.filter((at) => now - at <= CRASH_WINDOW_MS), now];
@@ -219,9 +196,7 @@ export class IndexerHost {
         if (!this.pending.delete(id)) return;
         try {
           this.endpoint?.postMessage({ type: "cancel", id });
-        } catch {
-          // An indexer that cannot be reached has nothing left to cancel; the call still ends below.
-        }
+        } catch {}
         reject(signal?.reason ?? Error("Aborted."));
       };
       this.pending.set(id, {

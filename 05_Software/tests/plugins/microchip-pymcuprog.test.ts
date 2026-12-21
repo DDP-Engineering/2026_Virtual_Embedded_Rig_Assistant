@@ -1,6 +1,3 @@
-// The microchip-pymcuprog plugin without a board. Default tests check the package, the rules over pymcuprog's
-// parsed arguments and the typed confirmation of a fuse write through a replay session with a stub resolver.
-// VERA_MCU_UV names a real uv: the opt-in test provisions pymcuprog from PyPI and runs it without hardware.
 import { spawn, spawnSync } from "node:child_process";
 import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -87,7 +84,6 @@ it("classifies pymcuprog commands from their parsed arguments", async () => {
     classifyCommand(m.rules, "pymcuprog", args, m.programs.pymcuprog?.optionSyntax);
   const kit = ["-t", "uart", "-u", "COM5", "-d", "attiny416"];
   const cases = [
-    // Information and offline conversion.
     ["safe", ["--version"]],
     ["safe", ["-V"]],
     ["safe", ["-R"]],
@@ -98,7 +94,6 @@ it("classifies pymcuprog commands from their parsed arguments", async () => {
     ["safe", ["-f", "app.hex", "makeuf2"]],
     ["safe", ["makeuf2", "-f", "app.hex"]],
     ["safe", ["makeuf2", "-f", "app.hex", "--uf2file", "app.uf2"]],
-    // Reads touch the target.
     ["device-read", ["ping", ...kit]],
     ["device-read", [...kit, "ping"]],
     ["device-read", ["read", "-m", "flash", "-o", "0x80", "-b", "64", ...kit]],
@@ -116,7 +111,6 @@ it("classifies pymcuprog commands from their parsed arguments", async () => {
     ["device-read", ["-x", "getsupplyvoltage"]],
     ["device-read", ["-v", "info", "getusbvoltage"]],
     ["device-read", ["-t", "uart", "reset"]],
-    // Ordinary writes and erases.
     ["device-write", ["write", "-m", "flash", "-o", "0", "-l", "0x01", "0x02", ...kit]],
     ["device-write", ["write", "-m", "eeprom", "-l", "0x01"]],
     ["device-write", ["write", "--memory=user_row", "-l", "0x01"]],
@@ -139,7 +133,6 @@ it("classifies pymcuprog commands from their parsed arguments", async () => {
     ["device-write", ["flash"]],
     ["device-write", ["-l", "0x01", "write"]],
     ["device-write", []],
-    // Protection memories, the default memory and hex files.
     ["irreversible", ["write", "-m", "fuses", "-o", "1", "-l", "0xE0", ...kit]],
     ["irreversible", ["write", "-mfuses", "-l", "0xE0"]],
     ["irreversible", ["write", "--memory", "lockbits", "-l", "0x00"]],
@@ -169,10 +162,8 @@ it("classifies pymcuprog commands from their parsed arguments", async () => {
     ["irreversible", ["erase", "-m", "fuses"]],
     ["irreversible", ["erase", "--memory", "lockbits"]],
     ["irreversible", ["-V", "write", "-m", "fuses", "-l", "0x00"]],
-    // After -- every word is positional: a second positional is an argparse error, so nothing runs.
     ["device-write", ["write", "-m", "flash", "-l", "0x01", "--", "-m"]],
     ["device-read", ["--", "ping"]],
-    // Physical outputs.
     ["irreversible", ["setsupplyvoltage", "-l", "3.3"]],
     ["irreversible", ["ping", "-H", "tool-toggle-power", ...kit]],
     ["irreversible", ["read", "--high-voltage", "simple-unsafe-pulse", "-m", "flash"]],
@@ -187,7 +178,6 @@ it("classifies pymcuprog commands from their parsed arguments", async () => {
   expect(classify(["write", "-m", "lockbits", "-l", "0"]).notes.join(" ")).toContain("lock");
 });
 
-/** The toolchain's Python, which runs a fake pymcuprog that only records its arguments. */
 const python = (() => {
   const name = process.env.VERA_TEST_PYTHON ?? (windows ? "python" : "python3");
   const found = spawnSync(name, ["-c", "import sys; print(sys.executable)"], { encoding: "utf8" });
@@ -268,7 +258,6 @@ it("waits for the typed word before a fuse write starts", async () => {
     await expect.poll(pending, { timeout: 60_000 }).toBeDefined();
     const approval = pending();
     if (!approval) throw Error("Expected the fuse write approval");
-    // auto-edit runs the device-read ping by mode; the irreversible write still waits for the word.
     expect(await runs()).toEqual([ping]);
     expect(approval.program).toMatchObject({
       program: "pymcuprog",
@@ -300,8 +289,6 @@ it("waits for the typed word before a fuse write starts", async () => {
 
 const uv = process.env.VERA_MCU_UV;
 reportSkip(!uv, "the real pymcuprog test", "set VERA_MCU_UV to a uv executable");
-// Explicit real acceptance: VERA_MCU_UV names a uv executable. This user-action provisioning downloads Python and
-// pymcuprog; no step touches hardware (makeuf2 converts a file; the ping names a serial port that does not exist).
 it.skipIf(!uv)(
   "provisions real pymcuprog, converts a hex file and fails a ping without a board",
   async () => {
@@ -378,7 +365,6 @@ it.skipIf(!uv)(
       const approval = pending();
       if (!approval) throw Error("Expected the ping approval");
       expect(approval.program).toMatchObject({ risk: "device-read", args: ping });
-      // The safe version and conversion ran before the approval.
       expect(outputs).toHaveLength(2);
       service.decideApproval({
         sessionId: session.id,

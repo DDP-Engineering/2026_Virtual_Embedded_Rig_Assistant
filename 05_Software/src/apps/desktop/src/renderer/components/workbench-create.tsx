@@ -18,14 +18,9 @@ import { ErrorMessage } from "./error-message.js";
 import { Pager, usePaged } from "./pager.js";
 import { WorkbenchConfigForm } from "./workbench-config-form.js";
 
-/** Defaults for the draft; the real identity is assigned when the workbench is created. */
 const draftDefaults = () => workbenchSchema.parse({ format: 1, id: `wb_0${"0".repeat(25)}`, name: "draft" });
 const lines = (value: readonly string[]) => value.map((s) => s.trim()).filter(Boolean);
 
-/**
- * A folder path that wraps after its separators, not inside a folder name (F9); a single name longer
- * than the line still breaks, as a last resort.
- */
 function WrappingPath({ path }: { path: string }) {
   let offset = 0;
   return (
@@ -51,10 +46,8 @@ export function WorkbenchCreate({
   folder,
 }: {
   created: (snapshot: WorkbenchSnapshot) => void;
-  /** A folder chosen elsewhere (Open Workbench on a folder that is not a workbench yet); each request adopts it. */
   folder?: { path: string; request: number } | undefined;
   busy?: boolean;
-  /** While hidden the draft is kept but its fields are not rendered, so element ids stay unique. */
   shown?: boolean;
 }) {
   const { t } = useTranslation();
@@ -68,7 +61,6 @@ export function WorkbenchCreate({
   const [error, setError] = useState<unknown>();
   const skillsPage = usePaged(inspection?.skills ?? []);
   const disabled = pending || busy;
-  // An invalid limit in Documents & RAG keeps Create off until it is corrected.
   const valid =
     workbenchDocsSchema.safeParse(config.docs).success &&
     workbenchPatchSchema.safeParse({ embeddings: config.embeddings, retrieval: config.retrieval }).success &&
@@ -86,12 +78,9 @@ export function WorkbenchCreate({
     }
   }
   const nameTyped = useRef(false);
-  /** Inspect a chosen folder and take it as the draft's folder. */
   async function adopt(chosen: string) {
     const found = await api.invoke("workbench.inspect", { folder: chosen });
     if (!found.existing) {
-      // Detected documentation folders become the draft selection; none, or a failed scan
-      // (shown again in the Documents section), keeps the defaults.
       const scan = await client
         .fetchQuery({
           queryKey: ["workbench.scanDocs", found.folder, config.docs.gitignore],
@@ -113,8 +102,6 @@ export function WorkbenchCreate({
         },
       }));
     }
-    // Instructions edited from one folder's agent file belong to that folder: another folder starts
-    // from its own file. An edit of the plain template is kept.
     if (
       inspection &&
       found.folder !== inspection.folder &&
@@ -122,7 +109,6 @@ export function WorkbenchCreate({
     )
       setInstructions(undefined);
     setInspection(found);
-    // The name follows the chosen folder until the user types one.
     if (!nameTyped.current) setName(found.name.slice(0, 80));
     setSkillsDisabled([]);
   }
@@ -142,11 +128,9 @@ export function WorkbenchCreate({
     await client.invalidateQueries({ queryKey: ["workbench.recent"] });
   }
   const kept = inspection?.instructions ?? null;
-  // A folder prepared for another coding agent starts from that agent's instructions file.
   const agent = kept === null ? (inspection?.agentInstructions ?? null) : null;
   const shownInstructions =
     kept ?? instructions ?? agent?.text ?? workbenchTemplate(name.trim() || inspection?.name || "");
-  // As in the workbench editor: an agent file up to 128 KiB is taken, but the model gets only the limit.
   const instructionLimit = pinnedContextLimit(config.advanced);
   const oversized = new TextEncoder().encode(shownInstructions).byteLength > instructionLimit.bytes;
   function create() {
@@ -240,12 +224,10 @@ export function WorkbenchCreate({
       </label>
     </>
   );
-  // Until a new folder is chosen only General (folder and name) is available.
   const ready = !!inspection && !inspection.existing;
   return (
     <section className="surface workbench-create" data-workbench-create>
       <header>
-        {/* The page title already says "New workbench": this heading names the draft only once it has a name. */}
         {name.trim() && <h3>{name.trim()}</h3>}
         <div className="workbench-actions">
           <button
@@ -259,8 +241,6 @@ export function WorkbenchCreate({
           </button>
         </div>
       </header>
-      {/* Create submits only from its button: Enter in a draft field must not create the workbench. */}
-      {/* No visible "working" line: it would push the buttons down. aria-busy tells assistive tech instead. */}
       <form className="workbench-form" aria-busy={pending} onSubmit={(event) => event.preventDefault()}>
         {shown && (
           <WorkbenchConfigForm
@@ -326,7 +306,6 @@ export function WorkbenchCreate({
             }
           />
         )}
-        {/* Hidden: the draft's folder and name stay, without the form's ids. */}
         {!shown && generalFields}
       </form>
     </section>

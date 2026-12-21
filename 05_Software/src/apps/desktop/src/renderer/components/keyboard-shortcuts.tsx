@@ -12,7 +12,6 @@ import { useTranslation } from "react-i18next";
 import { bindingFromEvent, displayBinding } from "../lib/shortcuts.js";
 import { SettingsPageHeader, useSettingsDraft } from "./settings-page-header.js";
 
-/** Settings > Keyboard shortcuts: the bindings are a draft written by Save (REQ-UX-032aab57). */
 export function ShortcutsSettings({
   bindings,
   disabled,
@@ -190,7 +189,6 @@ export function KeyboardShortcuts({
                 <h3 ref={only ? heading : undefined} tabIndex={only ? -1 : undefined}>
                   {labels[command][0]}
                 </h3>
-                {/* A page that shows one shortcut next to its own settings keeps only the name. */}
                 {!only && <p className="muted">{labels[command][1]}</p>}
               </div>
               <div className="shortcut-bindings">
@@ -290,7 +288,6 @@ export function KeyboardShortcuts({
                 return;
               }
               if (event.repeat || event.nativeEvent.isComposing) return;
-              // Enter alone is no shortcut: with one recorded it is the usual way to confirm.
               if (
                 event.key === "Enter" &&
                 draft &&

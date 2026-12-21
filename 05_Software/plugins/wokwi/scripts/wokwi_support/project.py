@@ -1,6 +1,3 @@
-"""Project inputs of a Wokwi job: wokwi.toml, the firmware and ELF with their form, hash and origin (spec
-REQ-DATA-d985bb3d section 3; REQ-FUNC-447f33d6, REQ-SEC-1b90a69a)."""
-
 from __future__ import annotations
 
 import hashlib
@@ -43,7 +40,6 @@ def project_folder(cwd: Path, spelled: Path, raw: str) -> Path:
 
 
 def load_config(project: Path) -> dict[str, Any] | None:
-    """wokwi.toml of the project, or None. Keys and tables that add files or local ports are unsupported-input."""
     path = project / "wokwi.toml"
     if not path.is_file():
         return None
@@ -72,7 +68,6 @@ def load_config(project: Path) -> dict[str, Any] | None:
 
 
 def locate(cwd: Path, spelled: Path, project: Path, option: str | None, configured: str | None, name: str) -> Path | None:
-    """An option names a path from the working directory; a wokwi.toml value names one from the project."""
     raw = option if option is not None else (str(project / configured) if configured else None)
     if raw is None:
         return None
@@ -129,7 +124,6 @@ def flash_parts(cwd: Path, path: Path) -> list[dict[str, Any]]:
 
 
 def fact(cwd: Path, path: Path, role: str) -> dict[str, Any]:
-    """Path, form, size and SHA-256 of a firmware or ELF file; refusals for unsupported or mismatched files."""
     form = _form(path)
     if role == "elf" and form != "elf":
         raise refused("firmware-invalid", f"--elf {path.name} must be an ELF file.")
@@ -147,7 +141,6 @@ def fact(cwd: Path, path: Path, role: str) -> dict[str, Any]:
 
 
 def origin(cwd: Path, path: Path, sha256: str) -> dict[str, Any]:
-    """Where a file was built, as far as its location and neighbouring records say; never an identity proof."""
     folder = path.parent
     while workspace.inside(cwd, folder):
         record = folder / "result.json"
@@ -200,7 +193,6 @@ def build_match(firmware: dict[str, Any], elf: dict[str, Any] | None) -> str:
 
 
 def candidates(cwd: Path, project: Path) -> list[str]:
-    """Firmware-looking files inside the project, for inspect-project."""
     found: list[str] = []
     for folder, folders, files in os.walk(project):
         folders[:] = sorted(name for name in folders if name not in SKIPPED_FOLDERS and not workspace.is_vera(name))
@@ -216,7 +208,6 @@ def candidates(cwd: Path, project: Path) -> list[str]:
 
 
 def inputs(cwd: Path, spelled: Path, project: Path, firmware_option: str | None, elf_option: str | None) -> dict[str, Any]:
-    """The resolved firmware, ELF and config of a project; refusals as for prepare-job."""
     config = load_config(project)
     firmware_path = locate(cwd, spelled, project, firmware_option, config["firmware"] if config else None, "--firmware")
     if firmware_path is None:

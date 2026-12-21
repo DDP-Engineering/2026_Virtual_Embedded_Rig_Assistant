@@ -9,7 +9,6 @@ const { parse } = await importSoftware("yaml");
 export const languages = ["en", "ro", "de", "fr"];
 export const categories = ["new", "improved", "fixed"];
 export const limits = { text: 100, topic: 40, perCategory: 10 };
-// File names, paths, code identifiers and REQ/TASK ids do not belong in user language.
 const technical =
   /`|\bREQ-[A-Z]+-|\bTASK-|\b[\w-]+\.(?:tsx?|mjs|js|json|ya?ml|md|py|toml)\b|[\\/][\w.-]+[\\/]/;
 
@@ -32,7 +31,6 @@ function checkTexts(where, value, max, errors) {
   }
 }
 
-/** Errors of one release-notes document named `file`; an empty list means valid. */
 export function checkReleaseNotes(file, document) {
   const errors = [];
   const expected = versionOf(file);
@@ -59,9 +57,7 @@ export function checkReleaseNotes(file, document) {
   return errors;
 }
 
-/** True when CHANGELOG.md has uncommitted or staged changes but release-notes/ has none. */
 function changelogWithoutNotes(root) {
-  // Without Git (stdout is null) nothing counts as changed: the notes themselves are still checked.
   const changed = (path) =>
     (
       spawnSync("git", ["status", "--porcelain", "--", path], { cwd: root, encoding: "utf8" }).stdout ?? ""

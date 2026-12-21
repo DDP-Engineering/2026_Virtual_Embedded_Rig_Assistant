@@ -1,8 +1,3 @@
-"""Decoding and encoding of characteristic values by a profile's payload schema (spec REQ-DATA-e8502710 sections 5a
-and 6). The raw bytes are always kept; a value that does not fit the schema never becomes a measurement
-(REQ-DATA-c1bd7c16).
-"""
-
 from __future__ import annotations
 
 import math
@@ -18,7 +13,6 @@ NUMBER = re.compile(r"-?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?")
 
 
 def _round(value: float) -> float:
-    """Removes binary noise of scale arithmetic (0.01 * 2325 = 23.250000000000004) without inventing precision."""
     return float(f"{value:.12g}")
 
 
@@ -56,7 +50,6 @@ def decode(payload: Payload, data: bytes) -> dict[str, Any]:
 
 
 def encode(payload: Payload, text: str | None) -> bytes:
-    """The bytes of a typed write's --value; Refused before the radio when it is missing, out of range or not exact."""
     if text is None:
         raise refused("value-required", "This write operation is typed: name the value with --value.")
     if not NUMBER.fullmatch(text):

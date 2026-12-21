@@ -1,10 +1,3 @@
-"""Live gdb-debug operations: one finite, supervised session per call (spec REQ-DATA-d7da2a71 sections 5-8).
-
-validate (caller) -> run folder -> OpenOCD on 127.0.0.1 -> GDB/MI -> identity and ELF match -> operation -> snapshot ->
-detach under OpenOCD's exit-policy event -> both processes stopped. Every failure after the folder exists is recorded
-in the result; the exit sequence runs on every path (REQ-REL-d5f06a9b).
-"""
-
 from __future__ import annotations
 
 import re
@@ -103,11 +96,8 @@ class Live:
         self.limits: list[str] = list(LIMITS)
         self.target: dict[str, Any] = {"core": request.profile.core, "state": "unknown"}
 
-    # -- helpers ---------------------------------------------------------------------------------------------------
     @property
     def trusted(self) -> bool:
-        """Symbols are named only for an ELF whose flash was compared: all equal, or some bytes equal and none
-        different (`unchecked` with a stated limit)."""
         return self.match == "matched" or (self.match == "unchecked" and self.compared > 0)
 
     def _command(self, text: str, timeout: float = 10.0, interruptible: bool = True) -> tuple[mi.Record, str]:
@@ -137,7 +127,6 @@ class Live:
             raise Timeout("The core did not stop after an interrupt.")
         return stop
 
-    # -- session ---------------------------------------------------------------------------------------------------
     def run(self) -> int:
         result = self.result
         folder = result.folder
@@ -162,7 +151,7 @@ class Live:
             result.problem("disconnected" if connected else "gdb", str(error), "error")
         except Failure as error:
             result.problem("gdb", error.message, "error")
-        except Exception as error:  # noqa: BLE001 - the run must end with a result and its exit sequence
+        except Exception as error:  # noqa: BLE001
             result.problem("internal", f"{type(error).__name__}: {str(error)[:300]}", "error")
         finally:
             self._finish()
@@ -173,7 +162,6 @@ class Live:
         request = self.request
         port = free_port()
         log = folder / "openocd.log"
-        # OpenOCD resolves -f scripts against its working folder first: a fresh empty folder outside the workbench.
         self.scratch = Path(tempfile.mkdtemp(prefix="vera-openocd-"))
         self.server = OpenOcd(
             arguments(request.openocd, request.profile, request.probe, port, request.on_exit), self.scratch, log
@@ -207,7 +195,7 @@ class Live:
         self._command(f"-file-exec-and-symbols {mi.quote(request.elf_path.as_posix())}")
         for start, size in request.profile.flash:
             self._console(f"mem 0x{start:08x} 0x{start + size:08x} ro")
-        for start, size in request.profile.ram:  # Read-only for GDB too: no fixed command writes target memory.
+        for start, size in request.profile.ram:
             self._console(f"mem 0x{start:08x} 0x{start + size:08x} ro")
         scb = 4 if request.profile.faults == "v6m" else faults.SCB_LENGTH
         self._console(f"mem 0x{faults.SCB_BASE:08x} 0x{faults.SCB_BASE + scb:08x} ro")
@@ -216,7 +204,7 @@ class Live:
             raise Stopped()
         self.lifecycle.report("start", "pending")
         assert self.session is not None
-        self.session.connected = True  # From here the core may be halted (OpenOCD's gdb-attach event).
+        self.session.connected = True
         self._command(f"-target-select remote 127.0.0.1:{port}", 20)
         self.session.state = "halted"
 
@@ -403,7 +391,6 @@ class Live:
                 self.result.problem("unexpected-stop", f"Step {number} ended with {reason}.", "incomplete")
                 return
 
-    # -- snapshot --------------------------------------------------------------------------------------------------
     def _registers(self) -> dict[str, str]:
         names = self._command("-data-list-register-names")[0].results.get("register-names") or []
         values = self._command("-data-list-register-values --skip-unavailable x")[0].results.get("register-values") or []
@@ -528,7 +515,6 @@ class Live:
         self.limits.extend(fault.pop("limits", []))
         return snapshot
 
-    # -- exit ------------------------------------------------------------------------------------------------------
     def _finish(self) -> None:
         self.lifecycle.report("cleaning")
         session, server = self.session, self.server
@@ -536,8 +522,6 @@ class Live:
         if session is not None:
             self.target["state"] = session.state if self.target["state"] == "unknown" else self.target["state"]
             if session.alive() and session.responsive and not session.closed:
-                # Bounded: interrupt 3+3, detach 3, exit 2, wait 2, kill <= 5 s, then marker 3 s and OpenOCD stop up to
-                # 7 s: at most about 28 s, inside the manifest's 30 s grace.
                 try:
                     if connected and session.state == "running":
                         self._interrupt(3)

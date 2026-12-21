@@ -1,4 +1,3 @@
-// REQ-FUNC-bf693078, REQ-FUNC-ef7d2de3
 import { lstat } from "node:fs/promises";
 import {
   dangerousToken,
@@ -17,7 +16,6 @@ import { pluginFailureDetail, readPluginPackage } from "./store.js";
 
 const params = z.strictObject({ path: z.string().min(1).max(4096) });
 
-/** What a storage refusal means to the author when the store gave no reason of its own. */
 const refusals: Partial<Record<VeraError["code"], string>> = {
   NOT_FOUND: "There is no plugin draft at that path.",
   INVALID: "The draft folder cannot be read as a plugin package.",
@@ -26,10 +24,6 @@ const refusals: Partial<Record<VeraError["code"], string>> = {
     "The draft changed after it was reviewed. Call plugin_install again so the user reviews the current files.",
   BUSY: "The plugin's installed files are in use by another program. Close it and call plugin_install again.",
 };
-/**
- * An error the model can act on. The store signals refusals with coded objects, which reach the model as
- * a bare tool failure; the code is kept on the error for callers that check it.
- */
 function explained(error: unknown, extra: Partial<Record<VeraError["code"], string>> = {}): unknown {
   const code = veraErrorSchema.safeParse(error).data?.code;
   if (!code) return error;
@@ -46,7 +40,6 @@ const fieldProblems: Record<string, string> = {
   too_small: "is too short, empty or below the allowed range",
   too_big: "is too long or above the allowed range",
 };
-/** One sentence on what a validation error asks the author to change. */
 function issueDetail(issue: PluginIssue): string {
   if (issue.code === "manifest") return "plugin.yaml is missing, larger than 256 KiB or not UTF-8 text.";
   if (issue.code === "yaml")
@@ -59,7 +52,6 @@ function issueDetail(issue: PluginIssue): string {
 const described = (issues: readonly PluginIssue[]) =>
   issues.map((issue) => ({ ...issue, detail: issueDetail(issue) }));
 
-/** Draft source authority comes from the host-selected tool scope. */
 async function draftPath(guard: PathGuard, path: string) {
   const target = await guard.resolve(path);
   let entry: Awaited<ReturnType<typeof lstat>>;
@@ -215,7 +207,6 @@ async function prepare(ctx: ToolContext, raw: unknown, signal: AbortSignal): Pro
         return { plugin: installed, enabledByInstall: false };
       } catch (error) {
         installSignal.throwIfAborted();
-        // After the approval the model would otherwise learn only that the tool failed.
         throw explained(error, {
           DENIED: `Plugin ${manifest.id} is installed and is not a trial, so it cannot be replaced. Choose a different ID.`,
           INVALID: "The draft is no longer a valid plugin. Run plugin_validate and fix what it reports.",

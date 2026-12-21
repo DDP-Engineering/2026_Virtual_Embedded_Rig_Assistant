@@ -23,7 +23,6 @@ function identity(info: Stats) {
   return [info.dev, info.ino, info.size, info.mtimeMs, info.ctimeMs];
 }
 
-/** Check the complete loader-visible tree, including extra paths that the loader could use. */
 export async function modelFingerprint(path: string, spec: DictationModelSpec): Promise<string | null> {
   const rootInfo = await modelStat(path);
   if (!rootInfo?.isDirectory()) return null;

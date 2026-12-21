@@ -8,11 +8,6 @@ import { TreeMenu } from "../documents/tree-menu.js";
 import { TreeProperties } from "../documents/tree-properties.js";
 import { ErrorMessage } from "../error-message.js";
 
-/**
- * The context menu of a workbench file a message links to: the Files tree's own actions (Attach, Open in, Show in
- * Explorer, Copy, Properties), run through the same channels and checks. While a menu, its Properties dialog or the
- * last action's message is shown, this stays mounted beside the link.
- */
 export function FileLinkMenu({
   workbenchId,
   path,
@@ -22,10 +17,8 @@ export function FileLinkMenu({
 }: {
   workbenchId: string;
   path: string;
-  /** Where the menu opens; undefined once it closed (the message or dialog may still show). */
   at: { x: number; y: number } | undefined;
   close: () => void;
-  /** Gives focus back to the link. */
   restore: () => void;
 }) {
   const { t } = useTranslation();
@@ -41,7 +34,6 @@ export function FileLinkMenu({
       return result.documents;
     },
   });
-  // A link names a file the agent wrote about; whether VERA ignores it is checked where each action runs.
   const items = actions.items({ path, type: "file", ignored: false }, () => setProperties(true));
   return (
     <>

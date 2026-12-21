@@ -8,11 +8,6 @@ const testPrograms = z.record(
     prefix: z.array(z.string().min(1).max(4096)).max(64).optional(),
   }),
 );
-/**
- * The resolver of instrumented builds: `VERA_TEST_PROGRAMS` maps `<plugin>/<program>` to an executable
- * and leading arguments, so end-to-end tests run fixture plugins before provisioning exists. A missing or
- * malformed value resolves nothing.
- */
 export function testProgramResolver(value: string | undefined): ProgramResolver {
   let parsed: z.infer<typeof testPrograms>;
   try {

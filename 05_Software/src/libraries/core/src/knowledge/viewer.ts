@@ -1,4 +1,3 @@
-// REQ-FUNC-28ad0001
 import { createHash } from "node:crypto";
 import { lstat } from "node:fs/promises";
 import {
@@ -19,12 +18,10 @@ import { extractionSchema } from "./extraction.js";
 import { verifyDocumentSource } from "./processor.js";
 import { decodeDocumentText, isBinaryDocumentText } from "./text-source.js";
 
-/** The largest PDF rendered without an index row; its base64 form stays inside the viewer content limit. */
 export const UNINDEXED_PDF_BYTES = 100 * 1024 * 1024;
 const MAX_CACHED_BOUNDS = 128;
 type DocumentBounds = { kind: DocumentKind; pages: number; lines: number; slugs: ReadonlySet<string> };
 
-/** Read-only viewer over current guarded source and the full persisted extraction. */
 export class DocumentViewer {
   private readonly bounds = new Map<string, { stamp: string; value: DocumentBounds }>();
 
@@ -55,9 +52,6 @@ export class DocumentViewer {
       const signal = new AbortController().signal;
       const base = { path, ref: byPath ? null : target, snippet: snippet.slice(0, 12000) };
       if (parsed?.kind === "lines") {
-        // File-tool refs also cover ordinary unindexed source files.
-        // A cited log may still be written: it is read as a snapshot, and what parse_log analysed of it
-        // must be unchanged.
         const window = await readWindow(
           guard,
           path,
@@ -69,7 +63,6 @@ export class DocumentViewer {
         if (parsed.end > window.totalLines) throw Error("Line bounds.");
         if (logSha256 && (window.prefixSha256 ?? window.sha256) !== logSha256)
           throw Error("Log changed since it was parsed.");
-        // Only an index can be stale: a file whose indexing failed or is pending is read as it is.
         if (!utf8Log && doc?.status === "indexed" && doc.sha256 !== window.sha256)
           throw Error("Stale index.");
         const bytes =
@@ -83,8 +76,6 @@ export class DocumentViewer {
                 signal,
                 assertWritable: () => {},
               });
-        // A growing log is read twice at different sizes, so the bytes shown are checked by what parse_log
-        // analysed of them, not against the first read as a whole.
         const digest = (data: Uint8Array) => createHash("sha256").update(data).digest("hex");
         if (
           utf8Log
@@ -107,7 +98,6 @@ export class DocumentViewer {
         const lines = large
           ? []
           : textLines(
-              // Single-byte text reads as Windows-1252, as the read tool shows it.
               encoding === "latin1"
                 ? decodeCp1252(bytes)
                 : new TextDecoder(encoding, { fatal: !utf8Log }).decode(bytes),
@@ -136,8 +126,6 @@ export class DocumentViewer {
       try {
         checked = await this.indexedSource(path, signal);
       } catch (error) {
-        // A PDF opened from Files that is not indexed (yet, any more, or at all) still renders from its
-        // bytes. The single empty page tells the viewer to take the page count from the file itself.
         if (!byPath || !/\.pdf$/i.test(path)) throw error;
         const { bytes } = await readGuardedFile(guard, path, UNINDEXED_PDF_BYTES, signal);
         return {
@@ -207,7 +195,6 @@ export class DocumentViewer {
       }
       if (parsed && parsed.kind !== "heading") throw Error("Heading locator required.");
       const anchor = parsed?.kind === "heading" ? parsed.slug : null;
-      // An empty anchor is the untitled leading section, which must exist like any heading.
       if (anchor !== null && !extraction.sections.some((s) => s.slug === anchor))
         throw Error("Heading bounds.");
       return { ...base, kind: extraction.kind, sections: extraction.sections, anchor };
@@ -280,7 +267,6 @@ export class DocumentViewer {
       keywordEpoch(this.db),
     ].join(":");
   }
-  /** Reuse verified locator bounds while the guarded file identity and index revision still match. */
   async currentBounds(
     path: string,
     signal: AbortSignal = new AbortController().signal,
@@ -308,7 +294,6 @@ export class DocumentViewer {
       const value: DocumentBounds = {
         kind: extraction.kind,
         pages,
-        // Office sources are archives: they have sections but no line locators.
         lines: isDocumentKindIn(extraction.kind, binaryDocumentKinds)
           ? 0
           : textLines(decodeDocumentText(bytes)).length,

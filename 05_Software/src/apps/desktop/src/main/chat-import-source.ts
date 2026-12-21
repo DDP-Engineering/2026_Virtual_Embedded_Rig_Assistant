@@ -1,4 +1,3 @@
-// REQ-FUNC-d574903d REQ-SEC-52ab6119 REQ-REL-4565527c
 import { constants } from "node:fs";
 import { lstat, open, opendir, realpath } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, sep } from "node:path";
@@ -11,17 +10,12 @@ const maxTextBytes = 4 * 1024 * 1024;
 const maxMessages = 20_000;
 const maxEntries = 12_000;
 const maxChats = 500;
-/** A chat past the import limits: a 128 MiB file, 4 MiB of text or 20,000 messages. */
 export class ChatTooLargeError extends Error {
   constructor() {
     super("chat exceeds import limits");
     this.name = "ChatTooLargeError";
   }
 }
-/**
- * A chat the user can import later or not at all, with the reason to show: its last record is
- * still being written, or a rewound Claude chat whose surviving branch cannot be followed.
- */
 export class ChatUnreadableError extends Error {
   constructor(readonly reason: "in-progress" | "rewound") {
     super(reason === "in-progress" ? "chat is still being written" : "branched Claude chat");
@@ -116,11 +110,6 @@ function contained(root: string, file: string): boolean {
   return path !== "" && path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path);
 }
 
-/** Reads a pinned local transcript through a verified handle, within a byte limit. */
-/**
- * The records of a JSON Lines file: only LF ends one, and a CR before it is dropped. readline also ended
- * a line at U+2028 and U+2029, which JSON writes unescaped inside strings, and so cut such a record in two.
- */
 export async function* jsonLines(chunks: AsyncIterable<Buffer | string>): AsyncGenerator<string> {
   const decoder = new StringDecoder("utf8");
   const line = (text: string) => (text.endsWith("\r") ? text.slice(0, -1) : text);
@@ -220,7 +209,6 @@ function chatId(source: ChatImportSource, name: string): string | undefined {
   return name.match(source === "claude" ? claudeName : codexName)?.[1]?.toLowerCase();
 }
 
-/** Lists local Claude projects or Codex session and archive trees without following directory links. */
 export async function discoverChats(source: ChatImportSource, directory: string): Promise<DiscoveredChats> {
   let root: string;
   try {
@@ -299,12 +287,10 @@ export async function discoverChats(source: ChatImportSource, directory: string)
   };
 }
 
-/** Projects visible user and assistant messages, excluding internal events and tool payloads. */
 export async function readChat(chat: SourceChat): Promise<Message[]> {
   const projection: Message[] = [];
   const pending: Projected[] = [];
   const claudeAncestors = new Map<string, number>();
-  // Every linked Claude record, so a rewound chat can be read along the branch that survived.
   const claudeRecords = new Map<string, { parent: unknown; message: Message | undefined }>();
   let claudeLeaf: string | undefined;
   let claudeRewound = false;
@@ -325,7 +311,6 @@ export async function readChat(chat: SourceChat): Promise<Message[]> {
 
   for await (const line of lines(chat, false)) {
     if (!line.trim()) continue;
-    // Only the last record may be cut off: the source tool is still appending to the chat.
     if (unfinished) throw new Error("invalid chat record");
     let parsed: unknown;
     try {
@@ -386,17 +371,11 @@ export async function readChat(chat: SourceChat): Promise<Message[]> {
   return messages;
 }
 
-/**
- * Claude Code appends a rewound conversation as a new branch whose first record points back to the
- * message it was rewound to. The chat shown on resume is the chain from the last record to its root.
- */
 function survivingClaudeBranch(
   records: ReadonlyMap<string, { parent: unknown; message: Message | undefined }>,
   leaf: string | undefined,
   unlinked: boolean,
 ): Message[] {
-  // A visible message outside the chain, or a chain with a missing or repeated link, has no
-  // single surviving branch to import.
   if (unlinked || !leaf) throw new ChatUnreadableError("rewound");
   const branch: Message[] = [];
   const visited = new Set<string>();

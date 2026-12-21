@@ -1,8 +1,3 @@
-// The firmware-static-analysis plugin. Default tests check the package, catalog and skill, every refusal, the
-// compile database rules (hostile arguments, scope, families) and the run documents with a fake engine
-// (tests/support/fake-clang-tidy.py): states, verdicts, Stop, baseline, suppressions, compare, SARIF and fixes.
-// VERA_TEST_CLANG_TIDY names the pinned clang-tidy 23.1.6 executable: the real-engine block analyses the planted
-// fixture of tests/fixtures/static-analysis (README lists the expected checks) on this host.
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync } from "node:fs";
@@ -121,7 +116,6 @@ async function bench() {
 }
 
 type Entry = { file: string; args?: string[]; command?: string; compiler?: string; directory?: string };
-/** Writes project/build/compile_commands.json; each entry compiles one project-relative file. */
 async function database(dir: string, entries: Entry[]) {
   const project = join(dir, "project");
   await mkdir(join(project, "build"), { recursive: true });

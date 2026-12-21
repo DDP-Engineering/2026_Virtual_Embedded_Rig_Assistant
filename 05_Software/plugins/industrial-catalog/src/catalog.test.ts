@@ -1,6 +1,3 @@
-// Industrial catalog format 1 and the documented selection (spec REQ-DATA-d7e27def): strict reading, http(s) links
-// kept as written, order code versus distributor SKU, firm requirements with eliminations and unknowns, sources and
-// the catalog stamp in every selection, coordination limited to its products and conditions, reproducible output.
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
@@ -123,7 +120,6 @@ describe("tolerant reading (REQ-DATA-d7e27def, REQ-REL-003c3adc)", () => {
     wrong.items[0]!.parameters[1]!.unit = "V";
     wrong.items[0]!.parameters[2]!.conditions!.voltageMax = { value: 440, unit: "parsec" };
     const kept = read(wrong);
-    // 12 parameters on LC1D09P7, the 9 A and the 25 A ratings set aside: 10 left.
     expect(kept.catalog.items[0]?.parameters).toHaveLength(10);
     expect(warningsOf(wrong)).toContain(
       "items[0].parameters[1].unit: unit V is not a unit of current (A, kA, mA); set aside",
@@ -156,7 +152,6 @@ describe("tolerant reading (REQ-DATA-d7e27def, REQ-REL-003c3adc)", () => {
     const catalog = read(missing).catalog;
     expect(catalog.items.map((item) => item.orderCode)).not.toContain("LC1D09B7");
     expect(catalog.items[0]?.accessories).toBeUndefined();
-    // The type 1 table names LC1D09B7 (set aside) and itm-nowhere: 2 of its 4 entries stay.
     expect(catalog.coordination[0]?.entries).toHaveLength(2);
   });
 

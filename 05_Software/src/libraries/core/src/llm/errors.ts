@@ -19,10 +19,8 @@ export interface ProviderFailure {
   openCode?: { operation: "catalog" | "inference"; body?: unknown };
   qwenCloud?: { plan: QwenCloudPlan; operation: "catalog" | "inference"; body?: unknown };
   scoped?: { operation: "catalog" | "inference"; body?: unknown };
-  /** Seconds the request waited for response headers before its own timer gave up. */
   timeout?: number;
 }
-/** A model request that ran out of time; the message names the limit so the user knows what to raise. */
 export function timeoutError(milliseconds: number): VeraError {
   return {
     code: "PROVIDER",
@@ -119,10 +117,6 @@ function qwenCloudError(failure: ProviderFailure): VeraError | undefined {
   if (failure.status === 403) return { ...veraError("PROVIDER"), messageKey: "provider.qwenCloudAuth" };
 }
 
-/**
- * Provider wordings for a request larger than the model's context, one list for every check.
- * llama.cpp (LM Studio, Ollama): "exceeds the available context size"; Anthropic: "prompt is too long".
- */
 export const contextOverflow =
   /context[_ -]?(length|window)|maximum context|too many tokens|token limit|range of input length|exceeds the available context size|prompt is too long/i;
 
@@ -153,16 +147,11 @@ function scopedProviderError(failure: ProviderFailure): VeraError | undefined {
   if (contextOverflow.test(message)) return { ...veraError("PROVIDER"), messageKey: "provider.context" };
 }
 
-/**
- * Refusals whose raw JSON told the user nothing (U20): a local server (LM Studio, llama.cpp, Ollama)
- * without the model, with none loaded or still loading it, and an account out of quota or credit.
- */
 function plainProviderError({ status, qwenCloud }: ProviderFailure, raw: string): string | undefined {
   if (/\bno models? (?:is |are )?loaded\b/i.test(raw)) return "provider.noModelLoaded";
   if (status === 503 && /\bloading model\b/i.test(raw)) return "provider.modelLoading";
   if (status === 404 && /\bmodel_not_found\b|\bmodel\b.*\b(?:not found|does not exist)\b/is.test(raw))
     return "provider.modelNotFound";
-  // A QwenCloud plan other than the Token Plan sends this code for a request rate limit.
   if (!qwenCloud && /\binsufficient_quota\b|exceeded your current quota/i.test(raw)) return "provider.quota";
 }
 export function mapProviderError(error: unknown, endpoint: string, failure: ProviderFailure = {}): VeraError {
@@ -184,10 +173,8 @@ export function mapProviderError(error: unknown, endpoint: string, failure: Prov
   if (scopedError) return scopedError;
   const qwenCloud = qwenCloudError(failure);
   if (qwenCloud) return qwenCloud;
-  // A stream error event carries only the library's message, so the text is matched as well as the error.
   if (failure.offline || networkFailureText(raw) || /connection error/i.test(raw))
     return { code: "OFFLINE", messageKey: "errors.OFFLINE", params: { endpoint } };
-  // A network failure wrapped by the model library (an OAuth refresh) names no endpoint of its own.
   if (networkFailure(error))
     return endpoint
       ? { code: "OFFLINE", messageKey: "errors.OFFLINE", params: { endpoint } }

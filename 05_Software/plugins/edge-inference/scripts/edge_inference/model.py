@@ -1,9 +1,3 @@
-"""ONNX models: static checks before anything runs, and a CPU-only session (spec REQ-DATA-b423f4c6 section 2).
-
-A model is data, but one that names external files or operators from unknown domains could make the runtime read other
-files or need code VERA does not ship: such models are refused before ONNX Runtime opens them.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -33,7 +27,6 @@ class Model:
 
 
 def _graphs(graph: Any):
-    """The graph and every subgraph of its nodes' attributes (If, Loop, Scan)."""
     yield graph
     for node in graph.node:
         for attribute in node.attribute:
@@ -73,7 +66,7 @@ def load(cwd: Path, spelled: Path, raw: str, option: str = "--model") -> Model:
     data = path.read_bytes()
     try:
         proto = onnx.load_model_from_string(data)
-    except Exception as error:  # noqa: BLE001 - any decoding failure means the file is not an ONNX model
+    except Exception as error:  # noqa: BLE001
         raise Refused("model-invalid", f"{option} '{raw[:120]}' is not an ONNX model: {str(error)[:160]}") from error
     if not proto.graph.node:
         raise Refused("model-invalid", f"{option} '{raw[:120]}' holds no graph.")
@@ -101,7 +94,6 @@ def load(cwd: Path, spelled: Path, raw: str, option: str = "--model") -> Model:
 
 
 def session(model: Model, threads: int | None = None) -> Any:
-    """An ONNX Runtime session on the CPU execution provider only, without any custom operator library."""
     import onnxruntime as ort
 
     options = ort.SessionOptions()
@@ -110,5 +102,5 @@ def session(model: Model, threads: int | None = None) -> Any:
         options.intra_op_num_threads = threads
     try:
         return ort.InferenceSession(model.data, sess_options=options, providers=[PROVIDER])
-    except Exception as error:  # noqa: BLE001 - ONNX Runtime raises its own exception types
+    except Exception as error:  # noqa: BLE001
         raise Refused("model-unsupported", f"ONNX Runtime cannot open the model on the CPU: {str(error)[:300]}") from error

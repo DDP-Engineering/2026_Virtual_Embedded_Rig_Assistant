@@ -1,10 +1,3 @@
-"""The Cargo project and cargo itself (spec REQ-DATA-47799708 sections 1 and 2).
-
-The project is read with tomllib, never by running cargo. Every cargo argument list is built by the callers from fixed
-parts; this module locates cargo, runs it with the offline environment and a timeout that ends its whole process tree,
-and reads the toolchain versions.
-"""
-
 from __future__ import annotations
 
 import fnmatch
@@ -64,7 +57,6 @@ def _member_dirs(root: Path, table: dict[str, Any]) -> list[Path]:
 
 
 def _workspace_root(cwd: Path, folder: Path, document: dict[str, Any]) -> Path:
-    """The folder whose Cargo.toml has the [workspace] this package belongs to (or the package's own folder)."""
     if "workspace" in document:
         return folder
     parent = folder.parent
@@ -104,7 +96,7 @@ def _package(cwd: Path, folder: Path, document: dict[str, Any], root_document: d
     no_std = False
     for crate_root in _crate_roots(folder, document):
         if not _readable(cwd, Path(os.path.realpath(crate_root))):
-            continue  # a [lib] or [[bin]] path outside the workbench is not read
+            continue
         try:
             no_std = no_std or bool(NO_STD.search(crate_root.read_text(encoding="utf-8", errors="replace")))
         except OSError:
@@ -116,7 +108,6 @@ def _package(cwd: Path, folder: Path, document: dict[str, Any], root_document: d
 
 
 def load(cwd: Path, spelled: Path, raw: str) -> Project:
-    """The project of --manifest: a Cargo.toml or its folder, confined like every path."""
     path = workspace.confined(cwd, raw, "--manifest", spelled)
     if path.is_dir():
         path = path / "Cargo.toml"
@@ -178,7 +169,6 @@ def fuzz_folder(project: Project) -> dict[str, Any] | None:
 
 
 def _configs(project: Project) -> list[dict[str, Any]]:
-    """The `.cargo/config(.toml)` documents cargo reads for the project folder, nearest first (unreadable ones empty)."""
     out = []
     base = project.folder
     for _ in range(16):
@@ -205,7 +195,6 @@ def configured_target(project: Project) -> str | None:
 
 
 def aliases(project: Project) -> dict[str, str]:
-    """cargo aliases the project's configuration defines (an alias can replace a subcommand with project code)."""
     out: dict[str, str] = {}
     for document in _configs(project):
         for name, value in (document.get("alias") or {}).items():
@@ -221,7 +210,6 @@ def refuse_alias(project: Project, subcommands: tuple[str, ...]) -> None:
 
 
 def toolchain_file(project: Project) -> dict[str, str] | None:
-    """The project's rust-toolchain(.toml), as text: rustup selects (and may install) the toolchain it names."""
     for base in dict.fromkeys((project.folder, project.root)):
         for name in ("rust-toolchain.toml", "rust-toolchain"):
             path = base / name
@@ -234,7 +222,6 @@ def toolchain_file(project: Project) -> dict[str, str] | None:
 
 
 def sources(project: Project, results: Path) -> list[Path]:
-    """The project's .rs files (target folders, VCS data and the results folder left out)."""
     out: list[Path] = []
     skip = {os.path.normcase(str(results))}
     for folder, dirs, files in os.walk(project.folder):
@@ -248,7 +235,6 @@ def sources(project: Project, results: Path) -> list[Path]:
 
 
 def locate() -> list[str]:
-    """cargo's argv prefix from VERA_PROGRAM_CARGO (a path, or a JSON argv in tests)."""
     given = os.environ.get("VERA_PROGRAM_CARGO") or ""
     if given.startswith("["):
         try:
@@ -263,7 +249,6 @@ def locate() -> list[str]:
 
 
 def sibling(cargo: list[str], name: str) -> list[str] | None:
-    """rustc or rustup next to a cargo path (a rustup install puts its proxies in one folder)."""
     if len(cargo) != 1:
         return None
     folder = Path(cargo[0]).parent
@@ -280,14 +265,13 @@ def environment(offline: bool = True) -> dict[str, str]:
     env.pop("RUSTC_WORKSPACE_WRAPPER", None)
     if offline:
         env["CARGO_NET_OFFLINE"] = "true"
-        env["RUSTUP_AUTO_INSTALL"] = "0"  # a rust-toolchain file must not make rustup download a toolchain
+        env["RUSTUP_AUTO_INSTALL"] = "0"
     else:
         env.pop("CARGO_NET_OFFLINE", None)
     return env
 
 
 def _descendants(pid: int) -> list[int]:
-    """Linux: the process ids below pid (rustc, clippy-driver, the fuzz binary), read from /proc."""
     children: dict[int, list[int]] = {}
     for entry in Path("/proc").iterdir():
         if entry.name.isdigit():
@@ -309,7 +293,7 @@ def _signal(pid: int, number: int) -> None:
     try:
         os.kill(pid, number)
     except OSError:
-        pass  # already gone
+        pass
 
 
 def _kill(process: subprocess.Popen[bytes]) -> None:
@@ -318,8 +302,6 @@ def _kill(process: subprocess.Popen[bytes]) -> None:
     if WINDOWS:
         subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True, check=False)
     else:
-        # The process stays in the helper's group (VERA's Stop ends the group); a timeout ends its whole tree here:
-        # freeze the tree (SIGSTOP) until no new process appears, then kill every frozen process.
         frozen = {process.pid}
         _signal(process.pid, signal.SIGSTOP)
         for _ in range(10):
@@ -341,8 +323,6 @@ def _kill(process: subprocess.Popen[bytes]) -> None:
 
 
 def run(argv: list[str], cwd: Path, env: dict[str, str], timeout: float, stdout: Path, stderr: Path | None = None) -> tuple[int | None, bool]:
-    """(exit code or None, timed out). Output goes to files; the process stays in the helper's group and tree, so
-    VERA's Stop ends it too."""
     with stdout.open("wb") as out, (stderr.open("wb") if stderr is not None else open(os.devnull, "wb")) as err:
         process = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=out,
                                    stderr=err if stderr is not None else subprocess.STDOUT)

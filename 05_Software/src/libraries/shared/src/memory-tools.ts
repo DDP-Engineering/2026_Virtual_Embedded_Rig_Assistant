@@ -31,7 +31,6 @@ export const memoryReceiptSchema = z.discriminatedUnion("status", [
   }),
   z.strictObject({ status: z.enum(["rejected", "expired", "failed"]) }),
 ]);
-// A projected previous version may differ in length or text from the stored version.
 const memoryPreviousSchema = z.strictObject({
   title: z.string(),
   body: z.string(),

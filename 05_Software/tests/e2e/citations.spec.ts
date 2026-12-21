@@ -1,4 +1,3 @@
-// REQ-FUNC-51165496 REQ-UX-34535128 REQ-FUNC-28ad0001 REQ-UX-28ad0002 REQ-UX-28ad0003
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -9,7 +8,6 @@ import type { VeraBridge } from "@vera/shared";
 import { tabStorageKey } from "../../src/apps/desktop/src/renderer/lib/document-tabs-store.js";
 import { installNetworkGuard, outboundAttempts } from "./network-guard.js";
 
-/** Scrolls a continuous PDF so the top of page `page` meets the top of the view (TASK-4c04273a). */
 async function scrollToPage(scope: Locator, page: number) {
   await scope.locator(".pdf-scroll").evaluate((node, n) => {
     const sheet = node.querySelector<HTMLElement>(`.pdf-sheet[data-page-number="${n}"]`);
@@ -23,7 +21,6 @@ test("native citations open offline PDF snippets, heading/line anchors and sessi
   test.setTimeout(90000);
   const root = await mkdtemp(join(tmpdir(), "vera-citations-native-"));
   const folder = join(root, "bench");
-  // Workbench creation leaves the user's folders alone; the fixture owns its docs/ folder.
   await mkdir(join(folder, "docs"), { recursive: true });
   const executable = join(
     desktop,
@@ -86,7 +83,6 @@ test("native citations open offline PDF snippets, heading/line anchors and sessi
     await page.evaluate(async () => {
       await (window as unknown as { vera: VeraBridge }).vera.invoke("docs.reindex", {});
     });
-    // read_doc answers from the index, so the scripted turn must wait for indexing to finish.
     await expect
       .poll(
         () =>
@@ -120,7 +116,6 @@ test("native citations open offline PDF snippets, heading/line anchors and sessi
       await expect(chip).toHaveText(labels[n]!);
       expect(await chip.getAttribute("title")).toBe(await chip.getAttribute("aria-label"));
       await expect(chip.locator('svg[aria-hidden="true"]')).toHaveCount(1);
-      // The icon shares the label's line instead of taking one of its own.
       const line = await chip.evaluate((button) => {
         const icon = (button.querySelector("svg") as SVGElement).getBoundingClientRect();
         const range = document.createRange();
@@ -163,23 +158,18 @@ test("native citations open offline PDF snippets, heading/line anchors and sessi
     expect(await dialog.locator("[data-cited]").allTextContents()).toEqual(
       expect.arrayContaining([expect.stringMatching(/power|First|page/)]),
     );
-    // REQ-UX-e8dfdec3: zoom comes from the keyboard (and Ctrl+wheel), not a toolbar, as soon as the
-    // cited PDF opens.
     await page.keyboard.press("Control+=");
     await expect(dialog.locator(".pdf-viewer")).toHaveAttribute("data-zoom", "1.25");
-    // REQ-UX-160f9f68: the document's right-click menu zooms like the shortcut.
     await dialog.locator(".pdf-scroll").click({ button: "right" });
     await page.locator('[data-tree-menu] [data-menu-action="zoom-in"]').click();
     await expect(dialog.locator(".pdf-viewer")).toHaveAttribute("data-zoom", "1.5");
     await expect(dialog.locator(".pdf-viewer")).toHaveAttribute("data-ready", "true");
-    // REQ-UX-d64f086f: Ctrl+F inside a PDF tab focuses its search.
     await page.keyboard.press("Control+f");
     await expect(dialog.getByLabel("Find text", { exact: true })).toBeFocused();
     await dialog.getByLabel("Find text", { exact: true }).fill("page two");
     await dialog.getByLabel("Find text", { exact: true }).press("Enter");
     await expect(dialog.locator(".pdf-viewer")).toHaveAttribute("data-page", "2");
     await expect(dialog.locator("[data-search-match]")).not.toHaveCount(0);
-    // Escape first hides the find field and returns to the document; the next one leaves the tab.
     await page.keyboard.press("Escape");
     await expect(dialog.locator("[data-document-search]")).toHaveCount(0);
     await expect(dialog.locator(".pdf-scroll")).toBeFocused();
@@ -188,7 +178,6 @@ test("native citations open offline PDF snippets, heading/line anchors and sessi
     await openChip(1);
     await expect(dialog.locator(".pdf-viewer")).toHaveAttribute("data-page", "1");
     await expect(dialog.locator("[data-cited]")).not.toHaveCount(0);
-    // REQ-UX-e4d5ce0f: pages follow one another in one scroll; the indicator follows the view.
     await expect(dialog.getByRole("button", { name: /Next/ })).toHaveCount(0);
     await scrollToPage(dialog, 2);
     await expect(dialog.locator(".pdf-viewer")).toHaveAttribute("data-page", "2");
@@ -208,7 +197,6 @@ test("native citations open offline PDF snippets, heading/line anchors and sessi
     await expect(dialog.locator('[data-line="1"]')).toHaveAttribute("aria-current", "true");
     await expect(dialog.locator('[data-line="2"]')).toHaveAttribute("aria-current", "true");
     await expect(dialog.locator(".document-lines")).toContainText("second");
-    // REQ-FUNC-6d1fb02f: Copy in the document's menu puts the selected line on the system clipboard.
     await dialog.locator('[data-line="2"] span').last().selectText();
     const selected = await page.evaluate(() => window.getSelection()?.toString() ?? "");
     expect(selected).toContain("second");
@@ -219,7 +207,6 @@ test("native citations open offline PDF snippets, heading/line anchors and sessi
     await openChip(5);
     await expect(dialog.locator(".document-body")).toContainText("Summary");
     await closeViewer();
-    // REQ-UX-e0410483: a real drag moves the last document tab before the first one.
     const tabs = page.locator('[data-document-tabs] [role="tab"]');
     const names = await tabs.allTextContents();
     expect(names.length).toBeGreaterThan(2);
@@ -229,7 +216,6 @@ test("native citations open offline PDF snippets, heading/line anchors and sessi
     await page.locator('[data-toggle="right"]').click();
     await page.getByRole("tab", { name: "Files", exact: true }).click();
     const docs = page.locator("#panel-docs");
-    // Docs shows the workbench as a folder tree (TASK-66b7d4aa).
     await docs.locator('[role="treeitem"][data-tree-path="docs"]').click();
     await expect(docs.locator("[data-document]")).toHaveCount(4);
     await docs.getByRole("button", { name: "Reindex", exact: true }).click();
@@ -262,10 +248,8 @@ test("native citations open offline PDF snippets, heading/line anchors and sessi
     page = await app.firstWindow();
     dialog = page.locator("[data-source-current]");
     await page.locator("[data-workbench-entry] .workbench-group-name").click();
-    // Reopening shows the overview; the engineer opens the restored session from the sidebar.
     await expect(page.locator(`[data-session="${id}"][aria-current="page"]`)).toBeVisible();
     await page.locator(`[data-session="${id}"]`).click();
-    // REQ-FUNC-8a061992: the session's document tabs come back in their order after a restart.
     await expect(page.locator('[data-document-tabs] [role="tab"]')).toHaveText(openTabs);
     await expect(page.locator('[data-document-tabs] [role="tab"][aria-selected="true"]')).toHaveText("Chat");
     await expect(page.locator('[data-citation="valid"]')).toHaveCount(6);
@@ -314,7 +298,6 @@ test("native citations open offline PDF snippets, heading/line anchors and sessi
     expect(await outboundAttempts(app)).toEqual([]);
     if (process.env.VERA_E2E_EVIDENCE_DIR)
       await page.screenshot({ path: join(process.env.VERA_E2E_EVIDENCE_DIR, "citations-after.png") });
-    // REQ-FUNC-d9d16533: deleting the session deletes its saved tabs; other sessions keep theirs.
     const tabRecords = () =>
       page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("vera.tabs.")));
     const workbench = await page.evaluate(() =>

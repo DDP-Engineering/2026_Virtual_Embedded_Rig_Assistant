@@ -1,5 +1,3 @@
-"""The Markdown report of a sizing run, rendered from its result document alone."""
-
 from __future__ import annotations
 
 import json
@@ -69,7 +67,6 @@ def render(doc: dict[str, Any]) -> str:
 
 
 def stored(cwd: Path, spelled: Path, raw: str) -> str:
-    """The report of a run folder; refuses a folder without a battery-ups-sizing result."""
     try:
         folder = confined(cwd, raw, "--run", spelled)
     except PathRefused as error:

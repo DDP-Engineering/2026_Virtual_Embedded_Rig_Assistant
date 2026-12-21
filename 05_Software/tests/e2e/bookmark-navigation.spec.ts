@@ -1,4 +1,3 @@
-// REQ-UX-f62a82bc REQ-UX-5722a63f REQ-UX-17662553
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -66,7 +65,6 @@ async function localizedNavigation(page: Page, id: string, indices: number[]) {
     }
     await page.locator('[data-action="leave-settings"]').click();
     await page.locator(`[data-session="${id}"]`).click();
-    // Scrolling into earlier history requests its remaining chunks without waiting for browser idle time.
     await page.locator("[data-transcript]").evaluate((node) => {
       node.scrollTop = 0;
       node.dispatchEvent(new Event("scroll"));
@@ -86,7 +84,6 @@ test("browser mock restart retains three long-session marks and localized bookma
 
   const url = `${rendererUrl}/?mock=chat`;
   await host.goto(url);
-  // Keep the mock backend alive in its own window while the tested renderer restarts.
   const moduleUrl = new URL("/mocks/mockApi.ts", rendererUrl).href;
   await host.evaluate(async (url) => {
     const module = await import(/* @vite-ignore */ url);

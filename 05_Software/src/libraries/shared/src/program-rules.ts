@@ -13,27 +13,18 @@ import { sigrokRuleArguments } from "./sigrok-options.js";
 import { stm32RuleArguments } from "./stm32-options.js";
 import { tsharkRuleArguments } from "./tshark-options.js";
 
-/** A plugin rule as matching reads it: a space-separated pattern, its risk and an optional note. */
 export interface ProgramRule {
   readonly match: string;
   readonly risk: PluginRisk;
   readonly note?: string | undefined;
-  /** Seconds a run of a matching command may take. */
   readonly timeout?: number | undefined;
 }
 export interface ProgramClassification {
   risk: PluginRisk;
-  /** Notes of every matching rule, each text once, in manifest order. */
   notes: string[];
-  /** The word the user types to approve an irreversible command; null for every other risk. */
   confirm: string | null;
-  /** The largest timeout of the matching rules, in seconds; null when none declares one. */
   timeout: number | null;
 }
-/**
- * What the approval gate does with a program command: run it without a record, refuse it, approve
- * it by mode, wait for the user, or wait for the user and the typed confirmation.
- */
 export type ProgramPolicy = "run" | "refuse" | "mode" | "user" | "confirm";
 export type ProgramRefusal =
   | { reason: "count" }
@@ -49,13 +40,11 @@ const RANK: Record<PluginRisk, number> = {
 };
 interface Token {
   text: string;
-  /** Index of the argument the token came from; -1 for the program name. */
   arg: number;
 }
 type Part = { any: true } | { any: false; options: { text: string; prefix: boolean }[] };
 
 const normalise = (text: string) => text.toLowerCase().replaceAll("_", "-");
-/** `--name=value` is two tokens; a single-dash `-n=v` stays one. */
 const split = (text: string): string[] => {
   const option = /^(--[^=]+)=(.*)$/s.exec(text);
   return option ? [option[1] as string, option[2] as string] : [text];
@@ -76,24 +65,15 @@ function tokens(program: string, args: readonly string[]): Token[] {
   ];
 }
 function pattern(match: string): Part[] {
-  return (
-    match
-      .trim()
-      .split(/\s+/)
-      .flatMap(split)
-      .map((token) => part(normalise(token)))
-      // Adjacent sequence wildcards consume exactly the same language as one wildcard.
-      .filter((current, index, parts) => !current.any || !parts[index - 1]?.any)
-  );
+  return match
+    .trim()
+    .split(/\s+/)
+    .flatMap(split)
+    .map((token) => part(normalise(token)))
+    .filter((current, index, parts) => !current.any || !parts[index - 1]?.any);
 }
-/**
- * The token index each part consumed (null for `*`) when the pattern covers every token, else null.
- * Cost is O(pattern tokens × command tokens): a `*` that fails from token t fails from every later
- * token too, so each `*` tries each continuation at most once.
- */
 function cover(parts: Part[], line: Token[]): (number | null)[] | null {
   const failed = new Set<number>();
-  /** Per `*` part: the smallest token index it already failed from. */
   const anyFailedFrom: number[] = [];
   const taken: (number | null)[] = [];
   const walk = (p: number, t: number): boolean => {
@@ -126,14 +106,12 @@ function cover(parts: Part[], line: Token[]): (number | null)[] | null {
   return walk(0, 0) ? taken.slice(0, parts.length) : null;
 }
 
-/** Whether a rule's first pattern token matches the program name, so the rule can apply to it. */
 export function ruleNamesProgram(match: string, program: string): boolean {
   if (!match.trim()) return false;
   const first = pattern(match)[0];
   return first !== undefined && cover([first], tokens(program, [])) !== null;
 }
 
-/** Classifies a command line with the declaring plugin's rules (architecture §2.2). */
 export function classifyCommand(
   rules: readonly ProgramRule[],
   program: string,
@@ -167,7 +145,6 @@ export function classifyCommand(
     if (rule.risk === "irreversible" && confirm === undefined) {
       const index = taken.find((t) => t !== null && (line[t] as Token).arg >= 0);
       const token = line[index ?? 0] as Token;
-      // A word the user can read in the command: for a role a syntax projects (<discard>), the command.
       const role = (text: string) => /^<.+>$/.test(text);
       confirm = (role(token.text) ? (line.find((item) => item.arg >= 0 && !role(item.text)) ?? token) : token)
         .text;
@@ -191,10 +168,6 @@ export function classifyCommand(
     timeout,
   };
 }
-/**
- * Refusals checked on the raw arguments before any rule. Git reads no argument files and takes a commit
- * message with a body as one argument, so its `@{upstream}` revisions and line breaks pass; NUL never does.
- */
 export function programArgumentRefusal(
   args: readonly string[],
   optionSyntax?: PluginProgram["optionSyntax"],
@@ -208,7 +181,6 @@ export function programArgumentRefusal(
   }
   return null;
 }
-/** The risk-level by permission-mode matrix in `.agentic/knowledge/plugins-manifest-rules.md`, with the trial override. */
 export function programPolicy(mode: PermissionMode, risk: PluginRisk, trial: boolean): ProgramPolicy {
   if (risk === "blocked" || (mode === "read-only" && (trial || risk !== "safe"))) return "refuse";
   if (trial) return risk === "irreversible" ? "confirm" : "user";
@@ -216,26 +188,22 @@ export function programPolicy(mode: PermissionMode, risk: PluginRisk, trial: boo
   if (mode === "bypass" || (mode === "auto-edit" && risk === "device-read")) return "mode";
   return risk === "irreversible" ? "confirm" : "user";
 }
-/** Typed text matches when, trimmed and normalised like a command token, it equals the word. */
 export function confirmationMatches(word: string | null, typed: string | undefined): boolean {
   const text = normalise(typed?.trim() ?? "");
   return word !== null && text !== "" && text === word;
 }
 
-/** The command line as a reader sees it: arguments that would not split back are JSON-quoted. */
 export function programCommandLine(program: string, args: readonly string[]): string {
   return [program, ...args.map((arg) => (/^[^\s"'\\]+$/.test(arg) ? arg : JSON.stringify(arg)))].join(" ");
 }
 
 const sha256 = z.string().regex(/^[0-9a-f]{64}$/);
-/** What a run_program approval card and prompt show; core's request carries these and the ids. */
 export const programApprovalSchema = z
   .strictObject({
     pluginId: pluginIdSchema,
     trial: z.boolean(),
     program: pluginProgramNameSchema,
     programVersion: z.string().min(1).max(128).nullable(),
-    // Display strings are unbounded like other event text: credential redaction may lengthen them.
     executable: z.string().min(1),
     args: z.array(z.string()).max(PROGRAM_ARGUMENTS.count),
     cwd: z.string().min(1),
@@ -269,7 +237,6 @@ export const programApprovalSchema = z
       )
       .max(PROGRAM_ARGUMENTS.count)
       .optional(),
-    /** Bench resources the run reserves (spec REQ-DATA-f2cbfc23 §4), with the registry they come from. */
     resources: z
       .array(
         z.strictObject({
@@ -282,7 +249,6 @@ export const programApprovalSchema = z
       .max(PROGRAM_ARGUMENTS.count)
       .optional(),
     registry: z.strictObject({ path: z.string().min(1), sha256 }).optional(),
-    /** What the command will record, as its program lists it (the files of a commit). */
     preview: z.string().min(1).max(8192).optional(),
   })
   .refine((value) => (value.resources === undefined) === (value.registry === undefined), {
@@ -290,7 +256,6 @@ export const programApprovalSchema = z
     path: ["registry"],
   });
 export type ProgramApproval = z.infer<typeof programApprovalSchema>;
-/** A run_program approval carries a program payload and no diff; other tools carry none. */
 export function validProgramApproval(value: {
   tool: string;
   bytes: number;

@@ -38,7 +38,6 @@ function reviewFields(line: string): string[] {
   }
 }
 
-/** The panel owns credential entry. No value passes through the chat editor or command history. */
 export async function openPluginSetup(
   call: Call,
   copy: ControlCopy,

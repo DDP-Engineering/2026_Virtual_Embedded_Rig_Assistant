@@ -159,7 +159,6 @@ it("surfaces failed staging cleanup during shutdown even if download was cancell
   await expect(runtime.shutdown()).rejects.toMatchObject({ code: "cleanup" });
 });
 
-// REQ-FUNC-75aa4017
 it("installs from a picked archive without any network request and keeps a verified runtime", async () => {
   const transfer = vi.fn<typeof fetch>(async () => {
     throw new Error("network used");
@@ -180,7 +179,6 @@ it("installs from a picked archive without any network request and keeps a verif
   expect(transfer).not.toHaveBeenCalled();
 });
 
-// REQ-SEC-92a60a12
 it("refuses a picked archive that differs from the pin and reports an unreadable one", async () => {
   const transfer = vi.fn<typeof fetch>(async () => {
     throw new Error("network used");

@@ -7,7 +7,6 @@ export type CatalogModel = ProviderCatalog["models"][number];
 
 export { offeredModels };
 
-/** Both model selectors use one catalog and refresh when connection settings change. */
 export function useModelCatalog() {
   const providers = useQuery({
     queryKey: ["providers.list"],
@@ -29,7 +28,6 @@ export function useModelCatalog() {
     ...(providers.data?.openai.configured ? [providers.data.openai] : []),
     ...(providers.data?.custom.filter((p) => p.configured) ?? []),
   ];
-  // Ticks are not part of the key: saving them filters the cached catalogs instead of fetching them again.
   const catalogKey = sources.map(({ enabledModels: _ticks, ...source }) => source);
   const catalog = useQuery({
     queryKey: ["chat.models", catalogKey],
@@ -72,7 +70,6 @@ function modelProviderName(
   );
 }
 
-/** Keep chat choices short while retaining names and references when a provider has duplicate names. */
 export function chatModelGroups(
   models: readonly CatalogModel[],
   connections: readonly { id: string; name: string }[],

@@ -1,4 +1,3 @@
-// REQ-UX-4bea0007
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
@@ -26,7 +25,6 @@ export function ContextTab({
   return (
     <div className="context-tab">
       {showSkillSettings && <SkillSettings workbenchId={workbenchId} readOnly={readOnly} />}
-      {/* Collapsed by default: the file can be long. The summary is the expand/collapse control. */}
       <details className="context-workbench" data-context-workbench>
         <summary>
           <h3>.vera/WORKBENCH.md</h3>

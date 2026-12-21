@@ -20,7 +20,6 @@ function refs(value: unknown, out: Set<string>): void {
     }
 }
 
-/** Collect references from successful structured tool results, never from prose. */
 export function addIssuedCitationRefs(message: Message, issued: Set<string>): void {
   if (
     message.role !== "toolResult" ||
@@ -38,13 +37,10 @@ export function addIssuedCitationRefs(message: Message, issued: Set<string>): vo
         const decoded = decodeRegisterResultSchema.safeParse(value);
         if (decoded.success) for (const ref of decoded.data.sourceRefs) issued.add(ref);
       }
-    } catch {
-      // Unstructured text cannot issue references.
-    }
+    } catch {}
   }
 }
 
-/** Restore a Markdown heading marker with a repeated basename using its exact tool-issued ref. */
 export function repairIssuedHeadingCitations(text: string, messages: readonly Message[]): string {
   const repeated = /\[\[([^\]\r\n]+#h=[^\]\r\n]+#h=[^\]\r\n]*)\]\]/g;
   if (text.matchAll(repeated).next().done) return text;
@@ -73,7 +69,6 @@ export function repairIssuedHeadingCitations(text: string, messages: readonly Me
   });
 }
 
-/** Keep exact citations and replace covered subranges with the narrowest tool-issued line window. */
 export function exactIssuedLineCitations(content: string, issued: ReadonlySet<string>): string {
   const windows = [...issued]
     .flatMap((ref) => {
@@ -92,15 +87,10 @@ export function exactIssuedLineCitations(content: string, issued: ReadonlySet<st
     return window ? `[[${window.ref}]]` : citation;
   });
 }
-/**
- * A tool issued `ref` itself, or `ref` is a line range inside a line window issued for the same file: the
- * model read those lines and may cite only the part it used.
- */
 export function withinIssued(ref: string, issued: ReadonlySet<string>): boolean {
   if (issued.has(ref)) return true;
   const cited = parseRef(ref);
   if (cited?.kind === "page" || cited?.kind === "page-range") {
-    // The model read pages 45-47 and cites page 46: that page was issued too.
     const start = cited.kind === "page" ? cited.page : cited.start;
     const end = cited.kind === "page" ? cited.page : cited.end;
     for (const candidate of issued) {
@@ -139,12 +129,9 @@ function issuedLogSources(messages: readonly Message[]) {
             const source = parseLogResultSchema.shape.source.safeParse(value?.source).data;
             const scan = parseLogResultSchema.shape.scan.safeParse(value?.scan).data;
             const range = source?.ref ? parseLineRef(source.ref) : undefined;
-            // The hash is of the bytes analysed: a log that grew afterwards still holds them unchanged.
             if (range && range.path === source?.path)
               issued.push({ ...range, sha256: source.sha256, bytes: scan?.bytes });
-          } catch {
-            /* plain text issues no refs */
-          }
+          } catch {}
         }
   return issued;
 }
@@ -155,7 +142,6 @@ function coveringLogSource(sources: ReturnType<typeof issuedLogSources>, range: 
   );
 }
 
-/** Resolve the most recent issued log revision that covers the citation. */
 export function citationLogSource(ref: string, messages: readonly Message[]) {
   const range = parseLineRef(ref);
   return range && coveringLogSource(issuedLogSources(messages), range);
@@ -170,7 +156,6 @@ export async function validateCitations(
 ) {
   const issued = new Set<string>();
   const logs = issuedLogSources(messages);
-  // Help refs count only when the help tool itself returned them.
   const help = new Set<string>();
   for (const message of messages)
     if (message.role === "toolResult" && message.toolName === "help" && !message.isError)
@@ -178,9 +163,7 @@ export async function validateCitations(
         if (block.type === "text")
           try {
             refs(JSON.parse(block.text), help);
-          } catch {
-            /* plain text issues no refs */
-          }
+          } catch {}
   for (const message of messages) addIssuedCitationRefs(message, issued);
   const found = [
     ...new Set(
@@ -204,7 +187,6 @@ export async function validateCitations(
       else if (parsed && withinIssued(ref, issued))
         try {
           if (parsed.kind === "artifact") valid = !!(await artifactExists?.(parsed.name));
-          // Help pages ship with the application; the help tool issued this ref.
           else if (parsed.kind === "help") valid = help.has(ref);
           else if (parsed.kind === "lines") {
             const log = coveringLogSource(logs, parsed);
@@ -220,9 +202,7 @@ export async function validateCitations(
               parsed.end <= window.totalLines &&
               (!log?.sha256 || log.sha256 === (window.prefixSha256 ?? window.sha256));
           } else valid = !!(await validDocumentRef?.(ref));
-        } catch {
-          /* removed/ignored/binary/outside source is unresolved */
-        }
+        } catch {}
       return { ref, valid };
     }),
   );

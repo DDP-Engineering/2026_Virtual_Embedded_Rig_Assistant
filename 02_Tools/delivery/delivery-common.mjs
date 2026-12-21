@@ -6,10 +6,8 @@ import { join, resolve } from "node:path";
 import { importSoftware, software } from "../environment/software.mjs";
 import { updateFilePattern } from "../release/update-config.mjs";
 
-/** The repository root and its delivery folder. */
 export const repository = resolve(software, "..");
 export const deliveryRoot = join(repository, "07_Delivery");
-/** The public key the desktop build pins; signed catalog indexes must verify with it. */
 export const catalogPublicKey = join(repository, "02_Tools/release/catalog-signing-key.pub.pem");
 export const platforms = ["windows-x64", "linux-x64"];
 export const sumsName = "SHA256SUMS";
@@ -19,7 +17,6 @@ export const licenseName = "LICENSE.txt";
 
 const categoryTitles = { new: "New", improved: "Improved", fixed: "Fixed" };
 
-/** English Markdown of one release-notes document (05_Software/release-notes/*.yaml). */
 export function formatReleaseNotes(document, version) {
   const lines = [`# VERA ${version} release notes`, ""];
   if (document.date) lines.push(String(document.date), "");
@@ -34,7 +31,6 @@ export function formatReleaseNotes(document, version) {
   return lines.join("\n");
 }
 
-/** The release notes of `desktopVersion`, or the unreleased ones while that version has no file yet. */
 export async function releaseNotesFor(desktopVersion, version, root = software) {
   const { parse } = await importSoftware("yaml");
   const folder = join(root, "release-notes");
@@ -43,7 +39,6 @@ export async function releaseNotesFor(desktopVersion, version, root = software) 
   return formatReleaseNotes(parse(await readFile(file, "utf8")), version);
 }
 
-/** The delivery version: the desktop version, or `0.0.0-<short commit>` while it is still `0.0.0`. */
 export function deliveryVersion(desktopVersion, commit) {
   return desktopVersion === "0.0.0" ? `0.0.0-${commit}` : desktopVersion;
 }
@@ -54,7 +49,6 @@ function git(args) {
   return execFileSync("git", args, { cwd: repository, encoding: "utf8" }).trim();
 }
 
-/** Version, commit and folder of the delivery that this checkout builds. */
 export async function currentDelivery(root = deliveryRoot) {
   const desktop = JSON.parse(await readFile(join(software, "src/apps/desktop/package.json"), "utf8"));
   const commit = git(["rev-parse", "--short", "HEAD"]);
@@ -68,7 +62,6 @@ export async function currentDelivery(root = deliveryRoot) {
   };
 }
 
-/** `windows-x64` or `linux-x64` for a supported host, otherwise undefined. */
 export function hostPlatform(platform = process.platform, arch = process.arch) {
   if (arch !== "x64") return undefined;
   if (platform === "win32") return "windows-x64";
@@ -76,7 +69,6 @@ export function hostPlatform(platform = process.platform, arch = process.arch) {
   return undefined;
 }
 
-/** Each platform is built on its own host: native modules and compiled wheels need it. */
 export function requireHost(platform, host = hostPlatform()) {
   if (!platforms.includes(platform)) throw new Error("--platform must be windows-x64 or linux-x64");
   if (platform !== host)
@@ -89,20 +81,14 @@ export async function sha256File(path) {
   return hash.digest("hex");
 }
 
-/** Base64 SHA-512, as electron-builder writes it into the update channel files. */
 export async function sha512File(path) {
   const hash = createHash("sha512");
   for await (const chunk of createReadStream(path)) hash.update(chunk);
   return hash.digest("base64");
 }
 
-/** True for the update feed files of a desktop part: channel metadata (`latest.yml`, …) and blockmaps. */
 export const isUpdateFile = (name) => updateFilePattern.test(name);
 
-/**
- * Problems of a desktop part's update files. Every channel file must be of this platform, name this version and
- * list only files of the part with their size and SHA-512; every blockmap must belong to an installer of the part.
- */
 export async function checkUpdateFiles(folder, files, desktopVersion, platform, hash512 = sha512File) {
   const { parse } = await importSoftware("yaml");
   const present = new Set(files);
@@ -145,13 +131,11 @@ export async function checkUpdateFiles(folder, files, desktopVersion, platform, 
   return problems;
 }
 
-/** Name, size and SHA-256 of one file in a folder. */
 export async function describeFile(folder, name) {
   const path = join(folder, name);
   return { path: name, bytes: (await stat(path)).size, sha256: await sha256File(path) };
 }
 
-/** The regular files of a folder (not recursive), sorted. */
 export async function listFiles(folder) {
   return (await readdir(folder, { withFileTypes: true }))
     .filter((item) => item.isFile())
@@ -159,7 +143,6 @@ export async function listFiles(folder) {
     .sort();
 }
 
-/** `SHA256SUMS` text, as `sha256sum` prints it: `<hex>  <name>` per line, sorted by name. */
 export function formatSums(entries) {
   return [...entries]
     .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
@@ -167,7 +150,6 @@ export function formatSums(entries) {
     .join("");
 }
 
-/** Parses `SHA256SUMS`; accepts the text (two spaces) and binary (` *`) forms of `sha256sum`. */
 export function parseSums(text) {
   return text
     .split("\n")
@@ -183,7 +165,6 @@ export async function writeSums(folder, entries) {
   await writeFile(join(folder, sumsName), formatSums(entries));
 }
 
-/** The entries of a folder's `SHA256SUMS`, or none when it has no such file. */
 export async function readSums(folder) {
   try {
     return parseSums(await readFile(join(folder, sumsName), "utf8"));
@@ -193,7 +174,6 @@ export async function readSums(folder) {
   }
 }
 
-/** Problems of a folder against its `SHA256SUMS`: missing, changed and unlisted files. */
 export async function checkSums(folder, hash = sha256File) {
   if (!existsSync(join(folder, sumsName))) return [`${sumsName} missing`];
   const entries = await readSums(folder);
@@ -210,12 +190,10 @@ export async function checkSums(folder, hash = sha256File) {
   return problems;
 }
 
-/** Refuses an existing part unless `--replace` was given. */
 export function assertCanWrite(target, replace) {
   if (existsSync(target) && !replace) throw new Error(`${target} exists; pass --replace to rebuild it`);
 }
 
-/** A fresh staging folder for a part, next to the parts, so the final rename stays on one volume. */
 export async function startStaging(folder, name) {
   const staging = join(folder, `.staging-${name}`);
   await rm(staging, { recursive: true, force: true });
@@ -223,7 +201,6 @@ export async function startStaging(folder, name) {
   return staging;
 }
 
-/** Moves a finished staging folder or file to its place; with `replace`, the old part goes only after. */
 export async function commitPart(staging, target, replace) {
   assertCanWrite(target, replace);
   if (!existsSync(target)) {
@@ -237,7 +214,6 @@ export async function commitPart(staging, target, replace) {
   await rm(old, { recursive: true, force: true });
 }
 
-/** `delivery.json` of a delivery folder, or a new one. */
 export async function readManifest(folder) {
   try {
     return JSON.parse(await readFile(join(folder, manifestName), "utf8"));
@@ -247,7 +223,6 @@ export async function readManifest(folder) {
   }
 }
 
-/** Records one part in `delivery.json` and keeps the others; refuses a manifest of another version. */
 export async function recordPart(delivery, key, record) {
   const manifest = (await readManifest(delivery.folder)) ?? {
     format: 1,
@@ -272,11 +247,6 @@ export async function recordPart(delivery, key, record) {
   return manifest;
 }
 
-/**
- * What `delivery.json` records that makes a delivery unfit for release without making it invalid: unsigned
- * Windows installers, installers without an update feed, a deb without apt repository, parts built from different
- * commits and parts built from a tree with local changes. Developer deliveries have these, so they are warnings.
- */
 export function deliveryWarnings(manifest) {
   const parts = Object.entries(manifest?.parts ?? {});
   const warnings = [];
@@ -299,10 +269,6 @@ export function deliveryWarnings(manifest) {
   return warnings;
 }
 
-/**
- * Writes a zip of `names` (files of `folder`, recursive paths allowed) under `prefix/`. Entries are stored, not
- * deflated: the inputs are archives already. No zip64, so every file and the whole zip stay below 4 GiB.
- */
 export async function zipFiles(folder, names, out, prefix = "") {
   const fflate = await importSoftware("fflate");
   const { Zip, ZipPassThrough } = fflate.Zip ? fflate : fflate.default;
@@ -335,7 +301,6 @@ export async function zipFiles(folder, names, out, prefix = "") {
   }
 }
 
-/** Every file below a folder, as `/`-separated relative paths, sorted. */
 export async function listTree(folder) {
   const files = [];
   async function walk(path, prefix) {
@@ -349,13 +314,11 @@ export async function listTree(folder) {
   return files.sort();
 }
 
-/** Runs a command and throws when it fails. */
 export function run(command, args, options = {}) {
   const result = spawnSync(command, args, { cwd: software, stdio: "inherit", ...options });
   if (result.status !== 0) throw new Error(`${[command, ...args].join(" ")} failed (${result.status})`);
 }
 
-/** Builds the CLI (as `npm run vera` does) and runs it from 05_Software. */
 export function runVeraCli(args) {
   run(process.execPath, [join(repository, "02_Tools/build/build-cli.mjs")]);
   run(process.execPath, [join(software, "src/apps/cli/dist/index.js"), ...args]);
@@ -368,7 +331,6 @@ export function formatBytes(bytes) {
   return `${bytes} B`;
 }
 
-/** Prints the part folder, its files with their sizes and the next step. */
 export function printPart(folder, files, next) {
   console.log(`\n${folder}`);
   const width = Math.max(...files.map((file) => file.path.length));

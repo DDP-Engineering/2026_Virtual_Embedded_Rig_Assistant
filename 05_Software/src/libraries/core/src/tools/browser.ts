@@ -46,7 +46,6 @@ export type BrowserToolResult =
   | { closed: true }
   | { isError: true; code: string; error: string };
 
-/** Owner-scoped Desktop port. Tool arguments carry no workbench, session, or grant authority. */
 export interface AgentBrowserPort {
   available(tool: BrowserToolName): boolean;
   execute(call: BrowserCall, signal: AbortSignal): Promise<BrowserToolResult>;

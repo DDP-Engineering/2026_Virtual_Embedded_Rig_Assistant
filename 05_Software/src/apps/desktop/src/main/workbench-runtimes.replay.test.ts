@@ -11,7 +11,6 @@ import { systemClock } from "./host-ports.js";
 import { SessionsHost } from "./sessions.js";
 import { WorkbenchRuntimes } from "./workbench-runtimes.js";
 
-/** A replay delay that holds a turn at its first streamed chunk until the test releases it. */
 function gate() {
   let reach = () => {};
   let release = () => {};
@@ -35,7 +34,6 @@ afterEach(async () => {
   for (const step of cleanup.splice(0).reverse()) await step();
 });
 
-/** Workbench runtimes as Desktop main composes them; runtime 0 streams through a held replay gateway. */
 async function harness() {
   const root = await mkdtemp(join(tmpdir(), "vera-runtimes-"));
   const folders = { a: join(root, "a"), b: join(root, "b"), plain: join(root, "plain") };
@@ -61,7 +59,6 @@ async function harness() {
     token: randomUUID,
     changed: () => {},
   };
-  // B exists before navigation starts, as a workbench the user opens from the recent list.
   const setup = new WorkbenchService(workbenchHost);
   await setup.create(folders.b, "B");
   await setup.close();
@@ -119,7 +116,6 @@ async function completion(sessions: SessionsHost, id: string) {
 
 const lock = (folder: string) => existsSync(join(folder, ".vera/lock"));
 
-// REQ-FUNC-db6bacf7, REQ-FUNC-4747d310, REQ-FUNC-0dfa01fd
 it("continues a replay turn in A after B opens while B runs its own turn, then releases A", async () => {
   const { folders, runtimes, held, stopped } = await harness();
   await runtimes.create(folders.a, "A");
@@ -132,19 +128,16 @@ it("continues a replay turn in A after B opens while B runs its own turn, then r
   expect(runtimes.all()).toEqual([b, a]);
   expect(lock(folders.a)).toBe(true);
   expect(stopped).toEqual([]);
-  // B runs a turn to completion while A's turn is still held.
   const sessionB = await startTurn(b.sessions);
   expect(await completion(b.sessions, sessionB)).toEqual({ stopReason: "end" });
   expect(await b.sessions.run((service) => lastAnswer(service, sessionB))).toContain("3.3 V");
   expect(await b.sessions.run((service) => service.list(true).map((row) => row.id))).toEqual([sessionB]);
-  // A finishes in A, then its runtime is released: sessions, program runs, lock and database.
   const doneA = completion(a.sessions, sessionA);
   held.release();
   expect(await doneA).toEqual({ stopReason: "end" });
   await vi.waitFor(() => expect(lock(folders.a)).toBe(false));
   expect(runtimes.all()).toEqual([b]);
   expect(stopped).toEqual([folders.a]);
-  // Returning to A shows its final reply from A's own database.
   await runtimes.open(folders.a);
   const reopened = runtimes.foreground;
   expect(await reopened.sessions.run((service) => lastAnswer(service, sessionA))).toContain("3.3 V");
@@ -153,7 +146,6 @@ it("continues a replay turn in A after B opens while B runs its own turn, then r
   ]);
 });
 
-// REQ-FUNC-0278c7ba, REQ-REL-b10ee7aa
 it("keeps a held turn through failed opens, a return to its workbench and a reopen in place", async () => {
   const { root, folders, runtimes, held, stopped } = await harness();
   await runtimes.create(folders.a, "A");
@@ -168,7 +160,6 @@ it("keeps a held turn through failed opens, a return to its workbench and a reop
   await runtimes.open(folders.b);
   await runtimes.open(folders.a);
   expect(runtimes.foreground).toBe(a);
-  // B had no work of its own, so returning to A released it.
   expect(lock(folders.b)).toBe(false);
   expect(stopped).toEqual([folders.b]);
   await runtimes.open(folders.a);
@@ -181,7 +172,6 @@ it("keeps a held turn through failed opens, a return to its workbench and a reop
   expect(lock(folders.a)).toBe(true);
 });
 
-// REQ-FUNC-4af886f8
 it("closes the foreground workbench while a background turn continues and completes", async () => {
   const { folders, runtimes, held, stopped } = await harness();
   await runtimes.create(folders.a, "A");
@@ -203,7 +193,6 @@ it("closes the foreground workbench while a background turn continues and comple
   expect(stopped).toEqual([folders.b, folders.a]);
 });
 
-// REQ-REL-436f00da
 it("closes the sessions of every runtime and releases every lock on exit", async () => {
   const { folders, runtimes, held } = await harness();
   await runtimes.create(folders.a, "A");

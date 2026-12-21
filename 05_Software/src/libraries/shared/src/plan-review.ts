@@ -42,7 +42,6 @@ export const planReviewRestoreSchema = z.strictObject({
   expectedFeedbackRevision: planRevisionSchema,
 });
 export type PlanReviewRestore = z.infer<typeof planReviewRestoreSchema>;
-/** Feedback text as written (never trimmed), with at least one non-space character. */
 const planCommentTextSchema = z.string().refine((text) => text.trim().length > 0);
 export const planCommentChangeSchema = z.discriminatedUnion("action", [
   z.strictObject({
@@ -74,7 +73,6 @@ function splitsSurrogate(text: string, index: number): boolean {
   return /[\uD800-\uDBFF]/.test(text.charAt(index - 1)) && /[\uDC00-\uDFFF]/.test(text.charAt(index));
 }
 
-/** Admission validation, separate from shapes whose historical strings may have been remasked. */
 export function validPlanTarget(value: unknown): value is PlanTarget {
   const result = planTargetSchema.safeParse(value);
   if (!result.success) return false;
@@ -89,7 +87,6 @@ export function validPlanTarget(value: unknown): value is PlanTarget {
   );
 }
 
-/** Structural equality preserves proven staleness; equality alone never establishes continuity. */
 export function equalPlanTarget(left: PlanTarget, right: PlanTarget): boolean {
   return (
     left.revision === right.revision &&
@@ -104,7 +101,6 @@ export function equalPlanTarget(left: PlanTarget, right: PlanTarget): boolean {
   );
 }
 
-/** The exact todo presentation used for both selection and authoritative anchor validation. */
 export function projectPlan(items: readonly TodoItem[]): TodoItem[] {
   return items.map((item) => ({
     ...item,
@@ -112,7 +108,6 @@ export function projectPlan(items: readonly TodoItem[]): TodoItem[] {
   }));
 }
 
-/** Bounds the quoted step text; a retained quote is not sliced again using offsets into a previous projection. */
 export function projectPlanComment<T extends PlanComment>(comment: T): T {
   return { ...comment, target: { ...comment.target, stepText: comment.target.stepText.slice(0, 200) } };
 }

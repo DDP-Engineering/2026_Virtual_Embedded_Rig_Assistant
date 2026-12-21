@@ -75,7 +75,7 @@ it.each(["end", "error", "aborted"] as const)(
         durationMs: 42,
       },
       { type: "turn.done", turnId: "turn", stopReason },
-    ); // Persisted in the backend, but the subscription has disconnected.
+    );
     await tick();
     expect(latest.view?.state.status).toBe(stopReason === "error" ? "error" : "idle");
     expect(latest.view?.state.activeTurnId).toBeNull();
@@ -185,7 +185,6 @@ it("flushes queued live text at once on turn.done, error and session.updated", a
   expect(latest.view?.state.title).toBe("Renamed");
   await act(async () => on({ type: "message.delta", messageId: "answer", text: " text" }));
   await act(async () => on({ type: "turn.done", turnId: "turn", stopReason: "end" }));
-  // turn.done drops unfinalized live text, so the delta must have been applied before it.
   expect(latest.view?.state.status).toBe("idle");
   expect(latest.view?.state.items.some((item) => item.kind === "assistant")).toBe(false);
   await act(async () => on({ type: "reasoning.delta", messageId: "next", text: "thinking" }));
@@ -245,7 +244,6 @@ it("cancels a pending frame on unmount and on session switch", async () => {
   root = createRoot(container);
 });
 
-// F1 of the 2026-12-18 review: Stop withdrew a queued message and its text was gone.
 it("puts the text of messages withdrawn by Stop back into an empty composer only", async () => {
   await act(async () => root.render(createElement(Probe, { id: "session", workbenchId: "wb" })));
   const queue = (messageId: string, text: string) =>
@@ -258,7 +256,6 @@ it("puts the text of messages withdrawn by Stop back into an empty composer only
     ["check the UART baud rate", "then read config.h"].join("\n\n"),
   );
   expect(latest.view?.state.items.some((item) => item.kind === "user" && item.pending)).toBe(false);
-  // A draft the user has started meanwhile is not replaced.
   drafts.set("wb/session", { text: "new draft", revision: 9 });
   await queue("m3", "queued later");
   await act(async () => on({ type: "message.withdrawn", messageIds: ["m3"] }));

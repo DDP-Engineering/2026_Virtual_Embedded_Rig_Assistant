@@ -30,7 +30,6 @@ const messages = {
   cancelled: (t) => t("browser.failure.cancelled"),
 } satisfies Record<BrowserFailureCode, (t: TFunction) => string>;
 
-/** Translate only a validated browser failure code. */
 export function browserFailureText(t: TFunction, code: BrowserFailureCode): string {
   return messages[code](t);
 }

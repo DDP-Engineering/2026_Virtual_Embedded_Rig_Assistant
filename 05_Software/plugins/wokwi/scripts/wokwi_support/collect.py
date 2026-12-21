@@ -1,6 +1,3 @@
-"""Results of a run-scenario folder: outcome, time, remote state and artifacts (spec REQ-DATA-d985bb3d sections 6-7;
-REQ-FUNC-3c5b6470, REQ-FUNC-5576edcd)."""
-
 from __future__ import annotations
 
 import json
@@ -59,7 +56,6 @@ def markdown(document: dict[str, Any]) -> str:
 
 
 def finish(cwd: Path, folder: Path, document: dict[str, Any]) -> dict[str, Any]:
-    """Derives the outcome from exit.json and the CLI logs and rewrites result.json and report.md."""
     try:
         exit_record = json.loads((folder / "exit.json").read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, ValueError):

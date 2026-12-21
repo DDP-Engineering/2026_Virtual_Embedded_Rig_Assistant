@@ -1,10 +1,3 @@
-"""A GDB/MI output parser (GDB manual, "GDB/MI Output Syntax"); pure functions, no process.
-
-    output-record = [token] ("^" result-class | "*" exec | "+" status | "=" notify) ("," result)*
-                  | "~" c-string | "@" c-string | "&" c-string | "(gdb)"
-    result        = variable "=" value;  value = c-string | tuple | list
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass, field
@@ -15,7 +8,7 @@ ESCAPES = {"n": 10, "t": 9, "r": 13, "a": 7, "b": 8, "f": 12, "v": 11, "e": 27, 
 
 
 class MiSyntax(Exception):
-    """A line that is not valid MI output."""
+    pass
 
 
 @dataclass
@@ -117,7 +110,7 @@ def value(cursor: _Cursor) -> Any:
         while True:
             if cursor.peek() in ('"', "{", "["):
                 items.append(value(cursor))
-            else:  # a list of results: keep the values, the names repeat ("frame=...")
+            else:
                 _name(cursor)
                 cursor.expect("=")
                 items.append(value(cursor))
@@ -130,7 +123,6 @@ def value(cursor: _Cursor) -> Any:
 
 
 def parse(line: str) -> Record:
-    """One line of GDB's MI output (without the newline)."""
     stripped = line.rstrip("\r\n")
     if stripped.strip() == "(gdb)":
         return Record("prompt", line=stripped)
@@ -168,7 +160,6 @@ def parse(line: str) -> Record:
 
 
 def quote(text: str) -> str:
-    """An MI c-string argument."""
     out = ['"']
     for char in text:
         if char in '"\\':

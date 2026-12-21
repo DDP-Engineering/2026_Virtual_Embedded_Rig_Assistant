@@ -23,7 +23,6 @@ const vite = join(dirname(require.resolve("electron-vite/package.json")), "bin/e
 const execute = promisify(execFile);
 const buildTimeout = 240_000;
 
-// The checkout mirrors the repository: 05_Software plus the release tooling its build config imports.
 let repo: string;
 let checkout: string;
 beforeAll(() => {
@@ -125,13 +124,11 @@ it.each([
       expect(code).not.toContain("Could not dynamically require");
     } else {
       expect(code).not.toContain("VERA Test");
-      // The packaging check itself: its markers and every VERA_TEST_ environment name.
       expect(releaseHooks(code)).toEqual([]);
       for (const marker of [
         "fictional-native-model",
         "Unexpected scripted catalog request",
         "replay_",
-        // Session performance probes and the stream injector exist only in the eval:performance build.
         "veraSessionPerformance",
       ]) {
         expect(code).not.toContain(marker);

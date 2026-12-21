@@ -1,10 +1,3 @@
-"""Node profiles of opcua-tool: a workbench JSON file of the server's identity, security, browse roots, points and
-methods (spec REQ-DATA-cc17ab09 section 4).
-
-Nodes are named by namespace URI (`nsu=`), never by a namespace index, which a server may change; every rule is
-checked before a connection is opened (REQ-REL-0304fda8).
-"""
-
 from __future__ import annotations
 
 import base64
@@ -43,8 +36,6 @@ INPUT_KEYS = {"name", "type", "min", "max", "maxLength"}
 
 @dataclass(frozen=True)
 class NodeRef:
-    """A node by namespace URI ("" is namespace 0), identifier kind (i, s, g, b) and identifier."""
-
     text: str
     uri: str
     kind: str
@@ -173,7 +164,6 @@ class Profile:
 
 
 def node_ref(text: Any) -> NodeRef | None:
-    """A node id text of the profile, or None when it is not `nsu=<uri>;<i|s|g|b>=<id>` or a namespace-0 id."""
     if not isinstance(text, str) or text.startswith("ns="):
         return None
     match = NODE.fullmatch(text)

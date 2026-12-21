@@ -1,11 +1,3 @@
-"""Reader for clang-tidy's --export-fixes documents.
-
-They come from LLVM's YAML writer, which uses a small subset of YAML: block mappings and block sequences indented
-by spaces, plain scalars, single-quoted scalars ('' is a quote), double-quoted scalars with C-like escapes, and the
-empty flow collections [] and {}; keys may hold '/' (ESP-IDF component names). Anything else is a ValueError: the unit is then reported as failed, never
-silently read as "no diagnostics".
-"""
-
 from __future__ import annotations
 
 import re
@@ -19,7 +11,6 @@ _KEY = re.compile(r"([A-Za-z_][A-Za-z0-9_./-]*):(?:\s+|$)")
 
 
 def _double(text: str) -> tuple[str, str]:
-    """A double-quoted scalar at the start of text; returns (value, rest)."""
     out: list[str] = []
     i = 1
     while i < len(text):
@@ -95,7 +86,6 @@ class _Lines:
 
 
 def _block(lines: _Lines, i: int, indent: int) -> tuple[Any, int]:
-    """The node whose lines start at item i with exactly `indent` spaces."""
     if i >= len(lines.items):
         return None, i
     if lines.items[i][1] == "-" or lines.items[i][1].startswith("- "):
@@ -116,7 +106,6 @@ def _sequence(lines: _Lines, i: int, indent: int) -> tuple[list[Any], int]:
             else:
                 value, i = None, i + 1
         elif _KEY.match(rest):
-            # "- Key: value" opens a mapping whose keys sit where Key starts.
             inner = indent + (len(content) - len(rest))
             lines.items[i] = (inner, rest)
             value, i = _mapping(lines, i, inner)

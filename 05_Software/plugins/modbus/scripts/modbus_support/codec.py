@@ -1,10 +1,3 @@
-"""Words <-> engineering values of profile points (spec REQ-DATA-50e0a9b5 sections 4-5). Pure functions.
-
-A register point's bytes come from its words in word order (high-first: the first register holds the most
-significant word), each word's two bytes in byte order (big: the high byte first), then the type is read big-endian.
-Engineering value = raw x scale + offset, rounded to 9 decimals when scaled so 250 x 0.1 reads 25.
-"""
-
 from __future__ import annotations
 
 import math
@@ -32,7 +25,6 @@ def _to_words(point: Point, data: bytes) -> list[int]:
 
 
 def decode(point: Point, words: list[int]) -> int | float:
-    """The engineering value of a register point; ValueError for a float that is not finite."""
     (raw,) = struct.unpack(">" + FORMATS[point.type], _to_bytes(point, words))
     if isinstance(raw, float) and not math.isfinite(raw):
         raise ValueError("not finite")
@@ -42,7 +34,6 @@ def decode(point: Point, words: list[int]) -> int | float:
 
 
 def parse(point: Point, text: str) -> bool | float:
-    """The engineering value a write names, refused as `invalid-value` when it is not one."""
     if point.bit:
         value = BOOL_TEXT.get(text.strip().lower())
         if value is None:
@@ -58,7 +49,6 @@ def parse(point: Point, text: str) -> bool | float:
 
 
 def encode(point: Point, value: float) -> list[int]:
-    """The words a register point is written with; `not-representable` when its type cannot hold the value."""
     raw = (value - point.offset) / point.scale
     fmt = FORMATS[point.type]
     if point.type.startswith("float"):

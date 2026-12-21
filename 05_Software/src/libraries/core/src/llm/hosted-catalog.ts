@@ -101,7 +101,6 @@ const groqOtherModels = new Set([
   "whisper-large-v3-turbo",
 ]);
 
-/** Project only fields the service publishes for this listing. */
 export function parseHostedCatalog(
   body: unknown,
   metadata: Exclude<HostedCatalogMetadata, "fireworks">,

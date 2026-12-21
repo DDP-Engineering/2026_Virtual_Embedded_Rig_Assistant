@@ -5,7 +5,6 @@ import { api } from "../api/index.js";
 import { ErrorMessage } from "./error-message.js";
 import { Pager, usePaged } from "./pager.js";
 
-/** Paths are presentation only; Save uses identities of native host selections. */
 export function WorkbenchFolders({
   workbenchId,
   disabled = false,

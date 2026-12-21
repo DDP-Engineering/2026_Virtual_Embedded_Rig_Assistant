@@ -222,7 +222,6 @@ describe("program prefixes", () => {
     ]);
     expect(programPrefixes("git", ["-P", "log"])).toEqual(["git"]);
     expect(programPrefixes("idf.py", ["build"])).toEqual(["idf.py", "idf.py build"]);
-    // A word the shell policy never grants is not offered for a program either.
     expect(programPrefixes("git", ["clean", "-n"])).toEqual(["git"]);
   });
   it("matches whole leading arguments, whatever the later ones hold", () => {

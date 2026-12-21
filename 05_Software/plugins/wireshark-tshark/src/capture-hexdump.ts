@@ -98,7 +98,6 @@ function verifyOutput(
   }
 }
 
-/** Convert one bounded saved hexdump and publish only a verified binary and its provenance. */
 export async function importHexdump(
   ctx: ToolContext,
   args: Args,

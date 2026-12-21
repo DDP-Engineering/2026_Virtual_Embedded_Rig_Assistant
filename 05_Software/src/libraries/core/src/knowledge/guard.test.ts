@@ -1,4 +1,3 @@
-// REQ-FUNC-065c8ad1 REQ-FUNC-37067755 REQ-FUNC-9a05625c REQ-DATA-b12d0ef7
 import { expect, it } from "vitest";
 import { documentGuard, fileLimit, topFolders } from "./guard.js";
 
@@ -20,7 +19,6 @@ it("stops only a selection above the limit", () => {
     limit: 10,
     folders: [{ path: "docs", files: 11 }],
   });
-  // After approving 12,000: 12,500 keeps indexing, 24,000 stops with the raised limit.
   expect(documentGuard(files("docs", 12500), 10000, 12000)).toBeNull();
   expect(documentGuard(files("docs", 24000), 10000, 12000)).toMatchObject({ files: 24000, limit: 14400 });
 });
@@ -30,7 +28,6 @@ it("lists the ten folders with the most selected files, subfolders included", ()
   expect(topFolders(paths)).toEqual(
     Array.from({ length: 10 }, (_, n) => ({ path: `f${String(n).padStart(2, "0")}`, files: 3 })),
   );
-  // A single chain is listed by its first folder; a smaller subfolder follows its parent.
   expect(
     topFolders([
       ...files(".venv/lib/site/numpy", 5),
@@ -44,6 +41,5 @@ it("lists the ten folders with the most selected files, subfolders included", ()
     { path: "docs", files: 3 },
     { path: ".venv/lib/site/scipy", files: 2 },
   ]);
-  // Root files count toward no folder.
   expect(topFolders(["a.md", "b.md"])).toEqual([]);
 });

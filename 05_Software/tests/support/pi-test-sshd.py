@@ -1,15 +1,3 @@
-"""A local SSH server standing in for a Raspberry Pi's sshd in the raspberry-pi-linux tests (asyncssh 2.24.1).
-
-It listens on 127.0.0.1, presents the host keys --host-key (one of each kind, as a board has), accepts only --user with a key from --authorized (no
-password or keyboard-interactive method) and runs each exec request the way OpenSSH's sshd does: the command string
-goes to `sh -c` as the user, in the user's home. --remote local runs that shell on this Linux host; --remote wsl runs
-it in the default WSL distribution (Windows), so the remote helper meets a real Linux kernel, /proc and systemd.
-Interactive shells, subsystems (SFTP), forwarding and agent forwarding are refused. Every authentication attempt and
-exec request is logged as one JSON line to --log, so a test can prove which commands the client sent.
-
-This is test infrastructure: it proves the SSH protocol paths and the remote helper on Linux, not a Raspberry Pi.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -53,7 +41,6 @@ def remote_argv(args: argparse.Namespace, command: str) -> list[str]:
     env = [f"HOME={args.home}", f"USER={args.user}", f"LOGNAME={args.user}", "PATH=/usr/local/bin:/usr/bin:/bin", "LANG=C.UTF-8", "SHELL=/bin/sh"]
     if args.runtime_dir:
         env.append(f"XDG_RUNTIME_DIR={args.runtime_dir}")
-    # sshd runs the command string through the user's shell in the home folder: `sh -c <command>` after a cd there.
     shell = ["sh", "-c", 'cd "$HOME" || exit 1; exec sh -c "$1"', "sshd", command]
     if args.remote == "wsl":
         return ["wsl.exe", "-e", "env", "-i", *env, *shell]
@@ -86,7 +73,6 @@ async def handle(args: argparse.Namespace, process: asyncssh.SSHServerProcess) -
 
 
 def keygen(folder: str) -> None:
-    """Writes the test keys (host, host2, host-rsa, user, other) and prints their SHA-256 fingerprints."""
     found = {}
     for name in ("host", "host2", "host-rsa", "user", "other"):
         key = asyncssh.generate_private_key("ssh-rsa" if name.endswith("-rsa") else "ssh-ed25519")

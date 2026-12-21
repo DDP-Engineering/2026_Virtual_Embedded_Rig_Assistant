@@ -1,6 +1,3 @@
-"""test-results.json, junit.xml and report.md of a judged run (spec REQ-DATA-1c345177 section 7; REQ-FUNC-ec001af1,
-REQ-FUNC-634190e1)."""
-
 from __future__ import annotations
 
 import xml.etree.ElementTree as ET

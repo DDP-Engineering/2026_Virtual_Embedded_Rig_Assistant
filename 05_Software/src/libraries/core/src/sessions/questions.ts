@@ -7,10 +7,6 @@ import {
 } from "@vera/shared";
 import { ulid } from "ulid";
 
-/**
- * The one-based choice a recommendation names: its number, the number written as text, or the text of the
- * choice itself. A recommendation lost here loses its mark and the automatic answer after the timeout.
- */
 export function recommendedChoice(value: unknown, choices: readonly string[]): number | null {
   if (typeof value === "string") {
     const text = value.trim().toLowerCase();
@@ -29,7 +25,6 @@ interface Pending {
   settle(outcome: QuestionOutcome): boolean;
 }
 
-/** One current question per session. Its timer is owned by the turn, independent of subscribers. */
 export class Questions {
   private readonly pending = new Map<string, Pending>();
 

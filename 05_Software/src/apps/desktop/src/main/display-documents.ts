@@ -25,7 +25,6 @@ import { publicGuard } from "./events.js";
 const imageAliasPrefix = "__vera_image_alias_";
 const imageReadPath = (path: string) => posix.normalize(path).replace(/\/$/, "");
 
-/** A label longer than the IPC schema allows crosses as a placeholder. */
 const label = (text: string) => (text.length > 8192 ? "[REDACTED]" : text);
 
 function originalRef(ref: string): string {
@@ -33,12 +32,10 @@ function originalRef(ref: string): string {
   return ref;
 }
 
-/** Workbench-owned identities keep presentation out of host path authority. */
 export class DisplayDocuments {
   private generation = 0;
   private owner = "";
   constructor(
-    /** The workbench the window shows; Desktop keeps other workbenches open in the background. */
     private workbench: () => WorkbenchService,
     private identities: DisplayIdentities,
   ) {}
@@ -46,7 +43,6 @@ export class DisplayDocuments {
     this.generation++;
     this.owner = "";
   }
-  /** A workbench closed: its identities end, while a background workbench closing leaves the shown one's. */
   closed(id: string) {
     if (!this.owner || this.owner.startsWith(`${id}\n`)) this.close();
   }
@@ -60,7 +56,6 @@ export class DisplayDocuments {
     }
     return snapshot;
   }
-  /** Checks that `id` is still the shown workbench and returns `text` as it is. */
   shown(id: string, text: string): string {
     this.current(id);
     return text;
@@ -72,7 +67,6 @@ export class DisplayDocuments {
   private encodePath(path: string): string {
     return this.identities.encode(this.owner, path, () => false);
   }
-  /** Projects Git labels with the same identities that ordinary Files rows use. */
   gitStatus(id: string, status: GitStatus): GitStatus {
     if (status.state !== "ready") return status;
     this.current(id);
@@ -88,7 +82,6 @@ export class DisplayDocuments {
     };
   }
 
-  /** Bounds the path labels of a diff; the patch is shown as Git wrote it. */
   gitDiff(
     id: string,
     path: string,
@@ -99,13 +92,11 @@ export class DisplayDocuments {
     return { displayPath: label(path), result: { ...value, ...(rename ? { rename } : {}) } };
   }
 
-  /** Branch review identities are opaque; only these labels cross the renderer boundary. */
   gitReviewLabel(id: string, value: string): string {
     this.current(id);
     return label(value);
   }
 
-  /** Shortens Git commit metadata for the history list. */
   gitHistory(
     id: string,
     path: string,
@@ -139,11 +130,6 @@ export class DisplayDocuments {
     if (original.length > 4096) throw veraError("INVALID");
     return original;
   }
-  /**
-   * The identity of a session message's image, for the workbench that holds the session: a background
-   * workbench's identities resolve only once it is shown again. Alias tokens preserve the saved spelling
-   * even when it contains dot or empty segments.
-   */
   sessionImagePath(owner: { config: { id: string }; folder: string }, path: string): string {
     const key = `${owner.config.id}\n${owner.folder}`;
     if (imageReadPath(path) === path) return this.identities.encode(key, path, () => false);
@@ -332,7 +318,6 @@ export class DisplayDocuments {
       ...(revision === undefined ? {} : { revision, lineEnds }),
     };
   }
-  /** Read a small preview through the same workbench ownership as the file viewer. */
   async imageThumbnail(id: string, path: string): Promise<Response<"docs.imageThumbnail">> {
     const original = this.resolveSessionImagePath(id, path);
     let sourcePath: string;

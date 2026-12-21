@@ -1,9 +1,3 @@
-"""The device operations of ble-tool (spec REQ-DATA-e8502710 sections 4-8).
-
-Order: registry, alias, profile and request checks (nothing on the radio), the backend, then one asyncio run: find,
-connect, GATT check and identity, the operation, stop_notify and one disconnect (Link.close on every path).
-"""
-
 from __future__ import annotations
 
 import asyncio
@@ -44,7 +38,6 @@ def _characteristic(args: Any, profile: profiles.Profile, operation: str) -> pro
 
 
 def prepare(args: Any, cwd: Path, spelled: Path) -> tuple[registry.Device, profiles.Profile | None, Any]:
-    """Every check that needs no radio (REQ-SEC-1c16a89f, REQ-SEC-ad7b56a7); returns entry, profile and request."""
     entry = registry.load().device(args.device)
     if entry.adapter is not None and sys.platform == "win32":
         raise refused("adapter-unsupported", f"lab/resources.json names the BlueZ adapter {entry.adapter} for {entry.alias}; Windows uses its one default adapter.")
@@ -120,8 +113,6 @@ def run(args: Any, document: dict[str, Any], lifecycle: Lifecycle, entry: regist
 
 
 def release(document: dict[str, Any], lifecycle: Lifecycle, entry: registry.Device, backend: Backend) -> None:
-    """VERA's cleanup: ends a connection this computer still holds to the device (REQ-REL-9b84dc0c)."""
-
     async def held() -> bool:
         extra = {"bluez": {"adapter": entry.adapter}} if entry.adapter and backend.linux else {}
         adapter = await backend.bleak.BleakAdapter.get(**extra)

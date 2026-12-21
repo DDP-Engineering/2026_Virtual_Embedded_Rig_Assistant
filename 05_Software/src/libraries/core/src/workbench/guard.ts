@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { createServer } from "node:net";
 
-/** Local IPC coordination, released by the OS on process exit; no filesystem or TCP listener. */
 export function guardName(folder: string): string {
   const identity = process.platform === "win32" ? folder.toLowerCase() : folder;
   const hash = createHash("sha256").update(identity).digest("hex");

@@ -13,7 +13,6 @@ import { hostVariable } from "../plugins/process-tree.js";
 import type { ProcessExit, ProcessHost, SpawnedProcess } from "../ports.js";
 import { gitHead } from "../workbench/git-head.js";
 
-/** Each probe of a machine snapshot settles within this time (REQ-REL-88f80f78). */
 export const MACHINE_PROBE_TIMEOUT_MS = 5000;
 const OUTPUT_LIMIT = 256 * 1024;
 const WINDOWS_11_BUILD = 22_000;
@@ -22,7 +21,6 @@ type System = MachineSnapshot["system"];
 type Git = MachineSnapshot["git"];
 type Serial = MachineSnapshot["serial"];
 
-/** The `node:os` functions the system part reads; tests supply their own. */
 export interface OsReader {
   version(): string;
   release(): string;
@@ -46,10 +44,6 @@ function readOsRelease(): string | undefined {
   }
 }
 
-/**
- * Operating system, CPU and memory, read without a process (spec "System"). Windows reports Windows 11 as
- * "Windows 10" in its product name, so builds from 22000 are named Windows 11.
- */
 export function readSystem(
   platform: string = process.platform,
   os: OsReader = nodeOs,
@@ -90,7 +84,6 @@ function folders(folder: string, additional: readonly string[]): MachineSnapshot
   };
 }
 
-/** Git state from `git status --porcelain=v2 --branch --untracked-files=no` (spec "Git"). */
 export function parseGitStatus(run: { code: number | null; stdout: string; stderr: string }): Git {
   if (run.code === 128 && /not a git repository/i.test(run.stderr)) return { state: "none" };
   if (run.code !== 0) return { state: "unavailable" };
@@ -114,7 +107,6 @@ interface WindowsDevice {
   PNPDeviceID?: string | null | undefined;
 }
 
-/** Serial ports from the Windows PowerShell device query's JSON (spec "Serial, Windows"), sorted by COM number. */
 export function parseWindowsPorts(json: string): MachineSerialPort[] {
   if (!json.trim()) return [];
   const parsed: unknown = JSON.parse(json);
@@ -132,12 +124,6 @@ function xmlText(text: string): string {
   });
 }
 
-/**
- * Serial ports from `pnputil /enum-devices ... /format xml` (spec "Serial, Windows"), sorted by COM number;
- * undefined, which sends the probe to the PowerShell query, when the output is not pnputil's XML document,
- * holds a device element this parser cannot read, or a device's text did not decode as UTF-8 (pnputil writes
- * the ANSI code page while it declares UTF-8).
- */
 export function parseWindowsDeviceXml(xml: string): MachineSerialPort[] | undefined {
   if (!/<PnpUtil[\s>]/.test(xml) || !xml.includes("</PnpUtil>")) return undefined;
   const element = (body: string, name: string) => {
@@ -198,10 +184,6 @@ function sysfsText(path: string): string | undefined {
   }
 }
 
-/**
- * Serial ports under `/sys/class/tty` (spec "Serial, Linux"), sorted by device path; undefined when the tree
- * cannot be read, which the collector writes as unavailable.
- */
 export function linuxSerialPorts(root = "/sys/class/tty"): MachineSerialPort[] | undefined {
   let names: string[];
   try {
@@ -221,8 +203,6 @@ export function linuxSerialPorts(root = "/sys/class/tty"): MachineSerialPort[] |
     } catch {
       continue;
     }
-    // The 8250 driver registers placeholder ttyS ports with no hardware behind them; board UARTs such as a
-    // Raspberry Pi's PL011 are platform devices too and stay listed.
     if (subsystem === "platform" && sysfsLink(join(device, "driver")) === "serial8250") continue;
     const port: MachineSerialPort = { name: `/dev/${name}` };
     const usbInterface =
@@ -243,7 +223,6 @@ export function linuxSerialPorts(root = "/sys/class/tty"): MachineSerialPort[] |
   return ports.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0)).slice(0, MACHINE_LIST_MAX);
 }
 
-/** Runs one program through the host port; settles with its output, or undefined when late (terminated). */
 async function run(
   processes: ProcessHost,
   executable: string,
@@ -307,7 +286,6 @@ const WINDOWS_PORTS_SCRIPT = [
   "ConvertTo-Json -InputObject $ports -Compress",
 ].join("\n");
 
-/** Below this, the PowerShell query could not even start before its limit; the part is unavailable. */
 const FALLBACK_MIN_MS = 50;
 
 async function probeSerial(processes: ProcessHost, timeoutMs: number): Promise<Serial> {
@@ -318,8 +296,6 @@ async function probeSerial(processes: ProcessHost, timeoutMs: number): Promise<S
   const systemRoot = hostVariable(processes, "SystemRoot") ?? "C:\\Windows";
   const environment = { ...hostEnvironment(processes), SystemRoot: systemRoot };
   const started = Date.now();
-  // pnputil answers in about a tenth of the time Windows PowerShell takes to start; half the limit leaves the
-  // query room to run when pnputil hangs.
   const listing = await run(
     processes,
     win32.join(systemRoot, "System32/pnputil.exe"),
@@ -327,8 +303,6 @@ async function probeSerial(processes: ProcessHost, timeoutMs: number): Promise<S
     systemRoot,
     environment,
     Math.floor(timeoutMs / 2),
-    // Detached from the console it would share with a terminal UI: pnputil attached to VERA's pseudo console
-    // left the CLI's terminal unanswered after the first message.
     true,
   );
   const listed =
@@ -355,10 +329,8 @@ async function probeSerial(processes: ProcessHost, timeoutMs: number): Promise<S
   return { state: "listed", ports: parseWindowsPorts(result.stdout) };
 }
 
-/** A probe's own process limit fires first; this margin only catches a probe that ignores its limit. */
 const GUARD_MARGIN_MS = 100;
 
-/** Settles with the probe's part, or `unavailable` when it throws or is later than `timeoutMs`. */
 async function bounded<T extends { state: string }>(
   probe: () => Promise<T>,
   timeoutMs: number,
@@ -379,14 +351,9 @@ export interface MachineCollection {
   folder: string;
   additionalFolders: readonly string[];
   timeoutMs?: number;
-  /** Replacement probes for tests (REQ-REL-88f80f78). */
   probes?: { git?: () => Promise<Git>; serial?: () => Promise<Serial> };
 }
 
-/**
- * The machine snapshot of REQ-FUNC-4f6389c5. Git and the serial ports are probed in parallel, each bounded by
- * `timeoutMs`; a part that fails or is late is `unavailable` and a late process is terminated. Never rejects.
- */
 export async function collectMachineSnapshot(options: MachineCollection): Promise<MachineSnapshot> {
   const timeoutMs = options.timeoutMs ?? MACHINE_PROBE_TIMEOUT_MS;
   const folder = resolve(options.folder);
@@ -409,10 +376,6 @@ function insideRepository(folder: string): boolean {
   }
 }
 
-/**
- * The parts read without a process, for a session that records Environment context without a prepared
- * snapshot (REQ-FUNC-23917ffb): Git changes unknown, serial ports unavailable.
- */
 export function immediateMachineSnapshot(
   folder: string,
   additionalFolders: readonly string[],
@@ -441,7 +404,6 @@ export function immediateMachineSnapshot(
 
 const GIB = 2 ** 30;
 
-/** The Machine block of the system prompt (REQ-FUNC-90aa3568, spec "Machine block"). */
 export function renderMachineBlock(snapshot: MachineSnapshot): string {
   const lines = ["Machine (recorded when this session started; not refreshed):"];
   const { system, git, serial } = snapshot;
@@ -484,10 +446,6 @@ export function renderMachineBlock(snapshot: MachineSnapshot): string {
   return lines.join("\n");
 }
 
-/**
- * The line that starts the model's copy of a user message while Environment context is on (REQ-FUNC-ccb22310):
- * local date, time, IANA zone and UTC offset at the message's send time.
- */
 export function localTimeLine(
   timestamp: number,
   timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone,

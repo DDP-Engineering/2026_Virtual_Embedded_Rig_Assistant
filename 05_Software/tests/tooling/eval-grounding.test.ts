@@ -3,7 +3,6 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-// Node ESM evaluator modules; their behavior is what these tests check.
 const scoring = await import(pathToFileURL(join(root, "evaluators/grounding/scoring.mjs")).href);
 const { spec } = await import(pathToFileURL(join(root, "evaluators/grounding/run.mjs")).href);
 const { loadCases } = await import(pathToFileURL(join(root, "evaluators/shared/cases.mjs")).href);

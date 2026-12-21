@@ -1,14 +1,3 @@
-// The raspberry-pi-linux plugin without a Raspberry Pi. Default tests check the package, the risk rules and pi-tool's
-// offline refusals. The SSH block starts a local asyncssh 2.24.1 test server (tests/support/pi-test-sshd.py) and test
-// agent (pi-test-agent.py) with generated keys on 127.0.0.1; the server runs each exec request as `sh -c` in a real
-// Linux shell - this host on Linux, the default WSL distribution on Windows - so the remote helper meets a real
-// kernel, /proc and systemd user manager. That is SSH-protocol and Linux evidence, never proof of a Raspberry Pi.
-// No test connects to any other host, and none reads the developer's own ~/.ssh: PI_SSH_DIR names a folder of the
-// test. VERA_TEST_PI_REMOTE=none skips the SSH block.
-// REQ-DATA-44547a17 REQ-SEC-da232972 REQ-FUNC-9ea5add1 REQ-SEC-0513894a REQ-SEC-6b76749c REQ-FUNC-ac086c52
-// REQ-SEC-255ef057 REQ-FUNC-38952891 REQ-SEC-c2cd454d REQ-FUNC-379be3d8 REQ-SEC-90a99d8d REQ-FUNC-d7e0c14e
-// REQ-SEC-9e1f9401 REQ-FUNC-cf78987c REQ-REL-4569ba1a REQ-REL-0b7928f1 REQ-REL-8352b260 REQ-REL-d58d8abe
-// REQ-FUNC-53db2460 REQ-FUNC-12ea8292 REQ-FUNC-ea84ae6e REQ-SEC-69c28e7f REQ-TEST-031f6831 REQ-DATA-6c8b61c9
 import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { chmodSync, cpSync, existsSync, readFileSync } from "node:fs";
@@ -34,7 +23,6 @@ const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 // biome-ignore lint/suspicious/noExplicitAny: printed JSON documents, checked field by field.
 type Json = Record<string, any>;
 
-/** The toolchain's Python with the pinned asyncssh; pi-tool, the test server and the test agent run on it. */
 const python = (() => {
   const name = process.env.VERA_TEST_PYTHON ?? (windows ? "python" : "python3");
   const found = spawnSync(
@@ -50,7 +38,6 @@ const python = (() => {
   return found.stdout.trim();
 })();
 
-/** The Linux shell the test server runs exec requests in, or undefined (the SSH block is skipped). */
 const linux = (() => {
   const wanted = process.env.VERA_TEST_PI_REMOTE;
   if (wanted === "none") return undefined;
@@ -68,7 +55,6 @@ const linux = (() => {
   };
 })();
 
-/** Runs a command in the test server's Linux shell (what the "board" sees). */
 function sh(command: string): { code: number | null; out: string } {
   const result = windows
     ? spawnSync("wsl.exe", ["-e", "sh", "-c", command], { encoding: "utf8", timeout: 60_000 })
@@ -79,7 +65,6 @@ function sh(command: string): { code: number | null; out: string } {
 let root = "";
 const registryPath = () => join(root, "lab", "resources.json");
 let agentPath = "";
-/** A path no SSH agent listens on. */
 const noAgent = () => (windows ? "\\\\.\\pipe\\vera-pi-no-agent" : join(root, "no-agent.sock"));
 const RESULTS = "raspberry-pi-results";
 
@@ -92,7 +77,6 @@ function environment(extra: Record<string, string> = {}): Record<string, string>
     ...env,
     PI_REGISTRY: registryPath(),
     PYTHONUTF8: "1",
-    // An empty folder by default: the agent is the only key source, and no known_hosts counts.
     PI_SSH_DIR: join(root, "ssh-none"),
     ...(agentPath ? { SSH_AUTH_SOCK: agentPath } : {}),
     ...extra,
@@ -139,7 +123,6 @@ async function writeProject(change: (project: Json) => void = () => {}): Promise
   const folder = join(root, "project");
   if (!existsSync(folder)) {
     cpSync(fixture, folder, { recursive: true });
-    // Git may check the fixture out without its executable bit; the script must deploy as 0755.
     if (!windows) chmodSync(join(folder, "run.sh"), 0o755);
   }
   const document = JSON.parse(readFileSync(join(fixture, "vera-pi.json"), "utf8"));
@@ -382,7 +365,6 @@ describe("refusals before any connection", { timeout: 60_000 }, () => {
 
   it("takes any program, a default budget, patterns in exclude and a script saved with Windows line ends", async () => {
     await writeFile(join(root, "project", "win.sh"), "#!/bin/sh\r\necho from windows\r\n");
-    // On Linux the file's own executable bit counts; Windows has none and goes by the #! line.
     if (!windows) chmodSync(join(root, "project", "win.sh"), 0o755);
     const project = await writeProject((p) => {
       p.files.push("win.sh");
@@ -399,7 +381,6 @@ describe("refusals before any connection", { timeout: 60_000 }, () => {
       "run.sh",
       "win.sh",
     ]);
-    // The board receives the script with Unix line ends, or its #! line would name an interpreter "sh\r".
     const script = run.json.files.find((file: Json) => file.path === "win.sh");
     expect(script).toMatchObject({
       mode: "0755",
@@ -421,7 +402,6 @@ describe("refusals before any connection", { timeout: 60_000 }, () => {
 
   it("refuses an unlisted service, an unknown task and undeclared arguments before connecting", async () => {
     const project = await writeProject();
-    // The board's port 1 has no server: a refusal here proves nothing was contacted.
     const service = pi(["service-start", "--board", "pi", "--project", project, "--service", "sshd.service"]);
     expect(service.json.errors[0].code).toBe("service-not-allowed");
     const task = pi(["run-task", "--board", "pi", "--project", project, "--task", "nope"]);
@@ -464,8 +444,6 @@ describe("refusals before any connection", { timeout: 60_000 }, () => {
   });
 });
 
-// --- over SSH ------------------------------------------------------------------------------------------------------
-
 interface Server {
   child: ChildProcess;
   port: number;
@@ -501,7 +479,7 @@ reportSkip(
   "no Linux shell with /usr/bin/python3 (WSL on Windows), or VERA_TEST_PI_REMOTE=none",
 );
 describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell", { timeout: 240_000 }, () => {
-  if (!linux) return; // Vitest still calls the suite factory when it skips the suite.
+  if (!linux) return;
   const remote = linux;
   let keys = "";
   let fp: Record<string, string> = {};
@@ -515,11 +493,9 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
   let lingered = false;
   const unit = `vera-fixture-${randomBytes(4).toString("hex")}.service`;
   const owned = `vera-owned-${randomBytes(4).toString("hex")}.service`;
-  /** The fixture manifest as the SSH tests use it. */
   const base = (p: Json) => {
     p.services = { [unit]: { keepRunning: true, actuates: false, note: "Prints a heartbeat." } };
   };
-  /** A folder standing in for ~/.ssh that holds the authorized key as a file. */
   const withKeyFile = () => ({ SSH_AUTH_SOCK: noAgent(), PI_SSH_DIR: join(root, "ssh-key") });
   const warnings = (run: { json: Json }): string[] => run.json.warnings.map((warning: Json) => warning.code);
   const runtime = `/run/user/${remote.uid}`;
@@ -581,7 +557,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
       entry({ alias: "open-root", root: `${home}/open-root` }),
       entry({ alias: "linked-root", root: `${home}/linked-root` }),
       entry({ alias: "other-key", agentKey: fp.other }),
-      // What a user writes: a host and a user (the port only because the test server is not on 22).
       { alias: "mini", kind: "linux-board", host: "127.0.0.1", port: main?.port, user: remote.user },
       { alias: "mini-twin", kind: "linux-board", host: "127.0.0.1", port: twin?.port, user: remote.user },
       entry({ alias: "rsa-pin", port: both?.port, hostKeys: [fp["host-rsa"]] }),
@@ -592,7 +567,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     events(server?.log ?? "").filter((event) => event.event === "exec");
   const remoteFile = (path: string) => sh(`cat '${path}'`).out;
   const project = () => "project/vera-pi.json";
-  /** The task folders on the board now; taskRunning waits for a running task in a folder not among them. */
   const handles = (): string[] =>
     sh(`ls ${projects}/.vera-pi/tasks 2>/dev/null`).out.split("\n").filter(Boolean);
   const taskRunning = async (before: string[]): Promise<Json> => {
@@ -612,7 +586,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
   beforeAll(async () => {
     root = await realpath(await mkdtemp(join(tmpdir(), "vera-pi-ssh-")));
     if (remote.kind === "wsl") {
-      // WSL can stop between short commands, losing the fixture's temporary files and user units.
       wslSession = spawn("wsl.exe", ["-e", "sh", "-c", "printf '%s\\n' '{}' && cat >/dev/null"], {
         windowsHide: true,
       });
@@ -643,7 +616,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     await readyLine(agent);
     main = await startServer("host");
     twin = await startServer("host2");
-    // A board holds a key of each kind; the server lists its RSA key first.
     both = await startServer("host-rsa", 0, "host");
     await registry();
     await mkdir(join(root, "ssh-key"));
@@ -665,7 +637,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
         sh(
           `systemctl --user stop ${unit} ${owned}; systemctl --user disable ${owned}; rm -f ${runtime}/systemd/user/${unit} ~/.config/systemd/user/${owned}; systemctl --user daemon-reload`,
         );
-      // A service declared keepRunning turns lingering on; the test leaves the account as it found it.
       if (!lingered)
         sh(
           `loginctl disable-linger 2>/dev/null || sudo -n loginctl disable-linger ${remote.user} 2>/dev/null`,
@@ -688,7 +659,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
       trusted: true,
       trust: "pinned",
     });
-    // A board not seen before is not an error: the first connection will save this key.
     const fresh = pi(["check-host-key", "--board", "fresh"]);
     expect(fresh.code).toBe(0);
     expect(fresh.json.hostKey).toMatchObject({ fingerprint: fp.host, trusted: false, trust: "first-use" });
@@ -702,7 +672,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     expect(run.code).toBe(2);
     expect(run.json.errors[0].code).toBe("host-key-changed");
     expect(run.json.hostKey).toMatchObject({ fingerprint: fp.host2, trusted: false, trust: "pinned" });
-    // Without any key too, the host-key conflict is what the user is told.
     expect(pi(["identify", "--board", "twin"], { SSH_AUTH_SOCK: noAgent() }).json.errors[0].code).toBe(
       "host-key-changed",
     );
@@ -713,7 +682,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
   it("logs in with an agent key or a key file of ~/.ssh and names what is missing", () => {
     const agentLog = join(root, "agent.log");
     const before = events(agentLog).filter((event) => event.request === "sign").length;
-    // The first call finds no helper on the board and installs it by itself.
     const first = pi(["identify", "--board", "pi"]);
     expect(first.code, JSON.stringify(first.json.errors)).toBe(0);
     expect(warnings(first)).toEqual(["helper-installed"]);
@@ -724,11 +692,9 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     expect(pi(["identify", "--board", "other-key"], { SSH_AUTH_SOCK: noAgent() }).json.errors[0].code).toBe(
       "agent-unavailable",
     );
-    // No agent and no key file: the message says how to make a key and authorize it.
     const none = pi(["identify", "--board", "pi"], { SSH_AUTH_SOCK: noAgent() });
     expect(none.json.errors[0].code).toBe("no-key");
     expect(none.json.errors[0].message).toContain("ssh-keygen -t ed25519");
-    // No agent, the key as a file: what a Windows user with a stopped ssh-agent service has.
     expect(pi(["identify", "--board", "pi"], withKeyFile()).code).toBe(0);
     const refused = pi(["identify", "--board", "stranger"]);
     expect(refused.json.errors[0].code).toBe("auth-failed");
@@ -747,7 +713,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     const address = `127.0.0.1:${main?.port}`;
     expect(JSON.parse(readFileSync(store, "utf8")).hosts[address].fingerprint).toBe(fp.host);
     expect(warnings(pi(["identify", "--board", "mini"]))).toEqual([]);
-    // The saved key is another one (as after the board's system was installed again).
     const saved = JSON.parse(readFileSync(store, "utf8"));
     saved.hosts[address].fingerprint = fp.host2;
     await writeFile(store, JSON.stringify(saved));
@@ -759,7 +724,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     expect(trusted.json.hostKey).toMatchObject({ fingerprint: fp.host, trusted: true });
     expect(pi(["identify", "--board", "mini"]).code).toBe(0);
     expect(pi(["trust-host-key", "--board", "pi"]).json.errors[0].code).toBe("host-key-pinned");
-    // A line of ~/.ssh/known_hosts counts as ssh counts it.
     const known = join(root, "ssh-known");
     await mkdir(known);
     const line = (key: string) =>
@@ -818,14 +782,12 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     expect(run.json.rootCheck).toEqual({ ok: true, path: projects });
     expect(pi(["identify", "--board", "wrong-id"]).json.errors[0].code).toBe("identity-mismatch");
     expect(pi(["identify", "--board", "wrong-model"]).json.errors[0].code).toBe("identity-mismatch");
-    // A projects folder that does not exist yet is created.
     expect(pi(["identify", "--board", "no-root"]).code).toBe(0);
     expect(sh(`stat -c %a '${home}/missing-root'`).out).toBe("755");
     expect(pi(["identify", "--board", "open-root"]).json.errors[0].code).toBe("root-invalid");
     sh(`ln -s '${projects}' '${home}/linked-root'`);
     const viaLink = pi(["deploy-candidate", "--board", "linked-root", "--project", project()]);
     expect(viaLink.json.errors[0].code).toBe("root-invalid");
-    // A refusal of the helper comes before it acts: the board's state is reported unchanged, not unknown.
     expect(viaLink.json.lifecycle.physical).toBe("unchanged");
     expect(sh(`ls -A '${projects}'`).out).toBe("");
   });
@@ -939,7 +901,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
       "--run-id",
       "deploy-5",
     ]);
-    // Only the newest candidate of a project stays staged on the board.
     expect(restaged.json.candidate.pruned).toEqual([id]);
     expect(sh(`test -e '${projects}/.vera-pi/candidates/${id}' && echo yes || echo no`).out).toBe("no");
     sh(`echo 'edited meanwhile' >> '${projects}/vera-fixture/app.py'`);
@@ -953,7 +914,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     expect(raced.json.errors[0].code).toBe("conflict");
     expect(remoteFile(`${projects}/vera-fixture/app.py`)).toContain("edited meanwhile");
     expect(remoteFile(`${projects}/vera-fixture/app.py`)).not.toContain("# v3");
-    // Restore the fixture's app.py for the task tests.
     await writeFile(join(root, "project", "app.py"), readFileSync(join(fixture, "app.py")));
     pi(["deploy-candidate", "--board", "pi", "--project", project(), "--run-id", "deploy-6"]);
     expect(
@@ -1022,13 +982,11 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
       conflicts: ["config.json"],
     });
     expect(warnings(sent)).toEqual(["conflict"]);
-    // Two calls of the board's helper: compare, then send and apply.
     expect(execs(main).length).toBe(before + 2);
     expect(remoteFile(`${projects}/vera-fixture/app.py`)).toContain("# v4");
     expect(sh(`stat -c %a '${projects}/vera-fixture/run.sh'`).out).toBe("755");
     expect(remoteFile(`${projects}/vera-fixture/config.json`)).toContain("board");
     expect(sh(`ls -A '${projects}/.vera-pi/candidates'`).out).toBe("");
-    // fetch brings the board's copy here before it is replaced.
     const fetched = pi([
       "fetch",
       "--board",
@@ -1064,7 +1022,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     expect(run.code, JSON.stringify(run.json.errors)).toBe(0);
     expect(run.json.deploy.applied).toEqual(["app.py"]);
     expect(run.json.task.stdout.text).toBe("fixture app 1.0.0\nselftest ok\nedited here\n");
-    // stdout carries the one result document; the task's own output went to stderr as it came.
     expect(run.stderr).toContain("selftest ok\nedited here\n");
     await writeFile(join(root, "project", "app.py"), readFileSync(join(fixture, "app.py")));
     expect(pi(["deploy", "--board", "pi", "--project", project()]).json.deploy.applied).toEqual(["app.py"]);
@@ -1131,7 +1088,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     expect(first.json.setup).toMatchObject({ name: "setup", state: "exited", exitCode: 0 });
     expect(first.json.task.stdout.text).toBe(`${projects}/vera-fixture/.venv\n`);
     expect(existsSync(join(root, RESULTS, "venv-1", "setup-stdout.log"))).toBe(true);
-    // Unchanged requirements are not installed again, and the environment is not a project file.
     const again = pi(["run-task", "--board", "pi", "--project", project(), "--task", "prefix"]);
     expect(again.json.setup).toBeUndefined();
     expect(again.json.deploy.remoteOnly).toEqual(["notes.txt"]);
@@ -1187,7 +1143,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     expect(sh(`find '${home}' -name 'pwned*' | wc -l`).out).toBe("0");
     const script = pi(["run-task", "--board", "pi", "--project", project(), "--task", "script"]);
     expect(script.json.task.stdout.text).toBe("script ok 1\n");
-    // Nothing changed here, so nothing was sent.
     expect(script.json.deploy).toMatchObject({ applied: [], conflicts: [] });
     const commands = new Set(execs(main).map((event) => event.command));
     expect(commands.size).toBe(2);
@@ -1202,7 +1157,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     const budget = pi(["run-task", "--board", "pi", "--project", project(), "--task", "over-budget"]);
     expect(budget.code).toBe(1);
     expect(budget.json.task.state).toBe("budget-exceeded");
-    // What the task wrote before it was ended is kept.
     expect(budget.json.task.stdout.text).toContain("tick");
     expect(budget.json.task.durationS).toBeLessThan(6);
     expect(alive(budget.json.task.pid)).toBe(false);
@@ -1245,7 +1199,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     expect(run.json.lifecycle.physical).toBe("unknown");
     expect(alive(status.pid)).toBe(true);
     main = await startServer("host", main?.port);
-    // The SSH connection can end before the client receives the task-start acknowledgment.
     const handle = status.handle;
     const seen = pi(["task-status", "--board", "pi", "--handle", handle]);
     expect(seen.code, JSON.stringify(seen.json.errors)).toBe(0);
@@ -1313,7 +1266,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
       .out.split("/")
       .at(-2);
     expect(sh(`kill -KILL ${status.supervisor.pid} ${status.pid}`).code).toBe(0);
-    // pi-tool sees the supervisor gone while a member still runs, and ends the owned group itself.
     const run = await started.done;
     expect(run.code).toBe(3);
     expect(run.json.errors[0].code).toBe("supervisor-lost");
@@ -1331,9 +1283,7 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     const status = await taskRunning(before);
     const handle = status.handle as string;
     const folder = `${projects}/.vera-pi/tasks/${handle}`;
-    // Let the child write its greeting while the supervisor can still drain stdout.
     await expect.poll(() => remoteFile(`${folder}/stdout.log`), { timeout: 10_000 }).toContain("fixture app");
-    // Set the mismatched identity before the client can see the supervisor disappear.
     expect(
       sh(
         `sed -i 's/"startTicks": ${status.startTicks},/"startTicks": ${status.startTicks + 1},/' '${folder}/status.json'`,
@@ -1356,8 +1306,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     expect(start.code, JSON.stringify(start.json.errors)).toBe(0);
     expect(start.json.service).toMatchObject({ unit, activeState: "active", keepRunning: true });
     expect(start.json.service.mainPid).toBeGreaterThan(1);
-    // A service declared keepRunning outlives VERA's SSH session only with lingering, which VERA turns on where
-    // the board lets it.
     const linger = start.json.service.linger;
     expect(typeof linger).toBe("boolean");
     expect(start.json.warnings.map((w: Json) => w.code)).toContain(linger ? "keeps-running" : "no-linger");
@@ -1422,7 +1370,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
     expect(again.json.service.mainPid).not.toBe(pid);
     const stop = pi(["service-stop", "--board", "pi", "--project", project(), "--service", owned]);
     expect(stop.json.service.activeState).toMatch(/^(inactive|failed)$/);
-    // A listed unit that nobody installed names what to add to the manifest.
     await writeProject((p) => {
       base(p);
       p.services["vera-not-installed.service"] = {};
@@ -1512,7 +1459,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
         workbench: root,
         executable: python,
         args: [script, ...args],
-        // APPDATA only so this test's Python finds its user site with asyncssh; VERA's own install uses uv.
         env: {
           PI_REGISTRY: env.PI_REGISTRY as string,
           PI_SSH_DIR: env.PI_SSH_DIR as string,
@@ -1571,7 +1517,6 @@ describe.skipIf(!linux)("over SSH with the remote helper on a real Linux shell",
       await sleep(500);
       main = await startServer("host", port);
       const ended = await lost.done;
-      // pi-tool ended connection-lost (physical unknown); the runner's cleanup reconnected and stopped the task.
       expect(ended.exitCode, ended.output).toBe(3);
       expect(ended).toMatchObject({ physical: "confirmed", cleanup: "separate" });
       expect(alive(second.pid)).toBe(false);

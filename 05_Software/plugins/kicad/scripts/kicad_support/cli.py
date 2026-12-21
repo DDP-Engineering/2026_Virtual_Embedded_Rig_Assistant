@@ -1,11 +1,3 @@
-"""The command line of kicad-tool and the order of a run (spec REQ-DATA-c32834e3 §2, §5, §7).
-
-Read, then run, then write: what cannot run at all is refused (exit 2) before kicad-cli runs; anything missing or
-oddly spelled is read tolerantly, with a default recorded as an assumption or a warning. kicad-cli works on a
-copy in a temporary folder; the sources are hashed again; only then is the run folder created exclusively in the
-working directory, and a failure while writing removes it (exit 3).
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -80,7 +72,7 @@ NEEDS = {
 
 
 class Usage(Exception):
-    """A command line the parser refuses."""
+    pass
 
 
 class Parser(argparse.ArgumentParser):
@@ -168,11 +160,10 @@ def _failed(operation: str | None, run_id: str | None, code: str, message: str) 
 
 
 class OutputFailure(Exception):
-    """The run folder could not be written (exit 3, problem `output`)."""
+    pass
 
 
 def _write_run(cwd: Path, results_dir: Path, run_id: str, files: list[tuple[str, Path | bytes, str]]) -> list[dict[str, Any]]:
-    """Creates the run folder exclusively and writes `files`; removes what it created when anything fails."""
     run_dir = results_dir / run_id
     made: list[Path] = []
     folder = results_dir
@@ -257,7 +248,6 @@ def _query(args: argparse.Namespace, cwd: Path, spelled: Path) -> int:
 
 
 def _git_revision(cwd: Path, named: Path, revision: str, work: Path) -> Path:
-    """The project at a git revision, extracted into `work`; returns its file there."""
     git = shutil.which("git")
     if git is None:
         raise project.ProjectError("--against-rev needs git, which is not on PATH; give the other revision as a folder with --against.")
@@ -294,7 +284,7 @@ def main(argv: list[str]) -> int:
         args = _parser().parse_args(argv)
     except Usage as error:
         return _refused(operation, None, "usage", f"{error}. Run 'kicad-tool --help'.")
-    except SystemExit as stop:  # --help or --version printed their text.
+    except SystemExit as stop:
         return int(stop.code or 0)
     operation = str(args.operation)
     spelled = workspace.entered_directory()
@@ -304,8 +294,8 @@ def main(argv: list[str]) -> int:
     started = document.now()
     run_id: str = args.run_id or f"{started.strftime('%Y%m%dT%H%M%SZ')}-{secrets.token_hex(4)}"
     kind: str | None = getattr(args, "kind", None)
-    notes: list[str] = []  # Warnings about the command line.
-    chosen_notes: list[str] = []  # Defaults kicad-tool chose (assumptions).
+    notes: list[str] = []
+    chosen_notes: list[str] = []
     try:
         named = workspace.confined(cwd, args.project, "--project", spelled)
         results_dir = workspace.results_directory(cwd, args.results_dir, spelled)
@@ -378,7 +368,7 @@ def main(argv: list[str]) -> int:
         )
     try:
         base = None
-        if found_kicad is not None and found_kicad.flatpak:  # A Flatpak KiCad has its own /tmp; a folder in the home folder is shared.
+        if found_kicad is not None and found_kicad.flatpak:
             base = Path.home() / ".cache" / "kicad-tool"
             base.mkdir(parents=True, exist_ok=True)
         work = Path(tempfile.mkdtemp(prefix="kicad-tool-", dir=base))
@@ -468,7 +458,7 @@ def main(argv: list[str]) -> int:
         return _failed(operation, run_id, "output", str(error))
     except OSError as error:
         return _failed(operation, run_id, "output", f"The work folder could not be used: {error.strerror or error}.")
-    except Exception as error:  # noqa: BLE001 - a run ends in a document, never in a traceback.
+    except Exception as error:  # noqa: BLE001
         return _failed(operation, run_id, "run", f"kicad-tool could not complete the run: {type(error).__name__}: {str(error)[:300]}")
     finally:
         shutil.rmtree(work, ignore_errors=True)

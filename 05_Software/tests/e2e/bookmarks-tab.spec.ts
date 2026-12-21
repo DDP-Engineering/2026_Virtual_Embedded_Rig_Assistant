@@ -1,4 +1,3 @@
-// REQ-UX-effec625 REQ-UX-53130782 REQ-REL-2b8d452f
 import type { Page } from "@playwright/test";
 import { expect, test } from "./fixtures.js";
 
@@ -52,7 +51,6 @@ test("opt-in Bookmarks tab jumps to messages and stays in sync with message butt
   await page.locator(`[data-session="${sessionId}"]`).click();
   const ids = await page.locator('.panel-tabs [role="tab"]').evaluateAll((tabs) => tabs.map((tab) => tab.id));
   expect(ids.indexOf("tab-bookmarks")).toBe(ids.indexOf("tab-plan") + 1);
-  // The enabled tabs share one row.
   const tops = await page
     .locator('.panel-tabs [role="tab"]')
     .evaluateAll((tabs) => tabs.map((tab) => Math.round(tab.getBoundingClientRect().top)));
@@ -61,7 +59,6 @@ test("opt-in Bookmarks tab jumps to messages and stays in sync with message butt
   await expect(rows(page)).toHaveCount(2);
   await expect(rows(page).first()).toContainText("Seeded question 1.");
 
-  // Jump from the end of the conversation to the first bookmark; the tab keeps focus and stays open.
   await page.locator("[data-transcript]").evaluate((node) => {
     node.scrollTop = node.scrollHeight;
   });
@@ -74,7 +71,6 @@ test("opt-in Bookmarks tab jumps to messages and stays in sync with message butt
   await page.keyboard.press("ArrowDown");
   await expect(rows(page).nth(1)).toBeFocused();
 
-  // One state: removing in the tab clears the message button, bookmarking a message adds a row.
   await page.locator(`[data-bookmark-remove]`).nth(1).click();
   await expect(rows(page)).toHaveCount(1);
   await expect(users(page).nth(50).locator("[data-bookmark]")).toHaveAttribute("aria-pressed", "false");
@@ -84,7 +80,6 @@ test("opt-in Bookmarks tab jumps to messages and stays in sync with message butt
   await third.locator("[data-bookmark]").click();
   await expect(rows(page)).toHaveCount(2);
 
-  // Hiding the tab keeps the bookmarks.
   await edit();
   await editor.locator('[data-panel-tab-toggle="bookmarks"]').uncheck();
   await editor.locator("[data-project-save]").click();

@@ -13,7 +13,6 @@ import {
 import { test } from "./fixtures.js";
 import { installNetworkGuard, outboundAttempts } from "./network-guard.js";
 
-// REQ-FUNC-038c9b9b, REQ-SEC-a4fbf2c9, REQ-FUNC-93ec5cc7, REQ-SEC-cf233e14, REQ-FUNC-cbd535d1, REQ-FUNC-4f478637
 test("a background approval is reviewed in its own workbench and streamed text survives a switch", async () => {
   test.setTimeout(180000);
   const root = await mkdtemp(join(tmpdir(), "vera-routing-"));
@@ -22,7 +21,6 @@ test("a background approval is reviewed in its own workbench and streamed text s
   const scripts = join(root, "scripts");
   const secret = "pwb02-native-mqtt-secret";
   for (const folder of [a, b, scripts]) await mkdir(folder);
-  // A reads its notes and its board, then edits the board.
   await writeFile(join(a, "board.txt"), "Board uses 3.3 V.\nSecond source line.\n");
   await writeFile(join(a, "notes.txt"), `Key ${secret}.\n`);
   await writeFile(join(b, "board.txt"), `Board uses 3.3 V.\nKey ${secret}.\n`);
@@ -62,7 +60,6 @@ test("a background approval is reviewed in its own workbench and streamed text s
     await installNetworkGuard(app);
     const page = await app.firstWindow();
     await page.waitForFunction(() => !!(window as unknown as { vera?: unknown }).vera);
-    /** The IPC result, or the error object it rejected with. */
     const attempt = (channel: string, payload: unknown) =>
       page.evaluate(
         async ([channel, payload]) => {
@@ -95,7 +92,6 @@ test("a background approval is reviewed in its own workbench and streamed text s
     await call("app.settings.update", { language: "en" });
     await call("workbench.create", { folder: b, name: "B" });
     const benchA = await call<WorkbenchSnapshot>("workbench.create", { folder: a, name: "A" });
-    // A's session title holds the text that then becomes a stored secret.
     const { id: sessionA } = await call<{ id: string }>("session.create", {
       modelRef: "replay/notes-edit",
       mode: "ask",
@@ -106,21 +102,18 @@ test("a background approval is reviewed in its own workbench and streamed text s
       ref: "pwb02",
       password: secret,
     });
-    // A's turn reads its notes, then waits for the user to approve an edit of its board.
     await call("session.send", { sessionId: sessionA, text: "Edit the board" });
     await expect
       .poll(async () => (await read(sessionA)).snapshot.approvals.length, { timeout: 60000 })
       .toBe(1);
     expect(JSON.stringify(await read(sessionA))).toContain(secret);
     const benchB = await call<WorkbenchSnapshot>("workbench.open", { folder: b });
-    // The undecided approval keeps A open in the background while B runs a turn of its own.
     expect(lock(a)).toBe(true);
     const sessionB = await startTurn("replay/read-then-answer", "Read the board");
     await idle(sessionB);
     expect(JSON.stringify(await read(sessionB))).toContain(secret);
     const background = await read(sessionA);
     expect(background.snapshot.approvals[0]).toMatchObject({ tool: "edit", decision: null });
-    // A subscription to A's session replays A's events.
     await page.evaluate((id) => {
       const vera = (window as unknown as { vera: VeraBridge }).vera;
       const events: SessionEvent[] = [];
@@ -147,16 +140,13 @@ test("a background approval is reviewed in its own workbench and streamed text s
         sessions: [{ id: sessionA, title: `Notes ${secret}`, status: "awaiting_approval" }],
       },
     ]);
-    // Listing A's sessions while B is shown runs in A.
     const listed = await call<{ id: string; title: string }[]>("session.list", {
       workbenchId: benchA.config.id,
     });
     expect(listed.map(({ id, title }) => [id, title])).toEqual([[sessionA, `Notes ${secret}`]]);
-    // B's identity does not reach A's session.
     expect(
       await attempt("session.image.capability", { workbenchId: benchB.config.id, sessionId: sessionA }),
     ).toMatchObject({ error: { code: "CONFLICT" } });
-    // Returning to A shows its approval; approving it there completes A's edit in A only.
     await call("workbench.open", { folder: a });
     const approval = (await read(sessionA)).snapshot.approvals[0];
     if (!approval) throw new Error("approval missing");
@@ -171,14 +161,11 @@ test("a background approval is reviewed in its own workbench and streamed text s
     expect(await readFile(join(b, "board.txt"), "utf8")).toContain("Board uses 3.3 V.");
     expect(await call("session.activity", {})).toMatchObject([{ name: "A", foreground: true, sessions: [] }]);
 
-    // A slow reply streams in A; the user switches to B and back while it streams.
     const slow = await startTurn("replay/ui-slow", "Slow answer");
     await expect.poll(async () => (await read(slow)).snapshot.activeTurnId).not.toBeNull();
-    // About six of its 40-character chunks stream before the switch (one each 250 ms).
     await page.waitForTimeout(1500);
     await call("workbench.open", { folder: b });
     await call("workbench.open", { folder: a });
-    // The returning view reads the snapshot, then subscribes from its cursor.
     await page.evaluate(async (id) => {
       const vera = (window as unknown as { vera: VeraBridge }).vera;
       const view = await vera.invoke("session.get", { sessionId: id });
@@ -198,7 +185,6 @@ test("a background approval is reviewed in its own workbench and streamed text s
     const fold = (state: SessionState, events: SessionEvent[]) =>
       events.reduce((current, event) => applySessionEvent(current, event), state);
     const answer = (state: SessionState) => state.items.findLast((item) => item.kind === "assistant");
-    // The text streamed so far is back at once, still streaming.
     await expect
       .poll(async () => {
         const { view, events } = await returning();

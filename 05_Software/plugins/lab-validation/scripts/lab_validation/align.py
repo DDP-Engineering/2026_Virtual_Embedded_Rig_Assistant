@@ -1,9 +1,3 @@
-"""Comparisons (spec section 6): the reference shifted by a declared alignment, e(t) = m(t) - r(t - L).
-
-The lag L is itself a value (`<comparison>.lag`) that criteria judge, so an alignment never hides a delay that a
-requirement limits. Instrument clocks are never assumed synchronized: `none` keeps each source's own time zero.
-"""
-
 from __future__ import annotations
 
 import bisect
@@ -28,14 +22,13 @@ class Comparison:
     alignment: dict[str, Any] = field(default_factory=dict)
     statistics: dict[str, float | None] = field(default_factory=dict)
     coverage: float | None = None
-    diagnostics: list[str] = field(default_factory=list)  # limiting
+    diagnostics: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     excluded: float = 0.0
     rows: list[tuple[float, float, float | None, float | None]] = field(default_factory=list)
 
 
 def marker_time(series: Series, marker: dict[str, Any]) -> tuple[float | None, float | None]:
-    """The first crossing of the marker's level in its direction after `after`, over the whole signal."""
     level = marker["levelValue"]
     if marker["levelPercent"]:
         found = metrics.derive(series.v)
@@ -69,8 +62,6 @@ def _xcorr(measured: Series, reference: Series, a: float, b: float, max_lag: flo
         raise Refused("limit", f"{where}: {count} samples x {2 * k_max + 1} lags exceed {WORK_LIMIT}; shorten the window or maxLag, or resample.")
     origin = times[0]
     slots = [round((time - origin) / step) for time in times]
-    # Lag k needs the reference at grid index slot + (k_max - k), i.e. within [slot, slot + 2 k_max]: evaluate only
-    # those indices (merged intervals), at most count x (2 k_max + 1), however long the gaps between samples are.
     needed: dict[int, float | None] = {}
     start, end = slots[0], slots[0] + 2 * k_max
     intervals = []
@@ -134,7 +125,6 @@ def _pearson(xs: list[float], ys: list[float]) -> float | None:
 
 
 def compare(spec: dict[str, Any], measured: Any, reference: Any, missing: str, where: str) -> Comparison:
-    """`measured` and `reference` are signals.Signal; the window lies on the measured signal's time axis."""
     out = Comparison(spec)
     m, r = measured.series, reference.series
     a, b = spec["a"], spec["b"]
@@ -152,7 +142,6 @@ def compare(spec: dict[str, Any], measured: Any, reference: Any, missing: str, w
         for side in ("measured", "reference"):
             marker = alignment[side]
             series = (measured if side == "measured" else reference).series
-            # bind() checked that the marker signal shares the source; use that signal's own series.
             series = marker.get("series", series)
             at, level = marker_time(series, marker)
             sides[side] = {"signal": marker["signal"], "level": marker["level"], "levelValue": level,
@@ -181,7 +170,7 @@ def compare(spec: dict[str, Any], measured: Any, reference: Any, missing: str, w
         return out
     errors: list[tuple[float, float]] = []
     included = 0
-    broken: set[int] = set()  # error index k: interval (k, k+1) must not be integrated
+    broken: set[int] = set()
     clipped = False
     for i in range(lo, hi):
         time = m.t[i]

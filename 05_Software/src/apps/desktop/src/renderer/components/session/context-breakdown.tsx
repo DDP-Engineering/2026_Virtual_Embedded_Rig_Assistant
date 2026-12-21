@@ -1,4 +1,3 @@
-// REQ-UX-cc81d242, REQ-UX-e16d9d83, REQ-FUNC-66feb27c, REQ-FUNC-97540c87
 import {
   type Response as ChannelResponse,
   type ContextCategory,
@@ -24,7 +23,6 @@ const promptCategories = new Set<ContextCategory>([
   "programs",
   "tools",
 ]);
-/** The builder's block kinds of each category; the Machine block counts as Environment (REQ-FUNC-90aa3568). */
 const sectionKinds: Partial<Record<PromptCategory, readonly string[]>> = {
   workbench: ["workbench"],
   environment: ["environment", "machine"],
@@ -32,7 +30,6 @@ const sectionKinds: Partial<Record<PromptCategory, readonly string[]>> = {
   programs: ["programs"],
 };
 
-/** The text of one prompt category, cut from the request's own prompt by the builder's offsets. */
 export function promptCategoryText(prompt: ContextPrompt, category: PromptCategory): string {
   if (category === "tools")
     return prompt.tools
@@ -45,7 +42,6 @@ export function promptCategoryText(prompt: ContextPrompt, category: PromptCatego
       .filter((section) => kinds.includes(section.kind))
       .map((section) => prompt.system.slice(section.start, section.end))
       .join("\n\n");
-  // System rules: everything outside the workbench, environment, skills and program blocks, in order.
   const other = sections
     .filter((section) => Object.values(sectionKinds).some((kinds) => kinds.includes(section.kind)))
     .sort((a, b) => a.start - b.start);
@@ -105,7 +101,6 @@ const categoryIndex = {
   images: 15,
 } as const satisfies Record<ContextCategory, number>;
 
-/** Breakdown view of the context dialog: what the latest chat request was made of, by category. */
 export function ContextBreakdown({
   state,
   sessionId,
@@ -193,7 +188,6 @@ function PromptTextViewer({
   close,
 }: {
   sessionId: string;
-  /** The breakdown of the latest request; a new one means a new request whose text replaces this one. */
   request: unknown;
   category: PromptCategory;
   title: string;
@@ -208,7 +202,6 @@ function PromptTextViewer({
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new request's breakdown reads that request's text.
   useEffect(() => {
     let live = true;
-    // Read when the viewer opens and again for each new request while it stays open.
     api
       .invoke("session.context.prompt", { sessionId })
       .then((prompt) => live && setResult({ prompt }))

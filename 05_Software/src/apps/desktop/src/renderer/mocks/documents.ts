@@ -1,4 +1,3 @@
-// REQ-UX-28ad0003: deterministic offline mock documents use the real two-page fixture.
 import { type DocumentRecord, parseRef, type ViewerContent, veraError } from "@vera/shared";
 
 const pdf =
@@ -85,7 +84,6 @@ export function mockDocument(target: string, byPath: boolean): ViewerContent {
       kind: path.endsWith(".md") ? "markdown" : path.endsWith(".docx") ? "document" : "html",
       anchor: parsed?.kind === "heading" ? parsed.slug : null,
       sections: [
-        // Word files often open with text before their first heading: the untitled #h= section.
         ...(path.endsWith(".docx")
           ? [{ slug: "", path: [], text: "Review notes for the bench.", start: 1, end: 1 }]
           : []),

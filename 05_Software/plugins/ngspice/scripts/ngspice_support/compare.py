@@ -1,5 +1,3 @@
-"""Comparing and summarizing run folders (spec REQ-DATA-29b9a988 §6)."""
-
 from __future__ import annotations
 
 import hashlib
@@ -13,7 +11,6 @@ FIELDS = ("analysis", "temperature", "parameters", "sweep", "vectors")
 
 
 def load_run(folder: Path, shown: str) -> dict[str, Any]:
-    """A run folder's result.json, with every artifact it lists checked against its SHA-256."""
     try:
         result = json.loads((folder / "result.json").read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
@@ -61,7 +58,6 @@ def differences(a: dict[str, Any], b: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 def _values(result: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """A run's measurements by id; a sweep's per-measurement means."""
     if result.get("summary"):
         return {f"{key} (mean)": {"status": "ok", "value": value["mean"]} for key, value in result["summary"].items()}
     return {m["id"]: m for m in result.get("measurements", [])}

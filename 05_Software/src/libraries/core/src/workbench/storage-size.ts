@@ -5,7 +5,6 @@ import { veraError, veraErrorSchema } from "@vera/shared";
 const missing = (error: unknown) =>
   ["ENOENT", "ENOTDIR"].includes((error as NodeJS.ErrnoException).code ?? "");
 
-/** Sums ordinary file lengths inside .vera without following links or reading file contents. */
 export async function workbenchStorageBytes(folder: string, check: () => void): Promise<number> {
   const root = join(folder, ".vera");
   try {
@@ -37,7 +36,6 @@ export async function workbenchStorageBytes(folder: string, check: () => void): 
           }
         }
       } catch (error) {
-        // Temporary files and cache folders may disappear during normal indexing.
         if (!missing(error)) throw error;
       }
     }

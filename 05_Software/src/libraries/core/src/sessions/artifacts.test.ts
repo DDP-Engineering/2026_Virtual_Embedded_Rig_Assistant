@@ -1,4 +1,3 @@
-// REQ-FUNC-bf809842 REQ-DATA-e3d4d5ba REQ-FUNC-997412a4 REQ-FUNC-b3d37df6 REQ-SEC-86010eb5
 import { createHash } from "node:crypto";
 import { link, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -285,7 +284,6 @@ it("saves the script output, metadata/event and valid/missing citations without 
 });
 
 it("explains rejected names, byte limits and duplicate artifact saves", { timeout: 15_000 }, async () => {
-  // Not file names at all: empty, traversal, a drive, a device, or no letter or digit left.
   const bad = ["", ".", "..", "../summary.md", "a/../b.md", "C:evil", "CON", "NUL.txt", "报告.md"];
   const { service, handle } = await setup([
     ...bad.map((name) => save({ name, content: "bad" })),
@@ -338,7 +336,6 @@ it("saves an unportable name under a portable one and says which", async () => {
       status: "ok",
       result: { ref: `artifact:${saved}`, bytes: 4, savedAs: saved },
     });
-  // A name that needs no change reports none.
   expect(results.at(-1)?.result).toEqual({ ref: "artifact:plain.md", bytes: 4 });
   expect(service.listArtifacts(s.id).map(({ name }) => name)).toEqual([
     ...names.map(([, saved]) => saved),
@@ -350,7 +347,6 @@ it("treats a name that differs only in letter case as the artifact that exists",
   const { store, artifactHost: host, session } = await direct();
   const signal = new AbortController().signal;
   await store.save(host, { name: "Report.md", content: "one" }, signal);
-  // The refusal names the artifact, so the next call can replace it instead of meeting a second refusal.
   await expect(store.save(host, { name: "report.md", content: "two" }, signal)).rejects.toThrow(
     "Artifact Report.md already exists. Set overwrite:true to replace it.",
   );
@@ -695,9 +691,7 @@ it("finds an artifact by any part of its name, in any letter case and as it was 
   expect(names(0)).toEqual(["Report.md"]);
   expect(names(1)).toEqual(["Test-Plan.md"]);
   expect(names(2)).toEqual(["firmware-comparison-1.2.md"]);
-  // An empty filter lists everything, newest first.
   expect(names(3)).toEqual(["firmware-comparison-1.2.md", "Report.md", "Test-Plan.md"]);
-  // No match is told apart from nothing saved.
   expect(results[4]?.value).toEqual({ artifacts: [], savedInSession: 3 });
   expect(results[5]).toMatchObject({ status: "ok", value: { text: "1: report", ref: "artifact:Report.md" } });
   expect(results[6]).toMatchObject({

@@ -12,7 +12,6 @@ import {
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-/** The Settings sections for the navigation; apart from settings.tsx so the page itself loads on first open (D4). */
 export function useSettingsSections() {
   const { t } = useTranslation();
   return [

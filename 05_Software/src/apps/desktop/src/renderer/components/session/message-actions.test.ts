@@ -112,7 +112,6 @@ it("confirms a copy with a check mark and a polite announcement for two seconds;
     expect(copy).toHaveBeenLastCalledWith(text);
     expect(button.hasAttribute("data-copied")).toBe(true);
     expect(button.querySelector("svg")?.classList.contains("lucide-check")).toBe(true);
-    // The name stays the action; the tooltip and the live region confirm it.
     expect(button.getAttribute("aria-label")).toBe("Copy code block");
     expect(button.title).toBe(i18n.t("documents.copied"));
     expect(status()?.textContent).toBe(i18n.t("documents.copied"));

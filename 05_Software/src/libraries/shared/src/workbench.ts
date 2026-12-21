@@ -13,7 +13,6 @@ import {
 } from "./session.js";
 import { questionTimeoutMinutesSchema } from "./session-questions.js";
 
-/** Portable stored folder syntax; host resolution additionally checks the local directory. */
 export const additionalFolderSchema = z
   .string()
   .min(1)
@@ -53,23 +52,15 @@ export const additionalFoldersSchema = z
   );
 
 export const workbenchIdSchema = z.string().regex(/^wb_[0-7][0-9A-HJKMNP-TV-Z]{25}$/);
-/** A file size in MB (1 MB = 1,048,576 bytes); zod rejects NaN and infinite numbers. */
 const fileMB = z.number().positive().max(500);
 const fileCount = z.number().int().positive();
 const docs = z.looseObject({
   include: z.array(z.string()).default(["docs/**"]),
   exclude: z.array(z.string()).default([]),
-  /** The root and nested .gitignore files also exclude paths from indexing and the Files tab. */
   gitignore: z.boolean().default(true),
-  /**
-   * The size limit of PDF and Office documents, up to 500 MB; 100 MB when unset (REQ-FUNC-133f57ee). Text
-   * has its own Advanced setting, textFileMB.
-   */
   maxFileMB: fileMB.optional(),
-  /** "Maximum indexed files" from Documents & RAG: above it indexing stops until "Index anyway". */
   maxFiles: fileCount.default(10000),
 });
-/** The documentation settings of a workbench, for validating a draft before it is saved. */
 export const workbenchDocsSchema = docs;
 export const workbenchEmbeddingsSchema = z
   .strictObject({
@@ -88,16 +79,13 @@ export const embeddingSwitchApprovalSchema = z.strictObject({
 export type EmbeddingSwitchApproval = z.infer<typeof embeddingSwitchApprovalSchema>;
 
 const disabled = z.looseObject({ disabled: z.array(z.string().min(1)).default([]) });
-/** Plugins run programs, so a workbench enables each one explicitly. */
 const plugins = z.looseObject({ enabled: z.array(z.string().min(1)).default([]) });
-/** Presentation only: execution, permissions and stored session history are unchanged. */
 export const chatDetailSchema = z.enum(["verbose", "normal", "minimal"]);
 export type ChatDetail = z.infer<typeof chatDetailSchema>;
 const chat = z.looseObject({
   detail: chatDetailSchema.default("normal"),
   suggest_next_steps: nextStepsPreferenceSchema.optional(),
 });
-/** Content tabs in display order; Close is a control, not a configurable tab. */
 export const rightPanelTabIds = [
   "docs",
   "changes",
@@ -108,7 +96,6 @@ export const rightPanelTabIds = [
   "context",
 ] as const;
 export type RightPanelTab = (typeof rightPanelTabIds)[number];
-/** Shown for a new workbench and after Restore defaults. */
 export const defaultRightPanelTabs: readonly RightPanelTab[] = rightPanelTabIds.filter(
   (id) => id !== "bookmarks" && id !== "runs" && id !== "context",
 );
@@ -125,24 +112,19 @@ const workbenchInterface = z.looseObject({
   git_status: z.boolean().default(false),
   file_open_mode: workbenchFileOpenMode,
 });
-/** Defaults for the agent's search_docs when it passes no k or mode of its own. */
 export const workbenchRetrievalSchema = z.looseObject({
   results: z.number().int().min(1).max(20).default(8),
   mode: z.enum(["hybrid", "keyword", "semantic"]).default("hybrid"),
 });
 export type WorkbenchRetrieval = Pick<z.infer<typeof workbenchRetrievalSchema>, "results" | "mode">;
-/** A workbench's stored role: one built-in role ID, or none for Core alone (REQ-DATA-975621a4). */
 export const workbenchPromptRoleSchema = z.enum(["none", ...promptRoleIds] as const);
 export type WorkbenchPromptRole = z.infer<typeof workbenchPromptRoleSchema>;
 const agent = z.looseObject({
   allowed_commands: storedCommandPrefixesSchema.default([]),
   question_timeout_minutes: questionTimeoutMinutesSchema.optional(),
   permission_mode: permissionModeSchema.default("ask"),
-  /** Older choice, read only while prompt_role is absent: core = no role, policy or absent = electronics. */
   prompt_profile: promptProfileSchema.optional(),
-  /** The one role beside the core rules, or none (REQ-DATA-4e15c1c3); sessions record the role of their first request. */
   prompt_role: workbenchPromptRoleSchema.optional(),
-  /** Machine snapshot and local time for new sessions (REQ-DATA-27aa1ed7); absent means on. */
   environment_context: z.boolean().optional(),
   model: z
     .string()
@@ -171,28 +153,23 @@ export const workbenchSchema = z.looseObject({
   chat: chat.default({ detail: "normal" }),
   interface: workbenchInterface.default({ right_panel_tabs: [...defaultRightPanelTabs], git_status: false }),
   agent: agent.default({ permission_mode: "ask", model: null, allowed_commands: [] }),
-  /** Workbench-scope Advanced values, validated when saved and when resolved (REQ-DATA-33a90ef2). */
   advanced: z.record(z.string(), z.unknown()).optional(),
 });
 export type WorkbenchConfig = z.infer<typeof workbenchSchema>;
-/** The workbench's prompt roles, none or one; without a stored role, the older profile decides. */
 export function resolvePromptRoles(config: Pick<WorkbenchConfig, "agent">): PromptRole[] {
   const { prompt_role, prompt_profile } = config.agent;
   if (prompt_role === undefined) return promptRolesOfProfile(prompt_profile ?? "policy");
   return prompt_role === "none" ? [] : [prompt_role];
 }
-/** Whether new sessions of the workbench record a machine snapshot and local times; absent means on. */
 export function resolveEnvironmentContext(config: Pick<WorkbenchConfig, "agent">): boolean {
   return config.agent.environment_context ?? true;
 }
-/** The workbench's Files preference, or the current app preference when inherited. */
 export function resolveFileOpenMode(
   app: FileOpenMode | undefined,
   workbench: WorkbenchConfig["interface"]["file_open_mode"],
 ): FileOpenMode {
   return workbench === undefined || workbench === "inherit" ? (app ?? defaultFileOpenMode) : workbench;
 }
-/** The specified English user-editable starting context. */
 export function workbenchTemplate(name: string): string {
   return `# ${name}\n\n## Device under test\nBoard, MCU, revision, key parts.\n\n## Bench setup\nPower, probes, programmers, interfaces and where they connect.\n\n## Conventions\nHow results, logs and notes are named and where they go.\n\n## Known issues\nLab or hardware quirks the agent should check first.\n`;
 }
@@ -221,7 +198,6 @@ export const workbenchPatchSchema = z.strictObject({
       include: z.array(z.string()).optional(),
       exclude: z.array(z.string()).optional(),
       gitignore: z.boolean().optional(),
-      /** null removes the limit. */
       maxFileMB: fileMB.nullable().optional(),
       maxFiles: fileCount.optional(),
     })
@@ -269,7 +245,6 @@ export const pinnedSchema = z.strictObject({ content: z.string(), oversized: z.b
 const count = z.number().int().nonnegative();
 export const documentScanKindSchema = z.enum(["pdf", "office", "markdown", "html", "text"]);
 export type DocumentScanKind = z.infer<typeof documentScanKindSchema>;
-/** Documentation folders found in a chosen folder: first-level names and counts only, never file names. */
 export const documentScanSchema = z.strictObject({
   folders: z
     .array(
@@ -284,18 +259,11 @@ export const documentScanSchema = z.strictObject({
 });
 export type DocumentScan = z.infer<typeof documentScanSchema>;
 const globSpecial = /[[\](){}*?|]/g;
-/**
- * The include pattern selecting everything below a literal workbench-relative folder. Glob
- * metacharacters are bracket-escaped because backslashes are path separators here, and a leading
- * "!" (an exclusion in include lists) is written as the extglob "@(!)".
- */
 export function documentFolderPattern(folder: string): string {
-  // The workbench folder itself: its own files, not everything below it.
   if (folder === ".") return "*";
   const escaped = folder.replace(globSpecial, (c) => `[${c}]`);
   return `${escaped.startsWith("!") ? `@(!)${escaped.slice(1)}` : escaped}/**`;
 }
-/** The literal folder a pattern from documentFolderPattern selects, or undefined for any other glob. */
 export function documentPatternFolder(pattern: string): string | undefined {
   if (pattern === "*") return ".";
   if (!pattern.endsWith("/**")) return undefined;

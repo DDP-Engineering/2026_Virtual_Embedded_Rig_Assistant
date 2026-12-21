@@ -36,7 +36,6 @@ export const memorySearchTool: ToolDefinition = {
   },
 };
 
-// The limits the save applies (`memoryNoteInputSchema`), so the model is not offered room the save refuses.
 const draft = z.strictObject({
   title: z.string().max(120).describe("At most 120 characters."),
   body: z.string().max(4096).describe("At most 4096 bytes as UTF-8; non-ASCII text uses more than one byte."),

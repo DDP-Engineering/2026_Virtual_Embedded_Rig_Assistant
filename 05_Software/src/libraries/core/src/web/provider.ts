@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-/** Agent-facing contracts are independent of MCP and the selected search vendor. */
 export interface WebSource {
   title: string;
   url: string;
@@ -11,9 +10,7 @@ export interface WebResult {
   retrievedAt: string;
   sources: WebSource[];
   truncated: boolean;
-  /** A page read that stopped before the page's end: where the next read continues. */
   nextOffset?: number;
-  /** The page's whole length, given with nextOffset when the provider returned all of it. */
   totalCharacters?: number;
 }
 export interface WebSearchRequest {
@@ -29,21 +26,13 @@ export interface WebReadRequest {
 export interface WebProvider {
   search(request: WebSearchRequest, signal: AbortSignal): Promise<WebResult>;
   read(request: WebReadRequest, signal: AbortSignal): Promise<WebResult>;
-  /** Leases a provider connection for calls belonging to one agent turn. */
   forTurn?(): WebProvider & { close(): void };
 }
 
-/** web_read and web_search: the web provider fetches the URL, so it carries no user name or password. */
 export const WEB_URL_REQUIRED =
   "Use an HTTP or HTTPS URL of at most 4096 characters without a user name or password.";
-/** web_download connects from this computer and sends a URL's user name and password as Basic authentication. */
 export const DOWNLOAD_URL_REQUIRED = "Use an HTTP or HTTPS URL of at most 4096 characters.";
 
-/**
- * The URL syntax rule of the web tools: an http(s) URL of at most 4096 characters, with a user name and password
- * only where `credentials` allows them. Any host passes, public or on the local network; a web provider cannot
- * reach a local one and reports the failure.
- */
 export function webUrl(value: string, credentials = false): string {
   const required = credentials ? DOWNLOAD_URL_REQUIRED : WEB_URL_REQUIRED;
   let url: URL;
@@ -61,12 +50,7 @@ export function webUrl(value: string, credentials = false): string {
   return url.href;
 }
 
-/**
- * The most text of one page a provider is asked for; web_read returns windows of it. About 1 700 datasheet
- * pages, and below the 6 000 000 that Exa accepts (it refuses the whole request above its own maximum).
- */
 export const WEB_PAGE_CHARACTERS = 4_000_000;
-/** The reply size that carries a page of that length. */
 export const WEB_PAGE_BYTES = 16 * 1024 * 1024;
 
 export const webSearchSchema = z.strictObject({
@@ -91,16 +75,10 @@ export const webReadSchema = z.strictObject({
   offset: z.number().int().min(0).max(WEB_PAGE_CHARACTERS).default(0),
 });
 
-/**
- * One window of a page's text. A provider asks for the page up to WEB_PAGE_CHARACTERS and cuts the window
- * here, so a long document can be continued or entered anywhere; `complete` is false when the text itself
- * stopped at that size.
- */
 export function pageWindow(text: string, offset: number, maxCharacters: number, complete = true) {
   if (offset > 0 && offset >= text.length)
     throw Error(`The page has ${text.length} characters. Use a smaller offset.`);
   let end = Math.min(text.length, offset + maxCharacters);
-  // Never leave half of a surrogate pair at the cut.
   const last = text.charCodeAt(end - 1);
   if (end < text.length && last >= 0xd800 && last <= 0xdbff) end--;
   const more = end < text.length;
@@ -112,11 +90,6 @@ export function pageWindow(text: string, offset: number, maxCharacters: number, 
   };
 }
 
-/**
- * The last pages web_read fetched, so the later windows of a page reuse its text instead of fetching up to
- * WEB_PAGE_CHARACTERS again (V4). A few entries for a short time, keyed by provider and URL; a failed fetch
- * is not kept.
- */
 export class WebPageCache {
   private readonly pages = new Map<string, { at: number; page: unknown }>();
   constructor(

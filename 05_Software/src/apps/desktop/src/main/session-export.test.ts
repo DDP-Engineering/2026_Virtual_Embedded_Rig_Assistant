@@ -1,4 +1,3 @@
-// REQ-SEC-17075aa1; authored native port scenarios, execution deferred.
 import { mkdir, mkdtemp, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

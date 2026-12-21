@@ -1,10 +1,3 @@
-"""Reading a comparison request tolerantly (spec REQ-DATA-6b26f2a5 §2).
-
-Missing, misspelled or out-of-range data never stops a run: each field takes a default or a tolerant reading, and
-every such reading is recorded as a note that the comparison lists with its warnings. A `parts_search` device or
-offer can be pasted as it is. Only text that is not a JSON object is refused.
-"""
-
 from __future__ import annotations
 
 import json
@@ -18,7 +11,7 @@ from . import names
 from .units import Quantity, Range, read_value
 
 TEXT_LIMIT = 500
-PRICE_LIMIT = 1_000_000_000  # a unit price; with order quantities up to 1e12 the extended price stays finite
+PRICE_LIMIT = 1_000_000_000
 CURRENCY = re.compile(r"[A-Za-z]{3}")
 BASES = ("min", "typ", "max", "nominal", "rating", "limit")
 _CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f  ]")
@@ -60,8 +53,8 @@ class Problem:
 @dataclass
 class Condition:
     name: str
-    op: str  # <=, >=, ==, within
-    value: Quantity | Range | None  # None: the value could not be read
+    op: str
+    value: Quantity | Range | None
     given: str
 
 
@@ -69,8 +62,8 @@ class Condition:
 class Constraint:
     id: str
     parameter: str
-    op: str  # <=, >=, ==, in, covers, within
-    value: Quantity | Range | str | list[str] | None  # None: unreadable, every device stays unknown
+    op: str
+    value: Quantity | Range | str | list[str] | None
     conditions: list[Condition]
     given: str = ""
 
@@ -80,7 +73,7 @@ class Parameter:
     name: str
     value: Quantity | Range | str
     basis: str
-    conditions: dict[str, tuple[str, Quantity | Range | str]]  # key -> (name as written, value)
+    conditions: dict[str, tuple[str, Quantity | Range | str]]
     source: dict[str, Any]
     status: str
     index: int
@@ -139,12 +132,10 @@ class Request:
 
 
 def fold(text: str) -> str:
-    """Identities compare without letter case and with runs of spaces as one."""
     return " ".join(text.split()).casefold()
 
 
 def load_json(text: str, notes: list[str] | None = None) -> dict[str, Any]:
-    """One JSON object; a key given twice keeps its last value (with a note) and non-finite numbers are refused."""
     sink = notes if notes is not None else []
 
     def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -185,7 +176,6 @@ def _key(name: str) -> str:
 
 
 def price_text(value: Any) -> float | None:
-    """A unit price from a number or a supplier's price text ("0,42 €", "$1,234.56"), else None."""
     if isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
@@ -223,8 +213,6 @@ class _Reader:
 
     def fields(self, node: Any, path: str, known: tuple[str, ...], synonyms: dict[str, str] | None = None,
                quiet: tuple[str, ...] = ()) -> dict[str, Any]:
-        """The node's fields under their canonical names: letter case, `_` and `-` are ignored, a synonym maps to
-        its field and an unknown field is ignored with a note."""
         if not isinstance(node, dict):
             if node is not None:
                 self.note(path, "this is not a JSON object and was ignored")
@@ -265,7 +253,7 @@ class _Reader:
         elif isinstance(value, (int, float)):
             number = float(value)
         elif isinstance(value, str) and re.fullmatch(r"\s*[+-]?\d{1,3}(?:[\s.,']\d{3})+\s*", value):
-            number = float(re.sub(r"[\s.,']", "", value))  # "1,000" and "1.000" are thousands
+            number = float(re.sub(r"[\s.,']", "", value))
         elif isinstance(value, str) and re.fullmatch(r"\s*[+-]?\d+(?:[.,]\d+)?\s*", value):
             number = float(value.strip().replace(",", "."))
         if number is None or not math.isfinite(number):
@@ -352,7 +340,7 @@ def read(document: dict[str, Any], started: datetime, notes: list[str] | None = 
     replaces = _replaces(r, top.get("replaces"))
     raw_candidates = top.get("candidates")
     if isinstance(raw_candidates, dict) and isinstance(raw_candidates.get("devices"), list):
-        raw_candidates = raw_candidates["devices"]  # a whole parts_search result
+        raw_candidates = raw_candidates["devices"]
     if not isinstance(raw_candidates, list):
         if raw_candidates is not None:
             r.note("candidates", "this is not a list and was ignored")

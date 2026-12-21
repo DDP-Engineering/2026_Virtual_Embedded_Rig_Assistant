@@ -1,9 +1,3 @@
-// battery-simulation (REN-03, spec REQ-DATA-d91d48ca): the helper runs as a real process on VERA_SIM_PYTHON (a Python
-// with the plugin's pinned PyBaMM). tests/support/pybamm-reference.py drives the same PyBaMM directly as the reference.
-// Without VERA_SIM_PYTHON the helper tests report a skip.
-// REQ-DATA-d91d48ca REQ-FUNC-17051991 REQ-FUNC-be56a64e REQ-FUNC-0adcf77d REQ-FUNC-2c147c46 REQ-FUNC-3ab3862f
-// REQ-FUNC-14342ae0 REQ-FUNC-c62c09af REQ-FUNC-00269751 REQ-FUNC-a6c9e193 REQ-FUNC-ced5bdef REQ-FUNC-4bf2fe6b
-// REQ-FUNC-cc6fc83b REQ-SEC-f0375ffe REQ-PLAT-ae7fb067
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -112,7 +106,6 @@ reportSkip(
 );
 
 const q = (value: number, unit: string): Json => ({ value, unit });
-// The plugin spans SOC 0..100 % over the cell's rated 2.5..4.2 V window; the reference run does the same.
 const WINDOW = {
   "Open-circuit voltage at 0% SOC [V]": 2.5,
   "Lower voltage cut-off [V]": 2.5,
@@ -464,10 +457,8 @@ describe.skipIf(!python)("battery-simulation helper", () => {
     expect(doc.messages.join("\n")).toMatch(/profile-end/);
     expect(doc.messages.join("\n")).toMatch(/7 of 7 steps/);
     expect(value(doc, "End time")).toBeCloseTo(35, 3);
-    // Current steps: 0.5 A for 20 min and three 2 A minutes.
     expect(value(doc, "Discharged capacity")).toBeCloseTo((0.5 * 20) / 60 + (3 * 2) / 60, 3);
 
-    // At 15 % SOC a 10 A burst drops below 3.3 V at once: PyBaMM skips it, the run ends there.
     const burst = reference();
     burst.initialSoc = q(15, "%");
     burst.extrapolate = true;
@@ -492,7 +483,6 @@ describe.skipIf(!python)("battery-simulation helper", () => {
 
   it("reports a solver failure with its diagnostic and no series (REQ-FUNC-c62c09af)", async () => {
     const broken = reference();
-    // A 1 nm negative electrode: IDAS fails to converge at the first step.
     broken.parameters.overrides.push({
       name: "Negative electrode thickness [m]",
       value: 1e-9,
@@ -697,10 +687,8 @@ describe.skipIf(!python)("battery-simulation helper", () => {
     expect(doc.files.map((file: Json) => file.path)).toContain(`${RESULTS}/${lithium}/profile.csv`);
     expect(doc.messages.join("\n")).toMatch(/2 of 2 steps/);
     expect(doc.assumptions.join("\n")).toMatch(/Each cell of the sized battery bat-li/);
-    // 2000 W / 0.95 over 8 blocks x 14 cells x 4 strings = 4.70 W per cell for 15 min.
     for (const row of series(simulated.id).slice(1))
       expect(Math.abs(row.power_w - 2000 / 0.95 / 448)).toBeLessThan(0.05);
-    // Modules with 2 cells in parallel at each series position: half the power per simulated cell.
     project.profile = { sizingExport: { run: `${RESULTS}/${lithium}`, parallelCells: 2 } };
     const halved = await simulate(project);
     expect(halved.code, halved.stdout).toBe(0);

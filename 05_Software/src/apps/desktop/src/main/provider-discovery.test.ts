@@ -134,7 +134,6 @@ it("rejects invalid/oversized responses and endpoints with credentials, queries 
   }
 });
 
-// U9 of the 2026-12-19 review: "Cannot reach {{endpoint}}" was shown without the endpoint.
 it("names the endpoint it cannot reach", async () => {
   const h = host();
   h.fetch.mockRejectedValue(new TypeError("fetch failed"));

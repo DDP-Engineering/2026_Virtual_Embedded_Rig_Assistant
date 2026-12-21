@@ -1,4 +1,3 @@
-// REQ-FUNC-83ad0f58: native Electron run of the echo-tools fixture plugin through the approval card.
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -20,7 +19,6 @@ async function launch(root: string, folder: string) {
   delete env.VERA_TEST_ALLOW_WRITES;
   env.VERA_REPLAY_DIR = join(here, "../fixtures/llm-scripts");
   env.VERA_TEST_DIALOG_PATH = folder;
-  // Provisioning is PLG-05: the instrumented build runs the fixture program with this Node.
   env.VERA_TEST_PROGRAMS = JSON.stringify({ "echo-tools/echo": { executable: process.execPath } });
   const app = await _electron.launch({
     executablePath: join(

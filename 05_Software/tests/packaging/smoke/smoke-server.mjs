@@ -1,4 +1,3 @@
-// REQ-TEST-8928f10f: normal OpenAI-compatible HTTP/SSE fixture, no app switches.
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
 

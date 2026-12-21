@@ -66,7 +66,6 @@ async function render(modelId: string) {
       ),
     ),
   );
-  // The form opens once the catalog query has resolved.
   for (let tries = 0; tries < 20 && !container.querySelector("[data-preset-model-output]"); tries++)
     await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
   const input = (name: string) => container.querySelector<HTMLInputElement>(`[data-preset-model-${name}]`);

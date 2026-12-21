@@ -1,11 +1,3 @@
-"""A CMake listfile tokenizer for the preflight (spec REQ-DATA-d8ecee6a section 4, REQ-SEC-8c4432cd).
-
-Follows the CMake language grammar closely enough that no command can hide from it: a leading byte-order mark, line
-comments, bracket comments `#[=*[ ... ]=*]`, quoted arguments with escapes, bracket arguments `[=*[ ... ]=*]` and
-nested parentheses in unquoted arguments. Yields every command invocation with its arguments; anything the grammar
-does not allow raises CMakeSyntax, which the preflight reports as a refusing finding.
-"""
-
 from __future__ import annotations
 
 import re
@@ -16,7 +8,7 @@ BRACKET_OPEN = re.compile(r"\[(=*)\[")
 
 
 class CMakeSyntax(Exception):
-    """Text the tokenizer cannot read as CMake commands."""
+    pass
 
 
 @dataclass(frozen=True)
@@ -27,7 +19,6 @@ class Command:
 
 
 def _bracket(text: str, start: int) -> tuple[str, int] | None:
-    """A bracket construct `[=*[ ... ]=*]` at `start`: its content and the index after it."""
     match = BRACKET_OPEN.match(text, start)
     if not match:
         return None
@@ -39,7 +30,6 @@ def _bracket(text: str, start: int) -> tuple[str, int] | None:
 
 
 def _skip_comment(text: str, index: int) -> int:
-    """Index after a comment starting at `index` (a '#')."""
     bracket = _bracket(text, index + 1)
     if bracket is not None:
         return bracket[1]

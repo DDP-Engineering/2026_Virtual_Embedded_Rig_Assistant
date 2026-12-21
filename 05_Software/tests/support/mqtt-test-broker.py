@@ -1,21 +1,3 @@
-"""A small MQTT 3.1.1 and 5 broker for the mqtt-tools tests, standard library only.
-
-It listens on 127.0.0.1 only: one plaintext port and one TLS port per `--tls CERT:KEY`, and prints
-`READY {"port": P, "tlsPorts": [..]}` on stdout. Clients authenticate against the users in the control file
-(`--control`, JSON, re-read every 50 ms); its switches inject the faults the tests need:
-
-  users              {"name": "password"}; anonymous connections are refused when users is non-empty
-  denySubscribe      filters whose SUBSCRIBE gets a failure reason code
-  denyPublish        topics whose PUBLISH (MQTT 5) gets PUBACK 0x87
-  dropOnPublish      topics: the broker closes the publisher's connection on such a PUBLISH, without PUBACK
-  duplicate          true: every QoS 1 delivery is sent twice, the second with the DUP flag
-  drop               {"nonce": N, "prefix": P}: once per nonce, close every connection whose client id starts with P
-  silent             true: accept TCP but never answer CONNECT
-
-Every packet event is appended to `--log` as one JSON line (client ids, topics, flags, sizes; never a password).
-QoS 2 is not supported. Not a product broker: test evidence only.
-"""
-
 from __future__ import annotations
 
 import argparse
@@ -218,7 +200,7 @@ class Client:
             if kind == 3:
                 self.on_publish(flags, body)
             elif kind == 4:
-                pass  # PUBACK from a subscriber
+                pass
             elif kind == 8:
                 self.on_subscribe(body)
             elif kind == 10:

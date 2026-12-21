@@ -1,12 +1,3 @@
-"""One broker connection of mqtt-tool on paho-mqtt 2.1.0 (spec REQ-DATA-96d18686 section 4).
-
-The helper drives paho's `loop()` itself and never calls `loop_forever` or `loop_start`, so paho neither
-reconnects nor resends on its own: a reconnect happens only where the operation asks for it (subscribe), and a
-PUBLISH is sent once (REQ-REL-b1ff1dd3). Every session is clean (REQ-FUNC-1bc7512d). With TLS the certificate chain
-and host name are verified in the handshake, before CONNECT is sent (REQ-SEC-bc6dcac7); each failure has its own
-code (REQ-REL-023ba532).
-"""
-
 from __future__ import annotations
 
 import secrets
@@ -23,13 +14,11 @@ from .credential import Credential
 from .profile import Profile
 from .report import Ended
 
-AUTH_REFUSED = {134, 135, 140}  # bad user name or password, not authorized, bad authentication method
+AUTH_REFUSED = {134, 135, 140}
 POLL = 0.05
 
 
 class StopFlag:
-    """Set by VERA's Stop (SIGTERM, or the break event on Windows); every wait checks it."""
-
     requested = False
 
 
@@ -93,7 +82,6 @@ class Connection:
         self.connected = False
 
     def open(self, revoked_code: str = "auth-failed") -> None:
-        """TCP, TLS, CONNECT and CONNACK; Ended with a distinct code on each failure."""
         self.connack, self.lost = None, None
         host, port = self.profile.data["broker"]["host"], self.profile.data["broker"]["port"]
         keepalive = self.profile.data["client"]["keepaliveS"]
@@ -129,7 +117,6 @@ class Connection:
             raise Ended("error", "protocol-error", f"The broker refused the connection: {self.connack}.")
 
     def pump(self, seconds: float = POLL) -> bool:
-        """Runs the network loop for up to `seconds`; False once the connection is lost."""
         end = time.monotonic() + seconds
         while True:
             if not self.connected:
@@ -143,7 +130,6 @@ class Connection:
                 return self.connected
 
     def wait(self, ready: Any, seconds: float, stoppable: bool = True) -> bool:
-        """Pumps until `ready()` holds, the time is up, Stop is requested (when `stoppable`) or the connection is lost."""
         deadline = time.monotonic() + seconds
         while not ready():
             if (stoppable and STOP.requested) or time.monotonic() > deadline or not self.pump():
@@ -171,11 +157,9 @@ class Connection:
         if not self.connected:
             return False
         result, mid = self.client.unsubscribe(filters)
-        # Not cut short by Stop: the UNSUBACK is what lets the result say the subscription ended.
         return result == mqtt.MQTT_ERR_SUCCESS and self.wait(lambda: mid in self.unsubacks, 2.0, stoppable=False)
 
     def close(self) -> bool:
-        """A normal DISCONNECT, so the broker publishes no Will; False when the connection was already gone."""
         if not self.connected:
             self.drop()
             return False

@@ -1,5 +1,3 @@
-// REQ-UX-4bea0002
-
 import { canonicalCitationRef, parseRef, type Reference, referenceLabel } from "@vera/shared";
 import { CircleQuestionMark, File, Files, Hash, List, Package, TriangleAlert } from "lucide-react";
 import { memo, type ReactNode, useMemo, useRef } from "react";
@@ -36,7 +34,6 @@ function remarkCitations() {
           text.startsWith("[[") && text.endsWith("]]")
             ? {
                 type: "citation",
-                // The chip, its validity and the viewer all use the canonical ref the session validated.
                 data: {
                   hName: "vera-citation",
                   hProperties: { dataRef: canonicalCitationRef(text.slice(2, -2)) },
@@ -58,7 +55,6 @@ function CitationChip({
 }: {
   reference: string;
   valid: boolean;
-  /** The reply is still arriving: its citations are checked when it is complete. */
   unchecked?: boolean | undefined;
   onOpen?: ((ref: string) => void) | undefined;
   captureSessionId?: string | undefined;
@@ -131,11 +127,6 @@ function CitationIcon({ kind }: { kind: Exclude<Reference["kind"], "capture"> })
   }[kind];
   return <Icon width="1em" height="1em" aria-hidden="true" />;
 }
-/**
- * A link to a file of the workbench (`mechanical/case-Base.stl`): relative, without a scheme, a drive, a leading slash
- * or `..`. Its path, else undefined. The main process still checks it like a Files-tree path (inside the workbench,
- * not ignored).
- */
 export function workbenchLinkPath(href: string): string | undefined {
   if (!href || href.length > 1024 || /^[a-z][a-z0-9+.-]*:/i.test(href) || /^[\\/#?]/.test(href))
     return undefined;
@@ -149,7 +140,6 @@ export function workbenchLinkPath(href: string): string | undefined {
     .replaceAll("\\", "/")
     .replace(/^(\.\/)+/, "")
     .replace(/\/+$/, "");
-  // Control characters never name a file.
   if (
     !path ||
     [...path].some((char) => char.charCodeAt(0) < 0x20) ||
@@ -167,7 +157,6 @@ function remarkBlockSource() {
         const lines = raw.split(/\r\n|\n|\r/);
         const opening = lines[0]?.match(/^ {0,3}(`{3,}|~{3,})/);
         const closing = lines.length > 1 ? lines.at(-1)?.match(/^[ >\t]*(`{3,}|~{3,})[ \t]*$/) : undefined;
-        // The parser includes a fence-looking content line in value when it did not close the block.
         const contentLines = node.value ? node.value.split(/\r\n|\n|\r/).length : 0;
         const complete =
           !!opening &&
@@ -191,16 +180,10 @@ function remarkBlockSource() {
 }
 const remarkPlugins = [remarkGfm, remarkCitations, remarkBlockSource];
 const chatRemarkPlugins = [...remarkPlugins, remarkChatFileLinks];
-// Each Markdown row creates a processor. Reuse the grammar registry, never the message tree or file.
 let highlight: ReturnType<typeof rehypeHighlight> | undefined;
 const rehypePlugins = [() => (highlight ??= rehypeHighlight())];
-/** A streaming reply is not highlighted: a long block would be coloured again on every frame (V3). */
 const NO_REHYPE_PLUGINS: typeof rehypePlugins = [];
 const NO_CITATIONS: { ref: string; valid: boolean }[] = [];
-/**
- * Renders message Markdown. Memoized on its props: the unified pipeline (GFM, citations, code
- * highlighting) runs again only when the text, the citations or the citation handler change (PERF-03).
- */
 export const Markdown = memo(function Markdown({
   text,
   citations = NO_CITATIONS,
@@ -213,7 +196,6 @@ export const Markdown = memo(function Markdown({
   streaming = false,
 }: {
   text: string;
-  /** The workbench whose files the message's links name: their context menu needs it. */
   workbenchId?: string | undefined;
   assistantActions?: boolean;
   streaming?: boolean;
@@ -221,7 +203,6 @@ export const Markdown = memo(function Markdown({
   onCitation?: ((ref: string) => void) | undefined;
   sessionId?: string | undefined;
   captureMessageId?: string | undefined;
-  /** An in-app target for a link (help pages); other links stay external-confirmed or inert. */
   link?: ((href: string) => { page: string; open: () => void } | undefined) | undefined;
 }) {
   const options = useRef({
@@ -244,7 +225,6 @@ export const Markdown = memo(function Markdown({
     assistantActions,
     streaming,
   };
-  // Keep chip DOM identity and keyboard focus through transcript refresh and modal updates.
   const components = useMemo<Components>(
     () => ({
       a: (props) => {
@@ -322,8 +302,6 @@ export const Markdown = memo(function Markdown({
       <ReactMarkdown
         remarkPlugins={sessionId && workbenchId && !streaming ? chatRemarkPlugins : remarkPlugins}
         rehypePlugins={streaming ? NO_REHYPE_PLUGINS : rehypePlugins}
-        // HTML in a message is shown as its text, never rendered: skipping it removed `<port>`,
-        // `std::vector<int>` and `x<y and y>z` from messages.
         components={components}
       >
         {text}

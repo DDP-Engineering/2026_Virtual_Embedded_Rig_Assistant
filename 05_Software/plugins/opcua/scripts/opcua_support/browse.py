@@ -1,6 +1,3 @@
-"""browse: hierarchical forward references from the profile's declared roots, level by level, within the depth and
-reference limit (spec REQ-DATA-cc17ab09 section 5, REQ-FUNC-aaefb45c). No other start node is browsed."""
-
 from __future__ import annotations
 
 from typing import Any
@@ -9,7 +6,7 @@ from . import values
 
 PER_NODE = 100
 HIERARCHICAL = 33
-CLASS_MASK = 1 | 2 | 4  # Object, Variable, Method
+CLASS_MASK = 1 | 2 | 4
 KIND_LETTERS = {"Numeric": "i", "TwoByte": "i", "FourByte": "i", "String": "s", "Guid": "g", "ByteString": "b"}
 
 

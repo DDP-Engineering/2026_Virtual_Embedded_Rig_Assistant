@@ -1,16 +1,8 @@
-"""Writes small Adafruit-style CircuitPython bundle zips for the circuitpython tests (no download).
-
-Usage: make-circuitpython-bundle.py <out-dir> <tag>. Writes adafruit-circuitpython-bundle-{py,9.x-mpy,10.x-mpy}-<tag>.zip
-with the layout of the real bundle (<root>/lib/..., <root>/requirements/<name>/requirements.txt and pyproject.toml).
-.mpy files carry the CircuitPython 9+ header C\\x06 and a version string, except adafruit_bad (C\\x05, CircuitPython 8).
-"""
-
 import sys
 import zipfile
 from pathlib import Path
 
 LIBRARIES = {
-    # name: (files below lib/, version, requirements.txt, circup_dependencies)
     "adafruit_bme280": (["adafruit_bme280/__init__", "adafruit_bme280/basic", "adafruit_bme280/advanced"], "2.6.4", "Adafruit-Blinka\nadafruit-circuitpython-busdevice\nadafruit-circuitpython-register>=1.0\n", None),
     "adafruit_bus_device": (["adafruit_bus_device/__init__", "adafruit_bus_device/i2c_device"], "5.2.10", "", None),
     "adafruit_register": (["adafruit_register/__init__", "adafruit_register/i2c_bit"], "1.10.1", "adafruit-circuitpython-busdevice\n", None),

@@ -1,5 +1,3 @@
-"""Building a libFuzzer target with sanitizers (spec REQ-DATA-19157fe0 section 4)."""
-
 from __future__ import annotations
 
 import hashlib
@@ -71,7 +69,6 @@ def flags(sanitizers: str, std: str | None, defines: list[str], includes: list[P
 
 
 def windows_runtime(clang: Path) -> tuple[list[str], list[Path]]:
-    """The libFuzzer archive to link whole and the runtime DLLs to copy next to the target (llvm-mingw)."""
     try:
         done = subprocess.run([str(clang), "-print-resource-dir"], capture_output=True, timeout=60, check=False, stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired) as error:
@@ -107,7 +104,6 @@ def build(clang: Path, folder: Path, files: list[Path], compile_flags: list[str]
 
 
 def stale(cwd: Path, record: dict[str, Any], folder: Path) -> list[str]:
-    """Files of a build whose current hash differs from the recorded one."""
     changed = []
     for item in [record.get("harness") or {}, *(record.get("sources") or [])]:
         path = cwd / str(item.get("file"))
@@ -132,7 +128,6 @@ def load(folder: Path) -> dict[str, Any]:
         raise refuse("build", f"{folder.name} is not a fuzz build run (build.json missing or unreadable).") from error
     if record.get("kind") != "vera-fuzz-build" or record.get("format") != 1 or record.get("state") != "completed":
         raise refuse("build", f"{folder.name} is not a completed format-1 fuzz build.")
-    # Only the target this helper builds can run: a bare name in the build folder, never a path build.json invents.
     target = (record.get("target") or {}).get("file")
     if target not in ("target", "target.exe") or not (folder / target).is_file() or (folder / target).is_symlink():
         raise refuse("build", f"{folder.name}/build.json does not name this build's own target.")
@@ -140,7 +135,6 @@ def load(folder: Path) -> dict[str, Any]:
 
 
 def current_compiler(record: dict[str, Any]) -> tuple[Path | None, list[str]]:
-    """The compiler VERA resolved now, and why the build no longer matches it (a different compiler binary)."""
     given = os.environ.get("VERA_PROGRAM_CLANG")
     if not given or not Path(given).is_file():
         return None, []

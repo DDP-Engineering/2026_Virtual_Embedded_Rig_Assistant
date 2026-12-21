@@ -1,6 +1,3 @@
-"""Run-folder artefacts (spec REQ-DATA-0f9e36a3 §6, §9): series.csv, plot.svg, result.json and report.md, which name
-inputs relative to the working directory and quote netlist and LTspice text as written."""
-
 from __future__ import annotations
 
 import csv
@@ -30,7 +27,6 @@ def series_csv(columns: list[str], rows: list[list[float]]) -> str:
 
 
 def plot_svg(columns: list[str], rows: list[list[float]], log_x: bool, title: str) -> str:
-    """One panel per vector, linear axes (logarithmic x for frequency sweeps), at most 2 000 points per panel."""
     width, panel, margin = 720, 160, 50
     vectors = columns[1:]
     height = margin + panel * max(len(vectors), 1) + 20

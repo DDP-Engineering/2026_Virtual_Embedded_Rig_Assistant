@@ -1,5 +1,3 @@
-"""Create deterministic saved captures with known offline comparison outcomes."""
-
 import struct
 import sys
 from pathlib import Path

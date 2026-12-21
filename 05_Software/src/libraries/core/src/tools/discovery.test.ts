@@ -71,7 +71,6 @@ it.runIf(process.platform === "win32")("matches glob patterns without letter cas
   );
   expect((await call("DOCS/*.Md")).paths).toEqual(["docs/new.md", "docs/old.md"]);
   expect((await call("*.MD", "docs/old.md")).paths).toEqual(["docs/old.md"]);
-  // The runtime and VCS folders stay out of the search in any letter case.
   expect(JSON.stringify(await call("**/*.TXT"))).not.toMatch(/node_modules|\.vera\/|\.git\//);
 });
 
@@ -129,7 +128,6 @@ it("lists default depth and depths1 to3 with ignores and confined ordinary entri
   expect(api.listTool).toBeDefined();
   const ctx = api.createToolContext(root);
   const top = await api.listTool.execute(ctx, {}, signal());
-  // A link or junction is named but not followed (M12).
   expect(top.entries).toEqual([
     { name: "docs", type: "directory", bytes: 0 },
     { name: "escape", type: "link" },
@@ -141,7 +139,6 @@ it("lists default depth and depths1 to3 with ignores and confined ordinary entri
   );
 });
 it("lists every shallower entry before a large folder's children and says how to see more", async () => {
-  // H4: depth-first, one folder with many files hid every later top-level folder.
   await mkdir(join(root, "area/aaa"), { recursive: true });
   await mkdir(join(root, "area/zzz"), { recursive: true });
   await writeFile(join(root, "area/zzz.md"), "z");
@@ -155,15 +152,12 @@ it("lists every shallower entry before a large folder's children and says how to
   const listed = await api.listTool.execute(ctx, { path: "area", depth: 2 }, signal());
   const names = (listed.entries as { name: string }[]).map((entry) => entry.name);
   expect(names).toEqual(expect.arrayContaining(["area/aaa", "area/zzz", "area/zzz.md"]));
-  // Returned in tree order: a folder's children follow it, before its next sibling.
   expect(names.indexOf("area/aaa/0.md")).toBe(names.indexOf("area/aaa") + 1);
   expect(names.indexOf("area/zzz")).toBeGreaterThan(names.indexOf("area/aaa/0.md"));
   expect(names.length).toBeLessThan(83);
   expect(listed).toMatchObject({ truncated: true, note: expect.stringMatching(/list a subfolder/) });
   expect(JSON.stringify(listed).length).toBeLessThanOrEqual(2000);
 });
-// M12 of the 2026-12-19 review: at depth 2 one large folder took the whole budget, a sibling folder looked
-// empty, the note did not say where the cut was, and junctions vanished without a marker.
 it("shares the room among the folders of one level and names the folders it cut", async () => {
   for (const folder of ["area/big", "area/small", "area/zlinks"])
     await mkdir(join(root, folder), { recursive: true });
@@ -184,10 +178,8 @@ it("shares the room among the folders of one level and names the folders it cut"
   const listed = await api.listTool.execute(ctx, { path: "area", depth: 2 }, signal());
   const entries = listed.entries as { name: string; type: string }[];
   const names = entries.map((entry) => entry.name);
-  // The sibling after the large folder keeps its entries, and the junction is marked, not followed.
   expect(names).toEqual(expect.arrayContaining(["area/small/a.md", "area/small/b.md", "area/small/c.md"]));
   expect(entries).toContainEqual({ name: "area/zlinks/out", type: "link" });
-  // A link to a folder the workbench ignores stays out.
   expect(names).not.toContain("area/zlinks/hidden-link");
   expect(names.filter((name) => name.startsWith("area/big/")).length).toBeGreaterThan(10);
   expect(listed).toMatchObject({
@@ -220,7 +212,6 @@ it("globs newest first with relative base and caps at500", async () => {
   const many = await api.globTool.execute(ctx, { pattern: "many/*.md" }, signal());
   expect(many.paths).toHaveLength(500);
   expect(many.truncated).toBe(true);
-  // The cut list says how many match (M13).
   expect(many).toMatchObject({ found: 501, note: expect.stringMatching(/^501 files match; the 500 newest/) });
 });
 it("leaves runtime, VCS and dependency folders out of a Bypass search unless they are asked for", async () => {
@@ -229,11 +220,9 @@ it("leaves runtime, VCS and dependency folders out of a Bypass search unless the
     ((await api.globTool.execute(ctx, args, signal())).paths as string[]).map((path) =>
       path.replaceAll("\\", "/"),
     );
-  // A search of everything finds the sources; these folders sort first and would fill the result.
   const everything = await paths({ pattern: "**/*" });
   expect(everything.some((path) => path.endsWith("docs/new.md"))).toBe(true);
   expect(everything.join("\n")).not.toMatch(/(^|\/)(node_modules|\.git|\.vera)\//m);
-  // Named in the pattern or as the search path, each is still searched in Bypass.
   expect(await paths({ pattern: "node_modules/**" })).toEqual([
     expect.stringMatching(/node_modules\/test\.txt$/),
   ]);
@@ -241,7 +230,6 @@ it("leaves runtime, VCS and dependency folders out of a Bypass search unless the
     expect.stringMatching(/\.git\/test\.txt$/),
   ]);
 });
-// REQ-FUNC-da830c44
 it("globs up to the session's Glob results, newest first", async () => {
   const limits: Record<string, number> = { globResults: 100 };
   const ctx = { ...api.createToolContext(root), advanced: ((key: string) => limits[key]) as never };
@@ -268,7 +256,6 @@ it("bounds list metadata work by the response budget and keeps the glob discover
   const entries = listed.entries as { name: string }[];
   expect(entries.length).toBeLessThan(5000);
   expect(JSON.stringify(listed).length).toBeLessThanOrEqual(32000);
-  // One base resolution, one per delivered entry, and one entry that did not fit.
   expect(resolved).toHaveBeenCalledTimes(entries.length + 2);
   expect(entries[0]?.name).toBe("big/0.md");
   resolved.mockRestore();
@@ -277,7 +264,6 @@ it("bounds list metadata work by the response budget and keeps the glob discover
   expect(await api.globTool.execute(ctx, { pattern: "big/*.md" }, signal())).toMatchObject({
     truncated: true,
   });
-  // REQ-FUNC-da830c44: at the largest Glob results value, more files than examined still mark the result.
   const widest = { ...ctx, advanced: ((key: string) => (key === "globResults" ? 5000 : 0)) as never };
   expect(await api.globTool.execute(widest, { pattern: "big/*.md" }, signal())).toMatchObject({
     truncated: true,
@@ -295,6 +281,5 @@ it("leaves what Git ignores out of a workbench search, unless the search names t
     (await discoverFiles(guard, path, "**/*", signal())).map((file) => file.path).sort();
   expect(await names(".")).toEqual(expect.arrayContaining(["src/main.c"]));
   expect((await names(".")).filter((path) => /^build\/|\.o$/.test(path))).toEqual([]);
-  // Asking for the build folder itself is a deliberate look inside it.
   expect(await names("build")).toEqual(["build/gen/compile_commands.json"]);
 });

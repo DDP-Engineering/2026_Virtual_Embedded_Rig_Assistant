@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-// REQ-UX-73dd7a9b
 import type { SessionState } from "@vera/shared";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -139,7 +138,6 @@ it("shows what a commit records and offers to always allow the program command",
   );
   expect(container.querySelector("[data-approval-preview]")?.textContent).toBe(program.preview);
   expect(container.textContent).toContain("This commit records");
-  // The message is one argument: the command line shows its line breaks escaped.
   expect(container.querySelector("[data-approval-command]")?.textContent).toBe(
     'git commit -m "Fix UART overrun\\n\\nThe ring buffer wrapped."',
   );
@@ -160,7 +158,6 @@ it("shows what a commit records and offers to always allow the program command",
     decision: "approved",
     commandPrefix: "git commit",
   });
-  // A command that needs the typed word, and a trial plugin, are never offered.
   for (const change of [{ risk: "irreversible", confirm: "reset" }, { trial: true }]) {
     await act(async () =>
       root?.render(
@@ -414,7 +411,6 @@ it("puts focus in the message box after a decision made on the card, and leaves 
   approve()?.focus();
   await act(async () => approve()?.click());
   expect(document.activeElement).toBe(message);
-  // Focus the user moved away while the decision was being saved stays where they put it.
   let finish: (value: never) => void = () => {};
   vi.mocked(api.invoke).mockReturnValue(new Promise((resolve) => (finish = resolve)));
   approve()?.focus();

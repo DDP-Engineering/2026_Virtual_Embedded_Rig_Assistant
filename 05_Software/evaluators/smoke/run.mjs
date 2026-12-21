@@ -8,9 +8,7 @@ import { familyMain, runAsScript } from "../shared/family-cli.mjs";
 const folder = fileURLToPath(new URL(".", import.meta.url));
 
 const expect = z.strictObject({
-  /** At least one of these tools runs successfully. */
   tools: z.array(z.string().min(1)).min(1),
-  /** Case-insensitive regular expression the final answer matches. */
   answer: z
     .string()
     .min(1)
@@ -90,7 +88,6 @@ function aggregate(cases) {
         better: "lower",
       },
     ],
-    // The smoke family checks the runner: every turn must complete. Answer quality is reported only.
     thresholds: [threshold("Turns completed", completion, ">=", 1)],
   };
 }

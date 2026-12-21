@@ -30,10 +30,6 @@ export function WebAccessPanel({ dirtyChanged }: { dirtyChanged?: ((dirty: boole
   );
 }
 
-/**
- * Web search and Interactive Browser share one page draft: the page header Save writes the search settings and
- * the two browser switches; Test connection, Remove key and the browser runtime buttons act at once.
- */
 function WebAccessForm({
   snapshot,
   dirtyChanged,
@@ -59,7 +55,6 @@ function WebAccessForm({
     refetchInterval: 500,
     networkMode: "always",
   });
-  // Browser switch edits; undefined keeps the saved value.
   const [appBrowser, setAppBrowser] = useState<boolean>();
   const [benchBrowser, setBenchBrowser] = useState<boolean>();
   const [saving, setSaving] = useState(false);

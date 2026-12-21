@@ -1,5 +1,3 @@
-// Electrical model format 1: strict reading, IDs and references, relations, units, unknown values, the canonical
-// round trip and the two-pump fixture (spec REQ-DATA-06c0bd54).
 import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import type { ElectricalModel } from "./electrical-model-schema.js";

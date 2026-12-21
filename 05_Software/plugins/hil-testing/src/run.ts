@@ -13,7 +13,6 @@ const nextRunId = monotonicFactory();
 const usage =
   "Use hil check <plan> or hil run <plan>: one plan file allowed by the current permission mode, relative to the approved working directory.";
 
-/** `hil check` compiles and prints the expansion; `hil run` asks one approval for it and runs it in VERA. */
 export async function prepareHilCall(input: PluginProgramInput): Promise<PreparedChange> {
   const { ctx, programs, args, first, mode, consume } = input;
   const retainedSignal = (signal: AbortSignal) => AbortSignal.any([signal, input.signal]);
@@ -110,7 +109,6 @@ export async function prepareHilCall(input: PluginProgramInput): Promise<Prepare
       used = true;
       applySignal = retainedSignal(applySignal);
       applySignal.throwIfAborted();
-      // The approval covers the plan as compiled then; anything changed since is CONFLICT and nothing runs.
       let current: Awaited<ReturnType<typeof again>>;
       try {
         current = await again(applySignal);
@@ -175,7 +173,6 @@ export async function prepareHilCall(input: PluginProgramInput): Promise<Prepare
       void execution.hold.done.finally(() => input.revocation?.removeEventListener("abort", revoke));
       if (!background) {
         applySignal.addEventListener("abort", () => execution.stop("stopped"), { once: true });
-        // An abort while the hold was being created has already fired.
         if (applySignal.aborted) execution.stop("stopped");
       }
       void execution.run();

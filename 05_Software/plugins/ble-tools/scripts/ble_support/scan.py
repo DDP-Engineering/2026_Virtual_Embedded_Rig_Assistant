@@ -1,8 +1,3 @@
-"""The bounded scan of ble-tool (spec REQ-DATA-e8502710 section 4): no connection, one entry per address, names that
-several addresses advertise marked ambiguous, and registry or profile matches reported only as candidates
-(REQ-FUNC-dd778299, REQ-SEC-98e5023f, REQ-PLAT-7938d880).
-"""
-
 from __future__ import annotations
 
 import asyncio

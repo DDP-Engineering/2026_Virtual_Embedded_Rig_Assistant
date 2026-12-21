@@ -5,29 +5,23 @@ import { dirname, join } from "node:path";
 import { isPluginRelativePath, type PluginProgram, pluginHintLink, urlParts } from "@vera/shared";
 import { type CatalogIssue, readCatalogSource } from "./catalog-source.js";
 
-/** The platforms a dependency kit is built for. */
 export const DEPENDENCY_KIT_PLATFORMS = ["windows-x64", "linux-x64"] as const;
 export type DependencyKitPlatform = (typeof DEPENDENCY_KIT_PLATFORMS)[number];
 
-/** A kit build that failed; its message names the plugin program or file. */
 export class DependencyKitError extends Error {
   override name = "DependencyKitError";
 }
 
-/** What the kit build needs from outside: the network, uv's resolver and pip, and uv's CPython list. */
 export interface DependencyKitTools {
   fetch(url: string, init: { signal?: AbortSignal | undefined }): Promise<Response>;
-  /** Resolves one program's requirements for CPython 3.13 on the platform and downloads their wheels into `folder`. */
   wheels(
     platform: DependencyKitPlatform,
     input: { requirement: string } | { script: string },
     folder: string,
   ): Promise<void>;
-  /** The URL of the CPython 3.13 archive the pinned uv installs on the platform. */
   python(platform: DependencyKitPlatform): Promise<string>;
 }
 
-/** `kit.json` format 1 (spec REQ-DATA-532b02f5). */
 export interface DependencyKitIndex {
   format: 1;
   platform: DependencyKitPlatform;
@@ -37,20 +31,16 @@ export interface DependencyKitIndex {
   wheels: { file: string; sha256: string; bytes: number }[];
   python?: { file: string; bytes: number };
   vendor: { program: string; guide?: string; link?: string }[];
-  /** The packs a kit built with `--pack` covers. */
   packs?: string[];
-  /** Official plugins of the platform left out with `--skip`. */
   skipped?: string[];
   bytes: number;
 }
 
-/** No pinned download or wheel is larger (the provisioner's limit too). */
 const FILE_LIMIT = 2 * 1024 ** 3;
 const order = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 const errno = (error: unknown) => (error as NodeJS.ErrnoException | undefined)?.code;
 const failure = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** A URL path segment, decoded, when it is a plain file name. */
 function plainName(segment: string): string | undefined {
   try {
     const name = decodeURIComponent(segment);
@@ -61,26 +51,18 @@ function plainName(segment: string): string | undefined {
 }
 const segments = (url: string) => urlParts(url)?.path.split("/") ?? [];
 
-/**
- * The kit-relative path of a pinned download file (spec REQ-DATA-532b02f5): `files/<sha256>/<name>`, where `<name>`
- * is the URL's last path segment, decoded, or `download` when that is not a plain file name. The kit writer and
- * the provisioner both use it, so a bench finds exactly the file the build stored.
- */
 export function dependencyKitFile(entry: { url: string; sha256: string }): string {
   return `files/${entry.sha256}/${plainName(segments(entry.url).at(-1) ?? "") ?? "download"}`;
 }
 
-/** Wheel hashes by path, kept while the file keeps the identity it had when hashed. */
 const wheelHashes = new Map<string, { identity: string; sha256: string }>();
 const WHEEL_HASHES = 4096;
 
-/** Device, inode, size and both times: any write or replacement changes it (a write always moves ctime). */
 async function fileIdentity(path: string): Promise<string> {
   const info = await stat(path, { bigint: true });
   return [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs].join(":");
 }
 
-/** The SHA-256 of a wheel, read again only when the file is not the one hashed before. */
 async function wheelHash(path: string): Promise<string> {
   const identity = await fileIdentity(path);
   const known = wheelHashes.get(path);
@@ -88,7 +70,6 @@ async function wheelHash(path: string): Promise<string> {
   const hash = createHash("sha256");
   for await (const chunk of createReadStream(path)) hash.update(chunk as Uint8Array);
   const sha256 = hash.digest("hex");
-  // A file changed while it was read is not remembered: the next check reads it again.
   if ((await fileIdentity(path)) === identity) {
     if (wheelHashes.size >= WHEEL_HASHES) wheelHashes.clear();
     wheelHashes.set(path, { identity, sha256 });
@@ -96,11 +77,6 @@ async function wheelHash(path: string): Promise<string> {
   return sha256;
 }
 
-/**
- * The path of the first wheel whose bytes differ from the SHA-256 `kit.json` records for it. A kit without a
- * readable `kit.json` or recorded wheels names nothing, and neither does a recorded wheel that is not there: uv
- * reports what it then misses.
- */
 export async function changedKitWheel(kit: string): Promise<string | undefined> {
   let wheels: unknown;
   try {
@@ -136,11 +112,6 @@ interface Plan {
   vendor: DependencyKitIndex["vendor"];
 }
 
-/**
- * What the kit of `platform` holds: the selected official plugins of that platform, from their manifests alone.
- * Without packs every official plugin is selected; with packs, the plugins of every group of those packs and every
- * plugin they require, directly or through other required plugins.
- */
 async function plan(
   source: string,
   platform: DependencyKitPlatform,
@@ -156,7 +127,6 @@ async function plan(
     const missing = packs.filter((id) => !read.packs.some((pack) => pack.id === id));
     if (missing.length)
       throw new DependencyKitError(`--pack names no pack of the source: ${missing.join(", ")}`);
-    // Only a plugin the kit can hold (official, on this platform) brings the plugins it requires.
     const requires = new Map(
       [...read.packages.values()].flatMap((pkg) =>
         pkg.manifest && read.official.has(pkg.manifest.id) && pkg.manifest.platforms.includes(platform)
@@ -223,7 +193,6 @@ async function plan(
   return { issues: [], plan: result };
 }
 
-/** Streams `url` into `path` (created new); returns its SHA-256 and size, never more than `limit` bytes. */
 async function fetchFile(tools: DependencyKitTools, url: string, path: string, limit: number) {
   const response = await tools.fetch(url, {});
   if (!response.ok || !response.body) {
@@ -296,12 +265,6 @@ function readme(index: DependencyKitIndex): string {
   ].join("\n");
 }
 
-/**
- * Builds the dependency kit of a catalog source's official plugins for one platform into `out`
- * (spec REQ-DATA-532b02f5). A source with issues builds nothing. Every file is written into a staging sibling that
- * becomes `out` only when complete; any failure throws a DependencyKitError naming the program or file and leaves
- * neither folder, and a non-empty `out` is refused before anything is fetched.
- */
 export async function buildDependencyKit(
   source: string,
   platform: DependencyKitPlatform,
@@ -376,7 +339,6 @@ export async function buildDependencyKit(
       } catch (error) {
         throw new DependencyKitError(`CPython: ${failure(error)}`);
       }
-      // uv's mirror layout: the release folder and the archive, the last two URL segments.
       const names = segments(url).slice(-2).map(plainName);
       if (!url.startsWith("https://") || names.length !== 2 || names.some((name) => name === undefined))
         throw new DependencyKitError(`CPython: unexpected archive URL ${url}`);

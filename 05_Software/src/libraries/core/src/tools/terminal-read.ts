@@ -2,10 +2,8 @@ import { terminalIdSchema } from "@vera/shared";
 import { z } from "zod";
 import { type ToolDefinition, toolLimit } from "./context.js";
 
-/** Read-only desktop capability; the agent receives no terminal lifecycle or input methods. */
 export interface TerminalReader {
   read(id?: string): Record<string, unknown>;
-  /** `limit` is the session's resolved Tool result size; the fixed cap applies without it. */
   publish(output: string, limit?: number): string;
 }
 

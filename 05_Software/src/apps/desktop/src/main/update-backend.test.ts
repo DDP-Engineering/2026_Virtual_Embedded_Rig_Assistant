@@ -9,7 +9,6 @@ vi.mock("electron", () => ({ app: { getVersion: () => "1.0.0", isPackaged: true 
 class FakeUpdater extends EventEmitter {
   sha512: string | undefined = Buffer.alloc(64).toString("base64");
   url = "update.exe";
-  /** Every file of the channel metadata; the single `url` when unset. */
   urls: string[] | undefined;
   autoDownload = true;
   autoInstallOnAppQuit = true;

@@ -5,16 +5,10 @@ import { confirmationMatches, programCommandLine, type SessionEvent } from "@ver
 type ApprovalRequest = Extract<SessionEvent, { type: "approval.requested" }>;
 export interface PromptDecision {
   decision: "approved" | "denied" | "aborted";
-  /** The typed word that approved an irreversible program command. */
   confirmation?: string;
 }
-/** A pending program approval with a confirmation word needs the word typed at the prompt. */
 const needsWord = (request: ApprovalRequest) => !!request.program?.confirm;
 
-/**
- * The decision the approval flags or a missing terminal make; undefined when the user is asked.
- * A typed confirmation is never given by a flag.
- */
 export function flagDecision(
   request: ApprovalRequest,
   approve: "all" | "none" | undefined,
@@ -60,7 +54,6 @@ export function promptApproval(
 ): Promise<PromptDecision> {
   if (signal.aborted) return Promise.resolve({ decision: "aborted" });
   return new Promise((resolve) => {
-    // Escape terminal controls from file data; stdout remains the event stream.
     const safe = (text: string) =>
       [...text]
         .map((c) => {

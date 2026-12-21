@@ -8,10 +8,6 @@ import { ErrorMessage } from "./error-message.js";
 
 type RuntimeAction = "browser.runtime.install" | "browser.runtime.installFile" | "browser.runtime.remove";
 
-/**
- * Interactive Browser on the Web access page. Runtime install, cancel and remove are immediate actions; the
- * application and workbench switches belong to the page draft and are saved with the page header Save.
- */
 export function BrowserSettings({
   settings,
   error: loadError,

@@ -1,13 +1,3 @@
-"""Preflight of a PlatformIO project (spec REQ-DATA-865c8fbd section 4, REQ-SEC-17266b8a).
-
-PlatformIO runs project code in several places: SCons extra scripts, library extra scripts, a custom test runner, a
-custom testing or upload command, flag values beginning with '!' (SCons hands them to the shell), and the Python
-builder of a platform or package that is not an exact registry release. The preflight names each with its file,
-section and option. File-based findings are accepted only while the request approves that file by its SHA-256; the
-others are never approvable. The raw values come from PlatformIO's own merged parser (config.py), the effective values
-from its own option resolution, so what is judged is what PlatformIO will run.
-"""
-
 from __future__ import annotations
 
 import hashlib
@@ -29,20 +19,15 @@ FOLDER_OPTIONS = ("core_dir", "home_dir", "globallib_dir", "platforms_dir", "pac
 SOURCE_FOLDERS = ("src_dir", "include_dir", "lib_dir", "test_dir", "data_dir", "boards_dir", "monitor_dir", "shared_dir")
 APPROVABLE = {"extra-script", "library-script", "custom-test-runner", "local-board"}
 NOT_REFUSING = {"config-warning", "default-envs"}
-# Library build scripts that are the same file for every project, recognized by SHA-256 without asking the user: the
-# test framework PlatformIO adds to every project with tests. A changed file is a different hash and asks again.
 KNOWN_LIBRARY_SCRIPTS = {
     "64758324d5cbdac27ab01fc3b0b639de165977fc1f608467274641ae0216a3d4": "throwtheswitch/Unity 2.6.1 platformio-build.py",
 }
 MANIFEST_LIMIT = 1024 * 1024
 LIBRARY_LIMIT = 256
-# What SCons may substitute in a value without evaluating Python: `$$`, `$(`, `$)`, `$NAME` or `${NAME}` with a plain
-# name. Anything else after a `$` (`${len('x')}`, `$NAME.attr`, `${a[0]}`) is evaluated by SCons.Subst as Python.
 SCONS_SAFE = re.compile(r"\$(?:\$|\(|\)|\{[A-Za-z_]\w*\}|[A-Za-z_]\w*(?![\w.\[]))")
 
 
 def scons_unsafe(text: str) -> bool:
-    """Whether a value holds a `$` substitution SCons would evaluate as a Python expression."""
     index = 0
     while (index := text.find("$", index)) >= 0:
         match = SCONS_SAFE.match(text, index)
@@ -91,7 +76,6 @@ class Report:
 
 
 def split_values(value: str) -> list[str]:
-    """A raw value's items as PlatformIO splits a multi-value option: by line, else by ', ' (parse_multi_values)."""
     return [item.strip() for item in value.split("\n" if "\n" in value else ", ") if item.strip()]
 
 
@@ -157,8 +141,6 @@ def _strings(value: Any) -> list[str]:
 
 
 def _other_manifests(report: Report, folder: Path, environment: str) -> None:
-    """A library without library.json: PlatformIO's Arduino builder takes flags from library.properties (ldflags) and
-    its mbed builder defines from module.json/mbed_lib.json; every value reaches SCons, so each is judged."""
     sources: list[tuple[Path, list[str]]] = []
     properties = folder / "library.properties"
     if properties.is_file():
@@ -246,7 +228,6 @@ def _libraries(report: Report, config: Config, request: Request, environment: st
             entries = []
         for entry in entries:
             if entry.name.endswith(".pio-link") and entry.is_file():
-                # PlatformIO builds the folder a .pio-link names as a library, wherever it lies.
                 report.add(Finding("library-link", "A .pio-link file makes PlatformIO build a library from another folder.",
                                    file=str(entry), environment=environment))
         children = [entry for entry in entries if entry.is_dir()]
@@ -351,5 +332,4 @@ def approve(report: Report, request: Request) -> None:
 
 
 def selected(report: Report, environment: str | None) -> list[Finding]:
-    """The refusing findings that concern an operation on `environment` (project-wide ones included)."""
     return [finding for finding in report.refusing if finding.environment in (None, environment)]

@@ -100,7 +100,6 @@ const actionIndex = {
   discover_tools: 35,
   credential_get: 36,
 } as const;
-/** The characters of one result row's snippet shown in the details. */
 const SNIPPET_CHARS = 2000;
 const record = (value: unknown): Record<string, unknown> | undefined =>
   value !== null && typeof value === "object" && !Array.isArray(value)
@@ -109,7 +108,6 @@ const record = (value: unknown): Record<string, unknown> | undefined =>
 const string = (value: unknown) => (typeof value === "string" ? value : undefined);
 const number = (value: unknown) => (typeof value === "number" && Number.isFinite(value) ? value : undefined);
 
-/** Human-readable activity, with exact arguments/output loaded only when technical details are opened. */
 export const ToolDetails = memo(function ToolDetails({
   item,
   update,
@@ -210,12 +208,10 @@ export const ToolDetails = memo(function ToolDetails({
               ? t("documents.searchChanging")
               : t("documents.searchUnavailable")
             : (reportedError ?? string(result?.output) ?? string(result?.text) ?? string(result?.message));
-  // The shared session state marks a tool cut off by an ended turn in English; show it in the UI language (U23).
   const raw =
     item.preview ??
     update ??
     (item.summary === "Interrupted." ? t("toolActivity.interrupted") : item.summary);
-  // A program approval shows the exact command, folder and shell, so the raw arguments are not repeated.
   const programApproval = approvals?.some((approval) => approval.program) ?? false;
   return (
     <Disclosure
@@ -279,7 +275,6 @@ export const ToolDetails = memo(function ToolDetails({
                     {snippet && (
                       <pre>
                         {snippet.slice(0, SNIPPET_CHARS)}
-                        {/* A cut snippet says so, with the characters it leaves out (H4). */}
                         {snippet.length > SNIPPET_CHARS && ` … (+${snippet.length - SNIPPET_CHARS})`}
                       </pre>
                     )}

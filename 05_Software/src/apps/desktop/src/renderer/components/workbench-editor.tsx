@@ -34,11 +34,8 @@ export function WorkbenchEditor({
   openMemorySource?: ((id: string) => void) | undefined;
   close: () => void;
   saved: (value: WorkbenchSnapshot) => void;
-  /** Reports whether the draft differs from the loaded configuration and instructions. */
   dirtyChanged?: (dirty: boolean) => void;
-  /** Installation may temporarily hide this owner without discarding its draft. */
   shown?: boolean;
-  /** The section to show, e.g. Documents & RAG from the Docs tab's "Edit exclusions". */
   request?: { section: ConfigSection } | undefined;
 }) {
   const { t } = useTranslation();
@@ -90,7 +87,6 @@ export function WorkbenchEditor({
   useEffect(() => {
     if (shown) ref.current?.focus();
   }, [shown]);
-  // Activation edits are applied to the latest disabled list at save time.
   const comparable = ({ skills: _saved, additional_folders: _folders, ...value }: typeof config) => {
     const { allowed_commands: _grants, ...agent } = value.agent;
     return {
@@ -107,14 +103,10 @@ export function WorkbenchEditor({
     skillActivation.changes.size > 0 ||
     instructions !== original ||
     JSON.stringify(comparable(config)) !== JSON.stringify(comparable(workbench.config));
-  // An invalid limit in Documents & RAG keeps Save off until it is corrected.
   const showAdvanced = useSettingsSnapshot().data?.settings.showAdvanced === true;
-  // An out-of-range Advanced value keeps Save off too (REQ-UX-9ea9184f).
-  // Only edited keys are checked, so an untouched value from the file never blocks Save.
   const valid =
     workbenchDocsSchema.safeParse(config.docs).success &&
     questionTimeoutMinutesSchema.optional().safeParse(config.agent.question_timeout_minutes).success &&
-    // Chunk size against overlap, results per search and the model reference, as the save checks them.
     workbenchPatchSchema.safeParse({
       name: config.name,
       embeddings: config.embeddings,
@@ -202,7 +194,6 @@ export function WorkbenchEditor({
           content: instructions,
           workbenchId: workbench.config.id,
         });
-      // The engineer may have confirmed leaving meanwhile; a late result must not touch the next page.
       if (!mounted.current) return;
       saved({ ...workbench, ...updated });
       close();
@@ -227,7 +218,6 @@ export function WorkbenchEditor({
         if (e.key !== "Escape" || e.defaultPrevented) return;
         if ((e.target as HTMLElement).closest("dialog")) return;
         e.preventDefault();
-        // Escape is easy to press by accident: unsaved edits leave only through Cancel.
         if (!pending && !dirty) close();
       }}
     >

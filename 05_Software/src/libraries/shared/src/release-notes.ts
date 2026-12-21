@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-/** Release-note categories, in display order. */
 export const releaseCategories = ["new", "improved", "fixed"] as const;
 export type ReleaseCategory = (typeof releaseCategories)[number];
 
@@ -27,7 +26,6 @@ export type Release = z.infer<typeof releasesSchema>[number];
 
 const core = (version: string) => version.split("-")[0]?.split(".").map(Number) ?? [];
 
-/** Unreleased first, then releases newest first; a pre-release sorts below its release. */
 function newestFirst(a: string, b: string): number {
   if (a === "Unreleased" || b === "Unreleased") return a === b ? 0 : a === "Unreleased" ? -1 : 1;
   const [x, y] = [core(a), core(b)];
@@ -35,10 +33,6 @@ function newestFirst(a: string, b: string): number {
   return Number(a.includes("-")) - Number(b.includes("-")) || b.localeCompare(a);
 }
 
-/**
- * The release notes bundled at build time, in `language` with English where a text is missing.
- * Files that do not match the format and releases without entries are left out.
- */
 export function releasesFor(files: unknown[], language: string): Release[] {
   const pick = (value: Record<string, string> & { en: string }) => value[language] || value.en;
   return files

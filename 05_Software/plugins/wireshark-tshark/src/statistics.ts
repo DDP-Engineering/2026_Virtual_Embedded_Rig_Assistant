@@ -165,7 +165,6 @@ export function directionalGroups(
       add(fact, aKey, false, a);
       add(fact, bKey, true, b);
     } else {
-      // Canonical keys identify a pair; A and B keep the first scoped packet's orientation.
       const key = JSON.stringify([streams[0] ?? null, ...[aKey, bKey].sort()]);
       const group = groups.get(key);
       const reverse = group?.a.address === b.address && group.a.port === b.port && aKey !== bKey;

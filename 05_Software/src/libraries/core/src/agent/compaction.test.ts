@@ -1,4 +1,3 @@
-// REQ-FUNC-e5b6a1c9. Runtime execution deferred by direct user instruction.
 import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
 import { expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -145,7 +144,6 @@ it("continues a small-window multi-turn replay, counts both requests and retains
       requests.push(input);
       const summarizing = input.system.includes("Return only JSON:");
       const reply = summarizing ? summary() : answer(`[[board.txt#L1-L2]] ${"a".repeat(850)}`);
-      // The provider reports the conservative estimate itself, so calibration keeps the small window.
       reply.usage.input = policy.prepare(input, caps, false).rawTokens;
       yield { type: "done", message: reply };
     },
@@ -189,7 +187,6 @@ it("continues a small-window multi-turn replay, counts both requests and retains
         e.requestViewTokens === e.contextTokens,
     ),
   ).toBe(true);
-  // REQ-FUNC-d1ba52d3: a summary request carries no breakdown; the chat request after it shows the checkpoint.
   expect(
     events.some((e) => e.type === "usage.updated" && e.compactionStatus === "running" && e.breakdown),
   ).toBe(false);
@@ -395,7 +392,6 @@ it.each([4924, 5124])(
     );
   },
 );
-/** Every tool result in a view follows the assistant call that requested it. */
 function pairsIntact(messages: Message[]): boolean {
   const calls = new Set<string>();
   for (const message of messages) {
@@ -406,7 +402,6 @@ function pairsIntact(messages: Message[]): boolean {
   return true;
 }
 
-// REQ-FUNC-e5b6a1c9
 it("summarizes turns split by steering, aborted and limit turns, keeping the recent tail verbatim and tool pairs whole", async () => {
   const summarize = vi.fn<SummarizeHistory>(async () => summary());
   const stored: Message[] = [
@@ -428,7 +423,6 @@ it("summarizes turns split by steering, aborted and limit turns, keeping the rec
   const view = await new ContextCompactor().prepare(input, caps, policy, summarize);
   expect(view.compactionStatus).toBe("completed");
   expect(view.fits).toBe(true);
-  // Passes continue until the view is below the trigger; together they cover the old turns.
   const sent = JSON.stringify(summarize.mock.calls.map((args) => args[0]));
   expect(
     policy.prepare({ ...input, messages: view.messages }, caps, false).contextTokens,
@@ -438,13 +432,11 @@ it("summarizes turns split by steering, aborted and limit turns, keeping the rec
     expect(JSON.stringify(view.messages)).not.toContain(marker);
   }
   expect(JSON.stringify(view.messages)).toContain("Derived historical context");
-  // The most recent completed exchange stays verbatim, then the current instruction.
   expect(view.messages.at(-1)).toMatchObject({ role: "user", content: "Current instruction" });
   expect(JSON.stringify(view.messages.slice(-3, -1))).toContain("Measure reset timing.");
   expect(pairsIntact(view.messages)).toBe(true);
 });
 
-// REQ-FUNC-bd5e5e8d
 it("cuts tool results to 2,000 characters in the summary request and keeps their refs", async () => {
   const summarize = vi.fn<SummarizeHistory>(async () => summary());
   const body = `${"b".repeat(2500)} [[late.txt#L7-L9]] ${"c".repeat(6000)}`;
@@ -472,7 +464,6 @@ it("cuts tool results to 2,000 characters in the summary request and keeps their
   expect(text.length).toBeLessThan(2100);
   expect(cut).toMatchObject({ toolCallId: "big", isError: false });
   expect(JSON.stringify(view.messages)).toContain("late.txt#L7-L9");
-  // The durable transcript is not changed.
   expect((stored[2] as { content: { text: string }[] }).content[0]?.text).toBe(body);
 });
 
@@ -517,7 +508,6 @@ it("retains structured refs across repeated cached summaries and invalidates cha
   );
 });
 
-// A restarted session meets its whole history at once, without a cached summary.
 it("compacts a long history in a few passes when one summary is not enough", async () => {
   const summarize = vi.fn<SummarizeHistory>(async () => summary());
   const history = Array.from({ length: 5 }, exchange).flat();
@@ -529,12 +519,9 @@ it("compacts a long history in a few passes when one summary is not enough", asy
   );
   expect(view.compactionStatus).toBe("completed");
   expect(view.fits).toBe(true);
-  // One summary request holds only part of this history, so more than one pass runs.
   expect(summarize.mock.calls.length).toBeGreaterThan(1);
   expect(summarize.mock.calls.length).toBeLessThanOrEqual(5);
-  // A later pass summarizes the earlier summary together with the next exchanges.
   expect(JSON.stringify(summarize.mock.calls.at(1)?.at(0))).toContain("Derived historical context");
-  // Only the last pass's note stays in the request.
   expect(JSON.stringify(view.messages).match(/Derived historical context/g)).toHaveLength(1);
 });
 
@@ -576,7 +563,6 @@ it("reuses summaries across advancing clocks and summarizes repaired interrupted
   const calls = summarize.mock.calls.length;
   const two = await compactor.prepare(later, caps, policy, summarize);
   expect(two.messages).toEqual(one.messages);
-  // The cached summary is reused: no further summary call.
   expect(summarize).toHaveBeenCalledTimes(calls);
 });
 
@@ -641,10 +627,8 @@ it("replaces compacted images with durable path notes in successive request view
   expect(cached.messages).toEqual(result.messages);
 });
 
-// REQ-FUNC-e5b6a1c9
 it("keeps about 20,000 tokens of recent history verbatim in a large window, counted like the request", async () => {
   const big = { ...caps, contextWindow: 200_000, maxOutputTokens: 1000, inputBudget: 189_000 };
-  // An exact counter at four bytes per token.
   const exact = new ContextPolicy((input) => ({
     tokens: Math.ceil(Buffer.byteLength(JSON.stringify(input), "utf8") / 4),
     estimated: false,
@@ -660,7 +644,6 @@ it("keeps about 20,000 tokens of recent history verbatim in a large window, coun
   expect(view.compactionStatus).toBe("completed");
   const kept = view.messages.slice(1, -1);
   const tokens = exact.prepare(request(kept), big, false).contextTokens;
-  // At least the 20,000-token tail and less than one more exchange beyond it.
   expect(tokens).toBeGreaterThanOrEqual(20_000 - 100);
   expect(tokens).toBeLessThan(20_000 + 2_600);
   expect(JSON.stringify(view.messages)).toContain("E63 ");

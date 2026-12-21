@@ -34,7 +34,6 @@ function released(hold: KeyHold, event: KeyboardEvent): boolean {
   );
 }
 
-/** Route composer gestures to one capture and deliver only its still-owned draft result. */
 export function useComposerDictation<Draft>({
   sessionId,
   enabled,

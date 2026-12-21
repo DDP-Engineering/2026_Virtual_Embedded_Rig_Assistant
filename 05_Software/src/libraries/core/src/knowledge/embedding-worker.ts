@@ -16,7 +16,6 @@ env.allowLocalModels = true;
 env.localModelPath = workerData.models;
 env.useFSCache = false;
 env.useBrowserCache = false;
-/** Why a request failed, without paths or content: the host turns it into the error the user sees. */
 type FailureReason = "model-missing" | "model-integrity" | "token-budget" | "failed";
 const failure = (reason: FailureReason, message: string) => Object.assign(Error(message), { reason });
 const loaded = (async () => {
@@ -33,7 +32,6 @@ const loaded = (async () => {
     dtype: model.dtype,
     device: "cpu",
     local_files_only: true,
-    // Up to four threads: a large manual indexes about three times faster, and half the cores stay free.
     session_options: {
       intraOpNumThreads: Math.max(1, Math.min(4, Math.floor(availableParallelism() / 2))),
       interOpNumThreads: 1,
@@ -41,7 +39,6 @@ const loaded = (async () => {
     },
   });
 })();
-// Keep initialization failures handled until the first request consumes them.
 void loaded.catch(() => {});
 let cache: VectorRow[] = [],
   epoch = "";

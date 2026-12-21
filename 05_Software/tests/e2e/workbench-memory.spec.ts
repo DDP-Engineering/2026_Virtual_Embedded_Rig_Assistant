@@ -147,7 +147,6 @@ test("Desktop controls workbench memory and confirms notes that survive a restar
     await expect
       .poll(async () => (await call(page, "session.get", { sessionId: origin })).snapshot.status)
       .toBe("idle");
-    // The card belongs to its turn and leaves when the turn ends (F4 of the 2026-12-18 review).
     await expect(proposal()).toHaveCount(0);
     expect(await call(page, "workbench.memory.list", await scope())).toEqual({
       items: [],
@@ -160,7 +159,6 @@ test("Desktop controls workbench memory and confirms notes that survive a restar
     await expect
       .poll(async () => (await call(page, "session.get", { sessionId: origin })).snapshot.status)
       .toBe("idle");
-    // The card belongs to its turn and leaves when the turn ends (F4 of the 2026-12-18 review).
     await expect(proposal()).toHaveCount(0);
     const stored = (await call(page, "workbench.memory.list", await scope())).items[0];
     if (!stored) throw Error("Approved note missing");
@@ -200,7 +198,6 @@ test("Desktop controls workbench memory and confirms notes that survive a restar
     await expect
       .poll(async () => (await call(page, "session.get", { sessionId: revisionSource })).snapshot.status)
       .toBe("idle");
-    // The card belongs to its turn and leaves when the turn ends (F4 of the 2026-12-18 review).
     await expect(proposal()).toHaveCount(0);
     expect(await outboundAttempts(app)).toEqual([]);
     await app.close();
@@ -368,7 +365,6 @@ test("Desktop controls workbench memory and confirms notes that survive a restar
     ).rejects.toMatchObject({ code: "CONFLICT" });
     await page.locator("[data-project-cancel]").click();
     await page.locator(`[data-session="${origin}"]`).click();
-    // The reset ended the waiting proposal and with it its turn, so the card has left (F4).
     await expect
       .poll(async () => (await call(page, "session.get", { sessionId: origin })).snapshot.status)
       .toBe("idle");

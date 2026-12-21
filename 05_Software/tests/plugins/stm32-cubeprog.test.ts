@@ -1,7 +1,3 @@
-// The stm32-cubeprog plugin without a board. Default tests check the package, the rules over the parsed command
-// line (and that every command of the recorded 2.23.0 help is classified), find/hint with a fake host and the typed
-// word for an option-byte write through a stub resolver. Where STM32_Programmer_CLI is installed, a replay session
-// runs it for real: commands that need no board without approval and a connection, which fails, after approval.
 import { spawn, spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
@@ -75,7 +71,6 @@ it("classifies every command of a line at the highest risk", async () => {
     classifyCommand(m.rules, program, args, m.programs[program]?.optionSyntax);
   const swd = ["-c", "port=SWD"];
   const cases = [
-    // No target involved.
     ["safe", ["--version"]],
     ["safe", ["-version"]],
     ["safe", ["-VERSION"]],
@@ -91,7 +86,6 @@ it("classifies every command of a line at the highest risk", async () => {
     ["safe", ["--list", "uart"]],
     ["safe", ["-l", "usb"]],
     ["safe", ["-q", "-log", "trace.log", "-vb", "3", "-version"]],
-    // Probes and reads.
     ["device-read", ["-l"]],
     ["device-read", ["-l", "st-link"]],
     ["device-read", ["-getTargetSelList"]],
@@ -120,7 +114,6 @@ it("classifies every command of a line at the highest risk", async () => {
     ["device-read", ["-c", "port=SWD", "debugauth=2"]],
     ["device-read", [...swd, "-otp", "displ", "word=8"]],
     ["device-read", ["-l", "st-link-only", "shared"]],
-    // Ordinary writes and erases.
     ["device-write", [...swd, "-w", "app.elf", "-v", "-rst"]],
     ["device-write", [...swd, "-d", "app.bin", "0x08000000", "-v"]],
     ["device-write", [...swd, "--download", "app.hex"]],
@@ -138,14 +131,11 @@ it("classifies every command of a line at the highest risk", async () => {
     ["device-write", ["--vers"]],
     ["device-write", ["port=SWD"]],
     ["device-write", []],
-    // Spellings the help does not list: the CLI accepts extra leading dashes and trims spaces, so they count as
-    // unknown plus every command they could mean.
     ["device-write", [...swd, "--ob", "displ"]],
     ["device-write", ["--c", "port=SWD"]],
     ["device-write", ["-file-checksum", "app.hex"]],
     ["device-write", ["-x-rst"]],
     ["device-write", [...swd, "-w32", "0x20000000", "-0x10", "-0.5"]],
-    // Option bytes, protection, security and power.
     ["irreversible", [...swd, "-ob", "RDP=0xBB"]],
     ["irreversible", [...swd, "-ob", "RDP=0xCC"]],
     ["irreversible", [...swd, "-ob", "rdp=0xcc"]],
@@ -199,7 +189,6 @@ it("classifies every command of a line at the highest risk", async () => {
     ["irreversible", [...swd, "-x:rdu"]],
     ["irreversible", ["-c", "port=SWD", "--debugauth=1"]],
     ["irreversible", [...swd, "-r32", "0x08000000", "4", "-0x1-ob", "RDP=0xCC"]],
-    // Script files can hold any command.
     ["blocked", ["-script", "flash.prg"]],
     ["blocked", [...swd, "-SCRIPT", "flash.prg"]],
     ["blocked", ["--script", "flash.prg"]],
@@ -207,7 +196,6 @@ it("classifies every command of a line at the highest risk", async () => {
     ["blocked", ["-.5-script", "flash.prg"]],
   ] as const;
   for (const [risk, args] of cases) expect(classify([...args]).risk, args.join(" ")).toBe(risk);
-  // Readout protection level 2 is permanent: in every value spelling it has its own note and typed word.
   const level2 = m.rules.find((rule) => rule.match.includes("rdp=0xcc"))?.note;
   expect(level2).toMatch(/RDP=0xCC \(readout protection level 2\) is permanent - it cannot be undone/);
   for (const args of [
@@ -228,7 +216,6 @@ it("classifies every command of a line at the highest risk", async () => {
     expect(found, args.join(" ")).toMatchObject({ risk: "irreversible", confirm: "rdp=0xcc" });
     expect(found.notes, args.join(" ")).toContain(level2);
   }
-  // Every other option-byte write keeps the option-byte prompt.
   for (const args of [
     ["-ob", "RDP=0xBB"],
     ["-ob", "RDP=0xAA"],
@@ -251,7 +238,6 @@ it("classifies every command of a line at the highest risk", async () => {
   expect(classify(["--power", "on"]).confirm).toBe("-pwr");
   expect(classify(["-c", "port=SWD", "debugauth=1"]).confirm).toBe("debugauth");
 
-  // Every irreversible command in each spelling, alone and after a read.
   const irreversible = [
     ["-rdu"],
     ["--readunprotect"],
@@ -302,7 +288,6 @@ it("classifies every command of a line at the highest risk", async () => {
     for (const args of [command, [...swd, "-r32", "0x08000000", "4", ...command]])
       expect(classify(args).risk, args.join(" ")).toBe("irreversible");
 
-  // Every command the recorded help lists is matched by an explicit rule, never by the unknown fallback.
   const unknownNote = m.rules.find((rule) => rule.match.includes("<unknown>"))?.note;
   expect(unknownNote).toBeDefined();
   const help = await readFile(join(fixtures, "STM32_Programmer_CLI-2.23.0-help.txt"), "utf8");
@@ -413,8 +398,6 @@ it("finds STM32_Programmer_CLI in PATH or the install folder and shows the hint 
     const fromPath = provisioner({ PATH: onPath, ProgramFiles: join(root, "Program Files") });
     expect(await fromPath.resolve(plugin, program)).toMatchObject({ executable: first, version: "2.23.0" });
     fromPath.close();
-    // Linux lists the install folders first; PATH finds only a lower-case link (tested on Linux hosts, where
-    // a ':'-separated PATH holds no drive letter).
     const home = join(root, "home");
     const linuxBin = join(home, "STMicroelectronics", "STM32Cube", "STM32CubeProgrammer", "bin");
     await mkdir(linuxBin, { recursive: true });
@@ -443,7 +426,6 @@ it("finds STM32_Programmer_CLI in PATH or the install folder and shows the hint 
       version: "2.23.0",
     });
     onLinux.close();
-    // An installed ST tool outside HOME would win over the link; this case needs a Linux host without one.
     const installs = ["/usr/local/STMicroelectronics", "/opt/st"].some((folder) => existsSync(folder));
     if (!windows && !installs) {
       const links = join(root, "links");
@@ -476,7 +458,6 @@ it("finds STM32_Programmer_CLI in PATH or the install folder and shows the hint 
   }
 });
 
-/** The toolchain's Python, which runs a fake STM32_Programmer_CLI that only records its arguments. */
 const python = (() => {
   const name = process.env.VERA_TEST_PYTHON ?? (windows ? "python" : "python3");
   const found = spawnSync(name, ["-c", "import sys; print(sys.executable)"], { encoding: "utf8" });
@@ -486,7 +467,6 @@ const python = (() => {
 const step = (args: readonly string[]) => ({ toolCalls: [{ name: "run_program", args: { program, args } }] });
 const script = (items: unknown[]) => items.map((item) => JSON.stringify(item)).join("\n");
 
-/** A workbench whose sessions run the plugin through the given resolver. */
 async function workbench(resolver: core.ProgramResolver, scripts: Record<string, unknown[]>) {
   const root = await realpath(await mkdtemp(join(tmpdir(), "vera-stm32-session-")));
   const bench = join(root, "bench");
@@ -581,7 +561,6 @@ it("waits for the typed word before an option-byte write and refuses script file
     await expect.poll(session.pending, { timeout: 60_000 }).toBeDefined();
     const approval = session.pending();
     if (!approval) throw Error("Expected the option-byte approval");
-    // auto-edit runs the device-read display by mode; the option-byte write waits for the typed word.
     expect(await runs()).toEqual([display]);
     expect(approval.program).toMatchObject({ risk: "irreversible", confirm: "-ob", args: level1 });
     const decide = (confirmation?: string) =>
@@ -635,7 +614,6 @@ it("runs the installed CLI for board-free commands and fails a connection withou
   }
   expect(resolved.executable).toMatch(/STM32_Programmer_CLI(\.exe)?$|stm32_programmer_cli$/i);
   const quiet = [["--version"], ["-l", "st-link-only"], ["-fchecksum", "fixtures/blink.hex"]];
-  // A serial number no probe has: an attached ST-LINK and board are never touched.
   const connect = ["-c", "port=SWD", "sn=VERA0000000000000000000"];
   const bench = await workbench(provisioner, {
     real: [...quiet.map(step), step(connect), { text: "Done." }],
@@ -666,7 +644,6 @@ it("runs the installed CLI for board-free commands and fails a connection withou
     expect(results[2]?.exitCode, results[2]?.output).toBe(0);
     expect(results[3]?.exitCode).not.toBe(0);
     expect(results[3]?.output).toMatch(/Error/);
-    // Output texts measured on 2.23.0 only.
     if (resolved.version === "2.23.0") {
       expect(results[1]?.output).toContain("STLink Interface");
       expect(results[2]?.output).toContain("Checksum = 0x000001F0");

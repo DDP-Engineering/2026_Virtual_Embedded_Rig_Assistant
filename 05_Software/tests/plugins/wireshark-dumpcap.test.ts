@@ -64,7 +64,6 @@ it.skipIf(!dumpcap || process.env.VERA_DUMPCAP_TEST_NPCAP_MISSING === "1")(
     expect(result).toMatchObject({ tool: "dumpcap", seconds: 2 });
     const rows = (result as { interfaces: { id: string; packets: number | null }[] }).interfaces;
     expect(rows.length).toBeGreaterThan(0);
-    // Every interface dumpcap lists is counted, busiest first.
     expect(rows.every((row) => typeof row.packets === "number")).toBe(true);
     expect(rows.map((row) => row.packets)).toEqual(
       [...rows.map((row) => row.packets as number)].sort((a, b) => b - a),

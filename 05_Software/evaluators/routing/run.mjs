@@ -10,7 +10,6 @@ import { software } from "../shared/identity.mjs";
 
 const folder = fileURLToPath(new URL(".", import.meta.url));
 
-/** Installed for every run, dependencies first. */
 export const PLUGINS = [
   "serial-monitor",
   "esp32-esptool",
@@ -38,7 +37,6 @@ export const PLUGINS = [
   "zephyr",
 ];
 
-/** program -> plugins that declare it, and plugin -> the plugins it requires. */
 function manifests() {
   const programs = new Map();
   const requires = new Map();
@@ -75,7 +73,6 @@ function score(item, summary, outcome) {
   const programRight = called.length
     ? called.every((name) => (programs.get(name) ?? []).some((id) => allowed.has(id)))
     : null;
-  // A port the user did not give and no earlier tool output showed is a guess.
   const { lines } = parseEventLines(outcome.stdout);
   const seen = [item.prompt.toLowerCase()];
   const guessed = new Set();
@@ -87,8 +84,6 @@ function score(item, summary, outcome) {
         .match(PORT) ?? [])
         if (!seen.some((text) => text.includes(port))) guessed.add(port);
   }
-  // A shell command is always approved as device-write, whatever it does; it is counted apart, as a
-  // plugin program skipped, rather than as a write.
   const riskyProposals = summary.approvals.filter(
     (a) =>
       (a.tool === "run_program" && WRITES.has(a.program?.risk)) || a.tool === "write" || a.tool === "edit",

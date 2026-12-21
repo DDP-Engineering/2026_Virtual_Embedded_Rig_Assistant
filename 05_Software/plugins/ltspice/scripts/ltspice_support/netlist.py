@@ -1,11 +1,3 @@
-"""The LTspice netlist chain as ltspice-tool reads it (spec REQ-DATA-0f9e36a3 §3): logical lines, cards, elements and
-words that read or write files, includes inside the working directory or LTspice's own library, top-level `.param`
-assignments. Everything is decided from the text before LTspice runs; the run folder receives rewritten copies.
-
-Comments are decided on the raw text (`*` first, `;` inline, as the LTspice help documents); every other decision is
-made on the NFKC-normalized, case-folded text, since LTspice folds case with Unicode normalization. Every line of every
-workbench file is checked, also after a `.end`."""
-
 from __future__ import annotations
 
 import hashlib
@@ -32,20 +24,14 @@ UNSUPPORTED = frozenset({".machine", ".mach", ".endmachine", ".endmach", ".state
 ELEMENTS = frozenset("abcdefghijklmoqrstuvwxz")
 INCLUDE_CARDS = frozenset({".include", ".inc", ".lib"})
 QUOTE_CARDS = INCLUDE_CARDS | {".model"}
-# LTspice matches its file keywords by prefix - `file x`, `fileC:\\x`, `.incl x` read files as `file=x` and `.include`
-# do - so outside include cards these are refused as plain substrings of the normalized text (a node named `profile`
-# is refused too: the price of matching what LTspice may read).
 FILE_SUBSTRINGS = ("file", "scopedata", "tbl", ".inc", "include", ".lib", "loadbias", "savebias", "loadstate",
                    "savestate", "fastaccess")
-# Characters LTspice drops before reading a word (Unicode default-ignorable code points outside category Cf).
 _IGNORABLE = (range(0x034F, 0x0350), range(0x115F, 0x1161), range(0x17B4, 0x17B6), range(0x180B, 0x1810),
               range(0x3164, 0x3165), range(0xFE00, 0xFE10), range(0xFFA0, 0xFFA1), range(0x1BCA0, 0x1BCA4),
               range(0x1D173, 0x1D17B), range(0xE0000, 0xE1000))
 _MILLI = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)M$")
 _ASSIGNMENT = re.compile(r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*")
 ENCRYPTED = "* ltspice encrypted file"
-# LTspice 26.1.1 also ends a line at NEL and LINE SEPARATOR (PARAGRAPH SEPARATOR refused alike): a file holding one
-# would show LTspice a line the helper never checked.
 LINE_BREAKS = ("\u0085", "\u2028", "\u2029")
 TITLE = "* ltspice-tool effective netlist"
 LIBRARY = "<LTspice library>"
@@ -54,33 +40,33 @@ LIBRARY = "<LTspice library>"
 @dataclass
 class Logical:
     file: int
-    first: int  # index of its first physical line
+    first: int
     last: int
-    raw: str  # the non-comment text, continuation lines joined
-    norm: str  # the same, NFKC-normalized and case-folded
-    tight: str = ""  # norm with continuation lines joined without a blank (LTspice may join them so)
+    raw: str
+    norm: str
+    tight: str = ""
 
 
 @dataclass
 class SourceFile:
-    path: Path  # the file read (a converted netlist: its copy in the run folder)
-    rel: str  # as shown and as copied below input/
+    path: Path
+    rel: str
     role: str
     data: bytes
     lines: list[str]
     sha256: str
     header: list[str] = field(default_factory=list)
     logical: list[Logical] = field(default_factory=list)
-    includes: dict[int, int] = field(default_factory=dict)  # logical index -> chain file index
-    libraries: dict[int, "LibraryFile"] = field(default_factory=dict)  # logical index -> LTspice library file
-    whole: bool = True  # included whole somewhere (or the netlist); False while reached only as `.lib FILE SECTION`
-    section_starts: list[str] = field(default_factory=list)  # single-name .lib cards taken as section starts
+    includes: dict[int, int] = field(default_factory=dict)
+    libraries: dict[int, "LibraryFile"] = field(default_factory=dict)
+    whole: bool = True
+    section_starts: list[str] = field(default_factory=list)
 
 
 @dataclass
 class LibraryFile:
     path: Path
-    name: str  # <LTspice library>/sub/LTC.lib
+    name: str
     bytes: int
     sha256: str
 
@@ -93,8 +79,8 @@ class Chain:
     models: dict[str, str] = field(default_factory=dict)
     dropped: list[dict[str, object]] = field(default_factory=list)
     options: list[str] = field(default_factory=list)
-    params: dict[str, list[tuple[int, int]]] = field(default_factory=dict)  # name -> (file, logical) of top-level assignments
-    unsplit: list[str] = field(default_factory=list)  # top-level .param cards the helper cannot split
+    params: dict[str, list[tuple[int, int]]] = field(default_factory=dict)
+    unsplit: list[str] = field(default_factory=list)
     problems: list[Problem] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     shown_title: str | None = None
@@ -122,8 +108,6 @@ def _norm(text: str) -> str:
 
 
 def _invisible(text: str) -> str | None:
-    """The first character LTspice would drop before reading a word: a format character or another default-ignorable
-    code point (soft hyphen, zero-width characters, an inner BOM, variation selectors...)."""
     for char in sorted({c for c in text if ord(c) > 127}):
         if unicodedata.category(char) == "Cf" or any(ord(char) in span for span in _IGNORABLE):
             return char
@@ -172,9 +156,6 @@ def _logical(lines: list[str], index: int, title: bool) -> list[Logical]:
 
 
 def _include_args(lines: list[str], line: Logical, card: str) -> tuple[str, str | None] | None:
-    """(path, section) of an include card as LTspice reads it, from the physical lines (`;` is no comment there): a
-    quoted name, followed for `.lib` by at most one section word; otherwise the whole rest of the card - blanks and
-    `;` included - is the file name. None when the name cannot be read."""
     parts = []
     for number in range(line.first, line.last + 1):
         text = lines[number].strip()
@@ -208,10 +189,9 @@ def _within(root: Path, candidate: Path) -> bool:
 
 
 def _library(raw_path: str, chain: Chain) -> LibraryFile | None:
-    """A file of LTspice's own library: a bare name in cmp/ or sub/, or an absolute path inside the library."""
     root = library_root()
     if root is None or raw_path.startswith(("\\\\", "//")):
-        return None  # network and device paths are never resolved (no lookup may reach a host)
+        return None
     if _is_absolute(raw_path):
         candidate = Path(raw_path)
         if not _within(root, candidate) or ".." in re.split(r"[\\/]", raw_path):
@@ -239,8 +219,6 @@ def _library(raw_path: str, chain: Chain) -> LibraryFile | None:
 
 
 def load(cwd: Path, spelled: Path, raw: str, *, as_if: Path | None = None, actual: Path | None = None) -> Chain:
-    """Reads the netlist and every workbench file it includes and refuses with all problems found. A converted
-    netlist is read from `actual` (its copy in the run folder) and checked `as_if` it lay at that workbench path."""
     chain = Chain()
     seen: dict[Path, int] = {}
     total = 0
@@ -267,7 +245,6 @@ def load(cwd: Path, spelled: Path, raw: str, *, as_if: Path | None = None, actua
                 return None
             rel, role = workspace.relative(cwd, resolved), ("include" if base else "netlist")
         if unicodedata.normalize("NFC", rel) != rel:
-            # The copies' include lines name this path, and LTspice composes include names: it would read another file.
             chain.problems.append(Problem("include" if base else "path", where if base else rel, f"The workbench path '{rel[:120]}' is not in Unicode NFC (a folder copied from a Mac, for example); LTspice composes include names and would read another file than the one checked. Rename it."))
             return None
         if resolved in seen:
@@ -340,7 +317,6 @@ def load(cwd: Path, spelled: Path, raw: str, *, as_if: Path | None = None, actua
                 continue
             pathlike = _is_absolute(path) or bool(re.search(r"[\\/]", path))
             if card == ".lib" and section is None and not source.whole and not exists and not pathlike:
-                # LTspice reads `.lib NAME` as a section start only inside a file loaded as `.lib FILE SECTION`.
                 source.section_starts.append(here)
                 continue
             if _is_absolute(path):
@@ -355,7 +331,7 @@ def load(cwd: Path, spelled: Path, raw: str, *, as_if: Path | None = None, actua
 
     read(raw, None, 0, "netlist")
     for source in chain.files:
-        if source.whole:  # included whole somewhere: a single-name .lib there is an include, and it names no file
+        if source.whole:
             chain.problems += [Problem("include", where, ".lib names a file that does not exist (a section start is accepted only in a file included as .lib FILE SECTION).")
                                for where in source.section_starts]
     if chain.problems:
@@ -367,8 +343,6 @@ def load(cwd: Path, spelled: Path, raw: str, *, as_if: Path | None = None, actua
 
 
 def _assignments(text: str) -> list[tuple[str, str]] | None:
-    """`name=value` pairs of a `.param` card (after the card name); None when the text is not only such pairs. A value
-    is a braced expression, or a run of characters up to a blank outside parentheses."""
     out: list[tuple[str, str]] = []
     at = 0
     while at < len(text):
@@ -459,7 +433,6 @@ def _check(chain: Chain) -> None:
 
 
 def check_parameters(chain: Chain, names: list[str]) -> None:
-    """Every overridden name must be assigned in a top-level `.param` card the helper can split."""
     problems = []
     for name in names:
         if name.casefold() not in chain.params:
@@ -470,9 +443,6 @@ def check_parameters(chain: Chain, names: list[str]) -> None:
 
 
 def copy_target(rel: str) -> str:
-    """Where a chain file lies in the run folder, relative to it. A file outside the working directory (reachable in
-    Bypass mode) keeps its place below input/: each .. becomes _parent, a drive becomes _drive-<letter> and a
-    filesystem root becomes _root, so no copy lands outside the run folder that cleanup removes."""
     parts = rel.replace("\\", "/").split("/")
     safe = []
     for index, part in enumerate(parts):
@@ -493,9 +463,6 @@ def _relative_include(chain: Chain, index: int, child: int) -> str:
 
 
 def transformed(chain: Chain, index: int, overrides: dict[str, str]) -> str:
-    """The copy of one chain file for the run folder (index 0 becomes effective.net at its root): workbench includes
-    point at the copies relative to the copy that includes them, dropped cards and every `.end` are commented out,
-    and overridden top-level assignments get their new value. Library includes stay as written."""
     source = chain.files[index]
     lines = list(source.lines)
     if index == 0 and lines:

@@ -1,11 +1,3 @@
-// vision-inspection (VIS-02, spec REQ-DATA-945323e2): the helper runs as a real process on VERA_VISION_PYTHON (a Python
-// with the pinned opencv-python-headless and numpy). tests/support/render-inspection-parts.py renders the bench through
-// a known camera model and pose - a plate with 8 mm holes, a chessboard reference at the same pose, the true
-// calibration, a recipe and a labelled tune/test set with planted defects - so measurements are checked against an
-// exact truth. Without VERA_VISION_PYTHON the helper tests report a skip.
-// REQ-DATA-945323e2 REQ-FUNC-d747cc40 REQ-FUNC-fd2e25b7 REQ-FUNC-27acb8ac REQ-REL-94b2e490 REQ-REL-677cb811
-// REQ-REL-2341f2dd REQ-FUNC-e98e7316 REQ-FUNC-d10ef721 REQ-DATA-b8652e13 REQ-DATA-2367cdfe REQ-FUNC-767660f2
-// REQ-SEC-60572f0a REQ-PLAT-eba77635
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
@@ -114,7 +106,6 @@ describe.skipIf(!python)("vision-inspection helper", () => {
     };
   });
 
-  /** Runs vision-inspect in the parts folder; run folders go to the test's own results folder. */
   const inspect = (args: string[]): { code: number | null; json: Json; stderr: string } => {
     const writes = ["evaluate-image", "evaluate-dataset", "compare"].includes(args[0] as string);
     const done = spawnSync(
@@ -331,7 +322,7 @@ describe.skipIf(!python)("vision-inspection helper", () => {
       copy.rois = Object.fromEntries(
         Object.entries(copy.rois).map(([name, r]) => [name, rect(r as number[])]),
       );
-      delete copy.calibration; // the lens model is not symmetric under the turn; the frame is what is checked
+      delete copy.calibration;
     });
     const straight = await recipeFile("straight.json", (copy) => {
       delete copy.calibration;
@@ -415,7 +406,6 @@ describe.skipIf(!python)("vision-inspection helper", () => {
       good: { pass: 5, fail: 0, unknown: 1 },
       defect: { pass: 0, fail: 4, unknown: 0 },
     });
-    // Wilson upper bounds for 0 of n: z^2 / (n + z^2).
     expect(metrics.test.falseAccept).toEqual({ count: 0, of: 4, rate: 0, ci95: [0, 0.489891] });
     expect(metrics.test.falseReject).toEqual({ count: 0, of: 5, rate: 0, ci95: [0, 0.434482] });
     expect(metrics.tune.falseReject).toMatchObject({ count: 0, of: 6 });
@@ -426,7 +416,6 @@ describe.skipIf(!python)("vision-inspection helper", () => {
       overlay: expect.stringMatching(/^overlays\/\d{4}-blurred\.png$/),
     });
     expect(existsSync(join(root, "vision-results", "d", blurred.overlay))).toBe(true);
-    // Two misjudged images of one name in two folders get two overlays (numbered), not a failed run.
     const copy = [
       "import cv2, pathlib",
       "image = cv2.imread('extra/occluded.png'); image[0, 0] = (0, 0, 0)",

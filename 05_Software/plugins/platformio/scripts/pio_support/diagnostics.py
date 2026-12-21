@@ -1,9 +1,3 @@
-"""Error analysis of PlatformIO step logs (spec REQ-DATA-865c8fbd section 7, REQ-REL-78cf222a).
-
-Each diagnostic cites the log file and its 1-based line, and the source file and line when the compiler names them.
-Nothing here edits a project file: the inputs are hashed before and after, and a change is reported, never made.
-"""
-
 from __future__ import annotations
 
 import re

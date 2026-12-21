@@ -11,8 +11,6 @@ export function Chatgpt({ disabled, test }: { disabled: boolean; test?: { model:
   const status = useQuery({
     queryKey: ["chatgpt.status"],
     queryFn: () => api.invoke("providers.chatgpt.status", {}),
-    // Polled only while a sign-in waits on the browser or a pasted code; otherwise read again when
-    // the card opens or the window is shown.
     staleTime: 0,
     refetchInterval: ({ state: { data } }) =>
       data?.state === "pending" || data?.state === "manual" ? 1000 : false,
@@ -30,7 +28,6 @@ export function Chatgpt({ disabled, test }: { disabled: boolean; test?: { model:
   }, []);
   const state = status.data;
   useEffect(() => {
-    // The prompt identity/state change invalidates the sensitive local draft.
     if (state?.state !== "manual" || state?.promptId) setCode("");
   }, [state?.promptId, state?.state]);
   useEffect(() => {

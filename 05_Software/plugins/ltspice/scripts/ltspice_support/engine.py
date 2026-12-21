@@ -1,7 +1,3 @@
-"""LTspice as ltspice-tool runs it (spec REQ-DATA-0f9e36a3 §2, §5-§7, §9, §10): the user's LTspice 26 or newer, the
-effective netlist's cards, `LTspice.exe -b` as a child of the helper with a deadline and a data watchdog, the log's
-problems, and the series of the raw file under ngspice-tool's names."""
-
 from __future__ import annotations
 
 import math
@@ -22,7 +18,7 @@ MINIMUM = 26
 _VERSION = re.compile(r"^\s*(\d+)\.(\d+)(?:\.(\d+))?", re.M)
 CREATE_NO_WINDOW = 0x08000000
 HEADER_ALLOWANCE = 64 * 1024
-ROW_LIMIT_OVERRIDE: int | None = None  # a test hook lowers the data limit
+ROW_LIMIT_OVERRIDE: int | None = None
 HINT = ("Install LTspice from https://www.analog.com/ltspice (LTspice64.msi, Windows 10/11 x64); if the per-user install "
         "fails with error 2503, install it for all users from an administrator prompt: msiexec /i LTspice64.msi ALLUSERS=1.")
 _PROBLEMS = (
@@ -40,12 +36,12 @@ _LOCATED = re.compile(r"^.*\(\d+\): .+$")
 class Engine:
     executable: str
     version: str
-    install: str  # per-user | all-users | other
+    install: str
 
 
 @dataclass
 class Outcome:
-    status: str  # ok | failed | timeout
+    status: str
     exit: int | None
     seconds: float
     problems: list[dict[str, str]] = field(default_factory=list)
@@ -61,7 +57,6 @@ def _install_folders() -> tuple[Path | None, Path | None]:
 
 
 def locate() -> Engine:
-    """The engine VERA resolved (VERA_PROGRAM_LTSPICE), else the per-user or all-users install; version 26 or newer."""
     per_user, all_users = _install_folders()
     given = os.environ.get("VERA_PROGRAM_LTSPICE")
     candidates = [given] if given else [str(folder / "LTspice.exe") for folder in (per_user, all_users) if folder]
@@ -119,7 +114,6 @@ def _parts(vector: str) -> tuple[str, list[str]]:
 
 
 def raw_vectors(vectors: list[str]) -> list[str]:
-    """The raw-file vectors the requested ones need, in order: V(n) for every node, I(X) for currents."""
     out: list[str] = []
     for vector in vectors:
         function, names = _parts(vector)
@@ -131,7 +125,6 @@ def raw_vectors(vectors: list[str]) -> list[str]:
 
 
 def data_limit(rows: int, vectors: int, complex_data: bool) -> int:
-    """Bytes a raw file may reach: the header allowance and `rows` records of the axis and the saved vectors."""
     record = (16 if complex_data else 8) * (1 + max(vectors, 1))
     return HEADER_ALLOWANCE + (ROW_LIMIT_OVERRIDE if ROW_LIMIT_OVERRIDE is not None else rows) * record
 
@@ -149,8 +142,6 @@ def _kill(process: subprocess.Popen[bytes]) -> None:
 
 def run(engine: Engine, run_dir: Path, name: str, time_limit: float, limit_bytes: int,
         expected_steps: int | None = None) -> Outcome:
-    """Runs `LTspice.exe -b <run folder>/<name>` there. The absolute netlist path names the run folder on LTspice's
-    command line; LTspice writes the .raw and .log next to it."""
     target = run_dir / name
     raw_path, log_path = target.with_suffix(".raw"), target.with_suffix(".log")
     started = time.monotonic()
@@ -195,7 +186,7 @@ def run(engine: Engine, run_dir: Path, name: str, time_limit: float, limit_bytes
         return outcome
     if code != 0:
         outcome.status = "failed"
-        crashed = code in (3221225477, -1073741819)  # 0xC0000005, access violation
+        crashed = code in (3221225477, -1073741819)
         reason = (" LTspice crashed (access violation); a '%' in a folder or file name is a known cause." if crashed else "")
         outcome.problems = _classify(lines) or [{"kind": "engine", "line": f"LTspice exited with code {code}.{reason}"}]
         return outcome
@@ -243,7 +234,6 @@ def _loaded(lines: list[str]) -> list[str]:
 
 
 def series(data: raw.Raw, start: int, end: int, vectors: list[str], kind: str, source: str = "") -> tuple[list[str], list[list[float]]]:
-    """One step's series under ngspice-tool's names (spec §6); raises KeyError naming a vector the raw file lacks."""
     index = {name.casefold(): position for position, name in enumerate(data.names)}
 
     def column(name: str) -> list[float] | list[complex]:
@@ -289,7 +279,6 @@ def series(data: raw.Raw, start: int, end: int, vectors: list[str], kind: str, s
 
 
 def copy_inputs(chain: netlist.Chain, run_dir: Path, overrides: dict[str, str]) -> None:
-    """input/<rel> for every workbench file (the main netlist untouched for reference) with includes rewritten."""
     for position, source in enumerate(chain.files):
         target = run_dir / netlist.copy_target(source.rel)
         target.parent.mkdir(parents=True, exist_ok=True)

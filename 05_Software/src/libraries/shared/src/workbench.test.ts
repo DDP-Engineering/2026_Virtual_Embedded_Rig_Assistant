@@ -63,7 +63,6 @@ it("resolves suggestion overrides for new sessions and validates workbench choic
   expect(workbenchPatchSchema.safeParse({ chat: { suggest_next_steps: true } }).success).toBe(false);
 });
 
-// REQ-DATA-7521ac37
 it("opts in to Git per workbench through the format-1 interface patch", () => {
   const seed = { format: 1, id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", name: "Board" };
   const base = schema.parse(seed);
@@ -75,7 +74,6 @@ it("opts in to Git per workbench through the format-1 interface patch", () => {
   expect(workbenchPatchSchema.safeParse({ interface: { git_status: "true" } }).success).toBe(false);
 });
 
-// REQ-DATA-4a830b9a
 it("defaults chat detail to normal, merges independently and rejects invalid levels", () => {
   const base = schema.parse({ format: 1, id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", name: "Board" });
   expect(base.chat).toEqual({ detail: "normal" });
@@ -122,7 +120,6 @@ it("validates both registered embedding models in format 1 and defaults to BGE",
   }
 });
 
-// REQ-DATA-4992f40c
 it("holds bounded retrieval defaults that patches merge and validation rejects out of range", () => {
   const base = schema.parse({ format: 1, id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", name: "Board" });
   expect(base.retrieval).toEqual({ results: 8, mode: "hybrid" });
@@ -139,7 +136,6 @@ it("holds bounded retrieval defaults that patches merge and validation rejects o
   expect(warnings(extended)).toContainEqual({ code: "UNKNOWN_KEY", path: "retrieval.rerank" });
 });
 
-// REQ-FUNC-41f5c03b
 it("defaults plugins.enabled to empty and merges a plugins patch like the other sections", () => {
   const base = schema.parse({ format: 1, id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", name: "Board" });
   expect(base.plugins).toEqual({ enabled: [] });
@@ -150,7 +146,6 @@ it("defaults plugins.enabled to empty and merges a plugins patch like the other 
   expect(workbenchPatchSchema.safeParse({ plugins: { other: [] } }).success).toBe(false);
 });
 
-// REQ-FUNC-0c4bc419
 it("warns about enabled plugins that are not installed and unknown plugins keys", () => {
   const config = schema.parse({
     format: 1,
@@ -164,7 +159,6 @@ it("warns about enabled plugins that are not installed and unknown plugins keys"
   ]);
 });
 
-// REQ-UX-adae0c2f
 it("turns docs.gitignore on by default and lets a patch turn it off", () => {
   const config = schema.parse({ format: 1, id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", name: "Board" });
   expect(config.docs.gitignore).toBe(true);
@@ -174,7 +168,6 @@ it("turns docs.gitignore on by default and lets a patch turn it off", () => {
   expect(workbenchPatchSchema.safeParse({ docs: { gitignore: "yes" } }).success).toBe(false);
 });
 
-// REQ-DATA-9fd427f1
 it("holds an optional file size limit and a file count that defaults to 10,000", () => {
   const config = schema.parse({ format: 1, id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", name: "Board" });
   expect(config.docs.maxFiles).toBe(10000);
@@ -192,10 +185,8 @@ it("holds an optional file size limit and a file count that defaults to 10,000",
   expect(cleared.docs.maxFiles).toBe(500);
 });
 
-// REQ-DATA-3bae7e69
 it("rejects a zero, negative or non-numeric file size limit and a file count that is no positive integer", () => {
   const config = schema.parse({ format: 1, id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", name: "Board" });
-  // Above 500 MB is refused too: the largest PDF/Office size (REQ-DATA-3bae7e69).
   for (const maxFileMB of [0, -5, 500.5, Number.NaN, Number.POSITIVE_INFINITY, "25"]) {
     expect(schema.safeParse({ ...config, docs: { ...config.docs, maxFileMB } }).success).toBe(false);
     expect(workbenchPatchSchema.safeParse({ docs: { maxFileMB } }).success).toBe(false);
@@ -209,7 +200,6 @@ it("rejects a zero, negative or non-numeric file size limit and a file count tha
   ).toBe(true);
 });
 
-// REQ-DATA-f0170301
 it("validates bounded absolute additional folders in format1", () => {
   const base = { format: 1, id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", name: "Folders" };
   expect(schema.parse(base).additional_folders).toEqual([]);
@@ -241,7 +231,6 @@ it("selects the workbench folder's own documents with the pattern for the folder
   expect(documentPatternFolder("**")).toBeUndefined();
 });
 
-// REQ-DATA-4e15c1c3, REQ-DATA-975621a4
 it("stores one prompt role under agent, resolves an absent one from the older profile and rejects other values", () => {
   const base = schema.parse({ format: 1, id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", name: "Board" });
   expect(base.agent.prompt_role).toBeUndefined();
@@ -254,10 +243,8 @@ it("stores one prompt role under agent, resolves an absent one from the older pr
   expect(none.agent.prompt_role).toBe("none");
   expect(resolvePromptRoles(none)).toEqual([]);
   expect(warnings(none)).toEqual([]);
-  // The role wins over an older profile.
   const tester = mergeWorkbench(core, workbenchPatchSchema.parse({ agent: { prompt_role: "tester" } }));
   expect(resolvePromptRoles(tester)).toEqual(["tester"]);
-  // A patch without the field keeps the stored choice.
   expect(
     mergeWorkbench(tester, workbenchPatchSchema.parse({ agent: { model: null } })).agent.prompt_role,
   ).toBe("tester");
@@ -275,7 +262,6 @@ it("stores one prompt role under agent, resolves an absent one from the older pr
     expect(workbenchPatchSchema.safeParse({ agent: { prompt_role: value } }).success).toBe(true);
 });
 
-// REQ-DATA-27aa1ed7, REQ-DATA-f6345050
 it("stores Environment context under agent, resolves an absent one to on and rejects non-boolean values", () => {
   const base = schema.parse({ format: 1, id: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", name: "Board" });
   expect(base.agent.environment_context).toBeUndefined();

@@ -7,7 +7,6 @@ import {
   webDownloadSchema,
 } from "@vera/shared";
 
-/** Preserve only structurally usable provenance. */
 export function publicWebDownload(download: WebDownload): WebDownload | undefined {
   const result = webDownloadSchema.safeParse(download);
   return result.success ? result.data : undefined;
@@ -35,7 +34,6 @@ function bounded(text: string, limit: number): string {
   return /[\uD800-\uDBFF]$/.test(value) ? value.slice(0, -1) : value;
 }
 
-/** The viewer content with its snippet bounded; PDF bytes and text stay exact. */
 export function publicViewer(content: ViewerContent): ViewerContent {
   return { ...content, snippet: bounded(content.snippet, 12000) };
 }

@@ -1,7 +1,3 @@
-// motor_drives on a temporary workbench (spec REQ-DATA-79118f9a "Request", "Result written"): it builds on stored
-// electrical-network and protection-coordination results when named (a stale one with a warning) or on the model
-// alone, prepares one new result file, leaves the model as it is, goes stale with the motors it read and refuses a
-// missing or foreign protection result.
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -73,7 +69,6 @@ async function applied(prepared: Promise<api.PreparedChange>): Promise<string> {
   await change.apply(signal());
   return runOf(change);
 }
-/** Network and protection results stored like the agent would, in that order. */
 async function upstream(): Promise<{ network: string; protection: string }> {
   const network = await applied(
     api.prepareElectricalNetwork(
@@ -135,7 +130,6 @@ const updateMotor = async (id: string, property: string, value: number, unit: st
 
 describe("motor_drives (REQ-FUNC-285949c8)", () => {
   it("prepares one new result from current results, leaves the model as it is and reports the scheme", async () => {
-    // The pump against a closed valve: its star stage reaches the 97 % switch-over (see motor-drives.test.ts).
     await updateMotor("mot-p2", "loadTorque", 30, "Nm");
     const { network, protection } = await upstream();
     const before = await readFile(join(root, MODEL));
@@ -171,7 +165,6 @@ describe("motor_drives (REQ-FUNC-285949c8)", () => {
       freshness: "stale",
       changed: ["mot-p2"],
     });
-    // The protection result read the motor too (its circuit feeds it): it is stale, used as stored and said so.
     const again = await api.prepareMotorDrives(context(), request(protection), signal());
     await again.apply(signal());
     const written = JSON.parse(await readFile(join(root, pathOf(again)), "utf8"));

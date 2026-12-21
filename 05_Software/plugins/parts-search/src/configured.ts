@@ -45,14 +45,12 @@ const statusMessages = {
   timeout: "The supplier did not answer in time. Retry or narrow the search.",
   unavailable: "The supplier could not be reached or answered with an error. Retry later.",
 } as const;
-/** Searches of one supplier start at least this far apart, so a batch of parallel calls is not a burst. */
 const SUPPLIER_SPACING_MS = 250;
 const fingerprint = (credential: PartsCredential) =>
   createHash("sha256")
     .update(`${credential.id ?? ""}\u0000${credential.secret}`)
     .digest("hex");
 
-/** The application gate stays authoritative for tools bound before a settings change (Web access model). */
 export class ConfiguredPartsProvider {
   private readonly active = new Set<AbortController>();
   private readonly pending = new Set<Promise<unknown>>();
@@ -66,11 +64,9 @@ export class ConfiguredPartsProvider {
   private closed = false;
   constructor(private readonly host: PartsHost) {}
 
-  /** `allowed` rechecks the workbench's plugin gate at call time; Settings tests pass none. */
   search(args: unknown, caller: AbortSignal, allowed?: (signal: AbortSignal) => Promise<boolean>) {
     return this.track(this.perform(args, caller, allowed));
   }
-  /** One keyword search with the stored credential; needs Web access only, not the plugin or supplier switch. */
   test(supplier: PartsSupplierId, caller: AbortSignal) {
     return this.track(
       (async () => {
@@ -122,7 +118,6 @@ export class ConfiguredPartsProvider {
       if (signal.aborted || error instanceof PartsAccessBlocked) throw new PartsAccessBlocked("cancelled");
       throw error;
     } finally {
-      // A supplier that failed the call (revocation, an unexpected error) also ends its siblings' requests.
       controller.abort();
       this.active.delete(controller);
     }
@@ -158,7 +153,6 @@ export class ConfiguredPartsProvider {
     };
     const now = () => (this.host.now?.() ?? new Date()).toISOString();
     const retrievedAt = now();
-    // The plugin gate is checked again once the credentials are read, before any supplier is contacted.
     let recheck: Promise<boolean> | undefined;
     const stillAllowed = allowed ? () => (recheck ??= allowed(caller)) : undefined;
     const outcomes = await this.guarded(caller, (signal, assertCurrent) =>
@@ -209,7 +203,6 @@ export class ConfiguredPartsProvider {
       notes,
     });
   }
-  /** One supplier's search; its failure becomes its status, cancellation and revocation end the call. */
   private async supplier(
     supplier: PartsSupplierId,
     search: {
@@ -252,7 +245,6 @@ export class ConfiguredPartsProvider {
     const http = this.host.http ?? {};
     try {
       const started = Date.now();
-      // The wait is capped: a very large batch degrades to a burst instead of stalling a search.
       const start = Math.min(Math.max(started, this.nextStart.get(supplier) ?? 0), started + 2000);
       this.nextStart.set(supplier, start + SUPPLIER_SPACING_MS);
       if (start > started) await (http.sleep ?? sleep)(start - started, signal);
@@ -302,7 +294,6 @@ export class ConfiguredPartsProvider {
       };
     }
   }
-  /** One token request at a time per supplier and credential, reused until 60 s before expiry. */
   private async token(
     supplier: PartsSupplierId,
     adapter: SupplierAdapter & Required<Pick<SupplierAdapter, "token">>,
@@ -351,11 +342,6 @@ export class ConfiguredPartsProvider {
   }
 }
 
-/**
- * Applies the search's narrowing and pricing to the grouped devices: `manufacturer` keeps the devices of that maker
- * (as manufacturerKey reads names), `inStock` drops offers with a stated stock of 0 and devices left without an
- * offer, and `quantity` prices every offer at that quantity. Each step that leaves something out says so.
- */
 function narrow(devices: PartsDevice[], args: PartsSearchArgs, notes: string[]): PartsDevice[] {
   let kept = devices;
   if (args.manufacturer) {

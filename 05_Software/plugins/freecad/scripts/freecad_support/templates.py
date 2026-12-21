@@ -1,7 +1,3 @@
-"""The adaptor's templates (spec REQ-DATA-10208140 §4): request reading, rules and the expected values the checks
-compare with. Standard library only and no import from its package: freecad-tool imports it before FreeCAD runs and
-the worker imports the same file inside FreeCAD to check a change to a template-made document."""
-
 from __future__ import annotations
 
 import math
@@ -20,9 +16,8 @@ MAX_CUTOUTS = 32
 MAX_BRACKET_HOLES = 16
 EPS = 1e-9
 
-Issue = tuple[str, str, str]  # (code, path, message)
+Issue = tuple[str, str, str]
 
-# Spreadsheet alias of a request field where the field's own name is an expression function (floor) or unclear.
 ALIAS = {"floor": "floorThickness", "lid": "lidThickness"}
 ENCLOSURE_SCALARS = ("clearance", "wall", "floor", "lid", "standoffHeight", "standoffDiameter", "screwHole",
                      "componentHeight", "cornerRadius")
@@ -30,7 +25,6 @@ BRACKET_SCALARS = ("legA", "legB", "width", "thickness", "bendRadius")
 
 
 def rounded_area(length: float, width: float, radius: float) -> float:
-    """Area of a rectangle whose four corners are rounded with `radius` (0 = sharp)."""
     return length * width - ((4 - math.pi) * radius * radius if radius > 0 else 0.0)
 
 
@@ -59,7 +53,6 @@ class _Reader:
 
 
 def read(document: Any) -> tuple[str, dict[str, Any], list[Issue]]:
-    """A generate request in mm: (template, parameters, issues). Every problem is reported together."""
     if not isinstance(document, dict):
         return "", {}, [("request", "", "The request must be a JSON object.")]
     template = document.get("template")
@@ -116,7 +109,6 @@ def _read_enclosure(d: dict[str, Any], r: _Reader) -> dict[str, Any]:
             continue
         shape = cut.get("shape")
         size = {"width", "height"} if shape == "rect" else {"diameter"}
-        # A lid cutout sits in the board's plane: its centre is board x and y, like a mounting hole.
         place = ("x", "y") if cut.get("wall") == "lid" else ("position", "elevation")
         r.keys(cut, {"id", "wall", "shape", *place, *size}, {"id", "wall", "shape", *place, *size}, f"{path}.")
         ident = cut.get("id")
@@ -166,9 +158,6 @@ def _read_bracket(d: dict[str, Any], r: _Reader) -> dict[str, Any]:
     return p
 
 
-# ---------------------------------------------------------------------------------------------------------- rules
-
-
 def _fmt(value: float) -> str:
     return f"{value:.6g}"
 
@@ -178,7 +167,6 @@ def rules(template: str, p: dict[str, Any]) -> list[Issue]:
 
 
 def enclosure_frame(p: dict[str, Any]) -> dict[str, float]:
-    """Derived sizes of an enclosure in mm."""
     b = p["board"]
     li = b["length"] + 2 * p["clearance"]
     wi = b["width"] + 2 * p["clearance"]
@@ -191,7 +179,6 @@ def enclosure_frame(p: dict[str, Any]) -> dict[str, float]:
 
 
 def _cutout_box(p: dict[str, Any], f: dict[str, float], cut: dict[str, Any]) -> tuple[float, float, float, float]:
-    """(along_lo, along_hi, z_lo, z_hi) of a wall cutout in enclosure coordinates; for the lid (x_lo, x_hi, y_lo, y_hi)."""
     size_a = cut.get("width", cut.get("diameter", 0.0))
     size_b = cut.get("height", cut.get("diameter", 0.0))
     if cut["wall"] == "lid":
@@ -234,8 +221,7 @@ def _enclosure_rules(p: dict[str, Any]) -> list[Issue]:
                 and x + p["screwHole"] / 2 <= b["length"] + EPS and y + p["screwHole"] / 2 <= b["width"] + EPS):
             issues.append(("template", path, f"{path} ({_fmt(x)}, {_fmt(y)}) must lie on the board (0..{_fmt(b['length'])}, 0..{_fmt(b['width'])})."))
             continue
-        # The standoff must lie inside the cavity: its axis inside the cavity shrunk by its radius.
-        cx, cy = x + p["clearance"], y + p["clearance"]  # from the cavity's lower-left corner
+        cx, cy = x + p["clearance"], y + p["clearance"]
         li, wi = f["innerLength"], f["innerWidth"]
         inside = radius - EPS <= cx <= li - radius + EPS and radius - EPS <= cy <= wi - radius + EPS
         shrunk = ri - radius
@@ -278,10 +264,9 @@ def _enclosure_rules(p: dict[str, Any]) -> list[Issue]:
 
 def _meets_standoff(p: dict[str, Any], f: dict[str, float], cut: dict[str, Any], box: tuple[float, float, float, float],
                     centres: list[tuple[float, float]]) -> bool:
-    """Whether a standoff stands within 0.5 mm behind a wall cutout that reaches below the board."""
     radius = p["standoffDiameter"] / 2
     for cx, cy in centres:
-        ax, ay = cx + p["wall"], cy + p["wall"]  # enclosure coordinates
+        ax, ay = cx + p["wall"], cy + p["wall"]
         along, depth = {"front": (ax, ay - p["wall"]), "back": (ax, f["outerWidth"] - p["wall"] - ay),
                         "left": (ay, ax - p["wall"]), "right": (ay, f["outerLength"] - p["wall"] - ax)}[cut["wall"]]
         if depth - radius < 0.5 and box[0] - radius < along < box[1] + radius:
@@ -325,11 +310,7 @@ def _bracket_rules(p: dict[str, Any]) -> list[Issue]:
     return issues
 
 
-# -------------------------------------------------------------------------------------- aliases and structure
-
-
 def structure(template: str, p: dict[str, Any]) -> dict[str, Any]:
-    """The choices fixed at generation; stored in the document's Meta with the template name."""
     if template == "enclosure":
         return {"corners": "round" if p["cornerRadius"] > 0 else "sharp", "holes": len(p["holes"]),
                 "cutouts": [{"id": c["id"], "wall": c["wall"], "shape": c["shape"]} for c in p["cutouts"]]}
@@ -337,12 +318,10 @@ def structure(template: str, p: dict[str, Any]) -> dict[str, Any]:
 
 
 def _place(cut: dict[str, Any]) -> tuple[str, str]:
-    """The keys that place a cutout: board x/y for the lid, position along the wall and elevation for a wall."""
     return ("x", "y") if cut["wall"] == "lid" else ("position", "elevation")
 
 
 def aliases(template: str, p: dict[str, Any]) -> list[tuple[str, float]]:
-    """The input aliases of the Parameters spreadsheet and their values in mm."""
     if template == "enclosure":
         out = [("boardLength", p["board"]["length"]), ("boardWidth", p["board"]["width"]), ("boardThickness", p["board"]["thickness"])]
         out += [(ALIAS.get(k, k), p[k]) for k in ENCLOSURE_SCALARS if not (k == "cornerRadius" and p[k] == 0)]
@@ -359,7 +338,6 @@ def aliases(template: str, p: dict[str, Any]) -> list[tuple[str, float]]:
 
 
 def derived(template: str, shape: dict[str, Any]) -> list[tuple[str, str]]:
-    """Spreadsheet formulas computed from the input aliases."""
     if template == "enclosure":
         out = [("innerLength", "=boardLength + 2 * clearance"), ("innerWidth", "=boardWidth + 2 * clearance"),
                ("outerLength", "=innerLength + 2 * wall"), ("outerWidth", "=innerWidth + 2 * wall"),
@@ -373,7 +351,6 @@ def derived(template: str, shape: dict[str, Any]) -> list[tuple[str, str]]:
 
 
 def from_aliases(template: str, shape: dict[str, Any], values: dict[str, float]) -> dict[str, Any]:
-    """Template parameters rebuilt from the spreadsheet's input aliases (mm), for the rules of a changed document."""
     v = values.get
     if template == "enclosure":
         p: dict[str, Any] = {k: v(ALIAS.get(k, k), 0.0) for k in ENCLOSURE_SCALARS}
@@ -399,7 +376,6 @@ def from_aliases(template: str, shape: dict[str, Any], values: dict[str, float])
 
 
 def alias_path(template: str, shape: dict[str, Any], issue_path: str) -> str:
-    """The spreadsheet aliases behind a rule's request path, for diagnostics on a changed document."""
     parts = []
     for item in issue_path.split(", "):
         match = re.fullmatch(r"(holes|cutouts)\[(\d+)\](?:\.(\w+))?", item)
@@ -416,11 +392,7 @@ def alias_path(template: str, shape: dict[str, Any], issue_path: str) -> str:
     return ", ".join(parts)
 
 
-# ---------------------------------------------------------------------------------------------- expected values
-
-
 def expected(template: str, p: dict[str, Any]) -> dict[str, Any]:
-    """Values the checks compare the measured geometry with, computed here from the request alone."""
     if template == "enclosure":
         return _expected_enclosure(p)
     return _expected_bracket(p)

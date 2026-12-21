@@ -44,7 +44,6 @@ export type ChannelHandlers = { [C in Channel]: (request: Request<C>) => Respons
 export interface IpcFailure {
   channel: Channel;
   reason: "handler" | "response";
-  /** Where it failed, for the log only: an error's type and stack frames, or the invalid response paths. */
   detail?: string;
 }
 
@@ -52,11 +51,9 @@ export function createInvokeRouter(options: {
   target: () => RendererTarget | undefined;
   handlers: ChannelHandlers;
   log: (failure: IpcFailure) => void;
-  /** Settles once the credential store has loaded, so handlers see every stored credential. */
   ready?: () => Promise<void>;
 }) {
   function authorized(event: InvokeSender): boolean {
-    // Native frame accessors can throw once a renderer/frame has been detached.
     try {
       return authorizedSender(event, options.target());
     } catch {
@@ -64,12 +61,9 @@ export function createInvokeRouter(options: {
     }
   }
   function internal(channel: Channel, reason: IpcFailure["reason"], detail?: string): InvokeResult<Channel> {
-    // Logging cannot break the response path.
     try {
       options.log({ channel, reason, ...(detail ? { detail: detail.slice(0, 4000) } : {}) });
-    } catch {
-      /* logger failure must not crash IPC */
-    }
+    } catch {}
     return { ok: false, error: veraError("INTERNAL") };
   }
   function dispatch<C extends Channel>(name: C, request: Request<C>): Response<C> | Promise<Response<C>> {
@@ -100,7 +94,6 @@ export function createInvokeRouter(options: {
       return { ok: true, value: response.data };
     } catch (error: unknown) {
       const known = veraErrorSchema.safeParse(error);
-      // A provider that cannot be reached (a token refresh, a model list) is no internal failure.
       if (!known.success && networkFailure(error)) {
         internal(name, "handler", "network");
         return { ok: false, error: providerOffline };
@@ -109,7 +102,6 @@ export function createInvokeRouter(options: {
         return internal(
           name,
           "handler",
-          // The error's type and where it was thrown, never its message: that may quote a value.
           error instanceof Error
             ? [error.name, ...(error.stack ?? "").split("\n").filter((line) => /^\s+at /.test(line))].join(
                 "\n",

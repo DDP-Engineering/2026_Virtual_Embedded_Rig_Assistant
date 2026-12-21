@@ -1,4 +1,3 @@
-// REQ-TEST-ef975c5d REQ-UX-b2f6ffa8 REQ-UX-2bbfd052 REQ-UX-a3be2b11 REQ-UX-7b49305a REQ-UX-958b58c2 REQ-FUNC-1219a1e4 REQ-REL-47308c01 REQ-REL-c8ac2ecc
 import { expect, type Page } from "@playwright/test";
 import { test } from "./fixtures.js";
 import { saveSettings } from "./settings-navigation.js";
@@ -79,7 +78,6 @@ function geometry(page: Page): Promise<Geometry> {
     };
   });
 }
-/** Markers follow the real message starts over the whole content, never overlap and never cover text. */
 async function expectMapped(page: Page) {
   await expect(async () => {
     const g = await geometry(page);
@@ -102,10 +100,6 @@ async function expectMapped(page: Page) {
     });
   }).toPass({ timeout: 10_000 });
 }
-/**
- * The target sits about 16 px below the top, or the native scroll limit applies. `growing`: the jump
- * met the limit and a reply streamed in since, so the limit moved while the reading position stayed.
- */
 async function expectJump(page: Page, index: number, growing = false) {
   await expect(async () => {
     const { offset, top, max, height } = await page.evaluate((target) => {
@@ -120,18 +114,12 @@ async function expectJump(page: Page, index: number, growing = false) {
     }, index);
     if (top <= 0.5) expect(offset).toBeLessThanOrEqual(17.5);
     else if (top >= max - 0.5) expect(offset).toBeGreaterThanOrEqual(14.5);
-    // Near the end the jump stops where the end allows, which depends on the platform's text heights; the
-    // target stays visible below the top inset, and the callers check that streaming never moves it.
     else if (growing) expect(offset).toBeGreaterThanOrEqual(14.5);
     else expect(Math.abs(offset - 16)).toBeLessThanOrEqual(1.5);
     expect(offset).toBeGreaterThanOrEqual(0);
     expect(offset).toBeLessThan(height);
   }).toPass({ timeout: 5_000 });
 }
-/**
- * WCAG non-text contrast of the focused marker: the ring against the pixels it replaces (the marker's
- * own fill, else the surface) and a quiet marker against the surface.
- */
 function focusContrast(page: Page) {
   return page.evaluate(() => {
     const rgb = (value: string) => (value.match(/[\d.]+/g) ?? []).slice(0, 4).map(Number);
@@ -183,7 +171,6 @@ test("markers map, preview and reach user messages while the rail keeps its cont
   const hidden = await contentBox(page);
   await send(page, "seed 12 messages", 14, 14);
   await expect(lane(page)).toBeVisible();
-  // The lane's room is reserved, so text does not move when the lane appears.
   expect(await contentBox(page)).toEqual(hidden);
   await expect(lane(page)).toHaveAttribute("aria-controls", (await view(page).getAttribute("id")) ?? "");
   await expectMapped(page);
@@ -200,7 +187,6 @@ test("markers map, preview and reach user messages while the rail keeps its cont
   await expect(page.locator("[data-nav-highlight]")).toHaveCount(0, { timeout: 3_000 });
   await marker(page, 14).click();
   await expectJump(page, 13);
-  // Reduced motion: the jump lands at once and the highlight has no transition or animation.
   await page.emulateMedia({ reducedMotion: "reduce" });
   const immediate = await page.evaluate(() => {
     const viewport = document.querySelector("[data-transcript]") as HTMLElement;
@@ -222,13 +208,11 @@ test("markers map, preview and reach user messages while the rail keeps its cont
   expect(immediate).toMatchObject({ behavior: "auto", transition: "0s", animation: "none" });
   await expect(users(page).nth(6)).toHaveAttribute("data-nav-highlight", "");
   await page.emulateMedia({ reducedMotion: null });
-  // The reading line, not the last click, marks the current message.
   await view(page).evaluate((node) => {
     const fifth = document.querySelectorAll('[data-message-kind="user"]')[4] as HTMLElement;
     node.scrollTop += fifth.getBoundingClientRect().top - node.getBoundingClientRect().top - 10;
   });
   await expect(marker(page, 5)).toHaveAttribute("aria-current", "location");
-  // One Tab stop; arrows, Home and End move focus only; Enter jumps and keeps focus.
   const rail = page.getByRole("scrollbar", { name: "Scroll conversation" });
   await rail.focus();
   await page.keyboard.press("Tab");
@@ -237,7 +221,6 @@ test("markers map, preview and reach user messages while the rail keeps its cont
   const reading = await scrollTop(page);
   await page.keyboard.press("Home");
   await expect(marker(page, 1)).toBeFocused();
-  // The seed request and the first seeded question are adjacent, so they share one group.
   await page.keyboard.press("ArrowDown");
   await expect(lane(page).getByRole("button", { name: "Messages 2–3 (2)" })).toBeFocused();
   await page.keyboard.press("ArrowDown");
@@ -257,7 +240,6 @@ test("markers map, preview and reach user messages while the rail keeps its cont
   await expect(status(page)).toHaveText(/^Moved to message 1/);
   await page.keyboard.press("Tab");
   await expect(view(page)).toBeFocused();
-  // Pointer preview: plain text, inside the window, dismissible.
   await marker(page, 7).hover();
   const tooltip = page.locator("[data-nav-preview]");
   await expect(tooltip).toHaveText(/^Seeded question 5\./);
@@ -265,7 +247,6 @@ test("markers map, preview and reach user messages while the rail keeps its cont
   expect(box).toBeTruthy();
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(1280);
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(900);
-  // Moving the pointer onto the preview keeps it open.
   await page.mouse.move((box?.x ?? 0) + (box?.width ?? 0) / 2, (box?.y ?? 0) + (box?.height ?? 0) / 2, {
     steps: 4,
   });
@@ -273,7 +254,6 @@ test("markers map, preview and reach user messages while the rail keeps its cont
   await expect(tooltip).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(tooltip).toHaveCount(0);
-  // The existing rail keys and wheel scrolling keep working beside the markers.
   await rail.focus();
   await page.keyboard.press("End");
   await expect(rail).toHaveAttribute("aria-valuenow", "100");
@@ -284,7 +264,6 @@ test("markers map, preview and reach user messages while the rail keeps its cont
   await expect
     .poll(() => view(page).evaluate((node) => node.scrollHeight - node.scrollTop - node.clientHeight))
     .toBeGreaterThan(100);
-  // Markers and the keyboard focus ring keep at least 3:1 contrast in the light and dark themes.
   for (const theme of ["dark", "light"]) {
     await page.locator('[data-i18n="nav.settings"]').click();
     await page.locator('[data-section="appearance"]').click();
@@ -322,7 +301,6 @@ test("a streaming reply never pulls the reader back after a jump until an explic
   await expect(users(page).nth(12).locator("[data-message-pending]")).toHaveCount(1);
   await marker(page, 13).hover();
   await expect(page.locator("[data-nav-preview]")).toContainText("Pending delivery");
-  // A jump that lands within the 80 px follow threshold of the end still suspends following.
   const nearEnd = await page.evaluate(() => {
     const viewport = document.querySelector("[data-transcript]") as HTMLElement;
     [...document.querySelectorAll<HTMLElement>("[data-nav-marker]")]
@@ -356,7 +334,6 @@ test("a streaming reply never pulls the reader back after a jump until an explic
   await send(page, "Deliver now", 14);
   await expect(page.locator("[data-message-pending]")).toHaveCount(0, { timeout: 10_000 });
   await expectMapped(page);
-  // The delivered message keeps its single marker or group entry, now without the pending label.
   if (await marker(page, 13).count()) {
     await marker(page, 13).hover();
     await expect(page.locator("[data-nav-preview] strong")).toHaveText("Queued while streaming");
@@ -424,7 +401,6 @@ test("geometry follows disclosures and detail levels, and each session keeps onl
     await expect(page.locator(".transcript-frame")).toHaveAttribute("data-chat-detail", level);
     await expectMapped(page);
   }
-  // Switching sessions drops the preview, highlight and announcement of the previous one.
   for (let round = 0; round < 3; round++) {
     await marker(page, 4).click();
     await marker(page, 5).hover();
@@ -439,8 +415,6 @@ test("geometry follows disclosures and detail levels, and each session keeps onl
     await expect(page.locator("[data-nav-preview]")).toHaveCount(0);
     await expect(status(page)).toHaveText("");
   }
-  // Only the current navigator, the rail and the transcript's own follow-the-end observer watch the
-  // conversation after repeated switches.
   expect(
     await page.evaluate(() => (window as unknown as { veraObservers: () => object }).veraObservers()),
   ).toEqual({
@@ -486,7 +460,6 @@ test("500 messages stay reachable through groups, scrolling reuses measured anch
   await view(page).hover();
   await page.mouse.wheel(0, -600);
   expect(visited.size).toBeGreaterThan(5);
-  // The keyboard ring stays visible on the filled current group (the initial Tab stop).
   await page.getByRole("scrollbar", { name: "Scroll conversation" }).focus();
   await page.keyboard.press("Tab");
   const ring = await focusContrast(page);
@@ -494,7 +467,6 @@ test("500 messages stay reachable through groups, scrolling reuses measured anch
   expect(ring.ring).toBeGreaterThanOrEqual(3);
   await page.keyboard.press("Shift+Tab");
   expect(await reads()).toBe(0);
-  // A group lists every member; Escape and an outside click close it without scrolling.
   const group = groups.nth(Math.floor((await groups.count()) / 2));
   const members = Number(await group.getAttribute("data-nav-members"));
   await group.click();
@@ -526,10 +498,8 @@ test("500 messages stay reachable through groups, scrolling reuses measured anch
   await expectJump(page, ordinal - 1);
   await expect(group).toBeFocused();
   await expect(status(page)).toHaveText(`Moved to message ${ordinal}`);
-  // Resize and text size regroup from fresh measurements; markers stay beside the text.
   await page.setViewportSize({ width: 1024, height: 640 });
   await expect.poll(reads).toBeGreaterThan(0);
-  // Regrouping keeps keyboard focus on the control that holds the chosen message.
   await expect
     .poll(() =>
       page.evaluate((chosen) => {

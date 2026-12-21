@@ -4,7 +4,6 @@ import { threshold } from "../shared/agent-report.mjs";
 const MODES = ["keyword", "semantic", "hybrid"];
 const GROUPS = ["overall", "en", "ro"];
 
-/** Report model (see shared/report-html.mjs) of a saved retrieval run. */
 export function toReportModel(result, path = "run.json") {
   const id = result.identity ?? {};
   const limits = result.thresholds ?? {};
@@ -30,7 +29,6 @@ export function toReportModel(result, path = "run.json") {
       ["Chunks", String(result.chunks?.length ?? "–")],
       ["Started", id.startedAt ?? "–"],
     ],
-    // Two embedding models are comparable on the same questions and harness (EVAL-07).
     compatibility: { fixtureSha256: result.fixtureSha256 ?? null, harnessHash: id.harnessHash ?? null },
     thresholds: GROUPS.filter((group) => limits[group] !== undefined).map((group) =>
       threshold(`Hybrid recall@5, ${group}`, hybrid[group].recallAt5, ">=", limits[group]),
