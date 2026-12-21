@@ -82,7 +82,7 @@ and Microsoft source-signature checks. [User terminals](terminals.md) routes act
 Already-built artifact functional/egress acceptance belongs to [release smoke](release-smoke.md).
 
 From `05_Software`: `npm run prepare:model` (`-- --offline` verifies cache only),
-`npm run prepare:uv` (pinned uv 0.13.7 from `src/uv/uv-manifest.json`: archive and binary SHA-256 verified, archive cache addressed by its SHA rather than a reused release filename,
+`npm run prepare:uv` (pinned uv 0.13.17 from `src/uv/uv-manifest.json`: archive and binary SHA-256 verified, archive cache addressed by its SHA rather than a reused release filename,
 binary written to `src/uv/<platform>/`, archive cached in `src/uv/.cache/`; `-- --offline` uses the cache only),
 `npm run prepare:plugins` (the official plugins of `plugins/` built with `vera catalog build` into the catalog
 release `../07_Delivery/plugins/`, each zip checked against its index),

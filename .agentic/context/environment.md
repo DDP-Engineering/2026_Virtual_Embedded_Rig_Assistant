@@ -9,7 +9,7 @@
 - npm dependencies are pinned exactly in `05_Software/package.json` and its lockfile. Among them: Electron 45.8.2, electron-builder 26.18.1, electron-vite 6.0.0, TypeScript 7.1.2 (native compiler; tooling parses through `typescript/sync`), Vitest 5.1.2, Playwright 1.66.1, Biome 2.5.15, esbuild 0.28.2, better-sqlite3 13.2.0 and node-pty 1.1.0. Chat image preparation uses sharp 0.35.6 with the host-native image libraries already staged for the desktop.
 - The packaging dependency chain uses a scoped `tar` 8.1.9 override. Electron rebuild uses
   `node-gyp` 13.2.0, which supports the `tar` 8 extraction API.
-- Managed plugin Python uses the pinned uv 0.13.7 (`05_Software/src/uv/uv-manifest.json`). `npm run prepare:uv` fetches and verifies it.
+- Managed plugin Python uses the pinned uv 0.13.17 (`05_Software/src/uv/uv-manifest.json`). `npm run prepare:uv` fetches and verifies it.
 - Local embedding assets are pinned in `src/models/<model-id>/model-manifest.json`. `npm run prepare:model` verifies BGE and E5 and fetches missing assets. `-- --offline` verifies the cache without downloading. Both models and their MIT notices ship in every Windows/Linux package. Installed model inference reads each manifest and its assets from the same directory under `resources/models/`. Delivery verification reads archive members with full 7-Zip.
 
 ## Setup

@@ -47,7 +47,7 @@ download-only program may declare `file: true` (a Java archive): provisioning ne
   the file URL of the first kit that has a `python` folder (else the first kit), never `UV_DEFAULT_INDEX`. Each
   pip/script install first checks every kit's `kit.json` wheels against their SHA-256 (`changedKitWheel`), then runs
   `uv python install` (offline uv never downloads CPython implicitly).
-- Managed Python uses the pinned uv 0.13.7; an exact known minor-link failure can retry once after unlinking only an independently validated runtime-owned alias, never its patch interpreter or an escaping nested Python directory.
+- Managed Python uses the pinned uv 0.13.17; an exact known minor-link failure can retry once after unlinking only an independently validated runtime-owned alias, never its patch interpreter or an escaping nested Python directory.
 - Check all submits the checks together and reports results as they arrive, including while a check for another plugin waits for installation.
 - Provisioning (core): `new Provisioner({store, root, uv?, host, clock, platform, fetch, settings, timeouts?})`
   with `install(id, signal?)`, `reinstall(id, signal?)`, `check(id, signal?)`, `close()`, awaited `drain()` and

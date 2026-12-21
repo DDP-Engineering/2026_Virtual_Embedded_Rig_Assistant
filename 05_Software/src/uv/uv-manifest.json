@@ -1,22 +1,22 @@
 {
   "schema": 1,
-  "version": "0.13.7",
+  "version": "0.13.17",
   "license": "MIT OR Apache-2.0",
-  "source": "https://github.com/astral-sh/uv/releases/tag/0.13.7",
+  "source": "https://github.com/astral-sh/uv/releases/tag/0.13.17",
   "platforms": {
     "windows-x64": {
-      "url": "https://github.com/astral-sh/uv/releases/download/0.13.7/uv-x86_64-pc-windows-msvc.zip",
-      "sha256": "0cdc5b38fe5a8168ed6a25814f5ba43c21d313dd3187314fccb37b7cec46e021",
+      "url": "https://github.com/astral-sh/uv/releases/download/0.13.17/uv-x86_64-pc-windows-msvc.zip",
+      "sha256": "36f0b1614657755db8782842a627bc56f293a6275cfc5d14fa2d62b215646a55",
       "member": "uv.exe",
       "binary": "uv.exe",
-      "binarySha256": "1791d7a9ed5b6df13ccf80f102e025c333010d96326b4ff0262aa3b578835c5a"
+      "binarySha256": "88e1da56b980e1b03661779904ef6f4f8a4626f8efe02545322ca272cff74014"
     },
     "linux-x64": {
-      "url": "https://github.com/astral-sh/uv/releases/download/0.13.7/uv-x86_64-unknown-linux-gnu.tar.gz",
-      "sha256": "c5221ff41b7892bfc223543883600125f6a47fe845093e0f5bdff4f359196d83",
+      "url": "https://github.com/astral-sh/uv/releases/download/0.13.17/uv-x86_64-unknown-linux-gnu.tar.gz",
+      "sha256": "aed32e5d7f83da8d91dc5cd266791282eb2c4d0393ae825d26786d1cf72ac55c",
       "member": "uv-x86_64-unknown-linux-gnu/uv",
       "binary": "uv",
-      "binarySha256": "4b5e59bc557ff2cd70934beb59d0eaa92820702853d49f0066b50aa11a8f0c52"
+      "binarySha256": "0a0d172cc9167018d012b0e13f05046a25b7993c5aaf6bb95de3c8a3bcec60e3"
     }
   }
 }

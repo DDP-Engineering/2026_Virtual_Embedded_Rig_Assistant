@@ -38,6 +38,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Update Electron to 44.13.3, and Vitest, Tailwind CSS, Playwright Test and electron-builder within their major versions.
 - Update patch and minor dependency releases, including React 19.3.1, better-sqlite3 13.2.0, sharp 0.35.6, pdfjs-dist 6.5.438, Transformers.js 4.3.2 and electron-updater 6.8.11.
 - Update pi-ai and pi-tui to 1.10.0: fixes for a repeated ChatGPT sign-in, Codex thinking effort and OAuth URL checks, and a faster CLI on long transcripts.
+- Update uv, which installs plugin Python environments, to 0.13.17 for its security fixes.
 - Tell the model to use workbench memory when it is on, and where to turn it on when it is off.
 - Raise the default output limit of LM Studio models and mark the LM Studio API key as optional.
 - After two output-limit stops in a row, name Maximum output in the notice; the cut tool call says why.
