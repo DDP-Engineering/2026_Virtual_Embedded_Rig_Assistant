@@ -1,8 +1,11 @@
+import { useQuery } from "@tanstack/react-query";
 import {
   COMPOSER_IMAGE_ACCEPT,
   type DictationRecordingMode,
   defaultDictationRecordingMode,
+  type PromptRole,
   rasterExtension,
+  resolvePromptRoles,
   type SessionState,
   type TurnConfiguration,
   WORKBENCH_IMAGE_DRAG,
@@ -35,6 +38,7 @@ import { draftKeyOf, drafts, draftUpdates } from "./composer-drafts.js";
 import { DictationButton, DictationStatus } from "./dictation-button.js";
 import { ImageAttachmentChip } from "./image-attachment-chip.js";
 import { ReasoningPicker } from "./reasoning-picker.js";
+import { RolePicker } from "./role-picker.js";
 
 const turnDrafts = new Map<string, TurnConfiguration>();
 function fitHeight(element: HTMLTextAreaElement) {
@@ -42,7 +46,10 @@ function fitHeight(element: HTMLTextAreaElement) {
   element.style.height = `${element.scrollHeight}px`;
 }
 
-export type ComposerState = Pick<SessionState, "mode" | "modelRef" | "status" | "activeTurnId" | "reasoning">;
+export type ComposerState = Pick<
+  SessionState,
+  "mode" | "modelRef" | "status" | "activeTurnId" | "reasoning" | "promptRoles"
+> & { hasTurns?: boolean };
 
 export function Composer({
   state,
@@ -140,6 +147,12 @@ export function Composer({
   const [moreMatches, setMoreMatches] = useState(false);
   const [selected, setSelected] = useState(0);
   const [completionError, setCompletionError] = useState<unknown>();
+  const [savingRole, setSavingRole] = useState<{ role: PromptRole | null }>();
+  const [roleError, setRoleError] = useState<unknown>();
+  const workbench = useQuery({
+    queryKey: ["workbench.active"],
+    queryFn: () => api.invoke("workbench.config.get", {}),
+  });
   const [reasoningNotice, setReasoningNotice] = useState<HTMLDivElement | null>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -176,12 +189,17 @@ export function Composer({
   const selectedModel = turnDraft ? turnDraft.modelRef : state.modelRef;
   const savedReasoning = state.reasoning ?? null;
   const draftModel = selectedModel !== state.modelRef ? selectedModel : undefined;
+  const recordedRole: PromptRole | null = state.promptRoles
+    ? (state.promptRoles[0] ?? null)
+    : state.hasTurns || !workbench.data
+      ? "electronics"
+      : (resolvePromptRoles(workbench.data.config)[0] ?? null);
+  const roleChanged = turnDraft?.role !== undefined && turnDraft.role !== recordedRole;
+  const reasoningChanged = turnDraft?.reasoning !== undefined && turnDraft.reasoning !== savedReasoning;
+  const stagedRole = roleChanged && turnDraft ? { role: turnDraft.role } : {};
+  const selectedRole = savingRole ? savingRole.role : roleChanged ? (turnDraft?.role ?? null) : recordedRole;
   const configuration =
-    turnDraft &&
-    (draftModel !== undefined ||
-      (turnDraft.reasoning !== undefined && turnDraft.reasoning !== savedReasoning))
-      ? turnDraft
-      : undefined;
+    turnDraft && (draftModel !== undefined || reasoningChanged || roleChanged) ? turnDraft : undefined;
   const waitForIdle = running && !!configuration && !answeringQuestion;
   const [sendAfterTurn, setSendAfterTurn] = useState(false);
   const stageSelections = (running && !draftDisabled) || !!turnDraft;
@@ -556,7 +574,30 @@ export function Composer({
           </p>
         )}
         {completionError !== undefined && <ErrorMessage error={completionError} />}
+        {roleError !== undefined && <ErrorMessage error={roleError} />}
         <div className="composer-controls">
+          {sessionId && (
+            <RolePicker
+              role={selectedRole}
+              disabled={locked || awaitingSend || controlsDisabled || !!savingRole}
+              change={(role) => {
+                setRoleError(undefined);
+                if (stageSelections) {
+                  storeTurnDraft(
+                    draftModel === undefined && !reasoningChanged && role === recordedRole
+                      ? undefined
+                      : { ...(turnDraft ?? { modelRef: state.modelRef }), role },
+                  );
+                  return;
+                }
+                setSavingRole({ role });
+                void api
+                  .invoke("session.role.set", { sessionId, role })
+                  .catch(setRoleError)
+                  .finally(() => setSavingRole(undefined));
+              }}
+            />
+          )}
           <label>
             <span className="sr-only">{t("chat.model")}</span>
             <select
@@ -567,7 +608,10 @@ export function Composer({
               onChange={(e) => {
                 const modelRef = e.target.value || null;
                 if (!stageSelections) void setModel(modelRef);
-                else storeTurnDraft(modelRef === state.modelRef ? undefined : { modelRef });
+                else
+                  storeTurnDraft(
+                    modelRef === state.modelRef && !roleChanged ? undefined : { modelRef, ...stagedRole },
+                  );
               }}
             >
               <option value="">{t("chat.defaultModelShort")}</option>
@@ -600,9 +644,9 @@ export function Composer({
                 stageSelections
                   ? (reasoning) =>
                       storeTurnDraft(
-                        draftModel === undefined && reasoning === savedReasoning
+                        draftModel === undefined && reasoning === savedReasoning && !roleChanged
                           ? undefined
-                          : { modelRef: selectedModel, reasoning },
+                          : { modelRef: selectedModel, reasoning, ...stagedRole },
                       )
                   : undefined
               }

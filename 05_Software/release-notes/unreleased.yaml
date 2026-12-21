@@ -1,3 +1,17 @@
 version: Unreleased
 date: null
-entries: []
+entries:
+  - category: new
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: Change a session's role next to the model; the workbench's role is only the default.
+      ro: Schimbă rolul unei sesiuni lângă model; rolul workbench-ului este doar cel implicit.
+      de: Ändern Sie die Rolle einer Sitzung neben dem Modell; die Workbench-Rolle ist nur Standard.
+      fr: Changez le rôle d’une session près du modèle ; celui du banc de travail est le défaut.
+  - category: new
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: A delegated session can get a role fitting its task, such as Technical writer.
+      ro: O sesiune delegată poate primi un rol potrivit sarcinii, de exemplu Redactor tehnic.
+      de: Eine delegierte Sitzung kann eine passende Rolle erhalten, etwa Technischer Redakteur.
+      fr: Une session déléguée peut recevoir un rôle adapté, par exemple Rédacteur technique.

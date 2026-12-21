@@ -9,6 +9,7 @@ import type { LlmRequest } from "../llm/gateway.js";
 import { ReplayGateway } from "../llm/replay.js";
 import { NodeProcessHost } from "../plugins/node-process-host.js";
 import { openDb } from "../storage/db.js";
+import { EventsRepository } from "../storage/repos/events.js";
 import { type SessionHost, SessionService } from "./service.js";
 
 const cleanup: (() => Promise<void>)[] = [];
@@ -52,6 +53,7 @@ async function harness(model = "replay/read-then-answer", collect?: () => Promis
     immediate: vi.fn(() => immediate),
   };
   const machines: (MachineSnapshot | undefined)[] = [];
+  const roles: (readonly string[] | undefined)[] = [];
   const time = { now: NOW };
   const host = (db = storage.db): SessionHost => ({
     root,
@@ -62,6 +64,7 @@ async function harness(model = "replay/read-then-answer", collect?: () => Promis
     environment,
     prompt: (_mode, prompt) => {
       machines.push(prompt?.machine);
+      roles.push(prompt?.roles);
       return `You are VERA.${prompt?.machine ? `\n\n${renderMachineBlock(prompt.machine)}` : ""}`;
     },
   });
@@ -105,6 +108,7 @@ async function harness(model = "replay/read-then-answer", collect?: () => Promis
     workbench,
     environment,
     machines,
+    roles,
     requests,
     reopen,
     recorded,
@@ -349,4 +353,15 @@ it("reuses one preview snapshot for drafts previewed within 30 seconds, then col
     renderMachineBlock(snapshot(2)),
   );
   expect(h.environment.collect).toHaveBeenCalledTimes(2);
+});
+
+it("records the environment choice at the first request after the user selected a role", async () => {
+  const h = await harness();
+  const id = h.state.service.create().id;
+  h.state.service.setRole(id, "tester");
+  const first = await h.turn(id, "Read the board");
+  expect(h.recorded(id)).toEqual([{ environmentContext: true, environment: snapshot(1) }]);
+  expect(first.system).toContain(renderMachineBlock(snapshot(1)));
+  expect(h.roles.at(-1)).toEqual(["tester"]);
+  expect(new EventsRepository(h.db()).promptRoles(id)).toEqual(["tester"]);
 });

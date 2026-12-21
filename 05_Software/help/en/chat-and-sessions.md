@@ -42,7 +42,7 @@ Unread replies are available with desktop alerts disabled. VERA keeps up to 100 
 
 Type in the message box (**Ask VERA about your project…**). Enter sends, Shift+Enter adds a line, and @ completes paths of workbench files. To give the agent a file, choose **Attach as context** on it in the **Files** tab; it appears as a chip above the message box.
 
-Next to the message box you choose the **Model**, the **Reasoning level** and the **Permission mode** of this session. New sessions take the model and permission mode from the workbench settings.
+Next to the message box you choose the **Role**, the **Model**, the **Reasoning level** and the **Permission mode** of this session. New sessions take the role, model and permission mode from the workbench settings. Hover over **Role** to read what the selected role adds. Another role, or **No role**, applies from the next request and stays with this session, also after a restart; the workbench's default does not change.
 
 Paste or drop an image into the message box, or choose **Attach image** to pick a file. In Files, drag an image into the message box or choose **Attach image** from its menu. Remove an image with the button on its thumbnail. VERA keeps imported originals in the workbench. Images attached from Files stay at their existing paths.
 
@@ -74,7 +74,7 @@ The result appears at the original caret or after the selected text. If you edit
 
 While the agent works, you can keep typing and send more messages, for example "also check the errata". They show **Pending delivery** until the agent takes them in at its next step. You can keep editing the draft while VERA sends a message or waits for your approval. Send becomes available when the request is accepted or the approval is resolved. Drafts stay with their session when you switch views.
 
-During a reply, you can prepare a draft with a different model or reasoning level and send it right away. VERA holds it and starts it as the next turn, with those settings, when the current turn finishes; you can keep editing it until then. **Cancel sending** keeps the draft unsent. Stopping the turn, changing the permission mode, an error, or switching to another session before the turn finishes also keeps it unsent. With the same settings, you can still send an extra instruction to the active turn.
+During a reply, you can prepare a draft with a different model, reasoning level or role and send it right away. VERA holds it and starts it as the next turn, with those settings, when the current turn finishes; you can keep editing it until then. **Cancel sending** keeps the draft unsent. Stopping the turn, changing the permission mode, an error, or switching to another session before the turn finishes also keeps it unsent. With the same settings, you can still send an extra instruction to the active turn.
 
 **Stop** ends the running turn. Escape opens **Stop the running turn?** with **Stop** focused. Press Enter to stop. Work that was already completed, such as applied file changes, stays.
 
@@ -90,7 +90,7 @@ When VERA delegates a task, the child appears indented under its parent in the s
 
 To stop a running child, open it and use **Stop** in its composer. The parent can keep working. If approval is requested, use the approval card in that session. When you reopen either session after restarting VERA, the link and the outcome of the delegated turn are still available.
 
-The parent agent can send follow-up instructions in the same child conversation and choose its model and reasoning for later turns. The transcript labels these messages **Parent agent instruction**. If the child is already working, an eligible follow-up waits for its next model request. Use the child’s approval card when a user decision is required.
+When it starts a child, the parent agent can choose the child's role for its task, for example **Technical writer** for documentation; otherwise the child takes the parent's role. The child's **Role** shows the choice. The parent agent can send follow-up instructions in the same child conversation and choose its model and reasoning for later turns. The transcript labels these messages **Parent agent instruction**. If the child is already working, an eligible follow-up waits for its next model request. Use the child’s approval card when a user decision is required.
 
 The parent agent can check whether a follow-up is still queued and which child turn received it. If you stop the child before delivery, the queued instruction can carry over to the next turn. Stopping the child also requests an end to its background programs, including runs from earlier turns.
 

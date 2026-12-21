@@ -766,6 +766,7 @@
     "paths": "Pfade im Workbench",
     "morePaths": "Weitere Dateien passen. Gib mehr vom Namen ein, um die Liste einzugrenzen.",
     "model": "Modell",
+    "role": "Rolle",
     "stop": "Stoppen",
     "awaitingApproval": "VERA wartet auf Ihre Entscheidung zur Freigabe oben.",
     "awaitingMemory": "VERA wartet auf Ihre Entscheidung zum Vorschlag für das Gedächtnis oben.",

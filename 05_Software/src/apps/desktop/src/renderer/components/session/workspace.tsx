@@ -158,11 +158,19 @@ export function SessionWorkspace({
     { id: string; workbenchId: string; state: ComposerState; reviewing: boolean } | undefined
   >(undefined);
   if (view && id) {
-    const { mode, modelRef, status, activeTurnId, reasoning } = view.state;
+    const { mode, modelRef, status, activeTurnId, reasoning, promptRoles } = view.state;
     composerView.current = {
       id,
       workbenchId,
-      state: { mode, modelRef, status, activeTurnId, reasoning },
+      state: {
+        mode,
+        modelRef,
+        status,
+        activeTurnId,
+        reasoning,
+        ...(promptRoles && { promptRoles }),
+        hasTurns: view.state.turns.length > 0,
+      },
       reviewing: view.state.planReviews.some((review) => review.turnId === activeTurnId),
     };
   }

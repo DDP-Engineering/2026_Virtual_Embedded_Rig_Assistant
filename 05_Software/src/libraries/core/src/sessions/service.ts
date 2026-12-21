@@ -702,6 +702,8 @@ export class SessionService {
               : current.permission_mode;
           const id = this.insertSession(model, mode, request.reasoning);
           childId = id;
+          const promptRoles = request.role ? [request.role] : this.promptChoices(parentId).roles;
+          staged.events.push(this.recordUpdate(id, { type: "session.updated", promptRoles }));
           const turn = this.startTurn(this.row(id), request.instruction, true, staged);
           this.delegations.create(request.requestId, {
             parent_session_id: parentId,
@@ -1118,9 +1120,9 @@ export class SessionService {
     const events = new EventsRepository(this.host.db);
     const roles = events.promptRoles(id);
     const environment = events.environmentChoice(id);
-    if (roles || environment || events.hasTurn(id))
+    if (environment || events.hasTurn(id))
       return { roles: roles ?? ["electronics"], ...(environment?.on && { machine: environment.snapshot }) };
-    const current = this.host.promptRoles?.() ?? ["electronics"];
+    const current = roles ?? this.host.promptRoles?.() ?? ["electronics"];
     const on = this.host.environment?.enabled() ?? false;
     if (!record) {
       const staged = on ? this.stagedMachines.get(id) : undefined;
@@ -1132,7 +1134,7 @@ export class SessionService {
     this.stagedMachines.delete(id);
     this.update(id, {
       type: "session.updated",
-      promptRoles: current,
+      ...(roles ? {} : { promptRoles: current }),
       environmentContext: on,
       ...(machine && { environment: machine }),
     });
@@ -1159,7 +1161,7 @@ export class SessionService {
     const environment = this.host.environment;
     if (!environment?.enabled() || this.stagedMachines.has(id)) return;
     const events = new EventsRepository(this.host.db);
-    if (events.promptRoles(id) || events.environmentChoice(id) || events.hasTurn(id)) return;
+    if (events.environmentChoice(id) || events.hasTurn(id)) return;
     let snapshot: MachineSnapshot;
     try {
       snapshot = await environment.collect();
@@ -1168,7 +1170,7 @@ export class SessionService {
     }
     if (this.deleting.has(id) || !this.sessions.get(id)) return;
     const recorded = new EventsRepository(this.host.db);
-    if (recorded.promptRoles(id) || recorded.environmentChoice(id) || recorded.hasTurn(id)) return;
+    if (recorded.environmentChoice(id) || recorded.hasTurn(id)) return;
     this.stagedMachines.set(id, snapshot);
   }
   private recordUpdate(id: string, event: Extract<SessionEvent, { type: "session.updated" }>) {
@@ -1372,6 +1374,12 @@ export class SessionService {
       modelRef,
       ...(saved !== null && !options?.includes(saved) ? { reasoning: null } : {}),
     });
+    return this.summary(this.row(id));
+  }
+  setRole(id: string, role: PromptRole | null): SessionSummary {
+    const row = this.idle(id);
+    if (row.archived) throw veraError("DENIED");
+    this.update(id, { type: "session.updated", promptRoles: role ? [role] : [] });
     return this.summary(this.row(id));
   }
   setMode(id: string, mode: PermissionMode, acknowledged = false): SessionSummary {
@@ -1730,6 +1738,9 @@ export class SessionService {
             type: "session.updated",
             modelRef: configuration.modelRef,
             reasoning,
+            ...(configuration.role !== undefined && {
+              promptRoles: configuration.role ? [configuration.role] : [],
+            }),
           }),
         );
         return this.startTurn(

@@ -766,6 +766,7 @@
     "paths": "Workbench paths",
     "morePaths": "More files match. Type more of the name to narrow the list.",
     "model": "Model",
+    "role": "Role",
     "stop": "Stop",
     "awaitingApproval": "VERA is waiting for your decision on the approval above.",
     "awaitingMemory": "VERA is waiting for your decision on the memory proposal above.",

@@ -17,61 +17,10 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
+import { roleDescription, roleName } from "./prompt-role-labels.js";
 
 const COPIED_FEEDBACK_MS = 2000;
 const PREVIEW_DELAY_MS = 300;
-
-function defineTranslationKeys<const T extends readonly string[]>(keys: T): T {
-  return keys;
-}
-const roleNameKeys = defineTranslationKeys([
-  "projects.promptProfile.architect",
-  "projects.promptProfile.electronics",
-  "projects.promptProfile.procurement",
-  "projects.promptProfile.simulation",
-  "projects.promptProfile.hardware",
-  "projects.promptProfile.embedded",
-  "projects.promptProfile.developer",
-  "projects.promptProfile.debugger",
-  "projects.promptProfile.automation",
-  "projects.promptProfile.tester",
-  "projects.promptProfile.compliance",
-  "projects.promptProfile.manufacturing",
-  "projects.promptProfile.reviewer",
-  "projects.promptProfile.writer",
-]);
-const roleDescriptionKeys = defineTranslationKeys([
-  "projects.promptProfile.architectDescription",
-  "projects.promptProfile.electronicsDescription",
-  "projects.promptProfile.procurementDescription",
-  "projects.promptProfile.simulationDescription",
-  "projects.promptProfile.hardwareDescription",
-  "projects.promptProfile.embeddedDescription",
-  "projects.promptProfile.developerDescription",
-  "projects.promptProfile.debuggerDescription",
-  "projects.promptProfile.automationDescription",
-  "projects.promptProfile.testerDescription",
-  "projects.promptProfile.complianceDescription",
-  "projects.promptProfile.manufacturingDescription",
-  "projects.promptProfile.reviewerDescription",
-  "projects.promptProfile.writerDescription",
-]);
-const roleIndex = {
-  architect: 0,
-  electronics: 1,
-  procurement: 2,
-  simulation: 3,
-  hardware: 4,
-  embedded: 5,
-  developer: 6,
-  debugger: 7,
-  automation: 8,
-  tester: 9,
-  compliance: 10,
-  manufacturing: 11,
-  reviewer: 12,
-  writer: 13,
-} as const satisfies Record<PromptRole, number>;
 
 function Switch({
   label,
@@ -122,10 +71,7 @@ export function WorkbenchPromptProfile({
   const roles = resolvePromptRoles(config);
   const role: WorkbenchPromptRole = roles[0] ?? "none";
   const environment = resolveEnvironmentContext(config);
-  const describe = (value: WorkbenchPromptRole) =>
-    value === "none"
-      ? t("projects.promptProfile.roleNoneDescription")
-      : t(roleDescriptionKeys[roleIndex[value]]);
+  const describe = (value: WorkbenchPromptRole) => roleDescription(t, value === "none" ? null : value);
   return (
     <div className="prompt-profile">
       <fieldset className="prompt-profile-row" aria-labelledby={heading}>
@@ -167,7 +113,7 @@ export function WorkbenchPromptProfile({
             </option>
             {promptRoleIds.map((id) => (
               <option key={id} value={id} title={describe(id)}>
-                {t(roleNameKeys[roleIndex[id]])}
+                {roleName(t, id)}
               </option>
             ))}
           </select>

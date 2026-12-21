@@ -190,6 +190,7 @@ const workbenchHandlers = {
   "session.send": unused,
   "session.stop": unused,
   "session.model.set": unused,
+  "session.role.set": unused,
   "session.reasoning.get": unused,
   "session.item.detail": unused,
   "wireshark.openFrame": unused,

@@ -321,6 +321,7 @@ it("infers registry types and returns validated metadata", async () => {
     | "session.send"
     | "session.stop"
     | "session.model.set"
+    | "session.role.set"
     | "session.reasoning.get"
     | "session.reasoning.set"
     | "session.mode.set"

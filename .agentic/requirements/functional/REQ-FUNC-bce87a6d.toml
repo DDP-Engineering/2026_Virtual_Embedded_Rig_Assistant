@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-bce87a6d"
+
+title = "Keep the environment choice of a first request after an earlier role choice"
+
+status = "active"
+
+requirement = """
+When a session whose prompt role was selected before its first request sends that request, the session service shall record the environment context choice and machine snapshot for it as it does for any first request, and keep the selected role.
+"""
+
+verification = "Core session test with environment context enabled: a session selects Tester, then sends its first message; the session's events record environmentContext true with the staged snapshot and the request uses both the Tester role and the machine section. Without a role selection the first request records both as before."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/environment-context.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-21
+updated = 2026-12-21

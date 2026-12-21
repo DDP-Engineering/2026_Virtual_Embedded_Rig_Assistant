@@ -18,7 +18,7 @@ import { useSessionEvents } from "../../hooks/use-session-events.js";
 import i18n from "../../i18n.js";
 import { WorkbenchNavigation } from "../workbench-navigation.js";
 import { AttachmentsContext } from "./attachments.js";
-import { Composer } from "./composer.js";
+import { Composer, type ComposerState } from "./composer.js";
 import { Markdown } from "./markdown.js";
 import { SessionInspector } from "./session-inspector.js";
 import { SessionList } from "./session-list.js";
@@ -497,6 +497,143 @@ test("running composer accepts unchanged steering and keeps the model picker edi
   await settle();
   expect(send.mock.calls).toEqual([["Steer with Enter"], ["Steer with Send"]]);
   expect(input.value).toBe("");
+});
+
+test("composer role control shows the effective role, applies it when idle and stages it during a reply", async () => {
+  const original = api.invoke.bind(api);
+  const roleSet = vi.fn(async (_request: unknown) => ({}));
+  vi.spyOn(api, "invoke").mockImplementation((async (channel: string, request: unknown) => {
+    if (channel === "session.role.set") return roleSet(request);
+    if (channel === "session.reasoning.get") return { modelRef: "replay/test", options: [], selected: null };
+    if (channel === "workbench.config.get") return { config: { agent: { prompt_role: "architect" } } };
+    return original(channel as never, request as never);
+  }) as typeof api.invoke);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const send = vi.fn(async () => true);
+  const props = (state: ComposerState, extra: Partial<Parameters<typeof Composer>[0]> = {}) =>
+    createElement(Composer, {
+      state,
+      disabled: false,
+      sessionId: "ses_role",
+      workbenchId: "wb_role",
+      send,
+      stop: vi.fn(),
+      setModel: vi.fn(),
+      setMode: vi.fn(),
+      ...extra,
+    });
+  const idle: ComposerState = { mode: "ask", modelRef: null, status: "idle", activeTurnId: null };
+  const role = () =>
+    container.querySelector<HTMLSelectElement>("select[data-role-picker]") as HTMLSelectElement;
+  const rerender = async (element: ReactElement) => {
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, element)));
+    await settle();
+  };
+  await mount(props(idle), client);
+  expect(role().value).toBe("architect");
+  await rerender(props({ ...idle, promptRoles: ["tester"] }));
+  expect(role().value).toBe("tester");
+  await act(async () => {
+    role().value = "writer";
+    role().dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await settle();
+  expect(roleSet).toHaveBeenCalledWith({ sessionId: "ses_role", role: "writer" });
+
+  const running: ComposerState = {
+    ...idle,
+    promptRoles: ["tester"],
+    status: "running",
+    activeTurnId: "turn",
+  };
+  await rerender(props(running));
+  await act(async () => {
+    role().value = "reviewer";
+    role().dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await settle();
+  expect(roleSet).toHaveBeenCalledTimes(1);
+  expect(role().value).toBe("reviewer");
+  await rerender(props({ ...idle, promptRoles: ["tester"] }));
+  const input = container.querySelector<HTMLTextAreaElement>("textarea") as HTMLTextAreaElement;
+  await typeText(input, "Review the board");
+  await act(async () => button("Send").click());
+  await settle();
+  expect(send).toHaveBeenLastCalledWith(
+    "Review the board",
+    undefined,
+    expect.objectContaining({ modelRef: null, role: "reviewer" }),
+  );
+
+  await rerender(props({ ...idle, promptRoles: ["tester"] }, { archived: true }));
+  expect(role().disabled).toBe(true);
+});
+
+test("composer role control follows recorded turns, keeps a staged role with a model change and reports a failed save", async () => {
+  const original = api.invoke.bind(api);
+  vi.spyOn(api, "invoke").mockImplementation((async (channel: string, request: unknown) => {
+    if (channel === "session.role.set") throw { code: "BUSY", messageKey: "errors.BUSY" };
+    if (channel === "session.reasoning.get") return { modelRef: "replay/test", options: [], selected: null };
+    if (channel === "workbench.config.get") return { config: { agent: { prompt_role: "architect" } } };
+    return original(channel as never, request as never);
+  }) as typeof api.invoke);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const send = vi.fn(async () => true);
+  const props = (state: ComposerState) =>
+    createElement(Composer, {
+      state,
+      disabled: false,
+      sessionId: "ses_role_more",
+      workbenchId: "wb_role",
+      send,
+      stop: vi.fn(),
+      setModel: vi.fn(),
+      setMode: vi.fn(),
+    });
+  const idle: ComposerState = { mode: "ask", modelRef: null, status: "idle", activeTurnId: null };
+  const role = () =>
+    container.querySelector<HTMLSelectElement>("select[data-role-picker]") as HTMLSelectElement;
+  const model = () => container.querySelector<HTMLSelectElement>("[data-model-picker]") as HTMLSelectElement;
+  const choose = async (select: HTMLSelectElement, value: string) => {
+    await act(async () => {
+      select.value = value;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await settle();
+  };
+  const rerender = async (element: ReactElement) => {
+    await act(async () => root.render(createElement(QueryClientProvider, { client }, element)));
+    await settle();
+  };
+  await mount(props({ ...idle, hasTurns: false }), client);
+  expect(role().value).toBe("architect");
+  await rerender(props({ ...idle, hasTurns: true }));
+  expect(role().value).toBe("electronics");
+
+  await choose(role(), "writer");
+  expect(container.textContent).toContain(i18n.t("errors.BUSY"));
+  expect(role().value).toBe("electronics");
+  expect(role().disabled).toBe(false);
+
+  const saved = { ...idle, modelRef: "replay/test", promptRoles: ["tester" as const] };
+  await rerender(props({ ...saved, status: "running", activeTurnId: "turn" }));
+  expect(model().value).toBe("replay/test");
+  await choose(role(), "reviewer");
+  await choose(model(), "");
+  expect(role().value).toBe("reviewer");
+  await choose(model(), "replay/test");
+  expect(role().value).toBe("reviewer");
+  await choose(model(), "");
+  await rerender(props(saved));
+  const input = container.querySelector<HTMLTextAreaElement>("textarea") as HTMLTextAreaElement;
+  await typeText(input, "Check the docs");
+  await act(async () => button("Send").click());
+  await settle();
+  expect(send).toHaveBeenLastCalledWith(
+    "Check the docs",
+    undefined,
+    expect.objectContaining({ modelRef: null, role: "reviewer" }),
+  );
 });
 
 test("approval waits allow drafting, block sending and delivery removes only the pending marker", async () => {

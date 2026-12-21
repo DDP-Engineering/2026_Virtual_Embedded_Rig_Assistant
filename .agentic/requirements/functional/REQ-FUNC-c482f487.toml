@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-c482f487"
+
+title = "Resolve a delegated session's prompt role from the launch, the parent or the workbench"
+
+status = "active"
+
+requirement = """
+When a parent submits a valid delegated launch, the session service shall record the child's prompt roles before its first request as the launch's role when given, else the parent session's prompt roles, else the workbench's current roles.
+"""
+
+verification = "Core delegation tests with a replay gateway: a launch with role writer builds the child's first request with the Technical writer prompt; a launch without a role from a parent that recorded Embedded developer, while the workbench is on Electronics assistant, uses Embedded developer; a parent recorded with no role gives a child with no role. The child's recorded roles match its first request."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/delegation.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/delegation.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-21
+updated = 2026-12-21

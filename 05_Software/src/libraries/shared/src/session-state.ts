@@ -16,6 +16,8 @@ import { reasoningOptionSchema } from "./provider-discovery.js";
 import {
   messageImagesSchema,
   permissionModeSchema,
+  promptRolesOfProfile,
+  promptRolesSchema,
   sessionIdSchema,
   sessionStatusSchema,
   stopReasonSchema,
@@ -58,6 +60,7 @@ export const sessionStateSchema = z.strictObject({
   status: sessionStatusSchema,
   modelRef: z.string().nullable(),
   reasoning: reasoningOptionSchema.nullable().optional(),
+  promptRoles: promptRolesSchema.optional(),
   suggestNextSteps: z.literal(true).optional(),
   advanced: z.record(z.string(), z.union([z.number(), z.boolean()])).optional(),
   mode: permissionModeSchema,
@@ -376,6 +379,8 @@ function reduce(d: Draft, event: SessionEvent): void {
           s.compactionUsageBaseline = { ...s.compactionUsageBaseline, superseded: true };
       }
       Object.assign(s, fields);
+      if (event.promptRoles !== undefined) s.promptRoles = event.promptRoles;
+      else if (event.promptProfile !== undefined) s.promptRoles = promptRolesOfProfile(event.promptProfile);
       if (advanced) {
         const next: Record<string, number | boolean> = { ...s.advanced };
         for (const [key, value] of Object.entries(advanced))

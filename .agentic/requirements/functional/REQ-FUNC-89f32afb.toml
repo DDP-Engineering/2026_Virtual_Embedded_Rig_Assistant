@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-89f32afb"
+
+title = "Reject a session role change while a turn runs or the session cannot be written"
+
+status = "active"
+
+requirement = """
+If a prompt role change targets a session whose turn is running, then the session service shall reject it with BUSY, and if the workbench is read-only or the session is archived, it shall reject it with DENIED, in both cases keeping the recorded roles.
+"""
+
+verification = "Core session tests: a role change while a replay turn is held at dispatch fails with BUSY and the next request still uses the earlier role; a role change on a read-only workbench host and on an archived session fails with DENIED and records no event."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/prompt-profile.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-21
+updated = 2026-12-21

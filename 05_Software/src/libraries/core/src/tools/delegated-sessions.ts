@@ -30,7 +30,8 @@ const waitParams = childParams.extend({
 });
 
 const failureText = {
-  INVALID: "Use a nonempty task, a configured model and a reasoning level supported by that model.",
+  INVALID:
+    "Use a nonempty task, a configured model, a reasoning level supported by that model and a listed role.",
   NOT_FOUND: "The requested model or owned delegated session is unavailable.",
   CONFLICT: "The child settings changed or the delegation request conflicts with an earlier request.",
   BUSY: "The child cannot take this action in its current state. Read session_status, then try again.",

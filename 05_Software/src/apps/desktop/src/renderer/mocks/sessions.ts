@@ -8,6 +8,7 @@ import {
   isLiveSessionEvent,
   type PlanReview,
   type ProgramApproval,
+  type PromptRole,
   programPolicy,
   type SessionEvent,
   type SessionSummary,
@@ -212,6 +213,7 @@ export class MockSessions {
       configuration?: TurnConfiguration;
       title: string;
       modelRef: string | null;
+      role: PromptRole | null;
       mode: SessionSummary["mode"];
       approvalId: string;
       requestSha256: string;
@@ -564,10 +566,14 @@ export class MockSessions {
       });
       return row.summary;
     }
+    if (channel === "session.role.set") {
+      this.emit(id, { type: "session.updated", promptRoles: request.role ? [request.role] : [] });
+      return row.summary;
+    }
     if (channel === "session.send") {
       const key = this.key(id);
       if (request.configuration) {
-        const { modelRef, reasoning } = request.configuration;
+        const { modelRef, reasoning, role } = request.configuration;
         const model = modelRef ?? this.current().model;
         const options = model ? this.reasoningLevels(model) : [];
         if (reasoning != null && !options.includes(reasoning)) throw veraError("INVALID");
@@ -578,6 +584,7 @@ export class MockSessions {
           modelRef,
           reasoning:
             reasoning === undefined && saved && options.includes(saved) ? saved : (reasoning ?? null),
+          ...(role !== undefined && { promptRoles: role ? [role] : [] }),
         });
       }
       row.active = true;

@@ -29,7 +29,7 @@ async function harness(model = "replay/read-then-answer", build?: SessionHost["p
     requests.push(request);
     return original(request);
   });
-  const workbench: { roles: PromptRole[] } = { roles: ["electronics"] };
+  const workbench: { roles: PromptRole[]; readOnly: boolean } = { roles: ["electronics"], readOnly: false };
   const prompts: string[] = [];
   const host = (db = storage.db): SessionHost => ({
     root,
@@ -37,6 +37,9 @@ async function harness(model = "replay/read-then-answer", build?: SessionHost["p
     gateway,
     clock: { now: () => new Date(1_763_657_640_000), sleep: async () => {} },
     model: () => model,
+    get readOnly() {
+      return workbench.readOnly;
+    },
     promptRoles: () => workbench.roles,
     prompt: (mode, prompt) => {
       const label = label_(prompt?.roles ?? ["electronics"]);
@@ -242,4 +245,73 @@ it("previews exactly what the prompt builder produces for the draft, as a sessio
   await h.state.service.waitIdle(id);
   expect(h.requests.at(-1)?.system).toContain("Load a skill with load_skill before doing work it covers.");
   expect(h.requests.at(-1)?.system).not.toContain("Answer in the user's language.");
+});
+
+it("uses a role the user selects before the first request and keeps the workbench's roles", async () => {
+  const h = await harness();
+  const id = h.state.service.create().id;
+  h.state.service.setRole(id, "tester");
+  h.state.service.send(id, "Read the board");
+  await h.state.service.waitIdle(id);
+  expect(h.prompts.at(-1)).toBe("tester");
+  expect(h.recorded(id)).toEqual(["tester"]);
+  expect(h.workbench.roles).toEqual(["electronics"]);
+});
+
+it("uses a role selected between turns from the next request on, per session and after reopening", async () => {
+  const h = await harness();
+  h.workbench.roles = ["embedded"];
+  const id = h.state.service.create().id;
+  const other = h.state.service.create().id;
+  for (const session of [id, other]) {
+    h.state.service.send(session, "Read the board");
+    await h.state.service.waitIdle(session);
+  }
+  h.state.service.setRole(id, "reviewer");
+  h.state.service.send(id, "Read the board again");
+  await h.state.service.waitIdle(id);
+  expect(h.prompts.at(-1)).toBe("reviewer");
+  h.state.service.send(other, "Read the board again");
+  await h.state.service.waitIdle(other);
+  expect(h.prompts.at(-1)).toBe("embedded");
+  await h.reopen();
+  h.state.service.send(id, "Read the board once more");
+  await h.state.service.waitIdle(id);
+  expect(h.prompts.at(-1)).toBe("reviewer");
+  expect(h.recorded(id)).toEqual(["embedded", "reviewer"]);
+
+  h.state.service.setRole(id, null);
+  h.state.service.send(id, "And once more");
+  await h.state.service.waitIdle(id);
+  expect(h.prompts.at(-1)).toBe("none");
+});
+
+it("refuses a role change while a turn runs, on a read-only workbench and for an archived session", async () => {
+  const h = await harness();
+  const id = h.state.service.create().id;
+  h.state.service.send(id, "Read the board");
+  expect(() => h.state.service.setRole(id, "tester")).toThrow(expect.objectContaining({ code: "BUSY" }));
+  await h.state.service.waitIdle(id);
+  expect(h.recorded(id)).toEqual(["electronics"]);
+
+  h.state.service.setArchived(id, true);
+  expect(() => h.state.service.setRole(id, "tester")).toThrow(expect.objectContaining({ code: "DENIED" }));
+  h.state.service.setArchived(id, false);
+  h.workbench.readOnly = true;
+  expect(() => h.state.service.setRole(id, "tester")).toThrow(expect.objectContaining({ code: "DENIED" }));
+  expect(h.recorded(id)).toEqual(["electronics"]);
+});
+
+it("records a role staged with a message before that turn's first request", async () => {
+  const h = await harness();
+  const id = h.state.service.create().id;
+  h.state.service.send(id, "Read the board");
+  await h.state.service.waitIdle(id);
+  await h.state.service.sendConfigured(id, "Write the README", { modelRef: null, role: "writer" });
+  await h.state.service.waitIdle(id);
+  expect(h.prompts.at(-1)).toBe("writer");
+  await h.state.service.sendConfigured(id, "Polish it", { modelRef: null });
+  await h.state.service.waitIdle(id);
+  expect(h.prompts.at(-1)).toBe("writer");
+  expect(h.recorded(id)).toEqual(["electronics", "writer"]);
 });

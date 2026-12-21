@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-91701ed1"
+
+title = "Record a prompt role the user selects for a session"
+
+status = "active"
+
+requirement = """
+When the user selects a prompt role or no role for a session that is idle and writable, the session service shall record that choice as the session's prompt roles and build every later request, summary and plan-review prompt of the session with it, leaving the workbench's roles, other sessions and earlier turns unchanged.
+"""
+
+verification = "Core session tests with a replay gateway: a session with no request yet on a workbench set to Electronics assistant selects Tester; its first request uses the Tester prompt and the workbench still reports Electronics assistant. A session that recorded Embedded developer and completed a turn selects Reviewer; the next request uses Reviewer, a second session on the same workbench keeps its own role, and after reopening the store the session still uses Reviewer. Selecting no role builds the next request with no role."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/libraries/shared/src/session-state.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/prompt-profile.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-21
+updated = 2026-12-21

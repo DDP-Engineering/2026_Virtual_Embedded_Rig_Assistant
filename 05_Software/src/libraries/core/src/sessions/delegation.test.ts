@@ -1,6 +1,7 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
+import type { PromptRole } from "@vera/shared";
 import { afterEach, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { ReferenceRuntime } from "../agent/runtime.js";
@@ -8,6 +9,7 @@ import { HelpLibrary } from "../help/library.js";
 import type { LlmRequest } from "../llm/gateway.js";
 import { ReplayGateway } from "../llm/replay.js";
 import { openDb } from "../storage/db.js";
+import { EventsRepository } from "../storage/repos/events.js";
 import { createToolContext } from "../tools/context.js";
 import { readTool } from "../tools/read.js";
 import { ToolRegistry } from "../tools/registry.js";
@@ -241,6 +243,9 @@ it("rejects invalid launch options before allocating a child", async () => {
   await expect(h.service.launchDelegated(parent.id, { ...launch, reasoning: "high" })).rejects.toMatchObject(
     failure("INVALID"),
   );
+  await expect(
+    h.service.launchDelegated(parent.id, { ...launch, role: "poet" } as unknown as typeof launch),
+  ).rejects.toMatchObject(failure("INVALID"));
   expect(h.service.list().map((session) => session.id)).toEqual([parent.id]);
   expect(h.requests).toEqual([]);
 });
@@ -974,4 +979,35 @@ it("validates the configured model with default reasoning even without an asynch
     }),
   ).rejects.toMatchObject(failure("NOT_FOUND"));
   expect(service.get(child.sessionId).snapshot.modelRef).toBe("replay/parent");
+});
+
+it("starts a child with the launch's role, else the parent's role, else the workbench's", async () => {
+  const workbench: { roles: PromptRole[] } = { roles: ["electronics"] };
+  const h = await setup({
+    promptRoles: () => workbench.roles,
+    prompt: (_mode, prompt) => `roles:${(prompt?.roles ?? ["electronics"]).join("+") || "none"}`,
+  });
+  const childRoles = async (parentId: string, requestId: string, role?: PromptRole) => {
+    const child = await h.service.launchDelegated(parentId, { ...launch, requestId, ...(role && { role }) });
+    await h.service.waitIdle(child.sessionId);
+    const system = h.requests
+      .find((request) => request.sessionId === child.sessionId)
+      ?.system?.split("\n")[0];
+    return { system, recorded: new EventsRepository(h.handle.db).promptRoles(child.sessionId) };
+  };
+  const parent = h.service.create();
+  expect(await childRoles(parent.id, "writer", "writer")).toEqual({
+    system: "roles:writer",
+    recorded: ["writer"],
+  });
+  h.service.setRole(parent.id, "embedded");
+  expect(await childRoles(parent.id, "inherited")).toEqual({
+    system: "roles:embedded",
+    recorded: ["embedded"],
+  });
+  h.service.setRole(parent.id, null);
+  expect(await childRoles(parent.id, "none")).toEqual({ system: "roles:none", recorded: [] });
+  workbench.roles = ["tester"];
+  const fresh = h.service.create();
+  expect(await childRoles(fresh.id, "workbench")).toEqual({ system: "roles:tester", recorded: ["tester"] });
 });

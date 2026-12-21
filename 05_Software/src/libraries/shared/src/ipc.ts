@@ -169,6 +169,7 @@ import {
 import {
   messageImagesSchema,
   permissionModeSchema,
+  promptRoleSchema,
   promptRolesSchema,
   sessionIdSchema,
   sessionSummarySchema,
@@ -302,6 +303,7 @@ const openedActivitySessionSchema = z.strictObject({
 const turnConfigurationSchema = z.strictObject({
   modelRef: modelReferenceSchema.nullable(),
   reasoning: reasoningOptionSchema.nullable().optional(),
+  role: promptRoleSchema.nullable().optional(),
 });
 export type TurnConfiguration = z.infer<typeof turnConfigurationSchema>;
 
@@ -1172,6 +1174,11 @@ export const channels = {
   "session.model.set": defineChannel(
     "session.model.set",
     z.strictObject({ sessionId: sessionIdSchema, modelRef: modelReferenceSchema.nullable() }),
+    sessionSummarySchema,
+  ),
+  "session.role.set": defineChannel(
+    "session.role.set",
+    z.strictObject({ sessionId: sessionIdSchema, role: promptRoleSchema.nullable() }),
     sessionSummarySchema,
   ),
   "session.mode.set": defineChannel(

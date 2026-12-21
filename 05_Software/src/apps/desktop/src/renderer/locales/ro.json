@@ -766,6 +766,7 @@
     "paths": "Căi din workbench",
     "morePaths": "Mai sunt fișiere care se potrivesc. Scrie mai mult din nume ca să restrângi lista.",
     "model": "Model",
+    "role": "Rol",
     "stop": "Oprește",
     "awaitingApproval": "VERA așteaptă decizia ta la aprobarea de mai sus.",
     "awaitingMemory": "VERA așteaptă decizia ta la propunerea pentru memorie de mai sus.",

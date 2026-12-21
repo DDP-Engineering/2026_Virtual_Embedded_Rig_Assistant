@@ -995,19 +995,22 @@ it("keeps the latest request breakdown until the next chat request", () => {
   ).toThrow();
 });
 
-it("keeps the recorded prompt choices out of the session state, which stays valid for session.get", () => {
-  const state = shared.applySessionEvent(
+it("projects the latest recorded prompt roles and keeps the other prompt choices out of the session state", () => {
+  const update = (event: Record<string, unknown>) =>
+    shared.sessionEventSchema.parse({ type: "session.updated", ...event });
+  let state = shared.applySessionEvent(
     shared.emptySessionState(),
-    shared.sessionEventSchema.parse({
-      type: "session.updated",
-      title: "Board",
-      promptProfile: "policy",
-      promptRoles: ["electronics"],
-      environmentContext: false,
-    }),
+    update({ title: "Board", promptRoles: ["electronics"], environmentContext: false }),
   );
   expect(state.title).toBe("Board");
-  for (const key of ["promptProfile", "promptRoles", "environmentContext", "environment"])
+  expect(state.promptRoles).toEqual(["electronics"]);
+  for (const key of ["promptProfile", "environmentContext", "environment"])
     expect(state).not.toHaveProperty(key);
+  state = shared.applySessionEvent(state, update({ promptRoles: [] }));
+  expect(state.promptRoles).toEqual([]);
+  state = shared.applySessionEvent(state, update({ title: "Board 2" }));
+  expect(state.promptRoles).toEqual([]);
   expect(() => shared.sessionStateSchema.parse(JSON.parse(JSON.stringify(state)))).not.toThrow();
+  const older = shared.applySessionEvent(shared.emptySessionState(), update({ promptProfile: "core" }));
+  expect(older.promptRoles).toEqual([]);
 });

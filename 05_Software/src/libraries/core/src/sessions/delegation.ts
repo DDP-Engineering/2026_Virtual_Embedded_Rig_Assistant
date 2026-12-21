@@ -3,6 +3,8 @@ import { addAbortListener } from "node:events";
 import {
   modelReferenceSchema,
   type PermissionMode,
+  type PromptRole,
+  promptRoleSchema,
   reasoningOptionSchema,
   sessionIdSchema,
 } from "@vera/shared";
@@ -16,11 +18,36 @@ const instruction = z
   .refine((text) => text.trim().length > 0);
 const revision = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 
+const rolePurposes: Record<PromptRole, string> = {
+  architect: "system design, blocks, interfaces and power budget",
+  electronics: "general electronics and embedded engineering",
+  procurement: "component selection, sourcing and alternatives",
+  simulation: "circuit simulation and analysis",
+  hardware: "schematics and PCB layout",
+  embedded: "firmware for microcontrollers",
+  developer: "host software, scripts and tools",
+  debugger: "finding the cause of a fault",
+  automation: "test benches and process automation",
+  tester: "test plans, test runs and test reports",
+  compliance: "standards, certification and safety",
+  manufacturing: "production, assembly and manufacturing files",
+  reviewer: "reviewing designs, code and documents",
+  writer: "documentation, READMEs, manuals and release notes",
+};
+const launchRole = promptRoleSchema.describe(
+  `Prompt role of the child, chosen for its task; omitted, the child takes your role. ${Object.entries(
+    rolePurposes,
+  )
+    .map(([role, purpose]) => `${role}: ${purpose}`)
+    .join("; ")}.`,
+);
+
 export const delegatedLaunchRequestSchema = z.strictObject({
   requestId,
   instruction,
   modelRef: modelReferenceSchema.optional(),
   reasoning: reasoningOptionSchema.optional(),
+  role: launchRole.optional(),
 });
 
 export const delegatedSendRequestSchema = z.strictObject({

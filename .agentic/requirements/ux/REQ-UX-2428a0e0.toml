@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-2428a0e0"
+
+title = "Offer the session's prompt role beside the model selector"
+
+status = "active"
+
+requirement = """
+The conversation shall offer the session's prompt role beside its model selector as a compact control that shows the effective role and applies a selection to the session, staging it for the next message while a reply runs and disabling it while the session is archived or read-only.
+"""
+
+verification = "Renderer composer tests: a session with no recorded role shows the workbench's role; a recorded role is shown instead; choosing a role on an idle session invokes the role channel, while a reply runs it is staged and sent with the next message, and an archived session shows the control disabled. Manual: at the default window size the composer row with the role control fits on one line with the model, reasoning and permission controls."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/composer.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/role-picker.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.tsx", "05_Software/src/apps/desktop/src/renderer/components/prompt-role-labels.ts", "05_Software/src/apps/desktop/src/renderer/styles.css", "05_Software/src/apps/desktop/src/renderer/locales"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/workspace.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-21
+updated = 2026-12-21

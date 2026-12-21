@@ -1956,6 +1956,8 @@ ipcMain.handle(
         router.inSession(sessionId, (s) => s.setReasoning(sessionId, reasoning, modelRef)),
       "session.model.set": ({ sessionId, modelRef }) =>
         router.inSession(sessionId, (s) => s.setModel(sessionId, modelRef)),
+      "session.role.set": ({ sessionId, role }) =>
+        router.inSession(sessionId, (s) => s.setRole(sessionId, role)),
       "session.mode.set": ({ sessionId, mode, acknowledged }) =>
         router.inSession(sessionId, (s) => s.setMode(sessionId, mode, acknowledged)),
       "providers.discover": (request) => modelGateway.discover(request),

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-249048fe"
+
+title = "Record a role staged with a message before that turn's requests"
+
+status = "active"
+
+requirement = """
+When a message is sent with a staged prompt role, the session service shall record that role as the session's prompt roles before the turn's first request and build that request with it.
+"""
+
+verification = "Core session test: a session on Electronics assistant completes a turn, then sends a message configured with the Writer role; that turn's first request uses the Technical writer prompt and the session's recorded roles are Writer afterwards. A message configured without a role keeps the recorded role."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/ipc.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/prompt-profile.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-21
+updated = 2026-12-21

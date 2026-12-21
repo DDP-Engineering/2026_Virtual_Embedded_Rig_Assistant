@@ -42,7 +42,7 @@ Răspunsurile necitite sunt disponibile și cu alertele desktop dezactivate. VER
 
 Scrie în caseta de mesaj (**Întreabă VERA despre proiect…**). Enter trimite, Shift+Enter adaugă un rând, iar @ completează căile fișierelor din workbench. Pentru a-i da agentului un fișier, alege **Atașează ca context** pe acel fișier în fila **Fișiere**; fișierul apare ca etichetă deasupra casetei de mesaj.
 
-Lângă caseta de mesaj alegi **Model**, **Nivel de reasoning** și **Mod de permisiuni** pentru această sesiune. Sesiunile noi preiau modelul și modul de permisiuni din setările workbench-ului.
+Lângă caseta de mesaj alegi **Rol**, **Model**, **Nivel de reasoning** și **Mod de permisiuni** pentru această sesiune. Sesiunile noi preiau rolul, modelul și modul de permisiuni din setările workbench-ului. Ține cursorul pe **Rol** ca să citești ce adaugă rolul ales. Alt rol, sau **Niciun rol**, se aplică de la următoarea cerere și rămâne la această sesiune, și după o repornire; rolul implicit al workbench-ului nu se schimbă.
 
 Lipește sau trage o imagine în caseta de mesaj sau alege **Atașează imagine** pentru a selecta un fișier. În Fișiere, trage imaginea în caseta de mesaj sau alege **Atașează imagine** din meniul ei. Elimină imaginea cu butonul de pe miniatură. VERA păstrează fișierele importate originale în workbench. Imaginile atașate din Fișiere își păstrează căile.
 
@@ -74,7 +74,7 @@ Rezultatul apare la cursorul inițial sau după textul selectat. Dacă ai editat
 
 Cât timp agentul lucrează, poți continua să scrii și să trimiți mesaje, de exemplu „verifică și errata”. Acestea afișează **În așteptarea livrării** până când agentul le preia la pasul următor. Poți edita ciorna în timp ce VERA trimite un mesaj sau așteaptă aprobarea ta. Poți trimite din nou după acceptarea mesajului sau soluționarea aprobării. Ciorna rămâne în sesiunea ei când schimbi pagina.
 
-În timpul unui răspuns, poți pregăti o ciornă cu alt model sau alt nivel de reasoning și o poți trimite imediat. VERA o păstrează și o pornește ca tura următoare, cu aceste setări, după ce se încheie tura curentă; până atunci o poți edita în continuare. **Anulează trimiterea** păstrează ciorna netrimisă. Ciorna rămâne netrimisă și dacă oprești tura, dacă schimbi modul de permisiuni, dacă apare o eroare sau dacă treci la altă sesiune înainte de încheierea turei. Cu aceleași setări, poți trimite o instrucțiune suplimentară către tura activă.
+În timpul unui răspuns, poți pregăti o ciornă cu alt model, alt nivel de reasoning sau alt rol și o poți trimite imediat. VERA o păstrează și o pornește ca tura următoare, cu aceste setări, după ce se încheie tura curentă; până atunci o poți edita în continuare. **Anulează trimiterea** păstrează ciorna netrimisă. Ciorna rămâne netrimisă și dacă oprești tura, dacă schimbi modul de permisiuni, dacă apare o eroare sau dacă treci la altă sesiune înainte de încheierea turei. Cu aceleași setări, poți trimite o instrucțiune suplimentară către tura activă.
 
 **Oprește** încheie execuția curentă. Escape deschide **Oprești execuția curentă?** cu butonul **Oprește** focalizat. Apasă Enter pentru a opri tura. Lucrul deja finalizat, cum ar fi modificările de fișiere aplicate, rămâne.
 
@@ -90,7 +90,7 @@ Când VERA deleagă o sarcină, sesiunea copil apare indentată sub sesiunea pă
 
 Pentru a opri o sesiune copil în curs, deschide-o și folosește **Oprește** lângă câmpul pentru mesaje. Sesiunea părinte poate continua. Dacă se cere aprobare, folosește cardul de aprobare din sesiunea respectivă. Când redeschizi oricare dintre sesiuni după repornirea VERA, legătura și rezultatul execuției delegate rămân disponibile.
 
-Agentul părinte poate trimite instrucțiuni noi în aceeași conversație copil și îi poate alege modelul și nivelul de raționament pentru rundele următoare. Mesajele sunt etichetate **Instrucțiune de la agentul părinte**. Dacă sesiunea copil este activă, o instrucțiune eligibilă așteaptă următoarea cerere către model. Folosește cardul de aprobare din sesiunea copil când este necesară o decizie a utilizatorului.
+Când pornește o sesiune copil, agentul părinte îi poate alege rolul potrivit sarcinii, de exemplu **Redactor tehnic** pentru documentație; altfel sesiunea copil preia rolul părintelui. **Rol** din sesiunea copil arată alegerea. Agentul părinte poate trimite instrucțiuni noi în aceeași conversație copil și îi poate alege modelul și nivelul de raționament pentru rundele următoare. Mesajele sunt etichetate **Instrucțiune de la agentul părinte**. Dacă sesiunea copil este activă, o instrucțiune eligibilă așteaptă următoarea cerere către model. Folosește cardul de aprobare din sesiunea copil când este necesară o decizie a utilizatorului.
 
 Agentul părinte poate verifica dacă o instrucțiune este încă în coadă și în ce tură a primit-o sesiunea copil. Dacă oprești sesiunea copil înainte de livrare, instrucțiunea poate fi preluată în tura următoare. Oprirea cere și închiderea programelor de fundal ale sesiunii copil, inclusiv a celor pornite în ture anterioare.
 

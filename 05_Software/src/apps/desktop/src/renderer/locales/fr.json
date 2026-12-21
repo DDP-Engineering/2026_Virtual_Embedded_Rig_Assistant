@@ -766,6 +766,7 @@
     "paths": "Chemins du banc de travail",
     "morePaths": "D’autres fichiers correspondent. Tapez davantage du nom pour affiner la liste.",
     "model": "Modèle",
+    "role": "Rôle",
     "stop": "Arrêter",
     "awaitingApproval": "VERA attend votre décision sur l’approbation ci-dessus.",
     "awaitingMemory": "VERA attend votre décision sur la proposition de mémoire ci-dessus.",

@@ -3660,13 +3660,19 @@ legend {
   text-overflow: ellipsis;
   font-size: 0.9rem;
 }
-.composer-controls label + label select {
-  max-width: min(9rem, 100%);
-}
-.composer-controls .composer-reasoning {
+.composer-controls .composer-reasoning,
+.composer-controls .composer-role {
   position: relative;
 }
+.composer-controls .composer-role {
+  max-width: min(9.5rem, 100%);
+}
 .composer-controls .composer-reasoning select {
+  max-width: min(9rem, 100%);
+  padding-inline-start: 1.9rem;
+}
+.composer-controls .composer-role select {
+  width: 100%;
   padding-inline-start: 1.9rem;
 }
 .composer-controls .permission-field select {
@@ -3714,7 +3720,8 @@ legend {
   gap: 0.75rem;
   justify-content: end;
 }
-.composer-reasoning svg {
+.composer-reasoning svg,
+.composer-role svg {
   position: absolute;
   inset-inline-start: 0.5rem;
   top: 50%;
