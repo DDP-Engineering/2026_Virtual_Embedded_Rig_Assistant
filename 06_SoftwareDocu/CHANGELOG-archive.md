@@ -3,6 +3,19 @@
 Releases older than the latest one, moved here by `02_Tools/release/set-version.mjs`, newest first.
 The current changelog is `CHANGELOG.md` in the repository root.
 
+## [0.14.0] - 2026-12-16
+
+### Added
+
+- Choose from 16 classic notification sounds or import local WAV clips into Cinema.
+
+### Changed
+
+- Simplify the Bypass confirmation and show technical details on demand.
+- Offer the alternate tab opening mode in the Files context menu.
+- Group sources and compact the conversation list in Import chats.
+- Update the Interactive Browser, Electron, and the release build toolchain, including browser security fixes.
+
 ## [0.13.0] - 2026-12-14
 
 ### Added

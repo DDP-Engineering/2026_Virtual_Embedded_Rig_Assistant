@@ -1,0 +1,213 @@
+version: 0.15.0
+date: 2026-12-21
+entries:
+  - category: new
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: While a reply runs, the chat shows the model's reasoning and the tool call it is writing.
+      ro: Cât rulează un răspuns, chatul arată raționamentul modelului și apelul pe care îl scrie.
+      de: Während einer Antwort zeigt der Chat das Denken des Modells und den Werkzeugaufruf.
+      fr: Pendant une réponse, le chat montre le raisonnement du modèle et l’appel d’outil en cours.
+  - category: new
+    topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
+    text:
+      en: Set limits per ticked model of a provider; LM Studio gets a larger output limit and an optional key.
+      ro: Limite pentru fiecare model bifat; LM Studio are limită de ieșire mai mare și cheie opțională.
+      de: Limits je gewähltem Modell; LM Studio mit höherem Ausgabelimit und optionalem Schlüssel.
+      fr: Limites par modèle coché ; LM Studio obtient une sortie plus grande et une clé facultative.
+  - category: new
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: Files says when semantic search is unavailable; documents stay searchable by keyword meanwhile.
+      ro: Fișiere arată când căutarea semantică lipsește; documentele rămân căutabile după cuvinte cheie.
+      de: Dateien meldet fehlende semantische Suche; Dokumente bleiben per Stichwort durchsuchbar.
+      fr: Fichiers signale l’absence de recherche sémantique ; la recherche par mot-clé reste possible.
+  - category: new
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: Per workbench, a prompt role beside Core and machine context; the context dialog shows the prompt.
+      ro: Per workbench, un rol de prompt lângă Core și context de mediu; dialogul de context arată promptul.
+      de: Je Workbench eine Prompt-Rolle neben Core und Umgebungskontext; der Kontextdialog zeigt den Prompt.
+      fr: Par banc, un rôle de prompt à côté de Core et du contexte machine ; le contexte montre le prompt.
+  - category: new
+    topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
+    text:
+      en: Settings says when keys are saved unencrypted; the agent reads stored plugin credentials.
+      ro: Setări arată când cheile se salvează necriptat; agentul citește credențialele de plugin.
+      de: Ein Hinweis nennt unverschlüsselte Schlüssel; der Agent liest gespeicherte Plugin-Zugangsdaten.
+      fr: Paramètres signale les clés non chiffrées ; l’agent lit les identifiants de plugin enregistrés.
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: Long results lose only the excess; a repeated output-limit stop says how to raise the limit.
+      ro: Rezultatele lungi pierd doar surplusul; oprirea repetată la limita de ieșire spune cum o măriți.
+      de: Lange Ergebnisse verlieren nur den Überschuss; ein erneutes Ausgabelimit nennt die Abhilfe.
+      fr: Les longs résultats ne perdent que l’excédent ; un nouvel arrêt indique comment relever la limite.
+  - category: improved
+    topic: { en: Appearance, ro: Aspect, de: Darstellung, fr: Apparence }
+    text:
+      en: The first window leaves the chat visible, and disabled buttons look disabled.
+      ro: Prima fereastră lasă chatul vizibil, iar butoanele inactive arată inactive.
+      de: Das erste Fenster lässt den Chat sichtbar, und inaktive Schaltflächen wirken inaktiv.
+      fr: La première fenêtre laisse le chat visible et les boutons inactifs semblent inactifs.
+  - category: improved
+    topic: { en: Workbench, ro: Workbench, de: Workbench, fr: Banc de travail }
+    text:
+      en: VERA starts faster, indexes busy folders sooner and does less work per message.
+      ro: VERA pornește mai repede, indexează mai rapid dosarele active și lucrează mai puțin.
+      de: VERA startet schneller, indiziert aktive Ordner früher und arbeitet pro Nachricht weniger.
+      fr: VERA démarre plus vite, indexe plus tôt les dossiers actifs et travaille moins par message.
+  - category: fixed
+    topic: { en: Commands, ro: Comenzi, de: Befehle, fr: Commandes }
+    text:
+      en: Command output with non-ASCII characters is no longer garbled under restricted PowerShell.
+      ro: Ieșirea comenzilor cu caractere non-ASCII nu mai e alterată în PowerShell restricționat.
+      de: Befehlsausgaben mit Sonderzeichen bleiben unter eingeschränkter PowerShell korrekt.
+      fr: Les sorties avec caractères non ASCII restent correctes sous PowerShell restreint.
+  - category: fixed
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: Stop ends a turn even when a tool does not respond, and dropped connections are named.
+      ro: Stop încheie tura chiar dacă un instrument nu răspunde; conexiunile căzute sunt numite.
+      de: Stopp beendet eine Runde auch ohne Antwort des Werkzeugs; Verbindungsabbrüche werden benannt.
+      fr: Arrêter termine un tour même si un outil ne répond pas ; les coupures sont signalées.
+  - category: fixed
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: The model can use a tool right after finding it, instead of being told it is unknown.
+      ro: Modelul poate folosi un instrument imediat după ce l-a găsit, fără eroarea „necunoscut”.
+      de: Das Modell kann ein gefundenes Werkzeug sofort nutzen, statt „unbekannt“ zu hören.
+      fr: Le modèle peut utiliser un outil dès qu’il l’a trouvé, sans erreur « inconnu ».
+  - category: fixed
+    topic: { en: Background operation, ro: Rulare în fundal, de: Hintergrundbetrieb, fr: Fonctionnement en arrière-plan }
+    text:
+      en: Stopping a program on Windows and quitting VERA can no longer hang.
+      ro: Oprirea unui program pe Windows și închiderea VERA nu se mai pot bloca.
+      de: Das Stoppen eines Programms unter Windows und das Beenden von VERA hängen nicht mehr.
+      fr: Arrêter un programme sous Windows et quitter VERA ne peuvent plus se bloquer.
+  - category: fixed
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: Git status follows your line-ending setting and says when a repository is too large.
+      ro: Starea Git respectă setarea de sfârșit de rând și spune când depozitul e prea mare.
+      de: Der Git-Status folgt der Zeilenende-Einstellung und meldet zu große Repositorys.
+      fr: L’état Git suit le réglage des fins de ligne et signale un dépôt trop volumineux.
+  - category: fixed
+    topic: { en: Command line, ro: Linie de comandă, de: Kommandozeile, fr: Ligne de commande }
+    text:
+      en: The terminal chat names failures, exits cleanly and no longer undoes settings changed in the app.
+      ro: Chatul din terminal numește eșecurile, se închide curat și nu mai anulează setările din aplicație.
+      de: Der Terminal-Chat nennt Fehler, endet sauber und hebt Einstellungen der App nicht mehr auf.
+      fr: Le chat du terminal nomme les échecs, se ferme proprement et n’annule plus les réglages de l’app.
+  - category: fixed
+    topic: { en: Plugins, ro: Pluginuri, de: Plugins, fr: Plugins }
+    text:
+      en: Plugin installs repair deleted programs and name outdated links, missing builds and timeouts.
+      ro: Instalarea repară programele șterse și numește linkuri vechi, versiuni lipsă și depășiri.
+      de: Installationen reparieren gelöschte Programme und nennen alte Links, fehlende Builds, Zeitlimits.
+      fr: L’installation répare les programmes supprimés et signale liens périmés, builds absents, délais.
+  - category: fixed
+    topic: { en: Sessions, ro: Sesiuni, de: Sitzungen, fr: Sessions }
+    text:
+      en: Session titles end at a word, sidebar errors show above the list, and drafts are sent once.
+      ro: Titlurile se termină la un cuvânt, erorile apar deasupra listei, iar textul pleacă o dată.
+      de: Titel enden an einem Wort, Fehler stehen über der Liste, Entwürfe gehen nur einmal raus.
+      fr: Les titres finissent sur un mot, les erreurs sont au-dessus de la liste, l’envoi est unique.
+  - category: fixed
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: Imports, file picks and reads say what was left out, including scanned PDF pages.
+      ro: Importurile, alegerea fișierelor și citirile spun ce a rămas pe dinafară, inclusiv pagini scanate.
+      de: Importe, Dateiauswahl und Lesevorgänge nennen Ausgelassenes, auch gescannte PDF-Seiten.
+      fr: Imports, choix de fichiers et lectures signalent ce qui manque, y compris les pages scannées.
+  - category: improved
+    topic: { en: Help, ro: Ajutor, de: Hilfe, fr: Aide }
+    text:
+      en: Settings help explains the 16 Classic sounds and local WAV import into Cinema.
+      ro: Ajutorul explică cele 16 sunete clasice și importul local de fișiere WAV în Cinema.
+      de: Die Hilfe erklärt die 16 klassischen Töne und den lokalen WAV-Import für Kino.
+      fr: L’aide décrit les 16 sons classiques et l’importation locale de WAV dans Cinéma.
+  - category: new
+    topic: { en: Memory, ro: Memorie, de: Gedächtnis, fr: Mémoire }
+    text:
+      en: Delete all workbench memory notes and expire pending proposals in one action.
+      ro: Șterge toate notele de memorie din workbench și invalidează propunerile în așteptare.
+      de: Lösche alle Gedächtnisnotizen einer Workbench und verwirf ausstehende Vorschläge.
+      fr: Supprimez les notes de mémoire de l’atelier et annulez les propositions en attente.
+  - category: improved
+    topic: { en: Data & privacy, ro: Date și confidențialitate, de: Daten & Datenschutz, fr: Données et confidentialité }
+    text:
+      en: Data & privacy sets memory; secrets and plugin results show as is, logs too; web reaches your LAN.
+      ro: Date și confidențialitate setează memoria; secrete vizibile, și în jurnale; web în rețeaua locală.
+      de: Daten & Datenschutz regelt das Gedächtnis; Geheimnisse sichtbar, auch im Log; Web im lokalen Netz.
+      fr: Données et confidentialité règle la mémoire ; secrets visibles, journaux aussi ; web sur votre LAN.
+  - category: improved
+    topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
+    text:
+      en: Find workbench settings in consistently aligned sections with a grid for the right panel switches.
+      ro: Setările workbench-ului sunt aliniate, iar comutatoarele panoului lateral sunt grupate într-o grilă.
+      de: Einheitlich ausgerichtete Workbench-Einstellungen mit Raster für die rechte Leiste.
+      fr: Les réglages de l’atelier sont alignés, avec une grille pour les interrupteurs du panneau droit.
+  - category: new
+    topic: { en: Memory, ro: Memorie, de: Gedächtnis, fr: Mémoire }
+    text:
+      en: Confirm agent notes, find them across chats, and manage them in the workbench.
+      ro: Confirmă notele agentului, regăsește-le în conversații și gestionează-le în workbench.
+      de: Bestätige Agentennotizen, finde sie in Chats und verwalte sie in der Workbench.
+      fr: Confirmez les notes de l’agent, retrouvez-les dans les chats et gérez-les dans l’atelier.
+  - category: improved
+    topic: { en: Memory, ro: Memorie, de: Gedächtnis, fr: Mémoire }
+    text:
+      en: Recreating an older workbench database clears conversation history and the document index.
+      ro: Recrearea bazei vechi a workbench-ului șterge istoricul și indexul documentelor.
+      de: Das Neuerstellen einer alten Workbench-Datenbank löscht den Chatverlauf und Dokumentenindex.
+      fr: Recréer une ancienne base d’atelier efface l’historique et l’index des documents.
+  - category: improved
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: Switch between live Git changes and inline branch or commit comparisons in the right panel.
+      ro: Comută între modificările Git locale și comparații între ramuri sau commituri în panoul lateral.
+      de: Wechsle rechts zwischen lokalen Git-Änderungen und Branch- oder Commit-Vergleichen.
+      fr: Passez des modifications Git locales aux comparaisons de branches ou commits dans le volet.
+  - category: new
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: Compare two commits from local HEAD history and open patches beside Chat.
+      ro: Compară două commituri din istoricul HEAD local și deschide patch-urile lângă Chat.
+      de: Vergleiche zwei Commits aus dem lokalen HEAD-Verlauf und öffne Patches neben dem Chat.
+      fr: Comparez deux commits de l’historique HEAD local et ouvrez les patchs à côté de la discussion.
+  - category: new
+    topic: { en: Files, ro: Fișiere, de: Dateien, fr: Fichiers }
+    text:
+      en: Open staged and unstaged patches directly, and compare committed Git branches offline.
+      ro: Deschide direct patch-urile staged și unstaged și compară offline ramuri Git.
+      de: Öffne vorgemerkte und andere Patches direkt und vergleiche Git-Branches offline.
+      fr: Ouvrez les patchs indexés ou non et comparez des branches Git hors ligne.
+  - category: improved
+    topic: { en: Changes, ro: Modificări, de: Änderungen, fr: Modifications }
+    text:
+      en: Find recorded file edits grouped by session turn.
+      ro: Găsește editările de fișiere înregistrate, grupate după tur.
+      de: Finde aufgezeichnete Dateibearbeitungen nach Durchlauf gruppiert.
+      fr: Retrouvez les opérations enregistrées sur les fichiers, regroupées par tour.
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: Prepare the next prompt, model and reasoning level while VERA replies.
+      ro: Pregătește mesajul, modelul și nivelul de raționament următoare în timp ce VERA răspunde.
+      de: Bereite die nächste Nachricht mit Modell und Denkniveau vor, während VERA antwortet.
+      fr: Préparez le prochain message avec son modèle et son niveau de raisonnement.
+  - category: new
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: Open local file links and HTML reports directly from chat.
+      ro: Deschide fișiere locale și rapoarte HTML direct din chat.
+      de: Öffne lokale Dateilinks und HTML-Berichte direkt im Chat.
+      fr: Ouvrez des liens vers des fichiers locaux et des rapports HTML depuis la discussion.
+  - category: fixed
+    topic: { en: Updates, ro: Actualizări, de: Aktualisierungen, fr: Mises à jour }
+    text:
+      en: Portable Windows updates link to the portable ZIP.
+      ro: Actualizările pentru VERA portabilă pe Windows oferă arhiva ZIP.
+      de: Updates für die portable Windows-Version verlinken das ZIP-Archiv.
+      fr: Les mises à jour de la version portable pour Windows proposent le ZIP.

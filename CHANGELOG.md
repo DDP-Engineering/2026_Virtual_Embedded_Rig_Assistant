@@ -6,6 +6,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-21
+
 ### Added
 
 - Prefill a new workbench's instructions from AGENTS.md, CLAUDE.md, QWEN.md, GEMINI.md or .github/copilot-instructions.md in the chosen folder, naming the file used.
@@ -171,16 +173,3 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Remove the storage choice: without the system's secure encryption, keys, passwords and ChatGPT tokens are saved unencrypted in the profile folder, Settings shows a notice and terminal secret prompts say Unencrypted; replacing a web key in the terminal no longer asks for a confirmation.
 - Remove the plugin environment allowlist: plugin programs of every tier get the user's whole environment, like shell commands, without VERA's own state (`VERA`, `VERA_*`, `ELECTRON_*`, `NODE_OPTIONS`); a program whose own variables configure uv gets none of the user's `UV_*`, `PYTHONHOME`, `PYTHONPATH` or `VIRTUAL_ENV`.
 - Remove the pattern redaction of logged failures: the daily log keeps an error's first line as written, URLs, tokens and passwords included; the diagnostics bundle still replaces stored credential values, credential-shaped values, values assigned to names such as `password` or `token`, and private folders, also in the log lines it copies.
-
-## [0.14.0] - 2026-12-16
-
-### Added
-
-- Choose from 16 classic notification sounds or import local WAV clips into Cinema.
-
-### Changed
-
-- Simplify the Bypass confirmation and show technical details on demand.
-- Offer the alternate tab opening mode in the Files context menu.
-- Group sources and compact the conversation list in Import chats.
-- Update the Interactive Browser, Electron, and the release build toolchain, including browser security fixes.
