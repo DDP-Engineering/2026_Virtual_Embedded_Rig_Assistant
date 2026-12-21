@@ -1,5 +1,12 @@
 import { existsSync } from "node:fs";
-import { type MachineSnapshot, type PromptRole, promptRoleIds, workbenchSchema } from "@vera/shared";
+import {
+  builtinRoleIdentities,
+  builtinRoleInstructions,
+  type MachineSnapshot,
+  type PromptRole,
+  promptRoleIds,
+  workbenchSchema,
+} from "@vera/shared";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { renderMachineBlock } from "../environment/machine.js";
 import type { Clock } from "../ports.js";
@@ -704,7 +711,7 @@ describe("prompt roles (REQ-FUNC-ae959c47, REQ-FUNC-0463e27a, REQ-FUNC-9441c5d6)
     expect(roleLine([])).not.toMatch(/engineering|electronics|embedded/);
   });
 
-  it("composes a custom role from its identity, its base role's rules and its own instructions (REQ-FUNC-3560d585)", () => {
+  it("composes a custom role from its identity, its base role's inline rules and its own instructions (REQ-FUNC-3560d585)", () => {
     const rulesOf = (text: string) => (text.split("Rules:\n")[1] ?? "").split("\n\n")[0]?.split("\n") ?? [];
     const own = [
       "Check every buffer length against its source.",
@@ -728,12 +735,15 @@ describe("prompt roles (REQ-FUNC-ae959c47, REQ-FUNC-0463e27a, REQ-FUNC-9441c5d6)
       prompt.buildSystemPrompt({ ...input(), commands: true, roles, customRoles: [auditor, plain] }).text;
     const embedded = rulesOf(build(["embedded"]));
     const custom = rulesOf(build(["custom.firmware-auditor"]));
-    const commandIndex = embedded.findIndex((line) => line.includes("Use run_command"));
-    expect(commandIndex).toBeGreaterThan(0);
+    const embeddedInstructions = builtinRoleInstructions.embedded.map((line) => `- ${line}`);
+    const first = embedded.indexOf(embeddedInstructions[0] ?? "");
+    expect(first).toBeGreaterThan(0);
+    expect(embedded.slice(first, first + embeddedInstructions.length)).toEqual(embeddedInstructions);
+    expect(embedded[first + embeddedInstructions.length]).toContain("Use run_command");
     expect(custom).toEqual([
-      ...embedded.slice(0, commandIndex),
+      ...embedded.slice(0, first),
       ...own.map((line) => `- ${line}`),
-      ...embedded.slice(commandIndex),
+      ...embedded.slice(first + embeddedInstructions.length),
     ]);
     expect(build(["custom.firmware-auditor"])).toContain(
       `You are VERA, a firmware security auditor on the workbench "${workbench.name}".`,
@@ -747,6 +757,31 @@ describe("prompt roles (REQ-FUNC-ae959c47, REQ-FUNC-0463e27a, REQ-FUNC-9441c5d6)
     expect(build(["custom.plain"])).toContain(
       `You are VERA, a release note writer on the workbench "${workbench.name}".`,
     );
+  });
+
+  it("gives an unmodified clone of every built-in role exactly that role's prompt (REQ-FUNC-3560d585)", () => {
+    for (const role of promptRoleIds) {
+      const clone = {
+        id: "custom.clone" as const,
+        name: "Clone",
+        description: "A copy.",
+        identity: builtinRoleIdentities[role],
+        instructions: [...builtinRoleInstructions[role]],
+        base: role,
+      };
+      for (const mode of ["ask", "read-only"] as const) {
+        const options = {
+          ...input(),
+          env: { ...input().env, permissionMode: mode },
+          commands: true,
+          help: true,
+        };
+        expect(
+          prompt.buildSystemPrompt({ ...options, roles: ["custom.clone"], customRoles: [clone] }).text,
+          role,
+        ).toBe(prompt.buildSystemPrompt({ ...options, roles: [role] }).text);
+      }
+    }
   });
 
   it("keeps every block after Rules identical for every set of roles", () => {

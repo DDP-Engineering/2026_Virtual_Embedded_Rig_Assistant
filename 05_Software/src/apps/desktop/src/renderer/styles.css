@@ -5102,43 +5102,37 @@ fieldset.workbench-capabilities {
   gap: 0.35rem;
 }
 
-/* Settings > Roles: the user's roles, then the locked built-in roles, or the editor of one role. */
+/* Settings > Roles: a Role drop-down with Clone, Edit and Delete, then the selected role's fields. */
 .role-settings-intro {
   color: var(--muted-foreground);
 }
-.role-list {
-  display: grid;
-  gap: 0.35rem;
-  margin: 0 0 1rem;
-  padding: 0;
-  list-style: none;
-}
-.role-list > li {
+.role-picker-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.65rem;
-  padding: 0.55rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  gap: 0.5rem;
+  max-width: 48rem;
 }
-.role-list > .role-list-empty {
-  color: var(--muted-foreground);
+.role-picker-row label {
+  font-weight: 600;
 }
-.role-list-text {
-  display: grid;
-  flex: 1;
+.role-picker-row select {
+  flex: 1 1 16rem;
   min-width: 0;
 }
-.role-list-text > span {
+.role-locked-note {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
   color: var(--muted-foreground);
 }
-.role-list-lock {
-  display: inline-flex;
-  color: var(--muted-foreground);
-}
-.role-list-lock svg {
+.role-locked-note svg {
+  flex: none;
   width: 1rem;
   height: 1rem;
+}
+.role-editor[data-role-form="view"] :is(input, textarea) {
+  background: var(--muted);
 }
 .role-editor {
   display: grid;

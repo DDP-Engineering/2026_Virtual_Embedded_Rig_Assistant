@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
-import { type CustomRole, promptRoleIds, type SettingsPatch } from "@vera/shared";
+import {
+  builtinRoleIdentities,
+  builtinRoleInstructions,
+  type CustomRole,
+  promptRoleIds,
+  type SettingsPatch,
+} from "@vera/shared";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -62,7 +68,6 @@ async function mount(customRoles: CustomRole[] | undefined) {
   await rerender(customRoles);
   return update;
 }
-const all = (selector: string) => [...container.querySelectorAll<HTMLElement>(selector)];
 const one = (selector: string) => {
   const element = container.querySelector<HTMLElement>(selector);
   expect(element, selector).not.toBeNull();
@@ -77,134 +82,157 @@ const fill = async (name: string, text: string) => {
     if (text) await userEvent.setup().type(input, text);
   });
 };
+const roleSelect = () => one("[data-role-select]") as HTMLSelectElement;
+const choose = (role: string) => act(async () => userEvent.setup().selectOptions(roleSelect(), role));
+const label = (action: string) => one(`[data-action="${action}-role"]`).getAttribute("aria-label");
+const disabled = (action: string) => (one(`[data-action="${action}-role"]`) as HTMLButtonElement).disabled;
+const previewCalls = () =>
+  vi.mocked(api.invoke).mock.calls.filter(([channel]) => channel === "workbench.prompt.preview");
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 350)));
 
-it("lists the built-in roles locked with Duplicate and the user's roles with Edit and Delete (REQ-UX-ddbb2fd9)", async () => {
+it("shows every role in one drop-down and the selected role's fields read-only, with Edit and Delete only for the user's roles (REQ-UX-ddbb2fd9)", async () => {
   await mount([auditor]);
-  const builtin = all('[data-role-list="builtin"] [data-role-id]');
-  expect(builtin.map((item) => item.dataset.roleId)).toEqual([...promptRoleIds]);
-  for (const [index, item] of builtin.entries()) {
-    expect(item.querySelector('[data-action="duplicate-role"]')?.getAttribute("aria-label")).toBe(
-      i18n.t("settings.rolesDuplicateNamed", {
-        name: i18n.t(`projects.promptProfile.${promptRoleIds[index]}`),
-      }),
-    );
-    expect(item.querySelector('[data-action="edit-role"], [data-action="delete-role"]')).toBeNull();
-    expect(item.querySelector("[data-role-locked]")?.getAttribute("title")).toBe(
-      i18n.t("settings.rolesLocked"),
-    );
-  }
-  expect(builtin[0]?.textContent).toContain(i18n.t("projects.promptProfile.architect"));
-  const custom = all('[data-role-list="custom"] [data-role-id]');
-  expect(custom.map((item) => item.dataset.roleId)).toEqual([auditor.id]);
-  expect(custom[0]?.textContent).toContain("Firmware auditor");
-  expect(custom[0]?.textContent).toContain(auditor.description);
-  expect(custom[0]?.querySelector('[data-action="edit-role"]')?.getAttribute("aria-label")).toBe(
-    i18n.t("settings.rolesEditNamed", { name: "Firmware auditor" }),
-  );
-  expect(custom[0]?.querySelector('[data-action="delete-role"]')?.getAttribute("aria-label")).toBe(
-    i18n.t("settings.rolesDeleteNamed", { name: "Firmware auditor" }),
-  );
-});
-
-it("creates a role from a new draft, previews the unsaved draft and saves the whole list (REQ-UX-ddbb2fd9, REQ-FUNC-a77b769f)", async () => {
-  const update = await mount(undefined);
-  expect(one('[data-role-list="custom"]').textContent).toContain(i18n.t("settings.rolesEmpty"));
-  await click('[data-action="new-role"]');
-  expect(document.activeElement).toBe(field("name"));
-  await click("[data-role-editor] [data-prompt-preview] summary");
-  await settle();
-  expect(one("[data-prompt-preview-blocked]").textContent).toBe(i18n.t("settings.rolesPreviewIncomplete"));
-  expect(vi.mocked(api.invoke)).not.toHaveBeenCalled();
-  await fill("name", "Release notes");
-  await fill("description", "Writes short release notes.");
-  await fill("identity", "a release note writer");
-  await act(async () =>
-    userEvent.setup().selectOptions(field("base") as unknown as HTMLSelectElement, "writer"),
-  );
-  await fill("instructions", "Use one line per change.{enter}{enter}Name the version.");
-  await settle();
-  expect(container.querySelector("[data-prompt-preview-blocked]")).toBeNull();
-  const preview = vi
-    .mocked(api.invoke)
-    .mock.calls.filter(([channel]) => channel === "workbench.prompt.preview")
-    .at(-1);
-  const draft = {
-    id: "custom.release-notes",
-    name: "Release notes",
-    description: "Writes short release notes.",
-    identity: "a release note writer",
-    instructions: ["Use one line per change.", "Name the version."],
-    base: "writer",
-  };
-  expect(preview?.[1]).toMatchObject({ roles: ["custom.release-notes"], customRoles: [draft] });
-  expect(preview?.[1]).not.toHaveProperty("pinned");
-  expect(update).not.toHaveBeenCalled();
-  await click('[data-action="save-role"]');
-  expect(update).toHaveBeenCalledWith({ customRoles: [draft] });
-});
-
-it("duplicates a built-in role as a custom role based on it, keeps an edited role's id and refuses an empty field", async () => {
-  const update = await mount([auditor]);
-  await click('[data-role-id="tester"] [data-action="duplicate-role"]');
-  expect(field("name").value).toBe(
-    i18n.t("settings.rolesCopyName", { name: i18n.t("projects.promptProfile.tester") }),
-  );
+  expect([...roleSelect().options].map((option) => option.value)).toEqual([...promptRoleIds, auditor.id]);
+  expect([...roleSelect().querySelectorAll("optgroup")].map((group) => group.label)).toEqual([
+    i18n.t("settings.rolesBuiltin"),
+    i18n.t("settings.rolesCustom"),
+  ]);
+  expect(roleSelect().value).toBe("electronics");
+  await choose("tester");
+  const tester = i18n.t("projects.promptProfile.tester");
+  expect(field("name").value).toBe(tester);
   expect(field("description").value).toBe(i18n.t("projects.promptProfile.testerDescription"));
-  expect(field("identity").value).toBe("a tester");
-  expect((field("base") as unknown as HTMLSelectElement).value).toBe("tester");
-  await click('[data-action="save-role"]');
-  expect(update.mock.calls.at(-1)?.[0].customRoles?.map((role) => [role.id, role.base])).toEqual([
-    [auditor.id, "embedded"],
-    ["custom.tester-copy", "tester"],
+  expect(field("identity").value).toBe(builtinRoleIdentities.tester);
+  expect(field("instructions").value).toBe(builtinRoleInstructions.tester.join("\n"));
+  for (const name of ["name", "description", "identity", "instructions"])
+    expect(field(name).readOnly).toBe(true);
+  expect(container.querySelector('[data-role-field="base"]')).toBeNull();
+  expect(one("[data-role-locked]").textContent).toBe(i18n.t("settings.rolesLocked"));
+  expect([disabled("clone"), disabled("edit"), disabled("delete")]).toEqual([false, true, true]);
+  expect([label("clone"), label("edit"), label("delete")]).toEqual([
+    i18n.t("settings.rolesCloneNamed", { name: tester }),
+    i18n.t("settings.rolesEditNamed", { name: tester }),
+    i18n.t("settings.rolesDeleteNamed", { name: tester }),
   ]);
 
-  await click(`[data-role-id="${auditor.id}"] [data-action="edit-role"]`);
-  await fill("name", "Firmware reviewer");
-  await click('[data-action="save-role"]');
-  expect(update.mock.calls.at(-1)?.[0].customRoles?.[0]).toEqual({ ...auditor, name: "Firmware reviewer" });
-
-  const calls = update.mock.calls.length;
-  await click(`[data-role-id="${auditor.id}"] [data-action="edit-role"]`);
-  await fill("identity", "");
-  await click('[data-action="save-role"]');
-  expect(update).toHaveBeenCalledTimes(calls);
-  expect(field("identity").getAttribute("aria-invalid")).toBe("true");
-  expect(one("[data-role-editor] [role=alert]").textContent).toBe(i18n.t("settings.rolesInvalid"));
+  await choose(auditor.id);
+  expect(field("name").value).toBe("Firmware auditor");
+  expect(field("instructions").value).toBe("Check every buffer length.");
+  expect((field("base") as unknown as HTMLSelectElement).value).toBe("embedded");
+  expect((field("base") as unknown as HTMLSelectElement).disabled).toBe(true);
+  expect(container.querySelector("[data-role-locked]")).toBeNull();
+  expect([disabled("clone"), disabled("edit"), disabled("delete")]).toEqual([false, false, false]);
+  expect(label("edit")).toBe(i18n.t("settings.rolesEditNamed", { name: "Firmware auditor" }));
 });
 
-it("deletes a custom role after confirmation and keeps it when the confirmation is cancelled", async () => {
+it("previews the selected saved role, built-in or custom, with the saved roles (REQ-UX-ddbb2fd9)", async () => {
+  await mount([auditor]);
+  await choose("tester");
+  await click("[data-role-form] [data-prompt-preview] summary");
+  await settle();
+  expect(previewCalls().at(-1)?.[1]).toMatchObject({ roles: ["tester"], customRoles: [auditor] });
+  expect(one("[data-role-form] [data-prompt-preview]").textContent).toContain("Preview tester");
+  await choose(auditor.id);
+  await settle();
+  expect(previewCalls().at(-1)?.[1]).toMatchObject({ roles: [auditor.id], customRoles: [auditor] });
+  expect(one("[data-role-form] [data-prompt-preview]").textContent).toContain(`Preview ${auditor.id}`);
+});
+
+it("clones a built-in role with its description, identity and instructions, previews the draft and selects the saved copy (REQ-UX-ddbb2fd9, REQ-FUNC-a77b769f)", async () => {
   const update = await mount([auditor]);
-  await click(`[data-role-id="${auditor.id}"] [data-action="delete-role"]`);
+  await choose("tester");
+  await click('[data-action="clone-role"]');
+  expect(document.activeElement).toBe(field("name"));
+  expect(field("name").readOnly).toBe(false);
+  expect(roleSelect().disabled).toBe(true);
+  const tester = i18n.t("projects.promptProfile.tester");
+  expect(field("name").value).toBe(i18n.t("settings.rolesCopyName", { name: tester }));
+  expect(field("description").value).toBe(i18n.t("projects.promptProfile.testerDescription"));
+  expect(field("identity").value).toBe(builtinRoleIdentities.tester);
+  expect(field("instructions").value).toBe(builtinRoleInstructions.tester.join("\n"));
+  expect((field("base") as unknown as HTMLSelectElement).value).toBe("tester");
+  await fill("name", "Release tester");
+  const copy = {
+    id: "custom.release-tester",
+    name: "Release tester",
+    description: i18n.t("projects.promptProfile.testerDescription"),
+    identity: builtinRoleIdentities.tester,
+    instructions: [...builtinRoleInstructions.tester],
+    base: "tester",
+  };
+  await click("[data-role-form] [data-prompt-preview] summary");
+  await settle();
+  expect(previewCalls().at(-1)?.[1]).toMatchObject({ roles: [copy.id], customRoles: [auditor, copy] });
+  expect(previewCalls().at(-1)?.[1]).not.toHaveProperty("pinned");
+  expect(update).not.toHaveBeenCalled();
+  await click('[data-action="save-role"]');
+  expect(update).toHaveBeenCalledWith({ customRoles: [auditor, copy] });
+  await rerender([auditor, copy as CustomRole]);
+  expect(roleSelect().value).toBe(copy.id);
+  expect(document.activeElement).toBe(roleSelect());
+  expect(field("name").readOnly).toBe(true);
+});
+
+it("renames a custom role under its id and refuses an incomplete form without saving (REQ-UX-ddbb2fd9)", async () => {
+  const update = await mount([auditor]);
+  await choose(auditor.id);
+  await click('[data-action="edit-role"]');
+  expect(one("[data-role-form] h3").textContent).toBe(
+    i18n.t("settings.rolesEditTitle", { name: "Firmware auditor" }),
+  );
+  await fill("name", "Firmware reviewer");
+  await click('[data-action="save-role"]');
+  expect(update).toHaveBeenLastCalledWith({ customRoles: [{ ...auditor, name: "Firmware reviewer" }] });
+  await rerender([{ ...auditor, name: "Firmware reviewer" }]);
+  expect(roleSelect().value).toBe(auditor.id);
+  expect(roleSelect().selectedOptions[0]?.textContent).toBe("Firmware reviewer");
+
+  await click('[data-action="edit-role"]');
+  await fill("identity", "");
+  await click("[data-role-form] [data-prompt-preview] summary");
+  await settle();
+  expect(one("[data-prompt-preview-blocked]").textContent).toBe(i18n.t("settings.rolesPreviewIncomplete"));
+  await click('[data-action="save-role"]');
+  expect(update).toHaveBeenCalledTimes(1);
+  expect(field("identity").getAttribute("aria-invalid")).toBe("true");
+  expect(one("[data-role-form] [role=alert]").textContent).toBe(i18n.t("settings.rolesInvalid"));
+});
+
+it("deletes a custom role after confirmation and returns the selection to Electronics assistant (REQ-UX-ddbb2fd9)", async () => {
+  const update = await mount([auditor]);
+  await choose(auditor.id);
+  await click('[data-action="delete-role"]');
   expect(one("dialog[data-confirmation]").textContent).toContain(
     i18n.t("settings.rolesDeleteTitle", { name: "Firmware auditor" }),
   );
   expect(one("dialog[data-confirmation]").textContent).toContain(i18n.t("settings.rolesDeleteMessage"));
   await click("dialog[data-confirmation] [data-confirmation-cancel]");
   expect(update).not.toHaveBeenCalled();
-  await click(`[data-role-id="${auditor.id}"] [data-action="delete-role"]`);
+  await click('[data-action="delete-role"]');
   await click("dialog[data-confirmation] [data-confirmation-accept]");
   expect(update).toHaveBeenCalledWith({ customRoles: [] });
   await rerender([]);
-  expect(document.activeElement).toBe(one('[data-settings-section="roles"] h2'));
+  expect(roleSelect().value).toBe("electronics");
+  expect(document.activeElement).toBe(roleSelect());
 });
 
-it("returns focus to the control that opened the editor and explains a preview without a workbench", async () => {
+it("discards an edit on Cancel, returns focus to the drop-down and explains a preview without a workbench", async () => {
   vi.mocked(api.invoke).mockImplementation((async (channel: string) => {
     if (channel === "workbench.prompt.preview") throw { code: "NOT_FOUND", messageKey: "errors.NOT_FOUND" };
     throw Error(`Unexpected ${channel}`);
   }) as never);
   await mount([auditor]);
-  await click(`[data-role-id="${auditor.id}"] [data-action="edit-role"]`);
+  await choose(auditor.id);
+  await click('[data-action="edit-role"]');
   expect(document.activeElement).toBe(field("name"));
-  await click("[data-role-editor] [data-prompt-preview] summary");
+  await fill("name", "Changed");
+  await click("[data-role-form] [data-prompt-preview] summary");
   await settle();
   expect(one("[data-prompt-preview-unavailable]").textContent).toBe(
     i18n.t("projects.promptProfile.previewNoWorkbench"),
   );
   await click('[data-action="cancel-role"]');
-  expect(document.activeElement).toBe(one(`[data-role-id="${auditor.id}"] [data-action="edit-role"]`));
-  await click('[data-role-id="tester"] [data-action="duplicate-role"]');
-  await click('[data-action="cancel-role"]');
-  expect(document.activeElement).toBe(one('[data-role-id="tester"] [data-action="duplicate-role"]'));
+  expect(document.activeElement).toBe(roleSelect());
+  expect(field("name").value).toBe("Firmware auditor");
+  expect(field("name").readOnly).toBe(true);
 });

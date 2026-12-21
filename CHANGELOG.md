@@ -9,7 +9,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Added
 
 - Choose the prompt role per session in the composer, and let a delegating agent pick its child's role.
-- Add, edit and delete your own prompt roles in Settings → Roles; built-in roles stay locked.
+- Add, edit and delete your own prompt roles in Settings → Roles: one Role drop-down shows the selected role's identity and instructions, and Clone copies them; built-in roles stay locked.
 
 ### Changed
 

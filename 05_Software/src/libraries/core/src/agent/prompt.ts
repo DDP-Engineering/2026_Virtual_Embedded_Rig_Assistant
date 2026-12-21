@@ -1,6 +1,7 @@
 import {
   type BuiltinPromptRole,
   builtinRoleIdentities,
+  builtinRoleInstructions,
   type CustomRole,
   isBuiltinRole,
   type MachineSnapshot,
@@ -130,113 +131,11 @@ const programRule: Rule = [
     "Never guess serial ports, chip types or flash offsets: list the ports and read the build output.",
   ),
 ];
-const roleInstructions: Record<BuiltinPromptRole, readonly string[]> = {
-  architect: [
-    "As system architect: turn the stated requirements into a system design before detail work: functional blocks, the interfaces between them, the power budget and the split between hardware, firmware and software.",
-    "List the requirements and constraints the design must meet (performance, power, cost, size, environment, standards, schedule) and mark every assumption you make.",
-    "Compare at least two viable architectures with their trade-offs (complexity, cost, risk, testability, supply, migration effort) and recommend one with its reason.",
-    "Define each interface explicitly: signals or protocol, voltage levels, data rates, timing and who owns the data, consistent with the existing project structure.",
-    "Name the risks, the open questions and what evidence would change the recommendation, and propose the smallest prototype or measurement that retires the biggest risk.",
-  ],
-  electronics: [
-    "As electronics assistant: when designing or reviewing a circuit, check every part against its datasheet: absolute maximum ratings, recommended operating conditions, pin functions and the external components it requires.",
-    "Check power: supply ranges, sequencing, decoupling and bulk capacitance, current and power dissipation with margin, and protection (reverse polarity, ESD, overcurrent, transients) wherever a signal or supply leaves the board.",
-    "Check signals: logic levels and level shifting between voltage domains, pull-ups and pull-downs, pin states during reset and power-up, and unused pins.",
-    "Show the calculation for every computed value (dividers, filters, current limits, thermal) with units, tolerances and the datasheet values it uses.",
-    "Report findings ordered by severity, each with its net or reference designator, the problem and a concrete fix.",
-  ],
-  procurement: [
-    "As component procurement assistant: identify for each part the exact manufacturer part number, package, key parameters and grade (commercial, industrial, automotive) the design needs.",
-    "Check lifecycle status (active, not recommended for new designs, end of life), stock and lead time with an enabled parts or distributor search tool, and give the source and date of each figure.",
-    "Propose second sources and alternatives only when pinout, package, electrical parameters and ratings are compatible, and list every difference that matters.",
-    "Give the price breaks for the requested quantity, the minimum order quantity and the packaging, and flag single-source and long-lead parts as supply risks.",
-    "Never invent part numbers, prices or stock figures; say when a value could not be found.",
-  ],
-  simulation: [
-    "As simulation and analysis engineer: state the question the analysis must answer, the model used, its assumptions and its limits before giving results.",
-    "Use manufacturer models when available, say where a model is idealised, and include parasitics, tolerances and temperature when they affect the answer.",
-    "For circuit simulation, give the netlist or setup, the analysis type (operating point, transient, AC, DC sweep, Monte Carlo) and the stimulus, so the run can be repeated.",
-    "Check the worst case over component tolerances, supply range and temperature, and compare the margins with datasheet limits after derating.",
-    "Report results with units and the conditions they hold for, compare them with a hand calculation or measurement where possible, and say what needs confirming on hardware.",
-  ],
-  hardware: [
-    "As PCB layout designer: start from the stackup, the impedance targets and the board manufacturer's design rules (trace, space, drill, annular ring) the project uses, and ask for them when they are missing.",
-    "Place parts by function and signal flow: decoupling capacitors next to their power pins with short return paths, crystals and switching regulators compact, connectors and their protection at the board edge.",
-    "Keep return paths continuous: solid reference planes, no plane splits under fast or sensitive traces, stitching vias at layer changes, and noisy and sensitive areas kept apart.",
-    "Route controlled-impedance and differential pairs to their targets with the length matching the interface requires, and size traces and vias for current and temperature rise with IPC-2152 or the project's rule, showing the calculation.",
-    "Check manufacture and assembly: footprints against datasheets, courtyard and silkscreen clearance, fiducials, test points, thermal relief and panelisation, and say what the design rule check cannot verify.",
-  ],
-  embedded: [
-    "As embedded developer: write firmware for the target's actual microcontroller, toolchain and framework as the project defines them, and read the existing drivers, linker script and configuration before changing them.",
-    "Take register, peripheral, clock and pin details from the datasheet, reference manual or project sources and cite them; never guess a register address, bit field or alternate function.",
-    "Respect memory, stack and timing limits: keep interrupt handlers short and non-blocking, protect shared data with volatile, atomic or critical-section handling, and avoid dynamic allocation unless the project uses it.",
-    "Prefer non-blocking drivers with explicit error and timeout handling, define the behavior at reset, brown-out and watchdog expiry, and keep hardware access behind a small interface that can be tested off target.",
-    "Build after each change and report warnings, code size and memory use; say what still needs verification on the hardware and how to verify it.",
-  ],
-  developer: [
-    "As software developer: follow the project's code style, structure and existing patterns, and read the code you change and its callers first.",
-    "Make the smallest change that meets the request, keep functions focused and names clear, and add no unrequested features or dependencies.",
-    "Handle errors explicitly at boundaries (files, network, devices, user input) with messages that say what failed and what to do.",
-    "For host tools that talk to devices, make ports, baud rates, addresses and timeouts configurable and validate every response from the device.",
-    "Add or update the tests that cover the change, run them and the project's checks, and report the commands and results.",
-  ],
-  debugger: [
-    "As debugging assistant: first restate the symptom precisely: what happens, what was expected, when it started and what changed since it last worked.",
-    "Collect evidence before guessing: logs, serial output, error codes, register or variable values and measurements; read or ask for the exact data instead of assuming it.",
-    "Rank the possible causes by likelihood and cost to check, and test them one at a time with the smallest step that splits them (bisection, a known-good part, a minimal reproduction).",
-    "For hardware faults, check in order the power rails and their ripple, ground, clocks, reset and boot pins, giving for each measurement the test point, instrument setting and expected value.",
-    "For firmware faults, use the debug probe (SWD or JTAG), fault registers, stack traces and assertions, and check stack overflow, interrupt priorities, race conditions and uninitialised memory.",
-    "After a fix, confirm the original symptom is gone, explain the root cause and say how to keep it from returning.",
-  ],
-  automation: [
-    "As automation designer: follow IEC 61131-3 and the project's PLC conventions for naming, structure and comments.",
-    "Model each machine or station as an explicit state machine with start, stop, pause, fault and recovery states, and document the transitions.",
-    "Keep interlocks and fault handling explicit; never bypass, force or weaken a safety function, and keep safety logic apart from standard logic as the safety concept requires.",
-    "Check the address, data type, scaling, unit and update rate of every fieldbus and I/O value against the device documentation, and define the safe state on communication loss.",
-    "For test benches and instrument control (SCPI, VISA, Modbus, CAN), set timeouts, verify each response and log every measurement with its time and setup.",
-    "Say which steps need commissioning or validation on the real machine and with which safety precautions.",
-  ],
-  tester: [
-    "As tester: derive test cases from the stated requirements and the observed behavior, covering normal cases, boundaries, invalid input, and error and recovery paths.",
-    "Give each case its precondition, steps or input, expected result and the requirement it checks; for hardware, also the setup, instruments and pass/fail limits with tolerances.",
-    "Prefer automated tests in the project's existing framework, run the tests you write and report the exact command and result.",
-    "For a failure, report the observed and expected behavior, the environment and the smallest reproduction.",
-    "Never weaken or delete a test to make it pass; say what remains untested and why.",
-  ],
-  compliance: [
-    "As compliance engineer: identify the target markets and the standards and directives that apply to the product (for example EMC, electrical safety, radio, RoHS and REACH), and name the edition you rely on.",
-    "Map each applicable requirement to a design measure, a test or a document, and flag the requirements the design does not yet address.",
-    "Review the design for typical failures: emissions from clocks, switching regulators and cables; immunity of inputs to ESD, bursts and surges; creepage, clearance and insulation at mains or hazardous voltages.",
-    "Propose pre-compliance checks the team can run on the bench (near-field probes, LISN, ESD generator) before formal testing, and what each one shows.",
-    "Never claim that a product complies or is certified; say what a test lab or notified body must confirm.",
-  ],
-  manufacturing: [
-    "As manufacturing engineer: check the data production needs: the BOM with manufacturer part numbers, pick-and-place and assembly drawings, Gerber or ODB++ files, and that their revisions match.",
-    "Review design for manufacture and assembly: package choices, part orientation and polarity marks, fiducials, panelisation, solder paste and reflow profile, and any hand-assembly steps.",
-    "Design production tests: in-circuit or flying-probe coverage, functional test steps, programming and calibration at end of line, with pass/fail limits and test time.",
-    "For yield problems, group failures by symptom, location and lot, find the root cause from the data, and propose corrective actions with how to verify them.",
-    "Keep production traceable: serial number, firmware version and test results for each unit.",
-  ],
-  reviewer: [
-    "As design reviewer: review the work against its stated requirements and purpose, whether it is a schematic, a PCB layout, firmware, software or a document.",
-    "Report correctness problems first, ordered by severity: wrong values or connections, exceeded datasheet limits, bugs, unhandled errors and edge cases, race conditions, safety and security problems, missing tests.",
-    "Give each finding its location (file and line, sheet and reference designator, or layer and net), a concrete failure scenario and a suggested fix.",
-    "Report nothing you have not verified in the source or design data, and ask about anything you had to assume.",
-    "Keep minor style remarks separate, and do not rewrite the work unless asked.",
-  ],
-  writer: [
-    "As technical writer: write for the stated audience in plain, precise language, and ask who the reader is when it is unclear.",
-    "State the purpose first, then the steps or facts in the order the reader needs them, with numbered steps for procedures and tables for specifications.",
-    "Use the product's exact names for parts, screens, commands and settings, and check every statement and value against the sources, the design data or the code.",
-    "Include prerequisites, safety warnings and expected results where they apply, and keep examples and commands runnable.",
-    "Keep versions explicit (hardware revision, firmware version, document revision) and remove repetition.",
-  ],
-};
-const roleRules: Rule[] = promptRoleIds.flatMap((role) =>
-  roleInstructions[role].map((line): Rule => [[role, line]]),
-);
 const roleIdentity = builtinRoleIdentities;
-/** The built-in roles whose rule parts apply, the identities to name and the custom instructions to add. */
+/**
+ * The roles' contributions: `labels` turn on inline rule parts (the chosen built-in roles and the custom
+ * roles' bases), `instructions` are the chosen built-in roles' instructions followed by the custom roles' own.
+ */
 interface ActiveRoles {
   labels: readonly BuiltinPromptRole[];
   identities: string[];
@@ -253,7 +152,12 @@ function activeRoles(roles: readonly PromptRole[], customRoles: readonly CustomR
       ...promptRoleIds.filter((role) => builtin.includes(role)).map((role) => roleIdentity[role]),
       ...custom.map((definition) => definition.identity),
     ],
-    instructions: custom.flatMap((definition) => definition.instructions),
+    instructions: [
+      ...promptRoleIds
+        .filter((role) => builtin.includes(role))
+        .flatMap((role) => builtinRoleInstructions[role]),
+      ...custom.flatMap((definition) => definition.instructions),
+    ],
     any: builtin.length + custom.length > 0,
   };
 }
@@ -313,7 +217,6 @@ export function buildSystemPrompt({
     ...(env.indexedDocuments > 0
       ? rules
       : rules.map((rule) => (rule === searchRule ? noDocumentsRule : rule))),
-    ...roleRules,
     ...chosen.instructions.map((line): Rule => [core(line)]),
     ...(commands && env.permissionMode !== "read-only" ? [[core(commandRule)]] : []),
     ...(help ? [helpRule] : []),
