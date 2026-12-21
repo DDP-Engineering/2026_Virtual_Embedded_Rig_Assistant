@@ -1,0 +1,27 @@
+schema = 1
+
+id = "REQ-PLAT-a5616a03"
+
+title = "List Windows serial ports through pnputil's device XML"
+
+status = "active"
+
+requirement = """
+When VERA collects the serial ports of a machine snapshot on Windows, it shall list them from the System32 pnputil device listing of present devices in the Ports class in XML, taking each port's name, description, manufacturer and USB vendor and product identifiers from the device's displayed name, manufacturer name and instance id, without starting Windows PowerShell.
+"""
+
+verification = "Core unit tests: pnputil XML with a USB serial port, an FTDI port, a built-in COM1, a Bluetooth port and a printer port parses to the COM ports in number order with their description, manufacturer and lower-case USB identifiers, the printer port left out and XML entities decoded; with a fake process host whose pnputil succeeds, the probe spawns pnputil with /enum-devices /class Ports /connected /format xml and never Windows PowerShell. Manual: on a Windows 11 host the serial part takes well under the former 1.5 s and lists the same ports as the device query."
+
+affected_paths = ["05_Software/src/libraries/core/src/environment/machine.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/environment/machine.test.ts"]
+
+spec = "specs/REQ-FUNC-4f6389c5.md"
+
+priority = "normal"
+
+rationale = "The Windows PowerShell device query took about 1.5 s on Windows 11 and delayed the first reply of every session; pnputil gives the same fields in about 0.14 s."
+
+created = 2026-12-21
+
+updated = 2026-12-21

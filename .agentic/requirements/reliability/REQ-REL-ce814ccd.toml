@@ -1,0 +1,27 @@
+schema = 1
+
+id = "REQ-REL-ce814ccd"
+
+title = "Fall back to the PowerShell device query when pnputil cannot list the ports"
+
+status = "active"
+
+requirement = """
+If pnputil cannot be started, is late, exits with an error, prints output that is not its device XML or device text that is not UTF-8 while VERA collects the serial ports of a machine snapshot on Windows, then VERA shall list them through the Windows PowerShell device query instead, with the time left of the serial part's limit, and shall record the serial ports as unavailable when less than 50 ms is left.
+"""
+
+verification = "Core unit tests with a fake process host: pnputil that exits 1, cannot be spawned, reports ENOENT or prints usage text, and XML with an unreadable device element or U+FFFD in a device's text, each lead to the Windows PowerShell device query (or undefined from the parser); when both fail the part is unavailable; when both hang with a 400 ms limit both are terminated before the part settles (the query got only the remaining time); with a 60 ms limit and a hung pnputil the query is not started and the part is unavailable."
+
+affected_paths = ["05_Software/src/libraries/core/src/environment/machine.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/environment/machine.test.ts"]
+
+spec = "specs/REQ-FUNC-4f6389c5.md"
+
+priority = "normal"
+
+rationale = "Older Windows builds lack pnputil's XML format; the PowerShell query keeps them listing ports."
+
+created = 2026-12-21
+
+updated = 2026-12-21

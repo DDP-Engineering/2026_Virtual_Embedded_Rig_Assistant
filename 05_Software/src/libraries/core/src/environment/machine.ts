@@ -108,15 +108,57 @@ export function parseGitStatus(run: { code: number | null; stdout: string; stder
   return { state: "repository", ...(branch && { branch }), ...(commit && { commit }), changes };
 }
 
-/** Serial ports from the Windows device query's JSON (spec "Serial, Windows"), sorted by COM number. */
+interface WindowsDevice {
+  Name?: string | null | undefined;
+  Manufacturer?: string | null | undefined;
+  PNPDeviceID?: string | null | undefined;
+}
+
+/** Serial ports from the Windows PowerShell device query's JSON (spec "Serial, Windows"), sorted by COM number. */
 export function parseWindowsPorts(json: string): MachineSerialPort[] {
   if (!json.trim()) return [];
   const parsed: unknown = JSON.parse(json);
-  const devices = (Array.isArray(parsed) ? parsed : [parsed]) as {
-    Name?: string | null;
-    Manufacturer?: string | null;
-    PNPDeviceID?: string | null;
-  }[];
+  return windowsPorts((Array.isArray(parsed) ? parsed : [parsed]) as WindowsDevice[]);
+}
+
+const XML_ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+
+function xmlText(text: string): string {
+  return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, name: string) => {
+    if (name[0] !== "#") return XML_ENTITIES[name] ?? entity;
+    const code =
+      name[1] === "x" || name[1] === "X" ? Number.parseInt(name.slice(2), 16) : Number(name.slice(1));
+    return Number.isInteger(code) && code >= 0 && code <= 0x10ffff ? String.fromCodePoint(code) : entity;
+  });
+}
+
+/**
+ * Serial ports from `pnputil /enum-devices ... /format xml` (spec "Serial, Windows"), sorted by COM number;
+ * undefined, which sends the probe to the PowerShell query, when the output is not pnputil's XML document,
+ * holds a device element this parser cannot read, or a device's text did not decode as UTF-8 (pnputil writes
+ * the ANSI code page while it declares UTF-8).
+ */
+export function parseWindowsDeviceXml(xml: string): MachineSerialPort[] | undefined {
+  if (!/<PnpUtil[\s>]/.test(xml) || !xml.includes("</PnpUtil>")) return undefined;
+  const element = (body: string, name: string) => {
+    const text = new RegExp(`<${name}>([^<]*)</${name}>`).exec(body)?.[1];
+    return text === undefined ? undefined : xmlText(text);
+  };
+  const devices: WindowsDevice[] = [];
+  for (const device of xml.matchAll(/<Device\s[^>]*?\bInstanceId="([^"]*)"[^>]*>([\s\S]*?)<\/Device>/g)) {
+    const body = device[2] as string;
+    devices.push({
+      Name: element(body, "DeviceDescription"),
+      Manufacturer: element(body, "ManufacturerName"),
+      PNPDeviceID: xmlText(device[1] as string),
+    });
+  }
+  if (devices.length !== (xml.match(/<Device[\s>]/g)?.length ?? 0)) return undefined;
+  if (devices.some((device) => Object.values(device).some((text) => text?.includes("�")))) return undefined;
+  return windowsPorts(devices);
+}
+
+function windowsPorts(devices: readonly WindowsDevice[]): MachineSerialPort[] {
   const ports: (MachineSerialPort & { number: number })[] = [];
   for (const device of devices) {
     const match = /^(.*?)\s*\((COM(\d+))\)\s*$/.exec(device?.Name ?? "");
@@ -209,6 +251,7 @@ async function run(
   cwd: string,
   env: Record<string, string>,
   timeoutMs: number,
+  group = false,
 ): Promise<{ exit: ProcessExit; stdout: string; stderr: string } | undefined> {
   const decoders = { stdout: new TextDecoder(), stderr: new TextDecoder() };
   const text = { stdout: "", stderr: "" };
@@ -217,7 +260,7 @@ async function run(
     child = processes.spawn(executable, args, {
       cwd,
       env,
-      group: false,
+      group,
       output: (stream, chunk) => {
         if (text[stream].length < OUTPUT_LIMIT)
           text[stream] += decoders[stream].decode(chunk, { stream: true });
@@ -264,12 +307,37 @@ const WINDOWS_PORTS_SCRIPT = [
   "ConvertTo-Json -InputObject $ports -Compress",
 ].join("\n");
 
+/** Below this, the PowerShell query could not even start before its limit; the part is unavailable. */
+const FALLBACK_MIN_MS = 50;
+
 async function probeSerial(processes: ProcessHost, timeoutMs: number): Promise<Serial> {
   if (processes.platform !== "win32") {
     const ports = linuxSerialPorts();
     return ports ? { state: "listed", ports } : { state: "unavailable" };
   }
   const systemRoot = hostVariable(processes, "SystemRoot") ?? "C:\\Windows";
+  const environment = { ...hostEnvironment(processes), SystemRoot: systemRoot };
+  const started = Date.now();
+  // pnputil answers in about a tenth of the time Windows PowerShell takes to start; half the limit leaves the
+  // query room to run when pnputil hangs.
+  const listing = await run(
+    processes,
+    win32.join(systemRoot, "System32/pnputil.exe"),
+    ["/enum-devices", "/class", "Ports", "/connected", "/format", "xml"],
+    systemRoot,
+    environment,
+    Math.floor(timeoutMs / 2),
+    // Detached from the console it would share with a terminal UI: pnputil attached to VERA's pseudo console
+    // left the CLI's terminal unanswered after the first message.
+    true,
+  );
+  const listed =
+    listing?.exit.code === 0 && listing.exit.error === undefined
+      ? parseWindowsDeviceXml(listing.stdout)
+      : undefined;
+  if (listed) return { state: "listed", ports: listed };
+  const remaining = timeoutMs - (Date.now() - started);
+  if (remaining < FALLBACK_MIN_MS) return { state: "unavailable" };
   const result = await run(
     processes,
     win32.join(systemRoot, "System32/WindowsPowerShell/v1.0/powershell.exe"),
@@ -280,8 +348,8 @@ async function probeSerial(processes: ProcessHost, timeoutMs: number): Promise<S
       Buffer.from(WINDOWS_PORTS_SCRIPT, "utf16le").toString("base64"),
     ],
     systemRoot,
-    { ...hostEnvironment(processes), SystemRoot: systemRoot },
-    timeoutMs,
+    environment,
+    remaining,
   );
   if (result?.exit.code !== 0 || result.exit.error !== undefined) return { state: "unavailable" };
   return { state: "listed", ports: parseWindowsPorts(result.stdout) };

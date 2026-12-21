@@ -87,13 +87,21 @@ characters (absent when `(initial)`), any line that does not start with `#` sets
 `changes: true`, otherwise `changes: false`. Exit 128 whose stderr contains
 `not a git repository` gives `{state: "none"}`. Untracked files are not changes.
 
-**Serial, Windows:** System32 Windows PowerShell, `-NoProfile -NonInteractive
--EncodedCommand`, running
+**Serial, Windows:** System32 `pnputil.exe /enum-devices /class Ports /connected /format xml`,
+started in its own process group without a console (it must not share the CLI's pseudo console).
+Each `<Device>` whose `<DeviceDescription>` (the displayed name: the friendly name when the
+device has one) ends with `(COM<n>)` is a port `COM<n>`; `description` is that name without the
+suffix, `manufacturer` is `<ManufacturerName>`, and `usb` comes from `VID_xxxx` followed by
+`&` or `+` and `PID_xxxx` in the `InstanceId` attribute (lower case). XML character
+entities are decoded. pnputil gets half the serial part's limit. Its listing is not used, and
+the ports come from System32 Windows PowerShell instead, when pnputil cannot be started, is
+late, exits non-zero, prints no `<PnpUtil>` document (builds without `/format xml`), has a
+`<Device>` element without a readable `InstanceId`, or a device's text does not decode as UTF-8
+(pnputil writes the ANSI code page under its UTF-8 declaration). The query runs
+`-NoProfile -NonInteractive -EncodedCommand` with
 `Get-CimInstance Win32_PnPEntity -Filter "PNPClass='Ports'"`, keeping devices whose name
-ends with `(COM<n>)`, written as JSON (`Name`, `Manufacturer`, `PNPDeviceID`). A port is
-`COM<n>`, `description` is the name without the `(COM<n>)` suffix, `manufacturer` the
-manufacturer, and `usb` comes from `VID_xxxx` followed by `&` or `+` and `PID_xxxx` in the
-device id (lower case).
+ends with `(COM<n>)`, written as JSON (`Name`, `Manufacturer`, `PNPDeviceID`), mapped the
+same way, with the time pnputil left; under 50 ms left, the serial ports are unavailable.
 
 **Serial, Linux:** each entry of `/sys/class/tty` with a `device` link is a port
 `/dev/<name>`, except a `platform` device bound to the `serial8250` driver (the 8250

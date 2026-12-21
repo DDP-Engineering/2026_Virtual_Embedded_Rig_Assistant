@@ -12,6 +12,7 @@ import {
   linuxSerialPorts,
   localTimeLine,
   parseGitStatus,
+  parseWindowsDeviceXml,
   parseWindowsPorts,
   readSystem,
   renderMachineBlock,
@@ -366,6 +367,7 @@ describe("bounded collection", () => {
     });
     expect(snapshot.git).toEqual({ state: "unavailable" });
     expect(snapshot.serial).toEqual({ state: "unavailable" });
+    // Git, and pnputil after half the limit; what remains is too little to start the PowerShell query.
     expect(terminate).toHaveBeenCalledTimes(2);
   });
   it("records a Git process that exits with another error or cannot start as unavailable", async () => {
@@ -420,4 +422,169 @@ it("writes the local time line with date, time, zone and UTC offset", () => {
   expect(localTimeLine(instant, "America/St_Johns")).toBe(
     "[Local time: 2026-12-20 10:12 America/St_Johns (UTC-03:30)]",
   );
+});
+
+// REQ-PLAT-a5616a03, REQ-REL-ce814ccd
+describe("Windows serial ports", () => {
+  const xml = [
+    '<?xml version="1.0" encoding="utf-8"?>',
+    '<PnpUtil Version="10.0.26300" Command="/enum-devices /class Ports /connected /format xml">',
+    '    <Device InstanceId="USB\\VID_2341&amp;PID_0043\\7&amp;1">',
+    "        <DeviceDescription>USB Serial Device (COM5)</DeviceDescription>",
+    "        <ManufacturerName>Microsoft</ManufacturerName>",
+    "    </Device>",
+    '    <Device InstanceId="FTDIBUS\\VID_0403+PID_6001+A10\\0000">',
+    "        <DeviceDescription>USB Serial Port (COM7)</DeviceDescription>",
+    "        <ManufacturerName>FTDI &amp; Co</ManufacturerName>",
+    "    </Device>",
+    '    <Device InstanceId="ACPI\\PNP0501\\0">',
+    "        <DeviceDescription>Communications Port (COM1)</DeviceDescription>",
+    "        <ManufacturerName>(Standard port types)</ManufacturerName>",
+    "    </Device>",
+    '    <Device InstanceId="BTHENUM\\{00001101-0000-1000-8000-00805f9b34fb}_VID&amp;000105d6_PID&amp;000a\\7&amp;1">',
+    "        <DeviceDescription>Standard Serial over Bluetooth link (COM3)</DeviceDescription>",
+    "        <ManufacturerName>Microsoft</ManufacturerName>",
+    "    </Device>",
+    '    <Device InstanceId="ACPI\\PNP0400\\0">',
+    "        <DeviceDescription>Printer Port (LPT1)</DeviceDescription>",
+    "        <ManufacturerName>x</ManufacturerName>",
+    "    </Device>",
+    "</PnpUtil>",
+  ].join("\r\n");
+  const listed = [
+    { name: "COM1", description: "Communications Port", manufacturer: "(Standard port types)" },
+    {
+      name: "COM3",
+      description: "Standard Serial over Bluetooth link",
+      manufacturer: "Microsoft",
+    },
+    {
+      name: "COM5",
+      description: "USB Serial Device",
+      manufacturer: "Microsoft",
+      usb: { vendorId: "2341", productId: "0043" },
+    },
+    {
+      name: "COM7",
+      description: "USB Serial Port",
+      manufacturer: "FTDI & Co",
+      usb: { vendorId: "0403", productId: "6001" },
+    },
+  ];
+  const query = JSON.stringify([{ Name: "Fallback Port (COM9)", Manufacturer: "PS", PNPDeviceID: null }]);
+  type Reply = { code?: number | null; error?: string; stdout?: string; hang?: boolean; throws?: boolean };
+  function windows(replies: { pnputil: Reply; powershell?: Reply }) {
+    const started: string[] = [];
+    const terminate = vi.fn();
+    const processes: ProcessHost = {
+      platform: "win32",
+      env: { SystemRoot: "C:\\Windows" },
+      spawn: (executable, args, options) => {
+        const name = executable.toLowerCase().endsWith("pnputil.exe")
+          ? "pnputil"
+          : executable.toLowerCase().endsWith("powershell.exe")
+            ? "powershell"
+            : "git";
+        started.push(
+          name === "pnputil" ? `pnputil ${args.join(" ")}${options.group ? " (own group)" : ""}` : name,
+        );
+        const reply: Reply = name === "git" ? { code: 128 } : (replies[name as "pnputil"] ?? { code: 1 });
+        if (reply.throws) throw Error("spawn ENOENT");
+        if (reply.stdout) options.output("stdout", new TextEncoder().encode(reply.stdout));
+        return {
+          pid: 1,
+          exit: reply.hang
+            ? new Promise(() => {})
+            : Promise.resolve({
+                code: reply.code ?? 0,
+                signal: null,
+                ...(reply.error && { error: reply.error }),
+              }),
+          terminate,
+        } as SpawnedProcess;
+      },
+      signal: () => false,
+    };
+    return { processes, started, terminate };
+  }
+  const serial = async (host: ReturnType<typeof windows>, timeoutMs?: number) =>
+    (
+      await collectMachineSnapshot({
+        processes: host.processes,
+        folder: "C:\\bench",
+        additionalFolders: [],
+        ...(timeoutMs && { timeoutMs }),
+        probes: { git: async () => ({ state: "none" }) },
+      })
+    ).serial;
+
+  it("parses pnputil's device XML into COM ports in number order", () => {
+    expect(parseWindowsDeviceXml(xml)).toEqual(listed);
+    // What pnputil prints, with exit code 0, for a class with no present device.
+    const none = [
+      '<?xml version="1.0" encoding="utf-8"?>',
+      '<PnpUtil Version="10.0.26300" Command="/enum-devices /class Ports /connected /format xml">',
+      "No devices were found on the system.",
+      "</PnpUtil>",
+    ].join("\r\n");
+    expect(parseWindowsDeviceXml(none)).toEqual([]);
+    expect(parseWindowsDeviceXml("Microsoft PnP Utility\r\n\r\nUnknown option /format")).toBeUndefined();
+    const device = (open: string, name: string) =>
+      [
+        '<?xml version="1.0" encoding="utf-8"?>',
+        '<PnpUtil Version="10.0">',
+        `    ${open}`,
+        `        <DeviceDescription>${name}</DeviceDescription>`,
+        "        <ManufacturerName>Acme</ManufacturerName>",
+        "    </Device>",
+        "</PnpUtil>",
+      ].join("\r\n");
+    expect(
+      parseWindowsDeviceXml(device('<Device Class="Ports" InstanceId="ACPI\\PNP0501\\0">', "Port (COM2)")),
+    ).toEqual([{ name: "COM2", description: "Port", manufacturer: "Acme" }]);
+    // A device element in a shape this parser does not know is not "no ports".
+    expect(parseWindowsDeviceXml(device("<Device>", "Port (COM2)"))).toBeUndefined();
+    // pnputil writes the ANSI code page under its UTF-8 declaration; such text decodes to U+FFFD.
+    expect(parseWindowsDeviceXml(device('<Device InstanceId="X">', "Port\uFFFD (COM2)"))).toBeUndefined();
+  });
+  it("lists the ports from pnputil without starting Windows PowerShell", async () => {
+    const host = windows({ pnputil: { stdout: xml } });
+    expect(await serial(host)).toEqual({ state: "listed", ports: listed });
+    // Detached from the console it would share with VERA's terminal UI.
+    expect(host.started).toEqual(["pnputil /enum-devices /class Ports /connected /format xml (own group)"]);
+  });
+  it.each([
+    ["exits with an error", { code: 1, stdout: "Invalid option" }],
+    ["cannot start", { throws: true }],
+    ["is missing", { code: null, error: "ENOENT" }],
+    ["prints text that is not its XML", { code: 0, stdout: "Microsoft PnP Utility\r\nUsage: ..." }],
+  ] as const)("falls back to the PowerShell device query when pnputil %s", async (_case, pnputil) => {
+    const host = windows({ pnputil, powershell: { stdout: query } });
+    expect(await serial(host)).toEqual({
+      state: "listed",
+      ports: [{ name: "COM9", description: "Fallback Port", manufacturer: "PS" }],
+    });
+    expect(host.started.at(-1)).toBe("powershell");
+  });
+  it("records the ports unavailable when both fail, and gives a hung pnputil's fallback the rest of the limit", async () => {
+    expect(await serial(windows({ pnputil: { code: 1 }, powershell: { code: 1 } }))).toEqual({
+      state: "unavailable",
+    });
+    const hung = windows({ pnputil: { hang: true }, powershell: { stdout: query } });
+    const started = Date.now();
+    expect(await serial(hung, 400)).toMatchObject({ state: "listed", ports: [{ name: "COM9" }] });
+    expect(Date.now() - started).toBeLessThan(400 + 100);
+    expect(hung.terminate).toHaveBeenCalledTimes(1);
+    expect(hung.started.at(-1)).toBe("powershell");
+  });
+  it("gives the PowerShell query only the time pnputil left, and skips it when too little is left", async () => {
+    // Both hang: pnputil is stopped at half the limit, the query at the limit, before the part's guard.
+    const both = windows({ pnputil: { hang: true }, powershell: { hang: true } });
+    expect(await serial(both, 400)).toEqual({ state: "unavailable" });
+    expect(both.terminate).toHaveBeenCalledTimes(2);
+    // With a 60 ms limit pnputil takes 30 ms, which leaves the query less than it needs to start.
+    const short = windows({ pnputil: { hang: true }, powershell: { stdout: query } });
+    expect(await serial(short, 60)).toEqual({ state: "unavailable" });
+    expect(short.started).toEqual(["pnputil /enum-devices /class Ports /connected /format xml (own group)"]);
+  });
 });

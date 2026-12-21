@@ -6,6 +6,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- Start the first reply of a session on Windows about 1.5 s sooner: the machine snapshot lists serial ports through pnputil and starts Windows PowerShell only when pnputil cannot.
+
 ## [0.15.0] - 2026-12-21
 
 ### Added
