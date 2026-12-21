@@ -7,6 +7,7 @@ import { parseArgs } from "node:util";
 import { importSoftware } from "../environment/software.mjs";
 import { publicRepository, releaseFeed } from "../release/update-config.mjs";
 import {
+  assetLimit,
   currentDelivery,
   describeFile,
   formatSums,
@@ -20,7 +21,6 @@ import {
 } from "./delivery-common.mjs";
 
 export const desktopParts = platforms.map((platform) => `vera-${platform}`);
-export const assetLimit = 2 * 1024 ** 3;
 export const releaseTag = (version) => `v${version}`;
 export const isPrerelease = (version) => version.includes("-");
 

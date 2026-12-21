@@ -1,13 +1,15 @@
-import { mkdir, readFile, rm } from "node:fs/promises";
+import { mkdir, readFile, rm, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { prepareBundledUv } from "../environment/prepare-uv.mjs";
 import { software } from "../environment/software.mjs";
 import {
+  assertAssetSize,
   assertCanWrite,
   commitPart,
   currentDelivery,
   describeFile,
+  kitSkipDefaults,
   listTree,
   printPart,
   readSums,
@@ -22,11 +24,12 @@ import {
 const { values } = parseArgs({
   options: {
     platform: { type: "string" },
-    skip: { type: "string", default: "sigrok" },
+    skip: { type: "string" },
     replace: { type: "boolean", default: false },
   },
 });
 requireHost(values.platform);
+const skip = values.skip ?? kitSkipDefaults[values.platform];
 const delivery = await currentDelivery();
 const name = `vera-plugin-deps-${delivery.version}-${values.platform}`;
 const folder = join(delivery.folder, "plugin-deps");
@@ -48,10 +51,11 @@ try {
     values.platform,
     "--out",
     out,
-    ...(values.skip ? ["--skip", values.skip] : []),
+    ...(skip ? ["--skip", skip] : []),
   ]);
   kit = JSON.parse(await readFile(join(out, "kit.json"), "utf8"));
   await zipFiles(out, await listTree(out), join(staging, `${name}.zip`), name);
+  assertAssetSize(`${name}.zip`, (await stat(join(staging, `${name}.zip`))).size);
   await mkdir(folder, { recursive: true });
   await commitPart(join(staging, `${name}.zip`), target, values.replace);
   file = await describeFile(folder, `${name}.zip`);

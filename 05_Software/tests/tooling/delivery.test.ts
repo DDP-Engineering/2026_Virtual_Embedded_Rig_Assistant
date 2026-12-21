@@ -34,6 +34,12 @@ test("a platform is built only on its own host", () => {
   expect(() => common.requireHost("macos-arm64", "windows-x64")).toThrow(/--platform/);
 });
 
+test("each dependency kit stays under GitHub's release asset limit", () => {
+  expect(common.kitSkipDefaults).toEqual({ "windows-x64": "sigrok,freecad", "linux-x64": "sigrok" });
+  expect(() => common.assertAssetSize("kit.zip", common.assetLimit - 1)).not.toThrow();
+  expect(() => common.assertAssetSize("kit.zip", common.assetLimit)).toThrow(/kit\.zip is 2\.00 GiB.*--skip/);
+});
+
 test("SHA256SUMS is written sorted and verified against the files", async () => {
   await writeFile(join(folder, "b.zip"), "bravo");
   await writeFile(join(folder, "a.exe"), "alpha");

@@ -104,7 +104,9 @@ A pack kit holds the same level-1 files as the full kit for those plugins only; 
 unknown pack is refused before anything is fetched, and `kit.json` (`packs`) and the README name the packs.
 
 `--skip <id>,...` leaves official plugins out whose pinned files this computer cannot reach. Today that is sigrok,
-whose package is not published. `kit.json` (`skipped`) and the kit README name them. An id that is not an official
+whose package is not published. `npm run delivery:plugin-deps` also leaves FreeCAD out of the Windows kit, whose
+399 MiB archive would push it past GitHub's 2 GiB asset limit, and refuses a kit at or above that limit.
+`kit.json` (`skipped`) and the kit README name them. An id that is not an official
 plugin is refused. On Linux, run the CLI with `node src/apps/cli/dist/index.js` after a build on any system,
 and put the pinned uv in `src/uv/linux-x64/`.
 

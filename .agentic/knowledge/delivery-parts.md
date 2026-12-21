@@ -26,7 +26,7 @@ npm scripts from `05_Software`:
 |---|---|
 | `delivery:vera -- --platform windows-x64\|linux-x64` | `vera-<platform>/`: runs `npm run package` (never `--test`) with the public GitHub release feed, another feed from `VERA_UPDATE_URL` or none when it is empty, then copies the installers and the update feed files named by `package-report.json` |
 | `delivery:plugins [-- --signing-key <pem>]` | `plugins/`: runs `prepare:plugins`, signs the channel indexes when a key is given, adds `vera-plugins-<version>.zip` |
-| `delivery:plugin-deps -- --platform … [--skip <ids>]` | `plugin-deps/vera-plugin-deps-<version>-<platform>.zip` from `vera catalog kit` (default `--skip sigrok`); needs network |
+| `delivery:plugin-deps -- --platform … [--skip <ids>]` | `plugin-deps/vera-plugin-deps-<version>-<platform>.zip` from `vera catalog kit` (default `--skip sigrok,freecad` on Windows, `--skip sigrok` on Linux; a kit of 2 GiB or more fails before it is written); needs network |
 | `delivery:components` | `components/` ([native packaging](native-packaging.md)) |
 | `delivery:verify [-- <folder> --7zip <path> --gpgv <path>]` | nothing; checks the delivery |
 | `delivery:release [-- <folder>] [--publish]` | the GitHub draft release `v<version>`; `--publish` publishes it as the latest release |

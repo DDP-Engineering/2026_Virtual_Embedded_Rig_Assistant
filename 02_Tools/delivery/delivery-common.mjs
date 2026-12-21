@@ -14,6 +14,11 @@ export const sumsName = "SHA256SUMS";
 export const manifestName = "delivery.json";
 export const releaseNotesName = "RELEASE-NOTES.md";
 export const licenseName = "LICENSE.txt";
+/** GitHub refuses a release asset of 2 GiB or more. */
+export const assetLimit = 2 * 1024 ** 3;
+/** Plugins a dependency kit leaves out unless --skip names others: sigrok, whose package is not published, and
+ * on Windows FreeCAD, whose archive alone would push that kit past assetLimit. */
+export const kitSkipDefaults = { "windows-x64": "sigrok,freecad", "linux-x64": "sigrok" };
 
 const categoryTitles = { new: "New", improved: "Improved", fixed: "Fixed" };
 
@@ -329,6 +334,14 @@ export function formatBytes(bytes) {
   if (bytes >= 1024 ** 2) return `${(bytes / 1024 ** 2).toFixed(1)} MiB`;
   if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KiB`;
   return `${bytes} B`;
+}
+
+/** Refuses a release asset that GitHub would not accept. */
+export function assertAssetSize(name, bytes) {
+  if (bytes >= assetLimit)
+    throw new Error(
+      `${name} is ${formatBytes(bytes)}, at or above GitHub's 2 GiB asset limit; leave more plugins out with --skip`,
+    );
 }
 
 export function printPart(folder, files, next) {
