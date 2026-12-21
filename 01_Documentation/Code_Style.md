@@ -9,16 +9,17 @@ TypeScript is strict (`npm run typecheck`), and `check:i18n`, `check:help` and
 - Simple, direct code; no speculative abstraction, wrapper layers or options nobody uses.
 - One responsibility per file. Split a file that grows past about 400 lines, so a reader opens only
   what it needs.
-- No comments, docstrings or requirement references in code (`AGENTS.md`, "Code style and
-  license"); explicit names and tests carry the intent. No commented-out code.
+- Explicit names over comments. A comment says why, never what; no commented-out code.
 - No file banners, license headers, section markers or end-of-file markers.
 - Fail closed at trust boundaries (IPC, files, settings, plugin manifests, program output, network):
   validate with zod, return or throw a typed error, never guess or continue with partial data.
 - No compatibility code before 1.0.0 (`AGENTS.md`, "Pre-release policy").
-- English for identifiers, log messages and test names.
+- English for identifiers, comments, log messages and test names.
 
 ## TypeScript
 
+- A one-line `/** … */` on exported functions, types and classes whose purpose is not obvious from
+  the name; a longer TSDoc only for a non-obvious contract.
 - Pure functions where possible; side effects at the edges (main process, ports, workers).
 - `src/libraries/core` never imports Electron; the renderer reaches main only through the typed IPC
   bridge.
@@ -37,5 +38,5 @@ TypeScript is strict (`npm run typecheck`), and `check:i18n`, `check:help` and
 ## Python (plugin helpers)
 
 - Standard library where possible; dependencies are pinned in the plugin manifest.
-- PEP 8, type hints on functions, no docstrings.
+- PEP 8, type hints on functions, one-line module docstring.
 - Write files with `newline="\n"`; the repository uses LF.
