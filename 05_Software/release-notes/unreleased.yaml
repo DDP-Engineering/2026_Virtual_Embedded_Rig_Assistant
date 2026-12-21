@@ -1,10 +1,3 @@
 version: Unreleased
 date: null
-entries:
-  - category: improved
-    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
-    text:
-      en: On Windows the first reply of a session starts about 1.5 s sooner with Environment context on.
-      ro: Pe Windows, cu context de mediu, primul răspuns al sesiunii pornește cu ~1,5 s mai repede.
-      de: Unter Windows beginnt die erste Antwort einer Sitzung mit Umgebungskontext etwa 1,5 s früher.
-      fr: Sous Windows, avec le contexte d’environnement, la première réponse démarre 1,5 s plus tôt.
+entries: []
