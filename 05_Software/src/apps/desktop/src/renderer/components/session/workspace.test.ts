@@ -529,10 +529,16 @@ test("composer role control shows the effective role, applies it when idle and s
     await act(async () => root.render(createElement(QueryClientProvider, { client }, element)));
     await settle();
   };
+  const placeholder = () => container.querySelector("textarea")?.placeholder;
   await mount(props(idle), client);
   expect(role().value).toBe("architect");
+  expect(placeholder()).toBe("System architect: ask about your project…");
   await rerender(props({ ...idle, promptRoles: ["tester"] }));
   expect(role().value).toBe("tester");
+  expect(placeholder()).toBe("Tester: ask about your project…");
+  await rerender(props({ ...idle, promptRoles: [] }));
+  expect(role().value).toBe("");
+  expect(placeholder()).toBe("Ask VERA about your project…");
   await act(async () => {
     role().value = "writer";
     role().dispatchEvent(new Event("change", { bubbles: true }));

@@ -794,6 +794,7 @@
     "searchMatch": "Résultat de recherche",
     "latestMessage": "Aller au dernier message",
     "messagePlaceholder": "Interrogez VERA sur votre projet…",
+    "messagePlaceholderRole": "{{role}} : posez votre question sur le projet…",
     "defaultModelShort": "Modèle par défaut",
     "contextUnknown": "L’utilisation du contexte n’est pas encore disponible",
     "contextPercent": "Fenêtre de contexte utilisée : {{percent}} %",

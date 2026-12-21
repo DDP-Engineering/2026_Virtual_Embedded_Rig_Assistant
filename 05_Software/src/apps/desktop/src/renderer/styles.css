@@ -3675,6 +3675,17 @@ legend {
   width: 100%;
   padding-inline-start: 1.9rem;
 }
+/* A narrow composer keeps the role as its icon; the name stays in the tooltip and the open list. */
+.composer-controls:has(.composer-role) {
+  container: composer-controls / inline-size;
+}
+@container composer-controls (width < 46rem) {
+  .composer-controls .composer-role select {
+    width: 3.3rem;
+    /* Moves the name out of the field and keeps the native arrow, which takes the text color. */
+    text-indent: -100vw;
+  }
+}
 .composer-controls .permission-field select {
   max-width: min(16rem, 100%);
 }

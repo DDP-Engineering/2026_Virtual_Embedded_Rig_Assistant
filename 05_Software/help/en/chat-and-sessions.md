@@ -42,7 +42,7 @@ Unread replies are available with desktop alerts disabled. VERA keeps up to 100 
 
 Type in the message box (**Ask VERA about your project…**). Enter sends, Shift+Enter adds a line, and @ completes paths of workbench files. To give the agent a file, choose **Attach as context** on it in the **Files** tab; it appears as a chip above the message box.
 
-Next to the message box you choose the **Role**, the **Model**, the **Reasoning level** and the **Permission mode** of this session. New sessions take the role, model and permission mode from the workbench settings. Hover over **Role** to read what the selected role adds. Another role, or **No role**, applies from the next request and stays with this session, also after a restart; the workbench's default does not change.
+Next to the message box you choose the **Role**, the **Model**, the **Reasoning level** and the **Permission mode** of this session. New sessions take the role, model and permission mode from the workbench settings. Hover over **Role** to read what the selected role adds; the empty message box names the role too. In a narrow window **Role** shows only its icon. Another role, or **No role**, applies from the next request and stays with this session, also after a restart; the workbench's default does not change.
 
 Paste or drop an image into the message box, or choose **Attach image** to pick a file. In Files, drag an image into the message box or choose **Attach image** from its menu. Remove an image with the button on its thumbnail. VERA keeps imported originals in the workbench. Images attached from Files stay at their existing paths.
 

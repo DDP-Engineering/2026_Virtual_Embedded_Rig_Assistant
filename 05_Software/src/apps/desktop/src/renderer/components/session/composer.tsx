@@ -33,6 +33,7 @@ import { withMentions } from "../../lib/attachments.js";
 import { ErrorMessage } from "../error-message.js";
 import { chatModelGroups, useModelCatalog } from "../model-catalog.js";
 import { PermissionPicker } from "../permission-picker.js";
+import { roleName } from "../prompt-role-labels.js";
 import { useAttachments } from "./attachments.js";
 import { draftKeyOf, drafts, draftUpdates } from "./composer-drafts.js";
 import { DictationButton, DictationStatus } from "./dictation-button.js";
@@ -477,7 +478,12 @@ export function Composer({
             id="chat-message"
             ref={input}
             rows={1}
-            placeholder={suggestion ?? t("chat.messagePlaceholder")}
+            placeholder={
+              suggestion ??
+              (sessionId && selectedRole
+                ? t("chat.messagePlaceholderRole", { role: roleName(t, selectedRole) })
+                : t("chat.messagePlaceholder"))
+            }
             data-next-step={suggestion ? "true" : undefined}
             aria-label={t("chat.message")}
             aria-description={suggestion ? t("nextSteps.acceptWithTab", { suggestion }) : undefined}

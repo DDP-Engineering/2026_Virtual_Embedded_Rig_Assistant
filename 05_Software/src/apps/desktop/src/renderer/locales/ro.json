@@ -794,6 +794,7 @@
     "searchMatch": "Rezultat al căutării",
     "latestMessage": "Mergi la ultimul mesaj",
     "messagePlaceholder": "Întreabă VERA despre proiect…",
+    "messagePlaceholderRole": "{{role}}: întreabă despre proiect…",
     "defaultModelShort": "Model implicit",
     "contextUnknown": "Utilizarea contextului nu este încă disponibilă",
     "contextPercent": "Fereastră de context utilizată: {{percent}}%",

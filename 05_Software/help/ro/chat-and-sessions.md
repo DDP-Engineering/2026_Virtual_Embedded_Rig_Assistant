@@ -42,7 +42,7 @@ Răspunsurile necitite sunt disponibile și cu alertele desktop dezactivate. VER
 
 Scrie în caseta de mesaj (**Întreabă VERA despre proiect…**). Enter trimite, Shift+Enter adaugă un rând, iar @ completează căile fișierelor din workbench. Pentru a-i da agentului un fișier, alege **Atașează ca context** pe acel fișier în fila **Fișiere**; fișierul apare ca etichetă deasupra casetei de mesaj.
 
-Lângă caseta de mesaj alegi **Rol**, **Model**, **Nivel de reasoning** și **Mod de permisiuni** pentru această sesiune. Sesiunile noi preiau rolul, modelul și modul de permisiuni din setările workbench-ului. Ține cursorul pe **Rol** ca să citești ce adaugă rolul ales. Alt rol, sau **Niciun rol**, se aplică de la următoarea cerere și rămâne la această sesiune, și după o repornire; rolul implicit al workbench-ului nu se schimbă.
+Lângă caseta de mesaj alegi **Rol**, **Model**, **Nivel de reasoning** și **Mod de permisiuni** pentru această sesiune. Sesiunile noi preiau rolul, modelul și modul de permisiuni din setările workbench-ului. Ține cursorul pe **Rol** ca să citești ce adaugă rolul ales; caseta de mesaj goală numește și ea rolul. Într-o fereastră îngustă, **Rol** arată doar iconița. Alt rol, sau **Niciun rol**, se aplică de la următoarea cerere și rămâne la această sesiune, și după o repornire; rolul implicit al workbench-ului nu se schimbă.
 
 Lipește sau trage o imagine în caseta de mesaj sau alege **Atașează imagine** pentru a selecta un fișier. În Fișiere, trage imaginea în caseta de mesaj sau alege **Atașează imagine** din meniul ei. Elimină imaginea cu butonul de pe miniatură. VERA păstrează fișierele importate originale în workbench. Imaginile atașate din Fișiere își păstrează căile.
 

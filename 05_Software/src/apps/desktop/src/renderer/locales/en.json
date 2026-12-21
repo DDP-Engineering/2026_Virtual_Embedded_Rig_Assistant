@@ -794,6 +794,7 @@
     "searchMatch": "Search match",
     "latestMessage": "Jump to latest message",
     "messagePlaceholder": "Ask VERA about your project…",
+    "messagePlaceholderRole": "{{role}}: ask about your project…",
     "defaultModelShort": "Default model",
     "contextUnknown": "Context usage is not available yet",
     "contextPercent": "Context window used: {{percent}}%",

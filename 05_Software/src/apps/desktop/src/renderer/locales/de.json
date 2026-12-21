@@ -794,6 +794,7 @@
     "searchMatch": "Suchtreffer",
     "latestMessage": "Zur neuesten Nachricht",
     "messagePlaceholder": "Fragen Sie VERA zu Ihrem Projekt…",
+    "messagePlaceholderRole": "{{role}}: Fragen zu Ihrem Projekt …",
     "defaultModelShort": "Standardmodell",
     "contextUnknown": "Die Kontextnutzung ist noch nicht verfügbar",
     "contextPercent": "Kontextfenster belegt: {{percent}} %",
