@@ -1,0 +1,25 @@
+schema = 1
+
+id = "REQ-FUNC-d973fada"
+
+title = "Refuse a change to a scheduled task that does not exist"
+
+status = "active"
+
+requirement = """
+If a save, a record or a deletion names a scheduled task that is not stored, then the scheduled task store shall fail with NOT_FOUND and write nothing.
+"""
+
+verification = "Store test: delete a task, then save, record and delete it again; each rejects with NOT_FOUND, the write count stays the same and the other task remains."
+
+affected_paths = ["05_Software/src/libraries/core/src/schedule/store.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/schedule/store.test.ts"]
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""
+
+created = 2026-12-22
+updated = 2026-12-22

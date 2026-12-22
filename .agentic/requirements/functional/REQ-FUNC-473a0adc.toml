@@ -1,0 +1,25 @@
+schema = 1
+
+id = "REQ-FUNC-473a0adc"
+
+title = "Give the next time of a scheduled task"
+
+status = "active"
+
+requirement = """
+When asked for the next time of a scheduled task after a moment, VERA shall return the first time later than that moment, or nothing when none is left, taking the local date and time of a one-time task, whole intervals of real minutes before and after the moment an interval counts from, or the chosen days of the week at the local time, where a local time that a clock change skips moves forward by the length of the change and one that it repeats counts only the first time.
+"""
+
+verification = "Shared tests with TZ set to Europe/Bucharest: once before, at and after its time and over the end of a month and a year; interval at, between and before its counting moment, over the end of a year, over 29 February and across a clock change in equal real minutes; days across the end of a month and a year, 29 February in 2028 and its absence in 2027, 2026-03-29 03:30 giving 04:30 and the next day 03:30, and 2026-10-25 03:30 giving only the first of the two. With TZ America/Nuuk, a skipped time that moves past midnight is still found."
+
+affected_paths = ["05_Software/src/libraries/shared/src/scheduled-tasks.ts", "05_Software/src/libraries/shared/src/scheduled-tasks.test.ts"]
+
+linked_tests = ["05_Software/src/libraries/shared/src/scheduled-tasks.test.ts"]
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""
+
+created = 2026-12-22
+updated = 2026-12-22

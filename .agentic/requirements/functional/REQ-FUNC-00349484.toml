@@ -1,0 +1,25 @@
+schema = 1
+
+id = "REQ-FUNC-00349484"
+
+title = "Start a scheduled task's times from now when its time changes or it is enabled"
+
+status = "active"
+
+requirement = """
+When a scheduled task is saved for the first time, with a changed time or enabled after a pause, the scheduled task store shall set the moment up to which its times are handled to now.
+"""
+
+verification = "Store tests with a fake clock: a new task, a changed time and an enabled paused task each get the current time, so a time in the past is not due; a changed name or prompt, and pausing, keep the earlier moment, so a missed time stays due."
+
+affected_paths = ["05_Software/src/libraries/core/src/schedule/store.ts", "05_Software/src/libraries/shared/src/scheduled-tasks.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/schedule/store.test.ts"]
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Otherwise a task would run at once for a time before the user asked for it."
+
+created = 2026-12-22
+updated = 2026-12-22

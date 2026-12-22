@@ -1,0 +1,25 @@
+schema = 1
+
+id = "REQ-DATA-9b92fd7f"
+
+title = "Keep scheduled tasks in the application data of the user"
+
+status = "active"
+
+requirement = """
+VERA shall keep every scheduled task and its run history in one file, `scheduled-tasks.json` at format version 1 in the user's application data folder, and write nothing about them to the workbench folder, its database or the application settings.
+"""
+
+verification = "Store test with a replaced FileAccess: save a task for a workbench folder and record a run; the only path written is `<userData>/scheduled-tasks.json`, its content has schemaVersion 1 and the task with its run, and a new store on the same files lists the same task. Without the file the list is empty and nothing is written."
+
+affected_paths = ["05_Software/src/libraries/core/src/schedule/store.ts", "05_Software/src/libraries/shared/src/scheduled-tasks.ts", "05_Software/src/libraries/core/src/index.ts", "05_Software/src/libraries/shared/src/index.ts", "05_Software/src/libraries/core/src/schedule/store.test.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/schedule/store.test.ts"]
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "A task belongs to one user and one computer; in the workbench folder it would start on every colleague's computer."
+
+created = 2026-12-22
+updated = 2026-12-22

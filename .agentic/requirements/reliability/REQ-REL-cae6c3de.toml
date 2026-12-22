@@ -1,0 +1,25 @@
+schema = 1
+
+id = "REQ-REL-cae6c3de"
+
+title = "Keep the previous scheduled tasks when a write fails"
+
+status = "active"
+
+requirement = """
+If writing the scheduled tasks fails, then the scheduled task store shall fail that change with the write's error and keep the previous file and tasks.
+"""
+
+verification = "Store test: a replaced FileAccess rejects one write; the change rejects with that error, the file and the listed tasks are the previous ones, and the next change succeeds. The desktop FileAccess test proves that a failed replacement keeps the old file."
+
+affected_paths = ["05_Software/src/libraries/core/src/schedule/store.ts", "05_Software/src/apps/desktop/src/main/file-access.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/schedule/store.test.ts", "05_Software/src/apps/desktop/src/main/file-access.test.ts"]
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""
+
+created = 2026-12-22
+updated = 2026-12-22

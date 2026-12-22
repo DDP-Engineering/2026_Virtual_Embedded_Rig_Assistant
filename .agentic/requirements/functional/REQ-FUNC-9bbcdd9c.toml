@@ -1,0 +1,25 @@
+schema = 1
+
+id = "REQ-FUNC-9bbcdd9c"
+
+title = "Resume scheduled tasks after the clock was set back"
+
+status = "active"
+
+requirement = """
+If the stored moment up to which a task's times are handled is later than now, then the scheduled task store shall set it to now in the file when the tasks are listed.
+"""
+
+verification = "Store test with a fake clock: a task handled at 12:30 is listed after the clock went back to 09:30; the listed and the stored moment are 09:30, a task handled at 08:00 keeps its moment, and the time at 10:00 is due at 10:00. Listing again without another clock change writes nothing."
+
+affected_paths = ["05_Software/src/libraries/core/src/schedule/store.ts", "05_Software/src/libraries/shared/src/scheduled-tasks.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/schedule/store.test.ts"]
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Otherwise the task stays silent until the clock reaches the old moment again."
+
+created = 2026-12-22
+updated = 2026-12-22

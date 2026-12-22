@@ -108,7 +108,7 @@ All product code is under `05_Software`; [05_Software/README.md](../../05_Softwa
 | Path | Holds |
 |---|---|
 | `src/libraries/shared` (`@vera/shared`) | zod contracts: IPC channels, errors, events, settings, workbench and session schemas, the session reducer. |
-| `src/libraries/core` (`@vera/core`) | Product logic, independent of Electron: `agent`, `sessions`, `tools`, `workbench`, `storage`, `knowledge`, `llm`, `plugins`, `skills`, `settings`, `web`, `parts`, `electrical`, `artifacts`, `help`, `workers`; host ports in `ports.ts`. |
+| `src/libraries/core` (`@vera/core`) | Product logic, independent of Electron: `agent`, `sessions`, `tools`, `workbench`, `storage`, `knowledge`, `llm`, `plugins`, `skills`, `settings`, `schedule`, `web`, `parts`, `electrical`, `artifacts`, `help`, `workers`; host ports in `ports.ts`. |
 | `src/apps/desktop` (`@vera/desktop`) | Electron `main` (shell, IPC dispatch, credentials, hosts), sandboxed `preload` (`window.vera`), React `renderer`. |
 | `src/apps/cli` (`@vera/cli`) | Headless `vera` CLI composed from core through Node ports. |
 | `plugins/` | Official plugin packages, one folder each, with `catalog.yaml` and `packs.yaml`. |
@@ -130,6 +130,7 @@ Each component has a knowledge page that names its source files, tests, invarian
 | UI theme and rules | [ui-theme](../knowledge/ui-theme.md) | Theme tokens, text sizes, product-wide UI rules, focus and keyboard conventions. |
 | Renderer foundation | [renderer-foundation](../knowledge/renderer-foundation.md) | Layout, appearance, languages, accessibility, Settings pages, keyboard shortcut bindings. |
 | Application data | [app-data](../knowledge/app-data.md) | Settings, validation, portable locations, atomic saves, daily logs. |
+| Scheduled tasks | [scheduled-tasks](../knowledge/scheduled-tasks.md) | Contract, next and due times, and the stored tasks with the history of their runs. |
 | Dictation models | [dictation](../knowledge/dictation.md) | Pinned local Whisper models, microphone capture, composer shortcuts and owned draft insertion. |
 | Providers | [providers](../knowledge/providers.md) | Credential encryption, unencrypted-storage notice, curated plan, region and workspace bindings, masked forms, ChatGPT sign-in. |
 | LLM gateway | [llm-gateway](../knowledge/llm-gateway.md) | Model selection, capabilities and catalogs, connection tests, replay, manual live smoke. |

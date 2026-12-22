@@ -1,0 +1,25 @@
+schema = 1
+
+id = "REQ-REL-86cdd9a9"
+
+title = "Apply overlapping scheduled task changes one after another"
+
+status = "active"
+
+requirement = """
+When changes to scheduled tasks overlap, the scheduled task store shall apply them one after another in the order they were asked for, each to the result of the one before.
+"""
+
+verification = "Store test with writes held open: two saves and a record asked for together never have two writes open at once, and the file ends with all three changes."
+
+affected_paths = ["05_Software/src/libraries/core/src/schedule/store.ts", "05_Software/src/libraries/core/src/workbench/write-queue.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/schedule/store.test.ts"]
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""
+
+created = 2026-12-22
+updated = 2026-12-22

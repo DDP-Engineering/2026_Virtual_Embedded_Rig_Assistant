@@ -1,0 +1,25 @@
+schema = 1
+
+id = "REQ-REL-0fa4d258"
+
+title = "Report a damaged scheduled tasks file without changing it"
+
+status = "active"
+
+requirement = """
+If `scheduled-tasks.json` is not valid JSON, has another format version, an unknown field, an invalid task or two tasks with the same id, then every operation of the scheduled task store shall fail with INVALID and the message key `schedule.fileDamaged`, naming the file, and leave the file as it is.
+"""
+
+verification = "Store tests: for each kind of damage, creating the store succeeds and reads nothing, list, save, record and delete reject with that error, and the file keeps its exact content with no write. After the file is replaced by a valid one the same store lists its tasks."
+
+affected_paths = ["05_Software/src/libraries/core/src/schedule/store.ts", "05_Software/src/libraries/shared/src/scheduled-tasks.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/schedule/store.test.ts"]
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "The tasks and their history are the user's data, and a damaged file must not stop VERA from starting."
+
+created = 2026-12-22
+updated = 2026-12-22

@@ -1,0 +1,25 @@
+schema = 1
+
+id = "REQ-DATA-39cfa6ab"
+
+title = "Keep the last runs of a scheduled task and its active run"
+
+status = "active"
+
+requirement = """
+When a recorded run gives a scheduled task more than 20 runs, the scheduled task store shall drop the oldest runs that are not `running` until 20 remain.
+"""
+
+verification = "Store test: record 25 finished runs one at a time and the last 20 stay in order; record a running run followed by 25 skipped ones and the running run stays first, followed by the last 19 skipped ones."
+
+affected_paths = ["05_Software/src/libraries/core/src/schedule/store.ts", "05_Software/src/libraries/shared/src/scheduled-tasks.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/schedule/store.test.ts"]
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "A run can wait for an approval while later times are recorded as skipped; its result must still find its record."
+
+created = 2026-12-22
+updated = 2026-12-22

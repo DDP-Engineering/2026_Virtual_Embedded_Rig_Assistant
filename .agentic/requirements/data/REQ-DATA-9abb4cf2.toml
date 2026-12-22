@@ -1,0 +1,25 @@
+schema = 1
+
+id = "REQ-DATA-9abb4cf2"
+
+title = "Refuse a scheduled task outside its contract"
+
+status = "active"
+
+requirement = """
+If a scheduled task has a name outside 1-40 characters, a prompt that is blank or longer than 100,000 characters, an interval outside 15-1440 whole minutes, a date or time that does not exist in the calendar, no day of the week, a repeated or unordered day, or an unknown field, or would be the 51st task, then the scheduled task store shall fail with INVALID and leave the stored tasks unchanged.
+"""
+
+verification = "Shared schema tests: each listed case fails and the values at each limit pass (names of 1 and 40, prompts of 1 and 100,000, 15 and 1440 minutes, 29 February of a leap year). Store tests: saving an invalid task and a 51st task rejects with INVALID and writes nothing; the 50th is saved."
+
+affected_paths = ["05_Software/src/libraries/shared/src/scheduled-tasks.ts", "05_Software/src/libraries/core/src/schedule/store.ts"]
+
+linked_tests = ["05_Software/src/libraries/shared/src/scheduled-tasks.test.ts", "05_Software/src/libraries/core/src/schedule/store.test.ts"]
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""
+
+created = 2026-12-22
+updated = 2026-12-22

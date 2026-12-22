@@ -1,0 +1,25 @@
+schema = 1
+
+id = "REQ-FUNC-84655c34"
+
+title = "Give one due time after missed times"
+
+status = "active"
+
+requirement = """
+When asked for the due time of a scheduled task, VERA shall return only the latest of its times that is later than the moment up to which its times are handled and not later than now, or nothing when there is none.
+"""
+
+verification = "Shared tests: daily, interval and one-time tasks handled a week ago each give one time, the latest; a time equal to now is due; a time equal to the handled moment, a time in the future and a handled moment later than now give nothing."
+
+affected_paths = ["05_Software/src/libraries/shared/src/scheduled-tasks.ts"]
+
+linked_tests = ["05_Software/src/libraries/shared/src/scheduled-tasks.test.ts"]
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "A computer that was off for a week must not start seven builds."
+
+created = 2026-12-22
+updated = 2026-12-22

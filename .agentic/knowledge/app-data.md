@@ -30,6 +30,7 @@ marker selects `<app folder>/data/` for Desktop. Profile-backed terminal chat sh
 | `window-state.json` | Window bounds ([desktop-shell](desktop-shell.md)) |
 | `display-identities.json` | Display identity key (this page) |
 | `delegated-full-access.json`, `model-calibration/` | Profile setting and calibration records (this page) |
+| `scheduled-tasks.json` | Scheduled tasks and the history of their runs ([scheduled tasks](scheduled-tasks.md)) |
 | `browser-runtime/`, `dictation-models/` | Desktop browser runtime and Whisper models ([browser runtime](browser-runtime.md), [dictation](dictation.md)) |
 | `wireshark-frames/` | Temporary frame snapshots for native Wireshark handoff ([communication plugins](official-plugins-communication.md)) |
 

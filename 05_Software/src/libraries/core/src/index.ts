@@ -57,6 +57,7 @@ export * from "./plugins/store.js";
 export type { ToolModuleTrust } from "./plugins/tool-module-trust.js";
 export * from "./plugins/tool-modules.js";
 export * from "./ports.js";
+export * from "./schedule/store.js";
 export * from "./sessions/admission.js";
 export { rasterThumbnail } from "./sessions/composer-images.js";
 export {
