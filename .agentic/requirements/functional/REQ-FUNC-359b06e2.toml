@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-359b06e2"
+
+title = "Run a scheduled task in its workbench without changing the window"
+
+status = "active"
+
+requirement = """
+When a scheduled run starts, the desktop app shall run its turn in the task's workbench, opened in the background if it is closed and kept open until the turn ends, while the window keeps the workbench it shows.
+"""
+
+verification = "Replay test with real runtimes: with workbench A shown, a task for the closed workbench B runs to its end, A stays in the foreground, and B's lock is gone afterwards; while a run in B waits, B stays open and VERA refuses to restart for an update; a task for the shown workbench runs in it, and other operations of that workbench are answered while the turn is held."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/scheduled-runs.ts", "05_Software/src/apps/desktop/src/main/workbench-runtimes.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/scheduled-runs.replay.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""
+
+created = 2026-12-22
+updated = 2026-12-22

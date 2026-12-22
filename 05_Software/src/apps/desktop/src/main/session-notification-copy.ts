@@ -7,26 +7,30 @@ const copy = {
     approval: "An approval request needs your attention.",
     question: "A question is waiting for your answer.",
     plan: "A plan is waiting for your decision.",
+    failure: "A scheduled task failed.",
   },
   ro: {
     completion: "Un răspuns este gata.",
     approval: "O cerere de aprobare necesită atenția ta.",
     question: "O întrebare așteaptă răspunsul tău.",
     plan: "Un plan așteaptă decizia ta.",
+    failure: "O sarcină programată a eșuat.",
   },
   de: {
     completion: "Eine Antwort ist verfügbar.",
     approval: "Eine Anfrage wartet auf Ihre Freigabe.",
     question: "Eine Frage wartet auf Ihre Antwort.",
     plan: "Ein Plan wartet auf Ihre Entscheidung.",
+    failure: "Eine geplante Aufgabe ist fehlgeschlagen.",
   },
   fr: {
     completion: "Une réponse est prête.",
     approval: "Une demande d’approbation attend votre décision.",
     question: "Une question attend votre réponse.",
     plan: "Un plan attend votre décision.",
+    failure: "Une tâche planifiée a échoué.",
   },
-} satisfies Record<HelpLanguage, Record<"completion" | "approval" | "question" | "plan", string>>;
+} satisfies Record<HelpLanguage, Record<"completion" | "approval" | "question" | "plan" | "failure", string>>;
 
 export const windowsNotificationAppId = (testBuild: boolean) =>
   testBuild ? "engineering.ddp.vera.test" : "engineering.ddp.vera";

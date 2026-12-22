@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-f4b22a31"
+
+title = "Announce a failed scheduled run"
+
+status = "active"
+
+requirement = """
+When a scheduled run fails, the desktop app shall announce it once with a generic localized notification under the preference for finished replies.
+"""
+
+verification = "Notification test: one alert for a run reported twice, with the text of each language and without task name, prompt or error; shown when the window is hidden in the tray; none when the preference is never, when it is background and the window is focused, and in the Windows portable build. Scheduler test: only a failed run is announced, once, also when its task was deleted."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts", "05_Software/src/apps/desktop/src/main/session-notifications.ts", "05_Software/src/apps/desktop/src/main/session-notification-copy.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts", "05_Software/src/apps/desktop/src/main/session-notifications.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Nobody watches an unattended run, and a turn that fails announces nothing by itself."
+
+created = 2026-12-22
+updated = 2026-12-22

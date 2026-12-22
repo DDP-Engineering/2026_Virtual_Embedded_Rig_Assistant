@@ -40,6 +40,9 @@ Classic samples. Cinema appears when the profile has imported sounds. The native
 multiple local PCM WAV files, each 0.3–5 seconds inclusive and at most 4 MiB. Main stores the clips
 in the desktop profile, deduplicates identical files by SHA-256 and reports rejected selections
 (REQ-UX-d2b88914, REQ-FUNC-287209e2).
+A failed run of a [scheduled task](scheduled-tasks.md) is announced once, without its name or error, under the
+preference for finished replies. A click opens its session, or only shows the window when it has none
+(REQ-FUNC-f4b22a31, REQ-UX-264c30ae).
 Questions notify once per live request while VERA is in the background. Settlement cancels queued
 delivery, invalidates a matching click token and dismisses the native alert when supported. Only an alert click
 restores and focuses the window. Packaged Windows uses the NSIS production or test AppUserModelID and
@@ -63,7 +66,7 @@ Compiled instrumented packages accept `--packaging-probe=<absolute JSON path>` a
 run [native packaging](native-packaging.md) probes and exit before creating a renderer window.
 Release compilation eliminates this hook and its worker entry.
 Instrumented folder selection accepts VERA_TEST_DIALOG_PATH; release emission eliminates the
-override and uses Electron dialog. Shutdown closes the sessions of every open workbench runtime, then releases each owned workbench lock, and terminates file workers before settings/log drain. Instrumented file-tool acceptance exposes a probe for host abort/responsiveness; release compilation eliminates the probe.
+override and uses Electron dialog. Shutdown first stops the [scheduled tasks](scheduled-tasks.md), closes the sessions of every open workbench runtime, then releases each owned workbench lock, and terminates file workers before settings/log drain. Instrumented file-tool acceptance exposes a probe for host abort/responsiveness; release compilation eliminates the probe.
 
 window.menu accepts only file/edit/view/help plus bounded integer window-local popup
 coordinates through the authorized main-frame router. Native menus use fixed role templates;

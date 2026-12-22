@@ -3,18 +3,23 @@
 ## Routing
 
 Select for scheduled tasks: `ScheduledTask`, `TaskWhen`, `nextTime`, `dueTime`, `handledUntil`, task runs,
-`ScheduledTaskStore`, `scheduled-tasks.json`. Start with
-05_Software/src/libraries/shared/src/scheduled-tasks.ts and src/libraries/core/src/schedule/store.ts; the
-focused tests sit beside them. [Application data](app-data.md) owns `FileAccess` and the folder,
-[sessions](sessions.md) the turns. The periodic checks of updates and of the plugin catalog belong to
+`ScheduledTaskStore`, `scheduled-tasks.json`, `TaskScheduler`, `taskWorkbenches`. Start with
+05_Software/src/libraries/shared/src/scheduled-tasks.ts, src/libraries/core/src/schedule/store.ts and
+src/apps/desktop/src/main/task-scheduler.ts; the focused tests sit beside them.
+[Application data](app-data.md) owns `FileAccess` and the folder, [sessions](sessions.md) the turns and their
+limit, [workbench](workbench.md) the leases, [the desktop shell](desktop-shell.md) the notification of a
+failed run. The periodic checks of updates and of the plugin catalog belong to
 [updates](updates.md) and [the plugin catalog](plugins-catalog.md).
 
 ## Purpose and boundaries
 
 A scheduled task is a prompt with a workbench, a time and the settings of its turn. Shared owns the contract
 and the pure functions that answer when a task is due. Core owns the file that keeps the tasks and the history
-of their runs. The library stores tasks and answers questions about them; it starts no turn, and no process of
-VERA opens the store.
+of their runs. The desktop main process runs them: `TaskScheduler` decides when a run starts and records what
+happened, without Electron, and `taskWorkbenches` runs one task in its workbench. Tasks start only while the
+VERA window exists, also hidden in the tray: the scheduler pauses when the window is closed and a terminal client
+keeps VERA running. There is no IPC channel and
+no page yet: nothing in VERA creates a task.
 
 ## Public interface
 
@@ -30,7 +35,14 @@ VERA opens the store.
 - `nextTime(when, after)` and `dueTime(when, handledUntil, now)` take and return `Date`, or `undefined`.
 - `new ScheduledTaskStore({files, userData, now})`: `list()`, `save(input)` for the user's edits,
   `record(id, change)` for `enabled`, `handledUntil` and `runs`, `delete(id)`.
-- Errors: `INVALID` for a task outside the contract or beyond the 50th, `NOT_FOUND` for an unknown id,
+- `new TaskScheduler({store, now, turns, open, failed, log})`: `start()`, `check()` for a moment when a task can
+  be due before the next check (wake, a changed task), `pause()` until the next start, `runNow(id)`, `stop()`. `runNow` settles when the run is
+  recorded, not when it ends; it refuses with `NOT_FOUND`, `BUSY` (the task runs, or VERA quits) or
+  `TURN_LIMIT`, and records nothing then. `stop` settles when the active runs are recorded.
+- `taskWorkbenches({acquire, customRoles, archived})` gives the `open` function of the scheduler. A
+  `TaskWorkbench` has `start(task, title)`, which gives the session and the unawaited end of its turn,
+  `archive(sessionIds)` and `release()`.
+- Errors of the store: `INVALID` for a task outside the contract or beyond the 50th, `NOT_FOUND` for an unknown id,
   `INVALID` with the message key `schedule.fileDamaged` and the parameter `file` for a damaged file, and the
   error of `FileAccess` as it is.
 
@@ -50,6 +62,23 @@ VERA opens the store.
   Creating the store reads nothing and cannot fail.
 - `runs` is in the order of recording, the newest last. A `running` run is never dropped from it.
 - `scheduled-tasks.json` is `{schemaVersion: 1, tasks}` and is read strictly.
+- The scheduler compares the clock with the times at each check, every 30 seconds. No timer runs to a time, so
+  sleep and a changed clock need no handling of their own.
+- The handled moment, the switch of a one-time task and the run `running` are one record, written before the
+  workbench opens. Only a refusal at the turn limit takes them back, and not when the user retimed the task.
+- A check decides from the list it read. The record of a start or a skip looks again whether the task is on and
+  the time not handled, so an edit of the user that arrives meanwhile wins and nothing is written.
+- A run never waits for its turn inside `SessionsHost.run`, which would block the user in that workbench. The
+  lease is held until the turn has ended, also during an approval, so VERA installs no update meanwhile.
+- The turn takes the ordinary way: `SessionService.create` with the mode of the task, then `sendConfigured`.
+  A `null` role is left out, because `role: null` would mean no role instead of the role of the workbench.
+- Whether a run is active is known only in memory. A stored `running` run that is not active in this process is
+  recorded as `interrupted` at the next check, also when its result could not be written.
+- What waits for a free turn is in memory only; the file says nothing about it, and after a restart the time is
+  judged again by its delay.
+- The sessions to archive are chosen when the start is recorded, before the store drops the oldest run. A
+  session whose run left the history in another way, because the new run did not complete or many times were
+  skipped, is never archived.
 
 ## Key behaviors
 
@@ -65,6 +94,25 @@ VERA opens the store.
 - REQ-REL-0fa4d258 — a damaged file is reported and left as it is.
 - REQ-REL-cae6c3de — a failed write keeps the previous tasks.
 - REQ-REL-86cdd9a9 — overlapping changes are applied one after another.
+- REQ-FUNC-0bd3cf1d — checks every 30 seconds, at the start, on wake and on request.
+- REQ-FUNC-4738e273, REQ-FUNC-3690e274 — one run per due time; a one-time task turns off.
+- REQ-FUNC-b69d40d1, REQ-FUNC-5f41b9c8 — a time more than 10 minutes ago is missed: one run, or one `skipped`
+  record for a task that does not run missed times.
+- REQ-FUNC-a754cfce — a time during the active run of the same task is `skipped`.
+- REQ-FUNC-945270e9, REQ-REL-5efdb924 — at the turn limit a due task waits, without a record, and keeps its
+  reason.
+- REQ-FUNC-602f915c, REQ-FUNC-1f7032c2, REQ-FUNC-c223c64b — a run at once, and when it is refused.
+- REQ-FUNC-359b06e2, REQ-FUNC-00803231, REQ-SEC-7067a511 — a new session in the workbench of the task, beside
+  the window, in the permission mode of the task.
+- REQ-FUNC-7dc765db — a role or reasoning level that no longer exists gives the default.
+- REQ-FUNC-748b0f70, REQ-REL-0d8babc8, REQ-REL-0263c36d — the result of each run, with the error of a failed one.
+  `workbench.missing` and `workbench.readOnly` are the message keys for the folder of the task.
+- REQ-FUNC-f4b22a31, REQ-UX-264c30ae — a failed run is announced once; a click opens its session.
+- REQ-FUNC-0cea85a6 — after a completed run, the sessions of the completed runs in the history that are older
+  than the newest ten are archived, except one with another message of the user.
+- REQ-REL-ab9c70b2 — nothing starts while VERA quits, and an active run is recorded as `stopped`.
+- REQ-REL-3abd8da4, REQ-REL-02920e54 — a file that cannot be read, or an edited or deleted task, stops neither
+  the scheduler nor a run. A repeated failure of the check is logged once.
 
 ## Files
 
@@ -74,3 +122,9 @@ Paths below are relative to 05_Software.
 - src/libraries/shared/src/scheduled-tasks.test.ts — times in Europe/Bucharest and America/Nuuk, the limits.
 - src/libraries/core/src/schedule/store.ts — the file, its order of changes and its repair after a clock change.
 - src/libraries/core/src/schedule/store.test.ts — the store with a replaced `FileAccess` and clock.
+- src/apps/desktop/src/main/task-scheduler.ts — when a run starts, its record, the order of its steps.
+- src/apps/desktop/src/main/task-scheduler.test.ts — fake timers, the real store, a replaced workbench.
+- src/apps/desktop/src/main/scheduled-runs.ts — one run on a workbench lease, and archiving.
+- src/apps/desktop/src/main/scheduled-runs.replay.test.ts — scheduler, runtimes and sessions with a scripted
+  model in temporary workbenches.
+- src/apps/desktop/src/main/index.ts — start with the window after the credentials, wake, notification, quit.

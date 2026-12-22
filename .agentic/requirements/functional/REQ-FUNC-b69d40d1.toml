@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-b69d40d1"
+
+title = "Run a scheduled task once after missed times"
+
+status = "active"
+
+requirement = """
+When the due time of an enabled scheduled task that runs missed times is more than 10 minutes in the past, the desktop app shall start one run with the reason missed.
+"""
+
+verification = "Scheduler test: a daily task last handled a week ago starts one run with the reason missed; a time exactly 10 minutes in the past starts with the reason time; the next check starts none."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "A computer that was off for a week must not start seven builds."
+
+created = 2026-12-22
+updated = 2026-12-22

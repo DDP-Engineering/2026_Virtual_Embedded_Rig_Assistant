@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-0cea85a6"
+
+title = "Archive the older sessions of a scheduled task"
+
+status = "active"
+
+requirement = """
+When a run of a scheduled task is completed, the desktop app shall archive each session that holds no user message except the prompt and belongs to a completed run that was in the history of the task when the new run started and is older than its newest ten completed runs.
+"""
+
+verification = "Scheduler test: the eleventh completed run hands over the oldest session, also when skipped runs push the oldest run out of the history; failed and stopped runs do not count. Replay test: the oldest session is archived, one that the user continued is not, a deleted one is passed over, and the clean-up of the agent browser is asked for the archived one."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts", "05_Software/src/apps/desktop/src/main/scheduled-runs.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts", "05_Software/src/apps/desktop/src/main/scheduled-runs.replay.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "A nightly task makes 365 sessions a year."
+
+created = 2026-12-22
+updated = 2026-12-22

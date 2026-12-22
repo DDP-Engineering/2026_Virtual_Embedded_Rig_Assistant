@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-3690e274"
+
+title = "Turn a one-time scheduled task off when its time is handled"
+
+status = "active"
+
+requirement = """
+When the time of a one-time scheduled task is handled, the desktop app shall turn that task off.
+"""
+
+verification = "Scheduler test: the task is off once its run was recorded, and also after its missed time was skipped; an interval task stays on; a one-time task run at once before its time stays on."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""
+
+created = 2026-12-22
+updated = 2026-12-22

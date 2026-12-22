@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-ab9c70b2"
+
+title = "Stop scheduled tasks when VERA quits"
+
+status = "active"
+
+requirement = """
+When VERA quits, the desktop app shall start no further scheduled run and record the active ones as stopped before it ends.
+"""
+
+verification = "Scheduler test: after the stop no check and no request starts a run, and the stop settles only after the active run was recorded. Replay test: closing the sessions during a run records stopped. Inspection: main/index.ts stops the scheduler as the first step of before-quit and waits for it after the sessions and workbenches closed."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts", "05_Software/src/apps/desktop/src/main/scheduled-runs.replay.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""
+
+created = 2026-12-22
+updated = 2026-12-22

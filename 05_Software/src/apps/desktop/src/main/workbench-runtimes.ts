@@ -10,6 +10,14 @@ export interface WorkbenchRuntime {
   readonly sessions: Pick<SessionsHost, "lifecycle" | "close" | "idle" | "busy" | "beginShutdown">;
 }
 
+/** Accepts the workbench that was chosen earlier: not another one in its folder, nor one held elsewhere. */
+export function sameWorkbench(target: { folder: string; id: string }) {
+  return (snapshot: Pick<WorkbenchSnapshot, "folder" | "config" | "readOnly">): void => {
+    if (snapshot.folder !== target.folder || snapshot.config.id !== target.id) throw veraError("NOT_FOUND");
+    if (snapshot.readOnly) throw veraError("DENIED");
+  };
+}
+
 function folderOf(runtime: WorkbenchRuntime): string | undefined {
   try {
     return runtime.workbench.getSnapshot().folder;

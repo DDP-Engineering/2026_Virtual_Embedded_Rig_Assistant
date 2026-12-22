@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-0d8babc8"
+
+title = "Record a scheduled run that cannot start as failed"
+
+status = "active"
+
+requirement = """
+If the workbench of a scheduled task cannot be opened for writing or its prompt cannot be sent, then the desktop app shall record the run as failed with the error and keep no session for it.
+"""
+
+verification = "Replay test: a missing folder, a folder with another workbench ID and a workbench that another process holds give failed with the matching error; an unknown model gives failed and the workbench has no session; the workbench closes afterwards. Scheduler test: an error that VERA cannot name is recorded as INTERNAL and logged, and an opened workbench is released."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts", "05_Software/src/apps/desktop/src/main/scheduled-runs.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts", "05_Software/src/apps/desktop/src/main/scheduled-runs.replay.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""
+
+created = 2026-12-22
+updated = 2026-12-22

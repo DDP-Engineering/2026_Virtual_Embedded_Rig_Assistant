@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-7dc765db"
+
+title = "Use the default for a role or reasoning level that is no longer available"
+
+status = "active"
+
+requirement = """
+If the role of a scheduled task is no longer defined or its model does not offer the reasoning level of the task, then the desktop app shall leave that value out, so that the default applies.
+"""
+
+verification = "Replay test: a task with a deleted custom role and a reasoning level that its model does not offer completes, with the role of its workbench."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/scheduled-runs.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/scheduled-runs.replay.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Sending refuses both values."
+
+created = 2026-12-22
+updated = 2026-12-22

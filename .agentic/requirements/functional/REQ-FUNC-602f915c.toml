@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-602f915c"
+
+title = "Run a scheduled task at once on request"
+
+status = "active"
+
+requirement = """
+When a run of a scheduled task is requested at once, the desktop app shall start one run with the reason manual and leave the handled moment and the switch of the task as they are.
+"""
+
+verification = "Scheduler test: a paused and an enabled task run at once with the reason manual; their handled moment and switch are unchanged and the next time still runs; an unknown task is refused with NOT_FOUND."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""
+
+created = 2026-12-22
+updated = 2026-12-22

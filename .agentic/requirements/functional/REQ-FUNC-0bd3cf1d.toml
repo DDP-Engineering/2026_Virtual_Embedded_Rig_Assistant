@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-0bd3cf1d"
+
+title = "Look for due scheduled tasks every 30 seconds, at start, on wake and after a change"
+
+status = "active"
+
+requirement = """
+While its task scheduler is started, the desktop app shall look for due scheduled tasks every 30 seconds and at once when the scheduler starts, when the computer wakes and when a changed task is reported.
+"""
+
+verification = "Scheduler test with a fake clock: a task due at the start runs at once; one due later runs at the first check after its time and not before; a check asked for between two intervals runs a due task at once; before the start and after the stop a check reads nothing; after a pause no task starts until the next start. Inspection: main/index.ts starts the scheduler with the window, after the credentials were loaded, pauses it when the window is closed and a terminal client keeps VERA running, and asks for a check on the resume event of powerMonitor."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "A timer set to the next time itself fires at once beyond 24.8 days and does not follow the clock."
+
+created = 2026-12-22
+updated = 2026-12-22

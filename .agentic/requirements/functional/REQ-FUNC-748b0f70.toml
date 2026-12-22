@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-748b0f70"
+
+title = "Record how a scheduled run ended"
+
+status = "active"
+
+requirement = """
+When the turn of a scheduled run ends, the desktop app shall record the end of the run with the result completed, stopped, limit or failed for the stop reasons end, aborted, limit and error.
+"""
+
+verification = "Scheduler test: a run gets its session when the turn starts and its result and end when the turn ends, for each result. Replay test: a completed turn, one that reaches the limit of tool calls, one whose model fails, with the error that its session shows, one that the user stops, and one whose session the user deletes before its end is read, which gives stopped."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts", "05_Software/src/apps/desktop/src/main/scheduled-runs.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts", "05_Software/src/apps/desktop/src/main/scheduled-runs.replay.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""
+
+created = 2026-12-22
+updated = 2026-12-22

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-5efdb924"
+
+title = "Put a scheduled task back when its turn is refused at the turn limit"
+
+status = "active"
+
+requirement = """
+If the turn of a scheduled run is refused with TURN_LIMIT, then the desktop app shall remove that run and restore the task's handled moment from before the run, so that the task is due at the next check.
+"""
+
+verification = "Scheduler test: the runner fails with TURN_LIMIT; the task has its old handled moment and no run, a one-time task is on again, nothing is announced, and the next check with a free slot starts it with its first reason; when the user changed the time meanwhile the new handled moment stays. Replay test: the user takes the last turn while the workbench opens; no run and no session is left."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts", "05_Software/src/apps/desktop/src/main/scheduled-runs.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts", "05_Software/src/apps/desktop/src/main/scheduled-runs.replay.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Another turn can take the last slot while the workbench opens."
+
+created = 2026-12-22
+updated = 2026-12-22

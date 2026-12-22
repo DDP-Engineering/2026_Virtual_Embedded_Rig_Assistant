@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-0263c36d"
+
+title = "Record a run that VERA did not finish as interrupted"
+
+status = "active"
+
+requirement = """
+When a check finds a stored run with the result running that this process is not running, the desktop app shall record it as interrupted.
+"""
+
+verification = "Scheduler test: a file with a running run is read at the start; the run becomes interrupted with an end, also for a paused task; the active run of this process stays running at every check."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "VERA or the computer can end during a run."
+
+created = 2026-12-22
+updated = 2026-12-22

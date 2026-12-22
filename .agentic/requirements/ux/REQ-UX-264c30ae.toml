@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-264c30ae"
+
+title = "Open the session of an announced failed run"
+
+status = "active"
+
+requirement = """
+When the user clicks the notification of a failed scheduled run, the desktop app shall show the window and open the session of the run, or only show the window when the run has no session.
+"""
+
+verification = "Notification test: a click on a failed run with a session gives its workbench and session once for the token; a click on one without a session shows the window and offers no session."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/session-notifications.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/session-notifications.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""
+
+created = 2026-12-22
+updated = 2026-12-22

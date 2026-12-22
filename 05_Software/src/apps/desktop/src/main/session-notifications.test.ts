@@ -320,7 +320,7 @@ it("still drops a resolved target when native dismissal fails", async () => {
 it("uses only generic localized text and an opaque Windows tag in native notifications", () => {
   const id = "a4d20c3c7b284d24b7783c62d7d6d4f2";
   const languages = ["en", "ro", "de", "fr"] as const satisfies readonly HelpLanguage[];
-  for (const kind of ["completion", "approval", "question"] as const) {
+  for (const kind of ["completion", "approval", "question", "failure"] as const) {
     const bodies = new Set<string>();
     for (const language of languages) {
       const payload = notificationOptions(kind, language, id, "linux");
@@ -445,4 +445,54 @@ it("keeps only the newest Windows notifications and alerted events", async () =>
   expect(h.activate).not.toHaveBeenCalled();
   h.native[2099]?.emit("click");
   expect(h.activate).toHaveBeenCalledOnce();
+});
+
+const runId = "0b0cbb52-6b1c-4f0c-9d0e-8a5a3a6f1c11";
+const failedRun = { folder: second.folder, workbenchId: second.config.id, sessionId };
+
+it("announces a failed run once, also while VERA is in the tray, and opens its session", () => {
+  const h = harness("win32");
+  Object.assign(h.window, { visible: false, focused: false });
+  h.notices.runFailed(runId, failedRun);
+  h.notices.runFailed(runId, failedRun);
+  expect(h.create).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ body: "A scheduled task failed." }),
+  );
+  h.native[0]?.emit("click");
+  h.native[0]?.emit("click");
+  expect(h.activate).toHaveBeenCalledOnce();
+  const token = h.activate.mock.calls[0]?.[0];
+  expect(h.notices.takeActivation(token)).toEqual(failedRun);
+  expect(h.notices.takeActivation(token)).toBeUndefined();
+});
+
+it("only shows the window after a click on a failed run without a session", () => {
+  const h = harness();
+  h.notices.runFailed(runId);
+  h.native[0]?.emit("click");
+  expect(h.activate).toHaveBeenCalledExactlyOnceWith(undefined);
+});
+
+it("announces a failed run under the preference for finished replies", () => {
+  for (const policy of ["never", "background", "always"] as const) {
+    for (const focused of [false, true]) {
+      const h = harness();
+      h.prefs.turnCompletion = policy;
+      h.window.focused = focused;
+      h.notices.runFailed(runId, failedRun);
+      expect(h.native).toHaveLength(Number(policy === "always" || (policy === "background" && !focused)));
+    }
+  }
+  const portable = harness("win32", true);
+  portable.notices.runFailed(runId, failedRun);
+  expect(portable.supported).not.toHaveBeenCalled();
+});
+
+it("contains a failure of the system to announce a failed run", () => {
+  const h = harness();
+  h.create.mockImplementationOnce(() => {
+    throw Error("native unavailable");
+  });
+  h.notices.runFailed(runId, failedRun);
+  expect(h.failed).toHaveBeenCalledOnce();
 });

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-3abd8da4"
+
+title = "Go on with scheduled tasks after a failed check"
+
+status = "active"
+
+requirement = """
+If the scheduled tasks cannot be read or a task cannot be recorded at a check, then the desktop app shall log the failure once until a check succeeds and try again at the next check.
+"""
+
+verification = "Scheduler test: a store that fails for three checks gives one log entry and starts nothing; when it answers again the due task starts; a failing record of one task does not keep the next task from starting."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "A damaged file stays as it is until the user repairs it, and a check comes every 30 seconds."
+
+created = 2026-12-22
+updated = 2026-12-22

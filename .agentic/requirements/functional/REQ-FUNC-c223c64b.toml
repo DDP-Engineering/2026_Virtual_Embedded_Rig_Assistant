@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-c223c64b"
+
+title = "Refuse a run at once at the turn limit"
+
+status = "active"
+
+requirement = """
+If a run of a scheduled task is requested at once while the concurrent-turn limit is reached, then the desktop app shall refuse it with TURN_LIMIT carrying the limit.
+"""
+
+verification = "Scheduler test: the request rejects with TURN_LIMIT and the limit, records nothing and does not call the runner."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""
+
+created = 2026-12-22
+updated = 2026-12-22

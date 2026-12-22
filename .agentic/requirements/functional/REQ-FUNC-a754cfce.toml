@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-a754cfce"
+
+title = "Skip a scheduled time while a run of the same task is active"
+
+status = "active"
+
+requirement = """
+While a run of a scheduled task is active, the desktop app shall record each further due time of that task as skipped instead of starting a second run.
+"""
+
+verification = "Scheduler test: an interval task whose first run stays open gets one skipped run per interval and the runner is called once; after the run ended the next time starts a run; another task starts meanwhile."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Two builds in the same folder disturb each other."
+
+created = 2026-12-22
+updated = 2026-12-22

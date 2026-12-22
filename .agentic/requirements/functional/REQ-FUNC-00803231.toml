@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-00803231"
+
+title = "Start each scheduled run in a new session named after the task and the time"
+
+status = "active"
+
+requirement = """
+When a scheduled run starts, the desktop app shall send the task's prompt in a new session titled with the task name and the local date and time of the start, using the task's model, reasoning level and role.
+"""
+
+verification = "Scheduler test: the title is \"Nightly build 2026-12-21 13:00\" for a run at that local time. Replay test: the session has that kind of title, the model, the reasoning level, the role and the mode of the task, and one user message, the prompt; without a role it has the role of its workbench; a name of 40 characters is accepted; the model gets the same system prompt and tools as in a chat of that workbench."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts", "05_Software/src/apps/desktop/src/main/scheduled-runs.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts", "05_Software/src/apps/desktop/src/main/scheduled-runs.replay.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""
+
+created = 2026-12-22
+updated = 2026-12-22

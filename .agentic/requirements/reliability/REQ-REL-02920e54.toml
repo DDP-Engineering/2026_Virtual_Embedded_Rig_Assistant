@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-02920e54"
+
+title = "Finish a scheduled run whose task was edited or deleted"
+
+status = "active"
+
+requirement = """
+If the user edits or deletes a scheduled task while its run is active, then the desktop app shall let the run end as it started and keep the edit or the deletion.
+"""
+
+verification = "Scheduler test: the task is deleted during its run; the run ends, the workbench is released, nothing is stored and other tasks go on. The task is renamed and paused during its run; the result is recorded and both edits stay."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts", "05_Software/src/apps/desktop/src/main/scheduled-runs.replay.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""
+
+created = 2026-12-22
+updated = 2026-12-22

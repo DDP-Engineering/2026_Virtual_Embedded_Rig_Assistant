@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-945270e9"
+
+title = "Keep a due scheduled task waiting at the turn limit"
+
+status = "active"
+
+requirement = """
+While the active turns and the scheduled runs that are about to start one reach the concurrent-turn limit, the desktop app shall leave a due scheduled task unhandled, so that a later check starts it with the reason it had when it became due.
+"""
+
+verification = "Scheduler test: at the limit a due task records nothing and starts nothing; when a slot is free 20 minutes later it starts with the reason time, also when it does not run missed times; a missed task that waits starts with the reason missed; a run at once in between does not change the reason; with one free slot and two due tasks the first check starts one. Replay test: with limit 1 and a held turn the run starts at the check after that turn ended."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts", "05_Software/src/apps/desktop/src/main/scheduled-runs.replay.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "The delay is caused by VERA, so it must not count as a missed time."
+
+created = 2026-12-22
+updated = 2026-12-22

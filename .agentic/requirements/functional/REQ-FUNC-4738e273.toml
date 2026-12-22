@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-4738e273"
+
+title = "Start a due scheduled task once"
+
+status = "active"
+
+requirement = """
+When a check finds a due time of an enabled scheduled task, the desktop app shall record the task's times up to now as handled before it starts one run of the task.
+"""
+
+verification = "Scheduler test with a fake clock and a replaced runner: a one-time, an interval and a daily task each start one run at the first check after their time, and the file already holds the new handled moment and the run when the runner is called; a paused task starts none; a second scheduler on the same file starts none; a task whose record cannot be written starts none; a due or missed task that the user pauses or moves to a later time while the check runs is neither started nor skipped, and the later time runs."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "A crash during a run must not start it again and again."
+
+created = 2026-12-22
+updated = 2026-12-22

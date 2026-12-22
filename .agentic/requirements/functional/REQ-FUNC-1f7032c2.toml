@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-1f7032c2"
+
+title = "Refuse a run at once while the task runs"
+
+status = "active"
+
+requirement = """
+If a run of a scheduled task is requested at once while a run of that task is active, then the desktop app shall refuse it with BUSY.
+"""
+
+verification = "Scheduler test: the second request rejects with BUSY, records nothing and does not call the runner."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/task-scheduler.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/task-scheduler.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""
+
+created = 2026-12-22
+updated = 2026-12-22

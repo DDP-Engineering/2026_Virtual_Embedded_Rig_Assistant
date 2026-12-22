@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-7067a511"
+
+title = "Run a scheduled task in its permission mode with the approvals of a chat"
+
+status = "active"
+
+requirement = """
+When a scheduled run starts, the desktop app shall create its session in the task's permission mode, so that every action needs the approval it needs in a chat of that mode.
+"""
+
+verification = "Replay test: a run in Ask that edits a file waits for the approval with the file unchanged and the run still running; after the approval the edit is applied and the run is completed."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/scheduled-runs.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/scheduled-runs.replay.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Nobody watches a scheduled run."
+
+created = 2026-12-22
+updated = 2026-12-22

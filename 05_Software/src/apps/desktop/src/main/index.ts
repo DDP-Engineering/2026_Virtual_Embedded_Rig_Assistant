@@ -31,6 +31,8 @@ import {
   readEmbeddingModel,
   readPluginHelp,
   resolveCommandShell,
+  ScheduledTaskStore,
+  type SessionService,
   SettingsService,
   settingStates,
   splitModelReference,
@@ -71,6 +73,7 @@ import {
   Notification,
   nativeTheme,
   net,
+  powerMonitor,
   protocol,
   type SaveDialogOptions,
   safeStorage,
@@ -147,6 +150,7 @@ import { ProvisionerHosts } from "./provisioner-hosts.js";
 import { recoverRenderer } from "./renderer-recovery.js";
 import { openPath, revealPath, revealWorkbench } from "./reveal-path.js";
 import { RunPresentation } from "./run-presentation.js";
+import { taskWorkbenches } from "./scheduled-runs.js";
 import { bundledResponse, installSessionPolicy, secureSession, secureWindow } from "./security.js";
 import { exportSession } from "./session-export.js";
 import { windowsNotificationAppId } from "./session-notification-copy.js";
@@ -156,6 +160,7 @@ import { installSessionPerformance } from "./session-performance.js";
 import { holdsSession, SessionRouter } from "./session-router.js";
 import { planReviewHandlers, SessionsHost } from "./sessions.js";
 import { drainShutdown } from "./shutdown.js";
+import { TaskScheduler } from "./task-scheduler.js";
 import { createPtyFactory } from "./terminal-pty.js";
 import { TerminalService } from "./terminals.js";
 import { UnreadCompletions } from "./unread-completions.js";
@@ -167,7 +172,7 @@ import { loadWindowState, saveWindowState, type WindowState } from "./window-sta
 import { openWiresharkFrame } from "./wireshark.js";
 import { WiresharkFrameSnapshots } from "./wireshark-snapshots.js";
 import { workbenchMemory } from "./workbench-memory.js";
-import { WorkbenchRuntimes } from "./workbench-runtimes.js";
+import { sameWorkbench, WorkbenchRuntimes } from "./workbench-runtimes.js";
 import { createDesktopWorkerPool } from "./worker-pool.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -747,7 +752,8 @@ const sessionNotifications = new SessionNotifications({
     if (window.isMinimized()) window.restore();
     if (!window.isVisible()) window.show();
     window.focus();
-    emitAppEvent({ topic: "app", id: "app", event: { type: "session.notification.clicked", token } });
+    if (token)
+      emitAppEvent({ topic: "app", id: "app", event: { type: "session.notification.clicked", token } });
   },
   playSound: (sound) =>
     emitAppEvent({ topic: "app", id: "app", event: { type: "session.notification.sound", sound } }),
@@ -895,14 +901,39 @@ const runtimes = new WorkbenchRuntimes({
   },
 });
 const router = new SessionRouter(() => runtimes.all());
+/** Closes the browser of an archived session. Only the workbench in the window has one. */
+async function closeArchivedBrowser(
+  service: SessionService,
+  snapshot: WorkbenchSnapshot,
+  sessionId: string,
+): Promise<void> {
+  if (workbenchKey(snapshot) !== foregroundKey()) return;
+  const { browser } = service.browserSession(sessionId);
+  if (browser instanceof AgentBrowser) browser.clearPresentation();
+  await browserHost.closeSession({ workbenchId: snapshot.config.id, sessionId });
+}
+const taskScheduler = new TaskScheduler({
+  store: new ScheduledTaskStore({
+    userData: dataLocations.paths.userData,
+    files: createFileAccess(systemClock),
+    now: () => systemClock.now(),
+  }),
+  now: () => systemClock.now(),
+  turns: turnLimit,
+  open: taskWorkbenches({
+    acquire: (folder, guard) => runtimes.acquire(folder, guard),
+    customRoles: () => settings.get().settings.customRoles ?? [],
+    archived: closeArchivedBrowser,
+  }),
+  failed: ({ runId, workbench: { folder, id }, sessionId }) =>
+    sessionNotifications.runFailed(runId, sessionId ? { folder, workbenchId: id, sessionId } : undefined),
+  log: (event, error) => logger.log("warn", event, logFailureDetails(error)),
+});
 const chatImports = new ChatImports({
   roots: chatImportRoots(),
   recent: () => settings.get().settings.recentWorkbenches,
   withWorkbench: async (target, task) => {
-    function verify(snapshot: WorkbenchSnapshot) {
-      if (snapshot.folder !== target.folder || snapshot.config.id !== target.id) throw veraError("NOT_FOUND");
-      if (snapshot.readOnly) throw veraError("DENIED");
-    }
+    const verify = sameWorkbench(target);
     const lease = await runtimes.acquire(target.folder, verify);
     try {
       return await task((key, title, messages) =>
@@ -1859,12 +1890,7 @@ ipcMain.handle(
       "session.archive.set": ({ sessionId, archived }) =>
         router.inSession(sessionId, async (s, snapshot) => {
           const summary = s.setArchived(sessionId, archived);
-          if (archived && workbenchKey(snapshot) === foregroundKey()) {
-            const owner = { workbenchId: snapshot.config.id, sessionId };
-            const { browser } = s.browserSession(sessionId);
-            if (browser instanceof AgentBrowser) browser.clearPresentation();
-            await browserHost.closeSession(owner);
-          }
+          if (archived) await closeArchivedBrowser(s, snapshot, sessionId);
           return summary;
         }),
       "session.delete": ({ sessionId }) =>
@@ -2338,12 +2364,7 @@ if (!firstInstance) {
               if (id?.startsWith("custom:"))
                 emitAppEvent({ topic: "app", id: "app", event: { type: "provider.quota.changed", id } });
             },
-            async afterArchive(s, snapshot, sessionId) {
-              if (workbenchKey(snapshot) !== foregroundKey()) return;
-              const { browser } = s.browserSession(sessionId);
-              if (browser instanceof AgentBrowser) browser.clearPresentation();
-              await browserHost.closeSession({ workbenchId: snapshot.config.id, sessionId });
-            },
+            afterArchive: closeArchivedBrowser,
             plugins,
             catalog,
             pluginCredentials,
@@ -2398,6 +2419,7 @@ if (!firstInstance) {
     if (draining) return;
     draining = true;
     quitting = true;
+    const tasksStopped = taskScheduler.stop();
     desktopTray.destroy();
     terminalShutdown.abort();
     startup.reject(veraError("DENIED"));
@@ -2424,6 +2446,7 @@ if (!firstInstance) {
       [
         ["sessions", () => runtimes.closeSessions()],
         ["workbench", () => runtimes.closeWorkbenches()],
+        ["scheduled tasks", () => tasksStopped],
         ["fileWorkers", () => fileWorkers.dispose()],
         ["indexer", () => indexer.close()],
         ["fileProbe", () => closeFileProbe?.()],
@@ -2482,6 +2505,10 @@ if (!firstInstance) {
       await createWindow(state);
       updates?.start();
       catalogChecks.start();
+      // The model of a task can need a credential.
+      void credentialsReady.then(() => {
+        if (wantWindow) taskScheduler.start();
+      });
     }
   }
   app.on("second-instance", (_event, _args, _cwd, data) => {
@@ -2499,6 +2526,8 @@ if (!firstInstance) {
   });
   app.on("window-all-closed", () => {
     wantWindow = false;
+    // A terminal client can keep VERA running without the window.
+    taskScheduler.pause();
     if (!links.size) app.quit();
   });
   app
@@ -2662,6 +2691,7 @@ if (!firstInstance) {
         app.exit(await runPackagingProbe(app.commandLine.getSwitchValue("packaging-probe")));
         return;
       }
+      powerMonitor.on("resume", () => taskScheduler.check());
       startup.resolve(windowState);
       await showDesktop(windowState);
     })

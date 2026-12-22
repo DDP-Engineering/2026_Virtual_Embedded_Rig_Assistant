@@ -18,6 +18,7 @@ type NativeNotice = {
   close(): void;
 };
 
+type WindowState = { minimized: boolean; visible: boolean; focused: boolean };
 type NotificationKind = Parameters<typeof notificationOptions>[0];
 
 export interface NotificationTarget {
@@ -28,6 +29,8 @@ export interface NotificationTarget {
   questionId?: string;
   aboutPlan?: true;
 }
+
+const inForeground = (window: WindowState) => window.visible && !window.minimized && window.focused;
 
 const MAX_SEEN = 2000;
 const MAX_LIVE = 100;
@@ -50,11 +53,12 @@ export class SessionNotifications {
       portable: boolean;
       preferences: () => Settings["notifications"];
       language: () => HelpLanguage;
-      window: () => { minimized: boolean; visible: boolean; focused: boolean } | undefined;
+      window: () => WindowState | undefined;
       shownSession?: () => ActivitySessionTarget | undefined;
       supported: () => boolean;
       create: (options: NotificationConstructorOptions) => NativeNotice;
-      activate: (token: string) => void;
+      /** Shows the window. The token stands for what the clicked notification opens, if anything. */
+      activate: (token?: string) => void;
       playSound: (sound: NotificationSample) => void;
       failed: () => void;
     },
@@ -79,9 +83,7 @@ export class SessionNotifications {
       settle?.();
       return;
     }
-    if (this.seen.has(key)) return;
-    this.seen.add(key);
-    trim(this.seen, MAX_SEEN);
+    if (!this.isNew(key)) return;
     const target: NotificationTarget = {
       folder: workbench.folder,
       workbenchId,
@@ -96,7 +98,6 @@ export class SessionNotifications {
       try {
         const window = this.host.window();
         if (!window) return;
-        const foreground = window.visible && !window.minimized && window.focused;
         const shown = target.aboutPlan ? this.host.shownSession?.() : undefined;
         const awayFromPlan =
           target.aboutPlan &&
@@ -106,9 +107,8 @@ export class SessionNotifications {
         const preferences = this.host.preferences();
         const eligible =
           kind === "completion"
-            ? preferences.turnCompletion === "always" ||
-              (preferences.turnCompletion === "background" && !foreground)
-            : (!foreground || awayFromPlan) &&
+            ? this.announcesEnds(window)
+            : (!inForeground(window) || awayFromPlan) &&
               (kind === "question" ? preferences.questionRequests : preferences.approvalRequests) &&
               target.pending?.();
         if (eligible && this.host.supported()) this.show(target.aboutPlan ? "plan" : kind, key, target);
@@ -118,6 +118,31 @@ export class SessionNotifications {
     });
   }
 
+  /** Announces a scheduled run that failed, by the preference for finished replies. */
+  runFailed(runId: string, session?: NotificationTarget): void {
+    if (this.host.platform === "win32" && this.host.portable) return;
+    const key = JSON.stringify(["run", runId]);
+    if (!this.isNew(key)) return;
+    try {
+      const window = this.host.window();
+      if (window && this.announcesEnds(window) && this.host.supported()) this.show("failure", key, session);
+    } catch {
+      this.reportFailure();
+    }
+  }
+
+  private isNew(key: string): boolean {
+    if (this.seen.has(key)) return false;
+    this.seen.add(key);
+    trim(this.seen, MAX_SEEN);
+    return true;
+  }
+
+  private announcesEnds(window: WindowState): boolean {
+    const { turnCompletion } = this.host.preferences();
+    return turnCompletion === "always" || (turnCompletion === "background" && !inForeground(window));
+  }
+
   takeActivation(token: string): NotificationTarget | undefined {
     const activation = this.activation;
     if (!activation || activation.token !== token) return undefined;
@@ -125,7 +150,7 @@ export class SessionNotifications {
     return activation.target.pending?.() === false ? undefined : activation.target;
   }
 
-  private show(kind: NotificationKind, key: string, target: NotificationTarget): void {
+  private show(kind: NotificationKind, key: string, target?: NotificationTarget): void {
     const token = randomUUID();
     const notice = this.host.create(
       notificationOptions(kind, this.host.language(), token.replaceAll("-", ""), this.host.platform),
@@ -145,7 +170,7 @@ export class SessionNotifications {
         this.reportFailure();
       }
     };
-    if (target.pending) {
+    if (target?.pending) {
       this.requests.set(key, () => {
         resolved = true;
         if (shown) queueMicrotask(dismiss);
@@ -163,7 +188,7 @@ export class SessionNotifications {
         }
         try {
           const { sound } = this.host.preferences();
-          if (sound && sound !== "off" && target.pending?.() !== false) this.host.playSound(sound);
+          if (sound && sound !== "off" && target?.pending?.() !== false) this.host.playSound(sound);
         } catch {
           this.reportFailure();
         }
@@ -179,11 +204,11 @@ export class SessionNotifications {
       notice.on("click", () => {
         if (clicked || resolved || !this.live.has(notice)) return;
         clicked = true;
-        if (kind === "completion") release();
+        if (!target?.pending) release();
         try {
-          if (!this.host.window() || target.pending?.() === false) return;
-          this.activation = { token, key, target };
-          this.host.activate(token);
+          if (!this.host.window() || target?.pending?.() === false) return;
+          if (target) this.activation = { token, key, target };
+          this.host.activate(target && token);
         } catch {
           this.activation = undefined;
           this.reportFailure();
