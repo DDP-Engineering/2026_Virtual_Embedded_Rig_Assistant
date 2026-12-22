@@ -21,6 +21,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 - The agent's `credential_get` tool, which returned stored MQTT, Wokwi and CODESYS credentials to the model. The plugins still receive them; for any other use, give the login in the chat or name a file. A workbench that turned the tool off shows an unknown-name warning until `credential_get` is removed from `tools.disabled`.
 
+### Fixed
+
+- codesys 0.1.2: the plugin runs again; 0.1.1 refused its own adapter script with `script-modified` because the pinned checksum was not updated.
+
 ## [0.15.0] - 2026-12-21
 
 ### Added

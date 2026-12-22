@@ -29,3 +29,10 @@ entries:
       ro: Agentul nu mai citește autentificările MQTT, Wokwi și CODESYS stocate; pluginurile le primesc.
       de: Der Agent liest gespeicherte MQTT-, Wokwi- und CODESYS-Zugänge nicht mehr; Plugins erhalten sie.
       fr: L’agent ne lit plus les accès MQTT, Wokwi et CODESYS enregistrés ; les plugins les reçoivent.
+  - category: fixed
+    topic: { en: Plugins, ro: Pluginuri, de: Plugins, fr: Plugins }
+    text:
+      en: The CODESYS plugin works again; it no longer refuses its own script.
+      ro: Pluginul CODESYS funcționează din nou; nu își mai refuză propriul script.
+      de: Das CODESYS-Plugin funktioniert wieder; es lehnt sein eigenes Skript nicht mehr ab.
+      fr: Le plugin CODESYS fonctionne à nouveau ; il ne refuse plus son propre script.
