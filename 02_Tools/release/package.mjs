@@ -82,7 +82,13 @@ export function distributionConfig(platform, testBuild, env) {
           }
         : {}),
     },
-    nsis: { perMachine: false, oneClick: true, allowElevation: false, deleteAppDataOnUninstall: false },
+    nsis: {
+      perMachine: false,
+      oneClick: true,
+      allowElevation: false,
+      deleteAppDataOnUninstall: false,
+      include: fileURLToPath(new URL("installer.nsh", import.meta.url)),
+    },
     linux: {
       target: [
         { target: "AppImage", arch: ["x64"] },
@@ -108,6 +114,20 @@ export function cliLauncher(platform, executableName) {
 set -eu
 here=$(dirname -- "$(readlink -f -- "$0")")
 ELECTRON_RUN_AS_NODE=1 exec "$here/${executableName}" "$here/resources/app.asar/${cliBundle}/index.js" "$@"
+`;
+}
+
+/** The deb's `prerm` script: ends the start at sign-in that users turned on, and keeps it for an upgrade. */
+export function debBeforeRemove({ productName, executableName }) {
+  return `#!/bin/sh
+[ "$1" = remove ] || exit 0
+getent passwd | while IFS=: read -r user _ _ _ _ home _; do
+  entry="$home/.config/autostart/${executableName}.desktop"
+  if grep -qxF "TryExec=/opt/${productName}/${executableName}" "$entry" 2>/dev/null; then
+    runuser -u "$user" -- rm -f -- "$entry" || true
+  fi
+done
+exit 0
 `;
 }
 
@@ -444,6 +464,7 @@ export async function stageRuntime(
 async function packageApp() {
   const inputPaths = [
     "../02_Tools/release/package.mjs",
+    "../02_Tools/release/installer.nsh",
     "../02_Tools/build/build-cli.mjs",
     "../02_Tools/release/package-checks.mjs",
     "../02_Tools/release/embedding-payload.mjs",
@@ -542,11 +563,13 @@ async function packageApp() {
   process.env.ELECTRON_BUILDER_COMPRESSION_LEVEL = "1";
   const launcher = process.platform === "win32" ? "vera-cli.cmd" : "vera-cli";
   const debLauncher = join(outputRoot, `deb-${mode}-cli`);
+  const debPrerm = join(outputRoot, `deb-${mode}-prerm`);
   if (process.platform === "linux") {
     await writeFile(debLauncher, `#!/bin/sh\nexec "/opt/${distribution.productName}/vera-cli" "$@"\n`, {
       mode: 0o755,
     });
     await chmod(debLauncher, 0o755);
+    await writeFile(debPrerm, debBeforeRemove(distribution));
   }
   function checkPackagedCli(appOutDir) {
     const executable = join(appOutDir, process.platform === "win32" ? "vera-cli.exe" : launcher);
@@ -594,7 +617,13 @@ async function packageApp() {
         ...(process.platform === "win32" ? [{ from: "vera-cli.exe", to: "vera-cli.exe" }] : []),
       ],
       ...(process.platform === "linux" && {
-        deb: { fpm: [`${debLauncher}=/usr/bin/${testBuild ? "vera-test-cli" : "vera-cli"}`] },
+        deb: {
+          fpm: [
+            "--before-remove",
+            debPrerm,
+            `${debLauncher}=/usr/bin/${testBuild ? "vera-test-cli" : "vera-cli"}`,
+          ],
+        },
       }),
     },
     publish: "never",

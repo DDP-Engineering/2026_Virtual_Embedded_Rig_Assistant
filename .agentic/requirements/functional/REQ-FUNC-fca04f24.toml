@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-fca04f24"
+
+title = "Remove the start at sign-in"
+
+status = "active"
+
+requirement = """
+When the user saves Start VERA at sign-in as off, the desktop app shall remove its entry for the current user.
+"""
+
+verification = "Unit test with the system call replaced: Windows gets openAtLogin false; Linux deletes the entry, and an entry that is already gone is no error."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/sign-in-entry.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/sign-in-entry.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

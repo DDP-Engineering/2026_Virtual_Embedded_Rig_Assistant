@@ -333,6 +333,8 @@ it("infers registry types and returns validated metadata", async () => {
     | "session.mode.set"
     | "app.settings.delegatedFullAccess.get"
     | "app.settings.delegatedFullAccess.set"
+    | "app.settings.startAtSignIn.get"
+    | "app.settings.startAtSignIn.set"
     | "providers.discover"
     | "providers.presets.discover"
     | "providers.image.capability"

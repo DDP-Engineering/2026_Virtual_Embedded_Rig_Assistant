@@ -51,7 +51,9 @@ Unter Windows setzen Desktop-Hinweise eine installierte Version von VERA voraus.
 
 **Beim Schließen in den Infobereich minimieren** lässt VERA und laufende Sitzungen im Hintergrund weiterlaufen, wenn du das Fenster unter Windows oder Linux schließt. Wähle **VERA öffnen** im Infobereich oder starte VERA erneut, um dasselbe Fenster zu öffnen. Wähle **VERA beenden**, um die Anwendung zu beenden. Unter Linux hängt die Anzeige des Symbols von der Desktopumgebung ab.
 
-Beide Optionen sind standardmäßig deaktiviert und werden mit **Speichern** wirksam.
+**VERA bei der Anmeldung starten** öffnet VERA ohne Fenster im Infobereich, wenn du dich am Computer anmeldest. So laufen [geplante Aufgaben](scheduled-tasks.md) auch nach einem Neustart. Beim Einschalten wird auch **Beim Schließen in den Infobereich minimieren** eingeschaltet; schaltest du jene Option aus, wird auch diese ausgeschaltet. Hat der Desktop keinen Infobereich, öffnet VERA sein Fenster. Schaltest du den Start in den Windows-Einstellungen aus, erscheint die Option als ausgeschaltet. Sie steht in der installierten VERA-Version und im AppImage zur Verfügung, nicht in der portablen ZIP-Version. Mit der Deinstallation von VERA endet der Start.
+
+Diese Optionen sind standardmäßig deaktiviert und werden mit **Speichern** wirksam.
 
 ## Darstellung und Sprache
 

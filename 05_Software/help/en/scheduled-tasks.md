@@ -34,6 +34,7 @@ VERA starts tasks only while it is running and the computer is awake. Its window
 
 - Turn on **Minimize to tray on close** in **Settings** → **Data & privacy**. Without it, closing the window ends VERA, and the page says so.
 - Turn on **Keep this computer awake** on the same page when tasks run at night.
+- Turn on **Start VERA at sign-in** on the same page when tasks should also run after the computer restarts. VERA then starts in the tray, without its window, when you sign in.
 
 A time is missed when VERA could not start the task within 10 minutes. With **Run a missed time when VERA is back**, the task then runs once, however many times it missed. Without it, the task waits for its next time and the history shows **Skipped**.
 

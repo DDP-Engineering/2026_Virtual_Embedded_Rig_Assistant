@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-c78f961e"
+
+title = "Show the real state of the start at sign-in"
+
+status = "active"
+
+requirement = """
+When Settings > Data & privacy opens, the desktop app shall show in Start VERA at sign-in whether the system starts this program at sign-in at that moment.
+"""
+
+verification = "Unit test: Windows gives off for a missing entry, for one of another program and for one that the user disabled in the system settings; Linux gives off for a missing file, for Hidden=true, for X-GNOME-Autostart-enabled=false and for another program. Component test: the page reads the state again each time it opens, and after settings that were not stored. Inspection: only the change of the option, a change of the tray option and the renaming of an AppImage write the entry; no start of VERA does."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/sign-in-entry.ts", "05_Software/src/apps/desktop/src/renderer/components/start-at-sign-in-setting.tsx", "05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/sign-in-entry.test.ts", "05_Software/src/apps/desktop/src/renderer/components/privacy-settings.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "The user can remove or disable the entry in the settings of the system."
+
+created = 2026-12-23
+updated = 2026-12-23

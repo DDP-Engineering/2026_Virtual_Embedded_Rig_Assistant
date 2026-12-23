@@ -19,7 +19,7 @@ and the pure functions that answer when a task is due. Core owns the file that k
 of their runs. The desktop main process runs them: `TaskScheduler` decides when a run starts and records what
 happened, without Electron, and `taskWorkbenches` runs one task in its workbench. Tasks start only while the
 VERA window exists, also hidden in the tray: the scheduler pauses when the window is closed and a terminal client
-keeps VERA running. The renderer owns the page: the list of the tasks, and the editor of one task in its place.
+keeps VERA running. The [start at sign-in](desktop-shell.md) creates that window hidden, so tasks also run after a restart. The renderer owns the page: the list of the tasks, and the editor of one task in its place.
 The page never decides when a task runs; it shows `next` as the main process gives it.
 
 ## Public interface

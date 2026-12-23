@@ -52,7 +52,9 @@ Change **Allow Full Access for delegated tasks**, then select **Save**. VERA ask
 
 **Minimize to tray on close** keeps VERA and its running sessions in the background when you close the window on Windows or Linux. Use **Open VERA** in the tray menu or launch VERA again to reopen the same window. Use **Quit VERA** in the tray menu to exit completely. On Linux, tray icon visibility depends on the desktop environment.
 
-Both options are off by default and take effect when you select **Save**.
+**Start VERA at sign-in** opens VERA in the tray, without its window, when you sign in to the computer. [Scheduled tasks](scheduled-tasks.md) then run after a restart too. Turning it on also turns on **Minimize to tray on close**, and turning that off also turns this off. If the desktop shows no tray, VERA opens its window. If you turn the start off in the settings of Windows, the option shows it as off. It is available in the installed VERA and in the AppImage, not in the portable ZIP. Uninstalling VERA ends it.
+
+These options are off by default and take effect when you select **Save**.
 
 ## Appearance and language
 

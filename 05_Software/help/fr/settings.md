@@ -51,7 +51,9 @@ Modifiez **Autoriser l’accès complet pour les tâches déléguées**, puis cl
 
 **Réduire dans la zone de notification à la fermeture** laisse VERA et les sessions en cours tourner en arrière-plan quand vous fermez la fenêtre sous Windows ou Linux. Sélectionnez **Ouvrir VERA** dans le menu de l’icône ou lancez de nouveau VERA pour retrouver la même fenêtre. Sélectionnez **Quitter VERA** pour fermer l’application. Sous Linux, l’affichage de l’icône dépend de l’environnement de bureau.
 
-Les deux options sont désactivées par défaut et s’appliquent après avoir sélectionné **Enregistrer**.
+**Démarrer VERA à l’ouverture de session** ouvre VERA dans la zone de notification, sans sa fenêtre, quand vous ouvrez une session sur l’ordinateur. Les [tâches planifiées](scheduled-tasks.md) s’exécutent ainsi aussi après un redémarrage. L’activer active aussi **Réduire dans la zone de notification à la fermeture** ; désactiver cette dernière désactive aussi ce démarrage. Si le bureau n’a pas de zone de notification, VERA ouvre sa fenêtre. Si vous désactivez le démarrage dans les paramètres de Windows, l’option apparaît désactivée. Elle est disponible dans la version installée de VERA et dans l’AppImage, pas dans la version ZIP portable. La désinstallation de VERA y met fin.
+
+Ces options sont désactivées par défaut et s’appliquent après avoir sélectionné **Enregistrer**.
 
 ## Apparence et langue
 

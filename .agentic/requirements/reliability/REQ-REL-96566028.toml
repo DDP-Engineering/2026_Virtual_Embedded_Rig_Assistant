@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-96566028"
+
+title = "Report a refused change of the start at sign-in"
+
+status = "active"
+
+requirement = """
+If the system does not take over a change of Start VERA at sign-in, then the desktop app shall report that the start at sign-in could not be changed.
+"""
+
+verification = "Main test: a system that keeps the old state, and a write that fails, give the error privacy.startAtSignInFailed; when the entry cannot be removed, the tray option stays on. Component test: the error is shown and the change stays unsaved."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/sign-in-entry.ts", "05_Software/src/apps/desktop/src/renderer/components/start-at-sign-in-setting.tsx", "05_Software/src/apps/desktop/src/renderer/components/error-message.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/sign-in-entry.test.ts", "05_Software/src/apps/desktop/src/renderer/components/privacy-settings.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "The system call of Windows reports no failure."
+
+created = 2026-12-23
+updated = 2026-12-23

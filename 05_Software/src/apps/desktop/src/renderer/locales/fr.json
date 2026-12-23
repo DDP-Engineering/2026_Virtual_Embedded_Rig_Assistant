@@ -2235,7 +2235,9 @@
   "privacy": {
     "backgroundGroup": "Fonctionnement en arrière-plan",
     "keepComputerAwake": "Garder cet ordinateur actif",
-    "minimizeToTrayOnClose": "Réduire dans la zone de notification à la fermeture"
+    "minimizeToTrayOnClose": "Réduire dans la zone de notification à la fermeture",
+    "startAtSignIn": "Démarrer VERA à l’ouverture de session",
+    "startAtSignInFailed": "VERA n’a pas pu modifier son démarrage à l’ouverture de session. Vérifiez les paramètres de démarrage du système."
   },
   "bookmarks": {
     "filter": "Filtrer les signets",

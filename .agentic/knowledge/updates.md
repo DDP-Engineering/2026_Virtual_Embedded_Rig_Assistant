@@ -72,6 +72,8 @@ hand upgrades in place and keeps app data; an older installer rolls back the sam
   entry leaves the version notice with no download link.
 - The apt repository is complete, signed by the key `delivery.json` records as `aptKey`, and lists exactly the
   part's deb by name, size and SHA-256; `delivery:verify` checks it with gpgv and warns when a Linux part has none.
+- An update gives the AppImage the file name of its version. `appimage-filename-updated` then changes the
+  [start at sign-in](desktop-shell.md) to the new file, only while that start is on (REQ-PLAT-6827133d).
 - Downloaded metadata/backend stay pinned. Deferred requests keep windows and turns alive.
   Core activity includes active promises and pending approvals, independently of UI subscriptions.
 - WorkbenchRuntimes synchronously checks pending lifecycle changes and each runtime SessionsHost's queued

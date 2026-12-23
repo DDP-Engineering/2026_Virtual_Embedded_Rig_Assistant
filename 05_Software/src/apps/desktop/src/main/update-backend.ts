@@ -50,6 +50,8 @@ export class ElectronUpdateBackend implements UpdateBackend {
       resources: string;
       create?: (channel: UpdateChannel) => Updater;
       log?: (kind: "info" | "warn" | "error", event: string, data?: unknown) => void;
+      /** An installed AppImage got the file name of its new version. */
+      renamed?: (file: string) => void;
     },
   ) {
     const create = (channel: UpdateChannel): Updater => {
@@ -74,6 +76,7 @@ export class ElectronUpdateBackend implements UpdateBackend {
       updater.on("error", (error) =>
         options.log?.("error", "update.backend.failure", { channel, ...logFailureDetails(error) }),
       );
+      updater.on("appimage-filename-updated", (file) => options.renamed?.(file));
       return updater;
     };
     this.updaters = { latest: create("latest"), beta: create("beta") };
@@ -174,6 +177,7 @@ export function desktopUpdateBackend(
   portable: boolean,
   signed: boolean,
   log: (kind: "info" | "warn" | "error", event: string, data?: unknown) => void,
+  renamed: (file: string) => void,
 ): ElectronUpdateBackend {
   return new ElectronUpdateBackend({
     url,
@@ -183,5 +187,6 @@ export function desktopUpdateBackend(
     signed,
     resources: process.resourcesPath,
     log,
+    renamed,
   });
 }

@@ -29,6 +29,13 @@ entries:
       ro: VERA rulează singură un prompt, o dată, la un interval sau în anumite zile; vezi rezultatele.
       de: VERA führt einen Prompt selbst aus, einmal, im Intervall oder an Tagen, und zeigt Ergebnisse.
       fr: VERA exécute seule un prompt, une fois, à intervalle ou certains jours, et montre le résultat.
+  - category: new
+    topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
+    text:
+      en: Start VERA in the tray when you sign in, so that scheduled tasks run after a restart too.
+      ro: Pornește VERA în zona de notificare la conectare; sarcinile rulează și după repornire.
+      de: VERA startet bei der Anmeldung im Infobereich; geplante Aufgaben laufen auch nach Neustarts.
+      fr: Démarrez VERA à l’ouverture de session ; les tâches s’exécutent aussi après un redémarrage.
   - category: improved
     topic: { en: Plugins, ro: Pluginuri, de: Plugins, fr: Plugins }
     text:

@@ -204,6 +204,8 @@ const workbenchHandlers = {
   "session.mode.set": unused,
   "app.settings.delegatedFullAccess.set": unused,
   "app.settings.delegatedFullAccess.get": unused,
+  "app.settings.startAtSignIn.get": unused,
+  "app.settings.startAtSignIn.set": unused,
   "providers.discover": unused,
   "providers.presets.discover": unused,
   "providers.image.capability": unused,

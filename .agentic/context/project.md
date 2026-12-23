@@ -125,7 +125,7 @@ Each component has a knowledge page that names its source files, tests, invarian
 | Component | Page | Owns |
 |---|---|---|
 | Workspaces and tooling | [software-tooling](../knowledge/software-tooling.md) | Workspaces, exact pins, import boundaries, compilation, verification launchers, network guard. |
-| Desktop shell | [desktop-shell](../knowledge/desktop-shell.md) | Window, security, local asset protocol, window state, compact chrome. |
+| Desktop shell | [desktop-shell](../knowledge/desktop-shell.md) | Window, security, local asset protocol, window state, compact chrome, tray and start at sign-in. |
 | IPC boundary | [ipc-boundary](../knowledge/ipc-boundary.md) | Channels, errors, events, subscriptions, API and mock metadata. |
 | UI theme and rules | [ui-theme](../knowledge/ui-theme.md) | Theme tokens, text sizes, product-wide UI rules, focus and keyboard conventions. |
 | Renderer foundation | [renderer-foundation](../knowledge/renderer-foundation.md) | Layout, appearance, languages, accessibility, Settings pages, keyboard shortcut bindings. |

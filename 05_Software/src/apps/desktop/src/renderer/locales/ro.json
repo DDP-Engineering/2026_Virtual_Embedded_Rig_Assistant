@@ -2235,7 +2235,9 @@
   "privacy": {
     "backgroundGroup": "Rulare în fundal",
     "keepComputerAwake": "Menține computerul activ",
-    "minimizeToTrayOnClose": "Minimizează în zona de notificare la închidere"
+    "minimizeToTrayOnClose": "Minimizează în zona de notificare la închidere",
+    "startAtSignIn": "Pornește VERA la conectare",
+    "startAtSignInFailed": "VERA nu și-a putut schimba pornirea la conectare. Verifică setările de pornire ale sistemului."
   },
   "bookmarks": {
     "filter": "Filtrează marcajele",

@@ -44,6 +44,7 @@ export function ErrorMessage({ error }: { error: unknown }) {
     "wireshark.launchFailed": t("wireshark.launchFailed"),
     "wireshark.timedOut": t("wireshark.timedOut"),
     "wireshark.verificationFailed": t("wireshark.verificationFailed"),
+    "privacy.startAtSignInFailed": t("privacy.startAtSignInFailed"),
     "schedule.fileDamaged": t("schedule.fileDamaged", { file: "", ...options }),
     "schedule.timePassed": t("schedule.timePassed"),
     "schedule.turnLimit": t("schedule.turnLimit", { limit: "", ...options }),

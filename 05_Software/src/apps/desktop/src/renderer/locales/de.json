@@ -2235,7 +2235,9 @@
   "privacy": {
     "backgroundGroup": "Hintergrundbetrieb",
     "keepComputerAwake": "Computer wach halten",
-    "minimizeToTrayOnClose": "Beim Schließen in den Infobereich minimieren"
+    "minimizeToTrayOnClose": "Beim Schließen in den Infobereich minimieren",
+    "startAtSignIn": "VERA bei der Anmeldung starten",
+    "startAtSignInFailed": "VERA konnte den Start bei der Anmeldung nicht ändern. Prüfen Sie die Autostart-Einstellungen des Systems."
   },
   "bookmarks": {
     "filter": "Lesezeichen filtern",

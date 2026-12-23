@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useDelegatedAccessDraft } from "./delegated-access-setting.js";
 import { NotificationControls } from "./notification-controls.js";
 import { SettingsPageHeader, useSettingsDraft } from "./settings-page-header.js";
+import { useStartAtSignInDraft } from "./start-at-sign-in-setting.js";
 
 export function PrivacySettings({
   notifications,
@@ -30,25 +31,31 @@ export function PrivacySettings({
     memoryEnabled: appPreferences.memoryEnabled ?? defaultMemoryEnabled,
   });
   const delegated = useDelegatedAccessDraft();
-  const [savingPolicy, setSavingPolicy] = useState(false);
-  const saving = savingPreferences || savingPolicy;
-  const dirty = alerts.dirty || preferences.dirty || delegated.dirty;
+  const start = useStartAtSignInDraft();
+  const [savingChannels, setSavingChannels] = useState(false);
+  const saving = savingPreferences || savingChannels;
+  const dirty = alerts.dirty || preferences.dirty || delegated.dirty || start.dirty;
   useEffect(() => dirtyChanged?.(dirty), [dirty, dirtyChanged]);
   useEffect(() => () => dirtyChanged?.(false), [dirtyChanged]);
   async function save() {
     if (saving || !dirty || !(await delegated.confirm())) return;
-    setSavingPolicy(delegated.dirty);
+    setSavingChannels(delegated.dirty || start.dirty);
     try {
       if (alerts.dirty || preferences.dirty) {
         const saved = await update({
           ...(alerts.dirty ? { notifications: alerts.edits } : {}),
           ...preferences.edits,
         });
-        if (saved === false) return;
+        if (saved === false) {
+          // Turning the tray option off removes the entry before the settings are stored.
+          start.read();
+          return;
+        }
       }
+      await start.save();
       await delegated.save();
     } finally {
-      setSavingPolicy(false);
+      setSavingChannels(false);
     }
   }
   return (
@@ -62,6 +69,7 @@ export function PrivacySettings({
           alerts.reset();
           preferences.reset();
           delegated.reset();
+          start.reset();
         }}
         onSave={() => void save()}
       />
@@ -102,18 +110,28 @@ export function PrivacySettings({
             />
           </label>
           {traySupported && (
-            <label>
-              {t("privacy.minimizeToTrayOnClose")}
-              <input
-                id="minimize-to-tray-on-close"
-                type="checkbox"
-                role="switch"
-                checked={preferences.draft.minimizeToTrayOnClose}
-                aria-checked={preferences.draft.minimizeToTrayOnClose}
-                disabled={saving}
-                onChange={(event) => preferences.set({ minimizeToTrayOnClose: event.currentTarget.checked })}
-              />
-            </label>
+            <>
+              <label>
+                {t("privacy.minimizeToTrayOnClose")}
+                <input
+                  id="minimize-to-tray-on-close"
+                  type="checkbox"
+                  role="switch"
+                  checked={preferences.draft.minimizeToTrayOnClose}
+                  aria-checked={preferences.draft.minimizeToTrayOnClose}
+                  disabled={saving}
+                  onChange={(event) => {
+                    const { checked } = event.currentTarget;
+                    preferences.set({ minimizeToTrayOnClose: checked });
+                    if (!checked) start.set(false);
+                  }}
+                />
+              </label>
+              {start.field(saving, (enabled) => {
+                start.set(enabled);
+                if (enabled) preferences.set({ minimizeToTrayOnClose: true });
+              })}
+            </>
           )}
         </div>
       </section>

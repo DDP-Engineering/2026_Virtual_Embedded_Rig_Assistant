@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-01ab6f5d"
+
+title = "Turn on the tray option with the start at sign-in"
+
+status = "active"
+
+requirement = """
+When the user turns on Start VERA at sign-in, the desktop app shall also turn on Minimize to tray on close.
+"""
+
+verification = "Component test: the switch turns the other one on in the draft and Save stores both; Cancel puts both back. Main test: the channel that turns the start on stores the tray option before it registers the entry."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/privacy-settings.tsx", "05_Software/src/apps/desktop/src/renderer/components/start-at-sign-in-setting.tsx", "05_Software/src/apps/desktop/src/main/sign-in-entry.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/privacy-settings.test.ts", "05_Software/src/apps/desktop/src/main/sign-in-entry.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Without the tray option, closing the window would end the VERA that the start at sign-in keeps for the tasks."
+
+created = 2026-12-23
+updated = 2026-12-23

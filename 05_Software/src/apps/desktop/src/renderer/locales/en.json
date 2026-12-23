@@ -2235,7 +2235,9 @@
   "privacy": {
     "backgroundGroup": "Background operation",
     "keepComputerAwake": "Keep this computer awake",
-    "minimizeToTrayOnClose": "Minimize to tray on close"
+    "minimizeToTrayOnClose": "Minimize to tray on close",
+    "startAtSignIn": "Start VERA at sign-in",
+    "startAtSignInFailed": "VERA could not change its start at sign-in. Check the startup settings of your system."
   },
   "bookmarks": {
     "filter": "Filter bookmarks",

@@ -110,9 +110,12 @@ update feed. Artifacts are named `VERA-<version>-<os>-<arch>.<ext>`, for example
 
 | Target | Build |
 |---|---|
-| NSIS (Windows) | per user, one-click, never elevates; uninstall keeps app data |
+| NSIS (Windows) | per user, one-click, never elevates; uninstall keeps app data and removes the [start at sign-in](desktop-shell.md) (`installer.nsh`) |
 | portable ZIP (Windows) | a second builder pass whose `afterPack` writes `vera.portable`; channel metadata records the ZIP's size and SHA-512 after both Windows artifacts are built |
-| AppImage, deb (Linux) | one pass; deb category Development, maintainer DDP Engineering |
+| AppImage, deb (Linux) | one pass; deb category Development, maintainer DDP Engineering; its `prerm` (`debBeforeRemove`) removes the start at sign-in from `~/.config/autostart` of every user |
+
+An update keeps the start at sign-in (REQ-PLAT-accfc34e): the NSIS installer runs the old uninstaller with `--updated`,
+also when the user installs again by hand, and dpkg calls `prerm` with `upgrade`.
 
 The build fails unless exactly the two artifacts of its platform exist. Payload:
 

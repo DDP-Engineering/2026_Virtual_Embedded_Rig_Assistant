@@ -84,6 +84,13 @@ import {
 } from "electron";
 import { getAppInfo } from "./app-info.js";
 import { exportArtifact, exportName, revealArtifact } from "./artifacts.js";
+import {
+  backgroundStart,
+  backgroundSwitch,
+  isBackgroundStart,
+  restartArguments,
+  waitForTray,
+} from "./background-start.js";
 import { AgentBrowser } from "./browser/agent-browser.js";
 import { BrowserError } from "./browser/failure.js";
 import { BrowserHost } from "./browser/host.js";
@@ -161,6 +168,7 @@ import { installSessionPerformance } from "./session-performance.js";
 import { holdsSession, SessionRouter } from "./session-router.js";
 import { planReviewHandlers, SessionsHost } from "./sessions.js";
 import { drainShutdown } from "./shutdown.js";
+import { signInEntry, startAtSignIn } from "./sign-in-entry.js";
 import { TaskScheduler } from "./task-scheduler.js";
 import { createPtyFactory } from "./terminal-pty.js";
 import { TerminalService } from "./terminals.js";
@@ -206,7 +214,10 @@ const dataLocations = configureDataLocations(
 const wiresharkSnapshots = new WiresharkFrameSnapshots(dataLocations.paths.userData);
 const notificationSounds = new NotificationSounds(dataLocations.paths.userData);
 const allowDelegatedFullAccess = () => delegatedFullAccessEnabled(dataLocations.paths.userData);
-const firstInstance = app.requestSingleInstanceLock(initialTerminal ? { veraTerminal: initialTerminal } : {});
+const initialBackground = !initialTerminal && app.commandLine.hasSwitch(backgroundSwitch);
+const firstInstance = app.requestSingleInstanceLock(
+  initialTerminal ? { veraTerminal: initialTerminal } : initialBackground ? backgroundStart : {},
+);
 if (!firstInstance) app.exit(0);
 
 protocol.registerSchemesAsPrivileged([
@@ -390,6 +401,21 @@ const settings = new SettingsService({
     if (window) updates?.settingsChanged();
     catalogChecks.settingsChanged();
   },
+});
+const signIn = startAtSignIn({
+  entry: signInEntry({
+    packaged: app.isPackaged,
+    portable: dataLocations.portable,
+    platform: process.platform,
+    system: app,
+    appId: windowsNotificationAppId(__VERA_TEST__),
+    configuration: app.getPath("appData"),
+    name: app.getName(),
+    executable: process.execPath,
+    environment: process.env,
+  }),
+  settings,
+  log: (event, data) => logger.log("warn", event, data),
 });
 const dictation = new DictationModels(dataLocations.paths.userData, settings);
 const capture = new CaptureJobs(
@@ -2105,11 +2131,12 @@ ipcMain.handle(
       },
       "chatImport.import": (request) => chatImports.import(request),
       "app.settings.update": async (patch) => {
-        const result = await settings.update(patch);
+        const result = await signIn.updateSettings(patch);
         if (result.settings.theme !== savedTheme) applySavedTheme(result.settings.theme);
         if (patch.plugins) pluginsChanged();
         return result;
       },
+      ...signIn.channels,
       "app.settings.delegatedFullAccess.get": () => ({ enabled: allowDelegatedFullAccess() }),
       "app.settings.delegatedFullAccess.set": ({ enabled }) => settings.setDelegatedFullAccess(enabled),
       "app.chooseFolder": async ({ start }) => {
@@ -2244,7 +2271,20 @@ const desktopTray = new DesktopTray(
   },
 );
 
-async function createWindow(state: WindowState): Promise<void> {
+/** A start in the background: VERA stays in the tray, or shows its window where there is none. */
+async function startInTray(): Promise<void> {
+  const tray = await waitForTray(process.platform);
+  if (quitting || !window || window.isVisible()) return;
+  try {
+    if (!tray) throw new Error("The desktop shows no tray");
+    desktopTray.show(interfaceLanguage());
+  } catch (error) {
+    logger.log("warn", "tray.create.failed", logFailureDetails(error));
+    revealWindow(window);
+  }
+}
+
+async function createWindow(state: WindowState, hidden: boolean): Promise<void> {
   Menu.setApplicationMenu(null);
   const stateFile = windowStateFile();
   window = new BrowserWindow({
@@ -2269,8 +2309,15 @@ async function createWindow(state: WindowState): Promise<void> {
   secureWindow(window);
   window.removeMenu();
   restoreWindowBounds(window, state.bounds);
-  if (state.maximized) window.maximize();
   const created = window;
+  // Maximizing shows a hidden window, so it waits until the user opens VERA.
+  let maximizeOnShow = hidden && state.maximized === true;
+  if (maximizeOnShow)
+    created.once("show", () => {
+      maximizeOnShow = false;
+      created.maximize();
+    });
+  else if (state.maximized) created.maximize();
   created.webContents.on("did-start-navigation", (_event, _url, isInPlace, isMainFrame) => {
     if (isMainFrame && !isInPlace) {
       browserNoticeSince = performance.now();
@@ -2308,7 +2355,7 @@ async function createWindow(state: WindowState): Promise<void> {
       return;
     }
     closing = true;
-    saveWindowState(stateFile, created.getNormalBounds(), created.isMaximized())
+    saveWindowState(stateFile, created.getNormalBounds(), maximizeOnShow || created.isMaximized())
       .catch(() => logger.log("error", "window.state.save.failed"))
       .finally(() => created.destroy());
   });
@@ -2336,7 +2383,7 @@ async function createWindow(state: WindowState): Promise<void> {
     window = undefined;
     for (const runtime of runtimes.all()) runtime.sessions.reconcileMemory();
   });
-  window.once("ready-to-show", () => window?.show());
+  if (!hidden) window.once("ready-to-show", () => window?.show());
   const devUrl = process.env.ELECTRON_RENDERER_URL;
   if (__VERA_DEV__ && devUrl && !app.isPackaged) {
     const url = new URL(devUrl);
@@ -2491,8 +2538,7 @@ if (!firstInstance) {
       }
       if (!clean) console.error("VERA shutdown persistence failed");
       updates?.close();
-      if (relaunchRequested)
-        app.relaunch({ args: process.argv.slice(1).filter((arg) => !arg.startsWith("--vera-terminal")) });
+      if (relaunchRequested) app.relaunch({ args: restartArguments(process.argv) });
       app.quit();
     });
   });
@@ -2513,12 +2559,14 @@ if (!firstInstance) {
         app.quit();
       });
   });
-  async function showDesktop(state: WindowState) {
+  async function showDesktop(state: WindowState, background: boolean) {
     if (draining || !wantWindow) return;
     if (window) {
-      revealWindow(window);
+      if (!background) revealWindow(window);
     } else {
-      await createWindow(state);
+      const hidden = background && settings.get().settings.minimizeToTrayOnClose === true;
+      await createWindow(state, hidden);
+      if (hidden) void startInTray();
       updates?.start();
       catalogChecks.start();
       // The model of a task can need a credential.
@@ -2533,12 +2581,15 @@ if (!firstInstance) {
       if (invitation.success) attach(invitation.data);
       return;
     }
+    const background = isBackgroundStart(data);
     if (draining) {
-      relaunchRequested = true;
+      if (!background) relaunchRequested = true;
       return;
     }
     wantWindow = true;
-    void startup.promise.then(showDesktop).catch(() => logger.log("error", "app.window.failed"));
+    void startup.promise
+      .then((state) => showDesktop(state, background))
+      .catch(() => logger.log("error", "app.window.failed"));
   });
   app.on("window-all-closed", () => {
     wantWindow = false;
@@ -2578,6 +2629,7 @@ if (!firstInstance) {
               dataLocations.portable,
               __VERA_SIGNED__,
               (kind, event, data) => logger.log(kind, event, data),
+              signIn.moved,
             )
           : { check: async () => null, download: async () => {}, install: () => {} },
         preferences: () => ({
@@ -2709,7 +2761,7 @@ if (!firstInstance) {
       }
       powerMonitor.on("resume", () => taskScheduler.check());
       startup.resolve(windowState);
-      await showDesktop(windowState);
+      await showDesktop(windowState, initialBackground);
     })
     .catch(async (error: unknown) => {
       const known = veraErrorSchema.safeParse(error).data;

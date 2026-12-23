@@ -51,7 +51,9 @@ Schimbă opțiunea **Permite acces complet pentru sarcinile delegate**, apoi sel
 
 **Minimizează în zona de notificare la închidere** lasă VERA și sesiunile active să ruleze în fundal când închizi fereastra pe Windows sau Linux. Alege **Deschide VERA** din meniul pictogramei sau lansează din nou VERA pentru a redeschide aceeași fereastră. Alege **Închide VERA** din meniu pentru a ieși complet. Pe Linux, afișarea pictogramei depinde de mediul desktop.
 
-Ambele opțiuni sunt dezactivate implicit și se aplică după **Salvează**.
+**Pornește VERA la conectare** deschide VERA în zona de notificare, fără fereastră, când te conectezi la computer. Astfel [sarcinile programate](scheduled-tasks.md) rulează și după o repornire. Când o activezi, se activează și **Minimizează în zona de notificare la închidere**, iar când o dezactivezi pe aceea, se dezactivează și aceasta. Dacă mediul desktop nu are zonă de notificare, VERA își deschide fereastra. Dacă oprești pornirea din setările Windows, opțiunea apare dezactivată. Este disponibilă în VERA instalată și în AppImage, nu și în versiunea ZIP portabilă. Dezinstalarea VERA o oprește.
+
+Aceste opțiuni sunt dezactivate implicit și se aplică după **Salvează**.
 
 ## Aspect și limbă
 

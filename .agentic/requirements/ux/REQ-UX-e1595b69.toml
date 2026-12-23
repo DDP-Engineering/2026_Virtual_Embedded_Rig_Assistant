@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-e1595b69"
+
+title = "Turn off the start at sign-in with the tray option"
+
+status = "active"
+
+requirement = """
+When the user turns off Minimize to tray on close, the desktop app shall also turn off Start VERA at sign-in.
+"""
+
+verification = "Component test: turning the tray option off turns the start off in the draft and Save sends both. Main test: a settings change that turns the tray option off removes the entry before the settings are stored; a change without that option leaves the entry."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/privacy-settings.tsx", "05_Software/src/apps/desktop/src/renderer/components/start-at-sign-in-setting.tsx", "05_Software/src/apps/desktop/src/main/sign-in-entry.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/privacy-settings.test.ts", "05_Software/src/apps/desktop/src/main/sign-in-entry.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

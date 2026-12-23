@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-96eca699"
+
+title = "Restart with the window"
+
+status = "active"
+
+requirement = """
+When VERA restarts itself because the user started it while it was closing, the desktop app shall leave out --background.
+"""
+
+verification = "Unit test: the arguments of the restart keep the profile folder and leave out --background and the arguments of the terminal client."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/background-start.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/background-start.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "The user asked for the window."
+
+created = 2026-12-23
+updated = 2026-12-23

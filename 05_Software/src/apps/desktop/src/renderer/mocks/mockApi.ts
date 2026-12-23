@@ -133,6 +133,7 @@ export function createMockApi(
   const browserGrants = new Map<string, string[]>();
   let settings = defaultSettings("1b9dc50c-d87d-484b-88e6-04cb5f7c5a19");
   let delegatedFullAccess = false;
+  let startAtSignIn = false;
   const folderSelections = new Map<string, string>();
   const benches = new Map<string, { snapshot: WorkbenchSnapshot; pinned: string }>();
   let active: string | undefined;
@@ -2319,8 +2320,16 @@ What this plugin does.
         value = { enabled };
         break;
       }
+      case "app.settings.startAtSignIn.get":
+        value = { available: true, enabled: startAtSignIn };
+        break;
+      case "app.settings.startAtSignIn.set":
+        startAtSignIn = channels["app.settings.startAtSignIn.set"].request.parse(input.data).enabled;
+        value = { available: true, enabled: startAtSignIn };
+        break;
       case "app.settings.update": {
         const patch = settingsPatchSchema.parse(input.data);
+        if (patch.minimizeToTrayOnClose === false) startAtSignIn = false;
         if (patch.interactiveBrowser === false) browserGrants.clear();
         const next = mergeSettings(settings, patch);
         if (JSON.stringify(next) !== JSON.stringify(settings)) {

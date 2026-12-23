@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-9a1b9e68"
+
+title = "Show the window when there is no tray"
+
+status = "active"
+
+requirement = """
+If VERA starts with --background while Minimize to tray on close is off, or the desktop has no tray within 20 seconds, or the tray icon cannot be created, then the desktop app shall show its window.
+"""
+
+verification = "Unit test with the query and the wait replaced: Windows has a tray at once; on Linux a tray that appears later is found, and without one the answer is no after 20 queries. Desktop test: with the tray option off the window is visible; on Linux with a query that finds no tray, and with an icon that fails, the window becomes visible."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/background-start.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/background-start.test.ts", "05_Software/tests/e2e/tray-on-close.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "On Linux an icon is accepted also when nothing shows it, and VERA could then not be reached."
+
+created = 2026-12-23
+updated = 2026-12-23

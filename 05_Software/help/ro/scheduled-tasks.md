@@ -34,6 +34,7 @@ VERA pornește sarcinile doar cât timp rulează și computerul este activ. Fere
 
 - Activează **Minimizează în zona de notificare la închidere** în **Setări** → **Date și confidențialitate**. Fără această opțiune, închiderea ferestrei oprește VERA, iar pagina îți spune acest lucru.
 - Activează **Menține computerul activ** pe aceeași pagină dacă sarcinile rulează noaptea.
+- Activează **Pornește VERA la conectare** pe aceeași pagină dacă sarcinile trebuie să ruleze și după repornirea computerului. VERA pornește atunci în zona de notificare, fără fereastră, când te conectezi.
 
 O oră este ratată când VERA nu a putut porni sarcina în 10 minute. Cu **Rulează o oră ratată când VERA revine**, sarcina rulează atunci o singură dată, oricâte ore a ratat. Fără această opțiune, sarcina așteaptă ora următoare, iar istoricul arată **Omisă**.
 

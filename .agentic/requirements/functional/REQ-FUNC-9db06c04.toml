@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-9db06c04"
+
+title = "Keep the running VERA as it is on a second start in the background"
+
+status = "active"
+
+requirement = """
+When VERA is started with --background while it already runs, the desktop app shall leave the window of the running VERA as it is, and not restart a VERA that is closing.
+"""
+
+verification = "Desktop test: a second start with --background ends by itself and the window stays hidden; a second start without it shows the window. Unit test: only the data of a start with --background is recognized. Inspection: the second-instance handler of main/index.ts asks for a restart while VERA closes only for a start without --background."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/background-start.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/background-start.test.ts", "05_Software/tests/e2e/tray-on-close.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

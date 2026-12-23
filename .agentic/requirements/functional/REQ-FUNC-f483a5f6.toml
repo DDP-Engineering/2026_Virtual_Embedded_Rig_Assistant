@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-f483a5f6"
+
+title = "Register the start at sign-in"
+
+status = "active"
+
+requirement = """
+When the user saves Start VERA at sign-in as on, and only then, the desktop app shall register one entry for the current user that starts the installed program with --background at sign-in: a login item on Windows, and a desktop entry in the autostart folder of the user on Linux, which names the AppImage file itself when VERA runs from an AppImage. The option is off by default.
+"""
+
+verification = "Unit test with the system call replaced: Windows gets openAtLogin true with the argument --background; Linux writes <configuration folder>/autostart/vera.desktop in a temporary folder with Exec and TryExec of the program, also when the folder is missing and when the path holds a space, a quote, a dollar sign, a backslash or a percent sign; with APPIMAGE set the entry names that file and not the mounted program, unless the program lies outside APPDIR, as after a start from a terminal in another AppImage. Without an entry the option is off."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/sign-in-entry.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/libraries/shared/src/ipc.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/sign-in-entry.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Tasks also run after the computer restarts, without the user opening VERA (#456)."
+
+created = 2026-12-23
+updated = 2026-12-23

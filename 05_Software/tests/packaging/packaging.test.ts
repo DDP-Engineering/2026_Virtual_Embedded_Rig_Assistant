@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -91,6 +92,63 @@ it("configures native target pairs, distinct test identity and conditional manda
   expect(test.appId).not.toBe(win.appId);
   expect(test.artifactName).toContain("-test-");
 });
+
+it("ends the start at sign-in with the uninstaller of Windows, but not with an update", async () => {
+  const { distributionConfig } = await import(
+    pathToFileURL(join(root, "../02_Tools/release/package.mjs")).href
+  );
+  const script = await readFile(distributionConfig("win32", false, {}).nsis.include, "utf8");
+  const removal = /!macro customUnInstall\r?\n\s+\$\{ifNot\} \$\{isUpdated\}([\s\S]*?)\$\{endIf\}/.exec(
+    script,
+  )?.[1];
+  const values = [...(removal ?? "").matchAll(/DeleteRegValue HKCU "([^"]+)" "\$\{APP_ID\}"/g)];
+  expect(values.map(([, key]) => key)).toEqual([
+    "Software\\Microsoft\\Windows\\CurrentVersion\\Run",
+    "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run",
+  ]);
+});
+
+it.skipIf(process.platform === "win32")(
+  "ends the start at sign-in of every user when the deb is removed, but not in an upgrade",
+  async () => {
+    const { debBeforeRemove } = await import(
+      pathToFileURL(join(root, "../02_Tools/release/package.mjs")).href
+    );
+    const scratch = await mkdtemp(join(tmpdir(), "vera-prerm-"));
+    try {
+      const entry = async (user: string, program: string) => {
+        const folder = join(scratch, user, ".config/autostart");
+        await mkdir(folder, { recursive: true });
+        await writeFile(join(folder, "vera.desktop"), `[Desktop Entry]\nTryExec=${program}\n`);
+        return join(folder, "vera.desktop");
+      };
+      const own = await entry("ana", "/opt/VERA/vera");
+      const image = await entry("ion", "/home/ion/VERA-1.0.0.AppImage");
+      const users = ["ana", "ion", "new"].map((user) => `${user}:x:1000:1000::${scratch}/${user}:/bin/sh`);
+      await mkdir(join(scratch, "bin"));
+      const command = (name: string, text: string) =>
+        writeFile(join(scratch, "bin", name), `#!/bin/sh\n${text}\n`, { mode: 0o755 });
+      await command("getent", `printf '%s\\n' '${users.join("' '")}'`);
+      await command("runuser", `echo "$2" >> '${scratch}/ran-as'; shift 3; exec "$@"`);
+      await writeFile(
+        join(scratch, "prerm"),
+        debBeforeRemove({ productName: "VERA", executableName: "vera" }),
+      );
+      const run = (action: string) =>
+        execFileSync("/bin/sh", [join(scratch, "prerm"), action], {
+          env: { ...process.env, PATH: `${join(scratch, "bin")}:${process.env.PATH}` },
+        });
+      run("upgrade");
+      expect(existsSync(own)).toBe(true);
+      run("remove");
+      expect(existsSync(own)).toBe(false);
+      expect(existsSync(image)).toBe(true);
+      expect(await readFile(join(scratch, "ran-as"), "utf8")).toBe("ana\n");
+    } finally {
+      await rm(scratch, { recursive: true, force: true });
+    }
+  },
+);
 
 it("rejects secrets and excessive paths without leaking secret values", async () => {
   const { inspectPayloadFiles } = await import(

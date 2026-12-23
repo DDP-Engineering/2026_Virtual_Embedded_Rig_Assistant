@@ -126,3 +126,165 @@ it.each([
     }
   },
 );
+
+const startControl = "#start-at-sign-in";
+const mockInvoke = api.invoke;
+/** Opens Data & privacy with `system` as the answer of the start at sign-in, and keeps the saved settings. */
+async function openPage(system: {
+  available: boolean;
+  enabled: boolean;
+  refuse?: boolean;
+  /** The settings are not stored, after main removed the entry. */
+  unsaved?: boolean;
+  tray?: boolean;
+  client?: QueryClient;
+}) {
+  await i18n.changeLanguage("en");
+  const client = system.client ?? new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  const calls: string[] = [];
+  const state = () => ({ available: system.available, enabled: system.enabled });
+  const spy = vi.spyOn(api, "invoke").mockImplementation((async (channel: string, request: unknown) => {
+    if (channel === "app.settings.startAtSignIn.get") return state();
+    if (channel !== "app.settings.startAtSignIn.set") return mockInvoke(channel as never, request as never);
+    calls.push(`start ${JSON.stringify(request)}`);
+    if (system.refuse) throw { code: "DENIED", messageKey: "privacy.startAtSignInFailed" };
+    system.enabled = (request as { enabled: boolean }).enabled;
+    return state();
+  }) as typeof api.invoke);
+  const info = await api.getAppInfo();
+  let saved = { ...settings, minimizeToTrayOnClose: system.tray ?? false };
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  const update = async (patch: object) => {
+    calls.push(`settings ${JSON.stringify(patch)}`);
+    if (system.unsaved) {
+      system.enabled = false;
+      return false;
+    }
+    saved = { ...saved, ...patch };
+    await render();
+    return true;
+  };
+  const render = () =>
+    act(async () =>
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(Settings, {
+            section: "data",
+            snapshot: { settings: saved },
+            info: { ...info, platform: "win32" },
+            saving: false,
+            error: undefined,
+            update,
+          }),
+        ),
+      ),
+    );
+  await render();
+  const user = userEvent.setup();
+  const find = (selector: string) => container.querySelector<HTMLInputElement>(selector);
+  return {
+    calls,
+    client,
+    find,
+    text: () => container.textContent,
+    click: (selector: string) => act(async () => user.click(find(selector)!)),
+    on: () => [find("#minimize-to-tray-on-close")?.checked, find(startControl)?.checked],
+    async close() {
+      await act(async () => root.unmount());
+      container.remove();
+      spy.mockRestore();
+    },
+  };
+}
+
+it("turns the tray option on with the start at sign-in, and the start off with the tray option", async () => {
+  const page = await openPage({ available: true, enabled: false });
+  try {
+    await vi.waitFor(() => expect(page.on()).toEqual([false, false]));
+    await page.click(startControl);
+    expect(page.on()).toEqual([true, true]);
+    await page.click("[data-settings-cancel]");
+    expect(page.on()).toEqual([false, false]);
+    expect(page.calls).toEqual([]);
+    await page.click(startControl);
+    await page.click("[data-settings-save]");
+    expect(page.calls.splice(0)).toEqual([
+      'settings {"minimizeToTrayOnClose":true}',
+      'start {"enabled":true}',
+    ]);
+    expect(page.on()).toEqual([true, true]);
+    expect(page.find("[data-settings-save]")?.disabled).toBe(true);
+    await page.click(startControl);
+    expect(page.on()).toEqual([true, false]);
+    await page.click("[data-settings-cancel]");
+    await page.click("#minimize-to-tray-on-close");
+    expect(page.on()).toEqual([false, false]);
+    await page.click("[data-settings-save]");
+    expect(page.calls).toEqual(['settings {"minimizeToTrayOnClose":false}', 'start {"enabled":false}']);
+    expect(page.on()).toEqual([false, false]);
+  } finally {
+    await page.close();
+  }
+});
+
+it("reads the start at sign-in again when the settings were not stored", async () => {
+  const page = await openPage({ available: true, enabled: true, tray: true, unsaved: true });
+  try {
+    await vi.waitFor(() => expect(page.on()).toEqual([true, true]));
+    await page.click("#minimize-to-tray-on-close");
+    await page.click("[data-settings-save]");
+    await page.click("[data-settings-cancel]");
+    await vi.waitFor(() => expect(page.on()).toEqual([true, false]));
+  } finally {
+    await page.close();
+  }
+});
+
+it("reads the start at sign-in again each time the page opens", async () => {
+  const first = await openPage({ available: true, enabled: true, tray: true });
+  await vi.waitFor(() => expect(first.on()).toEqual([true, true]));
+  await first.close();
+  const second = await openPage({ available: true, enabled: false, tray: true, client: first.client });
+  try {
+    await vi.waitFor(() => expect(second.on()).toEqual([true, false]));
+    expect(second.find("[data-settings-save]")?.disabled).toBe(true);
+  } finally {
+    await second.close();
+  }
+});
+
+it("does not show the start at sign-in in a build that cannot offer it", async () => {
+  const page = await openPage({ available: false, enabled: false });
+  try {
+    await vi.waitFor(() =>
+      expect(page.client.getQueryData(["app.settings.startAtSignIn"])).toEqual({
+        available: false,
+        enabled: false,
+      }),
+    );
+    expect(page.find("#minimize-to-tray-on-close")).not.toBeNull();
+    expect(page.find(startControl)).toBeNull();
+  } finally {
+    await page.close();
+  }
+});
+
+it("shows that the system refused the change and keeps it unsaved", async () => {
+  const page = await openPage({ available: true, enabled: false, refuse: true, tray: true });
+  try {
+    await vi.waitFor(() => expect(page.on()).toEqual([true, false]));
+    await page.click(startControl);
+    await page.click("[data-settings-save]");
+    expect(page.find('[role="alert"]')?.textContent).toBe(i18n.t("privacy.startAtSignInFailed"));
+    expect(page.on()).toEqual([true, true]);
+    expect(page.find("[data-settings-save]")?.disabled).toBe(false);
+    await page.click("[data-settings-cancel]");
+    expect(page.find('[role="alert"]')).toBeNull();
+  } finally {
+    await page.close();
+  }
+});

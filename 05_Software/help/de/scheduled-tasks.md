@@ -34,6 +34,7 @@ VERA startet Aufgaben nur, solange es läuft und der Computer wach ist. Das Fens
 
 - Schalten Sie **Beim Schließen in den Infobereich minimieren** unter **Einstellungen** → **Daten & Datenschutz** ein. Ohne diese Option beendet das Schließen des Fensters VERA, und die Seite weist darauf hin.
 - Schalten Sie auf derselben Seite **Computer wach halten** ein, wenn Aufgaben nachts laufen.
+- Schalten Sie auf derselben Seite **VERA bei der Anmeldung starten** ein, wenn Aufgaben auch nach einem Neustart des Computers laufen sollen. VERA startet dann ohne Fenster im Infobereich, wenn Sie sich anmelden.
 
 Ein Termin ist verpasst, wenn VERA die Aufgabe nicht innerhalb von 10 Minuten starten konnte. Mit **Verpassten Termin nachholen, wenn VERA wieder läuft** läuft die Aufgabe dann einmal, egal wie viele Termine sie verpasst hat. Ohne diese Option wartet sie auf den nächsten Termin, und der Verlauf zeigt **Übersprungen**.
 

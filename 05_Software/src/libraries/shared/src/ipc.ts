@@ -271,6 +271,8 @@ export const appInfoSchema = z.strictObject({
     .strictObject({ electron: z.string(), chrome: z.string(), node: z.string(), v8: z.string() })
     .optional(),
 });
+/** Whether this build can start at sign-in, and whether the system does it now. */
+const startAtSignInSchema = z.strictObject({ available: z.boolean(), enabled: z.boolean() });
 const planScope = { workbenchId: workbenchIdSchema, sessionId: sessionIdSchema };
 
 export const sessionActivitySchema = z.strictObject({
@@ -1315,6 +1317,16 @@ export const channels = {
       z.strictObject({ enabled: z.literal(false) }),
     ]),
     z.strictObject({ enabled: z.boolean() }),
+  ),
+  "app.settings.startAtSignIn.get": defineChannel(
+    "app.settings.startAtSignIn.get",
+    z.strictObject({}),
+    startAtSignInSchema,
+  ),
+  "app.settings.startAtSignIn.set": defineChannel(
+    "app.settings.startAtSignIn.set",
+    z.strictObject({ enabled: z.boolean() }),
+    startAtSignInSchema,
   ),
   "app.chooseFolder": defineChannel(
     "app.chooseFolder",

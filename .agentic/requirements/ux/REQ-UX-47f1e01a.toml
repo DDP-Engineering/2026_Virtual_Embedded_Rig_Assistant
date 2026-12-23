@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-47f1e01a"
+
+title = "Start in the background, in the tray"
+
+status = "active"
+
+requirement = """
+When VERA starts with --background while Minimize to tray on close is on, the desktop app shall show its tray icon, keep its window hidden until the user opens VERA, and start the scheduled tasks.
+"""
+
+verification = "Desktop test with a temporary profile whose saved window is maximized: after the renderer has loaded, the window is hidden, the tray menu exists and a due task has a recorded run; Open VERA shows the window."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/background-start.ts"]
+
+linked_tests = ["05_Software/tests/e2e/tray-on-close.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "At sign-in the user did not ask for the window."
+
+created = 2026-12-23
+updated = 2026-12-23

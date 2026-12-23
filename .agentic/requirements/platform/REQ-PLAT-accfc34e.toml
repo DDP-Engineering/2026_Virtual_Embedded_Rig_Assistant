@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-PLAT-accfc34e"
+
+title = "Remove the start at sign-in when VERA is uninstalled"
+
+status = "active"
+
+requirement = """
+When VERA is uninstalled, the Windows uninstaller and the deb shall remove the start at sign-in, and keep it when VERA is updated.
+"""
+
+verification = "Packaging test: the configuration of the installer names the script that deletes the login item outside an update; the script of the deb deletes the entries that start its program, and leaves an entry of another program and every entry during an upgrade (run on Linux). Manual: compile the uninstaller script with makensis."
+
+affected_paths = ["02_Tools/release/package.mjs", "02_Tools/release/installer.nsh"]
+
+linked_tests = ["05_Software/tests/packaging/packaging.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

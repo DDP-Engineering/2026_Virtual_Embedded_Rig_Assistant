@@ -34,6 +34,7 @@ VERA ne lance les tâches que lorsqu’elle fonctionne et que l’ordinateur est
 
 - Activez **Réduire dans la zone de notification à la fermeture** dans **Paramètres** → **Données et confidentialité**. Sans cette option, fermer la fenêtre arrête VERA, et la page l’indique.
 - Activez **Garder cet ordinateur actif** sur la même page si des tâches s’exécutent la nuit.
+- Activez **Démarrer VERA à l’ouverture de session** sur la même page si des tâches doivent aussi s’exécuter après un redémarrage de l’ordinateur. VERA démarre alors dans la zone de notification, sans sa fenêtre, quand vous ouvrez une session.
 
 Une heure est manquée lorsque VERA n’a pas pu lancer la tâche dans les 10 minutes. Avec **Rattraper une heure manquée au retour de VERA**, la tâche s’exécute alors une seule fois, quel que soit le nombre d’heures manquées. Sans cette option, elle attend l’heure suivante et l’historique affiche **Ignorée**.
 

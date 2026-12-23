@@ -53,6 +53,16 @@ Electron presenter and its Start Menu and COM registration (REQ-PLAT-99eec2f1); 
 a notification service. Approval and question responses stay in the chat. Closing the last window
 follows the saved tray preference when that capability is available.
 
+Settings > Data & privacy offers **Start VERA at sign-in** in the installed Windows build, the deb and the AppImage
+(REQ-PLAT-0cd60061). `signInEntry` gives the entry of this system: a login item on Windows, named by the application
+id, and `<configuration folder>/autostart/<executable>.desktop` on Linux, which names the
+file in `APPIMAGE` when VERA itself runs from that AppImage. The entry starts the program with `--background`. `startAtSignIn` serves `app.settings.startAtSignIn.get` and
+`.set` and reads the entry again after each change, because Windows reports no failure (REQ-REL-96566028).
+
+With `--background`, `showDesktop` creates the window hidden and `startInTray` shows the tray icon, or the window when
+the desktop shows no tray or the icon fails (REQ-UX-47f1e01a, REQ-REL-9a1b9e68). Everything else is as in any other start, so the
+scheduler, the updates and the notifications have no second path.
+
 The title-bar Activity dialog shows running sessions, pending approvals and questions, and up to 100
 unread successful replies across workbenches. The main process captures completion markers before
 native delivery, keeps them across renderer reloads, and starts empty on application restart.
@@ -90,6 +100,18 @@ and never below the 1024 by 640 minimum.
   onnxruntime.dll reads; without it ORT registers its Microsoft-telemetry ETW provider), while the main
   module loads (after the hoisted chunk imports and @vera/core's modules, none of which starts a worker), before any
   inference host or worker exists, so embedding and Whisper workers never start ONNX Runtime telemetry (REQ-SEC-b4170ade).
+- The entry of the system is the only state of the start at sign-in: `settings.json` holds no copy, because the user can
+  remove or disable the entry outside VERA. No start of VERA writes the entry; only the option, turning off the tray
+  option, and an update that renames the AppImage do (REQ-UX-c78f961e, REQ-PLAT-6827133d).
+- The start at sign-in needs the tray option (REQ-UX-01ab6f5d, REQ-UX-e1595b69). Turning it on stores the tray option
+  first, which stays on when the system then refuses the entry. Turning the tray option off removes the entry first;
+  when that is refused, the settings are not stored.
+- `BrowserWindow.maximize()` shows a hidden window. After a hidden start the saved maximized state is applied at the
+  first `show`, and is kept when the window is never shown (REQ-UX-67095201).
+- Linux accepts a tray icon also when nothing shows it. `waitForTray` asks the StatusNotifierWatcher through `busctl`,
+  once a second for 20 seconds, because at sign-in the desktop can show its tray later than it starts VERA.
+- A second start with `--background` leaves the running window as it is, and asks for no restart while VERA closes. A
+  restart leaves `--background` out, because the user asked for the window (REQ-FUNC-9db06c04, REQ-FUNC-96eca699).
 - Identity and userData precede the instance lock; the losing process exits before creating a window.
 - Portable/explicit override directories are created before Electron setPath, readiness and the
   instance lock; real creation failures propagate. At ready, the credential load starts and settings and the
@@ -112,6 +134,7 @@ and never below the 1024 by 640 minimum.
 | Change requested | Start with | Focused verification |
 |---|---|---|
 | Launch/instance behavior | `src/main/index.ts` | built shell acceptance |
+| Start at sign-in, start in the tray | `src/main/sign-in-entry.ts`, `background-start.ts`, `showDesktop` in `index.ts` | sign-in-entry.test.ts, background-start.test.ts, tray-on-close.spec.ts |
 | Asset/security policy | `src/main/security.ts`, `content-policy.ts` | content-policy.test.ts; built image-preview.spec.ts security assertions |
 | Native session notifications | `src/main/session-notifications.ts`, `session-notification-copy.ts` | session-notifications.test.ts, background-sessions.spec.ts and session-question.spec.ts |
 | In-app Activity | `src/main/unread-completions.ts`, `renderer/components/activity-view.tsx` | unread-completions.test.ts, background-sessions.spec.ts and session-question.spec.ts |
@@ -131,6 +154,7 @@ and never below the 1024 by 640 minimum.
 - `REQ-SEC-d6fdde98` — window.open is denied.
 - REQ-SEC-250c645c and REQ-SEC-dc8304bd govern default permission denial and the dictation grant.
 - `REQ-REL-9e5c0e0e` — a second process reuses the first instance.
+- `REQ-FUNC-f483a5f6`, `REQ-FUNC-fca04f24` — one entry for the current user, written and removed by the option.
 - `REQ-DATA-6c54a48f` — safe normal bounds survive restart.
 - `REQ-TEST-2308561a` — build-time test identity is fixed in emitted code.
 - `REQ-NFR-54822de2` — concurrent startup loads; the window does not wait for credentials.
@@ -150,6 +174,11 @@ Paths below are relative to `05_Software/src/apps/desktop/` unless qualified.
 - `src/main/index.ts` — lifecycle, lock, window creation and close ordering.
 - `src/main/security.ts`, `content-policy.ts` and its test — confined asset responses, image-only Blob policy and denial handlers.
 - `src/main/window-state.ts`, `window-state.test.ts` — storage and recovery semantics.
+- `src/main/sign-in-entry.ts`, `sign-in-entry.test.ts` — entry of each system and the channels of the option.
+- `src/main/background-start.ts`, `background-start.test.ts` — `--background`, the instance data and the wait for a tray.
+- `src/main/desktop-tray.ts` — tray icon and its menu.
+- `src/renderer/components/start-at-sign-in-setting.tsx` — the option on the page Data & privacy.
+- `05_Software/tests/e2e/tray-on-close.spec.ts` — tray option and starts in the background, with a stub for `busctl`.
 - `src/main/window-chrome.ts` — title bar overlay, window background and native role menus.
 - `src/main/embedding-warmup.ts`, `embedding-warmup.test.ts` — first-message embedding warm-up.
 - `05_Software/tests/e2e/startup.spec.ts` — failed credential load, dark background and opt-in startup timing

@@ -46,6 +46,7 @@ function setup(
 ) {
   const updaters = { latest: new FakeUpdater(stable), beta: new FakeUpdater(beta) };
   const log = vi.fn();
+  const renamed = vi.fn();
   const backend = new ElectronUpdateBackend({
     url,
     version: "1.0.0",
@@ -55,8 +56,9 @@ function setup(
     resources: "/unused",
     create: (name: UpdateChannel) => updaters[name] as never,
     log,
+    renamed,
   });
-  return { backend, updaters, log };
+  return { backend, updaters, log, renamed };
 }
 it("logs the update channel and HTTP error code without the response body", () => {
   const { updaters, log } = setup("1.2.0", "1.1.0-beta.2");
@@ -162,4 +164,9 @@ it("portable backend refuses artifact actions and publisher config requires a no
   expect(publisherConfigured("provider: generic\npublisherName: DDP Engineering")).toBe(true);
   for (const raw of ["", "publisherName: ''", "publisherName: []", "publisherName: [DDP, 42]"])
     expect(publisherConfigured(raw)).toBe(false);
+});
+it("reports the new file of an AppImage that an update renamed", () => {
+  const { updaters, renamed } = setup("1.1.0", "1.2.0-beta.1");
+  updaters.latest.emit("appimage-filename-updated", "/home/ana/VERA-1.1.0.AppImage");
+  expect(renamed).toHaveBeenCalledExactlyOnceWith("/home/ana/VERA-1.1.0.AppImage");
 });

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-67095201"
+
+title = "Keep the saved maximized state after a start in the background"
+
+status = "active"
+
+requirement = """
+When the window is shown for the first time after a start with --background, the desktop app shall give it the saved size and maximized state.
+"""
+
+verification = "Desktop test: a maximized window state is not lost by a start in the background that never shows the window, and the first opening gives a maximized window."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/tests/e2e/tray-on-close.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Maximizing a hidden window shows it, so it waits for the first opening."
+
+created = 2026-12-23
+updated = 2026-12-23

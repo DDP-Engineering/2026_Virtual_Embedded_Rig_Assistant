@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-PLAT-0cd60061"
+
+title = "Offer the start at sign-in only in installed builds"
+
+status = "active"
+
+requirement = """
+The desktop app shall offer Start VERA at sign-in only in the installed Windows build, the deb and the AppImage.
+"""
+
+verification = "Unit test: a build that is not packaged, the portable Windows build and another system get no entry, report the option as unavailable, refuse to turn it on with DENIED and never call the system. Component test: the switch is absent when the option is unavailable."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/sign-in-entry.ts", "05_Software/src/apps/desktop/src/renderer/components/start-at-sign-in-setting.tsx", "05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/sign-in-entry.test.ts", "05_Software/src/apps/desktop/src/renderer/components/privacy-settings.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "A development build and the portable ZIP have no fixed place, and share the identity of the installed VERA."
+
+created = 2026-12-23
+updated = 2026-12-23

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-PLAT-6827133d"
+
+title = "Follow the AppImage that an update renamed"
+
+status = "active"
+
+requirement = """
+When an update gives the AppImage another file name while VERA starts at sign-in, the desktop app shall change the entry to the new file.
+"""
+
+verification = "Unit test: the event of the updater reaches the entry; an entry that is on names the new file, and one that is missing or disabled is not written."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/sign-in-entry.ts", "05_Software/src/apps/desktop/src/main/update-backend.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/sign-in-entry.test.ts", "05_Software/src/apps/desktop/src/main/update-backend.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "The file name of the AppImage holds the version, so the entry would name a file that is gone."
+
+created = 2026-12-23
+updated = 2026-12-23
