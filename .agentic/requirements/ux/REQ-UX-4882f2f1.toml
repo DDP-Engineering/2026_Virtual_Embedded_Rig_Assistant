@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-4882f2f1"
+
+title = "Stop at the largest number of tasks"
+
+status = "active"
+
+requirement = """
+While 50 tasks exist, the Scheduled tasks page shall disable New task.
+"""
+
+verification = "Component test: New task is enabled with 49 tasks and disabled with 50."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

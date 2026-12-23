@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-db632918"
+
+title = "Start a new task with the values of its workbench"
+
+status = "active"
+
+requirement = """
+When the user starts a new scheduled task, the editor shall propose the role, the model and the permission mode of the chosen workbench, with Ask in place of Bypass.
+"""
+
+verification = "Component test: for a workbench in Auto-edit the new task proposes Auto-edit, for one in Bypass it proposes Ask, and role and model name the values of the workbench; another workbench replaces a mode that the user did not choose and keeps one that the user chose; Save of a new task waits for the values of the workbench, but not for the reasoning levels of the model. Main process test: the values come from the configuration of a workbench that is not open."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-task-editor.tsx", "05_Software/src/apps/desktop/src/main/schedule-channels.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/apps/desktop/src/main/provider-gateway.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts", "05_Software/src/apps/desktop/src/main/schedule-channels.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

@@ -10,7 +10,7 @@ This page takes you from the first start to a first answer with citations. It ta
 
 ## First start
 
-VERA opens on **Home**, which lists your **Workbenches** and offers **Create a workbench**. The sidebar holds **New Workbench**, **Open Workbench** and **Plugins**; **Settings** is at the bottom of the sidebar.
+VERA opens on **Home**, which lists your **Workbenches** and offers **Create a workbench**. The sidebar holds **New Workbench**, **Open Workbench**, **Plugins** and **Scheduled tasks**; **Settings** is at the bottom of the sidebar.
 
 To change the interface language first, open **Settings** → **Appearance and language** and choose an **Interface language**.
 

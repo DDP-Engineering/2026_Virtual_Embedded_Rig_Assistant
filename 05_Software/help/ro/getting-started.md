@@ -10,7 +10,7 @@ Această pagină te duce de la prima pornire la un prim răspuns cu citări. Dur
 
 ## Prima pornire
 
-VERA se deschide pe **Acasă**, care îți afișează **Workbench-uri** și oferă **Creează un workbench**. Bara laterală conține **Workbench nou**, **Deschide workbench** și **Pluginuri**; **Setări** se află în partea de jos a barei laterale.
+VERA se deschide pe **Acasă**, care îți afișează **Workbench-uri** și oferă **Creează un workbench**. Bara laterală conține **Workbench nou**, **Deschide workbench**, **Pluginuri** și **Sarcini programate**; **Setări** se află în partea de jos a barei laterale.
 
 Pentru a schimba mai întâi limba interfeței, deschide **Setări** → **Aspect și limbă** și alege o valoare la **Limba interfeței**.
 

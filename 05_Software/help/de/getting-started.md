@@ -10,7 +10,7 @@ Diese Seite führt Sie vom ersten Start bis zu einer ersten Antwort mit Quellenv
 
 ## Erster Start
 
-VERA öffnet sich auf **Start**, wo Ihre **Workbenches** aufgelistet sind und **Workbench erstellen** angeboten wird. Die Seitenleiste enthält **Neuer Workbench**, **Workbench öffnen** und **Plugins**; **Einstellungen** befindet sich unten in der Seitenleiste.
+VERA öffnet sich auf **Start**, wo Ihre **Workbenches** aufgelistet sind und **Workbench erstellen** angeboten wird. Die Seitenleiste enthält **Neuer Workbench**, **Workbench öffnen**, **Plugins** und **Geplante Aufgaben**; **Einstellungen** befindet sich unten in der Seitenleiste.
 
 Um zuerst die Sprache der Oberfläche zu ändern, öffnen Sie **Einstellungen** → **Darstellung und Sprache** und wählen Sie unter **Sprache der Oberfläche** eine Sprache.
 

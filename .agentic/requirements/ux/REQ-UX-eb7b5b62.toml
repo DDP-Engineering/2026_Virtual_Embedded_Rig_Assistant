@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-eb7b5b62"
+
+title = "Refuse a time that is no longer ahead"
+
+status = "active"
+
+requirement = """
+If a one-time task that is on would be saved with a new time that has passed at that moment, then the editor shall keep the draft, mark the time and say that it has passed.
+"""
+
+verification = "Component test: a new one-time task in the past, also one whose time passes while the editor is open, is not sent and shows the message; the same task one minute ahead is sent; a finished one-time task can be renamed, and one that gets a time ahead is sent as on."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-task-editor.tsx", "05_Software/src/apps/desktop/src/renderer/components/scheduled-task-when.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

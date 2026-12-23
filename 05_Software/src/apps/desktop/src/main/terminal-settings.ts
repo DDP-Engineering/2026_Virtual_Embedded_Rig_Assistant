@@ -4,6 +4,7 @@ import {
   advancedPatchSchema,
   advancedScope,
   boundLayouts,
+  irreversibleRules,
   isTerminalProfileKey,
   modelReferenceSchema,
   permissionModeSchema,
@@ -33,11 +34,9 @@ async function bypassRules(
   const { folder, config } = workbench.getSnapshot();
   const installed = await host.pluginListings.list(folder, true);
   const enabled = current?.plugins.enabled ?? workbench.enabledPlugins(config.id);
-  const rules = installed
-    .filter((p) => enabled.includes(p.id) && !p.issues.length && p.tier !== "trial")
-    .flatMap((p) =>
-      (p.irreversible ?? []).map((r) => `${p.name ?? p.id}: ${r.match}${r.note ? ` — ${r.note}` : ""}`),
-    );
+  const rules = irreversibleRules(installed, enabled).map(
+    ({ plugin, match, note }) => `${plugin}: ${match}${note ? ` — ${note}` : ""}`,
+  );
   return { rules, token: createHash("sha256").update(JSON.stringify(rules)).digest("hex") };
 }
 

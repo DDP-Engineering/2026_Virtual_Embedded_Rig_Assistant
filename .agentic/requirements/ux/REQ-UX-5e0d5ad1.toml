@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-5e0d5ad1"
+
+title = "Say that the session of a run is gone"
+
+status = "active"
+
+requirement = """
+If the session of a chosen run no longer exists or its workbench cannot be opened, then the page shall stay open and say so at that run.
+"""
+
+verification = "Component test: a request that finds no session shows the message, and a request that the user cancels at the question about unsaved edits shows none; a session whose workbench cannot be opened is reported at the run too."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.tsx", "05_Software/src/apps/desktop/src/renderer/App.tsx", "05_Software/src/apps/desktop/src/renderer/components/scheduled-task-run.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts", "05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks-app.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

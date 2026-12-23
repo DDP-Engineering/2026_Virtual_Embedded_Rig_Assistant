@@ -83,6 +83,7 @@ Datele aplicației se află într-un singur folder:
 |---|---|
 | `settings.json` | Preferințe, conexiuni la furnizori fără chei, workbench-uri recente |
 | `credentials.json` | Chei și tokenuri de autentificare, criptate acolo unde sistemul permite |
+| `scheduled-tasks.json` | [Sarcinile programate](scheduled-tasks.md) și istoricul rulărilor lor |
 | `logs/` | Fișiere jurnal zilnice |
 | `plugins/` | Pluginurile instalate și programele instalate de VERA pentru ele |
 | `window-state.json` | Dimensiunea și poziția ferestrei |

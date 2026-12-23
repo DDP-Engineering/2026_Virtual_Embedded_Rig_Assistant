@@ -1,5 +1,10 @@
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
-import { type PermissionMode, permissionModeSchema } from "@vera/shared";
+import {
+  type IrreversibleRule,
+  irreversibleRules,
+  type PermissionMode,
+  permissionModeSchema,
+} from "@vera/shared";
 import { TriangleAlert } from "lucide-react";
 import { type RefObject, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -7,22 +12,16 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
 import { ErrorMessage } from "./error-message.js";
 
-interface IrreversibleRule {
-  plugin: string;
-  match: string;
-  note?: string | undefined;
-}
-async function irreversibleRules(client: QueryClient, workbenchId: string): Promise<IrreversibleRule[]> {
+async function openWorkbenchRules(client: QueryClient, workbenchId: string): Promise<IrreversibleRule[]> {
   const plugins = await client.fetchQuery({
     queryKey: ["plugins.list", workbenchId],
     queryFn: () => api.invoke("plugins.list", { workbenchId }),
     staleTime: 0,
   });
-  return plugins
-    .filter((plugin) => plugin.enabled && !plugin.issues.length && plugin.tier !== "trial")
-    .flatMap((plugin) =>
-      (plugin.irreversible ?? []).map((rule) => ({ plugin: plugin.name ?? plugin.id, ...rule })),
-    );
+  return irreversibleRules(
+    plugins,
+    plugins.flatMap(({ enabled, id }) => (enabled ? [id] : [])),
+  );
 }
 
 export function PermissionPicker({
@@ -31,12 +30,16 @@ export function PermissionPicker({
   change,
   label,
   workbenchId,
+  rules,
 }: {
   mode: PermissionMode;
   disabled: boolean;
   change: (mode: PermissionMode) => void | Promise<void>;
   label?: string;
+  /** The open workbench whose irreversible commands the confirmation lists. */
   workbenchId?: string | undefined;
+  /** Gives these commands for a workbench that need not be open. */
+  rules?: (() => Promise<IrreversibleRule[]>) | undefined;
 }) {
   const { t } = useTranslation();
   const client = useQueryClient();
@@ -60,9 +63,10 @@ export function PermissionPicker({
     setError(undefined);
     try {
       if (next === "bypass" && !confirmed) {
-        const rules = workbenchId ? await irreversibleRules(client, workbenchId).catch(() => []) : [];
+        const load = rules ?? (async () => (workbenchId ? openWorkbenchRules(client, workbenchId) : []));
+        const found = await load().catch(() => []);
         if (!alive.current) return;
-        setIrreversible(rules);
+        setIrreversible(found);
         setWarning(true);
       } else {
         await change(next);
@@ -117,20 +121,21 @@ export function PermissionPicker({
   );
 }
 
-function BypassWarning({
+/** The confirmation before Bypass applies. It gives the focus back to `opener`. */
+export function BypassWarning({
   opener,
   irreversible,
-  pending,
-  disabled,
+  pending = false,
+  disabled = false,
   error,
   cancel,
   confirm,
 }: {
   opener: RefObject<HTMLSelectElement | null>;
   irreversible: IrreversibleRule[];
-  pending: boolean;
-  disabled: boolean;
-  error: unknown;
+  pending?: boolean;
+  disabled?: boolean;
+  error?: unknown;
   cancel: () => void;
   confirm: () => void;
 }) {

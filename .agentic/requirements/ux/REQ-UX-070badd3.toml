@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-070badd3"
+
+title = "Ask before unsaved task edits are lost"
+
+status = "active"
+
+requirement = """
+When the user leaves the Scheduled tasks page by any other navigation while a task has unsaved edits, VERA shall ask to discard them and stay on the page when the user declines.
+"""
+
+verification = "App test: edit a task, choose Plugins, Settings, Help and a session: the question appears; declined, the page keeps the draft; accepted, the other page opens. Without edits there is no question."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/App.tsx", "05_Software/src/apps/desktop/src/renderer/components/scheduled-task-editor.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks-app.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

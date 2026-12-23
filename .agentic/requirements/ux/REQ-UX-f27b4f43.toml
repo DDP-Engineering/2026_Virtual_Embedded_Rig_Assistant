@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-f27b4f43"
+
+title = "Open the scheduled tasks from the sidebar"
+
+status = "active"
+
+requirement = """
+When the user chooses Scheduled tasks below Plugins in the sidebar, VERA shall open the Scheduled tasks page and keep an open workbench editor and its draft.
+"""
+
+verification = "Shell test: the entry with its icon and name follows Plugins, also in the collapsed sidebar, is marked as the current page and calls its action. App test: the page opens, and the workbench chosen again in the sidebar gives back the open editor with its draft."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/shell.tsx", "05_Software/src/apps/desktop/src/renderer/App.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks-app.test.ts", "05_Software/src/apps/desktop/src/renderer/components/shell.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

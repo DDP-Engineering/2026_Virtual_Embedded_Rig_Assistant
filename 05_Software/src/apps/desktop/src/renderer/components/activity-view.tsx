@@ -28,7 +28,7 @@ export function ActivityView({
   workbenches: RecentWorkbenchState[] | undefined;
   pending: boolean;
   shownSession?: ActivitySessionTarget | undefined;
-  openSession: (target: Target, questionId?: string) => Promise<boolean>;
+  openSession: (target: Target, questionId?: string) => Promise<boolean | undefined>;
 }) {
   const { t } = useTranslation();
   const titleId = useId();

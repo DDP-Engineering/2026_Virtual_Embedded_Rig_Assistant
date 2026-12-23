@@ -83,6 +83,7 @@ Application data is in one folder:
 |---|---|
 | `settings.json` | Preferences, provider connections without keys, recent workbenches |
 | `credentials.json` | Keys and sign-in tokens, encrypted where the system allows |
+| `scheduled-tasks.json` | [Scheduled tasks](scheduled-tasks.md) and the history of their runs |
 | `logs/` | Daily log files |
 | `plugins/` | Installed plugins and the programs VERA installed for them |
 | `window-state.json` | Window size and position |

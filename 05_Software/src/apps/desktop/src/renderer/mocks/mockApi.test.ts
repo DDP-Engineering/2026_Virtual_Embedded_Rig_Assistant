@@ -73,6 +73,46 @@ it("mock announces session activity when a turn starts, waits for and receives a
   expect(seen.length).toBeGreaterThan(1);
   off();
 });
+it("mock scheduled tasks are saved, run at once and deleted, and announce each change", async () => {
+  const { api } = createMockApi(undefined, "chat");
+  const listed = await api.invoke("schedule.list", {});
+  expect(listed.map(({ runs }) => runs.at(-1)?.result)).toEqual(["completed", "failed", "stopped", "failed"]);
+  expect(listed.map(({ enabled, next }) => enabled === (next !== null))).toEqual([true, true, true, true]);
+  const changed = vi.fn();
+  const off = api.subscribe("app", (event) => event.type === "schedule.changed" && changed());
+  const { workbench } = listed[0] ?? {};
+  if (!workbench) throw Error("task missing");
+  await api.invoke("workbench.open", { folder: workbench.folder });
+  const input = {
+    name: "Smoke test",
+    enabled: true,
+    workbench,
+    prompt: "Run the smoke test.",
+    modelRef: null,
+    reasoning: null,
+    role: null,
+    mode: "bypass" as const,
+    when: { kind: "days" as const, time: "08:00", days: [1] },
+    runMissed: true,
+  };
+  await expect(api.invoke("schedule.save", input)).rejects.toMatchObject({ code: "DENIED" });
+  const { id } = await api.invoke("schedule.save", { ...input, acknowledged: true });
+  await api.invoke("schedule.run", { id });
+  const run = async () => (await api.invoke("schedule.list", {})).find((task) => task.id === id)?.runs.at(-1);
+  expect(await run()).toMatchObject({ reason: "manual", result: "running", sessionId: expect.any(String) });
+  await expect(api.invoke("schedule.run", { id })).rejects.toMatchObject({ code: "BUSY" });
+  await vi.waitFor(async () => expect((await run())?.result).toBe("completed"), 4000);
+  expect(changed.mock.calls.length).toBeGreaterThan(2);
+  await api.invoke("schedule.delete", { id });
+  expect(await run()).toBeUndefined();
+  const values = (folder: string, workbenchId: string) =>
+    api.invoke("schedule.workbench", { folder, workbenchId });
+  expect(await values(workbench.folder, workbench.id)).toMatchObject({ mode: "ask", role: "electronics" });
+  await expect(values("/mock/moved-board", workbench.id)).rejects.toMatchObject({
+    messageKey: "workbench.missing",
+  });
+  off();
+});
 it("mock skills create/edit/toggle isolate workbenches and reject stale or read-only mutations", async () => {
   const { api } = createMockApi();
   const wb = await api.invoke("workbench.create", { folder: "C:/mock/skills", name: "Skills" });

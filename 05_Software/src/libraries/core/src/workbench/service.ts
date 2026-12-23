@@ -790,6 +790,10 @@ export class WorkbenchService {
     if (ignored(path) || ignored(`${path}/`)) throw veraError("DENIED");
     return path;
   }
+  /** The configuration of a workbench that need not be open. */
+  async configuration(input: string): Promise<WorkbenchConfig> {
+    return this.config(await this.folder(input));
+  }
   inspect(input: string): Promise<WorkbenchInspection> {
     return this.run(async () => {
       const folder = await this.folder(input);

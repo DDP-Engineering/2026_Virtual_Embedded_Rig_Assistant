@@ -150,6 +150,7 @@ import { ProvisionerHosts } from "./provisioner-hosts.js";
 import { recoverRenderer } from "./renderer-recovery.js";
 import { openPath, revealPath, revealWorkbench } from "./reveal-path.js";
 import { RunPresentation } from "./run-presentation.js";
+import { scheduleChannels } from "./schedule-channels.js";
 import { taskWorkbenches } from "./scheduled-runs.js";
 import { bundledResponse, installSessionPolicy, secureSession, secureWindow } from "./security.js";
 import { exportSession } from "./session-export.js";
@@ -752,8 +753,12 @@ const sessionNotifications = new SessionNotifications({
     if (window.isMinimized()) window.restore();
     if (!window.isVisible()) window.show();
     window.focus();
-    if (token)
-      emitAppEvent({ topic: "app", id: "app", event: { type: "session.notification.clicked", token } });
+    emitAppEvent({
+      topic: "app",
+      id: "app",
+      // Only the notification of a scheduled run that failed without a session has no token.
+      event: token ? { type: "session.notification.clicked", token } : { type: "schedule.show" },
+    });
   },
   playSound: (sound) =>
     emitAppEvent({ topic: "app", id: "app", event: { type: "session.notification.sound", sound } }),
@@ -912,12 +917,14 @@ async function closeArchivedBrowser(
   if (browser instanceof AgentBrowser) browser.clearPresentation();
   await browserHost.closeSession({ workbenchId: snapshot.config.id, sessionId });
 }
+const scheduledTasks = new ScheduledTaskStore({
+  userData: dataLocations.paths.userData,
+  files: createFileAccess(systemClock),
+  now: () => systemClock.now(),
+  changed: () => emitAppEvent({ topic: "app", id: "app", event: { type: "schedule.changed" } }),
+});
 const taskScheduler = new TaskScheduler({
-  store: new ScheduledTaskStore({
-    userData: dataLocations.paths.userData,
-    files: createFileAccess(systemClock),
-    now: () => systemClock.now(),
-  }),
+  store: scheduledTasks,
   now: () => systemClock.now(),
   turns: turnLimit,
   open: taskWorkbenches({
@@ -1975,6 +1982,15 @@ ipcMain.handle(
           },
           { purpose: "metadata" },
         ),
+      ...scheduleChannels({
+        store: scheduledTasks,
+        scheduler: taskScheduler,
+        now: () => systemClock.now(),
+        settings: () => settings.get().settings,
+        configuration: (folder) => workbench().configuration(folder),
+        plugins: (folder) => pluginListings.list(folder),
+        reasoning: (modelRef) => modelGateway.reasoningOptions(modelRef),
+      }),
       "session.reasoning.get": ({ sessionId, modelRef }) =>
         router.inSession(sessionId, (s) => s.reasoningOptions(sessionId, modelRef)),
       "session.reasoning.set": ({ sessionId, modelRef, reasoning }) =>

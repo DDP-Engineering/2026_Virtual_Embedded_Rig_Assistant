@@ -460,6 +460,10 @@ export const pluginCompositionSchema = z.strictObject({
     .optional(),
 });
 export type PluginComposition = z.infer<typeof pluginCompositionSchema>;
+const irreversibleMatchSchema = z.strictObject({
+  match: z.string().min(1).max(1024),
+  note: z.string().min(1).max(512).optional(),
+});
 export const pluginInstalledSchema = z.strictObject({
   id: z.string().min(1).max(255),
   issues: z.array(pluginIssueSchema).max(PLUGIN_LIMITS.issues),
@@ -475,16 +479,24 @@ export const pluginInstalledSchema = z.strictObject({
     .regex(/^[0-9a-f]{64}$/)
     .optional(),
   installedAt: z.iso.datetime().optional(),
-  irreversible: z
-    .array(
-      z.strictObject({ match: z.string().min(1).max(1024), note: z.string().min(1).max(512).optional() }),
-    )
-    .max(512)
-    .optional(),
+  irreversible: z.array(irreversibleMatchSchema).max(512).optional(),
   manifest: pluginManifestSchema.optional(),
   composition: pluginCompositionSchema.optional(),
 });
 export type PluginInstalled = z.infer<typeof pluginInstalledSchema>;
+export const irreversibleRuleSchema = irreversibleMatchSchema.extend({ plugin: z.string().min(1) });
+export type IrreversibleRule = z.infer<typeof irreversibleRuleSchema>;
+/** The irreversible commands that Bypass would run without asking, from the plugins that can run. */
+export function irreversibleRules(
+  installed: readonly PluginInstalled[],
+  enabled: readonly string[],
+): IrreversibleRule[] {
+  return installed
+    .filter(({ id, issues, tier }) => enabled.includes(id) && !issues.length && tier !== "trial")
+    .flatMap(({ id, name, irreversible }) =>
+      (irreversible ?? []).map((rule) => ({ ...rule, plugin: name ?? id })),
+    );
+}
 export const pluginReviewSchema = z.strictObject({
   path: z.string().min(1).max(4096),
   kind: z.enum(["folder", "zip"]),

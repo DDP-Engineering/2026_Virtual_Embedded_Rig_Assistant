@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-85e66d7e"
+
+title = "Report a damaged task file on the page"
+
+status = "active"
+
+requirement = """
+If the file of the scheduled tasks is damaged, then the page shall name the file in its error and offer no new task.
+"""
+
+verification = "Component test: the error contains the path of the file in the four languages and New task is disabled."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.tsx", "05_Software/src/apps/desktop/src/renderer/components/error-message.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

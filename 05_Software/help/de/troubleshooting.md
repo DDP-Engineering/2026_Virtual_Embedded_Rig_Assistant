@@ -83,6 +83,7 @@ Die Anwendungsdaten liegen in einem Ordner:
 |---|---|
 | `settings.json` | Einstellungen, Anbieterverbindungen ohne Schlüssel, zuletzt verwendete Workbenches |
 | `credentials.json` | Schlüssel und Anmeldetokens, verschlüsselt, soweit das System es erlaubt |
+| `scheduled-tasks.json` | [Geplante Aufgaben](scheduled-tasks.md) und der Verlauf ihrer Läufe |
 | `logs/` | Tägliche Protokolldateien |
 | `plugins/` | Installierte Plugins und die Programme, die VERA für sie installiert hat |
 | `window-state.json` | Fenstergröße und -position |

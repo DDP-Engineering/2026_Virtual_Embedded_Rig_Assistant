@@ -164,6 +164,13 @@ export class ProviderGateway {
       return { acceptsImages: acceptsImages(this.api.capabilities(reference)) };
     });
   }
+  /** The reasoning levels of a model outside a session. */
+  reasoningOptions(reference: string): Promise<string[]> {
+    return this.track(async () => {
+      await this.api.prepareModel?.(reference);
+      return [...(this.api.capabilities(reference).reasoningOptions ?? [])];
+    });
+  }
   models(id: string, signal?: AbortSignal): Promise<ProviderCatalog> {
     return this.track(async () =>
       providerCatalogSchema.parse(

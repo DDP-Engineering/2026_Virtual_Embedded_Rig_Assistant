@@ -7,6 +7,22 @@ import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 import { ErrorMessage } from "../error-message.js";
 
+export function useReasoningNames(): Record<string, string> {
+  const { t } = useTranslation();
+  return {
+    off: t("discovery.off"),
+    on: t("discovery.on"),
+    low: t("discovery.low"),
+    medium: t("discovery.medium"),
+    high: t("discovery.high"),
+    xhigh: t("discovery.xhigh"),
+    none: t("chat.reasoningNone"),
+    minimal: t("chat.reasoningMinimal"),
+    max: t("chat.reasoningMax"),
+    ultra: t("chat.reasoningUltra"),
+  };
+}
+
 export function ReasoningPicker({
   sessionId,
   state,
@@ -55,18 +71,7 @@ export function ReasoningPicker({
     observed.current = state.reasoning;
     if (configured) void refetch();
   }, [state.reasoning, configured, refetch]);
-  const names: Record<string, string> = {
-    off: t("discovery.off"),
-    on: t("discovery.on"),
-    low: t("discovery.low"),
-    medium: t("discovery.medium"),
-    high: t("discovery.high"),
-    xhigh: t("discovery.xhigh"),
-    none: t("chat.reasoningNone"),
-    minimal: t("chat.reasoningMinimal"),
-    max: t("chat.reasoningMax"),
-    ultra: t("chat.reasoningUltra"),
-  };
+  const names = useReasoningNames();
   const error = metadata.error ?? failure;
   const notice =
     error != null && noticeHost ? createPortal(<ErrorMessage error={error} />, noticeHost) : null;

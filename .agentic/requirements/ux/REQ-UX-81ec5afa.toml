@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-81ec5afa"
+
+title = "Run a task at once from the list"
+
+status = "active"
+
+requirement = """
+When the user chooses Run now for a task, the page shall request a run at once and show the reason when it is refused.
+"""
+
+verification = "Component test: Run now sends the ID of the task once; BUSY and TURN_LIMIT give their messages at the task. Main process test: the request reaches the scheduler and its refusal comes back."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.tsx", "05_Software/src/apps/desktop/src/main/schedule-channels.ts", "05_Software/src/apps/desktop/src/renderer/components/scheduled-task-run.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts", "05_Software/src/apps/desktop/src/main/schedule-channels.test.ts", "05_Software/tests/e2e/scheduled-tasks.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

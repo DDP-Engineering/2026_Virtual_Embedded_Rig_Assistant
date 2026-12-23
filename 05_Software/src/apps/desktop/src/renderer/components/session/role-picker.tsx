@@ -3,6 +3,32 @@ import { UserRound } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { roleDescription, roleName } from "../prompt-role-labels.js";
 
+/** The built-in and the custom roles, and `missing`, a chosen role that no longer exists. */
+export function RoleOptions({
+  customRoles,
+  missing = null,
+}: {
+  customRoles: readonly CustomRole[];
+  missing?: PromptRole | null;
+}) {
+  const { t } = useTranslation();
+  return (
+    <>
+      {promptRoleIds.map((id) => (
+        <option key={id} value={id}>
+          {roleName(t, id)}
+        </option>
+      ))}
+      {customRoles.map(({ id, name, description }) => (
+        <option key={id} value={id} title={description}>
+          {name}
+        </option>
+      ))}
+      {missing && <option value={missing}>{roleName(t, missing)}</option>}
+    </>
+  );
+}
+
 /** The session's prompt role beside the model selector; `role` is the effective role, null for no role. */
 export function RolePicker({
   role,
@@ -29,16 +55,7 @@ export function RolePicker({
         onChange={(event) => change((event.target.value || null) as PromptRole | null)}
       >
         <option value="">{t("projects.promptProfile.roleNone")}</option>
-        {promptRoleIds.map((id) => (
-          <option key={id} value={id}>
-            {roleName(t, id)}
-          </option>
-        ))}
-        {customRoles.map(({ id, name, description: tooltip }) => (
-          <option key={id} value={id} title={tooltip}>
-            {name}
-          </option>
-        ))}
+        <RoleOptions customRoles={customRoles} />
       </select>
     </label>
   );

@@ -3,6 +3,7 @@ import {
   type ActivitySessionTarget,
   resolveFileOpenMode,
   type SessionSummary,
+  supportsMinimizeToTray,
   type WorkbenchSnapshot,
 } from "@vera/shared";
 import { Activity } from "lucide-react";
@@ -35,6 +36,7 @@ import {
 } from "./components/plugin-library.js";
 import { Plugins } from "./components/plugins.js";
 import { RunsTab } from "./components/runs-tab.js";
+import { ScheduledTasks } from "./components/scheduled-tasks.js";
 import { ArtifactsTab } from "./components/session/artifacts-tab.js";
 import { type Attachments, AttachmentsContext } from "./components/session/attachments.js";
 import { BookmarksTab } from "./components/session/bookmarks-tab.js";
@@ -76,7 +78,10 @@ export function App() {
   const { t } = useTranslation();
   const { confirm, confirmation } = useConfirmation();
   const [settings, setSettings] = useState(false);
-  const [plugins, setPlugins] = useState(false);
+  /** A page over the open workbench, which stays as it is until the user comes back. */
+  const [detour, setDetour] = useState<"plugins" | "schedule">();
+  const plugins = detour === "plugins";
+  const schedule = detour === "schedule";
   const [help, setHelp] = useState<string>();
   const [newWorkbench, setNewWorkbench] = useState(false);
   const [editor, setEditor] = useState<WorkbenchSnapshot>();
@@ -164,7 +169,7 @@ export function App() {
   const indexLease = bench.data?.indexLease;
   const [filesRequest, setFilesRequest] = useState<{ indexLease: number; sequence: number }>();
   const [planRequest, setPlanRequest] = useState<ActivitySessionTarget & { sequence: number }>();
-  const chatShown = chat && !settings && !plugins && !newWorkbench && !editor && help === undefined;
+  const chatShown = chat && !settings && !detour && !newWorkbench && !editor && help === undefined;
   const shownSessionId = chatShown ? activeSession : undefined;
   const shownSession = useMemo<ActivitySessionTarget | undefined>(
     () =>
@@ -221,7 +226,7 @@ export function App() {
           });
         }
         setNewWorkbench(false);
-        setPlugins(false);
+        setDetour(undefined);
         setHelp(undefined);
         setActiveSession(undefined);
         setChat(false);
@@ -265,7 +270,7 @@ export function App() {
       setComposerFocus(undefined);
       setActiveSession(id);
       setChat(true);
-      setPlugins(false);
+      setDetour(undefined);
       setHelp(undefined);
       setNewWorkbench(false);
       setSettings(false);
@@ -334,7 +339,7 @@ export function App() {
     } catch {}
   }, [lastFolder]);
   const otherPage = useRef(false);
-  otherPage.current = settings || plugins || help !== undefined || newWorkbench || !!editor;
+  otherPage.current = settings || !!detour || help !== undefined || newWorkbench || !!editor;
   const restoreStarted = useRef(false);
   const [restoreChat, setRestoreChat] = useState(false);
   useEffect(() => {
@@ -394,8 +399,9 @@ export function App() {
   );
   const openActivitySession = useCallback(
     async (target: ActivitySessionTarget & { completionId?: string }, questionId?: string) => {
-      let opened = false;
+      let opened: boolean | undefined;
       await navigateToAttention(async () => {
+        opened = false;
         const result = await api.invoke("session.activity.open", target);
         if (!result) return;
         setActivityOpen(false);
@@ -489,7 +495,7 @@ export function App() {
   const [settingsSaveSection, setSettingsSaveSection] = useState<string>();
   const emptyCanvas =
     !settings &&
-    !plugins &&
+    !detour &&
     help === undefined &&
     !newWorkbench &&
     !activeWorkbench &&
@@ -505,23 +511,23 @@ export function App() {
   const navigate = useCallback(
     async (value: boolean, nextSection?: string) => {
       if (value && settings && nextSection !== undefined) return setSection(nextSection);
-      if (!value && (plugins || help !== undefined)) {
+      if (!value && (detour || help !== undefined)) {
         if (!(await leaveSettings())) return false;
-        setPlugins(false);
+        setDetour(undefined);
         setHelp(undefined);
         return true;
       }
       if (!(value && settings) && !(await leaveEditor())) return false;
       if (nextSection !== undefined) setSettingsSection(nextSection);
       setSettings(value);
-      setPlugins(false);
+      setDetour(undefined);
       setHelp(undefined);
       setNewWorkbench(false);
       setEditor(undefined);
       if (!value && !settings) setChat(false);
       return true;
     },
-    [leaveEditor, leaveSettings, help, plugins, settings, setSection],
+    [leaveEditor, leaveSettings, help, detour, settings, setSection],
   );
   useEffect(() => {
     const open = () => {
@@ -535,7 +541,7 @@ export function App() {
     if (!(await leaveEditor())) return;
     setChat(true);
     setSettings(false);
-    setPlugins(false);
+    setDetour(undefined);
     setHelp(undefined);
     setNewWorkbench(false);
     setEditor(undefined);
@@ -545,30 +551,40 @@ export function App() {
     setNewWorkbench(true);
     setEditor(undefined);
     setSettings(false);
-    setPlugins(false);
+    setDetour(undefined);
     setHelp(undefined);
     setChat(false);
   }, [leaveEditor]);
-  const showPlugins = async () => {
-    if (attentionNavigation.current || (settings && !(await leaveSettings()))) return;
-    setPlugins(true);
-    setHelp(undefined);
-    setSettings(false);
-  };
+  const showDetour = useCallback(
+    async (page: "plugins" | "schedule") => {
+      if (attentionNavigation.current || (page !== detour && !(await leaveSettings()))) return;
+      setDetour(page);
+      setHelp(undefined);
+      setSettings(false);
+    },
+    [detour, leaveSettings],
+  );
+  useEffect(
+    () =>
+      api.subscribe("app", (event) => {
+        if (event.type === "schedule.show") void showDetour("schedule");
+      }),
+    [showDetour],
+  );
   const browsePlugins = () => {
     client.setQueryData<LibraryState>(libraryStateKey, (current) => ({
       ...(current ?? initialLibraryState),
       ...clearedLibraryFilters,
       page: 1,
     }));
-    void showPlugins();
+    void showDetour("plugins");
   };
   const showHelp = useCallback(
     async (page: string) => {
       if (attentionNavigation.current || !(await leaveSettings())) return;
       setHelp(page);
       setSettings(false);
-      setPlugins(false);
+      setDetour(undefined);
     },
     [leaveSettings],
   );
@@ -577,6 +593,7 @@ export function App() {
     settings,
     section,
     plugins,
+    schedule,
     workbench: newWorkbench || !!editor || !!activeWorkbench,
     chat: chat && !!benchId,
   });
@@ -600,7 +617,7 @@ export function App() {
         setNewWorkbench(true);
         setEditor(undefined);
         setSettings(false);
-        setPlugins(false);
+        setDetour(undefined);
         setHelp(undefined);
         setChat(false);
         return;
@@ -704,13 +721,13 @@ export function App() {
         disabled={sessionPending}
         settingsLoading={!snapshot.data}
         open={async (folder) => {
-          const resume = plugins && folder === editor?.folder && folder === activeWorkbench?.folder;
+          const resume = detour && folder === editor?.folder && folder === activeWorkbench?.folder;
           if (!(await (resume ? leaveSettings() : leaveEditor()))) return false;
           return operation(async () => {
             if (folder !== activeWorkbench?.folder)
               benchChanged(await api.invoke("workbench.open", { folder }));
             setNewWorkbench(false);
-            setPlugins(false);
+            setDetour(undefined);
             setHelp(undefined);
             setChat(false);
             if (!resume) setEditor(undefined);
@@ -739,7 +756,7 @@ export function App() {
             if (value) {
               if (value.indexLease !== indexLease) benchChanged(value);
               setNewWorkbench(false);
-              setPlugins(false);
+              setDetour(undefined);
               setHelp(undefined);
               setChat(false);
               openEditor(value);
@@ -904,7 +921,7 @@ export function App() {
                           if (!(await leaveEditor())) return;
                           setSettings(false);
                           setNewWorkbench(false);
-                          setPlugins(false);
+                          setDetour(undefined);
                           setHelp(undefined);
                           setChat(false);
                           openEditor(activeWorkbench, "interface");
@@ -916,11 +933,13 @@ export function App() {
                   pluginsSelected={plugins}
                   newWorkbench={showNewWorkbench}
                   openWorkbench={openWorkbench}
-                  showPlugins={showPlugins}
+                  scheduleSelected={schedule}
+                  showPlugins={() => void showDetour("plugins")}
+                  showSchedule={() => void showDetour("schedule")}
                   navigate={navigate}
                   showHelp={() => showHelp("index")}
                   canOpenHelpTab={() => chatShown && !!benchId && !attentionNavigation.current}
-                  detour={plugins || help !== undefined}
+                  detour={!!detour || help !== undefined}
                   activity={
                     <ActivityView
                       open={activityOpen}
@@ -954,7 +973,7 @@ export function App() {
                         editExclusions={async () => {
                           if (!activeWorkbench || !(await leaveSettings())) return;
                           setNewWorkbench(false);
-                          setPlugins(false);
+                          setDetour(undefined);
                           setHelp(undefined);
                           setChat(false);
                           openEditor(activeWorkbench, "documents");
@@ -1029,9 +1048,7 @@ export function App() {
                     inert={sessionPending && attentionNavigation.current}
                   >
                     <h2
-                      hidden={
-                        !settings && !plugins && help === undefined && !newWorkbench && !activeWorkbench
-                      }
+                      hidden={!settings && !detour && help === undefined && !newWorkbench && !activeWorkbench}
                       className="page-title"
                       key={settings ? "settings" : "welcome"}
                       ref={focusHeading}
@@ -1043,11 +1060,13 @@ export function App() {
                           ? t("help.title")
                           : plugins
                             ? t("projects.plugins")
-                            : newWorkbench
-                              ? t("projects.new")
-                              : editor
-                                ? t("projects.edit")
-                                : t("overview.title")}
+                            : schedule
+                              ? t("schedule.title")
+                              : newWorkbench
+                                ? t("projects.new")
+                                : editor
+                                  ? t("projects.edit")
+                                  : t("overview.title")}
                     </h2>
                     {(info.isPending || snapshot.isPending) && (
                       <p role="status" data-i18n="home.loading">
@@ -1088,11 +1107,11 @@ export function App() {
                         />
                       </Suspense>
                     )}
-                    <div hidden={settings || plugins || help !== undefined || !newWorkbench}>
+                    <div hidden={settings || !!detour || help !== undefined || !newWorkbench}>
                       <WorkbenchCreate
                         key={createdCount}
                         folder={createFolder}
-                        shown={!settings && !plugins && help === undefined && newWorkbench}
+                        shown={!settings && !detour && help === undefined && newWorkbench}
                         created={(value) => {
                           setCreatedCount((count) => count + 1);
                           setCreateFolder(undefined);
@@ -1119,7 +1138,7 @@ export function App() {
                         key={editor.config.id}
                         browsePlugins={browsePlugins}
                         openMemorySource={(id) => void selectLinkedSession(id)}
-                        shown={!settings && !plugins && help === undefined && !newWorkbench}
+                        shown={!settings && !detour && help === undefined && !newWorkbench}
                         workbench={editor}
                         request={editorRequest}
                         close={closeEditor}
@@ -1133,7 +1152,7 @@ export function App() {
                     <div
                       hidden={
                         settings ||
-                        plugins ||
+                        !!detour ||
                         help !== undefined ||
                         newWorkbench ||
                         !!editor ||
@@ -1144,7 +1163,7 @@ export function App() {
                         <Workbench
                           active={activeWorkbench}
                           showIndexDetails={
-                            !chat && !settings && !plugins && help === undefined && !newWorkbench && !editor
+                            !chat && !settings && !detour && help === undefined && !newWorkbench && !editor
                           }
                           changed={benchChanged}
                           closed={benchClosed}
@@ -1158,6 +1177,20 @@ export function App() {
                       )}
                     </div>
                     {help !== undefined && !settings && <HelpView page={help} open={setHelp} />}
+                    {schedule && (
+                      <ScheduledTasks
+                        workbenches={recent.data ?? []}
+                        activeFolder={activeWorkbench?.folder}
+                        closingStops={
+                          supportsMinimizeToTray(info.data?.platform) &&
+                          !!snapshot.data &&
+                          !snapshot.data.settings.minimizeToTrayOnClose
+                        }
+                        openTraySetting={() => void navigate(true, "data")}
+                        openSession={openActivitySession}
+                        dirtyChanged={setSettingsDirty}
+                      />
+                    )}
                     {plugins && (
                       <Plugins
                         dirtyChanged={setSettingsDirty}

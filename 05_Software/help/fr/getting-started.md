@@ -10,7 +10,7 @@ Cette page vous guide du premier démarrage jusqu’à une première réponse av
 
 ## Premier démarrage
 
-VERA s’ouvre sur **Accueil**, qui affiche vos **Bancs de travail** et propose **Créer un banc de travail**. La barre latérale contient **Nouveau banc**, **Ouvrir un banc** et **Plugins** ; **Paramètres** se trouve en bas de la barre latérale.
+VERA s’ouvre sur **Accueil**, qui affiche vos **Bancs de travail** et propose **Créer un banc de travail**. La barre latérale contient **Nouveau banc**, **Ouvrir un banc**, **Plugins** et **Tâches planifiées** ; **Paramètres** se trouve en bas de la barre latérale.
 
 Pour changer d’abord la langue de l’interface, ouvrez **Paramètres** → **Apparence et langue** et choisissez une **Langue de l’interface**.
 

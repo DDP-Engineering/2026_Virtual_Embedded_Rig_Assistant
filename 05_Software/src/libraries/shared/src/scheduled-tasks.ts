@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { veraErrorSchema } from "./errors.js";
+import { irreversibleRuleSchema } from "./plugins.js";
 import { reasoningOptionSchema } from "./provider-discovery.js";
 import { modelReferenceSchema } from "./providers.js";
 import { permissionModeSchema, promptRoleSchema, sessionIdSchema } from "./session.js";
@@ -78,6 +79,19 @@ export const scheduledTaskSchema = scheduledTaskInputSchema.extend({
   runs: z.array(taskRunSchema).max(scheduledTaskLimits.runs),
 });
 export type ScheduledTask = z.infer<typeof scheduledTaskSchema>;
+
+/** A task as the page lists it. `next` is null when it is off or has no time left. */
+export const listedTaskSchema = scheduledTaskSchema.extend({ next: z.iso.datetime().nullable() });
+export type ListedTask = z.infer<typeof listedTaskSchema>;
+
+/** What a task takes from its workbench, and what the user confirms before it runs there in Bypass. */
+export const taskWorkbenchValuesSchema = z.strictObject({
+  role: promptRoleSchema.nullable(),
+  modelRef: modelReferenceSchema.nullable(),
+  mode: permissionModeSchema,
+  irreversible: z.array(irreversibleRuleSchema),
+});
+export type TaskWorkbenchValues = z.infer<typeof taskWorkbenchValuesSchema>;
 
 /** The first time later than `after`, or nothing when none is left. */
 export function nextTime(when: TaskWhen, after: Date): Date | undefined {

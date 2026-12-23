@@ -38,7 +38,9 @@ export class ScheduledTaskStore {
   private readonly path: string;
   private readonly queue = new WriteQueue();
 
-  constructor(private readonly host: { files: FileAccess; userData: string; now: () => Date }) {
+  constructor(
+    private readonly host: { files: FileAccess; userData: string; now: () => Date; changed: () => void },
+  ) {
     this.path = join(host.userData, "scheduled-tasks.json");
   }
 
@@ -117,5 +119,6 @@ export class ScheduledTaskStore {
     const stored = storedSchema.safeParse({ schemaVersion: 1, tasks });
     if (!stored.success) throw veraError("INVALID");
     await this.host.files.writeAtomic(this.path, JSON.stringify(stored.data, null, 2));
+    this.host.changed();
   }
 }

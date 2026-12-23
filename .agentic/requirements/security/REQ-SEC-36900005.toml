@@ -1,10 +1,10 @@
 schema = 1
 id = "REQ-SEC-36900005"
-title = "Confirm switching an individual session to Full Access"
+title = "Confirm Full Access for a session or a scheduled task"
 status = "active"
-requirement = "If an IPC request switches a session to Bypass without explicit user acknowledgement, the host shall deny it."
-verification = "Invoke the validated mode handler without acknowledgement, cancel the Desktop warning, then confirm and verify only the chosen session changes."
-affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.tsx"]
-linked_tests = ["05_Software/src/libraries/core/src/sessions/delegation.test.ts", "05_Software/tests/e2e/session-delegation.spec.ts"]
+requirement = "If an IPC request switches a session to Bypass or saves a scheduled task in Bypass without explicit user acknowledgement, the host shall deny it."
+verification = "Invoke the validated mode handler without acknowledgement, cancel the Desktop warning, then confirm and verify only the chosen session changes. Save a new, an edited and a resumed task in Bypass without acknowledgement: DENIED and nothing stored; with it the task is stored."
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.tsx", "05_Software/src/apps/desktop/src/main/schedule-channels.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/sessions/delegation.test.ts", "05_Software/tests/e2e/session-delegation.spec.ts", "05_Software/src/apps/desktop/src/main/schedule-channels.test.ts", "05_Software/tests/e2e/scheduled-tasks.spec.ts"]
 created = 2026-11-21
-updated = 2026-11-21
+updated = 2026-12-23

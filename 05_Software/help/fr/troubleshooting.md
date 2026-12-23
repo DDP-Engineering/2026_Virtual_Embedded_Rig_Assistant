@@ -83,6 +83,7 @@ Les données de l’application se trouvent dans un seul dossier :
 |---|---|
 | `settings.json` | Préférences, connexions aux fournisseurs sans les clés, bancs de travail récents |
 | `credentials.json` | Clés et jetons de connexion, chiffrés lorsque le système le permet |
+| `scheduled-tasks.json` | [Tâches planifiées](scheduled-tasks.md) et historique de leurs exécutions |
 | `logs/` | Fichiers journaux quotidiens |
 | `plugins/` | Plugins installés et programmes que VERA a installés pour eux |
 | `window-state.json` | Taille et position de la fenêtre |

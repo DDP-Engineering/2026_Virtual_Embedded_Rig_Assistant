@@ -118,7 +118,7 @@ async function harness() {
   const reference = ({ folder, config }: typeof other) => ({ folder, id: config.id, name: config.name });
 
   const clock = { now: new Date(2026, 11, 21, 12) };
-  const store = new ScheduledTaskStore({ userData: root, files, now: () => clock.now });
+  const store = new ScheduledTaskStore({ userData: root, files, now: () => clock.now, changed: () => {} });
   const acquire = vi.fn((folder: string, guard: WorkbenchOpenGuard) => runtimes.acquire(folder, guard));
   const archived = vi.fn(async () => {});
   const failed = vi.fn();

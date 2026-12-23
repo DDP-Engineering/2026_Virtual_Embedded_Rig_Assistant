@@ -6,11 +6,14 @@ export function ModelSelect({
   value,
   change,
   disabled,
+  defaultLabel,
 }: {
   id: string;
   value: string | null;
   change: (model: string | null) => void;
   disabled?: boolean | undefined;
+  /** What no choice stands for; without it, the default model of the application. */
+  defaultLabel?: string | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const { models, connections } = useModelCatalog();
@@ -22,7 +25,7 @@ export function ModelSelect({
       disabled={disabled}
       onChange={(event) => change(event.target.value || null)}
     >
-      <option value="">{t("overview.appDefault")}</option>
+      <option value="">{defaultLabel ?? t("overview.appDefault")}</option>
       {value && !models.some((model) => model.reference === value) && (
         <option value={value}>{t("projects.modelUnavailable", { model: value })}</option>
       )}

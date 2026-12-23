@@ -167,6 +167,12 @@ import {
   providerTestResultSchema,
 } from "./providers.js";
 import {
+  listedTaskSchema,
+  scheduledTaskInputSchema,
+  scheduledTaskSchema,
+  taskWorkbenchValuesSchema,
+} from "./scheduled-tasks.js";
+import {
   customRolesSchema,
   messageImagesSchema,
   permissionModeSchema,
@@ -1158,6 +1164,31 @@ export const channels = {
       options: z.array(reasoningOptionSchema).max(16),
       selected: reasoningOptionSchema.nullable(),
     }),
+  ),
+  "schedule.list": defineChannel("schedule.list", z.strictObject({}), z.array(listedTaskSchema)),
+  "schedule.save": defineChannel(
+    "schedule.save",
+    scheduledTaskInputSchema.extend({ acknowledged: z.literal(true).optional() }),
+    scheduledTaskSchema,
+  ),
+  "schedule.delete": defineChannel(
+    "schedule.delete",
+    scheduledTaskSchema.pick({ id: true }),
+    z.strictObject({}),
+  ),
+  "schedule.run": defineChannel("schedule.run", scheduledTaskSchema.pick({ id: true }), z.strictObject({})),
+  "schedule.workbench": defineChannel(
+    "schedule.workbench",
+    z.strictObject({
+      folder: z.string().min(1),
+      workbenchId: workbenchIdSchema,
+    }),
+    taskWorkbenchValuesSchema,
+  ),
+  "schedule.reasoning": defineChannel(
+    "schedule.reasoning",
+    z.strictObject({ modelRef: modelReferenceSchema }),
+    z.array(reasoningOptionSchema).max(16),
   ),
   "session.reasoning.set": defineChannel(
     "session.reasoning.set",

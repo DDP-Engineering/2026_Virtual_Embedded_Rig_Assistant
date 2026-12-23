@@ -205,6 +205,12 @@ it("infers registry types and returns validated metadata", async () => {
     | "skills.save"
     | "skills.toggle"
     | "plugins.list"
+    | "schedule.list"
+    | "schedule.save"
+    | "schedule.delete"
+    | "schedule.run"
+    | "schedule.reasoning"
+    | "schedule.workbench"
     | "plugins.install"
     | "plugins.promote"
     | "plugins.export"
@@ -494,6 +500,38 @@ it("workbench subscriptions filter id/schema and validate config/pinned/completi
   await expect(
     bridge.invoke("workbench.config.update", { patch: { id: "bad" } } as never),
   ).rejects.toMatchObject({ code: "INVALID" });
+});
+
+it("transports a scheduled task and rejects what only the scheduler records before transport", async () => {
+  const { bridge, transport } = fixture();
+  const task: Request<"schedule.save"> = {
+    name: "Nightly build",
+    enabled: true,
+    workbench: { folder: "/work/rig", id: "wb_01ARZ3NDEKTSV4RRFFQ69G5FAV", name: "Rig" },
+    prompt: "Build the firmware.",
+    modelRef: null,
+    reasoning: null,
+    role: null,
+    mode: "bypass",
+    when: { kind: "days", time: "02:00", days: [1, 5] },
+    runMissed: true,
+    acknowledged: true,
+  };
+  const stored = { handledUntil: "2026-12-22T00:00:00.000Z", runs: [] };
+  const { acknowledged: _, ...saved } = { ...task, id: "7b0f0f9e-6a51-4c5c-8a3f-0b8b3a7c9d10", ...stored };
+  transport.invoke.mockResolvedValueOnce({ ok: true, value: saved } as never);
+  expect(await bridge.invoke("schedule.save", task)).toEqual(saved);
+  expect(transport.invoke).toHaveBeenCalledExactlyOnceWith("vera:invoke", "schedule.save", task);
+  for (const request of [
+    { ...task, ...stored },
+    { ...task, acknowledged: false },
+    { ...task, prompt: " " },
+    { ...task, when: { kind: "days", time: "02:00", days: [] } },
+    { ...task, when: { kind: "interval", minutes: 5, from: stored.handledUntil } },
+  ])
+    await expect(bridge.invoke("schedule.save", request as never)).rejects.toMatchObject({ code: "INVALID" });
+  await expect(bridge.invoke("schedule.run", { id: "nightly" })).rejects.toMatchObject({ code: "INVALID" });
+  expect(transport.invoke).toHaveBeenCalledTimes(1);
 });
 
 it("accepts typed dictation actions and keeps model paths out of the bridge", async () => {

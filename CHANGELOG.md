@@ -10,6 +10,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 - Choose the prompt role per session in the composer, and let a delegating agent pick its child's role.
 - Add, edit and delete your own prompt roles in Settings → Roles: one Role drop-down shows the selected role's identity and instructions, and Clone copies them; built-in roles stay locked.
+- Scheduled tasks: VERA sends a saved prompt in a workbench by itself, once, at an interval or on days.
 
 ### Changed
 

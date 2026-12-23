@@ -130,7 +130,7 @@ Each component has a knowledge page that names its source files, tests, invarian
 | UI theme and rules | [ui-theme](../knowledge/ui-theme.md) | Theme tokens, text sizes, product-wide UI rules, focus and keyboard conventions. |
 | Renderer foundation | [renderer-foundation](../knowledge/renderer-foundation.md) | Layout, appearance, languages, accessibility, Settings pages, keyboard shortcut bindings. |
 | Application data | [app-data](../knowledge/app-data.md) | Settings, validation, portable locations, atomic saves, daily logs. |
-| Scheduled tasks | [scheduled-tasks](../knowledge/scheduled-tasks.md) | Contract, next and due times, the stored tasks with the history of their runs, and running them in the background. |
+| Scheduled tasks | [scheduled-tasks](../knowledge/scheduled-tasks.md) | Contract, next and due times, the stored tasks with the history of their runs, running them in the background, and the page. |
 | Dictation models | [dictation](../knowledge/dictation.md) | Pinned local Whisper models, microphone capture, composer shortcuts and owned draft insertion. |
 | Providers | [providers](../knowledge/providers.md) | Credential encryption, unencrypted-storage notice, curated plan, region and workspace bindings, masked forms, ChatGPT sign-in. |
 | LLM gateway | [llm-gateway](../knowledge/llm-gateway.md) | Model selection, capabilities and catalogs, connection tests, replay, manual live smoke. |

@@ -6,13 +6,13 @@ title = "Confirm every change to Bypass"
 
 status = "active"
 
-requirement = "When a user chooses a change to Bypass in a session or workbench permission selector, VERA shall display one explicit confirmation in English, Romanian, German or French stating that the agent can read and write files and run commands without approval wherever the user's account has access, including outside the workbench, before applying the visibly marked Bypass mode."
+requirement = "When a user chooses a change to Bypass in a session, workbench or scheduled task permission selector, or another workbench for a scheduled task in Bypass, VERA shall display one explicit confirmation in English, Romanian, German or French stating that the agent can read and write files and run commands without approval wherever the user's account has access, including outside the workbench, before applying the visibly marked Bypass mode or the other workbench."
 
-verification = "Choose Bypass from Ask and Auto-edit in both selectors; assert exactly one confirmation, no mode change before confirm, localized risk text and marked selection after confirm; repeat after leaving Bypass and restart."
+verification = "Choose Bypass from Ask and Auto-edit in both selectors; assert exactly one confirmation, no mode change before confirm, localized risk text and marked selection after confirm; repeat after leaving Bypass and restart. In the editor of a scheduled task choose Bypass, then another workbench: one confirmation each, with the irreversible rules of the chosen workbench; cancelled, the previous mode or workbench stays; a question about Bypass that has not appeared yet is dropped when another workbench is chosen for the task."
 
-affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/permission-picker.tsx", "05_Software/src/apps/desktop/src/renderer/locales/", "05_Software/src/apps/desktop/src/renderer/components/permission-picker.test.ts", "05_Software/src/apps/desktop/src/renderer/styles.css"]
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/permission-picker.tsx", "05_Software/src/apps/desktop/src/renderer/locales/", "05_Software/src/apps/desktop/src/renderer/components/permission-picker.test.ts", "05_Software/src/apps/desktop/src/renderer/styles.css", "05_Software/src/apps/desktop/src/renderer/components/scheduled-task-editor.tsx"]
 
-linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/permission-picker.test.ts", "05_Software/tests/e2e/bypass.spec.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/permission-picker.test.ts", "05_Software/tests/e2e/bypass.spec.ts", "05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts"]
 
 
 spec = ""
@@ -21,4 +21,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-30
-updated = 2026-12-19
+updated = 2026-12-23

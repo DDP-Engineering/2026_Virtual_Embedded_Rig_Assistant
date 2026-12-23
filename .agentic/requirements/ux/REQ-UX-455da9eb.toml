@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-455da9eb"
+
+title = "Save a task only with the editor Save"
+
+status = "active"
+
+requirement = """
+While the user creates or edits a scheduled task, the page shall keep the values in a draft that only Save at its top right stores and that Cancel discards.
+"""
+
+verification = "Component test: open New task and Edit, change every field and assert that nothing is sent; Cancel returns to the list and sends nothing; Save sends one request with the fields of the chosen kind of time and returns to the list; without a name, a workbench, a prompt or a day Save sends nothing and marks the field; a refused save keeps the draft and shows the error."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-task-editor.tsx", "05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.tsx", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/apps/desktop/src/renderer/components/scheduled-task-when.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts", "05_Software/tests/e2e/scheduled-tasks.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

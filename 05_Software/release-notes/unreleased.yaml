@@ -22,6 +22,13 @@ entries:
       ro: Alege un rol în Setări ca să-l citești, apoi clonează, editează sau șterge rolurile tale.
       de: Wählen Sie in den Einstellungen eine Rolle, klonen Sie sie und bearbeiten oder löschen Sie eigene.
       fr: Choisissez un rôle dans Paramètres pour le lire, puis clonez, modifiez ou supprimez les vôtres.
+  - category: new
+    topic: { en: Scheduled tasks, ro: Sarcini programate, de: Geplante Aufgaben, fr: Tâches planifiées }
+    text:
+      en: Let VERA run a prompt by itself, once, at an interval or on chosen days, and read the results.
+      ro: VERA rulează singură un prompt, o dată, la un interval sau în anumite zile; vezi rezultatele.
+      de: VERA führt einen Prompt selbst aus, einmal, im Intervall oder an Tagen, und zeigt Ergebnisse.
+      fr: VERA exécute seule un prompt, une fois, à intervalle ou certains jours, et montre le résultat.
   - category: improved
     topic: { en: Plugins, ro: Pluginuri, de: Plugins, fr: Plugins }
     text:

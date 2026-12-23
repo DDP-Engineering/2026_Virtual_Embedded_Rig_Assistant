@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-c54b3990"
+
+title = "List the scheduled tasks"
+
+status = "active"
+
+requirement = """
+The Scheduled tasks page shall show one row for each task with its switch, name, workbench, time in words, next run and last result, with dates and times in the interface language.
+"""
+
+verification = "Component test with tasks of the three kinds of time in the four languages: each row shows the name, the workbench, the time in words, the next run and the last result; a paused task and a task without runs show no next run and no result; a failed run shows its error, also when the workbench folder is missing."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.tsx", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/apps/desktop/src/renderer/components/scheduled-task-run.tsx", "05_Software/src/apps/desktop/src/renderer/lib/schedule-format.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

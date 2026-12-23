@@ -32,6 +32,7 @@ Fiecare plugin instalat are propria pagină de ajutor: ce face pluginul, de ce a
 | [Documente și căutare](documents-and-search.md) | Indexare, căutare, citări, vizualizatorul de documente, descărcări |
 | [Furnizori și modele](providers.md) | OpenAI, abonament ChatGPT, LM Studio, Ollama și alte endpointuri |
 | [Pluginuri](plugins.md) | Catalog, instalare, revizuire și încredere, dependențe, configurare, pachete |
+| [Sarcini programate](scheduled-tasks.md) | Prompturi pe care VERA le rulează singură: ore, rulări ratate, aprobări, rezultate |
 | [Setări](settings.md) | Aspect, limbă, actualizări, acces web, comenzi rapide |
 | [Setări avansate](advanced-settings.md) | Limite reglabile per aplicație, workbench sau sesiune |
 | [Comenzi rapide](shortcuts.md) | Toate comenzile rapide din VERA |

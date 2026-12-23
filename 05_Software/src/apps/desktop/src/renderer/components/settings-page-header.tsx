@@ -11,7 +11,7 @@ export function SettingsPageHeader({
   onSave,
 }: {
   title: string;
-  i18n: string;
+  i18n?: string | undefined;
   dirty: boolean;
   valid?: boolean;
   saving: boolean;

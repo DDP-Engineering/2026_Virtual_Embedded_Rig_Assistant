@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-d92e8504"
+
+title = "Pause and resume a task in the list"
+
+status = "active"
+
+requirement = """
+When the user changes the switch of a task in the list, the page shall store the task as on or off at once.
+"""
+
+verification = "Component test: the switch, with the mouse and with the Space key, sends the unchanged task with the other state; a refused change shows the error and the old state; a one-time task whose time has passed cannot be switched on."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

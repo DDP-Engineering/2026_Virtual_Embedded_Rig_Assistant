@@ -20,6 +20,7 @@ import {
   documentPatternFolder,
   type EventEnvelope,
   eventEnvelopeSchema,
+  irreversibleRules,
   isChannel,
   isMiniMaxPlan,
   mergeSettings,
@@ -43,6 +44,7 @@ import {
   type Response,
   rasterSignature,
   resolveAdvanced,
+  resolvePromptRoles,
   type SessionSummary,
   settingsPatchSchema,
   skillTemplate,
@@ -62,6 +64,7 @@ import { mockImageThumbnail } from "./composer-images.js";
 import { mockDocument, mockDocuments } from "./documents.js";
 import { mockAppInfo } from "./fixtures.js";
 import { mockHelpList, mockHelpRead, mockPluginHelpLanguages, mockPluginHelpRead } from "./help.js";
+import { MockSchedule } from "./schedule.js";
 import { MockSessions } from "./sessions.js";
 import { mockTextBytes, mockTextPaths } from "./text-files.js";
 
@@ -284,7 +287,7 @@ export function createMockApi(
       description: manifest.description,
       ecosystem: manifest.ecosystem,
       platforms: manifest.platforms,
-      irreversible: irreversibleRules[id] ?? [],
+      irreversible: irreversibleMatches[id] ?? [],
       ...(mockPluginHelpLanguages(id).length
         ? { composition: { skills: [], files: [], help: mockPluginHelpLanguages(id) } }
         : {}),
@@ -364,7 +367,7 @@ export function createMockApi(
             },
             rules: [
               { match: `${id} --help`, risk: "safe" },
-              ...(irreversibleRules[id] ?? []).map((rule) => ({ ...rule, risk: "irreversible" as const })),
+              ...(irreversibleMatches[id] ?? []).map((rule) => ({ ...rule, risk: "irreversible" as const })),
             ],
             docs: [],
           };
@@ -376,7 +379,7 @@ export function createMockApi(
       ...(installed ? { installed: installed.version ? { version: installed.version } : {} } : {}),
     };
   }
-  const irreversibleRules: Record<string, PluginInstalled["irreversible"]> = {
+  const irreversibleMatches: Record<string, PluginInstalled["irreversible"]> = {
     "esp32-efuse": [{ match: "espefuse * burn-key *", note: "Burns a key into eFuse permanently." }],
   };
   function skillSummaries(prefixes: string[], disabled: readonly string[]) {
@@ -503,6 +506,14 @@ export function createMockApi(
       activity: () => emitAppEvent({ type: "session.activity" }),
     },
   );
+  const schedule = new MockSchedule({
+    workbench: settings.recentWorkbenches[0],
+    createSession: (workbenchId) =>
+      active && current().snapshot.config.id === workbenchId
+        ? (sessions.invoke("session.create", {}) as SessionSummary).id
+        : null,
+    changed: () => emitAppEvent({ type: "schedule.changed" }),
+  });
   function indexStatus(wb: WorkbenchSnapshot): DocumentIndexStatus {
     const documents = scenario === "empty" ? [] : mockDocuments;
     const searchable = documents.filter(({ status }) => status === "indexed").length;
@@ -998,6 +1009,28 @@ export function createMockApi(
           ...plugin,
           enabled: enabled.includes(plugin.id),
         }));
+        break;
+      }
+      case "schedule.list":
+      case "schedule.save":
+      case "schedule.delete":
+      case "schedule.run":
+        value = schedule.invoke(channel, input.data);
+        break;
+      case "schedule.reasoning":
+        channels["schedule.reasoning"].request.parse(input.data);
+        value = ["low", "medium", "high"];
+        break;
+      case "schedule.workbench": {
+        const { folder, workbenchId } = channels["schedule.workbench"].request.parse(input.data);
+        const config = benches.get(folder)?.snapshot.config;
+        if (config?.id !== workbenchId) throw { ...veraError("NOT_FOUND"), messageKey: "workbench.missing" };
+        value = {
+          role: resolvePromptRoles(config, settings.customRoles)[0] ?? null,
+          modelRef: config.agent.model ?? settings.defaultModel ?? null,
+          mode: config.agent.permission_mode,
+          irreversible: irreversibleRules([...installedPlugins.values()], config.plugins.enabled),
+        };
         break;
       }
       case "plugins.choose": {

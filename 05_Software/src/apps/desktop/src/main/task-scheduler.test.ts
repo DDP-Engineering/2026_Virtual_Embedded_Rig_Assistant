@@ -55,7 +55,12 @@ function taskFile(tasks: ScheduledTask[]) {
       file.content = content;
     },
   };
-  const store = new ScheduledTaskStore({ files: access, userData: "/data", now: () => new Date() });
+  const store = new ScheduledTaskStore({
+    files: access,
+    userData: "/data",
+    now: () => new Date(),
+    changed: () => {},
+  });
   const stored = (id = tasks[0]?.id): ScheduledTask =>
     JSON.parse(file.content).tasks.find((entry: ScheduledTask) => entry.id === id);
   const results = (id?: string) => stored(id).runs.map(({ reason, result }) => [reason, result]);

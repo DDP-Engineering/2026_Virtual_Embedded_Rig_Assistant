@@ -215,3 +215,35 @@ it("keeps the right panel and its toggle away on a page that has nothing to show
     container.remove();
   }
 });
+
+it("offers Scheduled tasks below Plugins, also in the collapsed rail", async () => {
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  const showSchedule = vi.fn();
+  try {
+    await act(async () =>
+      root.render(
+        createElement(Shell, {
+          navigation: null,
+          settings: false,
+          navigate: () => {},
+          showPlugins: () => {},
+          showSchedule,
+          scheduleSelected: true,
+        }),
+      ),
+    );
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-toggle="sidebar"]')?.click());
+    expect(container.querySelector("#sidebar")?.getAttribute("data-collapsed")).toBe("true");
+    const entry = container.querySelector<HTMLButtonElement>('[data-action="schedule-nav"]');
+    expect(entry?.previousElementSibling?.getAttribute("data-action")).toBe("plugins-nav");
+    expect(entry?.getAttribute("aria-label")).toBe("Scheduled tasks");
+    expect(entry?.getAttribute("aria-current")).toBe("page");
+    await act(async () => entry?.click());
+    expect(showSchedule).toHaveBeenCalledOnce();
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+  }
+});

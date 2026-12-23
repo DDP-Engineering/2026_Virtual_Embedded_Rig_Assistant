@@ -3,9 +3,10 @@
 ## Routing
 
 Select for scheduled tasks: `ScheduledTask`, `TaskWhen`, `nextTime`, `dueTime`, `handledUntil`, task runs,
-`ScheduledTaskStore`, `scheduled-tasks.json`, `TaskScheduler`, `taskWorkbenches`. Start with
-05_Software/src/libraries/shared/src/scheduled-tasks.ts, src/libraries/core/src/schedule/store.ts and
-src/apps/desktop/src/main/task-scheduler.ts; the focused tests sit beside them.
+`ScheduledTaskStore`, `scheduled-tasks.json`, `TaskScheduler`, `taskWorkbenches`, the channels `schedule.*` and
+the Scheduled tasks page. Start with 05_Software/src/libraries/shared/src/scheduled-tasks.ts,
+src/libraries/core/src/schedule/store.ts, src/apps/desktop/src/main/task-scheduler.ts and
+src/apps/desktop/src/renderer/components/scheduled-tasks.tsx; the focused tests sit beside them.
 [Application data](app-data.md) owns `FileAccess` and the folder, [sessions](sessions.md) the turns and their
 limit, [workbench](workbench.md) the leases, [the desktop shell](desktop-shell.md) the notification of a
 failed run. The periodic checks of updates and of the plugin catalog belong to
@@ -18,8 +19,8 @@ and the pure functions that answer when a task is due. Core owns the file that k
 of their runs. The desktop main process runs them: `TaskScheduler` decides when a run starts and records what
 happened, without Electron, and `taskWorkbenches` runs one task in its workbench. Tasks start only while the
 VERA window exists, also hidden in the tray: the scheduler pauses when the window is closed and a terminal client
-keeps VERA running. There is no IPC channel and
-no page yet: nothing in VERA creates a task.
+keeps VERA running. The renderer owns the page: the list of the tasks, and the editor of one task in its place.
+The page never decides when a task runs; it shows `next` as the main process gives it.
 
 ## Public interface
 
@@ -33,8 +34,14 @@ no page yet: nothing in VERA creates a task.
   until the run ends), `result` (running, completed, stopped, limit, failed, interrupted, skipped) and an
   optional `VeraError`.
 - `nextTime(when, after)` and `dueTime(when, handledUntil, now)` take and return `Date`, or `undefined`.
-- `new ScheduledTaskStore({files, userData, now})`: `list()`, `save(input)` for the user's edits,
-  `record(id, change)` for `enabled`, `handledUntil` and `runs`, `delete(id)`.
+- `new ScheduledTaskStore({files, userData, now, changed})`: `list()`, `save(input)` for the user's edits,
+  `record(id, change)` for `enabled`, `handledUntil` and `runs`, `delete(id)`. `changed` is called after each
+  write; the desktop sends the app event `schedule.changed` from it.
+- `scheduleChannels(host)` gives the handlers of `schedule.list` (tasks with `next`), `schedule.save` (`DENIED` for
+  Bypass without `acknowledged`; then a check of the scheduler), `schedule.delete`, `schedule.run`,
+  `schedule.workbench` (role, model, mode and irreversible commands of a workbench that need not be open) and
+  `schedule.reasoning` (the levels of a model). The levels can wait for the provider of the model, so nothing else
+  in the editor waits for them. The app event `schedule.show` asks the window to open the page.
 - `new TaskScheduler({store, now, turns, open, failed, log})`: `start()`, `check()` for a moment when a task can
   be due before the next check (wake, a changed task), `pause()` until the next start, `runNow(id)`, `stop()`. `runNow` settles when the run is
   recorded, not when it ends; it refuses with `NOT_FOUND`, `BUSY` (the task runs, or VERA quits) or
@@ -62,6 +69,13 @@ no page yet: nothing in VERA creates a task.
   Creating the store reads nothing and cannot fail.
 - `runs` is in the order of recording, the newest last. A `running` run is never dropped from it.
 - `scheduled-tasks.json` is `{schemaVersion: 1, tasks}` and is read strictly.
+- There is one `ScheduledTaskStore` in the process: its order of changes belongs to the instance.
+- The switch in the list and the editor send the whole task. Both hold a task in Bypass only after the user
+  confirmed it, so both send `acknowledged`.
+- The editor keeps the fields of all three kinds of time, and an interval that stays the same keeps its `from`.
+- Whether a one-time task still has its time ahead is judged when the user saves or uses the switch, not when
+  the page was drawn.
+- A new task follows the permission mode of its workbench, with Ask for Bypass, until the user chooses a mode.
 - The scheduler compares the clock with the times at each check, every 30 seconds. No timer runs to a time, so
   sleep and a changed clock need no handling of their own.
 - The handled moment, the switch of a one-time task and the run `running` are one record, written before the
@@ -114,6 +128,17 @@ no page yet: nothing in VERA creates a task.
 - REQ-REL-3abd8da4, REQ-REL-02920e54 — a file that cannot be read, or an edited or deleted task, stops neither
   the scheduler nor a run. A repeated failure of the check is logged once.
 
+- REQ-UX-f27b4f43, REQ-UX-070badd3 — the sidebar opens the page as a detour, like Plugins; unsaved edits ask.
+- REQ-UX-c54b3990, REQ-UX-3bc8ac79, REQ-UX-85e66d7e, REQ-UX-4882f2f1 — the list, kept current; the damaged file by
+  name; the limit of tasks.
+- REQ-UX-d92e8504, REQ-UX-81ec5afa, REQ-UX-f29f9b76 — switch, Run now, Delete with a confirmation.
+- REQ-UX-455da9eb, REQ-UX-db632918, REQ-UX-6022f25e, REQ-UX-eb7b5b62 — the draft of the editor, its proposed
+  values, the order of the days, a one-time task in the past.
+- REQ-UX-33b9d601, REQ-SEC-36900005 — Bypass, or another workbench for a task in Bypass, is confirmed; the main
+  process denies a save without it.
+- REQ-UX-310c213c, REQ-UX-612b1527, REQ-UX-5e0d5ad1 — the last runs, their sessions, and a session that is gone.
+- REQ-UX-020280fe — the notice while closing the window would end VERA, not shown without a system tray.
+
 ## Files
 
 Paths below are relative to 05_Software.
@@ -128,3 +153,13 @@ Paths below are relative to 05_Software.
 - src/apps/desktop/src/main/scheduled-runs.replay.test.ts — scheduler, runtimes and sessions with a scripted
   model in temporary workbenches.
 - src/apps/desktop/src/main/index.ts — start with the window after the credentials, wake, notification, quit.
+- src/apps/desktop/src/main/schedule-channels.ts and its test — the handlers of the page.
+- src/apps/desktop/src/renderer/components/scheduled-tasks.tsx — the page and its list.
+- src/apps/desktop/src/renderer/components/scheduled-task-editor.tsx — the editor and the last runs.
+- src/apps/desktop/src/renderer/components/scheduled-task-when.tsx — the fields of the time and their draft.
+- src/apps/desktop/src/renderer/components/scheduled-task-run.tsx — the result of a run and the errors of a task.
+- src/apps/desktop/src/renderer/lib/schedule-format.ts — times in words, in the interface language.
+- src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts — list and editor with a replaced API;
+  scheduled-tasks-app.test.ts — the page in the whole app with the mock API (renderer/mocks/schedule.ts).
+- tests/e2e/scheduled-tasks.spec.ts — the built app with a scripted model.
+- help/{en,ro,de,fr}/scheduled-tasks.md — the help page, also opened by F1 on the page.

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-6022f25e"
+
+title = "Order the days of the week by language"
+
+status = "active"
+
+requirement = """
+The editor of a scheduled task shall order the days of the week from the first day of the week of the interface language.
+"""
+
+verification = "Component test: the first day is Sunday in English and Monday in Romanian, German and French; the stored days are the same numbers in every language."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-task-editor.tsx", "05_Software/src/apps/desktop/src/renderer/lib/schedule-format.ts", "05_Software/src/apps/desktop/src/renderer/components/scheduled-task-when.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

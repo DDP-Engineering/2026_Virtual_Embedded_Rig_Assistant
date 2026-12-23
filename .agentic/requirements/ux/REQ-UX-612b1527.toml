@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-612b1527"
+
+title = "Open the session of a run"
+
+status = "active"
+
+requirement = """
+When the user chooses the result of a run that has a session, VERA shall open the workbench of the task with that session.
+"""
+
+verification = "Component test: the last result in the list and each run in the editor ask for the folder, the workbench and the session of the run; a run without a session has no link. App test: the session opens in the chat."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.tsx", "05_Software/src/apps/desktop/src/renderer/components/scheduled-task-editor.tsx", "05_Software/src/apps/desktop/src/renderer/App.tsx", "05_Software/src/apps/desktop/src/renderer/components/scheduled-task-run.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts", "05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks-app.test.ts", "05_Software/tests/e2e/scheduled-tasks.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

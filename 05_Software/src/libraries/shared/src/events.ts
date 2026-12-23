@@ -79,6 +79,8 @@ export const appEventSchema = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("session.notification.clicked"), token: z.uuid() }),
   z.strictObject({ type: z.literal("session.notification.sound"), sound: notificationSampleSchema }),
   z.strictObject({ type: z.literal("session.capacity"), ...turnCapacitySchema.shape }),
+  z.strictObject({ type: z.literal("schedule.changed") }),
+  z.strictObject({ type: z.literal("schedule.show") }),
   z.strictObject({ type: z.literal("diagnostics.capture"), workbenchId: workbenchIdSchema }),
 ]);
 export type AppEvent = z.infer<typeof appEventSchema>;

@@ -33,7 +33,7 @@ const folderErrors: Partial<Record<VeraError["code"], string>> = {
   DENIED: "workbench.readOnly",
 };
 
-function folderError(error: unknown): unknown {
+export function folderError(error: unknown): unknown {
   const { data } = veraErrorSchema.safeParse(error);
   const messageKey = data && folderErrors[data.code];
   return messageKey && data.messageKey === `errors.${data.code}` ? { ...data, messageKey } : error;

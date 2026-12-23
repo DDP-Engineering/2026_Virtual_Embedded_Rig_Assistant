@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-310c213c"
+
+title = "Show the last runs of a task"
+
+status = "active"
+
+requirement = """
+While a saved task is open in the editor, the page shall list its stored runs, newest first, each with its time, reason, result and error.
+"""
+
+verification = "Component test with runs of the three reasons and the seven results: the order, the texts and the error of a failed run; a new task shows no list."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-task-editor.tsx", "05_Software/src/apps/desktop/src/renderer/components/scheduled-task-run.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

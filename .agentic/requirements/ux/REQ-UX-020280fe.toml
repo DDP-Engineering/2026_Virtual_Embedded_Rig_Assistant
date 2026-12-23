@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-020280fe"
+
+title = "Warn that closing the window stops the tasks"
+
+status = "active"
+
+requirement = """
+While a task is on and Minimize to tray on close is off, the Scheduled tasks page shall say above the list that closing the window stops scheduled tasks, with a button that opens this setting.
+"""
+
+verification = "Component test: the notice appears for a task that is on; it is absent when all tasks are off, when the setting is on and without a system tray; the button opens Settings on Data and privacy."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.tsx", "05_Software/src/apps/desktop/src/renderer/App.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts", "05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks-app.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

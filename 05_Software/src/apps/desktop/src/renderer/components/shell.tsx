@@ -3,6 +3,7 @@ import {
   Activity,
   ArrowLeft,
   CircleQuestionMark,
+  Clock,
   Folder,
   Home,
   PanelLeft,
@@ -48,12 +49,14 @@ export function Shell({
   newWorkbench,
   openWorkbench,
   showPlugins,
+  showSchedule,
   showHelp,
   canOpenHelpTab,
   detour,
   activity,
   newSelected,
   pluginsSelected,
+  scheduleSelected,
   context,
   changes,
   plan,
@@ -81,12 +84,14 @@ export function Shell({
   newWorkbench?: () => void;
   openWorkbench?: () => void;
   showPlugins?: () => void;
+  showSchedule?: () => void;
   showHelp?: () => void;
   canOpenHelpTab?: () => boolean;
   detour?: boolean;
   activity?: ReactNode;
   newSelected?: boolean;
   pluginsSelected?: boolean;
+  scheduleSelected?: boolean;
   context?: ReactNode;
   changes?: ReactNode;
   plan?: ReactNode;
@@ -483,6 +488,20 @@ export function Shell({
               >
                 <Puzzle aria-hidden="true" />
                 <span className="nav-label">{t("projects.plugins")}</span>
+              </button>
+            )}
+            {showSchedule && (
+              <button
+                type="button"
+                className="sidebar-action"
+                data-action="schedule-nav"
+                aria-current={scheduleSelected ? "page" : undefined}
+                aria-label={t("schedule.title")}
+                title={t("schedule.title")}
+                onClick={showSchedule}
+              >
+                <Clock aria-hidden="true" />
+                <span className="nav-label">{t("schedule.title")}</span>
               </button>
             )}
             <button

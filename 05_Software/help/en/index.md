@@ -32,6 +32,7 @@ Each installed plugin has its own help page: what the plugin does, what it needs
 | [Documents and search](documents-and-search.md) | Indexing, search, citations, the document viewer, downloads |
 | [Providers and models](providers.md) | OpenAI, ChatGPT subscription, LM Studio, Ollama and other endpoints |
 | [Plugins](plugins.md) | Catalog, install, review and trust, dependencies, configuration, packs |
+| [Scheduled tasks](scheduled-tasks.md) | Prompts that VERA runs by itself: times, missed runs, approvals, results |
 | [Settings](settings.md) | Appearance, language, updates, web access, keyboard shortcuts |
 | [Advanced settings](advanced-settings.md) | Limits you can tune per application, workbench or session |
 | [Keyboard shortcuts](shortcuts.md) | All keyboard shortcuts of VERA |

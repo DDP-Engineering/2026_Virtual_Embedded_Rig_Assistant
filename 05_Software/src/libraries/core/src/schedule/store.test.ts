@@ -34,8 +34,10 @@ function harness(stored?: string) {
       files.set(file, content);
     }),
   };
-  const open = () => new ScheduledTaskStore({ files: access, userData: "/data", now: () => clock.now });
-  return { files, clock, access, open, store: open() };
+  const changed = vi.fn();
+  const open = () =>
+    new ScheduledTaskStore({ files: access, userData: "/data", now: () => clock.now, changed });
+  return { files, clock, access, changed, open, store: open() };
 }
 
 const run = (startedAt: string, result: TaskRun["result"] = "completed"): TaskRun => ({
@@ -65,6 +67,23 @@ describe("scheduled task store", () => {
     expect(await h.open().list()).toEqual([recorded]);
     await h.store.delete(task.id);
     expect(await h.open().list()).toEqual([]);
+  });
+
+  it("announces every stored change once and no refused one", async () => {
+    const h = harness();
+    const task = await h.store.save(input);
+    expect(h.changed).toHaveBeenCalledTimes(1);
+    await h.store.save({ ...edited(task), enabled: false });
+    expect(h.changed).toHaveBeenCalledTimes(2);
+    await h.store.record(task.id, () => ({ runs: [run("2026-12-22T13:00:00.000Z")] }));
+    expect(h.changed).toHaveBeenCalledTimes(3);
+    await h.store.list();
+    h.access.writeAtomic.mockRejectedValueOnce(Error("disk full"));
+    await expect(h.store.save(input)).rejects.toThrow();
+    await expect(h.store.save({ ...input, prompt: " " })).rejects.toThrow();
+    expect(h.changed).toHaveBeenCalledTimes(3);
+    await h.store.delete(task.id);
+    expect(h.changed).toHaveBeenCalledTimes(4);
   });
 
   it("refuses a task outside its contract and more than fifty tasks", async () => {

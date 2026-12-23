@@ -32,6 +32,7 @@ Jedes installierte Plugin hat eine eigene Hilfeseite: was das Plugin tut, was es
 | [Dokumente und Suche](documents-and-search.md) | Indizierung, Suche, Quellenverweise, der Dokumentbetrachter, Downloads |
 | [Anbieter und Modelle](providers.md) | OpenAI, ChatGPT-Abonnement, LM Studio, Ollama und andere Endpunkte |
 | [Plugins](plugins.md) | Katalog, Installation, Prüfung und Vertrauen, Abhängigkeiten, Konfiguration, Pakete |
+| [Geplante Aufgaben](scheduled-tasks.md) | Prompts, die VERA selbst ausführt: Zeiten, verpasste Termine, Freigaben, Ergebnisse |
 | [Einstellungen](settings.md) | Darstellung, Sprache, Aktualisierungen, Webzugriff, Tastenkombinationen |
 | [Erweiterte Einstellungen](advanced-settings.md) | Grenzen pro Anwendung, Workbench oder Sitzung |
 | [Tastenkombinationen](shortcuts.md) | Alle Tastenkombinationen von VERA |

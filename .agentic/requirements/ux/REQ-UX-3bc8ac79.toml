@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-3bc8ac79"
+
+title = "Keep the scheduled tasks page current"
+
+status = "active"
+
+requirement = """
+When a scheduled task or one of its runs changes, the open Scheduled tasks page shall show the new next run and results without changing the edits of the user.
+"""
+
+verification = "Main process test: every stored change announces schedule.changed. Component test: after the event the list shows the new next run and result; the open editor shows the new run and keeps the edited fields."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.tsx", "05_Software/src/apps/desktop/src/renderer/components/scheduled-task-editor.tsx", "05_Software/src/libraries/core/src/schedule/store.ts", "05_Software/src/libraries/shared/src/events.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts", "05_Software/src/libraries/core/src/schedule/store.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

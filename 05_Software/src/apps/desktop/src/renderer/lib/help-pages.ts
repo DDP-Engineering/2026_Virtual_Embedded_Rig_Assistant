@@ -3,6 +3,7 @@ export interface HelpScreen {
   settings: boolean;
   section: string;
   plugins: boolean;
+  schedule: boolean;
   workbench: boolean;
   chat: boolean;
 }
@@ -16,6 +17,7 @@ export function screenHelpPage(screen: HelpScreen): string {
         ? "shortcuts"
         : "settings";
   if (screen.plugins) return "plugins";
+  if (screen.schedule) return "scheduled-tasks";
   if (screen.chat) return "chat-and-sessions";
   return screen.workbench ? "workbenches" : "getting-started";
 }

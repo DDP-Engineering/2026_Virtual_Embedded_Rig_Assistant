@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-f29f9b76"
+
+title = "Delete a task after confirmation"
+
+status = "active"
+
+requirement = """
+When the user chooses Delete for a task, the page shall delete it only after the user confirms.
+"""
+
+verification = "Component test: the dialog names the task; Cancel and Escape send nothing and return the focus; the confirmation sends one deletion and moves the focus to a control that still exists. Main process test: the stored task is gone."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.tsx", "05_Software/src/apps/desktop/src/main/schedule-channels.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts", "05_Software/src/apps/desktop/src/main/schedule-channels.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-23
+updated = 2026-12-23

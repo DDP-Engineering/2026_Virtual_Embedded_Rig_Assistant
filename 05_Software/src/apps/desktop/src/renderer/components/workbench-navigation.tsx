@@ -41,7 +41,7 @@ export function WorkbenchNavigation({
   reveal: (folder: string) => void;
   remove: (folder: string) => void;
   close?: () => void;
-  openSession?: (target: ActivitySessionTarget, questionId?: string) => Promise<boolean>;
+  openSession?: (target: ActivitySessionTarget, questionId?: string) => Promise<boolean | undefined>;
   activity?: SessionActivity[] | undefined;
   stopSession?: (sessionId: string) => void;
   children: ReactNode;
