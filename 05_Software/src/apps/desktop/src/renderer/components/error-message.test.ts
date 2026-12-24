@@ -3,8 +3,8 @@ import { type VeraError, veraErrorSchema } from "@vera/shared";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
+import i18n from "../i18n.js";
 import { ErrorMessage } from "./error-message.js";
-import "../i18n.js";
 
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 async function shown(error: unknown) {
@@ -70,6 +70,14 @@ it("distinguishes a provider size refusal from the local file limit", async () =
   expect(
     await shown({ code: "IMAGE_TOO_LARGE", messageKey: "errors.IMAGE_TOO_LARGE", params: { maxMB: 41 } }),
   ).toMatchObject({ text: "An image can be at most 41 MiB." });
+});
+
+it.each(["en", "ro", "de", "fr"])("names the address that cannot be reached in %s", async (language) => {
+  await i18n.changeLanguage(language);
+  const endpoint = "http://127.0.0.1:1234/v1";
+  const { text } = await shown({ code: "OFFLINE", messageKey: "errors.OFFLINE", params: { endpoint } });
+  await i18n.changeLanguage("en");
+  expect(text).toContain(endpoint);
 });
 
 it("says an unreachable model provider is offline, not a generic network error", async () => {

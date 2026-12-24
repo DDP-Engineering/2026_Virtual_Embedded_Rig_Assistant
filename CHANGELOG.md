@@ -26,6 +26,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Fixed
 
 - codesys 0.1.2: the plugin runs again; 0.1.1 refused its own adapter script with `script-modified` because the pinned checksum was not updated.
+- Open the last workbench again after VERA quits with its window open, for example from the tray menu.
+- Name the provider's address when it cannot be reached, in the chat and in the list of scheduled tasks.
 
 ## [0.15.0] - 2026-12-21
 

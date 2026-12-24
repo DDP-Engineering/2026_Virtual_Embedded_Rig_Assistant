@@ -237,15 +237,20 @@ export function App() {
     [client, changed],
   );
   const benchClosed = useCallback(() => {
-    try {
-      localStorage.removeItem(LAST_WORKBENCH_KEY);
-    } catch {}
     setLinkedTranscript(undefined);
     setActiveSession(undefined);
     setChat(false);
     client.setQueryData(["workbench.active"], null);
     changed();
   }, [client, changed]);
+  /** Only the user's own close forgets the last workbench; VERA also closes it when it quits. */
+  const closeBench = useCallback(async () => {
+    await api.invoke("workbench.close", {});
+    try {
+      localStorage.removeItem(LAST_WORKBENCH_KEY);
+    } catch {}
+    benchClosed();
+  }, [benchClosed]);
   const recent = useQuery({
     queryKey: ["workbench.recent"],
     queryFn: () => api.invoke("workbench.recent", {}),
@@ -770,10 +775,7 @@ export function App() {
         }
         close={async () => {
           if (!(await leaveEditor())) return;
-          await operation(async () => {
-            await api.invoke("workbench.close", {});
-            benchClosed();
-          });
+          await operation(closeBench);
         }}
         openSession={openActivitySession}
         activity={sessionActivity.data}
@@ -811,10 +813,7 @@ export function App() {
         remove={async (folder) => {
           if (folder === activeWorkbench?.folder && !(await leaveEditor())) return;
           await operation(async () => {
-            if (folder === activeWorkbench?.folder) {
-              await api.invoke("workbench.close", {});
-              benchClosed();
-            }
+            if (folder === activeWorkbench?.folder) await closeBench();
             await api.invoke("workbench.recent", { remove: folder });
             await recent.refetch();
           });

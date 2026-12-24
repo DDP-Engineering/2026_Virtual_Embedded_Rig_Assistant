@@ -2,6 +2,7 @@ import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
 import { advancedSettings } from "@vera/shared";
 import { expect, it, vi } from "vitest";
 import { z } from "zod";
+import { mapProviderError } from "../llm/errors.js";
 import type { LlmEvent, LlmGateway, LlmRequest } from "../llm/gateway.js";
 import { ContextPolicy } from "./context.js";
 import {
@@ -610,6 +611,24 @@ it("reports a provider it cannot reach as offline, not as an internal error", as
     code: "OFFLINE",
     messageKey: "errors.providerOffline",
     retryable: true,
+  });
+});
+it("names the address of a provider it cannot reach", async () => {
+  const refused: LlmGateway["stream"] = async function* () {
+    yield {
+      type: "error",
+      error: mapProviderError(Error("connect ECONNREFUSED 127.0.0.1:1234"), "http://127.0.0.1:1234/v1"),
+      aborted: false,
+    };
+  };
+  const run = fixture(refused);
+  expect((await run.runtime.send("go")).stopReason).toBe("error");
+  expect(run.events).toContainEqual({
+    type: "error",
+    code: "OFFLINE",
+    messageKey: "errors.OFFLINE",
+    retryable: true,
+    params: { endpoint: "http://127.0.0.1:1234/v1" },
   });
 });
 it("keeps the provider's reason of a provider failure for the user", async () => {

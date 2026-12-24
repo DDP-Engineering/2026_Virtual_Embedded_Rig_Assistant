@@ -30,7 +30,7 @@ async function launch(userData: string, folder: string) {
   await installNetworkGuard(app);
   return app;
 }
-test("Welcome creates, restarts, reopens recent, edits pinned and closes with validated IPC", async () => {
+test("Welcome creates, edits pinned, restores after quitting, reopens and closes with validated IPC", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-wp06-"));
   const folder = join(root, "Banc ă");
   await mkdir(folder);
@@ -85,6 +85,7 @@ test("Welcome creates, restarts, reopens recent, edits pinned and closes with va
     expect(existsSync(join(folder, ".vera/lock"))).toBe(false);
     app = await launch(join(root, "data"), folder);
     page = await app.firstWindow();
+    await expect(page.locator('[data-session][aria-current="page"]')).toBeVisible();
     await page.locator('[data-i18n="nav.welcome"]').click();
     await page.locator('[data-i18n="nav.welcome"]').click();
     await page.locator("[data-workbench-entry] .workbench-group-name").click();

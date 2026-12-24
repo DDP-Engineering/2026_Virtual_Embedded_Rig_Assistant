@@ -299,7 +299,6 @@ test("scoped workbench plugin clone stays untrusted until review and a changed h
     await app.close();
     app = await launch(root, folder);
     page = await app.firstWindow();
-    await page.locator('[data-action="open-workbench-nav"]').click();
     await expect(page.locator('[data-workbench="active"]')).toContainText("VERA-DEMO-01");
     await page.locator('[data-action="plugins-nav"]').click();
     await page.locator('[data-library-status="installed"]').click();
@@ -541,8 +540,10 @@ test("workbench plugin draft save and cancel persist independently with empty ne
     await app.close();
     app = await launch(root, a);
     page = await app.firstWindow();
-    await page.locator('[data-action="open-workbench-nav"]').click();
-    await expect(page.locator('[data-workbench="active"]')).toContainText("A");
+    const shown = page.locator('.workbench-group-name[aria-current="page"]');
+    await expect(shown).toHaveText("B");
+    await page.locator(".workbench-group-name").getByText("A", { exact: true }).click();
+    await expect(shown).toHaveText("A");
     await expect(await editPlugins(page)).toBeChecked();
     await page.locator('[data-workbench-plugin="echo-tools"] input').uncheck();
     await page.locator("[data-project-save]").click();

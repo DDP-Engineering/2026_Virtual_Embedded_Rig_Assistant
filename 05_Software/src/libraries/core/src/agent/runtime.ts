@@ -43,6 +43,9 @@ function providerErrorEvent(error: VeraError, limit = false): Extract<RuntimeEve
     error.messageKey === "provider.failure" && typeof error.params?.message === "string"
       ? error.params.message.trim().slice(0, 600)
       : "";
+  const endpoint = error.messageKey === "errors.OFFLINE" ? error.params?.endpoint : undefined;
+  const params =
+    typeof seconds === "number" ? { seconds } : message ? { message } : endpoint ? { endpoint } : undefined;
   return {
     type: "error",
     code: limit ? "CONTEXT_LIMIT" : error.code,
@@ -53,7 +56,7 @@ function providerErrorEvent(error: VeraError, limit = false): Extract<RuntimeEve
         error.messageKey,
       ),
     ...(retryAfter ? { retryAfter } : {}),
-    ...(typeof seconds === "number" ? { params: { seconds } } : message ? { params: { message } } : {}),
+    ...(params && { params }),
   };
 }
 

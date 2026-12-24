@@ -173,9 +173,7 @@ export function mapProviderError(error: unknown, endpoint: string, failure: Prov
   if (scopedError) return scopedError;
   const qwenCloud = qwenCloudError(failure);
   if (qwenCloud) return qwenCloud;
-  if (failure.offline || networkFailureText(raw) || /connection error/i.test(raw))
-    return { code: "OFFLINE", messageKey: "errors.OFFLINE", params: { endpoint } };
-  if (networkFailure(error))
+  if (failure.offline || networkFailureText(raw) || /connection error/i.test(raw) || networkFailure(error))
     return endpoint
       ? { code: "OFFLINE", messageKey: "errors.OFFLINE", params: { endpoint } }
       : providerOffline;
