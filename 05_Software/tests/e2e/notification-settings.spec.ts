@@ -6,7 +6,7 @@ test("imports and previews a local sound and keeps the draft through a failed sa
 }, async ({ page, rendererUrl }) => {
   await page.goto(rendererUrl);
   await page.locator('[data-i18n="nav.settings"]').click();
-  for (const section of ["commands", "dictation", "shortcuts", "updates", "data"]) {
+  for (const section of ["commands", "roles", "dictation", "shortcuts", "updates", "data"]) {
     await page.getByRole("tab", { selected: true }).press("ArrowDown");
     await expect(page.locator(`[data-section="${section}"]`)).toBeFocused();
   }

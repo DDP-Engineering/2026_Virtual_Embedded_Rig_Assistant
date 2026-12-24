@@ -205,7 +205,7 @@ it("keeps the path when a previously admitted file is unavailable", async () => 
 });
 
 it("resends only the selected images from a refused message while keeping the original attachment history", async () => {
-  const { root, open, requests, refuseNextRequestForSize } = await setup();
+  const { root, open, requests, refuseNextRequestForSize } = await setup(undefined, 65536);
   for (const path of ["earlier.png", "keep.png", "remove.png"])
     await writeFile(join(root, path), await raster());
   const service = open();
