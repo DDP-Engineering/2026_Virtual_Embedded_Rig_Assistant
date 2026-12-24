@@ -5,6 +5,7 @@ import {
   type RecentWorkbenchState,
   type ScheduledTaskInput,
   scheduledTaskLimits,
+  type TaskRun,
   veraError,
 } from "@vera/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -27,6 +28,20 @@ async function saveTask(input: ScheduledTaskInput): Promise<void> {
   });
 }
 
+/** The run recorded last. A time that was skipped during a run is recorded after it and does not hide it. */
+function lastRun(runs: readonly TaskRun[]): TaskRun | undefined {
+  const last = runs.at(-1);
+  const run = runs.findLast(({ result }) => result !== "skipped");
+  if (!last || !run) return last;
+  // A time that VERA did not miss is skipped only for an active run. The end of an interrupted run is the next
+  // start of VERA, so it does not say whether a missed time came during the run.
+  const during =
+    last.reason === "time" ||
+    !run.finishedAt ||
+    (run.result !== "interrupted" && run.finishedAt > last.startedAt);
+  return during ? run : last;
+}
+
 function TaskRow({
   task,
   openSession,
@@ -42,7 +57,7 @@ function TaskRow({
   const [error, setError] = useState<unknown>();
   const busy = useRef(false);
   const { handledUntil: _, runs, next, ...stored } = task;
-  const last = runs.at(-1);
+  const last = lastRun(runs);
   const running = runs.some(({ result }) => result === "running");
   const hasPassed = () => !task.enabled && !nextTime(task.when, new Date());
   const passed = hasPassed();

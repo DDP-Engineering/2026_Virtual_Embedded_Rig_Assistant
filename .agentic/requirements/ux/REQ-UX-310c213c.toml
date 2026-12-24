@@ -14,7 +14,7 @@ verification = "Component test with runs of the three reasons and the seven resu
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-task-editor.tsx", "05_Software/src/apps/desktop/src/renderer/components/scheduled-task-run.tsx"]
 
-linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts", "05_Software/tests/e2e/scheduled-tasks.spec.ts"]
 
 
 spec = ""
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-23
-updated = 2026-12-23
+updated = 2026-12-24

@@ -1,0 +1,15 @@
+schema = 1
+id = "REQ-UX-9af57ff9"
+title = "Keep showing the run during which a time was skipped"
+status = "active"
+requirement = """
+When a time of a scheduled task is skipped because its run is active, the list of scheduled tasks shall keep showing that run, with its result once it ended, as the last run of the task.
+"""
+verification = "Component test: with a skipped time recorded after an active run, the row shows Running and opens the session of that run; when the run completes, the row shows Completed, and when VERA ended during it, Interrupted; the same holds for a time missed during the run. A time missed after the end of the run is shown as Skipped."
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.tsx"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts"]
+spec = ""
+priority = "normal"   # low | normal | high
+rationale = "A run can wait for an approval past the next times of its task. The list is where the user sees that and opens the session."
+created = 2026-12-23
+updated = 2026-12-24

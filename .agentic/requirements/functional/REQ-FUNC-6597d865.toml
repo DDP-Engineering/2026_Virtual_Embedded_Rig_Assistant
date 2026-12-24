@@ -1,0 +1,15 @@
+schema = 1
+id = "REQ-FUNC-6597d865"
+title = "Follow a change of the time zone for scheduled tasks"
+status = "active"
+requirement = """
+When the time zone of the computer changes while VERA runs, the desktop app shall start scheduled tasks at their local times in the new zone from its next check on.
+"""
+verification = "Test on Windows and Linux: after another thread changed the zone of the process, the time for local rules gives the offset of the new zone, and a zone that the user set in TZ stays. Inspection: main/index.ts gives this time to the scheduler and to the channels of the page. Manual: with the packaged VERA running, change the zone of the system; a list opened after it shows the next time in the new zone and the task starts at it."
+affected_paths = ["05_Software/src/apps/desktop/src/main/host-ports.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/host-ports.test.ts"]
+spec = ""
+priority = "normal"   # low | normal | high
+rationale = "V8 keeps the zone that it has seen first. Without a new look, tasks run at the times of the old zone until VERA starts again."
+created = 2026-12-23
+updated = 2026-12-23

@@ -398,6 +398,36 @@ describe("list", () => {
     expect(one("[data-run-result]", row(2)).tagName).not.toBe("BUTTON");
   });
 
+  it("shows a run that a later time of the task was skipped for, while it is active and when it ended", async () => {
+    const skipped = (hour: number, reason: TaskRun["reason"] = "time") =>
+      run(hour, { sessionId: null, result: "skipped", finishedAt: at(22, hour), reason });
+    const shown = async (...runs: TaskRun[]) => {
+      tasks = [task(1, { runs })];
+      await emit({ type: "schedule.changed" });
+      return one("[data-run-result]", row(1)).textContent;
+    };
+    const active = run(1, { result: "running", finishedAt: null });
+    tasks = [task(1, { runs: [active, skipped(2)] })];
+    const { openSession } = await mount();
+    expect(one("[data-run-result]", row(1)).textContent).toBe("Running");
+    await click(one("button[data-run-result]", row(1)));
+    expect(openSession).toHaveBeenCalledExactlyOnceWith({
+      folder: rig.folder,
+      workbenchId: rig.id,
+      sessionId,
+    });
+    const ended: TaskRun = { ...active, result: "completed", finishedAt: at(22, 2, 5) };
+    expect(await shown(ended, skipped(2))).toBe("Completed");
+    // The computer slept during the run, so its later time was missed.
+    expect(await shown(active, skipped(2, "missed"))).toBe("Running");
+    expect(await shown(ended, skipped(2, "missed"))).toBe("Completed");
+    expect(await shown(ended, skipped(2), skipped(3, "missed"))).toBe("Skipped");
+    // VERA ended during the run. Its end is recorded at the next start, after the times missed meanwhile.
+    const interrupted: TaskRun = { ...active, result: "interrupted", finishedAt: at(22, 9) };
+    expect(await shown(interrupted, skipped(2))).toBe("Interrupted");
+    expect(await shown(interrupted, skipped(3, "missed"))).toBe("Skipped");
+  });
+
   it("shows new runs and the new next time without reopening the page", async () => {
     tasks = [task(1)];
     await mount();

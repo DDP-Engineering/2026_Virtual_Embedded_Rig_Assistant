@@ -67,7 +67,8 @@ The page never decides when a task runs; it shows `next` as the main process giv
   caller can put an earlier moment back.
 - The store keeps no tasks in memory: each operation waits for the one before it and reads the file again.
   Creating the store reads nothing and cannot fail.
-- `runs` is in the order of recording, the newest last. A `running` run is never dropped from it.
+- `runs` is in the order of recording, the newest last. A `running` run is never dropped from it. A time skipped
+  during a run is therefore recorded after that run, although the run ends later.
 - `scheduled-tasks.json` is `{schemaVersion: 1, tasks}` and is read strictly.
 - There is one `ScheduledTaskStore` in the process: its order of changes belongs to the instance.
 - The switch in the list and the editor send the whole task. Both hold a task in Bypass only after the user
@@ -78,6 +79,12 @@ The page never decides when a task runs; it shows `next` as the main process giv
 - A new task follows the permission mode of its workbench, with Ask for Bypass, until the user chooses a mode.
 - The scheduler compares the clock with the times at each check, every 30 seconds. No timer runs to a time, so
   sleep and a changed clock need no handling of their own.
+- The main process keeps the time zone that it has seen first. Whoever computes a local time there takes the
+  moment from `localNow` in host-ports.ts, which makes it use the current zone. On Windows this works only in
+  Electron, where Chromium keeps the zone of the process current. A page that stays open shows the next times in
+  the new zone once it loads the list again.
+- After a change to a zone further east, a time that already passed there counts as missed when it is later than
+  `handledUntil`. A one-time task that was saved after that moment has no next time and never runs.
 - The handled moment, the switch of a one-time task and the run `running` are one record, written before the
   workbench opens. Only a refusal at the turn limit takes them back, and not when the user retimed the task.
 - A check decides from the list it read. The record of a start or a skip looks again whether the task is on and
@@ -109,6 +116,7 @@ The page never decides when a task runs; it shows `next` as the main process giv
 - REQ-REL-cae6c3de — a failed write keeps the previous tasks.
 - REQ-REL-86cdd9a9 — overlapping changes are applied one after another.
 - REQ-FUNC-0bd3cf1d — checks every 30 seconds, at the start, on wake and on request.
+- REQ-FUNC-6597d865 — after a change of the time zone, the times count in the new zone.
 - REQ-FUNC-4738e273, REQ-FUNC-3690e274 — one run per due time; a one-time task turns off.
 - REQ-FUNC-b69d40d1, REQ-FUNC-5f41b9c8 — a time more than 10 minutes ago is missed: one run, or one `skipped`
   record for a task that does not run missed times.
@@ -131,6 +139,7 @@ The page never decides when a task runs; it shows `next` as the main process giv
 - REQ-UX-f27b4f43, REQ-UX-070badd3 — the sidebar opens the page as a detour, like Plugins; unsaved edits ask.
 - REQ-UX-c54b3990, REQ-UX-3bc8ac79, REQ-UX-85e66d7e, REQ-UX-4882f2f1 — the list, kept current; the damaged file by
   name; the limit of tasks.
+- REQ-UX-9af57ff9 — a time skipped during a run does not take the place of that run in the list.
 - REQ-UX-d92e8504, REQ-UX-81ec5afa, REQ-UX-f29f9b76 — switch, Run now, Delete with a confirmation.
 - REQ-UX-455da9eb, REQ-UX-db632918, REQ-UX-6022f25e, REQ-UX-eb7b5b62 — the draft of the editor, its proposed
   values, the order of the days, a one-time task in the past.
@@ -153,6 +162,7 @@ Paths below are relative to 05_Software.
 - src/apps/desktop/src/main/scheduled-runs.replay.test.ts — scheduler, runtimes and sessions with a scripted
   model in temporary workbenches.
 - src/apps/desktop/src/main/index.ts — start with the window after the credentials, wake, notification, quit.
+- src/apps/desktop/src/main/host-ports.ts and its test — the clock, and the time zone after a change.
 - src/apps/desktop/src/main/schedule-channels.ts and its test — the handlers of the page.
 - src/apps/desktop/src/renderer/components/scheduled-tasks.tsx — the page and its list.
 - src/apps/desktop/src/renderer/components/scheduled-task-editor.tsx — the editor and the last runs.

@@ -14,7 +14,7 @@ verification = "Store test with a replaced FileAccess: save a task for a workben
 
 affected_paths = ["05_Software/src/libraries/core/src/schedule/store.ts", "05_Software/src/libraries/shared/src/scheduled-tasks.ts", "05_Software/src/libraries/core/src/index.ts", "05_Software/src/libraries/shared/src/index.ts", "05_Software/src/libraries/core/src/schedule/store.test.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/schedule/store.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/schedule/store.test.ts", "05_Software/tests/e2e/scheduled-tasks.spec.ts"]
 
 spec = ""
 
@@ -22,4 +22,4 @@ priority = "normal"   # low | normal | high
 rationale = "A task belongs to one user and one computer; in the workbench folder it would start on every colleague's computer."
 
 created = 2026-12-22
-updated = 2026-12-22
+updated = 2026-12-24

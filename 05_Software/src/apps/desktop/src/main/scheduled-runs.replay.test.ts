@@ -21,7 +21,11 @@ import { SessionsHost } from "./sessions.js";
 import { TaskScheduler } from "./task-scheduler.js";
 import { WorkbenchRuntimes } from "./workbench-runtimes.js";
 
+vi.setConfig({ testTimeout: 30_000 });
+
 const minutes = 60_000;
+/** A run opens a workbench and its database, which takes longer than the usual second on a busy computer. */
+const waitFor = <T>(check: () => T | Promise<T>) => vi.waitFor(check, { timeout: 15_000 });
 const list = { name: "list", args: {} };
 /** The answers of the model. One without a step for the next request makes its turn fail. */
 const scripts = {
@@ -167,14 +171,14 @@ async function harness() {
   const runs = async (id: string) => (await store.list()).find((task) => task.id === id)?.runs ?? [];
   /** The last of `count` runs, once it ended. */
   const ended = (id: string, count = 1) =>
-    vi.waitFor(async () => {
+    waitFor(async () => {
       const all = await runs(id);
       expect(all).toHaveLength(count);
       expect(all.at(-1)?.result).not.toBe("running");
       return all.at(-1);
     });
   const closed = (folder: string) =>
-    vi.waitFor(() => expect(existsSync(join(folder, ".vera/lock"))).toBe(false));
+    waitFor(() => expect(existsSync(join(folder, ".vera/lock"))).toBe(false));
   const configure = (patch: SettingsPatch) => settings.update(patch);
   const inShown = <T>(operation: (service: SessionService) => T | Promise<T>) =>
     runtimes.foreground.sessions.run(operation);
@@ -265,7 +269,7 @@ it("leaves the workbench of a running turn to the user, who changes and deletes 
   const task = await h.add({ workbench: h.workbenches.shown });
   h.pass(15 * minutes);
   await held.reached;
-  const [run] = await vi.waitFor(async () => {
+  const [run] = await waitFor(async () => {
     const all = await h.runs(task.id);
     expect(all[0]?.sessionId).toBeTruthy();
     return all;
@@ -289,12 +293,12 @@ it("keeps the workbench open while a run waits for an approval, and continues af
   const h = await harness();
   const task = await h.add({ modelRef: "replay/edits", mode: "ask" });
   h.pass(15 * minutes);
-  const waiting = await vi.waitFor(() => {
+  const waiting = await waitFor(() => {
     const runtime = h.runtimes.all().find(({ workbench }) => workbench !== h.runtimes.foreground.workbench);
     if (!runtime) throw Error("The workbench is not open.");
     return runtime;
   });
-  const approval = await vi.waitFor(async () => {
+  const approval = await waitFor(async () => {
     const id = (await h.runs(task.id))[0]?.sessionId ?? "";
     const [request] = await waiting.sessions.run((service) => service.get(id).snapshot.approvals);
     if (!request) throw Error("Nothing waits for an approval.");
@@ -326,14 +330,14 @@ it("starts a due run when a turn ends, and leaves no session of the start that t
     return acquire?.(folder, guard) as ReturnType<typeof h.runtimes.acquire>;
   });
   h.pass(15 * minutes);
-  await vi.waitFor(() => expect(h.acquire).toHaveBeenCalledOnce());
+  await waitFor(() => expect(h.acquire).toHaveBeenCalledOnce());
   await h.closed(h.folders.other);
-  await vi.waitFor(async () => expect(await h.runs(task.id)).toEqual([]));
+  await waitFor(async () => expect(await h.runs(task.id)).toEqual([]));
   expect(await h.inOther((service) => service.list(true))).toEqual([]);
   h.pass(minutes / 2);
   held.release();
-  await vi.waitFor(async () => {
-    h.pass(minutes / 2);
+  await waitFor(async () => {
+    h.pass(0);
     expect(await h.runs(task.id)).toMatchObject([{ reason: "time", result: "completed" }]);
   });
   expect(await h.inOther((service) => service.list(true))).toHaveLength(1);
@@ -491,7 +495,7 @@ it("archives the oldest session after eleven completed runs, except one that the
   expect(await archived()).toEqual([]);
 
   await run(11);
-  await vi.waitFor(async () => expect(await archived()).toEqual([first]));
+  await waitFor(async () => expect(await archived()).toEqual([first]));
   await h.runtimes.foreground.sessions.run(
     async (service) => {
       service.send(second ?? "", "And the next step?");
@@ -501,7 +505,7 @@ it("archives the oldest session after eleven completed runs, except one that the
     { purpose: "ordinary" },
   );
   for (const count of [12, 13, 14]) await run(count);
-  await vi.waitFor(async () => expect((await archived()).toSorted()).toEqual([first, fourth].toSorted()));
+  await waitFor(async () => expect((await archived()).toSorted()).toEqual([first, fourth].toSorted()));
   expect(h.archived.mock.calls.map((call) => (call as unknown[])[2])).toEqual([first, fourth]);
   expect(h.log).not.toHaveBeenCalled();
 });

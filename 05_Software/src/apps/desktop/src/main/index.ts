@@ -122,7 +122,7 @@ import { containingRepository } from "./git/repository.js";
 import { readStatus } from "./git/status.js";
 import { GitStatusService } from "./git/status-service.js";
 import { GitWatch } from "./git/watch.js";
-import { systemClock } from "./host-ports.js";
+import { localNow, systemClock } from "./host-ports.js";
 import { IndexerHost } from "./indexer-host.js";
 import { createInvokeRouter } from "./ipc-router.js";
 import { setKeepAwake } from "./keep-awake.js";
@@ -951,7 +951,7 @@ const scheduledTasks = new ScheduledTaskStore({
 });
 const taskScheduler = new TaskScheduler({
   store: scheduledTasks,
-  now: () => systemClock.now(),
+  now: localNow,
   turns: turnLimit,
   open: taskWorkbenches({
     acquire: (folder, guard) => runtimes.acquire(folder, guard),
@@ -2011,7 +2011,7 @@ ipcMain.handle(
       ...scheduleChannels({
         store: scheduledTasks,
         scheduler: taskScheduler,
-        now: () => systemClock.now(),
+        now: localNow,
         settings: () => settings.get().settings,
         configuration: (folder) => workbench().configuration(folder),
         plugins: (folder) => pluginListings.list(folder),
