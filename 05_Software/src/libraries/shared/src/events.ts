@@ -186,8 +186,19 @@ export const sessionEventSchema = z.discriminatedUnion("type", [
     advanced: z.record(z.string().max(64), z.union([z.number(), z.boolean(), z.null()])).optional(),
   }),
   z.strictObject({ type: z.literal("session.imported"), key: externalChatImportKeySchema }),
+  z.strictObject({
+    type: z.literal("session.branched"),
+    sessionId: sessionIdSchema,
+    title: z.string().max(60),
+  }),
   z.strictObject({ type: z.literal("session.interrupted"), turnId: z.string() }),
-  z.strictObject({ type: z.literal("turn.started"), turnId: z.string(), messageId: z.string().optional() }),
+  z.strictObject({
+    type: z.literal("turn.started"),
+    turnId: z.string(),
+    messageId: z.string().optional(),
+    /** The number of transcript rows before the turn's message. */
+    history: count.optional(),
+  }),
   z.strictObject({
     type: z.literal("turn.done"),
     turnId: z.string(),

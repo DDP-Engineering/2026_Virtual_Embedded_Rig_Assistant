@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-FUNC-4c895156"
+
+title = "Count only its own usage in a branch"
+
+status = "active"
+
+requirement = "When a session is branched, its snapshot shall leave out the recorded token usage of the copied turns and summaries and keep the context meter."
+
+verification = "Fold a branch of a session with recorded usage and a summary: the sum of usage is zero, the context size is kept, and usage of the first own turn is counted from zero."
+
+affected_paths = ["05_Software/src/libraries/shared/src/session-state.ts"]
+
+linked_tests = ["05_Software/src/libraries/shared/src/session-state.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

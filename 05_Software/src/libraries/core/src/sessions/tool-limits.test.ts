@@ -1,7 +1,7 @@
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { durableSetup, scriptedGateway } from "./compaction-durable.test.js";
+import { durableSetup, scriptedGateway } from "./durable.test-support.js";
 
 async function readResult(app: Record<string, unknown>, lines: number) {
   const gateway = scriptedGateway(400_000, () => 0);

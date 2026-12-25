@@ -18,6 +18,30 @@ It admits no turns, tools or permissions from the imported source.
 
 `SessionService.importExternalTranscript` shares the text transcript writer. Desktop main hashes the provider and stable conversation ID. The session service stores the key with the new session in a single transaction. A repeated marker in the same workbench, including from an archived session, returns a duplicate outcome. Imported sessions start in Ask or carry the workbench's read-only restriction. Both import paths shorten the trimmed title with `sessionTitle` (at a word with "…", within 60 characters), like first-message titles; Desktop main still cuts a prompt-derived title (`main/chat-import.ts`) and terminal-import titles at 60 characters before the service sees them.
 
+`SessionService.branch(id, { beforeTurnId, takeMessage })` copies a conversation into a new ordinary session and returns
+`{ session, draft }` (REQ-FUNC-d4eb6db7). `beforeTurnId: null` copies all of it.
+
+- Cut: `turn.started` records the turn's `messageId` and `history`, the number of transcript rows before that message
+  (REQ-DATA-d3c658b9). `branchCut` leaves out the events from the turn's `message.user` on, or from the
+  `plan.review.submitted` just before it, and keeps the first `history` rows. Never derive one from the other: a prompt
+  rejected for its size keeps its event and loses its row. `recover` moves `history` when it adds a missing tool result.
+- Copy: `writeBranch` runs in one transaction (REQ-REL-a530a245). SQLite copies the rows, so the JSON, the tool call IDs
+  and a saved summary stay valid (REQ-DATA-a8302e85). The first event of the original stays event 1, which keeps its
+  next-step setting. Waiting messages are withdrawn and `todos` is written from the folded plan.
+- Left out: `change.recorded`, `artifact.saved`, `session.imported`, an older `session.branched`; every row of `approvals`,
+  `changes`, `tool_calls` and `session_delegations`; in memory the compactor and the files read (`lastReads`). Pasted
+  images still point to the attachment folder of the original.
+- Then `session.branched { sessionId, title }` and one `session.updated` with the settings the original has now; Bypass
+  becomes Ask (REQ-SEC-f8c9b2e3). The reducer sets `branchedFrom` with `afterItemId`, the last copied item, and drops the
+  recorded usage of the copied turns.
+- Title: the next free number from 2 (REQ-FUNC-9fb91132). It replaces an earlier number only while the title is still the
+  one that branching gave (`EventsRepository.firstBranchTitle`), so a number the user typed stays.
+- Note: the first message after copied rows gets `branchNote` in the transcript only (REQ-FUNC-a2f4bbc0).
+  `EventsRepository.awaitsBranchNote` asks for it until a turn has left a message, so a rejected first prompt keeps it.
+- Refusals: DENIED for a read-only workbench or a delegated child, BUSY for the end of a session with a running turn and
+  while the session is deleted or VERA closes, NOT_FOUND for a turn that is unknown or has no `history`. An archived
+  original is allowed.
+
 - The live SessionHub observer feeds the Desktop host committed successful ordinary top-level turns and
   approval requests and decisions independently of replay. `successfulOrdinaryTurn` classifies the
   matching active turn without a Desktop dependency. The approval query checks the exact live gate
@@ -66,7 +90,7 @@ SessionHost may own a WebDownloads instance, exposed as listDownloads/openDownlo
 
 - Optional SessionHost.web supplies the provider to session context; desktop/CLI compose anonymous Exa without startup requests. Web tools use the read execution/permissions/activity path. [Web search](web-search.md) owns the network boundary.
 
-- SessionService.create(modelRef?,mode?,reuseEmpty=false) keeps explicit creation separate. Opt-in New session selects the most recently updated idle/unarchived row with no user transcript row or submitted/queued event whose creation-time next-step setting (`EventsRepository.initialNextSteps`) equals the current one, so an older matching empty session wins over a newer one with the other setting, or creates within the same synchronous transaction (REQ-FUNC-9a6da7bb). Reuse preserves name, model, mode and history. Separate workbench databases and main ownership checks prevent cross-workbench reuse. Tests: service.test.ts, navigation-actions.spec.ts.
+- SessionService.create(modelRef?,mode?,reuseEmpty=false) keeps explicit creation separate. Opt-in New session selects the most recently updated idle/unarchived row with no user transcript row or submitted/queued event, not a branch, whose creation-time next-step setting (`EventsRepository.initialNextSteps`) equals the current one, so an older matching empty session wins over a newer one with the other setting, or creates within the same synchronous transaction (REQ-FUNC-9a6da7bb). Reuse preserves name, model, mode and history. Separate workbench databases and main ownership checks prevent cross-workbench reuse. Tests: service.test.ts, navigation-actions.spec.ts.
 
 - usage.updated optionally carries host/runtime-owned promptIds. The common reducer resets current counters with each turn, attributes only positive cumulative deltas to admitted user items, freezes their first normal-request context snapshot and marks shared batches. All-zero unreported consumption remains unavailable; queued undelivered messages receive no measurements. Durable event replay reconstructs the same per-prompt statistics with no extra provider request. The same fold projects recorded consumption independently of prompts: per-turn cumulative maxima, plus the recorded increase above the first running baseline of each standalone summary. Its ownerless terminal event stays separate when a new chat turn starts before the summary finishes. An all-zero pair is ambiguous without evidence of provider reporting; a measured pair can have zero in one direction. No stored event format change is needed. Tests: shared/prompt-usage.test.ts, compaction-durable.test.ts, native prompt-usage.spec.ts.
 
@@ -143,6 +167,7 @@ SessionHost may own a WebDownloads instance, exposed as listDownloads/openDownlo
 
 | Change | Start | Focused proof |
 |---|---|---|
+| Branch before a turn or at the end | sessions/branch.ts, SessionService.branch, session-title.ts | branch.test.ts; branch-turn.test.ts; session-title.test.ts |
 | Resume imported chat | SessionService.importTranscript | compaction-durable.test.ts |
 | Import a selected local source once | SessionService.importExternalTranscript; Desktop main/chat-import.ts | compaction-durable.test.ts; import-chats.spec.ts |
 | Prepared writes/startup barrier | tools/changes.ts,SessionService,desktop SessionsHost | sessions/write-edit.test.ts,main/sessions.test.ts,tests/e2e/write-edit.spec.ts |

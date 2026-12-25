@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-FUNC-9fb91132"
+
+title = "Number the title of a branch"
+
+status = "active"
+
+requirement = "When a session with a title is branched, the session service shall name the branch with that title followed by the lowest number from 2 that no session of the workbench uses, replacing the number that an earlier branching gave the title, and shortened so that the whole stays within 60 characters."
+
+verification = "Branch 'Reset circuit' twice: 'Reset circuit (2)' and 'Reset circuit (3)'; branch the first branch: 'Reset circuit (4)'. A number the user typed stays: a branch renamed to 'Register map (2024)' gives 'Register map (2024) (2)'. Boundaries: a title of 60 characters is shortened and keeps the number; a session without a title gives a branch without a title."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/session-title.ts", "05_Software/src/libraries/core/src/storage/repos/events.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/session-title.test.ts", "05_Software/src/libraries/core/src/sessions/branch.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-SEC-f8c9b2e3"
+
+title = "Start the branch of a Bypass session in Ask"
+
+status = "active"
+
+requirement = "When a session in Bypass is branched, the session service shall create the branch in Ask."
+
+verification = "Branch a session in each permission mode; the branch of Bypass is in Ask in its row and its snapshot, and every other mode is kept."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/branch.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

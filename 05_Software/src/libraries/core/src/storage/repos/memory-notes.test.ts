@@ -64,7 +64,7 @@ function sourceSession(db: WorkbenchDatabase["db"]): SessionsRepository {
   const entries = [
     { type: "message.user", messageId: "questionA", text: "First question" },
     { type: "session.updated", title: "Source" },
-    { type: "turn.started", turnId: "stepA" },
+    { type: "turn.started", turnId: "stepA", messageId: "questionA" },
     { type: "message.queued", messageId: "neverDelivered", text: "Canceled steering" },
     { type: "message.queued", messageId: "delivered", text: "Accepted steering" },
     { type: "message.delivered", messageIds: ["delivered"] },
@@ -72,7 +72,7 @@ function sourceSession(db: WorkbenchDatabase["db"]): SessionsRepository {
     { type: "turn.done", turnId: "stepA", stopReason: "end" },
     { type: "message.user", messageId: "questionB", text: "Second question" },
     { type: "session.updated", title: "Source" },
-    { type: "turn.started", turnId: "stepB" },
+    { type: "turn.started", turnId: "stepB", messageId: "questionB" },
     { type: "turn.done", turnId: "stepB", stopReason: "end" },
     { type: "turn.started", turnId: "stepC", messageId: "questionC" },
   ];

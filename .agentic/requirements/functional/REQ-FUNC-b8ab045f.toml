@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-FUNC-b8ab045f"
+
+title = "Return the message of the turn a branch leaves out"
+
+status = "active"
+
+requirement = "When a branch before a turn is requested with its message, the session service shall return the text and the image references of the user message that started that turn."
+
+verification = "Branch before a turn sent with text and an image, before a rejected prompt, before a plan review and at the end; compare the returned text and images. Without the request, and at the end, nothing is returned."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/branch.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

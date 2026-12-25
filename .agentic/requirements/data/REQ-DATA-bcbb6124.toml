@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-DATA-bcbb6124"
+
+title = "Keep tool call IDs unique within a conversation"
+
+status = "active"
+
+requirement = "If the model gives a tool call an ID that the conversation already contains, then the agent runtime shall replace the new ID with a unique one."
+
+verification = "Branch a session with a tool call, delete the original, and let the model repeat the same ID in the branch: the new call gets another ID, both results stay attached to their calls, and the copied call keeps its ID."
+
+affected_paths = ["05_Software/src/libraries/core/src/agent/runtime.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/agent/runtime-edge.test.ts", "05_Software/src/libraries/core/src/sessions/branch-turn.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

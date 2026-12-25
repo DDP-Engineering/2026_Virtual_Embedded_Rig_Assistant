@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-DATA-d3c658b9"
+
+title = "Record how many transcript rows precede a turn"
+
+status = "active"
+
+requirement = "When a turn starts, the session service shall record with it its user message and the number of transcript rows stored before that message, and keep that number correct when recovery adds a missing tool result before the turn."
+
+verification = "Run three turns whose second prompt is rejected for its size: the numbers are 0, 2 and 2. Start a turn from a plan review: the number is recorded too. Remove the results of the two tool calls that end an earlier turn, reopen the workbench: the numbers of the later turns grow by two and a branch before them holds complete tool pairs."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/events.ts", "05_Software/src/libraries/shared/src/session-state.ts", "05_Software/src/libraries/core/src/storage/repos/events.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts", "05_Software/src/libraries/shared/src/session-state.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

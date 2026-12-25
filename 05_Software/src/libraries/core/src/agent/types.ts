@@ -47,6 +47,8 @@ export interface RuntimeInit {
   contextCompactor?: ContextCompactor;
   maxToolCallsPerTurn?: number;
   requestIdentity?: { turnId: string; messageId: string };
+  /** Precedes the text of the next message in the transcript, not in its event. */
+  note?: string | undefined;
   maxToolResultChars?: number;
   maxImagesPerStep?: number;
 }

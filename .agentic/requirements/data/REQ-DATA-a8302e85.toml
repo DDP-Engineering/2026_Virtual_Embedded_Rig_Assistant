@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-DATA-a8302e85"
+
+title = "Send the copied history of a branch unchanged"
+
+status = "active"
+
+requirement = "When a message is sent in a branch, VERA shall send the copied messages to the model exactly as the original session would send them, reusing a saved summary that covers them without a new summary call."
+
+verification = "Send the same message in the original and in its branch with a scripted model that records requests; the requests are equal apart from the note about the branch. Repeat with a saved summary before the cut: no summary call is made. Repeat after the original is deleted and the workbench is opened again."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/branch.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch-turn.test.ts", "05_Software/src/libraries/core/src/sessions/branch.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

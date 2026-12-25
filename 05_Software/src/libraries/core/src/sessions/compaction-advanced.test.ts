@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { ContextPolicy } from "../agent/context.js";
-import { durableSetup, scriptedGateway } from "./compaction-durable.test.js";
+import { durableSetup, scriptedGateway } from "./durable.test-support.js";
 
 const timeouts = vi.hoisted(() => [] as number[]);
 vi.mock("./timed-gateway.js", async (original) => {

@@ -256,16 +256,6 @@ export class MemoryNotesRepository {
     turn: { seq: number; messageId: string | null } | undefined,
   ): boolean {
     if (turn?.messageId === messageId) return true;
-    if (turn && turn.messageId === null) {
-      const previous = this.db
-        .prepare(
-          `SELECT type,json_extract(payload_json,'$.messageId') AS messageId FROM events
-           WHERE session_id=? AND seq<? AND type IN ('message.user','turn.started','turn.done','session.interrupted')
-           ORDER BY seq DESC LIMIT 1`,
-        )
-        .get(sessionId, turn.seq) as { type: string; messageId: string | null } | undefined;
-      if (previous?.type === "message.user" && previous.messageId === messageId) return true;
-    }
     const end = turn
       ? (this.db
           .prepare(

@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-REL-a530a245"
+
+title = "Leave no session behind when a branch fails"
+
+status = "active"
+
+requirement = "If writing a branch fails, then the session service shall leave the database as it was before the request."
+
+verification = "Make the last write of the branch fail; the number of rows in every table is unchanged, the session list has no new session, and a new attempt succeeds."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/branch.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-FUNC-a2f4bbc0"
+
+title = "Tell the model that a conversation was branched"
+
+status = "active"
+
+requirement = "When the first message is sent in a branch that contains earlier messages, VERA shall put a fixed note before that message in the transcript, stating that the conversation was copied, that files may have changed and must be read again, and that terminals, background runs, browser pages and delegated sessions of the original are not available."
+
+verification = "Send two messages in a branch; only the first one starts with the note in the request and in the stored transcript, and the message shown in the conversation has no note. Boundaries: a branch made before the first message gets no note; a first message rejected for its size leaves the note to the next one; a plan review sent first carries the note."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/agent/runtime.ts", "05_Software/src/libraries/core/src/storage/repos/events.ts", "05_Software/src/libraries/core/src/agent/types.ts", "05_Software/src/libraries/core/src/sessions/branch.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch-turn.test.ts", "05_Software/src/libraries/core/src/agent/runtime-edge.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

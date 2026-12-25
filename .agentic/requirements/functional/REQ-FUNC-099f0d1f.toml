@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-FUNC-099f0d1f"
+
+title = "Refuse to branch before an unknown turn"
+
+status = "active"
+
+requirement = "If a branch is requested before a turn that the session does not have, or that was recorded without its number of transcript rows, then the session service shall refuse it with NOT_FOUND."
+
+verification = "Request a branch before an unknown turn and before a turn stored without the number: NOT_FOUND and no new session; a branch at the end of the same session succeeds."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

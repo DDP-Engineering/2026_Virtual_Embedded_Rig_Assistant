@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-FUNC-2ac15524"
+
+title = "Record where a branch comes from"
+
+status = "active"
+
+requirement = "When a session is branched, its snapshot shall name the original session, the title that session had, and the last copied item of the conversation."
+
+verification = "Fold a branch live and after a restart: the origin and the last copied item are the same; a branch without copied items has no last item; the branch of a branch names only its direct original."
+
+affected_paths = ["05_Software/src/libraries/shared/src/events.ts", "05_Software/src/libraries/shared/src/session-state.ts", "05_Software/src/libraries/core/src/sessions/branch.ts"]
+
+linked_tests = ["05_Software/src/libraries/shared/src/session-state.test.ts", "05_Software/src/libraries/core/src/sessions/branch.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

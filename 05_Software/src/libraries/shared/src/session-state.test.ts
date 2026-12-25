@@ -295,6 +295,74 @@ it("drops unfinalized live text at an aborted boundary and detaches event-owned 
   expect(state.todos[0]?.text).toBe("read");
 });
 
+it("links a turn to the message that started it, also when another message was queued in between", () => {
+  const events: shared.SessionEvent[] = [
+    { type: "message.user", messageId: "first", text: "Read the board" },
+    { type: "message.queued", messageId: "waiting", text: "Also the log", timestamp: 1 },
+    { type: "message.delivered", messageIds: ["waiting"] },
+    { type: "turn.started", turnId: "t1", messageId: "first", history: 0 },
+    { type: "turn.done", turnId: "t1", stopReason: "end" },
+    { type: "message.user", messageId: "second", text: "Without a recorded start" },
+    { type: "turn.started", turnId: "t2" },
+  ];
+  const state = shared.foldSessionEvents(events);
+  expect(state.items).toEqual([
+    { kind: "user", id: "first", text: "Read the board", turnId: "t1" },
+    { kind: "user", id: "waiting", text: "Also the log", timestamp: 1 },
+    { kind: "user", id: "second", text: "Without a recorded start" },
+  ]);
+  expect(state.turns).toEqual([
+    { turnId: "t1", steps: 0, stopReason: "end", history: 0 },
+    { turnId: "t2", steps: 0, stopReason: null },
+  ]);
+  expect(events.reduce(shared.applySessionEvent, shared.emptySessionState())).toEqual(state);
+  expect(shared.sessionStateSchema.parse(state)).toEqual(state);
+});
+
+it("names the origin of a branch and drops the recorded usage, but keeps the context meter", () => {
+  const sessionId = "ses_01JB8Z6Q4M7N2K5R9T3V8X1Y0C";
+  const summary = (inputTokens: number, compactionStatus: "running" | "completed"): shared.SessionEvent => ({
+    type: "usage.updated",
+    inputTokens,
+    outputTokens: 0,
+    compactionStatus,
+  });
+  const copied: shared.SessionEvent[] = [
+    { type: "message.user", messageId: "u", text: "Read" },
+    { type: "turn.started", turnId: "t1", messageId: "u", history: 0 },
+    { type: "usage.updated", inputTokens: 40, outputTokens: 5, contextTokens: 900, contextWindow: 8000 },
+    { type: "message.done", messageId: "a", text: "Answer", citations: [] },
+    { type: "turn.done", turnId: "t1", stopReason: "end" },
+    summary(40, "running"),
+    summary(90, "completed"),
+    summary(90, "running"),
+  ];
+  const before = shared.foldSessionEvents(copied);
+  expect(before.recordedCompactionUsage).toEqual({ inputTokens: 50, outputTokens: 0 });
+  const branched: shared.SessionEvent = { type: "session.branched", sessionId, title: "Board" };
+  const state = shared.foldSessionEvents([...copied, branched]);
+  expect(state.branchedFrom).toEqual({ sessionId, title: "Board", afterItemId: "a" });
+  expect(state.turns).toEqual([{ turnId: "t1", steps: 0, stopReason: "end", history: 0 }]);
+  expect(state.recordedCompactionUsage).toBeUndefined();
+  expect(state.compactionUsageBaseline).toBeUndefined();
+  expect(state.usage).toMatchObject({ contextTokens: 900, contextWindow: 8000 });
+  expect(state.usage.compactionStatus).toBeUndefined();
+  expect(shared.applySessionEvent(before, branched)).toEqual(state);
+  expect(before.turns[0]?.recordedUsage).toEqual({ inputTokens: 40, outputTokens: 5 });
+  expect(shared.sessionStateSchema.parse(state)).toEqual(state);
+  const own = (
+    [
+      { type: "turn.started", turnId: "t2", history: 2 },
+      { type: "usage.updated", inputTokens: 7, outputTokens: 1 },
+    ] satisfies shared.SessionEvent[]
+  ).reduce(shared.applySessionEvent, state);
+  expect(own.turns.map((turn) => turn.recordedUsage)).toEqual([
+    undefined,
+    { inputTokens: 7, outputTokens: 1 },
+  ]);
+  expect(shared.foldSessionEvents([branched]).branchedFrom?.afterItemId).toBeNull();
+});
+
 function originalProjection(state: shared.SessionState): shared.SessionState {
   const {
     recordedCompactionUsage: _compaction,
@@ -333,9 +401,24 @@ function oracleApply(state: shared.SessionState, input: shared.SessionEvent): sh
       s.activeTurnId = event.turnId;
       s.usage = { inputTokens: 0, outputTokens: 0, ...context };
       s.status = "running";
-      s.turns.push({ turnId: event.turnId, steps: 0, stopReason: null });
+      s.turns.push({
+        turnId: event.turnId,
+        steps: 0,
+        stopReason: null,
+        ...(event.history !== undefined && { history: event.history }),
+      });
+      for (const item of s.items)
+        if (item.kind === "user" && item.id === event.messageId) item.turnId = event.turnId;
       break;
     }
+    case "session.branched":
+      s.branchedFrom = {
+        sessionId: event.sessionId,
+        title: event.title,
+        afterItemId: s.items.at(-1)?.id ?? null,
+      };
+      if (s.usage.compactionStatus === "running") delete s.usage.compactionStatus;
+      break;
     case "turn.done": {
       s.activeTurnId = null;
       const question = s.questions.at(-1);
@@ -556,7 +639,7 @@ const mixed: shared.SessionEvent[] = [
   },
   { type: "message.user", messageId: "u1", text: "Read the board" },
   { type: "message.user", messageId: "u1", text: "duplicate" },
-  { type: "turn.started", turnId: "t1" },
+  { type: "turn.started", turnId: "t1", messageId: "u1", history: 0 },
   { type: "message.queued", messageId: "q1", text: "Steer", timestamp: 5 },
   { type: "message.queued", messageId: "q1", text: "Steer again", timestamp: 6 },
   { type: "reasoning.delta", messageId: "m1", text: "thinking" },
@@ -685,6 +768,7 @@ const mixed: shared.SessionEvent[] = [
   { type: "turn.done", turnId: "t2", stopReason: "error" },
   { type: "session.updated", status: "idle", modelRef: null, reasoning: null },
   { type: "session.imported", key: "a".repeat(64) },
+  { type: "session.branched", sessionId: "ses_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", title: "Board" },
 ];
 
 function deepFreeze<T>(value: T): T {
@@ -701,6 +785,7 @@ describe("PERF-02 reducer without full-state copies (REQ-FUNC-5e2438d5)", () => 
     const all: Record<shared.SessionEvent["type"], true> = {
       "session.updated": true,
       "session.imported": true,
+      "session.branched": true,
       "session.interrupted": true,
       "turn.started": true,
       "turn.done": true,

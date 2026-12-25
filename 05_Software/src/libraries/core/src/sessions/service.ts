@@ -118,6 +118,7 @@ import {
 } from "../wireshark/citations.js";
 import { WriteQueue } from "../workbench/write-queue.js";
 import { type TurnAdmission, type TurnSlot, turnLimitError } from "./admission.js";
+import { type BranchDraft, branchCut, branchNote, writeBranch } from "./branch.js";
 import { attachComposerImage } from "./composer-images.js";
 import {
   type DelegatedConfiguration,
@@ -149,6 +150,7 @@ import {
 import { Questions } from "./questions.js";
 import { documentSearchToolMetadata } from "./search-metadata.js";
 import { projectMessageImages, SessionImages } from "./session-images.js";
+import { branchTitle, sessionTitle } from "./session-title.js";
 import { timedGateway } from "./timed-gateway.js";
 
 export interface SessionHost {
@@ -280,15 +282,6 @@ function readsTranscript(event: RuntimeEvent): boolean {
     event.type === "tool.done" ||
     event.type === "turn.done"
   );
-}
-
-const TITLE_CHARS = 60;
-export function sessionTitle(text: string): string {
-  if (text.length <= TITLE_CHARS) return text;
-  const room = text.slice(0, TITLE_CHARS - 1);
-  const space = room.lastIndexOf(" ");
-  const kept = space >= (TITLE_CHARS * 2) / 3 ? room.slice(0, space) : room;
-  return `${kept.replace(/[\uD800-\uDBFF]$/, "").trimEnd()}…`;
 }
 
 export class SessionService {
@@ -534,7 +527,7 @@ export class SessionService {
           SELECT s.id FROM sessions s
           WHERE s.archived=0 AND s.status='idle'
             AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.session_id=s.id AND m.role='user')
-            AND NOT EXISTS (SELECT 1 FROM events e WHERE e.session_id=s.id AND e.type IN ('message.user','message.queued'))
+            AND NOT EXISTS (SELECT 1 FROM events e WHERE e.session_id=s.id AND e.type IN ('message.user','message.queued','session.branched'))
           ORDER BY s.updated_at DESC,s.id DESC
         `)
           .all() as { id: string }[];
@@ -546,6 +539,43 @@ export class SessionService {
       const id = this.insertSession(modelRef, mode);
       return this.summary(this.row(id));
     })();
+  }
+  /**
+   * Copies the conversation before a turn, or all of it, into a new session. The original does not change.
+   * With `takeMessage`, `draft` is the message of that turn.
+   */
+  async branch(
+    id: string,
+    { beforeTurnId, takeMessage }: { beforeTurnId: string | null; takeMessage: boolean },
+  ): Promise<{ session: SessionSummary; draft: BranchDraft | null }> {
+    const row = this.delegationOwner(id);
+    this.writable();
+    if (this.closing || this.deleting.has(id) || (beforeTurnId === null && this.active.has(id)))
+      throw veraError("BUSY");
+    const { db } = this.host;
+    const state = this.hub.peek(id);
+    const cut = branchCut(db, id, state, beforeTurnId);
+    const now = this.now();
+    const titles = new Set(this.sessions.list().map((session) => session.title));
+    const numbered = new EventsRepository(db).firstBranchTitle(id) === row.title;
+    const branch = {
+      ...row,
+      id: `ses_${ulid()}`,
+      title: branchTitle(row.title, numbered, titles),
+      created_at: now,
+      updated_at: now,
+      permission_mode: row.permission_mode === "bypass" ? "ask" : row.permission_mode,
+      status: "idle",
+      archived: 0,
+    } satisfies SessionRow;
+    const kept = db.transaction(() =>
+      writeBranch(db, this.hub, { id, title: row.title, state }, cut, branch),
+    )();
+    const discovered = kept.items.some(
+      (item) => item.kind === "tool" && item.name === discoveryName && item.status === "ok",
+    );
+    if (discovered && this.discoveredTools.has(id)) this.discoveredTools.add(branch.id);
+    return { session: this.summary(branch), draft: takeMessage ? cut.message : null };
   }
   importTranscript(
     currentId: string,
@@ -2205,6 +2235,10 @@ export class SessionService {
     const contextCompactor = this.compactor(id);
     contextCompactor.settings = this.compactionSettings(id);
     const history = this.transcript(id);
+    const note =
+      history.length && new EventsRepository(this.host.db).awaitsBranchNote(id, history.length)
+        ? branchNote
+        : undefined;
     const { gateway, calibration } = this.contextGateway(
       id,
       contextCompactor,
@@ -2442,6 +2476,7 @@ export class SessionService {
       maxToolResultChars: this.resolveAdvanced(id, "toolResultChars"),
       maxImagesPerStep: this.resolveAdvanced(id, "imagesPerMessage"),
       ...(review ? { requestIdentity: { turnId: review.turnId, messageId: review.messageId } } : {}),
+      note,
     });
     const seed = review
       ? this.host.db.transaction(() => {
@@ -2449,10 +2484,21 @@ export class SessionService {
           const values = [this.hub.record(id, { type: "plan.review.submitted", review })];
           this.sync(id, [
             ...this.transcript(id),
-            { role: "user", content: text, timestamp: this.host.clock.now().getTime() },
+            {
+              role: "user",
+              content: note ? `${note}\n${text}` : text,
+              timestamp: this.host.clock.now().getTime(),
+            },
           ]);
           values.push(this.hub.record(id, { type: "message.user", messageId: review.messageId, text }));
-          values.push(this.hub.record(id, { type: "turn.started", turnId: review.turnId }));
+          values.push(
+            this.hub.record(id, {
+              type: "turn.started",
+              turnId: review.turnId,
+              messageId: review.messageId,
+              history: history.length,
+            }),
+          );
           this.host.db
             .prepare("UPDATE sessions SET status='running',updated_at=? WHERE id=?")
             .run(this.now(), id);
@@ -2803,8 +2849,8 @@ export class SessionService {
       const result = [
         this.hub.record(
           id,
-          publicEvent.type === "turn.started" && turn.delegated && turn.messageId
-            ? { ...publicEvent, messageId: turn.messageId }
+          publicEvent.type === "turn.started"
+            ? { ...publicEvent, messageId: turn.messageId, history: turn.historyLength }
             : publicEvent,
         ),
       ];
@@ -3057,6 +3103,7 @@ export class SessionService {
           }
           const rows = settled ? [] : this.messages.list(row.id);
           const repaired: { raw: string; role: string; created: string | null }[] = [];
+          const inserted: number[] = [];
           let changed = false;
           try {
             for (let i = 0; i < rows.length; i++) {
@@ -3091,6 +3138,7 @@ export class SessionService {
                       this.host.clock.now().getTime(),
                     );
                   }
+                  inserted.push(repaired.length);
                   repaired.push({ raw: JSON.stringify(result), role: "toolResult", created: this.now() });
                   changed = true;
                 }
@@ -3108,6 +3156,8 @@ export class SessionService {
                 content_json: m.raw,
                 created_at: m.created,
               });
+            const events = new EventsRepository(this.host.db);
+            for (const index of inserted) events.shiftHistory(row.id, index);
           }
           if (row.status === "running" || row.status === "awaiting_approval") {
             const snapshot = this.hub.get(row.id).snapshot;

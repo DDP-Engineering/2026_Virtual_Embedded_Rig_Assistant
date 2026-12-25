@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-FUNC-2b9bc8ff"
+
+title = "Give a branch the current settings of its original"
+
+status = "active"
+
+requirement = "When a session is branched, the session service shall give the branch the current model, permission mode other than Bypass, reasoning level, role and Advanced values of the original, whatever their values were at the point of the cut."
+
+verification = "Change model, permission mode, reasoning, role and Advanced values after a turn, remove one Advanced value, then branch before that turn; the branch has the values the original has now, and the removed value is not set."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/branch.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

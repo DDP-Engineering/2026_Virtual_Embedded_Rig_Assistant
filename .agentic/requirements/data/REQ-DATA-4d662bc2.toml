@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-DATA-4d662bc2"
+
+title = "Leave the original session unchanged when it is branched"
+
+status = "active"
+
+requirement = "When a session is branched, the session service shall leave every database row of the original session, its modification date and its running turn unchanged."
+
+verification = "Compare all rows of the original in every table before and after a branch, once idle, once archived and once while a turn is running; the running turn finishes with the same request and result as without a branch."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/branch.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

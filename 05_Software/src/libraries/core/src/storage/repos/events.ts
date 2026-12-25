@@ -80,6 +80,36 @@ export class EventsRepository {
       .prepare("SELECT 1 FROM events WHERE session_id=? AND type='turn.started' LIMIT 1")
       .get(sessionId);
   }
+  /** True while no turn of a branch has left a message in the transcript, which has `rows` rows now. */
+  awaitsBranchNote(sessionId: string, rows: number): boolean {
+    return !!this.db
+      .prepare(`SELECT 1 FROM events b WHERE b.session_id=? AND b.type='session.branched' AND NOT EXISTS (
+        SELECT 1 FROM events t WHERE t.session_id=b.session_id AND t.seq>b.seq AND t.type='turn.started'
+          AND json_extract(t.payload_json,'$.history')<?
+      )`)
+      .get(sessionId, rows);
+  }
+  /** The title a branch got when it was made. */
+  firstBranchTitle(sessionId: string): string | undefined {
+    const row = this.db
+      .prepare(
+        `SELECT json_extract(payload_json,'$.title') AS title FROM events
+         WHERE session_id=@sessionId AND type='session.updated'
+           AND seq>(SELECT seq FROM events WHERE session_id=@sessionId AND type='session.branched')
+         ORDER BY seq LIMIT 1`,
+      )
+      .get({ sessionId }) as { title: string } | undefined;
+    return row?.title;
+  }
+  /** Moves the cut of the later turns when a row is inserted in the transcript at `index`. */
+  shiftHistory(sessionId: string, index: number): void {
+    this.db
+      .prepare(
+        `UPDATE events SET payload_json=json_set(payload_json,'$.history',json_extract(payload_json,'$.history')+1)
+         WHERE session_id=? AND type='turn.started' AND json_extract(payload_json,'$.history')>=?`,
+      )
+      .run(sessionId, index);
+  }
   initialNextSteps(sessionId: string): boolean {
     const row = this.db
       .prepare(

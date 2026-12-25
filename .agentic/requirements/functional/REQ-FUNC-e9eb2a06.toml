@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-FUNC-e9eb2a06"
+
+title = "Refuse to branch in a read-only workbench or from a delegated session"
+
+status = "active"
+
+requirement = "If a branch is requested in a read-only workbench or for a delegated child session, then the session service shall refuse it with DENIED."
+
+verification = "Request a branch in a workbench opened read-only and for a child session: DENIED and no new session."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

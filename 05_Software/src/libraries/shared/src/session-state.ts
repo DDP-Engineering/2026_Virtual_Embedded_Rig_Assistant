@@ -73,6 +73,7 @@ export const sessionStateSchema = z.strictObject({
         kind: z.literal("user"),
         id: z.string(),
         text: z.string(),
+        turnId: z.string().optional(),
         parentSessionId: sessionIdSchema.optional(),
         images: messageImagesSchema.optional(),
         pending: z.boolean().optional(),
@@ -107,10 +108,14 @@ export const sessionStateSchema = z.strictObject({
       turnId: z.string(),
       steps: z.number(),
       stopReason: stopReasonSchema.nullable(),
+      history: z.number().int().nonnegative().optional(),
       recordedUsage: recordedUsageSchema.optional(),
       limit: z.enum(["toolCalls", "output"]).optional(),
     }),
   ),
+  branchedFrom: z
+    .strictObject({ sessionId: sessionIdSchema, title: z.string(), afterItemId: z.string().nullable() })
+    .optional(),
   questions: z.array(sessionQuestionSchema),
   memoryReview: z
     .strictObject({
@@ -392,6 +397,15 @@ function reduce(d: Draft, event: SessionEvent): void {
     }
     case "session.imported":
       break;
+    case "session.branched": {
+      const { type: _, ...origin } = event;
+      s.branchedFrom = { ...origin, afterItemId: s.items.at(-1)?.id ?? null };
+      for (let i = 0; i < s.turns.length; i++) delete d.at("turns", i).recordedUsage;
+      delete s.recordedCompactionUsage;
+      delete s.compactionUsageBaseline;
+      s.usage = settledUsage(s.usage);
+      break;
+    }
     case "memory.proposed":
       s.memoryReview = { proposalId: event.proposalId, turnId: event.turnId, receipt: null };
       break;
@@ -407,7 +421,17 @@ function reduce(d: Draft, event: SessionEvent): void {
       s.contextPending = true;
       s.usage = nextTurnUsage(s.usage);
       s.status = "running";
-      d.list("turns").push({ turnId: event.turnId, steps: 0, stopReason: null });
+      d.list("turns").push({
+        turnId: event.turnId,
+        steps: 0,
+        stopReason: null,
+        ...(event.history !== undefined && { history: event.history }),
+      });
+      if (event.messageId !== undefined) {
+        const index = d.find(event.messageId, "user");
+        if (index >= 0)
+          (d.at("items", index) as Extract<SessionItem, { kind: "user" }>).turnId = event.turnId;
+      }
       break;
     case "turn.done": {
       s.activeTurnId = null;

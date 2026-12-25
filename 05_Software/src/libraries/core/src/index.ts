@@ -69,6 +69,7 @@ export * from "./sessions/export.js";
 export * from "./sessions/hub.js";
 export * from "./sessions/live-activity.js";
 export * from "./sessions/service.js";
+export { sessionTitle } from "./sessions/session-title.js";
 export { timedGateway } from "./sessions/timed-gateway.js";
 export * from "./settings/service.js";
 export * from "./skills/catalog.js";

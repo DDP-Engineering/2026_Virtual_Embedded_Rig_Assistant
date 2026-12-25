@@ -862,6 +862,61 @@ it("gives repeated, empty and already stored tool-call identities one of their o
   expect(logged.filter((line) => line.startsWith("Tool call identity replaced"))).toHaveLength(3);
 });
 
+it("replaces a tool-call identity that the conversation it continues already has", async () => {
+  const replies = [
+    message([invoke("read", "earlier")], "toolUse"),
+    message([{ type: "text", text: "done" }]),
+  ];
+  const messages = [
+    { role: "user" as const, content: "Before", timestamp: 1 },
+    message([invoke("read", "earlier")], "toolUse"),
+    {
+      role: "toolResult" as const,
+      toolCallId: "earlier",
+      toolName: "read",
+      content: [{ type: "text" as const, text: "first" }],
+      isError: false,
+      timestamp: 1,
+    },
+  ];
+  const f = fixture(
+    async function* () {
+      yield { type: "done", message: replies.shift()! };
+    },
+    [tool("read")],
+    { toolCallIdTaken: () => false },
+    { messages },
+  );
+  expect((await f.runtime.send("Again")).stopReason).toBe("end");
+  const sent = f.requests[1]?.messages ?? [];
+  expect(sent.slice(0, 3)).toEqual(messages);
+  expect(sent.flatMap((m) => (m.role === "toolResult" ? [m.toolCallId] : []))).toEqual([
+    "earlier",
+    expect.stringMatching(/^earlier_id\d+$/),
+  ]);
+});
+
+it("puts the note of the host before the next message in the transcript only", async () => {
+  const f = fixture(
+    async function* () {
+      yield { type: "done", message: message([{ type: "text", text: "done" }]) };
+    },
+    [],
+    {},
+    { note: "[Note]", localTime: () => "[Time]" },
+  );
+  await f.runtime.send("First");
+  await f.runtime.send("Second");
+  expect(f.runtime.messages().flatMap((m) => (m.role === "user" ? [m.content] : []))).toEqual([
+    "[Note]\n[Time]\nFirst",
+    "[Time]\nSecond",
+  ]);
+  expect(f.events.flatMap((event) => (event.type === "message.user" ? [event.text] : []))).toEqual([
+    "First",
+    "Second",
+  ]);
+});
+
 it("answers a call whose argument text was not whole JSON without asking or running it (G3)", async () => {
   const written: unknown[] = [];
   let asked = 0;

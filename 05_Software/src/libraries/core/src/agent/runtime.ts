@@ -138,13 +138,18 @@ export function buildContext(
   }
   return out;
 }
-function userMessage(message: RuntimeInput, localTime?: (timestamp: number) => string): UserImageMessage {
-  const content = message.parentSessionId
+function userMessage(
+  message: RuntimeInput,
+  localTime?: (timestamp: number) => string,
+  note?: string,
+): UserImageMessage {
+  const text = message.parentSessionId
     ? `Parent agent instruction (${message.parentSessionId}):\n${message.text}`
     : message.text;
+  const content = localTime ? `${localTime(message.timestamp)}\n${text}` : text;
   return {
     role: "user",
-    content: localTime ? `${localTime(message.timestamp)}\n${content}` : content,
+    content: note ? `${note}\n${content}` : content,
     ...(message.images?.length && { images: [...message.images] }),
     timestamp: message.timestamp,
   };
@@ -213,7 +218,13 @@ export class ReferenceRuntime implements AgentRuntime {
     }
   }
   private uniqueCallIds(reply: AssistantMessage): void {
-    const seen = new Set<string>();
+    const seen = new Set(
+      this.transcript.flatMap((message) =>
+        message.role === "assistant"
+          ? message.content.flatMap((part) => (part.type === "toolCall" ? [part.id] : []))
+          : [],
+      ),
+    );
     for (const part of reply.content) {
       if (part.type !== "toolCall") continue;
       if (!part.id || seen.has(part.id) || this.host.toolCallIdTaken?.(part.id)) {
@@ -238,8 +249,9 @@ export class ReferenceRuntime implements AgentRuntime {
     if (!init) throw veraError("INVALID");
     const controller = new AbortController();
     this.controller = controller;
-    const identity = init.requestIdentity;
+    const { requestIdentity: identity, note } = init;
     delete init.requestIdentity;
+    delete init.note;
     const turnId = identity?.turnId ?? this.host.nextId();
     const messageId = identity?.messageId ?? this.host.nextId();
     const currentStart = this.transcript.length;
@@ -248,6 +260,7 @@ export class ReferenceRuntime implements AgentRuntime {
     const prompt = userMessage(
       { text, ...source, ...(images && { images }), timestamp: this.host.now() },
       init.localTime,
+      note,
     );
     this.transcript.push(prompt);
     this.emit({
