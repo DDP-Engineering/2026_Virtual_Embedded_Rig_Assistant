@@ -37,3 +37,4 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Keep an update of the Linux deb from replacing the AppImage of another program whose terminal started VERA.
 - Quit VERA also when the installation of a downloaded update fails; it stayed open without its services.
 - Name DDP Engineering as the company of `vera.exe` and as the publisher in the installed apps of Windows.
+- Show a changed plugin at once on the Plugins page; a list still loading could bring back its old state.

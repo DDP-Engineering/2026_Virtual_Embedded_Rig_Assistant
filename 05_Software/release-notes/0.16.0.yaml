@@ -65,6 +65,13 @@ entries:
       de: Das CODESYS-Plugin funktioniert wieder; es lehnt sein eigenes Skript nicht mehr ab.
       fr: Le plugin CODESYS fonctionne à nouveau ; il ne refuse plus son propre script.
   - category: fixed
+    topic: { en: Plugins, ro: Pluginuri, de: Plugins, fr: Plugins }
+    text:
+      en: The Plugins page no longer shows the old state of a plugin that you have just changed.
+      ro: Pagina Pluginuri nu mai arată starea veche a unui plugin pe care tocmai l-ai schimbat.
+      de: Die Plugin-Seite zeigt nicht mehr den alten Stand eines gerade geänderten Plugins.
+      fr: La page Plugins n’affiche plus l’ancien état d’un plugin que vous venez de modifier.
+  - category: fixed
     topic: { en: Workbench, ro: Workbench, de: Workbench, fr: Banc de travail }
     text:
       en: VERA opens your last workbench again, also after you quit it from the tray menu.

@@ -52,6 +52,17 @@ it("lists with fresh integrity off main and keeps pending scopes and shutdown in
     expect(firstListing).toEqual(await store.list());
     expect(await refreshed).toEqual(firstListing);
     expect(await refreshed).not.toBe(firstListing);
+    const before = host.list();
+    await writeFile(
+      join(source, "plugin.yaml"),
+      (await readFile(join(source, "plugin.yaml"), "utf8")).replace("version: 1.0.0", "version: 1.0.1"),
+    );
+    await store.install(source);
+    host.invalidate();
+    const [after, joined] = [host.list(), host.list()];
+    expect(after).not.toBe(before);
+    expect((await after)[0]?.version).toBe("1.0.1");
+    expect(await joined).toBe(await after);
     const workbench = join(root, "workbench");
     for (const id of ["tools", "scope-tools"]) {
       const scoped = join(workbench, ".vera/plugins", id);

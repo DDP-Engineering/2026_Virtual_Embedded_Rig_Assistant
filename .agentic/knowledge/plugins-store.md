@@ -56,7 +56,7 @@ installed from a draft ([plugin builder](plugins-builder.md)).
 
 ## Public interface
 
-- Desktop package listing runs the complete PluginStore integrity path in `plugin-list-worker`, with only identical pending scopes coalesced and shutdown termination. No completed integrity result is reused by this seam. Main rechecks current workbench/database before returning.
+- Desktop package listing runs the complete PluginStore integrity path in `plugin-list-worker`, with only identical pending scopes coalesced and shutdown termination. A plugin change (`pluginsChanged`) marks pending listings stale; the next request reads again after them. No completed integrity result is reused by this seam. Main rechecks current workbench/database before returning.
 - Core: `new PluginStore({ root, now?, uuid? })` with `review(path)` → `PluginReview`, `install(path, sha256?,
   origin?, trial?, assertCurrent?, signal?)` (CONFLICT when the package's hash differs from `sha256`), `list()`,
   `load(id)` → `{manifest, record, folder, verify?, runtimeKey?}`, `uninstall(id)`, `ids()`, `recordPrograms(id,

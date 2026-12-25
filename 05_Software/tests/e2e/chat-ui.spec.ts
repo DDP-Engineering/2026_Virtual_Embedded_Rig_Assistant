@@ -157,7 +157,7 @@ test("renderer reload mid-stream projects final authoritative text exactly once"
     await expect(page.locator('[data-message-kind="assistant"]')).toContainText("SLOW END", {
       timeout: 15000,
     });
-    await expect(page.getByRole("textbox", { name: "Message", exact: true })).toBeEnabled();
+    await expect.poll(async () => (await snapshot(page, id)).turns.at(-1)?.stopReason).toBe("end");
     const state = await snapshot(page, id);
     const final = state.items.filter((i) => i.kind === "assistant");
     expect(final).toHaveLength(1);

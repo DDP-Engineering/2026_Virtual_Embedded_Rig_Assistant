@@ -1094,6 +1094,7 @@ async function chooseSavePath(options: SaveDialogOptions): Promise<string | null
   return result.canceled ? null : (result.filePath ?? null);
 }
 function pluginsChanged(id?: string): void {
+  pluginListings.invalidate();
   provisioner.invalidate(id);
   invalidatePrograms();
 }
