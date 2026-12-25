@@ -312,6 +312,8 @@ test("foundation preferences and panel dimensions survive native restarts", asyn
     page = await app.firstWindow();
     await expect(page.locator('[data-i18n="nav.settings"]')).toHaveText("Einstellungen");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    // Opening the last workbench again changes the settings.
+    await expect(page.locator('[data-workbench="active"]')).toBeVisible();
     const noOp = await page.evaluate(async () => {
       const bridge = (window as unknown as { vera: VeraBridge }).vera;
       let count = 0;
