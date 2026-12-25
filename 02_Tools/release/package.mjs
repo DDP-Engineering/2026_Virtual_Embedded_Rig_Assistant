@@ -35,6 +35,7 @@ import { publicRepository, updateFilePattern, updatePublish } from "./update-con
 const root = software;
 const require = softwareRequire;
 const cliBundle = "cli";
+const appIcon = "src/apps/desktop/src/main/assets/vera.svg";
 export const probeMarkers = ["packaging-probe", "I2C1_CR1", "veraTestDictation", "veraTestBrowser"];
 export const documentWorkerMarkers = ["allowRemoteModels", "document-embedding-worker"];
 
@@ -60,6 +61,7 @@ export function distributionConfig(platform, testBuild, env) {
     appId: `engineering.ddp.vera${testBuild ? ".test" : ""}`,
     productName: testBuild ? "VERA Test" : "VERA",
     executableName: testBuild ? "vera-test" : "vera",
+    icon: join(root, appIcon),
     artifactName: `VERA${testBuild ? "-test" : ""}-\${version}-\${os}-\${arch}.\${ext}`,
     forceCodeSigning: signed,
     publish: updatePublish(env.VERA_UPDATE_URL, testBuild),
@@ -478,6 +480,7 @@ async function packageApp() {
     "../02_Tools/delivery/licenses/pi-tui-MIT.txt",
     "src/apps/desktop/electron-builder.yml",
     "src/apps/desktop/electron.vite.config.ts",
+    appIcon,
     "package-lock.json",
     "src/apps/cli/package.json",
     "src/apps/cli/windows/ConsoleHost.cs",

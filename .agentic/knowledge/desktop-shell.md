@@ -126,6 +126,9 @@ and never below the 1024 by 640 minimum.
   [dictation](dictation.md) capture grant opened by a trusted user input.
 - Production CSP is identical in meta and response headers; protocol assets stay inside the real renderer root. Images allow only self and Blob sources for the workbench preview; scripts/styles/connect/workers/fonts/object/base/frame/form restrictions are preserved. SVG preview remains img-only, with external loads/scripts/navigation inert.
 - Development origin is exactly `http://127.0.0.1:5173`; its inline-script allowances are content hashes.
+- The window state is saved when the window closes, hides in the tray, is maximized or restored. Signing out of Windows
+  ends VERA without a `close`, so saving only there forgot it. On Linux `getNormalBounds()` gives the size of a maximized
+  window, also in the `unmaximize` event, so the last size before maximizing is kept.
 - Valid visible normal bounds persist atomically in window-state.json version 1. Corrupt, other-version
   or off-screen state uses centered defaults and is overwritten on close.
 

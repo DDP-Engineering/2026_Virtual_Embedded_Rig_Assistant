@@ -2310,14 +2310,25 @@ async function createWindow(state: WindowState, hidden: boolean): Promise<void> 
   window.removeMenu();
   restoreWindowBounds(window, state.bounds);
   const created = window;
+  let bounds = created.getNormalBounds();
+  let maximized = state.maximized === true;
   // Maximizing shows a hidden window, so it waits until the user opens VERA.
-  let maximizeOnShow = hidden && state.maximized === true;
-  if (maximizeOnShow)
-    created.once("show", () => {
-      maximizeOnShow = false;
-      created.maximize();
-    });
-  else if (state.maximized) created.maximize();
+  if (maximized && hidden) created.once("show", () => created.maximize());
+  else if (maximized) created.maximize();
+  let saved = Promise.resolve();
+  /** Saves while the window is still open too: signing out of Windows ends VERA without closing it. */
+  const saveState = (next = maximized) => {
+    // Linux gives the size of a maximized window as its normal size, also while it is being restored.
+    if (!maximized || process.platform !== "linux") bounds = created.getNormalBounds();
+    maximized = next;
+    const current = { bounds, maximized };
+    saved = saved
+      .then(() => saveWindowState(stateFile, current.bounds, current.maximized))
+      .catch(() => logger.log("error", "window.state.save.failed"));
+    return saved;
+  };
+  created.on("maximize", () => void saveState(true));
+  created.on("unmaximize", () => void saveState(false));
   created.webContents.on("did-start-navigation", (_event, _url, isInPlace, isMainFrame) => {
     if (isMainFrame && !isInPlace) {
       browserNoticeSince = performance.now();
@@ -2344,6 +2355,7 @@ async function createWindow(state: WindowState, hidden: boolean): Promise<void> 
     ) {
       try {
         desktopTray.show(interfaceLanguage());
+        void saveState();
         created.hide();
         return;
       } catch (error) {
@@ -2355,9 +2367,7 @@ async function createWindow(state: WindowState, hidden: boolean): Promise<void> 
       return;
     }
     closing = true;
-    saveWindowState(stateFile, created.getNormalBounds(), maximizeOnShow || created.isMaximized())
-      .catch(() => logger.log("error", "window.state.save.failed"))
-      .finally(() => created.destroy());
+    void saveState().finally(() => created.destroy());
   });
   window.webContents.on("unresponsive", () =>
     diagnostics.global("window.renderer.unresponsive", "renderer.unresponsive", {}),

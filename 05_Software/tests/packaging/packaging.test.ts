@@ -59,6 +59,8 @@ it("configures native target pairs, distinct test identity and conditional manda
     pathToFileURL(join(root, "../02_Tools/release/package.mjs")).href
   );
   const win = distributionConfig("win32", false, {});
+  for (const { icon } of [win, distributionConfig("linux", false, {})])
+    expect(await readFile(icon, "utf8")).toContain("<svg");
   expect(win.win.target.map((t: { target: string }) => t.target)).toEqual(["nsis", "zip"]);
   expect(win.nsis).toMatchObject({ perMachine: false, oneClick: true, allowElevation: false });
   expect(win.win.signAndEditExecutable).toBe(true);

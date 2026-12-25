@@ -2,7 +2,8 @@
 
 ## Behavior
 
-The Electron shell reads window geometry before creating its window and saves normal bounds on close.
+The Electron shell reads window geometry before creating its window. It saves the normal bounds and the maximized state
+when the window closes, hides in the tray, is maximized or restored, one save after the other.
 The file is `<userData>/window-state.json`, separate from application settings. Bounds use Electron
 display-independent integer pixel units. The user-data directory is selected before acquiring the
 single-instance lock. The test harness uses Chromium's `--user-data-dir` argument.

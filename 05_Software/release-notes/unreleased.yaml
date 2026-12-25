@@ -64,3 +64,17 @@ entries:
       ro: Când un furnizor de model nu poate fi accesat, mesajul îi arată adresa.
       de: Ist ein Modellanbieter nicht erreichbar, nennt die Meldung seine Adresse.
       fr: Quand un fournisseur de modèle est injoignable, le message indique son adresse.
+  - category: fixed
+    topic: { en: Window, ro: Fereastra, de: Fenster, fr: Fenêtre }
+    text:
+      en: VERA opens maximized again when you sign out of Windows without closing it.
+      ro: VERA se redeschide maximizată și dacă te deconectezi de la Windows fără s-o închizi.
+      de: VERA öffnet sich wieder maximiert, auch wenn sie beim Abmelden von Windows noch lief.
+      fr: VERA se rouvre agrandie, même si la session Windows a été fermée sans la quitter.
+  - category: fixed
+    topic: { en: Installation, ro: Instalare, de: Installation, fr: Installation }
+    text:
+      en: VERA has its own icon on Windows and Linux.
+      ro: VERA are propria iconiță pe Windows și pe Linux.
+      de: VERA hat unter Windows und Linux ein eigenes Symbol.
+      fr: VERA a sa propre icône sous Windows et sous Linux.

@@ -106,7 +106,9 @@ runtime closure includes electron-updater and its pinned transitive dependencies
 `package.mjs` (`distributionConfig`) extends `electron-builder.yml` with identity, targets, signing and the
 update feed. Artifacts are named `VERA-<version>-<os>-<arch>.<ext>`, for example `VERA-<v>-win-x64.exe` and
 `VERA-<v>-win-x64.zip`; instrumented builds use `VERA-test-…`, app id `engineering.ddp.vera.test`, product
-"VERA Test" and executable `vera-test` (release: `engineering.ddp.vera`, "VERA", `vera`).
+"VERA Test" and executable `vera-test` (release: `engineering.ddp.vera`, "VERA", `vera`). Every package takes its icon
+from `src/apps/desktop/src/main/assets/vera.svg`, the mark of `vera-tray.png`; without the `icon` option the builder
+only warns and uses the icon of Electron.
 
 | Target | Build |
 |---|---|

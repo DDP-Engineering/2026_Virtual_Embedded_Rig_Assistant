@@ -230,6 +230,54 @@ test("starts in the tray with the scheduled tasks and shows the window only when
   await expect.poll(() => mainWindow(app)).toEqual({ visible: true, maximized: true });
 });
 
+test("opens as the user left it after the computer ended VERA without closing its window", async () => {
+  const { root, env } = await profile({ minimizeToTrayOnClose: true });
+  const start = async () => {
+    const app = await _electron.launch({ executablePath, args: startArguments(root), env });
+    const main = app.process();
+    cleanUps.push(async () => {
+      if (main.exitCode === null && main.signalCode === null) await app.close();
+    });
+    /** Ends VERA like a sign-out of Windows: without the events of closing a window. */
+    const end = async () => {
+      const exited = app.waitForEvent("close");
+      await app.evaluate(({ app }) => app.exit(0)).catch(() => undefined);
+      await exited;
+    };
+    await app.firstWindow();
+    return { app, end };
+  };
+  const saved = async () => JSON.parse(await readFile(join(root, "window-state.json"), "utf8"));
+  let { app, end } = await start();
+  await expect.poll(() => mainWindow(app)).toEqual({ visible: true, maximized: true });
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.unmaximize());
+  await expect.poll(async () => (await saved()).maximized).toBeUndefined();
+  expect((await saved()).bounds).toMatchObject({ width: 1080, height: 680 });
+  await end();
+
+  ({ app, end } = await start());
+  await expect.poll(() => mainWindow(app)).toEqual({ visible: true, maximized: false });
+  await app.evaluate(({ BrowserWindow }) => {
+    const window = BrowserWindow.getAllWindows()[0];
+    window?.setSize(1130, 710);
+    window?.close();
+  });
+  await expect.poll(async () => (await saved()).bounds).toMatchObject({ width: 1130, height: 710 });
+  await app.evaluate(({ BrowserWindow }) => {
+    const window = BrowserWindow.getAllWindows()[0];
+    window?.show();
+    window?.maximize();
+  });
+  await expect.poll(async () => (await saved()).maximized).toBe(true);
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close());
+  await expect.poll(() => mainWindow(app)).toMatchObject({ visible: false });
+  await end();
+
+  ({ app } = await start());
+  await expect.poll(() => mainWindow(app)).toEqual({ visible: true, maximized: true });
+  expect(await saved()).toMatchObject({ bounds: { width: 1130, height: 710 }, maximized: true });
+});
+
 test("shows the window of a start in the background when the tray option is off", async () => {
   const { app } = await startInBackground(await profile({}));
   await expect.poll(() => mainWindow(app)).toMatchObject({ visible: true });
