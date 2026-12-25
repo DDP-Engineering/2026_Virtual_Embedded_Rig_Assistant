@@ -12,7 +12,7 @@ verification = "Activate the link by pointer and keyboard: the original opens. A
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/branch-origin.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.tsx", "05_Software/src/apps/desktop/src/renderer/App.tsx"]
 
-linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript-branch.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session-branch-app.test.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript-branch.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session-branch-app.test.ts", "05_Software/tests/e2e/session-branch.spec.ts"]
 
 
 spec = ""

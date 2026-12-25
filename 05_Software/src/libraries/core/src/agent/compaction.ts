@@ -15,6 +15,19 @@ Keep the result substantially shorter than the history. Current system rules tak
 /** Ties a saved summary to the messages it covers. */
 export const messagesFingerprint = (messages: Message[]) =>
   createHash("sha256").update(JSON.stringify(messages)).digest("hex");
+/** `messagesFingerprint` of the first messages, for each number in `counts`, in one pass over a long history. */
+export function prefixFingerprints(
+  messages: readonly Message[],
+  counts: ReadonlySet<number>,
+): Map<number, string> {
+  const found = new Map<number, string>();
+  const hash = createHash("sha256").update("[");
+  messages.forEach((message, index) => {
+    hash.update(`${index ? "," : ""}${JSON.stringify(message)}`);
+    if (counts.has(index + 1)) found.set(index + 1, hash.copy().update("]").digest("hex"));
+  });
+  return found;
+}
 const withoutFence = (text: string) => /^```(?:json)?\s*([\s\S]*?)\s*```$/i.exec(text.trim())?.[1] ?? text;
 
 export interface CompactionSettings {
@@ -111,6 +124,8 @@ export interface CompactionRecord {
 }
 
 export class ContextCompactor {
+  /** The provider's cache key of a session made by branching. */
+  cacheKey: string | undefined;
   settings: CompactionSettings = { ...defaultCompactionSettings };
   private unsaved: CompactionRecord | undefined;
   private running: { promise: Promise<unknown>; abort: () => void } | undefined;

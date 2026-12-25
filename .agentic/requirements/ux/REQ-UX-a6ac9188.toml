@@ -12,7 +12,7 @@ verification = "Write a draft in the original and branch after a reply: the new 
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/App.tsx"]
 
-linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session-branch-app.test.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session-branch-app.test.ts", "05_Software/tests/e2e/session-branch.spec.ts"]
 
 
 spec = ""

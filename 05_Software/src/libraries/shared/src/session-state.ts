@@ -398,8 +398,8 @@ function reduce(d: Draft, event: SessionEvent): void {
     case "session.imported":
       break;
     case "session.branched": {
-      const { type: _, ...origin } = event;
-      s.branchedFrom = { ...origin, afterItemId: s.items.at(-1)?.id ?? null };
+      const { sessionId, title } = event;
+      s.branchedFrom = { sessionId, title, afterItemId: s.items.at(-1)?.id ?? null };
       for (let i = 0; i < s.turns.length; i++) delete d.at("turns", i).recordedUsage;
       delete s.recordedCompactionUsage;
       delete s.compactionUsageBaseline;
@@ -656,9 +656,12 @@ function reduce(d: Draft, event: SessionEvent): void {
       const input = Math.max(0, event.inputTokens - s.usage.inputTokens);
       const output = Math.max(0, event.outputTokens - s.usage.outputTokens);
       const owners = new Set(event.promptIds);
-      for (let i = 0; owners.size && i < s.items.length; i++) {
+      let missing = owners.size;
+      // From the end: a long session has many messages before the ones that this usage belongs to.
+      for (let i = s.items.length - 1; missing && i >= 0; i--) {
         const current = s.items[i];
         if (current?.kind !== "user" || current.pending || !owners.has(current.id)) continue;
+        missing--;
         const user = d.at("items", i) as typeof current;
         const usage = { ...user.usage };
         if (input || output) {

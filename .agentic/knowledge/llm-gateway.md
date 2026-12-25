@@ -63,8 +63,11 @@ Core resolves models and wraps exact-pinned pi-ai 1.10.0. Desktop main supplies 
   Preflight enforces any advertised input ceiling. OpenCode reserves the configured or default
   output budget, capped by the advertised maximum and available context.
   A configured manual model can use the bound inference route when catalog permission is absent.
+- The gateway gives pi-ai `cacheKey ?? sessionId` as its session ID. pi-ai sends it to ChatGPT and OpenAI
+  (`prompt_cache_key` and session headers) and to OpenRouter (`x-session-id`); other providers get no key. Only a branch
+  has a `cacheKey` (REQ-NFR-496e9f63, see [Sessions](sessions.md)).
 - OpenCode inference identifies VERA in its User-Agent and sends `x-opencode-session` from the VERA
-  conversation ID, with a fresh ID for a probe outside a session. The gateway rechecks the binding
+  conversation ID, also in a branch, with a fresh ID for a probe outside a session. The gateway rechecks the binding
   and scoped key after catalog I/O before using them for inference. OpenCode key, model or plan, billing and rate-limit errors
   stay on the configured plan. Diagnostics distinguish catalog permission and budget exhaustion.
   OpenCode may use balance for Go Extra Usage according to the workspace’s billing settings.

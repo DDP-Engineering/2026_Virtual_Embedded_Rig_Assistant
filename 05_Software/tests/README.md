@@ -16,6 +16,7 @@ infrastructure. Unit and component tests stay beside the implementation, in `src
 | `support/` | The test runners, the network guard, the shared skip marker, the platform probes, the simulated programs and servers of the plugin suites and the fixture generators; see [Support](#support). A folder in `fixtures/` keeps only the stand-ins and generators that belong to it alone. |
 
 `e2e/composer-images.spec.ts` covers composer paste, drop and picker, Files image references, previews, model warnings and format refusal.
+`e2e/session-branch.spec.ts` branches a session with an image, an artifact and a tool call before a message and after a reply, deletes the original and restarts VERA; it also branches a running Bypass session.
 `e2e/transcript-images.spec.ts` covers native restart, keyboard and pointer viewer activation, and persisted path labels after deleting an attachment.
 `e2e/wireshark-frame.spec.ts` uses `VERA_WIRESHARK_ACCEPTANCE` to select a native Windows Wireshark installation. It checks the selected frame and display filter from two saved PCAPNG files, including a derived capture, and stale, missing and invalid inputs.
 

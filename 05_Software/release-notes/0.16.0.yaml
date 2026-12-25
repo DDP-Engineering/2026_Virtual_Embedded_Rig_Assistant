@@ -44,6 +44,13 @@ entries:
       de: VERA startet bei der Anmeldung im Infobereich; geplante Aufgaben laufen auch nach Neustarts.
       fr: Démarrez VERA à l’ouverture de session ; les tâches s’exécutent aussi après un redémarrage.
   - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: Very long sessions open faster.
+      ro: Sesiunile foarte lungi se deschid mai repede.
+      de: Sehr lange Sitzungen öffnen sich schneller.
+      fr: Les sessions très longues s’ouvrent plus vite.
+  - category: improved
     topic: { en: Plugins, ro: Pluginuri, de: Plugins, fr: Plugins }
     text:
       en: The agent no longer reads stored MQTT, Wokwi and CODESYS logins; the plugins still get them.

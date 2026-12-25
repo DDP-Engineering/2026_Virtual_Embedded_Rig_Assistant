@@ -12,7 +12,7 @@ verification = "Branch a session in each permission mode; the branch of Bypass i
 
 affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/branch.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts", "05_Software/tests/e2e/session-branch.spec.ts"]
 
 spec = ""
 

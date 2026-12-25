@@ -123,7 +123,7 @@ it("names only its direct original, and keeps the origin across a restart", asyn
   const first = await branch(env, id, null);
   const second = await branch(env, first, null);
   expect(env.events(second).filter((event) => event.type === "session.branched")).toEqual([
-    { type: "session.branched", sessionId: first, title: "Reset circuit (2)" },
+    { type: "session.branched", sessionId: first, title: "Reset circuit (2)", cacheKey: id },
   ]);
   const live = env.service.get(second).snapshot;
   await env.restart();

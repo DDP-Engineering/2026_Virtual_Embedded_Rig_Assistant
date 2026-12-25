@@ -107,7 +107,12 @@ it("names the original of a branch in one header line", () => {
           {
             seq: 7,
             createdAt: null,
-            event: { type: "session.branched", sessionId: "ses_00000000000000000000000002", title },
+            event: {
+              type: "session.branched",
+              sessionId: "ses_00000000000000000000000002",
+              title,
+              cacheKey: "ses_00000000000000000000000002",
+            },
           },
         ],
       }),

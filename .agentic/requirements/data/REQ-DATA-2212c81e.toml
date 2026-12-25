@@ -12,7 +12,7 @@ verification = "Branch a session before the turn that saves an artifact, after i
 
 affected_paths = ["05_Software/src/libraries/core/src/artifacts/store.ts", "05_Software/src/libraries/core/src/sessions/branch.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/events.ts", "05_Software/src/libraries/shared/src/session-state.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/sessions/branch-files.test.ts", "05_Software/src/libraries/shared/src/session-state.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch-files.test.ts", "05_Software/src/libraries/shared/src/session-state.test.ts", "05_Software/tests/e2e/session-branch.spec.ts"]
 
 spec = ""
 

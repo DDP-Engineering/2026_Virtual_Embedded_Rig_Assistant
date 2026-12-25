@@ -36,6 +36,7 @@ It admits no turns, tools or permissions from the imported source.
   (REQ-REL-4c1f705f). `moveStoredImages` then writes the branch's folder into the rows with such a path, and no others. It
   also computes the fingerprint of a saved summary again if that fitted the original's history (REQ-DATA-a8302e85). A
   fingerprint covers the history as a turn builds it (`buildContext`, `withoutResultImage`), not the stored rows.
+  `prefixFingerprints` computes those of all summaries in one pass; hashing again per summary is quadratic.
 - Artifacts: `copyArtifacts` copies those whose last save lies in a kept turn (REQ-DATA-2212c81e), and leaves out one
   that the original cannot open either (REQ-DATA-74c8f1c8); a system error stops the branch. Their `artifact.saved` events
   follow the copied events and name the turn in `turnId`, which a branch of the branch reads instead of the event's
@@ -46,9 +47,15 @@ It admits no turns, tools or permissions from the imported source.
 - Left out: `change.recorded`, the original's `artifact.saved`, `session.imported`, an older `session.branched`; every row
   of `approvals`, `changes` and `session_delegations`, and the other `tool_calls`; in memory the compactor and the files
   read (`lastReads`).
-- Then `session.branched { sessionId, title }` and one `session.updated` with the settings the original has now; Bypass
+- Then `session.branched { sessionId, title, cacheKey }` and one `session.updated` with the settings the original has now; Bypass
   becomes Ask (REQ-SEC-f8c9b2e3). The reducer sets `branchedFrom` with `afterItemId`, the last copied item, and drops the
   recorded usage of the copied turns.
+- Cache key: `cacheKey` is the ID of the session that the first branch was made from, also in a branch of a branch.
+  `compactor` reads it once and `contextGateway` adds it to every chat and summary request, because a provider routes to its
+  prompt cache by this key
+  (REQ-NFR-496e9f63). The request keeps the branch's own `sessionId`, and the snapshot has no `cacheKey`.
+- Duration: the copy is one synchronous transaction, so it blocks the main process: about 0.3 s at 20 MB, 1 s at 50 MB and
+  4 s at 200 MB. It cannot be split with the session row last, since `events` and `messages` reference `sessions`.
 - Title: the next free number from 2 (REQ-FUNC-9fb91132). It replaces an earlier number only while the title is still the
   one that branching gave (`EventsRepository.firstBranchTitle`), so a number the user typed stays.
 - Note: the first message after copied rows gets `branchNote` in the transcript only (REQ-FUNC-a2f4bbc0).
@@ -182,7 +189,8 @@ SessionHost may own a WebDownloads instance, exposed as listDownloads/openDownlo
 
 | Change | Start | Focused proof |
 |---|---|---|
-| Branch before a turn or at the end | sessions/branch.ts, SessionService.branch, session-title.ts | branch.test.ts; branch-turn.test.ts; session-title.test.ts |
+| Branch before a turn or at the end | sessions/branch.ts, SessionService.branch, session-title.ts | branch.test.ts; branch-turn.test.ts; session-title.test.ts; tests/e2e/session-branch.spec.ts |
+| Provider cache of a branch | sessions/branch.ts, SessionService.compactor and contextGateway, llm/providers.ts | branch-turn.test.ts; llm/subscription.test.ts; llm/gateway.test.ts; main/opencode-presets.test.ts |
 | Images, artifacts and capture evidence of a branch | sessions/branch.ts, sessions/composer-images.ts, ArtifactStore.copy | branch-files.test.ts |
 | Resume imported chat | SessionService.importTranscript | compaction-durable.test.ts |
 | Import a selected local source once | SessionService.importExternalTranscript; Desktop main/chat-import.ts | compaction-durable.test.ts; import-chats.spec.ts |

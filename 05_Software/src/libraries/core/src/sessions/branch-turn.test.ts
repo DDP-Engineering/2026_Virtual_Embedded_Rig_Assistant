@@ -76,6 +76,25 @@ it("sends the same request after the original is deleted, and still reuses its s
   expect(env.gateway.summaries).toHaveLength(summaries);
 }, 60_000);
 
+it("asks for the provider's cache under the key of the first original, also in a branch of a branch", async () => {
+  const env = await branchSetup();
+  env.host.advanced = { app: () => ({ recentTailTokens: 0 }), workbench: () => ({}) };
+  const id = env.service.create().id;
+  await env.turn(id, "First");
+  const first = await branch(env, id);
+  const second = await branch(env, first);
+  const keys = ({ sessionId, cacheKey }: LlmRequest) => ({ sessionId, cacheKey });
+  expect(env.gateway.requests.map(keys)).toEqual([{ sessionId: id, cacheKey: undefined }]);
+  env.gateway.requests.length = 0;
+  await env.service.delete(first);
+  await env.service.delete(id);
+  await env.restart();
+  await env.turn(second, "Second");
+  expect(await env.service.compactNow(second)).toBe("completed");
+  expect(env.gateway.requests.map(keys)).toEqual([{ sessionId: second, cacheKey: id }]);
+  expect(env.gateway.summaries.map(keys)).toEqual([{ sessionId: second, cacheKey: id }]);
+}, 60_000);
+
 it("puts the note before the first message only, and not in the conversation the user sees", async () => {
   const env = await branchSetup();
   const id = env.service.create().id;

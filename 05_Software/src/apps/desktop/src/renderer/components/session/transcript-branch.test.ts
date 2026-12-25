@@ -280,6 +280,7 @@ const branched = (title = "Reset circuit"): SessionEvent => ({
   type: "session.branched",
   sessionId: original,
   title,
+  cacheKey: original,
 });
 const rowsAround = () => {
   const node = line();

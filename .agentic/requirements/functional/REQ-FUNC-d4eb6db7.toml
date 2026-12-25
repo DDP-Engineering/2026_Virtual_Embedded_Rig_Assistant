@@ -12,7 +12,7 @@ verification = "Record a session with tools, a queued message, a rejected prompt
 
 affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/branch.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts", "05_Software/src/libraries/core/src/sessions/branch-files.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts", "05_Software/src/libraries/core/src/sessions/branch-files.test.ts", "05_Software/tests/e2e/session-branch.spec.ts"]
 
 spec = ""
 

@@ -38,6 +38,8 @@ export interface LlmRequest {
   signal: AbortSignal;
   maxOutputTokens?: number;
   sessionId?: string;
+  /** Names the conversation for the provider's prompt cache when it is not `sessionId`. */
+  cacheKey?: string;
   reasoning?: string | null;
   onActivity?: () => void;
 }

@@ -877,7 +877,8 @@ export function createPiAiGateway(
                                 }),
                   }),
                 }),
-            ...(request.sessionId ? { sessionId: request.sessionId } : {}),
+            // Providers choose the machine that holds the cached conversation by this ID.
+            ...(request.sessionId ? { sessionId: request.cacheKey ?? request.sessionId } : {}),
           },
         );
         const inlineThink = resolved.model.api === "openai-completions" ? createThinkSplitter() : undefined;

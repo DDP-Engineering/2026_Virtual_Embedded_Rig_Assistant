@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-NFR-496e9f63"
+
+title = "Keep the provider's cache for a branch"
+
+status = "active"
+
+requirement = "When a session that was made by branching sends a request to ChatGPT, OpenAI or OpenRouter, VERA shall name the conversation for the provider's prompt cache by the ID of the session that the first branch was made from."
+
+verification = "Branch a session, branch the branch, delete both originals and reopen the workbench; a message and a compaction in the last branch carry the first session's ID as cache key and their own session ID. Boundary: a session that was not made by branching sends no separate cache key, and the provider gets its session ID. A ChatGPT request with a cache key sends it as prompt_cache_key and session-id; one without sends the session ID. An OpenRouter request with a cache key sends it as x-session-id. An OpenCode request with a cache key keeps the branch's own session ID in x-opencode-session. Manual: with the ChatGPT subscription, the first request of a branch reads the copied conversation from the cache."
+
+affected_paths = ["05_Software/src/libraries/shared/src/events.ts", "05_Software/src/libraries/core/src/sessions/branch.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/agent/compaction.ts", "05_Software/src/libraries/core/src/storage/repos/events.ts", "05_Software/src/libraries/core/src/llm/gateway.ts", "05_Software/src/libraries/core/src/llm/providers.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch-turn.test.ts", "05_Software/src/libraries/core/src/sessions/branch.test.ts", "05_Software/src/libraries/core/src/llm/subscription.test.ts", "05_Software/src/libraries/core/src/llm/gateway.test.ts", "05_Software/src/apps/desktop/src/main/opencode-presets.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = "A provider routes a request by this key. Measured on 2026-12-25 with GPT-6.2 Sol: under its own ID, a branch found its copied conversation in the cache in one of five first requests. The routing of OpenCode cannot be measured here, so its own header stays as it was; other providers get no such key from VERA."
+
+created = 2026-12-25
+updated = 2026-12-25

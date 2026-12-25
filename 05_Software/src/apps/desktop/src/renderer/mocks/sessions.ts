@@ -251,7 +251,7 @@ export class MockSessions {
     const waiting = foldSessionEvents(events).items.filter((item) => item.kind === "user" && item.pending);
     if (waiting.length)
       this.emit(summary.id, { type: "message.withdrawn", messageIds: waiting.map((item) => item.id) });
-    this.emit(summary.id, { type: "session.branched", sessionId: id, title });
+    this.emit(summary.id, { type: "session.branched", sessionId: id, title, cacheKey: id });
     this.emit(summary.id, {
       type: "session.updated",
       title: summary.title,

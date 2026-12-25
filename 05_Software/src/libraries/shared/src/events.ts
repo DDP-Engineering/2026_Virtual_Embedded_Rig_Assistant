@@ -190,6 +190,8 @@ export const sessionEventSchema = z.discriminatedUnion("type", [
     type: z.literal("session.branched"),
     sessionId: sessionIdSchema,
     title: z.string().max(60),
+    /** Names the conversation for the provider's prompt cache: the session that the first branch was made from. */
+    cacheKey: sessionIdSchema,
   }),
   z.strictObject({ type: z.literal("session.interrupted"), turnId: z.string() }),
   z.strictObject({

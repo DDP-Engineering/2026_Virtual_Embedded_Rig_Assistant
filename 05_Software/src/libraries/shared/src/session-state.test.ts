@@ -340,7 +340,12 @@ it("names the origin of a branch and drops the recorded usage, but keeps the con
   ];
   const before = shared.foldSessionEvents(copied);
   expect(before.recordedCompactionUsage).toEqual({ inputTokens: 50, outputTokens: 0 });
-  const branched: shared.SessionEvent = { type: "session.branched", sessionId, title: "Board" };
+  const branched: shared.SessionEvent = {
+    type: "session.branched",
+    sessionId,
+    title: "Board",
+    cacheKey: sessionId,
+  };
   const state = shared.foldSessionEvents([...copied, branched]);
   expect(state.branchedFrom).toEqual({ sessionId, title: "Board", afterItemId: "a" });
   expect(state.turns).toEqual([{ turnId: "t1", steps: 0, stopReason: "end", history: 0 }]);
@@ -769,7 +774,12 @@ const mixed: shared.SessionEvent[] = [
   { type: "turn.done", turnId: "t2", stopReason: "error" },
   { type: "session.updated", status: "idle", modelRef: null, reasoning: null },
   { type: "session.imported", key: "a".repeat(64) },
-  { type: "session.branched", sessionId: "ses_01JB8Z6Q4M7N2K5R9T3V8X1Y0C", title: "Board" },
+  {
+    type: "session.branched",
+    sessionId: "ses_01JB8Z6Q4M7N2K5R9T3V8X1Y0C",
+    title: "Board",
+    cacheKey: "ses_01JB8Z6Q4M7N2K5R9T3V8X1Y0C",
+  },
 ];
 
 function deepFreeze<T>(value: T): T {

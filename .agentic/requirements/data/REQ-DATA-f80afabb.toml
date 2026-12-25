@@ -12,7 +12,7 @@ verification = "Branch a session with a pasted image, an image from Files and a 
 
 affected_paths = ["05_Software/src/libraries/core/src/sessions/branch.ts", "05_Software/src/libraries/core/src/sessions/composer-images.ts", "05_Software/src/libraries/core/src/sessions/service.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/sessions/branch-files.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch-files.test.ts", "05_Software/tests/e2e/session-branch.spec.ts"]
 
 spec = ""
 

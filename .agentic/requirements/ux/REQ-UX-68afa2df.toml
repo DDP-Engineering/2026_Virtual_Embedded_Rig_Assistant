@@ -12,7 +12,7 @@ verification = "Branch before a message with text and two images, also from an a
 
 affected_paths = ["05_Software/src/apps/desktop/src/renderer/App.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/composer-drafts.ts", "05_Software/src/apps/desktop/src/renderer/components/session/composer.tsx", "05_Software/src/apps/desktop/src/renderer/hooks/image-drafts.ts"]
 
-linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session-branch-app.test.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session-branch-app.test.ts", "05_Software/tests/e2e/session-branch.spec.ts"]
 
 
 spec = ""

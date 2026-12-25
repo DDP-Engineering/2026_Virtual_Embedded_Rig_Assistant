@@ -793,6 +793,30 @@ it("sends the OpenAI API model's output budget and keeps input room on smaller m
   expect(payloads.map((payload) => payload.max_output_tokens)).toEqual([128_000, 32_000]);
 });
 
+it("names the conversation for OpenRouter by its cache key", async () => {
+  const { settings } = setup("https://openrouter.ai/api/v1");
+  const named: unknown[] = [];
+  const gateway = createPiAiGateway({
+    settings: () => settings,
+    credentials,
+    now: () => 0,
+    fetch: async (_input, init) => {
+      named.push(new Headers(init?.headers).get("x-session-id"));
+      return new Response("{}", { status: 400 });
+    },
+  });
+  for await (const _ of gateway.stream({
+    model: "custom:local/org/model",
+    system: "system",
+    messages: [{ role: "user", content: "hi", timestamp: 0 }],
+    tools: [],
+    signal: new AbortController().signal,
+    sessionId: "ses_branch",
+    cacheKey: "ses_original",
+  }));
+  expect(named).toEqual(["ses_original"]);
+});
+
 it("loads ChatGPT models and native reasoning from the account catalog, including future models", async () => {
   const settings = defaultSettings("00000000-0000-4000-8000-000000000001");
   let access = "fictional-oauth-a",

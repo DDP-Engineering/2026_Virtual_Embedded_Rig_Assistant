@@ -89,6 +89,15 @@ export class EventsRepository {
       )`)
       .get(sessionId, rows);
   }
+  /** The key under which the provider may have cached the copied conversation of a branch. */
+  cacheKey(sessionId: string): string | undefined {
+    return this.db
+      .prepare(
+        "SELECT json_extract(payload_json,'$.cacheKey') FROM events WHERE session_id=? AND type='session.branched'",
+      )
+      .pluck()
+      .get(sessionId) as string | undefined;
+  }
   /** The title a branch got when it was made. */
   firstBranchTitle(sessionId: string): string | undefined {
     const row = this.db

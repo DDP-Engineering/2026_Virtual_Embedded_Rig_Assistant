@@ -215,6 +215,7 @@ describe("OpenCode presets through the production provider gateway", () => {
       system: "Echo a message",
       messages: [{ role: "user", content: "Echo OK", timestamp: 0 }],
       sessionId: "ses_fixture",
+      cacheKey: "ses_original",
       tools: [
         {
           name: "echo",

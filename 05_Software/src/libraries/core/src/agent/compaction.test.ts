@@ -2,7 +2,12 @@ import type { AssistantMessage, Message } from "@earendil-works/pi-ai";
 import { expect, it, vi } from "vitest";
 import { z } from "zod";
 import type { LlmGateway, LlmRequest } from "../llm/gateway.js";
-import { ContextCompactor, type SummarizeHistory } from "./compaction.js";
+import {
+  ContextCompactor,
+  messagesFingerprint,
+  prefixFingerprints,
+  type SummarizeHistory,
+} from "./compaction.js";
 import { conservativeCompactor } from "./conservative-counting.test-support.js";
 import { ContextPolicy, conservativeCounter } from "./context.js";
 import { buildContext, ReferenceRuntime, zeroUsage } from "./runtime.js";
@@ -41,6 +46,16 @@ const exchange = (): Message[] => [
 ];
 const request = (messages: Message[]) => ({ system: "Current system rules", tools: [], messages });
 const text = (value: string) => ({ type: "text" as const, text: value });
+
+it("computes the fingerprints of several prefixes as each one alone", () => {
+  const messages: Message[] = ["First", 'Quotes " and \\ and ă', "Third"].map((content, timestamp) => ({
+    role: "user",
+    content,
+    timestamp,
+  }));
+  const found = prefixFingerprints(messages, new Set([1, 3, 4]));
+  expect([...found]).toEqual([1, 3].map((count) => [count, messagesFingerprint(messages.slice(0, count))]));
+});
 
 it("bounds full prefix measurements while finding the longest prefix that fits", async () => {
   const count = vi.fn(conservativeCounter);

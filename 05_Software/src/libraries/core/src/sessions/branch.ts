@@ -1,11 +1,12 @@
 import type { Message } from "@earendil-works/pi-ai";
 import { type SessionEvent, type SessionState, veraError, veraErrorSchema } from "@vera/shared";
 import type Database from "better-sqlite3";
-import { messagesFingerprint } from "../agent/compaction.js";
+import { prefixFingerprints } from "../agent/compaction.js";
 import { storedTranscript } from "../agent/message-images.js";
 import { buildContext, withoutResultImage } from "../agent/runtime.js";
 import type { ArtifactStore } from "../artifacts/store.js";
 import { type ArtifactRow, ArtifactsRepository } from "../storage/repos/artifacts.js";
+import { EventsRepository } from "../storage/repos/events.js";
 import { MessagesRepository } from "../storage/repos/messages.js";
 import { type SessionRow, SessionsRepository } from "../storage/repos/sessions.js";
 import { TodosRepository } from "../storage/repos/todos.js";
@@ -172,14 +173,17 @@ function moveStoredImages(db: Database.Database, from: string, to: string): void
     .all(to) as { seq: number; covered: number; fingerprint: string }[];
   if (!summaries.length) return;
   const messages = new MessagesRepository(db);
-  const [before, after] = [turnHistory(messages, from), turnHistory(messages, to)];
+  const counts = new Set(summaries.map(({ covered }) => covered));
+  const before = prefixFingerprints(turnHistory(messages, from), counts);
+  const after = prefixFingerprints(turnHistory(messages, to), counts);
   const update = db.prepare(
     "UPDATE events SET payload_json=json_set(payload_json,'$.fingerprint',?) WHERE session_id=? AND seq=?",
   );
   // A summary that does not fit the original's messages must not become valid here.
-  for (const { seq, covered, fingerprint } of summaries)
-    if (messagesFingerprint(before.slice(0, covered)) === fingerprint)
-      update.run(messagesFingerprint(after.slice(0, covered)), to, seq);
+  for (const { seq, covered, fingerprint } of summaries) {
+    const moved = after.get(covered);
+    if (moved && before.get(covered) === fingerprint) update.run(moved, to, seq);
+  }
 }
 
 /**
@@ -226,7 +230,8 @@ export function writeBranch(
     artifacts.save(row);
     hub.record(id, { type: "artifact.saved", artifactId: row.id, name: row.name, bytes: row.bytes, turnId });
   }
-  hub.record(id, { type: "session.branched", sessionId: original.id, title: original.title });
+  const cacheKey = new EventsRepository(db).cacheKey(original.id) ?? original.id;
+  hub.record(id, { type: "session.branched", sessionId: original.id, title: original.title, cacheKey });
   const { reasoning = null, promptRoles, advanced } = original.state;
   hub.record(id, {
     type: "session.updated",

@@ -168,6 +168,47 @@ describe("ChatGPT subscription collection", () => {
       errors.push(e);
     expect(errors.at(-1)).toMatchObject({ type: "error", error: { code: "PROVIDER" } });
   });
+  it("names the conversation by its cache key, or else by its session ID", async () => {
+    const h = store();
+    h.entries.set("chatgpt", {
+      type: "oauth",
+      access: "fictional-access",
+      refresh: "fictional-refresh",
+      expires: Date.now() + 600000,
+    });
+    const settings = defaultSettings("1b9dc50c-d87d-484b-88e6-04cb5f7c5a19");
+    const named: unknown[] = [];
+    const gateway = createPiAiGateway({
+      settings: () => settings,
+      credentials: h.credentials,
+      now: () => 0,
+      fetch: async (input, init) => {
+        if (String(input) === "https://api.openai.com/v1/models")
+          return Response.json({
+            models: [
+              { slug: "gpt-4.1", display_name: "GPT-4.1", visibility: "list", context_window: 1047576 },
+            ],
+          });
+        const { prompt_cache_key } = JSON.parse(String(init?.body));
+        named.push([prompt_cache_key, new Headers(init?.headers).get("session-id")]);
+        return new Response("{}", { status: 400 });
+      },
+    });
+    for (const cacheKey of ["ses_original", undefined])
+      for await (const _ of gateway.stream({
+        model: "chatgpt/gpt-4.1",
+        system: "test",
+        messages: [{ role: "user", content: "hi", timestamp: 0 }],
+        tools: [],
+        signal: new AbortController().signal,
+        sessionId: "ses_branch",
+        ...(cacheKey && { cacheKey }),
+      }));
+    expect(named).toEqual([
+      ["ses_original", "ses_original"],
+      ["ses_branch", "ses_branch"],
+    ]);
+  });
   it("does not fall back to API or ambient credentials when subscription is absent", async () => {
     const h = store();
     h.entries.set("openai", { type: "api_key", key: "fake-api" });

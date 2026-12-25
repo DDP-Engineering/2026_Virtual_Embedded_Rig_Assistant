@@ -1909,6 +1909,7 @@ export class SessionService {
     const existing = this.compactors.get(id);
     if (existing) return existing;
     const compactor = new ContextCompactor();
+    compactor.cacheKey = new EventsRepository(this.host.db).cacheKey(id);
     const row = this.host.db
       .prepare(
         "SELECT payload_json FROM events WHERE session_id=? AND type='usage.updated' AND json_type(payload_json,'$.calibration')='object' ORDER BY seq DESC LIMIT 1",
@@ -1931,7 +1932,11 @@ export class SessionService {
     return compactor;
   }
   private contextGateway(id: string, compactor: ContextCompactor, model: string, fresh = false) {
-    const gateway = timedGateway(this.host.gateway, this.noOutputTimeoutMs(id));
+    const timed = timedGateway(this.host.gateway, this.noOutputTimeoutMs(id));
+    const { cacheKey } = compactor;
+    const gateway: LlmGateway = cacheKey
+      ? { ...timed, stream: (request) => timed.stream({ ...request, cacheKey }) }
+      : timed;
     const calibration = this.host.modelCalibrations?.forModel(model);
     const eligible = fresh || compactor.calibration?.modelRef !== model;
     if (!eligible) compactor.applicationCalibration = undefined;
