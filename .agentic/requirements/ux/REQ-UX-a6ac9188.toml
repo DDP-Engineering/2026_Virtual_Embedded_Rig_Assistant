@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-UX-a6ac9188"
+
+title = "Open a branch after a reply with an empty message box"
+
+status = "active"
+
+requirement = "When a branch after a reply is created, VERA shall open the new session with an empty, focused message box."
+
+verification = "Write a draft in the original and branch after a reply: the new session is shown and its box is empty and focused."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/App.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session-branch-app.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

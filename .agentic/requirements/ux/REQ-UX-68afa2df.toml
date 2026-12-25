@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-UX-68afa2df"
+
+title = "Open a branch with the message to edit"
+
+status = "active"
+
+requirement = "When a branch before a user message is created, VERA shall open the new session with the text and images of that message in its focused message box and send nothing."
+
+verification = "Branch before a message with text and two images, also from an archived session: the new session is shown, the box has the focus, the returned text and both images, and no message is sent, also while the Enter key that activated the button is held. The images come from the paths in the reply. Send sends them."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/App.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/composer-drafts.ts", "05_Software/src/apps/desktop/src/renderer/components/session/composer.tsx", "05_Software/src/apps/desktop/src/renderer/hooks/image-drafts.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session-branch-app.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

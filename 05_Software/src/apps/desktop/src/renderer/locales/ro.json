@@ -703,6 +703,11 @@
   "chat": {
     "bookmark": "Marchează",
     "removeBookmark": "Elimină marcajul",
+    "branchHere": "Ramifică de aici",
+    "branchAfterReply": "Ramifică după acest răspuns",
+    "branchNamed": "{{action}}: {{message}}",
+    "creatingBranch": "Se creează ramura…",
+    "branchedFrom": "Ramificată din {{title}}. Fișierele își păstrează conținutul actual.",
     "attachments": "Fișiere atașate",
     "attachImage": "Atașează imagine",
     "imagesTextOnly": "Acest model acceptă doar text. Va primi căile fișierelor de imagine.",

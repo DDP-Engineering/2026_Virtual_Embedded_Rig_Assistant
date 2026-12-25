@@ -661,13 +661,12 @@ export function createMockApi(
         if (session.status === "awaiting_approval") throw veraError("BUSY");
         const { source } = upload;
         if ("path" in source) {
-          if (treeIgnored(source.path)) throw veraError("DENIED");
-          if (source.path !== scopeImagePath || !treeFiles().includes(source.path))
-            throw veraError("NOT_FOUND");
+          const image = storedImage(args.workbenchId, source.path);
+          if (!image) throw veraError(treeIgnored(source.path) ? "DENIED" : "NOT_FOUND");
           value = {
             path: source.path,
-            name: "chat-scope.png",
-            thumbnail: scopeImage,
+            name: source.path.slice(source.path.lastIndexOf("/") + 1),
+            thumbnail: image.thumbnail,
           };
         } else {
           const name = source.name || "image";

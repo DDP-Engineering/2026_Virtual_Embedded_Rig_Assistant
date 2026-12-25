@@ -46,6 +46,7 @@ overlay and sends changes through IPC.
 ## Invariants
 
 - Content and viewport resize refresh rail metrics. Incoming messages retain an older reading position while the reader is detached. Sending a message or choosing Jump to latest returns to the end and resumes following. A return to the end whose scroll event is dispatched after the next commit still follows (the range settled at the last commit or scroll event decides). Composer and shell stay in place.
+- A session opens at its end. Only after branching does it open once at the place where the reader left it: a branch button reads the first visible row and its offset, `readingPlaces` (transcript.tsx) gets them when the branch opens, and the next mount of the original mounts from this row and takes the entry. Nothing is stored at the end of the conversation or when no branch opens (REQ-UX-9e147c1c).
 - Successful IPC retains the optimistic value until the event/snapshot confirms it; failure restores the preceding value and shows ErrorMessage. Obsolete session/unmount completions are ignored.
 - App supplies selected-summary archive state (locked until known); workspace combines it with readOnly for transcript mutation guards. IPC remains authoritative.
 
@@ -57,6 +58,7 @@ overlay and sends changes through IPC.
 | User-message navigator (lane, groups, preview, jump, follow suspension) | transcript-navigation.ts (pure geometry), transcript-navigator.tsx, use-bookmark-navigation.ts, transcript.tsx (anchors, navigate, follow), styles.css | transcript-navigation.test.ts; transcript-navigator.test.ts; tests/e2e/session-navigation.spec.ts (VERA_NAV_SCREENSHOT) |
 | User-message bookmarks (button, overlay, marker preview) | bookmark-button.tsx, use-bookmarks.ts, transcript.tsx, transcript-navigator.tsx, styles.css | transcript-navigator.test.ts; tests/e2e/bookmarks.spec.ts |
 | Next/previous bookmark commands | use-bookmark-navigation.ts | transcript-navigator.test.ts; tests/e2e/bookmark-navigation.spec.ts |
+| Reading place after branching | transcript.tsx (`readingPlaces`) | transcript-branch.test.ts |
 | Bookmarks tab (list, filter, removal, jump) | bookmarks-tab.tsx, session-bookmarks.tsx, use-bookmarks.ts | bookmarks-tab.test.ts; tests/e2e/bookmarks-tab.spec.ts |
 
 ## Key behaviors

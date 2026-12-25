@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-UX-93365eb2"
+
+title = "Open the original from its branch"
+
+status = "active"
+
+requirement = "Where the original session still exists, the dividing line of a branch shall name it as a link that opens it."
+
+verification = "Activate the link by pointer and keyboard: the original opens. After the original is deleted, its name is plain text."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/branch-origin.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/workspace.tsx", "05_Software/src/apps/desktop/src/renderer/App.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript-branch.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session-branch-app.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

@@ -41,7 +41,7 @@ import { ArtifactsTab } from "./components/session/artifacts-tab.js";
 import { type Attachments, AttachmentsContext } from "./components/session/attachments.js";
 import { BookmarksTab } from "./components/session/bookmarks-tab.js";
 import { ChangesTab } from "./components/session/changes-tab.js";
-import { restoreWithdrawnText } from "./components/session/composer-drafts.js";
+import { fillEmptyDraft } from "./components/session/composer-drafts.js";
 import { ContextTab } from "./components/session/context-tab.js";
 import { PlanTab } from "./components/session/plan-tab.js";
 import { SessionBookmarksProvider } from "./components/session/session-bookmarks.js";
@@ -426,24 +426,60 @@ export function App() {
       if (target) showVerifiedSession(target, target.questionId);
     });
   }, [notificationToken, activityOpen, sessionPending, navigateToAttention, showVerifiedSession]);
+  const openCreated = useCallback(
+    (session: SessionSummary) => {
+      client.setQueryData<SessionSummary[]>(["session.list", benchId], (old) => [
+        session,
+        ...(old ?? []).filter((row) => row.id !== session.id),
+      ]);
+      openSession(session.id);
+      setComposerFocus({ id: session.id, request: ++composerFocusSequence.current });
+    },
+    [benchId, client, openSession],
+  );
   const createWith = useCallback(
     async (then?: (id: string) => void) => {
       if (!benchId || readOnly || sessionPending || !(await leaveEditor())) return;
       void operation(async () => {
         const session = await api.invoke("session.create", { workbenchId: benchId, reuseEmpty: true });
-        client.setQueryData<SessionSummary[]>(["session.list", benchId], (old) => [
-          session,
-          ...(old ?? []).filter((row) => row.id !== session.id),
-        ]);
-        openSession(session.id);
-        setComposerFocus({ id: session.id, request: ++composerFocusSequence.current });
+        openCreated(session);
         then?.(session.id);
       }).catch(() => {});
     },
-    [benchId, readOnly, sessionPending, openSession, operation, client, leaveEditor],
+    [benchId, readOnly, sessionPending, openCreated, operation, leaveEditor],
   );
   const create = useCallback(() => createWith(), [createWith]);
   const { imageDraft, addImages, clearImages } = useImageDrafts();
+  const createBranch = useCallback(
+    async (beforeTurnId: string | null, takeMessage: boolean) => {
+      if (!benchId || !activeSession) return false;
+      let opened = false;
+      await operation(async () => {
+        const { session, draft } = await api.invoke("session.branch", {
+          sessionId: activeSession,
+          beforeTurnId,
+          takeMessage,
+        });
+        if (draft) {
+          fillEmptyDraft(benchId, session.id, draft.text);
+          void addImages(benchId, session.id, draft.images);
+        }
+        // The user may have started to edit something on another page while the files were copied.
+        if (!(await leaveEditor())) return;
+        openCreated(session);
+        opened = true;
+      });
+      return opened;
+    },
+    [benchId, activeSession, operation, addImages, leaveEditor, openCreated],
+  );
+  const branching = useMemo(
+    () =>
+      selected && !selected.delegation
+        ? { create: createBranch, disabled: readOnly, busy: sessionPending }
+        : undefined,
+    [selected, createBranch, readOnly, sessionPending],
+  );
   const activeRow = sessions.data?.find((row) => row.id === activeSession);
   const imageSessionLocked =
     activeRow?.archived ||
@@ -800,7 +836,7 @@ export function App() {
             .then(() => api.invoke("session.stop", { sessionId: id }))
             .then(
               async () => {
-                if (benchId) restoreWithdrawnText(benchId, id, await queued);
+                if (benchId) fillEmptyDraft(benchId, id, await queued);
                 changed();
                 void client.invalidateQueries({ queryKey: ["session.activity"] });
               },
@@ -1242,6 +1278,9 @@ export function App() {
                             }
                             archived={selected?.archived ?? true}
                             delegation={selected?.delegation}
+                            branching={branching}
+                            sessions={sessions.data}
+                            openLinked={selectLinkedSession}
                             openPlan={openPlan}
                             focusTranscript={
                               !!linkedTranscript &&

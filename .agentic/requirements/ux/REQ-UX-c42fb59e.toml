@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-UX-c42fb59e"
+
+title = "Keep the dividing line out of the message tools"
+
+status = "active"
+
+requirement = "Conversation search, bookmarks and the message navigator shall ignore the dividing line of a branch."
+
+verification = "Search for a word of the dividing line: no match. The navigator and the bookmarks list only messages."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript-projection.ts", "05_Software/src/apps/desktop/src/renderer/components/session/transcript.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript-branch.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

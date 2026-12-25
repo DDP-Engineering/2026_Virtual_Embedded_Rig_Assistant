@@ -703,6 +703,11 @@
   "chat": {
     "bookmark": "Lesezeichen setzen",
     "removeBookmark": "Lesezeichen entfernen",
+    "branchHere": "Ab hier abzweigen",
+    "branchAfterReply": "Nach dieser Antwort abzweigen",
+    "branchNamed": "{{action}}: {{message}}",
+    "creatingBranch": "Zweig wird erstellt…",
+    "branchedFrom": "Abgezweigt von {{title}}. Dateien behalten ihren aktuellen Inhalt.",
     "attachments": "Angehängte Dateien",
     "attachImage": "Bild anhängen",
     "imagesTextOnly": "Dieses Modell akzeptiert nur Text. Es erhält die Dateipfade der Bilder.",

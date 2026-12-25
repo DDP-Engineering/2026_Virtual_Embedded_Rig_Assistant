@@ -6041,15 +6041,24 @@ button.task-run-result {
   position: relative;
   padding-right: 3rem;
 }
-.transcript-item.user > .bookmark-button {
+.transcript-item.user:has(> .branch-button) {
+  padding-right: 5rem;
+}
+.transcript-item.user > :is(.bookmark-button, .branch-button) {
   position: absolute;
   top: 0.3rem;
   right: 0.3rem;
   opacity: 0;
   pointer-events: none;
 }
-.transcript-item.user:hover > .bookmark-button,
-.transcript-item.user:focus-within > .bookmark-button {
+.transcript-item.user > .branch-button {
+  right: 2.4rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted-foreground);
+}
+.transcript-item.user:hover > :is(.bookmark-button, .branch-button),
+.transcript-item.user:focus-within > :is(.bookmark-button, .branch-button) {
   opacity: 1;
   pointer-events: auto;
 }
@@ -6164,20 +6173,55 @@ button.task-run-result {
   width: 1rem;
   height: 1rem;
 }
-.copy-response {
+.copy-response,
+.transcript-item.assistant > .branch-button {
   position: absolute;
   right: 0;
   top: -0.5rem;
   z-index: 1;
   opacity: 0;
 }
-.transcript-item.assistant:hover > .copy-response,
-.transcript-item.assistant:focus-within > .copy-response,
+.transcript-item.assistant > .branch-button {
+  right: 2.1rem;
+}
+.transcript-item.assistant:hover > :is(.copy-response, .branch-button),
+.transcript-item.assistant:focus-within > :is(.copy-response, .branch-button),
 .copy-response[data-copied] {
   opacity: 1;
 }
+/* Room for both buttons in every reply, so that no text moves when the turn ends and the branch button appears. */
 .transcript-item.assistant > .markdown:first-of-type {
-  padding-right: 2.25rem;
+  padding-right: 4.35rem;
+}
+.transcript-item:is(:hover, :focus-within)
+  > .branch-button:is(:disabled, [aria-disabled="true"]):not([aria-busy]) {
+  cursor: default;
+  opacity: 0.5;
+}
+/* The button that creates a branch shows its progress also after the pointer has left the message. */
+.transcript-item > .branch-button[aria-busy="true"] {
+  opacity: 1;
+}
+/* The line where a branch begins. */
+.branch-origin {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 0.85rem;
+  text-align: center;
+}
+.branch-origin::before,
+.branch-origin::after {
+  content: "";
+  flex: 1 1 1rem;
+  min-width: 1rem;
+  border-top: 1px solid var(--border);
+}
+.branch-origin > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .suggested-next-steps {
   display: grid;
@@ -6239,7 +6283,8 @@ button.task-run-result {
   max-width: 100%;
 }
 @media (hover: none) {
-  .copy-response {
+  .copy-response,
+  .transcript-item.assistant > .branch-button {
     opacity: 1;
   }
 }

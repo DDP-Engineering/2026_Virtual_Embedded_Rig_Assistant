@@ -14,6 +14,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Add, edit and delete your own prompt roles in Settings → Roles: one Role drop-down shows the selected role's identity and instructions, and Clone copies them; built-in roles stay locked.
 - Scheduled tasks: VERA sends a saved prompt in a workbench by itself, once, at an interval or on days.
 - Start VERA at sign-in: an option that opens installed VERA in the tray, so that scheduled tasks run after a restart.
+- Branch a session from one of your messages or after a reply; the original and the files stay as they are.
 
 ### Changed
 

@@ -553,7 +553,8 @@ export function Composer({
                 setMatches([]);
               } else if (e.key === "Enter" && !e.shiftKey) {
                 e.preventDefault();
-                void submit();
+                // A key held since the previous control must not send a message that VERA put into the box.
+                if (!e.repeat) void submit();
               }
             }}
           />

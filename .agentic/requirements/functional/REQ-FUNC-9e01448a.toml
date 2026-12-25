@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-FUNC-9e01448a"
+
+title = "Branch a session over IPC"
+
+status = "active"
+
+requirement = "When the renderer requests a branch of a session before a turn or at its end, the main process shall create it with the session service of the workbench that owns the session and return the summary of the new session and the text and images of the message that was left out, or null when no message was requested."
+
+verification = "Send the channel through the IPC router with a real session service: before a turn with its message, before a turn without it, and at the end (null). Compare the returned summary and message with the stored branch. A missing field, an empty turn ID and an unknown field are refused before the service is called; an unknown session gets NOT_FOUND and an ordinary system error gets the general internal error."
+
+affected_paths = ["05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/session-branch.test.ts", "05_Software/src/apps/desktop/src/main/ipc-router.test.ts", "05_Software/src/apps/desktop/src/preload/bridge.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

@@ -97,6 +97,36 @@ Added: 1; removed: 0
 `);
 });
 
+it("names the original of a branch in one header line", () => {
+  const branch = (title: string) =>
+    buildSessionMarkdown(
+      sessionExportSchema.parse({
+        ...fixture,
+        events: [
+          ...fixture.events,
+          {
+            seq: 7,
+            createdAt: null,
+            event: { type: "session.branched", sessionId: "ses_00000000000000000000000002", title },
+          },
+        ],
+      }),
+      [],
+    );
+  const header = (markdown: string) => markdown.slice(0, markdown.indexOf("\n## Transcript"));
+  expect(header(branch("Reset *circuit*"))).toBe(`# Board
+
+Session: ses_00000000000000000000000001
+Created: 2026-01-01T00:00:00.000Z
+Updated: 2026-01-01T00:00:00.000Z
+Status: idle
+Branched from: Reset \\*circuit\\* (ses_00000000000000000000000002)
+`);
+  expect(branch("")).toContain("\nBranched from: Untitled session (ses_00000000000000000000000002)\n");
+  expect(branch("Board").match(/Branched from/g)).toHaveLength(1);
+  expect(buildSessionMarkdown(sessionExportSchema.parse(fixture), [])).not.toContain("Branched from");
+});
+
 it("round-trips ordered JSON events and clears pending only on delivery", () => {
   const data = sessionExportSchema.parse(fixture);
   const roundTrip = sessionExportSchema.parse(JSON.parse(JSON.stringify(data)));

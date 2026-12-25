@@ -1018,6 +1018,19 @@ export const channels = {
     }),
     z.strictObject({}),
   ),
+  "session.branch": defineChannel(
+    "session.branch",
+    z.strictObject({
+      sessionId: sessionIdSchema,
+      /** The turn that the branch leaves out, with everything after it; null copies the whole session. */
+      beforeTurnId: z.string().min(1).max(200).nullable(),
+      takeMessage: z.boolean(),
+    }),
+    z.strictObject({
+      session: sessionSummarySchema,
+      draft: z.strictObject({ text: z.string(), images: messageImagesSchema }).nullable(),
+    }),
+  ),
   "session.plan.comment.save": defineChannel(
     "session.plan.comment.save",
     z.discriminatedUnion("action", [

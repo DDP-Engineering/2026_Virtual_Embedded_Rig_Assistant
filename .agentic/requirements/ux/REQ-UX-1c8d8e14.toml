@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-UX-1c8d8e14"
+
+title = "Offer a branch after a reply"
+
+status = "active"
+
+requirement = "The conversation shall show the Branch after this reply button on the last reply of each finished turn when the next turn has a recorded history position, or when no turn follows and the session is idle."
+
+verification = "Render turns with several replies, a turn that failed without a reply, a next turn without a history position, a running last turn and an idle session: only the last reply before a branchable turn, and the last reply of an idle session, have the button. Activating it requests the branch before the next turn, or at the end, without a message."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/transcript-projection.ts", "05_Software/src/apps/desktop/src/renderer/components/session/branch-button.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript-branch.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session-branch-app.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

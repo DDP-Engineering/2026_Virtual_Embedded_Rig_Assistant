@@ -161,7 +161,7 @@ export class MockSessions {
       },
       key,
     );
-    this.emit(id, { type: "turn.started", turnId: review.turnId }, key);
+    this.startTurn(id, review.turnId, review.messageId);
     row.done = (async () => {
       await new Promise((done) => setTimeout(done, 100));
       if (!row.stop) {
@@ -195,6 +195,74 @@ export class MockSessions {
       );
     })();
   }
+  /** `history` counts the items before the message that starts the turn, which is the last one. */
+  private startTurn(id: string, turnId: string, messageId: string) {
+    const history = foldSessionEvents(this.row(id).events).items.length - 1;
+    this.emit(id, { type: "turn.started", turnId, messageId, history });
+  }
+  private add(summary: SessionSummary, events: SessionEvent[] = []) {
+    this.sessions.set(this.key(summary.id), {
+      summary,
+      events,
+      changes: [],
+      artifacts: [],
+      active: false,
+      stop: false,
+    });
+  }
+  private branch(id: string, beforeTurnId: string | null, takeMessage: boolean) {
+    this.writable();
+    const row = this.row(id);
+    if (row.summary.delegation) throw veraError("DENIED");
+    if (beforeTurnId === null && row.active) throw veraError("BUSY");
+    const { items, turns } = foldSessionEvents(row.events);
+    const message = items.find((item) => item.kind === "user" && item.turnId === beforeTurnId);
+    let end = row.events.length;
+    if (beforeTurnId !== null) {
+      if (
+        message?.kind !== "user" ||
+        turns.find((turn) => turn.turnId === beforeTurnId)?.history === undefined
+      )
+        throw veraError("NOT_FOUND");
+      end = row.events.findIndex((event) => event.type === "message.user" && event.messageId === message.id);
+      if (message.reviewId) end--;
+    }
+    const left = ["change.recorded", "artifact.saved", "session.imported", "session.branched"];
+    const events = structuredClone(row.events.slice(0, end).filter((event) => !left.includes(event.type)));
+    const { title, mode, modelRef } = row.summary;
+    const numbered = row.events.some((event) => event.type === "session.branched");
+    // A title has at most 60 characters, the number included.
+    const base = (numbered ? title.replace(/ \(\d+\)$/, "") : title).slice(0, 54);
+    const taken = new Set((this.invoke("session.list", {}) as SessionSummary[]).map((other) => other.title));
+    let number = 2;
+    while (taken.has(`${base} (${number})`)) number++;
+    const now = new Date().toISOString();
+    const summary: SessionSummary = {
+      id: `ses_${String(++this.number).padStart(26, "0")}`,
+      title: title && `${base} (${number})`,
+      createdAt: now,
+      updatedAt: now,
+      modelRef,
+      mode: mode === "bypass" ? "ask" : mode,
+      status: "idle",
+      archived: false,
+    };
+    this.add(summary, events);
+    const waiting = foldSessionEvents(events).items.filter((item) => item.kind === "user" && item.pending);
+    if (waiting.length)
+      this.emit(summary.id, { type: "message.withdrawn", messageIds: waiting.map((item) => item.id) });
+    this.emit(summary.id, { type: "session.branched", sessionId: id, title });
+    this.emit(summary.id, {
+      type: "session.updated",
+      title: summary.title,
+      status: "idle",
+      mode: summary.mode,
+      modelRef,
+    });
+    const draft =
+      takeMessage && message?.kind === "user" ? { text: message.text, images: message.images ?? [] } : null;
+    return { session: summary, draft };
+  }
   private idle(id: string) {
     this.writable();
     const row = this.row(id);
@@ -225,6 +293,8 @@ export class MockSessions {
       reasoning: string | null;
       messageId: string;
       bookmarked: boolean;
+      beforeTurnId: string | null;
+      takeMessage: boolean;
     };
     if (channel === "session.sizes") {
       this.current();
@@ -262,7 +332,9 @@ export class MockSessions {
               !row.active &&
               row.summary.status === "idle" &&
               !row.summary.archived &&
-              !row.events.some((event) => event.type === "message.user" || event.type === "message.queued"),
+              !row.events.some((event) =>
+                ["message.user", "message.queued", "session.branched"].includes(event.type),
+              ),
           )
           .map(([, row]) => row.summary)
           .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || b.id.localeCompare(a.id))[0];
@@ -280,14 +352,7 @@ export class MockSessions {
         status: "idle",
         archived: false,
       };
-      this.sessions.set(this.key(id), {
-        summary,
-        events: [],
-        changes: [],
-        artifacts: [],
-        active: false,
-        stop: false,
-      });
+      this.add(summary);
       this.emit(id, {
         type: "session.updated",
         title: "",
@@ -338,6 +403,7 @@ export class MockSessions {
         emit: (event) => this.emit(id, event),
         start: (review) => this.startReview(id, review),
       });
+    if (channel === "session.branch") return this.branch(id, request.beforeTurnId, request.takeMessage);
     if (channel === "session.bookmark") {
       this.writable();
       if (row.summary.archived) throw veraError("DENIED");
@@ -605,7 +671,7 @@ export class MockSessions {
         timestamp: Date.now(),
       });
       row.summary.status = "running";
-      this.emit(id, { type: "turn.started", turnId });
+      this.startTurn(id, turnId, messageId);
       row.done = Promise.resolve()
         .then(() => Promise.resolve())
         .then(async () => {

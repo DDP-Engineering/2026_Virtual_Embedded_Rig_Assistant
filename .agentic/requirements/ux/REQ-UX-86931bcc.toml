@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-UX-86931bcc"
+
+title = "Offer a branch before a user message"
+
+status = "active"
+
+requirement = "The conversation shall show the Branch from here button on each user message that started a turn with a recorded history position, except a message that waits for delivery, a plan review and an instruction from a parent session."
+
+verification = "Render a conversation with a branchable message, a message without a turn, one whose turn has no history position, a pending message, a plan review and a parent instruction: only the first has the button. Activating it requests the branch before that message's turn, with its message."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/transcript-projection.ts", "05_Software/src/apps/desktop/src/renderer/components/session/branch-button.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript-branch.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session-branch-app.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-UX-8fb2a7bd"
+
+title = "Mark where a branch begins"
+
+status = "active"
+
+requirement = "The conversation of a branch shall show a dividing line after the last copied item, or at the top when nothing was copied, that names the original session and says that files keep their current content."
+
+verification = "Render a branch with copied items, with copied and new items, with a hidden last copied item, and without copied items: one line at the right place, at every chat detail level. An original without a title is named as an untitled session. A session that is not a branch has no line."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript-projection.ts", "05_Software/src/apps/desktop/src/renderer/components/session/transcript.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/branch-origin.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript-branch.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

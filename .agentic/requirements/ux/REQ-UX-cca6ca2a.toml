@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-UX-cca6ca2a"
+
+title = "Ask before a branch replaces unsaved changes"
+
+status = "active"
+
+requirement = "If the user has unsaved changes on another page when a branch is ready, then VERA shall ask before it leaves that page to open the branch."
+
+verification = "Hold the reply back, open Settings and change a page with an explicit save: refusing keeps the page and its changes, and the branch is in the session list with its draft; accepting opens the branch. Without unsaved changes the branch opens from Settings and from Scheduled tasks without a question."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/App.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session-branch-app.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

@@ -703,6 +703,11 @@
   "chat": {
     "bookmark": "Ajouter un signet",
     "removeBookmark": "Retirer le signet",
+    "branchHere": "Créer une branche à partir d’ici",
+    "branchAfterReply": "Créer une branche après cette réponse",
+    "branchNamed": "{{action}} : {{message}}",
+    "creatingBranch": "Création de la branche…",
+    "branchedFrom": "Branche créée à partir de {{title}}. Les fichiers gardent leur contenu actuel.",
     "attachments": "Fichiers joints",
     "attachImage": "Joindre une image",
     "imagesTextOnly": "Ce modèle accepte uniquement du texte. Il recevra les chemins des images.",

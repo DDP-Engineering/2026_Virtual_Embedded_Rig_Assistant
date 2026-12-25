@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-UX-9e147c1c"
+
+title = "Return to the reading place after branching"
+
+status = "active"
+
+requirement = "When the user first returns to a session they branched, VERA shall show its conversation at the place where they activated the branch button."
+
+verification = "Scroll up in a long conversation, branch, and return through the link and through the session list: the same row is at the same height. A conversation that was at its end returns to its end, also after a running turn went on. A failed branch and a second return do not use the place."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript-branch.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

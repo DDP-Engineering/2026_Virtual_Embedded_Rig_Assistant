@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-UX-ff145bfa"
+
+title = "Name each branch button with its message"
+
+status = "active"
+
+requirement = "The conversation shall give each branch button an accessible name that contains its action and the start of its message."
+
+verification = "Read the accessible names of the buttons of two messages: they differ and start with the action. A message without text has the action alone."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/branch-button.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/transcript-navigation.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript-branch.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

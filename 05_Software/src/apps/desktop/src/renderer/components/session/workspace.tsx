@@ -17,6 +17,7 @@ import { useChatVisible } from "../documents/document-split.js";
 import { CHAT, useDocumentTabs } from "../documents/viewer-context.js";
 import { ErrorBoundary } from "../error-boundary.js";
 import { ErrorMessage } from "../error-message.js";
+import type { Branching } from "./branch-button.js";
 import { BrowserControls } from "./browser-controls.js";
 import { Composer, type ComposerState } from "./composer.js";
 import { DelegatedTurnOutcome } from "./delegation-links.js";
@@ -72,6 +73,9 @@ export function SessionWorkspace({
   archived = false,
   detail = "normal",
   delegation,
+  branching,
+  sessions,
+  openLinked,
   openPlan,
   focusTranscript = false,
   questionFocusId,
@@ -90,6 +94,9 @@ export function SessionWorkspace({
   archived?: boolean;
   detail?: ChatDetail;
   delegation?: SessionSummary["delegation"];
+  branching?: Branching | undefined;
+  sessions?: SessionSummary[] | undefined;
+  openLinked?: (id: string) => void;
   openPlan?: () => void;
   focusTranscript?: boolean;
   questionFocusId?: string | undefined;
@@ -425,6 +432,7 @@ export function SessionWorkspace({
   }, [searching]);
   if (!id) return <p>{t("chat.select")}</p>;
   const planSteps = view?.state.todos.length ?? 0;
+  const original = sessions?.find((row) => row.id === view?.state.branchedFrom?.sessionId)?.id;
   return (
     <section ref={workspace} className="session-workspace" aria-label={t("chat.conversation")}>
       {readOnly && <p role="status">{t("documents.readOnly")}</p>}
@@ -529,6 +537,8 @@ export function SessionWorkspace({
             search={appliedSearch}
             sessionId={id}
             disabled={readOnly || archived}
+            branching={branching}
+            openOriginal={original && openLinked ? () => openLinked(original) : undefined}
             nextStepPreviewMessage={nextStepOnTab ? latestReply?.id : undefined}
             onNextStep={
               controls && !readOnly && !archived && !activeReview && !actionPending

@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-UX-b22c28d2"
+
+title = "Show that a branch is being created"
+
+status = "active"
+
+requirement = "While VERA creates a branch, the conversation shall show progress on the activated button and announce it to assistive technology."
+
+verification = "Hold the reply back: the activated button shows progress and a status text names it; the other buttons do not. Both end with the reply or an error."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/branch-button.tsx", "05_Software/src/apps/desktop/src/renderer/styles.css"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript-branch.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session-branch-app.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

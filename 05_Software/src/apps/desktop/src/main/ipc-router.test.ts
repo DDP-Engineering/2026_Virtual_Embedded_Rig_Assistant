@@ -177,6 +177,7 @@ const workbenchHandlers = {
   "session.get": unused,
   "session.rename": unused,
   "session.bookmark": unused,
+  "session.branch": unused,
   "session.question.answer": unused,
   "session.memory.pending": unused,
   "session.memory.decide": unused,

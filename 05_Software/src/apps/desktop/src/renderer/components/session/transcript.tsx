@@ -20,6 +20,8 @@ import { ErrorMessage } from "../error-message.js";
 import { HelpContext, helpCitationKey } from "../help.js";
 import { ApprovalCard } from "./approval-card.js";
 import { BookmarkButton } from "./bookmark-button.js";
+import { BranchButton, type Branching, BranchingContext } from "./branch-button.js";
+import { BranchOrigin } from "./branch-origin.js";
 import { Disclosure } from "./disclosure.js";
 import { ExternalSourceScope } from "./external-source-link.js";
 import { ImageRetry } from "./image-retry.js";
@@ -35,7 +37,9 @@ import { TranscriptImages } from "./transcript-images.js";
 import { contentOffset, scrollTarget } from "./transcript-navigation.js";
 import { type NavigatorMessage, TranscriptNavigator } from "./transcript-navigator.js";
 import {
+  branchPoints,
   programFailed,
+  rowKey,
   searchMatch,
   streamingBlocks,
   type ToolItem,
@@ -59,6 +63,11 @@ function whenIdle(callback: () => void): () => void {
   return () => cancelIdleCallback(handle);
 }
 const NO_INPUTS: Record<string, number> = {};
+/**
+ * Where the user was reading a session when they branched it: the first row in view, and how far the view starts
+ * below its top. The session opens there once.
+ */
+const readingPlaces = new Map<string, { row: string; below: number }>();
 export function Transcript({
   state,
   reasoning,
@@ -74,6 +83,8 @@ export function Transcript({
   revealQuestionId,
   onNextStep,
   nextStepPreviewMessage,
+  branching,
+  openOriginal,
 }: {
   detail?: ChatDetail;
   state: SessionState;
@@ -89,6 +100,10 @@ export function Transcript({
   revealQuestionId?: string | undefined;
   onNextStep?: ((text: string) => void) | undefined;
   nextStepPreviewMessage?: string | undefined;
+  /** Without it there are no branch buttons. */
+  branching?: Branching | undefined;
+  /** Opens the original of a branch, while it exists. */
+  openOriginal?: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
   const bookmarks = useSessionBookmarks(sessionId, state.bookmarkedMessageIds, disabled || !sessionId);
@@ -124,6 +139,7 @@ export function Transcript({
     setStart(null);
   }, [sessionId]);
   const rows = useMemo(() => transcriptRows(state, detail), [state, detail]);
+  const branches = useMemo(() => branchPoints(state), [state]);
   const question = state.questions.at(-1);
   const revealIndex =
     revealQuestionId &&
@@ -134,14 +150,43 @@ export function Transcript({
           (row) => row.kind === "item" && row.item.kind === "tool" && row.item.id === question.callId,
         )
       : -1;
+  const place = start === null && sessionId ? readingPlaces.get(sessionId) : undefined;
+  const placeIndex = place ? rows.findIndex((row) => rowKey(row) === place.row) : -1;
   const first = search
     ? 0
     : Math.min(
         start ?? Number.POSITIVE_INFINITY,
         Math.max(0, rows.length - rowCounts.current.first),
         revealIndex < 0 ? Number.POSITIVE_INFINITY : revealIndex,
+        placeIndex < 0 ? Number.POSITIVE_INFINITY : Math.max(0, placeIndex - rowCounts.current.chunk),
       );
   const shown = useMemo(() => (first ? rows.slice(first) : rows), [rows, first]);
+  // The rows on screen: a transition can render older rows some time before it shows them.
+  const shownRows = useRef(shown);
+  useLayoutEffect(() => {
+    shownRows.current = shown;
+  }, [shown]);
+  const readingPlace = useCallback(() => {
+    if (!scroll.current || following.current) return undefined;
+    const top = scroll.current.getBoundingClientRect().top + scroll.current.clientTop;
+    const elements = [...(content.current?.children ?? [])];
+    const index = elements.findIndex((element) => element.getBoundingClientRect().bottom > top);
+    const row = shownRows.current[index];
+    return row && { row: rowKey(row), below: top - (elements[index]?.getBoundingClientRect().top ?? top) };
+  }, []);
+  const branchingHere = useMemo<Branching | undefined>(
+    () =>
+      branching && {
+        ...branching,
+        create: async (beforeTurnId, takeMessage) => {
+          const place = readingPlace();
+          const opened = await branching.create(beforeTurnId, takeMessage);
+          if (opened && sessionId && place) readingPlaces.set(sessionId, place);
+          return opened;
+        },
+      },
+    [branching, sessionId, readingPlace],
+  );
   const hasRows = rows.length > 0;
   const prependChunk = useCallback(() => {
     startTransition(() => setStart(Math.max(0, first - rowCounts.current.chunk)));
@@ -196,6 +241,19 @@ export function Transcript({
     if (!node || following.current || Math.abs(node.scrollTop - lastTop.current) < 2) return;
     node.scrollTop = lastTop.current;
   }, []);
+  useLayoutEffect(() => {
+    const node = scroll.current;
+    const place = sessionId ? readingPlaces.get(sessionId) : undefined;
+    if (!sessionId || !place || !node?.clientHeight) return;
+    readingPlaces.delete(sessionId);
+    const element =
+      content.current?.children[shownRows.current.findIndex((row) => rowKey(row) === place.row)];
+    if (!element) return;
+    following.current = false;
+    away.current = true;
+    node.scrollTop = contentOffset(node)(element) + place.below;
+    lastTop.current = node.scrollTop;
+  }, [sessionId]);
   const lastReasoning = Object.keys(reasoning).at(-1);
   const thinking =
     detail !== "verbose" &&
@@ -296,7 +354,7 @@ export function Transcript({
   const outputAgain =
     turnLimit === "output" && previousTurn?.stopReason === "limit" && previousTurn.limit === "output";
   return (
-    <>
+    <BranchingContext value={branchingHere}>
       {bookmarks.error !== undefined && <ErrorMessage error={bookmarks.error} />}
       <div className="transcript-frame" data-chat-detail={detail}>
         <TranscriptScroll viewport={scroll} content={content} controls={transcriptId} />
@@ -377,19 +435,15 @@ export function Transcript({
           }}
         >
           <div className="transcript-content" ref={content}>
-            {!state.items.length && <p className="muted">{t("chat.empty")}</p>}
             {shown.map((row) => {
+              const key = rowKey(row);
+              if (row.kind === "branch-origin")
+                return <BranchOrigin key={key} title={state.branchedFrom?.title ?? ""} open={openOriginal} />;
               if (row.kind === "retrieval-notice")
-                return (
-                  <RetrievalNotice
-                    key={`retrieval/${row.id}`}
-                    turnId={row.turnId}
-                    limitations={row.limitations}
-                  />
-                );
+                return <RetrievalNotice key={key} turnId={row.turnId} limitations={row.limitations} />;
               if (row.kind === "external-group")
                 return (
-                  <div className="transcript-item tool" data-external-tool-group key={`external/${row.id}`}>
+                  <div className="transcript-item tool" data-external-tool-group key={key}>
                     <Disclosure title={t("chatDetail.operations", { count: row.tools.length })}>
                       {row.tools.map((item) => (
                         <ToolDetails
@@ -406,7 +460,7 @@ export function Transcript({
               if (row.kind === "group")
                 return (
                   <ToolGroupRow
-                    key={`group/${row.id}`}
+                    key={key}
                     tools={row.tools}
                     updates={updates}
                     sessionId={sessionId}
@@ -414,7 +468,6 @@ export function Transcript({
                   />
                 );
               const item = row.item;
-              const key = `${item.kind}/${item.id}`;
               if (item.kind === "tool")
                 return (
                   <ToolRow
@@ -476,9 +529,11 @@ export function Transcript({
                   onBookmark={bookmarks.toggle}
                   onNextStep={onNextStep}
                   previewFirstStep={nextStepPreviewMessage === item.id}
+                  branchBefore={branches.get(item)}
                 />
               );
             })}
+            {!state.items.length && <p className="muted">{t("chat.empty")}</p>}
             {detail === "verbose" &&
               Object.entries(reasoning)
                 .filter(([id]) => !state.items.some((item) => item.kind === "assistant" && item.id === id))
@@ -535,7 +590,7 @@ export function Transcript({
           </button>
         )}
       </div>
-    </>
+    </BranchingContext>
   );
 }
 type Item = SessionState["items"][number];
@@ -556,6 +611,7 @@ const MessageRow = memo(function MessageRow({
   onBookmark,
   onNextStep,
   previewFirstStep,
+  branchBefore,
 }: {
   item: Extract<Item, { kind: "user" | "assistant" }>;
   match: boolean;
@@ -571,6 +627,8 @@ const MessageRow = memo(function MessageRow({
   onBookmark: (id: string, value: boolean) => void;
   onNextStep: ((text: string) => void) | undefined;
   previewFirstStep: boolean;
+  /** The turn to branch before, or null for the end; without it the message has no branch button. */
+  branchBefore: string | null | undefined;
 }) {
   const { t } = useTranslation();
   const openDocument = useDocumentViewer();
@@ -597,6 +655,9 @@ const MessageRow = memo(function MessageRow({
         : undefined,
     [kind, id, sessionId, openDocument, openHelp],
   );
+  const branch = branchBefore !== undefined && (
+    <BranchButton beforeTurnId={branchBefore} takeMessage={kind === "user"} text={item.text} />
+  );
   return (
     <article
       ref={kind === "user" ? anchor : undefined}
@@ -617,6 +678,7 @@ const MessageRow = memo(function MessageRow({
           <strong data-parent-instruction={item.parentSessionId ? "" : undefined}>
             {item.parentSessionId ? t("delegation.instruction") : t("chat.you")}
           </strong>
+          {branch}
           <BookmarkButton
             bookmarked={bookmarked}
             disabled={bookmarkDisabled}
@@ -638,6 +700,7 @@ const MessageRow = memo(function MessageRow({
         </>
       ) : (
         <ExternalSourceScope>
+          {branch}
           {!item.streaming && <CopyAction text={item.text} response />}
           {item.streaming ? (
             streamingBlocks(item.text).map((block, index) => (

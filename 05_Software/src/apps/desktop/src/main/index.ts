@@ -1880,6 +1880,10 @@ ipcMain.handle(
           },
           { purpose: "metadata" },
         ),
+      "session.branch": ({ sessionId, beforeTurnId, takeMessage }) =>
+        router.inSession(sessionId, (s) => s.branch(sessionId, { beforeTurnId, takeMessage }), {
+          purpose: "metadata",
+        }),
       "session.bookmarks.remove": (request) =>
         router.inSession(
           request.sessionId,

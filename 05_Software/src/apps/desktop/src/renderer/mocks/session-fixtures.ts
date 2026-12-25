@@ -3,7 +3,7 @@ import type { SessionEvent } from "@vera/shared";
 const user: SessionEvent = { type: "message.user", messageId: "user", text: "Read the board" };
 const tools: SessionEvent[] = [
   user,
-  { type: "turn.started", turnId: "fixture-turn" },
+  { type: "turn.started", turnId: "fixture-turn", messageId: "user", history: 0 },
   { type: "tool.started", callId: "read-1", name: "read", args: { path: "board.txt" } },
   {
     type: "tool.done",
@@ -49,7 +49,7 @@ export const sessionFixtures: { title: string; events: SessionEvent[]; live?: Se
   },
   {
     title: "Streaming answer",
-    events: [user, { type: "turn.started", turnId: "stream-turn" }],
+    events: [user, { type: "turn.started", turnId: "stream-turn", messageId: "user", history: 0 }],
     live: [
       { type: "reasoning.delta", messageId: "stream-answer", text: "Checking the board source." },
       { type: "message.delta", messageId: "stream-answer", text: "Streaming mock answer…" },

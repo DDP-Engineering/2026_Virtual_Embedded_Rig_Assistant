@@ -16,6 +16,13 @@ entries:
       de: Eine delegierte Sitzung kann eine passende Rolle erhalten, etwa Technischer Redakteur.
       fr: Une session déléguée peut recevoir un rôle adapté, par exemple Rédacteur technique.
   - category: new
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: Branch a session from an earlier message or reply; the original session stays as it was.
+      ro: Ramifică o sesiune de la un mesaj sau răspuns anterior; sesiunea originală rămâne neschimbată.
+      de: Zweigen Sie eine Sitzung ab einer Nachricht oder Antwort ab; das Original bleibt unverändert.
+      fr: Créez une branche à partir d’un message ou d’une réponse ; la session d’origine reste intacte.
+  - category: new
     topic: { en: Settings, ro: Setări, de: Einstellungen, fr: Paramètres }
     text:
       en: Choose a role in Settings to read it, then clone it, or edit and delete your own.

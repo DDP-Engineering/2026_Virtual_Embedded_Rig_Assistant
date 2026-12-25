@@ -60,6 +60,20 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
 
 - App owns one confirmed workbench snapshot shared with Welcome, Welcome/Settings/session memory routes and per-workbench selected IDs in localStorage. A child chat shows only its latest delegated turn outcome from the session list; parent and children are navigated through the sidebar tree, so neither chat links the other. A one-time request selects and focuses the linked Chat transcript even when document tabs are restored. Parent instructions are marked in Chat and children use the ordinary Stop, approval and permission controls. App Settings > Data & privacy owns the confirmed switch for future delegated Full Access launches (`delegated-access-setting.tsx`). Proof: tests/e2e/session-delegation.spec.ts.
 - SessionList offers New/select/rename/confirmed delete/status (Ctrl+N creates when writable) and an on-demand search: a magnifier beside New session opens a search field that queries `session.search` (title/message text, workbench-scoped) with localized empty/loading/error results; Escape or the magnifier again closes it and restores the full list. Search results do not offer Move up/down.
+- Branching (branch-button.tsx): `branchPoints(state)` in transcript-projection.ts gives every row its button. A user
+  message has **Branch from here** when its turn has `history` and it is neither pending, a plan review nor an instruction
+  from a parent session. The last reply of a turn, found by the reply's own `turnId`, has **Branch after this reply** when the
+  next turn in `turns` has `history`, or, with `null` instead of a turn, at the end of an idle session (REQ-UX-86931bcc,
+  REQ-UX-1c8d8e14). App's `createBranch` runs `session.branch` in `operation`, fills the message box of the branch
+  (`fillEmptyDraft`, `addImages`), asks `leaveEditor` and opens the session with `openCreated`, which New session uses too.
+  A refused question or an error leaves the original open (REQ-UX-68afa2df, REQ-UX-cca6ca2a, REQ-REL-91ac772c).
+- `BranchingContext` carries the action and its busy and disabled state past the memoized `MessageRow`: only the buttons
+  redraw when a session operation starts or ends (REQ-NFR-8c48b44f). Without a value, as in a delegated session, there are
+  no buttons. The second click of a double click (`event.detail`) and an Enter key held in the composer (`event.repeat`) do
+  nothing, because the branch opens under the pointer with its message in the box (REQ-REL-38ad8208).
+- `branch-origin` is a transcript row of its own after `branchedFrom.afterItemId`, not a message: search, bookmarks, the
+  navigator and Copy never see it. The title is a link while the original is in the session list (REQ-UX-8fb2a7bd,
+  REQ-UX-93365eb2, REQ-UX-c42fb59e).
 - A send refused with `TURN_LIMIT` returns false, so the composer keeps its text and attachments and, once the message box is enabled again, its focus; SessionWorkspace shows the localized limit alert (wait for a turn, or stop one in the sidebar) until `useTurnCapacity` (session.capacity query plus app event) reports `active < limit`, then the status `chat.turnSlotFree`. Nothing is sent automatically. Tests: components/session/turn-limit.test.ts, native background-sessions.spec.ts.
 - SessionList offers row-scoped native Markdown/JSON export with localized completion/cancel/errors in read-only or writable workbenches. SessionWorkspace composes transcript/composer/meter and Ctrl+F search with localized match count and per-message match text; closing search restores transcript focus. Plain Escape cancels active dictation first or confirms Stop in a writable active turn. Global actions yield to modal/handled/composing/repeated keys.
 - useSessionEvents gets snapshot/seq, then subscribes from seq; cancellation detaches obsolete views. An effective session model change invalidates the projection even at unchanged seq, hides old content and rejects old in-flight answers/frames. The shared provider is keyed by workbench folder/ID and exposes a projection epoch for captured selections. Only composer control metadata survives a hidden projection, preserving its mounted unsent input; no disclosed transcript/plan is retained for rendering. Focused proof: hooks/use-session-events.test.ts and session/plan-review-retry.test.ts.
@@ -188,6 +202,7 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
 | Change requested | Start with | Focused verification |
 |---|---|---|
 | Navigation/CRUD/read-only | App, session-list | workspace.test.ts |
+| Branch buttons, opening a branch, dividing line | branch-button, branch-origin, transcript-projection, transcript, App `createBranch` | session/transcript-branch.test.ts; components/session-branch-app.test.ts; transcript-render.test.ts |
 | Stream/resume/Stop | use-session-events, workspace | workspace.test.ts; chat-ui.spec.ts |
 | Markdown/citations/tools | markdown, transcript, capture-citation, disclosure; shared refs.ts | markdown.test.ts; workspace.test.ts; tests/e2e/citations.spec.ts; tests/e2e/wireshark-frame.spec.ts |
 | Composer/models/paths | composer | workspace.test.ts |
@@ -225,6 +240,7 @@ Paths relative to05_Software; `renderer/` is src/apps/desktop/src/renderer/.
 - renderer/App.tsx — routes and workbench/session selection.
 - renderer/hooks/use-session-events.ts — guarded snapshot/subscription.
 - renderer/components/session/{workspace,session-list,composer,approval-card,transcript,markdown,disclosure,usage-meter,context-tab,changes-tab,diff-viewer,plan-tab}.tsx — session presentation.
+- renderer/components/session/{branch-button,branch-origin}.tsx — branch buttons and the line where a branch begins.
 - renderer/components/session/workspace.test.ts — fixtures, keyboard, context, model, Markdown and read-only tests.
 - renderer/mocks/{mockApi,sessions,session-fixtures}.ts — bridge lifecycle and fixtures.
 - renderer/{styles.css,locales/en.json,locales/ro.json,locales/de.json} — responsive styling and catalogs.

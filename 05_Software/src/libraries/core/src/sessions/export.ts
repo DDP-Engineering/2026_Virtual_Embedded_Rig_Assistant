@@ -17,13 +17,16 @@ const refText = (text: string) => {
 
 export function buildSessionMarkdown(data: SessionExport, changes: ChangeDetail[]): string {
   const state = foldSessionEvents(data.events.map((r) => r.event));
+  const origin = state.branchedFrom;
+  const titleText = (title: string) => heading(title || "Untitled session");
   const out = [
-    `# ${heading(data.session.title || "Untitled session")}`,
+    `# ${titleText(data.session.title)}`,
     "",
     `Session: ${data.session.id}`,
     `Created: ${data.session.createdAt}`,
     `Updated: ${data.session.updatedAt}`,
     `Status: ${data.session.status}`,
+    ...(origin ? [`Branched from: ${titleText(origin.title)} (${origin.sessionId})`] : []),
     "",
     "## Transcript",
   ];

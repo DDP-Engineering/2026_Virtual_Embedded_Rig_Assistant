@@ -703,6 +703,11 @@
   "chat": {
     "bookmark": "Bookmark",
     "removeBookmark": "Remove bookmark",
+    "branchHere": "Branch from here",
+    "branchAfterReply": "Branch after this reply",
+    "branchNamed": "{{action}}: {{message}}",
+    "creatingBranch": "Creating the branch…",
+    "branchedFrom": "Branched from {{title}}. Files keep their current content.",
     "attachments": "Attached files",
     "attachImage": "Attach image",
     "imagesTextOnly": "This model only accepts text. It will receive the image file paths.",

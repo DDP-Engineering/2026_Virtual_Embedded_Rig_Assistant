@@ -308,6 +308,7 @@ it("infers registry types and returns validated metadata", async () => {
     | "wireshark.openFrame"
     | "session.rename"
     | "session.bookmark"
+    | "session.branch"
     | "session.question.answer"
     | "session.memory.pending"
     | "session.memory.decide"

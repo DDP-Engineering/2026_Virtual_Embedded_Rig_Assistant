@@ -63,7 +63,32 @@ type Row =
   | { kind: "item"; item: Item }
   | { kind: "group"; id: string; tools: ToolItem[] }
   | { kind: "external-group"; id: string; tools: ToolItem[] }
+  | { kind: "branch-origin"; id: string }
   | NoticeRow;
+export const rowKey = (row: Row) =>
+  row.kind === "item" ? `${row.item.kind}/${row.item.id}` : `${row.kind}/${row.id}`;
+
+/**
+ * The turn to branch before, for each message with a branch button: its own turn for a user message, the next turn
+ * for the last reply of a turn, null for the end of an idle session.
+ */
+export function branchPoints({ items, turns, activeTurnId }: SessionState): Map<Item, string | null> {
+  const branchable = new Set(turns.filter((turn) => turn.history !== undefined).map(({ turnId }) => turnId));
+  const points = new Map<Item, string | null>();
+  // The last reply of each turn. The replies of an imported conversation have no turn and come before the first one.
+  const replies = new Map<string | null, Item>();
+  for (const item of items) {
+    if (item.kind === "assistant" && !item.streaming && item.text) replies.set(item.turnId, item);
+    if (item.kind !== "user" || !item.turnId || !branchable.has(item.turnId)) continue;
+    if (!item.pending && !item.reviewId && !item.parentSessionId) points.set(item, item.turnId);
+  }
+  [null, ...turns.map(({ turnId }) => turnId)].forEach((turnId, index) => {
+    const reply = replies.get(turnId);
+    const next = turns[index]?.turnId;
+    if (reply && (next ? branchable.has(next) : !activeTurnId)) points.set(reply, next ?? null);
+  });
+  return points;
+}
 
 export function transcriptRows(state: SessionState, detail: ChatDetail): Row[] {
   const rows: Row[] = [];
@@ -85,7 +110,16 @@ export function transcriptRows(state: SessionState, detail: ChatDetail): Row[] {
   let externalGroup: Extract<Row, { kind: "external-group" }> | undefined;
   let group: Extract<Row, { kind: "group" }> | undefined;
   let turnNotices: Map<string, NoticeRow> | undefined;
+  let previous: string | null = null;
+  const markOrigin = () => {
+    if (state.branchedFrom?.afterItemId !== previous) return;
+    rows.push({ kind: "branch-origin", id: state.branchedFrom.sessionId });
+    group = undefined;
+    externalGroup = undefined;
+  };
   for (const item of state.items) {
+    markOrigin();
+    previous = item.id;
     if (
       detail !== "verbose" &&
       item.kind === "assistant" &&
@@ -154,6 +188,7 @@ export function transcriptRows(state: SessionState, detail: ChatDetail): Row[] {
     if (unavailable)
       notice.limitations.add(unavailable === "revision-conflict" ? "unavailable" : unavailable);
   }
+  markOrigin();
   return rows;
 }
 

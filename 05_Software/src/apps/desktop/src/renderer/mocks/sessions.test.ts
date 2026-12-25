@@ -1,4 +1,4 @@
-import type { ChangeDetail, ChangeSummary, SessionState } from "@vera/shared";
+import type { ChangeDetail, ChangeSummary, SessionState, SessionSummary } from "@vera/shared";
 import { expect, it, vi } from "vitest";
 import { MockSessions } from "./sessions.js";
 
@@ -180,4 +180,71 @@ it("asks for program approvals with the shared policy and checks the typed word"
   await expect.poll(() => snapshot().status).toBe("idle");
   expect(snapshot().approvals.at(-1)).toMatchObject({ decision: "approved", by: "mode" });
   expect(snapshot().items.at(-2)).toMatchObject({ kind: "tool", name: "run_program", status: "ok" });
+});
+
+it("branches a mock session before a turn or at its end, as the session service does", async () => {
+  let readOnly = false;
+  const sessions = new MockSessions(() => ({ id: "one", readOnly, model: null, mode: "ask" }));
+  const create = () => (sessions.invoke("session.create", { reuseEmpty: true }) as SessionSummary).id;
+  const snapshot = (sessionId: string) =>
+    (sessions.invoke("session.get", { sessionId }) as { snapshot: SessionState }).snapshot;
+  const branch = (sessionId: string, beforeTurnId: string | null, takeMessage = false) =>
+    sessions.invoke("session.branch", { sessionId, beforeTurnId, takeMessage }) as {
+      session: SessionSummary;
+      draft: { text: string; images: string[] } | null;
+    };
+  const idle = (id: string) => expect.poll(() => snapshot(id).status).toBe("idle");
+  const id = create();
+  sessions.invoke("session.rename", { sessionId: id, title: "Reset circuit" });
+  sessions.invoke("session.mode.set", { sessionId: id, mode: "bypass", acknowledged: true });
+  sessions.invoke("session.send", { sessionId: id, text: "Read" });
+  await idle(id);
+  sessions.invoke("session.send", { sessionId: id, text: "edit notes", images: ["docs/c3.png"] });
+  expect(() => branch(id, null)).toThrow(expect.objectContaining({ code: "BUSY" }));
+  const [first, second] = snapshot(id).turns;
+  if (!first || !second) throw Error("turns missing");
+  expect([first.history, second.history]).toEqual([0, 2]);
+  expect(snapshot(id).items[0]).toMatchObject({ kind: "user", turnId: first.turnId });
+
+  // The second turn still runs.
+  const edited = branch(id, second.turnId, true);
+  expect(edited).toMatchObject({
+    session: { title: "Reset circuit (2)", mode: "ask", status: "idle", archived: false },
+    draft: { text: "edit notes", images: ["docs/c3.png"] },
+  });
+  await idle(id);
+  expect(snapshot(edited.session.id)).toMatchObject({
+    title: "Reset circuit (2)",
+    mode: "ask",
+    activeTurnId: null,
+    items: [{ kind: "user" }, { kind: "assistant" }],
+    branchedFrom: { sessionId: id, title: "Reset circuit", afterItemId: snapshot(id).items[1]?.id },
+  });
+  expect(sessions.invoke("session.list", {})).toHaveLength(2);
+
+  sessions.invoke("session.archive.set", { sessionId: id, archived: true });
+  const events = JSON.stringify(sessions.invoke("session.get", { sessionId: id }));
+  const end = branch(id, null);
+  expect(end).toMatchObject({ session: { title: "Reset circuit (3)" }, draft: null });
+  expect(snapshot(end.session.id).items).toHaveLength(snapshot(id).items.length);
+  expect(sessions.invoke("changes.list", { sessionId: end.session.id })).toEqual([]);
+  expect(JSON.stringify(sessions.invoke("session.get", { sessionId: id }))).toBe(events);
+
+  const whole = branch(edited.session.id, first.turnId, true);
+  expect(whole).toMatchObject({
+    session: { title: "Reset circuit (4)" },
+    draft: { text: "Read", images: [] },
+  });
+  expect(snapshot(whole.session.id)).toMatchObject({
+    items: [],
+    branchedFrom: { sessionId: edited.session.id, afterItemId: null },
+  });
+  expect(create()).not.toBe(whole.session.id);
+
+  sessions.invoke("session.rename", { sessionId: id, title: "x".repeat(60) });
+  expect(branch(id, null).session.title).toMatch(/^x{54} \(2\)$/);
+
+  expect(() => branch(id, "turn_missing")).toThrow(expect.objectContaining({ code: "NOT_FOUND" }));
+  readOnly = true;
+  expect(() => branch(id, null)).toThrow(expect.objectContaining({ code: "DENIED" }));
 });

@@ -1,0 +1,24 @@
+schema = 1
+
+id = "REQ-NFR-8c48b44f"
+
+title = "Redraw only the streaming message"
+
+status = "active"
+
+requirement = "When a streamed part of a reply arrives, the conversation shall redraw no other message row."
+
+verification = "Render 200 messages with their buttons, add streamed text to the last one and count the redraws of each row: only the last row redraws."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/branch-button.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript-render.test.ts"]
+
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

@@ -26,6 +26,8 @@ O sesiune este o conversație cu agentul în cadrul unui workbench. VERA salveaz
 - Primul mesaj devine titlul. Folosește **Redenumește** oricând, inclusiv în timpul unei ture.
 - Apasă lupa **Caută sesiuni** de lângă **Sesiune nouă** pentru a căuta după titlu și textul mesajelor. Apasă **Esc** în câmpul de căutare sau apasă din nou lupa pentru a reveni la lista completă. Folosește comenzile de paginare de sub listele lungi pentru a vedea mai multe sesiuni.
 - Fiecare rând de sesiune are un meniu cu **Exportă Markdown**, **Exportă JSON**, **Redenumește**, **Mută mai sus**, **Mută mai jos**, **Arhivează** și **Șterge**.
+- Ca să încerci altă variantă dintr-un punct anterior, ține cursorul pe unul dintre mesajele tale sau ajungi la el cu Tab, apoi apasă **Ramifică de aici**. Se deschide o sesiune nouă cu conversația de dinaintea acelui mesaj; mesajul și imaginile lui așteaptă în caseta de mesaj și nu se trimite nimic până nu apeși **Trimite**. **Ramifică după acest răspuns**, de la un răspuns, păstrează conversația până la acel răspuns inclusiv și deschide o casetă de mesaj goală. Sesiunea originală nu se schimbă, iar execuția ei în curs continuă.
+- O linie din sesiunea nouă arată unde începe ramura și numește originalul; apasă titlul ca să te întorci la el. Se copiază doar conversația: fișierele din workbench își păstrează conținutul actual și nu sunt restaurate. Un artefact salvat din nou după punctul de ramificare nu apare în ramură.
 - O sesiune își afișează starea: **Inactiv**, **În lucru**, **Așteaptă aprobare** sau **Eroare**. O sesiune în lucru are un semn care se rotește lângă oră, iar una care așteaptă aprobare un scut.
 
 ## Sesiuni din alte workbench-uri

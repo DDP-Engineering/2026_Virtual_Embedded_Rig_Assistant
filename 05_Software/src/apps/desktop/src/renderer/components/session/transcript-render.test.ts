@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
 
 import userEvent from "@testing-library/user-event";
-import { applySessionEvent, emptySessionState, type SessionState } from "@vera/shared";
+import { applySessionEvent, emptySessionState, type SessionEvent, type SessionState } from "@vera/shared";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import i18n from "../../i18n.js";
+import type { Branching } from "./branch-button.js";
 import { Transcript } from "./transcript.js";
 import { streamingBlocks } from "./transcript-projection.js";
 
 const renders = vi.hoisted(() => new Map<string, number>());
+const buttonRows = vi.hoisted(() => new Map<string, number>());
 vi.mock("./markdown.js", async () => {
   const { memo } = await import("react");
   return {
@@ -17,6 +19,17 @@ vi.mock("./markdown.js", async () => {
       renders.set(text, (renders.get(text) ?? 0) + 1);
       return createElement("div", { className: "markdown" }, text);
     }),
+  };
+});
+/** Counts the redraws of the message rows with a branch button: the button's own state does not redraw this. */
+vi.mock("./branch-button.js", async (original) => {
+  const { BranchButton, ...rest } = await original<typeof import("./branch-button.js")>();
+  return {
+    ...rest,
+    BranchButton: (props: Parameters<typeof BranchButton>[0]) => {
+      buttonRows.set(props.text, (buttonRows.get(props.text) ?? 0) + 1);
+      return createElement(BranchButton, props);
+    },
   };
 });
 vi.mock("../../api/index.js", () => ({ api: { invoke: vi.fn().mockResolvedValue({}) } }));
@@ -32,12 +45,18 @@ beforeEach(async () => {
   document.body.append(container);
   root = createRoot(container);
   renders.clear();
+  buttonRows.clear();
 });
 afterEach(async () => {
   await act(async () => root.unmount());
   container.remove();
 });
-async function render(state: SessionState, updates: Record<string, string> = {}, search = "") {
+async function render(
+  state: SessionState,
+  updates: Record<string, string> = {},
+  search = "",
+  branching?: Branching,
+) {
   await act(async () =>
     root.render(
       createElement(Transcript, {
@@ -48,6 +67,7 @@ async function render(state: SessionState, updates: Record<string, string> = {},
         retry,
         search,
         sessionId: "session",
+        branching,
       }),
     ),
   );
@@ -120,6 +140,35 @@ it("a live delta to a 200-item transcript re-renders only the touched message ro
   await render(state, {}, "answer");
   expect([...renders.entries()]).toEqual([["answer 99 more", 1]]);
   expect(container.querySelectorAll("[data-search-match=true]")).toHaveLength(100);
+});
+it("redraws no message row with a branch button for streamed text or a running session operation", async () => {
+  const turn = (i: number): SessionEvent[] => [
+    { type: "message.user", messageId: `u${i}`, text: `question ${i}` },
+    { type: "turn.started", turnId: `t${i}`, messageId: `u${i}`, history: i * 2 },
+    { type: "message.delta", messageId: `a${i}`, text: `answer ${i}` },
+  ];
+  const end = (i: number): SessionEvent[] => [
+    { type: "message.done", messageId: `a${i}`, text: `answer ${i}`, citations: [] },
+    { type: "turn.done", turnId: `t${i}`, stopReason: "end" },
+  ];
+  let state = emptySessionState();
+  for (let i = 0; i < 99; i++) state = [...turn(i), ...end(i)].reduce(applySessionEvent, state);
+  state = turn(99).reduce(applySessionEvent, state);
+  const branching = { create: async () => true, disabled: false, busy: false };
+  await render(state, {}, "e", branching);
+  expect(container.querySelectorAll("[data-branch]")).toHaveLength(199);
+  buttonRows.clear();
+  renders.clear();
+  state = applySessionEvent(state, { type: "message.delta", messageId: "a99", text: " more" });
+  await render(state, {}, "e", branching);
+  expect([...renders.entries()]).toEqual([["answer 99 more", 1]]);
+  expect(buttonRows.size).toBe(0);
+  await render(state, {}, "e", { ...branching, busy: true });
+  expect(container.querySelectorAll("[data-branch][aria-disabled=true]")).toHaveLength(199);
+  expect(buttonRows.size).toBe(0);
+  state = end(99).reduce(applySessionEvent, state);
+  await render(state, {}, "e", branching);
+  expect([...buttonRows.keys()]).toEqual(["answer 99"]);
 });
 it("re-parses only the growing last block of a streaming answer", async () => {
   expect(streamingBlocks("One\n\n\nTwo\n```c\nx\n\ny\n```\n\nTail")).toEqual([

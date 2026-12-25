@@ -26,6 +26,8 @@ A session is one conversation with the agent inside a workbench. VERA saves ever
 - The first message becomes the title. Use **Rename** at any time, including during a turn.
 - Select the **Search sessions** magnifier next to **New session** to find sessions by title and message text. Press **Esc** in the search field or select the magnifier again to restore the full list. Use the page controls below long lists to see more sessions.
 - Each session row has a menu with **Export Markdown**, **Export JSON**, **Rename**, **Move up**, **Move down**, **Archive** and **Delete**.
+- To try another way from an earlier point, hover over one of your messages or reach it with Tab, then select **Branch from here**. A new session opens with the conversation before that message; the message and its images wait in the message box, and nothing is sent until you select **Send**. **Branch after this reply** on a reply keeps the conversation up to and including that reply and opens with an empty message box. The original session does not change, and its running turn goes on.
+- A line in the new session shows where it begins and names the original; select the title to go back. Only the conversation is copied: files in the workbench keep their current content and are not restored. An artifact that was saved again after the branch point is not in the branch.
 - A session shows its state: **Idle**, **Running**, **Awaiting approval** or **Error**. A running session has a turning mark beside its time, and a session awaiting approval a shield.
 
 ## Sessions in other workbenches
