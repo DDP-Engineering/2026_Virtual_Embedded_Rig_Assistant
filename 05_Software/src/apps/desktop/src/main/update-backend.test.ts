@@ -186,6 +186,17 @@ it("portable backend refuses artifact actions and publisher config requires a no
   for (const raw of ["", "publisherName: ''", "publisherName: []", "publisherName: [DDP, 42]"])
     expect(publisherConfigured(raw)).toBe(false);
 });
+it("throws when the installation fails, which electron-updater reports only with an event", async () => {
+  const h = setup("1.1.0", "1.0.0");
+  await h.backend.check("latest");
+  const updater = h.updaters.latest;
+  const listeners = updater.listenerCount("error");
+  const failure = new Error("EACCES: permission denied, unlink");
+  updater.quitAndInstall.mockImplementationOnce(() => updater.emit("error", failure));
+  expect(() => h.backend.install(false)).toThrow(failure);
+  expect(updater.listenerCount("error")).toBe(listeners);
+  expect(() => h.backend.install(false)).not.toThrow();
+});
 it("reports the new file of an AppImage that an update renamed", () => {
   const { updaters, renamed } = setup("1.1.0", "1.2.0-beta.1");
   updaters.latest.emit("appimage-filename-updated", "/home/ana/VERA-1.1.0.AppImage");

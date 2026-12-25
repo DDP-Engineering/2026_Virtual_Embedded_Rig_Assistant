@@ -165,7 +165,19 @@ export class ElectronUpdateBackend implements UpdateBackend {
   }
   install(restart: boolean): void {
     if (this.options.distribution !== "installed" || !this.selected) throw Error("Update unavailable");
-    this.selected.quitAndInstall(true, restart);
+    const selected = this.selected;
+    let failure: Error | undefined;
+    const failed = (error: Error) => {
+      failure = error;
+    };
+    selected.on("error", failed);
+    try {
+      selected.quitAndInstall(true, restart);
+    } finally {
+      selected.off("error", failed);
+    }
+    // electron-updater reports a failed installation only with this event, and then does not quit.
+    if (failure) throw failure;
   }
 }
 

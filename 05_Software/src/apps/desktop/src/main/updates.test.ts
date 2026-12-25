@@ -171,6 +171,22 @@ it.each([true, false])(
     await expect(h.u.check()).rejects.toMatchObject({ code: "DENIED" });
   },
 );
+it("reports a failed installation once, so that VERA can still quit", async () => {
+  vi.useFakeTimers();
+  const h = setup();
+  await h.u.check();
+  await h.u.download();
+  h.u.requestQuit();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(h.quit).toHaveBeenCalledTimes(1);
+  const failure = new Error("EACCES");
+  h.install.mockImplementationOnce(() => {
+    throw failure;
+  });
+  expect(() => h.u.finishShutdown()).toThrow(failure);
+  expect(h.logFailure).toHaveBeenCalledExactlyOnceWith("install", failure);
+  expect(h.u.finishShutdown()).toBe(false);
+});
 it("quits from a deferred update without installing it or retrying after the turn ends", async () => {
   vi.useFakeTimers();
   const h = setup();

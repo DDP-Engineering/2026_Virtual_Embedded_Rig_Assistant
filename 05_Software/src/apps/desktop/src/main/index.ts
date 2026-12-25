@@ -2544,7 +2544,7 @@ if (!firstInstance) {
       try {
         if (clean && updates?.finishShutdown()) return;
       } catch {
-        clean = false;
+        // Already logged. VERA quits without the update, and its next start offers it again.
       }
       if (!clean) console.error("VERA shutdown persistence failed");
       updates?.close();

@@ -85,3 +85,10 @@ entries:
       ro: Pe Linux, o actualizare VERA nu mai înlocuiește alt program care a pornit-o.
       de: Unter Linux ersetzt ein Update von VERA kein anderes Programm mehr, das VERA gestartet hat.
       fr: Sous Linux, une mise à jour de VERA ne remplace plus un autre programme qui l’a lancée.
+  - category: fixed
+    topic: { en: Updates, ro: Actualizări, de: Updates, fr: Mises à jour }
+    text:
+      en: VERA also closes when a downloaded update cannot be installed.
+      ro: VERA se închide și când o actualizare descărcată nu se poate instala.
+      de: VERA schließt sich auch, wenn sich ein geladenes Update nicht installieren lässt.
+      fr: VERA se ferme aussi quand une mise à jour téléchargée ne peut pas être installée.
