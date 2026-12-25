@@ -6,13 +6,13 @@ title = "Send the copied history of a branch unchanged"
 
 status = "active"
 
-requirement = "When a message is sent in a branch, VERA shall send the copied messages to the model exactly as the original session would send them, reusing a saved summary that covers them without a new summary call."
+requirement = "When a message is sent in a branch, VERA shall send the copied messages to the model exactly as the original session would send them, apart from the folder in the paths of pasted images, reusing a saved summary that covers them without a new summary call."
 
-verification = "Send the same message in the original and in its branch with a scripted model that records requests; the requests are equal apart from the note about the branch. Repeat with a saved summary before the cut: no summary call is made. Repeat after the original is deleted and the workbench is opened again."
+verification = "Send the same message in the original and in its branch with a scripted model that records requests; the requests are equal apart from the note about the branch. Repeat with a saved summary before the cut: no summary call is made. A saved summary that no longer matches the original's messages is not reused in the branch either. Repeat with a summary, written between turns and in a turn, that covers a pasted image, an image the provider refused, a stopped turn and a view_image result: the branch sends what the original sends. Repeat after the original is deleted and the workbench is opened again."
 
-affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/branch.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/branch.ts", "05_Software/src/libraries/core/src/agent/compaction.ts", "05_Software/src/libraries/core/src/agent/message-images.ts", "05_Software/src/libraries/core/src/agent/runtime.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/sessions/branch-turn.test.ts", "05_Software/src/libraries/core/src/sessions/branch.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch-turn.test.ts", "05_Software/src/libraries/core/src/sessions/branch.test.ts", "05_Software/src/libraries/core/src/sessions/branch-files.test.ts"]
 
 spec = ""
 

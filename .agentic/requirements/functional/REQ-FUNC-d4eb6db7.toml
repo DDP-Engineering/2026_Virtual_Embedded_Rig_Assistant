@@ -8,11 +8,11 @@ status = "active"
 
 requirement = "When a session is branched before one of its turns or at its end, the session service shall create a new idle session that holds, in the original order and with the original dates, every event and transcript row before that point except file changes, saved artifacts, the key of an imported chat and an older branch record."
 
-verification = "Record a session with tools, a queued message, a rejected prompt, a stopped turn, a plan review and a summary; branch it before each turn and at its end; the folded branch equals the folded original up to that point apart from the named events, the sequence numbers start at 1 without gaps, and the transcript rows are byte-identical. Boundary: a cut before the first turn gives an empty conversation; a message still queued at the cut is withdrawn."
+verification = "Record a session with tools, a queued message, a rejected prompt, a stopped turn, a plan review and a summary; branch it before each turn and at its end; the folded branch equals the folded original up to that point apart from the named events, the sequence numbers start at 1 without gaps, and the transcript rows are byte-identical when none of them names a pasted image. Boundary: a cut before the first turn gives an empty conversation; a message still queued at the cut is withdrawn."
 
 affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/branch.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts", "05_Software/src/libraries/core/src/sessions/branch-files.test.ts"]
 
 spec = ""
 

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { constants, realpathSync, type Stats } from "node:fs";
-import { lstat, mkdir, open, realpath, rename, rm, stat } from "node:fs/promises";
+import { lstat, mkdir, open, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import {
@@ -346,6 +346,13 @@ export class ArtifactStore {
         }
       }
     });
+  }
+  /** Copies the verified file to another session. The caller saves the returned row. */
+  async copy(id: string, sessionId: string): Promise<ArtifactRow> {
+    const { artifact } = await this.verified(id);
+    const path = await this.path(sessionId, artifact.name, true);
+    await writeFile(path, artifact.content, { flag: "wx", mode: 0o600, flush: true });
+    return { ...this.row(id), id: `art_${ulid()}`, session_id: sessionId };
   }
   async removeSession(id: string): Promise<void> {
     try {

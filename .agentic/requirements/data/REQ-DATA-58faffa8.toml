@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-DATA-58faffa8"
+
+title = "Copy capture evidence into a branch"
+
+status = "active"
+
+requirement = "When a session is branched, the session service shall copy the stored results of the successful wireshark_capture calls before the branch point, so that their capture citations stay valid and open in the branch."
+
+verification = "Store a wireshark_capture result whose citation needs its private context, branch after it and before it, and delete the original: the citation opens in the branch made after it, a new reply in the branch can cite it, and the other branch has no copied result. Boundary: failed captures and calls of other tools are not copied; a branch of the branch opens the citation too."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/branch.ts", "05_Software/src/libraries/core/src/sessions/service.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch-files.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

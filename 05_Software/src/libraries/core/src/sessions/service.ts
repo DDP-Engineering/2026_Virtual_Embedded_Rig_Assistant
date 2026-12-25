@@ -64,7 +64,7 @@ import {
 } from "../agent/citations.js";
 import { type CompactionSettings, ContextCompactor } from "../agent/compaction.js";
 import { ContextPolicy } from "../agent/context.js";
-import { imagePaths, imageRequestMessage } from "../agent/message-images.js";
+import { imagePaths, storedTranscript } from "../agent/message-images.js";
 import type { ModelCalibrationStore } from "../agent/model-calibration.js";
 import type { PermissionEngine } from "../agent/permissions.js";
 import type { SystemPrompt } from "../agent/prompt.js";
@@ -118,8 +118,16 @@ import {
 } from "../wireshark/citations.js";
 import { WriteQueue } from "../workbench/write-queue.js";
 import { type TurnAdmission, type TurnSlot, turnLimitError } from "./admission.js";
-import { type BranchDraft, branchCut, branchNote, writeBranch } from "./branch.js";
-import { attachComposerImage } from "./composer-images.js";
+import {
+  type BranchDraft,
+  branchCut,
+  branchNote,
+  copyArtifacts,
+  moveDraft,
+  usedImages,
+  writeBranch,
+} from "./branch.js";
+import { attachComposerImage, copySessionImages } from "./composer-images.js";
 import {
   type DelegatedConfiguration,
   type DelegatedConfigureRequest,
@@ -541,41 +549,64 @@ export class SessionService {
     })();
   }
   /**
-   * Copies the conversation before a turn, or all of it, into a new session. The original does not change.
+   * Copies the conversation before a turn, or all of it, into a new session, with the images, artifacts and capture
+   * results it needs. The original does not change.
    * With `takeMessage`, `draft` is the message of that turn.
    */
   async branch(
     id: string,
     { beforeTurnId, takeMessage }: { beforeTurnId: string | null; takeMessage: boolean },
   ): Promise<{ session: SessionSummary; draft: BranchDraft | null }> {
-    const row = this.delegationOwner(id);
-    this.writable();
-    if (this.closing || this.deleting.has(id) || (beforeTurnId === null && this.active.has(id)))
-      throw veraError("BUSY");
-    const { db } = this.host;
-    const state = this.hub.peek(id);
-    const cut = branchCut(db, id, state, beforeTurnId);
-    const now = this.now();
-    const titles = new Set(this.sessions.list().map((session) => session.title));
-    const numbered = new EventsRepository(db).firstBranchTitle(id) === row.title;
-    const branch = {
-      ...row,
-      id: `ses_${ulid()}`,
-      title: branchTitle(row.title, numbered, titles),
-      created_at: now,
-      updated_at: now,
-      permission_mode: row.permission_mode === "bypass" ? "ask" : row.permission_mode,
-      status: "idle",
-      archived: 0,
-    } satisfies SessionRow;
-    const kept = db.transaction(() =>
-      writeBranch(db, this.hub, { id, title: row.title, state }, cut, branch),
-    )();
-    const discovered = kept.items.some(
-      (item) => item.kind === "tool" && item.name === discoveryName && item.status === "ok",
-    );
-    if (discovered && this.discoveredTools.has(id)) this.discoveredTools.add(branch.id);
-    return { session: this.summary(branch), draft: takeMessage ? cut.message : null };
+    const { db, root, managedRoots } = this.host;
+    const original = () => {
+      const row = this.delegationOwner(id);
+      this.writable();
+      if (this.closing || this.deleting.has(id) || (beforeTurnId === null && this.active.has(id)))
+        throw veraError("BUSY");
+      return row;
+    };
+    original();
+    return this.writeQueue.run(async () => {
+      original();
+      const cut = branchCut(db, id, this.hub.peek(id), beforeTurnId);
+      const draft = takeMessage ? cut.message : null;
+      const branchId = `ses_${ulid()}`;
+      try {
+        const images = usedImages(db, id, cut, draft);
+        await copySessionImages(root, id, branchId, images, managedRoots, original);
+        const artifacts = await copyArtifacts(db, this.artifacts, id, branchId, cut, original);
+        const state = this.hub.peek(id);
+        const { branch, kept } = db.transaction(() => {
+          const row = original();
+          const now = this.now();
+          const titles = new Set(this.sessions.list().map((session) => session.title));
+          const numbered = new EventsRepository(db).firstBranchTitle(id) === row.title;
+          const branch = {
+            ...row,
+            id: branchId,
+            title: branchTitle(row.title, numbered, titles),
+            created_at: now,
+            updated_at: now,
+            permission_mode: row.permission_mode === "bypass" ? "ask" : row.permission_mode,
+            status: "idle",
+            archived: 0,
+          } satisfies SessionRow;
+          const from = { id, title: row.title, state };
+          return { branch, kept: writeBranch(db, this.hub, from, cut, branch, artifacts) };
+        })();
+        const discovered = kept.items.some(
+          (item) => item.kind === "tool" && item.name === discoveryName && item.status === "ok",
+        );
+        if (discovered && this.discoveredTools.has(id)) this.discoveredTools.add(branchId);
+        return { session: this.summary(branch), draft: draft && moveDraft(draft, id, branchId) };
+      } catch (error) {
+        const removed = [this.artifacts.removeSession(branchId), this.removeAttachments(branchId)];
+        for (const result of await Promise.allSettled(removed))
+          if (result.status === "rejected")
+            this.host.log?.(`Files of a failed branch not removed: ${errorText(result.reason)}`);
+        throw error;
+      }
+    });
   }
   importTranscript(
     currentId: string,
@@ -1044,9 +1075,10 @@ export class SessionService {
   private networkCaptureContext(id: string, callId: string) {
     const row = this.host.db
       .prepare(
-        "SELECT result_json FROM tool_calls WHERE session_id=? AND id=? AND name='wireshark_capture' AND status='ok'",
+        "SELECT result_json FROM tool_calls WHERE session_id=? AND id IN (?,?) AND name='wireshark_capture' AND status='ok'",
       )
-      .get(id, callId) as { result_json: string | null } | undefined;
+      // A branch holds the results it copied under the second ID.
+      .get(id, callId, `${id}/${callId}`) as { result_json: string | null } | undefined;
     return row?.result_json ? storedNetworkingCitationContext(row.result_json) : undefined;
   }
 
@@ -1583,7 +1615,7 @@ export class SessionService {
       await this.writeQueue.run(async () => {
         this.writable();
         await this.artifacts.removeSession(id);
-        await rm(join(this.host.root, ".vera", "attachments", id), { recursive: true, force: true });
+        await this.removeAttachments(id);
         this.writable();
         this.host.db.transaction(() => {
           this.delegations.forgetDeletedChildren(id);
@@ -1607,18 +1639,16 @@ export class SessionService {
       this.deleting.delete(id);
     }
   }
+  private removeAttachments(id: string): Promise<void> {
+    return rm(join(this.host.root, ".vera", "attachments", id), { recursive: true, force: true });
+  }
   subscribe(id: string, sinceSeq: number, listener: SessionListener): () => void {
     this.row(id);
     if (!Number.isSafeInteger(sinceSeq) || sinceSeq < 0) throw veraError("INVALID");
     return this.hub.subscribe(id, sinceSeq, listener);
   }
   private transcript(id: string): Message[] {
-    return this.messages.list(id).map((row) => {
-      const message = JSON.parse(row.content_json) as Message;
-      if (message.role === "user" && "imagesRejected" in message && message.imagesRejected === true)
-        return imageRequestMessage(message, imagePaths(message));
-      return message;
-    });
+    return storedTranscript(this.messages.list(id));
   }
   private sync(id: string, transcript: Message[]): void {
     for (let i = this.messages.count(id); i < transcript.length; i++) {

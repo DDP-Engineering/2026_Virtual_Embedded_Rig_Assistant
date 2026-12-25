@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-DATA-74c8f1c8"
+
+title = "Leave replaced artifacts out of a branch"
+
+status = "active"
+
+requirement = "If an artifact was saved again after the branch point, or the original session can no longer open it because its file is missing, changed or redirected, then the session service shall create the branch without that artifact."
+
+verification = "Save an artifact, replace it in a later turn and branch between the two: the branch has no such artifact and its citation answers NOT_FOUND. Delete one artifact file outside VERA and change another, also to more than the size limit and to a folder, then branch at the end: the branch has only the intact artifact."
+
+affected_paths = ["05_Software/src/libraries/core/src/artifacts/store.ts", "05_Software/src/libraries/core/src/sessions/branch.ts", "05_Software/src/libraries/core/src/sessions/service.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch-files.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = "The earlier content no longer exists on disk; the agent can save the artifact again."
+
+created = 2026-12-25
+updated = 2026-12-25

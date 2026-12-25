@@ -8,11 +8,11 @@ status = "active"
 
 requirement = "If a branch at the end of a session is requested while a turn of that session is running, then the session service shall refuse it with BUSY."
 
-verification = "Request a branch at the end during a scripted turn: BUSY and no new session; the same request before an earlier turn succeeds."
+verification = "Request a branch at the end during a scripted turn: BUSY and no new session; also when the turn starts while the files of the branch are copied; the same request before an earlier turn succeeds."
 
 affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts", "05_Software/src/libraries/core/src/sessions/branch-files.test.ts"]
 
 spec = ""
 

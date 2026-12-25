@@ -254,6 +254,7 @@ it("projects reserved approval, change, artifact, todo, interruption and error e
     { type: "approval.decided", approvalId: "a", decision: "approved", by: "mode" },
     { type: "change.recorded", changeId: 1, path: "board.txt", added: 1, removed: 0 },
     { type: "artifact.saved", artifactId: "report", name: "report.txt", bytes: 5 },
+    { type: "artifact.saved", artifactId: "copy", name: "copy.txt", bytes: 5, turnId: "t" },
     { type: "todo.updated", items: [{ text: "check", status: "done" }] },
     { type: "error", code: "INTERNAL", messageKey: "errors.INTERNAL", retryable: false },
     { type: "session.interrupted", turnId: "t" },
@@ -270,7 +271,7 @@ it("projects reserved approval, change, artifact, todo, interruption and error e
     interrupted: ["t"],
     approvals: [{ approvalId: "a", decision: "approved", by: "mode" }],
     changes: [{ changeId: 1 }],
-    artifacts: [{ artifactId: "report" }],
+    artifacts: [{ artifactId: "report" }, { artifactId: "copy", name: "copy.txt", bytes: 5 }],
     todos: [{ text: "check", status: "done" }],
     items: [{ kind: "error", code: "INTERNAL" }],
   });

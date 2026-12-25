@@ -29,6 +29,7 @@ Core ArtifactStore owns bounded UTF8 files in the application-managed .vera/arti
   reads stored metadata. A verified `read` of the returned reference supplies citation evidence.
 - ArtifactsRepository get/named/list/save uses schema1 session FK and unique(session_id,name); overwrite preserves art_ULID. List sorts UTC creation time/id ascending; rows retain MIME/bytes/SHA256/description/time.
 - ArtifactStore saves through the shared WriteQueue and uses asynchronous file I/O with an exclusive same-directory temporary file and atomic rename. Reads of the same artifact wait for its metadata commit or rollback. Identical verified bytes and description reuse the reference and metadata. A failed commit restores the previous bytes while ownership is still held. Verified reads check stable file identity, UTF8 and the stored hash. Missing files return NOT_FOUND and changed bytes return CONFLICT.
+- `ArtifactStore.copy(id, sessionId)` copies a verified file into another session's folder and returns its row with a new ID, which the caller saves; it runs inside the caller's WriteQueue slot. Only [branching a session](sessions.md) uses it. `artifact.saved` has a `turnId` only in a branch: the copied turn that saved the artifact (REQ-DATA-2212c81e).
 - Shared formatArtifactRef/parseArtifactRef/validArtifactName and strict ArtifactSummary/Content schemas have no host imports. Portable1..100 ASCII name characters exclude dot/dotdot, trailing dot and device stems;5MiB means5*1024*1024 UTF8 bytes.
 - SessionService listArtifacts/openArtifact/verifiedArtifact protect current row/service lifetime; deletion shares write admission and SQLite cascades metadata. Citation validity requires a successful issued tool ref and verified file in the citing session.
 - Main exportDestination(root,path) resolves existing ancestors and rejects runtime .vera destinations for both artifact and [session exports](session-export.md).
@@ -47,6 +48,7 @@ Core ArtifactStore owns bounded UTF8 files in the application-managed .vera/arti
 | Change | Start | Focused proof |
 |---|---|---|
 | Save/overwrite/limits/rollback/ownership/deletion | ArtifactStore,artifactSaveTool,SessionService | core sessions/artifacts.test.ts |
+| Copy into a branch | ArtifactStore.copy,sessions/branch.ts | core sessions/branch-files.test.ts |
 | Refs/IPC/repository | shared refs/artifacts/ipc,ArtifactsRepository | shared artifacts-ipc.test.ts;core artifacts tests |
 | Dialog/reveal/name refusal/export | main artifacts.ts/index.ts | main artifacts.test.ts;tests/e2e/artifacts.spec.ts |
 | View/live/late results/errors | ArtifactsTab,mock sessions | artifacts-tab.test.ts;tests/e2e/artifacts.spec.ts |

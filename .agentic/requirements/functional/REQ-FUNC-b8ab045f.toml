@@ -6,13 +6,13 @@ title = "Return the message of the turn a branch leaves out"
 
 status = "active"
 
-requirement = "When a branch before a turn is requested with its message, the session service shall return the text and the image references of the user message that started that turn."
+requirement = "When a branch before a turn is requested with its message, the session service shall return the text and the image references of the user message that started that turn, with the paths of pasted images in the attachment folder of the branch."
 
-verification = "Branch before a turn sent with text and an image, before a rejected prompt, before a plan review and at the end; compare the returned text and images. Without the request, and at the end, nothing is returned."
+verification = "Branch before a turn sent with text and an image, before a rejected prompt, before a plan review and at the end; compare the returned text and images. A pasted image that the message attaches or only names in its text has a file under the returned path, also after the original is deleted. Without the request, and at the end, nothing is returned."
 
 affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/branch.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts", "05_Software/src/libraries/core/src/sessions/branch-files.test.ts"]
 
 spec = ""
 

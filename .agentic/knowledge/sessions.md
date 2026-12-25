@@ -25,12 +25,27 @@ It admits no turns, tools or permissions from the imported source.
   (REQ-DATA-d3c658b9). `branchCut` leaves out the events from the turn's `message.user` on, or from the
   `plan.review.submitted` just before it, and keeps the first `history` rows. Never derive one from the other: a prompt
   rejected for its size keeps its event and loses its row. `recover` moves `history` when it adds a missing tool result.
-- Copy: `writeBranch` runs in one transaction (REQ-REL-a530a245). SQLite copies the rows, so the JSON, the tool call IDs
-  and a saved summary stay valid (REQ-DATA-a8302e85). The first event of the original stays event 1, which keeps its
-  next-step setting. Waiting messages are withdrawn and `todos` is written from the folded plan.
-- Left out: `change.recorded`, `artifact.saved`, `session.imported`, an older `session.branched`; every row of `approvals`,
-  `changes`, `tool_calls` and `session_delegations`; in memory the compactor and the files read (`lastReads`). Pasted
-  images still point to the attachment folder of the original.
+- Order: the work runs in the write queue, which artifact saves and session deletion also use: fix the cut, copy the files,
+  then `writeBranch` in one transaction. The refusals below are checked before the queue, in it, before each file and in
+  the transaction. A turn that starts and ends in the original meanwhile is not copied. After an error both folders of the
+  branch are removed (REQ-REL-a530a245).
+- Rows: SQLite copies them, so the JSON and the tool call IDs stay as they are. The first event of the original stays
+  event 1, which keeps its next-step setting. Waiting messages are withdrawn and `todos` is written from the folded plan.
+- Pasted images: `usedImages` finds their paths in the text of the kept rows and in the returned message, by the folder and
+  the UUID that starts the file name; `copySessionImages` copies those files (REQ-DATA-f80afabb) and skips a missing one
+  (REQ-REL-4c1f705f). `moveStoredImages` then writes the branch's folder into the rows with such a path, and no others. It
+  also computes the fingerprint of a saved summary again if that fitted the original's history (REQ-DATA-a8302e85). A
+  fingerprint covers the history as a turn builds it (`buildContext`, `withoutResultImage`), not the stored rows.
+- Artifacts: `copyArtifacts` copies those whose last save lies in a kept turn (REQ-DATA-2212c81e), and leaves out one
+  that the original cannot open either (REQ-DATA-74c8f1c8); a system error stops the branch. Their `artifact.saved` events
+  follow the copied events and name the turn in `turnId`, which a branch of the branch reads instead of the event's
+  position. The snapshot has no `turnId`.
+- Capture evidence: the `tool_calls` rows of successful `wireshark_capture` calls are copied under
+  `<branch ID>/<call ID>`, since `tool_calls.id` is unique in the database. `networkCaptureContext` accepts both forms
+  (REQ-DATA-58faffa8).
+- Left out: `change.recorded`, the original's `artifact.saved`, `session.imported`, an older `session.branched`; every row
+  of `approvals`, `changes` and `session_delegations`, and the other `tool_calls`; in memory the compactor and the files
+  read (`lastReads`).
 - Then `session.branched { sessionId, title }` and one `session.updated` with the settings the original has now; Bypass
   becomes Ask (REQ-SEC-f8c9b2e3). The reducer sets `branchedFrom` with `afterItemId`, the last copied item, and drops the
   recorded usage of the copied turns.
@@ -168,6 +183,7 @@ SessionHost may own a WebDownloads instance, exposed as listDownloads/openDownlo
 | Change | Start | Focused proof |
 |---|---|---|
 | Branch before a turn or at the end | sessions/branch.ts, SessionService.branch, session-title.ts | branch.test.ts; branch-turn.test.ts; session-title.test.ts |
+| Images, artifacts and capture evidence of a branch | sessions/branch.ts, sessions/composer-images.ts, ArtifactStore.copy | branch-files.test.ts |
 | Resume imported chat | SessionService.importTranscript | compaction-durable.test.ts |
 | Import a selected local source once | SessionService.importExternalTranscript; Desktop main/chat-import.ts | compaction-durable.test.ts; import-chats.spec.ts |
 | Prepared writes/startup barrier | tools/changes.ts,SessionService,desktop SessionsHost | sessions/write-edit.test.ts,main/sessions.test.ts,tests/e2e/write-edit.spec.ts |

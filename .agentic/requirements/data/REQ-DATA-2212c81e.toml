@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-DATA-2212c81e"
+
+title = "Copy artifacts into a branch"
+
+status = "active"
+
+requirement = "When a session is branched, the session service shall give the branch its own copy, with a new ID and the same name, content, description and date, of each artifact whose last save lies before the branch point."
+
+verification = "Branch a session before the turn that saves an artifact, after it and at the end, then delete the original: the branch lists the artifact only in the last two cases, opens it and validates its citation. Boundary: a branch of the branch before a copied turn keeps exactly the artifacts saved before that turn."
+
+affected_paths = ["05_Software/src/libraries/core/src/artifacts/store.ts", "05_Software/src/libraries/core/src/sessions/branch.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/events.ts", "05_Software/src/libraries/shared/src/session-state.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch-files.test.ts", "05_Software/src/libraries/shared/src/session-state.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

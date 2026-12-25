@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-REL-4c1f705f"
+
+title = "Branch a session whose pasted image file is missing"
+
+status = "active"
+
+requirement = "If the file of a pasted image that a branch uses is missing, then the session service shall create the branch without that file."
+
+verification = "Delete the file of one of two pasted images, then branch: the branch exists, the other image is copied, and the next request names the missing one as unavailable. Boundary: the whole attachment folder of the original is missing."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/branch.ts", "05_Software/src/libraries/core/src/sessions/composer-images.ts", "05_Software/src/libraries/core/src/sessions/service.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch-files.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25

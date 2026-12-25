@@ -605,7 +605,7 @@ function reduce(d: Draft, event: SessionEvent): void {
       break;
     }
     case "artifact.saved": {
-      const { type: _, ...a } = event;
+      const { type: _, turnId: _turn, ...a } = event;
       d.list("artifacts").push(a);
       break;
     }

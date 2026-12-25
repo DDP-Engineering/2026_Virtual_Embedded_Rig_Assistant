@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { lstat, mkdir, open, realpath, unlink } from "node:fs/promises";
+import { lstat, mkdir, open, readdir, realpath, unlink } from "node:fs/promises";
 import { basename, join, posix } from "node:path";
 import {
   type ComposerImage,
   type ComposerImageSource,
   composerRasterFormat,
   DEFAULT_IMAGE_FILE_BYTES,
+  MAX_IMAGE_FILE_BYTES,
   sessionIdSchema,
   veraError,
   veraErrorSchema,
@@ -13,6 +14,8 @@ import {
 import { FileReadLimitError, readGuardedFile } from "../tools/files.js";
 import { PathGuard } from "../workbench/path-guard.js";
 
+/** Characters of the random ID that starts the name of every stored image. */
+const idLength = 36;
 const missing = (error: unknown) => (error as NodeJS.ErrnoException).code === "ENOENT";
 
 async function guardPath(guard: PathGuard, path: string) {
@@ -43,7 +46,7 @@ async function importDirectory(guard: PathGuard, sessionId: string) {
 
 async function storeOriginal(guard: PathGuard, sessionId: string, name: string, bytes: Buffer) {
   const directory = await importDirectory(guard, sessionId);
-  const path = `${directory}/${randomUUID()}-${name}`;
+  const path = `${directory}/${name}`;
   const destination = join(guard.root, path);
   if ((await guardPath(guard, path)).absolute !== destination) throw veraError("DENIED");
   guard.assertAuthorized();
@@ -69,6 +72,34 @@ async function storeOriginal(guard: PathGuard, sessionId: string, name: string, 
   } finally {
     await handle.close().catch(() => {});
     if (!completed && (await isDestination().catch(() => false))) await unlink(destination).catch(() => {});
+  }
+}
+
+const attachmentGuard = (root: string, managedRoots: readonly string[] | undefined, authorize: () => void) =>
+  PathGuard.create(root, root, "workbench", authorize, managedRoots, [], { allowSessionAttachments: true });
+
+/** Copies the pasted images whose file name starts with one of `ids`. A missing file is skipped. */
+export async function copySessionImages(
+  root: string,
+  from: string,
+  to: string,
+  ids: ReadonlySet<string>,
+  managedRoots: readonly string[] | undefined,
+  authorize: () => void,
+): Promise<void> {
+  if (!ids.size) return;
+  const skipMissing = (error: unknown) => {
+    if (!missing(error)) throw error;
+  };
+  const guard = await attachmentGuard(root, managedRoots, authorize);
+  const folder = `.vera/attachments/${from}`;
+  const names = (await readdir((await guardPath(guard, folder)).absolute).catch(skipMissing)) ?? [];
+  const { signal } = new AbortController();
+  for (const name of names.filter((name) => ids.has(name.slice(0, idLength)))) {
+    const file = await readGuardedFile(guard, `${folder}/${name}`, MAX_IMAGE_FILE_BYTES, signal).catch(
+      skipMissing,
+    );
+    if (file) await storeOriginal(guard, to, name, file.bytes);
   }
 }
 
@@ -100,9 +131,7 @@ export async function attachComposerImage(
   authorize();
   let guard: PathGuard;
   try {
-    guard = await PathGuard.create(root, root, "workbench", authorize, managedRoots, [], {
-      allowSessionAttachments: true,
-    });
+    guard = await attachmentGuard(root, managedRoots, authorize);
   } catch (error) {
     if (veraErrorSchema.safeParse(error).success) throw error;
     throw veraError("DENIED");
@@ -139,6 +168,6 @@ export async function attachComposerImage(
     .trim();
   const safeStem = [...stem].slice(0, 48).join("");
   const name = `${safeStem || "image"}.${extension}`;
-  const path = await storeOriginal(guard, sessionId, name, bytes);
+  const path = await storeOriginal(guard, sessionId, `${randomUUID()}-${name}`, bytes);
   return { path, name, thumbnail };
 }

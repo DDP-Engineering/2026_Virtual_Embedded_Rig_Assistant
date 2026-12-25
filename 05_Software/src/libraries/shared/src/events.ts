@@ -315,6 +315,8 @@ export const sessionEventSchema = z.discriminatedUnion("type", [
     artifactId: z.string(),
     name: z.string(),
     bytes: count,
+    /** In a branch, the copied turn that saved the artifact. */
+    turnId: z.string().min(1).optional(),
   }),
   z.strictObject({ type: z.literal("todo.updated"), items: todoItemsSchema }),
   z.strictObject({ type: z.literal("plan.comments.saved"), comments: z.array(planCommentSchema) }),

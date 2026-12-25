@@ -6,13 +6,13 @@ title = "Leave no session behind when a branch fails"
 
 status = "active"
 
-requirement = "If writing a branch fails, then the session service shall leave the database as it was before the request."
+requirement = "If copying the files or writing the rows of a branch fails, then the session service shall leave the database, the attachment folders and the artifact folders as they were before the request."
 
-verification = "Make the last write of the branch fail; the number of rows in every table is unchanged, the session list has no new session, and a new attempt succeeds."
+verification = "Make the copy of an artifact fail after an image was copied, and make the last write of the branch fail; the rows of every table and both folders are unchanged, the session list has no new session, and a new attempt succeeds."
 
-affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/branch.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/core/src/sessions/branch.ts", "05_Software/src/libraries/core/src/artifacts/store.ts", "05_Software/src/libraries/core/src/sessions/composer-images.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch.test.ts", "05_Software/src/libraries/core/src/sessions/branch-files.test.ts"]
 
 spec = ""
 

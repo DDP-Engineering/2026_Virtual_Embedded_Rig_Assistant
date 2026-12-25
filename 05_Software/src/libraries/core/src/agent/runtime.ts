@@ -75,6 +75,13 @@ const TOOL_LIMIT_SUMMARY =
 
 export const IMAGE_NOT_ATTACHED = "[The image is no longer attached. Call view_image again to see it.]";
 
+/** Marks the result of a `view_image` call whose image a request no longer holds. */
+export function withoutResultImage(message: Message): Message {
+  return message.role === "toolResult" && message.toolName === "view_image" && !message.isError
+    ? { ...message, content: [...message.content, { type: "text", text: IMAGE_NOT_ATTACHED }] }
+    : message;
+}
+
 export function errorText(error: unknown): string {
   if (error instanceof Error) return error.stack ?? error.message;
   if (typeof error === "object" && error !== null)
@@ -440,12 +447,8 @@ export class ReferenceRuntime implements AgentRuntime {
     };
     const resultImages = new Map<ToolResultMessage, ImageContent>();
     const withResultImages = (message: Message): Message => {
-      if (message.role !== "toolResult") return message;
-      const image = resultImages.get(message);
-      if (image) return { ...message, content: [...message.content, image] };
-      return message.toolName === "view_image" && !message.isError
-        ? { ...message, content: [...message.content, { type: "text", text: IMAGE_NOT_ATTACHED }] }
-        : message;
+      const image = message.role === "toolResult" && resultImages.get(message);
+      return image ? { ...message, content: [...message.content, image] } : withoutResultImage(message);
     };
     const turnOffer = turnToolOffers(init.tools, init.compactToolOffers ?? false);
     const toolsFor = (capabilities: ModelCapabilities) => (summarizing ? [] : turnOffer(capabilities));

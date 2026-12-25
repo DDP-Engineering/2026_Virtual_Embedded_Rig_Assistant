@@ -37,6 +37,16 @@ export function imageRequestMessage(
   return { role: "user", timestamp, content };
 }
 
+/** The stored messages of a session as the runtime receives them. */
+export function storedTranscript(rows: readonly { content_json: string }[]): Message[] {
+  return rows.map((row) => {
+    const message = JSON.parse(row.content_json) as Message;
+    if (message.role === "user" && "imagesRejected" in message && message.imagesRejected === true)
+      return imageRequestMessage(message, imagePaths(message));
+    return message;
+  });
+}
+
 export function compactedImageNote(path: string): string {
   return `[Image omitted during compaction: ${path}]`;
 }

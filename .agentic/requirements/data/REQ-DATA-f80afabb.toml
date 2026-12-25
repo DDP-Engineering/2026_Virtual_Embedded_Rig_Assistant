@@ -1,0 +1,23 @@
+schema = 1
+
+id = "REQ-DATA-f80afabb"
+
+title = "Give a branch its own copies of pasted images"
+
+status = "active"
+
+requirement = "When a session is branched, the session service shall copy the stored pasted images that the kept conversation or the returned message uses into the attachment folder of the branch and name the copies in their paths in the copied events, the copied transcript rows and the returned message."
+
+verification = "Branch a session with a pasted image, an image from Files and a pasted image that was never sent, before a turn and at the end, then delete the original: the branch shows the image, view_image opens it under the branch's path, the image from Files keeps its path, the unsent image is not copied, and paths written with / and with an escaped \\ name the branch. Boundary: a text that contains the original's session ID outside such a path is unchanged, and without a pasted image the copied rows are byte-identical."
+
+affected_paths = ["05_Software/src/libraries/core/src/sessions/branch.ts", "05_Software/src/libraries/core/src/sessions/composer-images.ts", "05_Software/src/libraries/core/src/sessions/service.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/sessions/branch-files.test.ts"]
+
+spec = ""
+
+priority = "normal"
+rationale = ""
+
+created = 2026-12-25
+updated = 2026-12-25
