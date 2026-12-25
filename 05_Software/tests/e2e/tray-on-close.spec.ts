@@ -257,12 +257,17 @@ test("opens as the user left it after the computer ended VERA without closing it
 
   ({ app, end } = await start());
   await expect.poll(() => mainWindow(app)).toEqual({ visible: true, maximized: false });
-  await app.evaluate(({ BrowserWindow }) => {
+  // A scaled screen rounds the size, so the window has the size that counts.
+  const size = await app.evaluate(({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows()[0];
-    window?.setSize(1130, 710);
-    window?.close();
+    if (!window) throw Error("Missing window");
+    window.setSize(1130, 710);
+    const { width, height } = window.getNormalBounds();
+    window.close();
+    return { width, height };
   });
-  await expect.poll(async () => (await saved()).bounds).toMatchObject({ width: 1130, height: 710 });
+  expect(size.width).toBeGreaterThan(1100);
+  await expect.poll(async () => (await saved()).bounds).toMatchObject(size);
   await app.evaluate(({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows()[0];
     window?.show();
@@ -275,7 +280,7 @@ test("opens as the user left it after the computer ended VERA without closing it
 
   ({ app } = await start());
   await expect.poll(() => mainWindow(app)).toEqual({ visible: true, maximized: true });
-  expect(await saved()).toMatchObject({ bounds: { width: 1130, height: 710 }, maximized: true });
+  expect(await saved()).toMatchObject({ bounds: size, maximized: true });
 });
 
 test("shows the window of a start in the background when the tray option is off", async () => {
