@@ -178,6 +178,7 @@ Paths below are relative to `05_Software/src/apps/desktop/` unless qualified.
 - `src/main/security.ts`, `content-policy.ts` and its test — confined asset responses, image-only Blob policy and denial handlers.
 - `src/main/window-state.ts`, `window-state.test.ts` — storage and recovery semantics.
 - `src/main/sign-in-entry.ts`, `sign-in-entry.test.ts` — entry of each system and the channels of the option.
+- `src/main/app-image.ts` — whether VERA runs from the AppImage in `APPIMAGE`; the updater uses it too.
 - `src/main/background-start.ts`, `background-start.test.ts` — `--background`, the instance data and the wait for a tray.
 - `src/main/desktop-tray.ts` — tray icon and its menu.
 - `src/renderer/components/start-at-sign-in-setting.tsx` — the option on the page Data & privacy.

@@ -34,7 +34,8 @@ gated off; it can check without APPIMAGE.
 Windows channel metadata lists the NSIS installer and portable ZIP, each with its size and SHA512.
 The legacy primary entry still names the installer. Windows portable uses the same metadata path
 with in-app artifact actions prohibited. An offer without a safe ZIP entry has no download link.
-Linux APPIMAGE selects AppImage; other Linux distributions are manager-owned. The offer link is the
+Linux APPIMAGE selects AppImage when VERA runs from that AppImage; other Linux distributions are
+manager-owned, also when a terminal in another AppImage passes its APPIMAGE on. The offer link is the
 feed file of the running distribution: `.exe` for NSIS, `.zip` for Windows portable, `.AppImage` for
 AppImage and `.deb` for deb.
 

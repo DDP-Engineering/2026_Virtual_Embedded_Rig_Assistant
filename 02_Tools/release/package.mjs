@@ -62,6 +62,11 @@ export function distributionConfig(platform, testBuild, env) {
     productName: testBuild ? "VERA Test" : "VERA",
     executableName: testBuild ? "vera-test" : "vera",
     icon: join(root, appIcon),
+    extraMetadata: {
+      description: "Virtual Embedded Rig Assistant",
+      author: { name: "DDP Engineering" },
+      homepage: `https://github.com/${publicRepository}`,
+    },
     artifactName: `VERA${testBuild ? "-test" : ""}-\${version}-\${os}-\${arch}.\${ext}`,
     forceCodeSigning: signed,
     publish: updatePublish(env.VERA_UPDATE_URL, testBuild),
@@ -594,11 +599,6 @@ async function packageApp() {
       electronVersion: JSON.parse(await readFile(join(root, "package.json"), "utf8")).devDependencies
         .electron,
       ...distribution,
-      extraMetadata: {
-        description: "Virtual Embedded Rig Assistant",
-        author: "DDP Engineering",
-        homepage: `https://github.com/${publicRepository}`,
-      },
       files: [
         "out/**",
         `${cliBundle}/**`,

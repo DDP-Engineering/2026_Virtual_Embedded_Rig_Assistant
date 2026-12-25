@@ -108,7 +108,8 @@ update feed. Artifacts are named `VERA-<version>-<os>-<arch>.<ext>`, for example
 `VERA-<v>-win-x64.zip`; instrumented builds use `VERA-test-…`, app id `engineering.ddp.vera.test`, product
 "VERA Test" and executable `vera-test` (release: `engineering.ddp.vera`, "VERA", `vera`). Every package takes its icon
 from `src/apps/desktop/src/main/assets/vera.svg`, the mark of `vera-tray.png`; without the `icon` option the builder
-only warns and uses the icon of Electron.
+only warns and uses the icon of Electron. The company of the executable and the publisher in the installed apps of
+Windows come from `author.name`; a plain text as `author` leaves the company of Electron, without a warning.
 
 | Target | Build |
 |---|---|

@@ -67,9 +67,12 @@ hand upgrades in place and keeps app data; an older installer rolls back the sam
   requires nonempty publisher configuration before download. Candidate metadata requires
   canonical SHA512; SHA256-only feeds are refused.
 - Portable/managed reject download/install and open only a confirmed feed-derived link of the current offer:
-  the `.zip` for portable, the `.deb` for managed Linux (DebUpdater metadata without APPIMAGE), whose text
+  the `.zip` for portable, the `.deb` for managed Linux (DebUpdater metadata), whose text
   names apt upgrade from the VERA repository and installing the downloaded .deb. A missing or untrusted ZIP
   entry leaves the version notice with no download link.
+- `updateDistribution` counts Linux as an AppImage only when VERA runs from the one in APPIMAGE (`ownAppImage` in
+  main/app-image.ts): a terminal in another AppImage passes the variables of that one on, and AppImageUpdater
+  replaces the file that APPIMAGE names.
 - The apt repository is complete, signed by the key `delivery.json` records as `aptKey`, and lists exactly the
   part's deb by name, size and SHA-256; `delivery:verify` checks it with gpgv and warns when a Linux part has none.
 - An update gives the AppImage the file name of its version. `appimage-filename-updated` then changes the

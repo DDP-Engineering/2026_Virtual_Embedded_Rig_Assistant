@@ -5,6 +5,7 @@ import { app } from "electron";
 import { AppImageUpdater, type AppUpdater, DebUpdater, NsisUpdater } from "electron-updater";
 import { compare, gt, prerelease, valid } from "semver";
 import { parse } from "yaml";
+import { ownAppImage } from "./app-image.js";
 import { logFailureDetails } from "./logger.js";
 import type { UpdateBackend } from "./updates.js";
 
@@ -168,9 +169,17 @@ export class ElectronUpdateBackend implements UpdateBackend {
   }
 }
 
-export function updateDistribution(portable: boolean): UpdateSnapshot["distribution"] {
+export function updateDistribution(
+  portable: boolean,
+  host: { platform: NodeJS.Platform; executable: string; environment: NodeJS.ProcessEnv } = {
+    platform: process.platform,
+    executable: process.execPath,
+    environment: process.env,
+  },
+): UpdateSnapshot["distribution"] {
   if (portable) return "portable";
-  return process.platform === "linux" && !process.env.APPIMAGE ? "managed" : "installed";
+  if (host.platform !== "linux") return "installed";
+  return ownAppImage(host.executable, host.environment) ? "installed" : "managed";
 }
 export function desktopUpdateBackend(
   url: string,

@@ -1,9 +1,12 @@
 import { EventEmitter } from "node:events";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { UpdateChannel } from "@vera/shared";
 import { AppImageUpdater, DebUpdater } from "electron-updater";
 import { expect, it, vi } from "vitest";
 import * as backendModule from "./update-backend.js";
-import { ElectronUpdateBackend, publisherConfigured } from "./update-backend.js";
+import { ElectronUpdateBackend, publisherConfigured, updateDistribution } from "./update-backend.js";
 
 vi.mock("electron", () => ({ app: { getVersion: () => "1.0.0", isPackaged: true } }));
 class FakeUpdater extends EventEmitter {
@@ -141,6 +144,24 @@ it("uses an active native managed updater when APPIMAGE is absent", async () => 
   expect(typeof select).toBe("function");
   expect(select("linux", "managed")).toBe(DebUpdater);
   expect(select("linux", "installed")).toBe(AppImageUpdater);
+});
+it("updates its own AppImage, not the one whose terminal started an installed deb", () => {
+  const APPDIR = mkdtempSync(join(tmpdir(), "vera-mount-"));
+  try {
+    const mount = realpathSync(APPDIR);
+    const of = (executable: string, environment: NodeJS.ProcessEnv, portable = false) =>
+      updateDistribution(portable, { platform: "linux", executable, environment });
+    const APPIMAGE = "/home/ana/Tool.AppImage";
+    expect(of(join(mount, "vera"), { APPIMAGE, APPDIR })).toBe("installed");
+    expect(of("/opt/VERA/vera", { APPIMAGE, APPDIR })).toBe("managed");
+    expect(of("/opt/VERA/vera", { APPIMAGE, APPDIR: join(mount, "gone") })).toBe("managed");
+    expect(of("/opt/VERA/vera", {})).toBe("managed");
+    expect(of(join(mount, "vera"), { APPIMAGE, APPDIR }, true)).toBe("portable");
+  } finally {
+    rmSync(APPDIR, { recursive: true });
+  }
+  const windows = { platform: "win32", executable: "C:\\VERA\\vera.exe", environment: {} } as const;
+  expect(updateDistribution(false, windows)).toBe("installed");
 });
 it("rejects SHA256-only metadata before offering a downloadable update", async () => {
   const h = setup("1.1.0", "1.2.0-beta.1");

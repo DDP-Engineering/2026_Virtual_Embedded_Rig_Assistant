@@ -1,8 +1,9 @@
-import { mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, sep } from "node:path";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import type { SettingsService } from "@vera/core";
 import { veraError } from "@vera/shared";
 import type { App } from "electron";
+import { ownAppImage } from "./app-image.js";
 import { backgroundArgument } from "./background-start.js";
 import type { ChannelHandlers } from "./ipc-router.js";
 import { logFailureDetails } from "./logger.js";
@@ -73,17 +74,6 @@ function linuxEntry(file: string, name: string, program: string): SignInEntry {
       if (enabled()) write(target);
     },
   };
-}
-
-/** The AppImage that runs this program. A terminal in another AppImage passes the variables of that one on. */
-function ownAppImage(executable: string, { APPIMAGE, APPDIR }: NodeJS.ProcessEnv): string | undefined {
-  if (!APPIMAGE || !APPDIR) return APPIMAGE;
-  try {
-    return executable.startsWith(realpathSync(APPDIR) + sep) ? APPIMAGE : undefined;
-  } catch {
-    // The other AppImage ended, and its mount is gone.
-    return undefined;
-  }
 }
 
 /** The entry of this program, or nothing where VERA does not offer the start at sign-in. */

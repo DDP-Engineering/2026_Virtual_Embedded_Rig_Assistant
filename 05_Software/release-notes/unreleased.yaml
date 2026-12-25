@@ -74,7 +74,14 @@ entries:
   - category: fixed
     topic: { en: Installation, ro: Instalare, de: Installation, fr: Installation }
     text:
-      en: VERA has its own icon on Windows and Linux.
-      ro: VERA are propria iconiță pe Windows și pe Linux.
-      de: VERA hat unter Windows und Linux ein eigenes Symbol.
-      fr: VERA a sa propre icône sous Windows et sous Linux.
+      en: VERA has its own icon on Windows and Linux, and Windows names its publisher.
+      ro: VERA are propria iconiță pe Windows și pe Linux, iar Windows îi arată editorul.
+      de: VERA hat unter Windows und Linux ein eigenes Symbol, und Windows nennt den Herausgeber.
+      fr: VERA a sa propre icône sous Windows et Linux, et Windows indique son éditeur.
+  - category: fixed
+    topic: { en: Updates, ro: Actualizări, de: Updates, fr: Mises à jour }
+    text:
+      en: On Linux, an update of VERA no longer replaces another program that started it.
+      ro: Pe Linux, o actualizare VERA nu mai înlocuiește alt program care a pornit-o.
+      de: Unter Linux ersetzt ein Update von VERA kein anderes Programm mehr, das VERA gestartet hat.
+      fr: Sous Linux, une mise à jour de VERA ne remplace plus un autre programme qui l’a lancée.

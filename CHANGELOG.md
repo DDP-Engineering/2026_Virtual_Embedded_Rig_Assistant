@@ -30,6 +30,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Name the provider's address when it cannot be reached, in the chat and in the list of scheduled tasks.
 - Keep the maximized window after signing out of Windows while VERA is open or in the tray.
 - Give the packages for Windows and Linux VERA's icon instead of Electron's.
+- Keep an update of the Linux deb from replacing the AppImage of another program whose terminal started VERA.
+- Name DDP Engineering as the company of `vera.exe` and as the publisher in the installed apps of Windows.
 
 ## [0.15.0] - 2026-12-21
 
