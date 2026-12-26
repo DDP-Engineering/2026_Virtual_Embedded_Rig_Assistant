@@ -20,6 +20,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 - Open very long sessions faster.
 - Leave FreeCAD out of the Windows offline dependency kit by default, and stop a kit build that reaches GitHub's 2 GiB asset limit.
+- Include sigrok in the offline dependency kits; its package can be downloaded now.
 - codesys 0.1.2, mqtt-tools 0.2.6, wokwi 0.3.1: help, README and skills no longer send the agent to the removed `credential_get`; each program still gets its stored credential on stdin.
 - wireshark-tshark 0.13.1: help no longer says the agent can read a login stored in VERA for a remote capture.
 

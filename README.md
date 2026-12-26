@@ -73,7 +73,7 @@ Download the package for your platform from the
   If APT does not offer the version you want, download the `.deb` directly from the release above.
 
 The release also includes separate offline archives for Chromium, Whisper and plugin dependencies.
-The Windows plugin dependency kit omits the sigrok and Wokwi runtimes.
+The Windows plugin dependency kit omits FreeCAD.
 Download the archives you need from the release assets and follow the
 [offline installation guide](07_Delivery/README.md#install-on-a-bench-without-network).
 

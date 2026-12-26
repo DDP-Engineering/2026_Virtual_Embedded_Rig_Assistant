@@ -16,9 +16,9 @@ export const releaseNotesName = "RELEASE-NOTES.md";
 export const licenseName = "LICENSE.txt";
 /** GitHub refuses a release asset of 2 GiB or more. */
 export const assetLimit = 2 * 1024 ** 3;
-/** Plugins a dependency kit leaves out unless --skip names others: sigrok, whose package is not published, and
- * on Windows FreeCAD, whose archive alone would push that kit past assetLimit. */
-export const kitSkipDefaults = { "windows-x64": "sigrok,freecad", "linux-x64": "sigrok" };
+/** Plugins a dependency kit leaves out unless --skip names others: on Windows FreeCAD, whose archive alone would
+ * push that kit past assetLimit. */
+export const kitSkipDefaults = { "windows-x64": "freecad" };
 
 const categoryTitles = { new: "New", improved: "Improved", fixed: "Fixed" };
 

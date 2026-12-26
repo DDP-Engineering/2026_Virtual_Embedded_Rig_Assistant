@@ -17,8 +17,8 @@ folders are listed in `README.md`.
 
 - `.agentic/`: the description of the software (context, component knowledge, requirements). `00_Planning/plan/`:
   temporary work packages, deleted once implemented. `06_SoftwareDocu/`: explanatory software documentation. `07_Delivery/`: selected, validated deliveries.
-- `02_Tools/environment/`, `build/`, `release/`: setup and the pinned toolchain, build and static
-  checks, packaging and release-environment launchers. Their JavaScript imports packages through
+- `02_Tools/environment/`, `build/`, `release/`, `delivery/`: setup and the pinned toolchain, build and static
+  checks, packaging and release-environment launchers, the parts of a delivery. Their JavaScript imports packages through
   `environment/software.mjs` from `05_Software/node_modules`; never install a second dependency tree.
   `runtime/` and `cache/` are ignored; evaluator scratch never goes into `cache/`.
 - `05_Software/src/`: product code, with its unit and component tests beside it.

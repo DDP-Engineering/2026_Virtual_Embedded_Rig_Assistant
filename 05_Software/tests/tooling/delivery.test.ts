@@ -35,7 +35,7 @@ test("a platform is built only on its own host", () => {
 });
 
 test("each dependency kit stays under GitHub's release asset limit", () => {
-  expect(common.kitSkipDefaults).toEqual({ "windows-x64": "sigrok,freecad", "linux-x64": "sigrok" });
+  expect(common.kitSkipDefaults).toEqual({ "windows-x64": "freecad" });
   expect(() => common.assertAssetSize("kit.zip", common.assetLimit - 1)).not.toThrow();
   expect(() => common.assertAssetSize("kit.zip", common.assetLimit)).toThrow(/kit\.zip is 2\.00 GiB.*--skip/);
 });

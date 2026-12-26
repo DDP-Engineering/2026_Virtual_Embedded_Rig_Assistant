@@ -5,7 +5,7 @@ unrelated cleanup, refactoring and polish.
 
 ## Change
 
-The same rules hold for a direct change and for an AEGIS task (see `CLAUDE.md` for the two lanes).
+The same rules hold for a direct change and for an AEGIS task (see `AGENTS.md` for the two lanes).
 
 - Run the smallest sufficient tests for the changed behavior and its immediate consumers, plus the
   static checks that cover the change (lint, typecheck, i18n, help, import boundaries). Static checks

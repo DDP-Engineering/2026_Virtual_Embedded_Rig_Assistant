@@ -93,8 +93,8 @@ licenses do not allow it, and they update on their own. The kit's README lists e
 **Build** (needs network and the pinned uv, `npm run prepare:uv`), from `05_Software`:
 
 ```
-npm run vera -- catalog kit --source plugins --platform windows-x64 --out ../07_Delivery/kit-windows-x64 --skip sigrok
-npm run vera -- catalog kit --source plugins --platform linux-x64 --out ../07_Delivery/kit-linux-x64 --skip sigrok
+npm run vera -- catalog kit --source plugins --platform windows-x64 --out ../07_Delivery/kit-windows-x64
+npm run vera -- catalog kit --source plugins --platform linux-x64 --out ../07_Delivery/kit-linux-x64
 ```
 
 `--pack <id>,...` builds a smaller kit for chosen packs of `packs.yaml`: the plugins of every group of those
@@ -103,9 +103,9 @@ A pack kit holds the same level-1 files as the full kit for those plugins only; 
 (Arduino cores, boards and libraries, PlatformIO platforms, the Zephyr SDK, ESP-IDF) is never in any kit. An
 unknown pack is refused before anything is fetched, and `kit.json` (`packs`) and the README name the packs.
 
-`--skip <id>,...` leaves official plugins out whose pinned files this computer cannot reach. Today that is sigrok,
-whose package is not published. `npm run delivery:plugin-deps` also leaves FreeCAD out of the Windows kit, whose
-399 MiB archive would push it past GitHub's 2 GiB asset limit, and refuses a kit at or above that limit.
+`--skip <id>,...` leaves official plugins out, for example one whose pinned files this computer cannot reach.
+`npm run delivery:plugin-deps` leaves FreeCAD out of the Windows kit, whose 399 MiB archive would push it past
+GitHub's 2 GiB asset limit, and refuses a kit at or above that limit.
 `kit.json` (`skipped`) and the kit README name them. An id that is not an official
 plugin is refused. On Linux, run the CLI with `node src/apps/cli/dist/index.js` after a build on any system,
 and put the pinned uv in `src/uv/linux-x64/`.
