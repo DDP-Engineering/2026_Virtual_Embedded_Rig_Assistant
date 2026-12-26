@@ -383,7 +383,7 @@ export async function withSessionHost<T>(
             ).n,
             gitBranch: gitHead(snapshot.folder),
           },
-        }).text,
+        }),
     });
     let closing: Promise<void> | undefined;
     const closeService = () => {

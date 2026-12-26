@@ -9,6 +9,7 @@ const starterTools = new Set([
   "glob",
   "search_docs",
   "read_doc",
+  "load_skill",
   "edit",
   "write",
   "run_command",
@@ -20,14 +21,17 @@ export function eligibleTool(tool: ToolDef, capabilities: ModelCapabilities): bo
   return (tool.available?.() ?? true) && (!tool.requiresImages || acceptsImages(capabilities));
 }
 
-export function turnToolOffers(tools: ToolDef[], compact: boolean) {
+/** `programs`: the prompt lists plugin programs and asks for run_program. */
+export function turnToolOffers(tools: ToolDef[], compact: boolean, programs: boolean) {
   let expanded = false;
   const catalog = compact ? tools.filter((tool) => tool.name !== discoveryName) : tools;
   return (capabilities: ModelCapabilities): ToolDef[] => {
     const available = () => catalog.filter((tool) => eligibleTool(tool, capabilities));
     const eligible = available();
     if (!compact || expanded) return eligible;
-    const starter = eligible.filter((tool) => starterTools.has(tool.name));
+    const starter = eligible.filter(
+      ({ name }) => starterTools.has(name) || (programs && name === "run_program"),
+    );
     if (!starter.length || starter.length === eligible.length) return eligible;
     return [
       ...starter,

@@ -29,22 +29,10 @@ test("native UI skill creation/edit/disable changes the NEXT turn system prompt"
     req.on("end", () => {
       const request: (typeof requests)[number] = JSON.parse(raw);
       requests.push(request);
-      const lastMessage = request.messages.at(-1);
-      const discover = lastMessage?.role === "user" && lastMessage.content.endsWith("\nAfter creation");
-      const discoveryCall = {
-        tool_calls: [
-          {
-            index: 0,
-            id: "discover-skill-tools",
-            type: "function",
-            function: { name: "discover_tools", arguments: "{}" },
-          },
-        ],
-      };
       res.writeHead(200, { "content-type": "text/event-stream" });
       for (const [delta, finish] of [
-        [discover ? discoveryCall : { content: "OK" }, null],
-        [{}, discover ? "tool_calls" : "stop"],
+        [{ content: "OK" }, null],
+        [{}, "stop"],
       ])
         res.write(
           `data: ${JSON.stringify({ id: "skills", object: "chat.completion.chunk", created: 0, model: "skills", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\n`,
@@ -161,9 +149,9 @@ test("native UI skill creation/edit/disable changes the NEXT turn system prompt"
     const prompt = requests[1]?.messages.find((m) => m.role === "system")?.content ?? "";
     expect(prompt).toContain("ui-reader: Use for UI-created board reviews.");
     expect(prompt).not.toContain("BODY NOT IN PROMPT");
-    expect(requests[1]?.tools.map((tool) => tool.function.name)).toContain("discover_tools");
-    expect(requests[1]?.tools.map((tool) => tool.function.name)).not.toContain("load_skill");
-    expect(requests[2]?.tools.map((tool) => tool.function.name)).toContain("load_skill");
+    expect(requests[1]?.tools.map((tool) => tool.function.name)).toEqual(
+      expect.arrayContaining(["load_skill", "discover_tools"]),
+    );
     await createdSkill.locator('input[type="checkbox"]').click();
     await expect(createdSkill.locator('input[type="checkbox"]')).not.toBeChecked();
     await saveActivation();

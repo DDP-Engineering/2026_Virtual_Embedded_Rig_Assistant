@@ -450,7 +450,11 @@ export class ReferenceRuntime implements AgentRuntime {
       const image = message.role === "toolResult" && resultImages.get(message);
       return image ? { ...message, content: [...message.content, image] } : withoutResultImage(message);
     };
-    const turnOffer = turnToolOffers(init.tools, init.compactToolOffers ?? false);
+    const turnOffer = turnToolOffers(
+      init.tools,
+      init.compactToolOffers ?? false,
+      init.systemSections?.some(({ kind }) => kind === "programs") ?? false,
+    );
     const toolsFor = (capabilities: ModelCapabilities) => (summarizing ? [] : turnOffer(capabilities));
     const delivered = new Set<string>();
     const recoveredPositions = new Set<number>();

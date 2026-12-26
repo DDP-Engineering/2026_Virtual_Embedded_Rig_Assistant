@@ -113,3 +113,10 @@ entries:
       ro: VERA se închide și când o actualizare descărcată nu se poate instala.
       de: VERA schließt sich auch, wenn sich ein geladenes Update nicht installieren lässt.
       fr: VERA se ferme aussi quand une mise à jour téléchargée ne peut pas être installée.
+  - category: fixed
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: The model can open a skill at once, without asking you to approve a pointless command first.
+      ro: Modelul poate deschide imediat un skill, fără să-ți ceară întâi aprobarea unei comenzi inutile.
+      de: Das Modell kann einen Skill sofort öffnen, ohne vorher einen nutzlosen Befehl anzufragen.
+      fr: Le modèle peut ouvrir une compétence aussitôt, sans vous soumettre d’abord une commande inutile.

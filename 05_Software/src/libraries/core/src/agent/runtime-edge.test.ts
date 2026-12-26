@@ -171,6 +171,7 @@ it("offers compact schemas, expands after published discovery and resets on the 
     [
       tool("read"),
       tool("search_docs"),
+      tool("load_skill"),
       tool("decode_register"),
       tool("discover_tools", { execute: async () => "shadowed discovery" }),
       tool("disabled", { available: () => false }),
@@ -182,10 +183,10 @@ it("offers compact schemas, expands after published discovery and resets on the 
   expect((await f.runtime.send("first")).stopReason).toBe("end");
   expect((await f.runtime.send("next")).stopReason).toBe("end");
   expect(f.requests.map((request) => request.tools.map((entry) => entry.name))).toEqual([
-    ["read", "search_docs", "discover_tools"],
-    ["read", "search_docs", "decode_register"],
-    ["read", "search_docs", "decode_register"],
-    ["read", "search_docs", "discover_tools"],
+    ["read", "search_docs", "load_skill", "discover_tools"],
+    ["read", "search_docs", "load_skill", "decode_register"],
+    ["read", "search_docs", "load_skill", "decode_register"],
+    ["read", "search_docs", "load_skill", "discover_tools"],
   ]);
   expect(f.requests.map((request) => request.system)).toEqual(["rules", "rules", "rules", "rules"]);
   const discovered = f.events.find(
@@ -194,12 +195,29 @@ it("offers compact schemas, expands after published discovery and resets on the 
   expect(discovered).toMatchObject({ ok: true });
   if (discovered?.type !== "tool.done") throw Error("Missing discovery result");
   expect(JSON.parse(discovered.summary)).toEqual({
-    availableTools: ["read", "search_docs", "decode_register"],
+    availableTools: ["read", "search_docs", "load_skill", "decode_register"],
     note: expect.stringContaining("can be called from your next step"),
   });
   expect(f.events).toContainEqual(
     expect.objectContaining({ type: "tool.done", callId: "decode_register", ok: true }),
   );
+});
+
+it("offers run_program from the start only when the prompt lists plugin programs", async () => {
+  const offered = async (kind: "programs" | "skills") => {
+    const f = fixture(
+      async function* () {
+        yield { type: "done", message: message([{ type: "text", text: "done" }]) };
+      },
+      [tool("read"), tool("run_program", { class: "program" }), tool("decode_register")],
+      {},
+      { compactToolOffers: true, systemSections: [{ kind, start: 0, end: 5 }] },
+    );
+    await f.runtime.send("first");
+    return f.requests[0]?.tools.map((entry) => entry.name);
+  };
+  expect(await offered("programs")).toEqual(["read", "run_program", "discover_tools"]);
+  expect(await offered("skills")).toEqual(["read", "discover_tools"]);
 });
 
 it("refuses a tool filtered out of the provider request even if it becomes available again", async () => {

@@ -7,20 +7,20 @@ title = "Offer the compact tool set at turn start"
 status = "active"
 
 requirement = """
-When a live agent turn has both eligible starter and eligible specialist tools and no discover_tools call has succeeded in that session, VERA shall initially offer the eligible read, list, grep, glob, search_docs, read_doc, edit, write and run_command tools plus discover_tools, with the current system prompt.
+When a live agent turn has both eligible starter and eligible specialist tools and no discover_tools call has succeeded in that session, VERA shall initially offer the eligible read, list, grep, glob, search_docs, read_doc, load_skill, edit, write and run_command tools, run_program when the system prompt lists plugin programs, and discover_tools, with the current system prompt.
 """
 
-verification = "Runtime edge test: the first request of a turn offers the compact starter schemas plus discover_tools with the unchanged system prompt, and the offer expands after a published discovery; session test: after a discovery, later turns of the session offer every eligible tool."
+verification = "Runtime edge test: the first request of a turn offers the compact starter schemas, load_skill among them, plus discover_tools with the unchanged system prompt, and the offer expands after a published discovery; run_program is among them only when the prompt has a programs section; CLI test: a workbench whose enabled plugin has a program gets run_program in its first request, another one does not; session test: after a discovery, later turns of the session offer every eligible tool."
 
-affected_paths = ["05_Software/src/libraries/core/src/agent/runtime.ts", "05_Software/src/libraries/core/src/agent/tool-offers.ts", "05_Software/src/libraries/core/src/agent/types.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/apps/cli/src/run.ts", "05_Software/src/apps/desktop/src/main/sessions.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/agent/runtime.ts", "05_Software/src/libraries/core/src/agent/tool-offers.ts", "05_Software/src/libraries/core/src/agent/types.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/apps/cli/src/session-host.ts", "05_Software/src/apps/desktop/src/main/sessions.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/agent/runtime-edge.test.ts::offers compact schemas, expands after published discovery and resets on the next turn", "05_Software/src/libraries/core/src/sessions/service.test.ts::keeps the widened tool offer for later turns of the session after discovery"]
+linked_tests = ["05_Software/src/libraries/core/src/agent/runtime-edge.test.ts::offers compact schemas, expands after published discovery and resets on the next turn", "05_Software/src/libraries/core/src/agent/runtime-edge.test.ts::offers run_program from the start only when the prompt lists plugin programs", "05_Software/src/libraries/core/src/sessions/service.test.ts::keeps the widened tool offer for later turns of the session after discovery", "05_Software/tests/integration/cli.test.ts::offers load_skill at once, and run_program only when an enabled plugin has programs", "05_Software/tests/e2e/skills.spec.ts"]
 
 
 spec = ""
 
 priority = "normal"   # low | normal | high
-rationale = ""        # why this behavior exists, if not obvious
+rationale = "The prompt asks for load_skill before covered work and for run_program when it lists programs; without their schemas, models used run_command instead."
 
 created = 2026-12-08
-updated = 2026-12-19
+updated = 2026-12-26

@@ -1007,6 +1007,38 @@ const custom = (workbench: string, url: string, prompt = "Read the board") => [
   "--model",
   "org/model",
 ];
+it("offers load_skill at once, and run_program only when an enabled plugin has programs", async () => {
+  const offered = async (enabled: boolean) => {
+    const { workbench } = await fixture();
+    const data = join(workbench, "user-data");
+    if (enabled) {
+      await new PluginStore({ root: join(data, "plugins") }).install(
+        join(root, "tests/fixtures/plugins/echo-tools"),
+      );
+      const config = join(workbench, ".vera/workbench.yaml");
+      await writeFile(config, `${await readFile(config, "utf8")}plugins:\n  enabled: [echo-tools]\n`);
+    }
+    let body = "";
+    const url = await endpoint((req, res) => {
+      req.on("data", (chunk) => (body += chunk));
+      req.on("end", () => {
+        const chunk = {
+          id: "offer",
+          choices: [{ index: 0, delta: { content: "Done" }, finish_reason: "stop" }],
+        };
+        res.writeHead(200, { "content-type": "text/event-stream" });
+        res.end(`data: ${JSON.stringify(chunk)}\n\ndata: [DONE]\n\n`);
+      });
+    });
+    expect((await launch([...custom(workbench, url), "--data", data]).result).code).toBe(0);
+    const request: { tools: { function: { name: string } }[] } = JSON.parse(body);
+    return request.tools.map((tool) => tool.function.name);
+  };
+  const [plain, plugin] = await Promise.all([offered(false), offered(true)]);
+  expect(plain).toEqual(expect.arrayContaining(["load_skill", "discover_tools"]));
+  expect(plain).not.toContain("run_program");
+  expect(plugin).toEqual(expect.arrayContaining(["load_skill", "run_program", "discover_tools"]));
+});
 it("reuses a provider count on the first request of a second CLI process with the same data folder", async () => {
   const { workbench, dir } = await fixture();
   const data = join(dir, "data");

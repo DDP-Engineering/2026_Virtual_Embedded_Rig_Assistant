@@ -12,7 +12,7 @@ When a model successfully calls discover_tools, VERA shall return the eligible t
 
 verification = "Script discovery, inspect its result and the next request, then call a previously hidden tool and verify its result; a later turn of the same session offers the widened tool set without another discovery."
 
-affected_paths = ["05_Software/src/libraries/core/src/agent/runtime.ts", "05_Software/src/libraries/core/src/agent/tool-offers.ts", "05_Software/src/libraries/core/src/agent/types.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/apps/cli/src/run.ts", "05_Software/src/apps/desktop/src/main/sessions.ts"]
+affected_paths = ["05_Software/src/libraries/core/src/agent/runtime.ts", "05_Software/src/libraries/core/src/agent/tool-offers.ts", "05_Software/src/libraries/core/src/agent/types.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/apps/cli/src/session-host.ts", "05_Software/src/apps/desktop/src/main/sessions.ts"]
 
 linked_tests = ["05_Software/src/libraries/core/src/agent/runtime-edge.test.ts::offers compact schemas, expands after published discovery and resets on the next turn", "05_Software/src/libraries/core/src/sessions/service.test.ts::keeps live permission and host tool changes in discovery and the next request", "05_Software/src/libraries/core/src/sessions/service.test.ts::keeps the widened tool offer for later turns of the session after discovery"]
 
