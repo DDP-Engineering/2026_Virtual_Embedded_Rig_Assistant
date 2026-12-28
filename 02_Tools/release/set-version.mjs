@@ -88,6 +88,17 @@ export function stampReleaseNotes(text, version, date) {
 
 export const emptyReleaseNotes = "version: Unreleased\ndate: null\nentries: []\n";
 
+const readmeBadge = /(badge\/version-)[^%)]+(%20pre--release)/;
+const readmeStatus = /(This checkout targets \*\*)[^*]+(\*\*)/;
+
+export function stampReadme(text, version) {
+  if (!readmeBadge.test(text) || !readmeStatus.test(text))
+    throw new Error("README.md has no version badge or no version under Status");
+  return text
+    .replace(readmeBadge, `$1${version.replaceAll("-", "--")}$2`)
+    .replace(readmeStatus, `$1${version}$2`);
+}
+
 const readJson = async (path) => JSON.parse(await readFile(path, "utf8"));
 const writeJson = (path, value) => writeFile(path, `${JSON.stringify(value, null, 2)}\n`);
 
@@ -104,6 +115,8 @@ export async function setVersion(
   const notes = join(root, "release-notes");
   const rolled = rollChangelog(await readFile(changelogPath, "utf8"), version, date);
   const stamped = stampReleaseNotes(await readFile(join(notes, "unreleased.yaml"), "utf8"), version, date);
+  const readmePath = join(repository, "README.md");
+  const readme = stampReadme(await readFile(readmePath, "utf8"), version);
   for (const path of workspaces) {
     const file = join(root, path, "package.json");
     await writeJson(file, setPackageVersion(await readJson(file), version));
@@ -111,6 +124,7 @@ export async function setVersion(
   const lock = join(root, "package-lock.json");
   await writeJson(lock, setLockVersion(await readJson(lock), version));
   await writeFile(changelogPath, rolled.changelog);
+  await writeFile(readmePath, readme);
   if (rolled.moved)
     await writeFile(archivePath, appendArchive(await readFile(archivePath, "utf8"), rolled.moved));
   await writeFile(join(notes, "unreleased.yaml"), stamped);
@@ -128,7 +142,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     const result = await setVersion(version);
     console.log(`VERA ${result.from} -> ${result.to} (${result.date})`);
-    console.log("Updated: 4 workspace packages, package-lock.json, CHANGELOG.md, release-notes/.");
+    console.log("Updated: 4 workspace packages, package-lock.json, CHANGELOG.md, README.md, release-notes/.");
     if (result.archived) console.log("Moved older releases to 06_SoftwareDocu/CHANGELOG-archive.md.");
     console.log(`Next: npm run verify, commit "release: ${version}", tag v${version}.`);
   } catch (error) {

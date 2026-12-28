@@ -124,6 +124,21 @@ ELECTRON_RUN_AS_NODE=1 exec "$here/${executableName}" "$here/resources/app.asar/
 `;
 }
 
+/** electron-builder's own list for a deb, plus the sound and graphics libraries the binary loads at start. */
+const debDepends = [
+  "libgtk-3-0",
+  "libnotify4",
+  "libnss3",
+  "libxss1",
+  "libxtst6",
+  "xdg-utils",
+  "libatspi2.0-0",
+  "libuuid1",
+  "libsecret-1-0",
+  "libasound2 | libasound2t64",
+  "libgbm1",
+];
+
 /** The deb's `prerm` script: ends the start at sign-in that users turned on, and keeps it for an upgrade. */
 export function debBeforeRemove({ productName, executableName }) {
   return `#!/bin/sh
@@ -621,6 +636,7 @@ async function packageApp() {
       ],
       ...(process.platform === "linux" && {
         deb: {
+          depends: debDepends,
           fpm: [
             "--before-remove",
             debPrerm,

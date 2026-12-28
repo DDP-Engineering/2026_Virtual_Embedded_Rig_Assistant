@@ -32,7 +32,7 @@ From `05_Software`, each with `python ../02_Tools/environment/npmw.py npm run â€
 | `plugins/` | `npm run delivery:plugins [-- --signing-key <private-key-file>]` | any |
 | `vera-windows-x64/` | `npm run delivery:vera -- --platform windows-x64` | Windows x64 |
 | `vera-linux-x64/` | `npm run delivery:vera -- --platform linux-x64` | Linux x64 |
-| `plugin-deps/` | `npm run delivery:plugin-deps -- --platform windows-x64` or `linux-x64` (~1 GB download) | that platform |
+| `plugin-deps/` | `npm run delivery:plugin-deps -- --platform windows-x64` or `linux-x64` (1.6 to 1.8 GB download) | that platform |
 | `components/` | `npm run delivery:components` (~730 MB download: the browser runtime of both platforms and both dictation models) | any |
 | check | `npm run delivery:verify [-- <folder>]` | any |
 | GitHub release | `npm run delivery:release [-- <folder>]`, then `npm run delivery:release -- --publish` | any, with `gh` signed in |
@@ -103,15 +103,20 @@ newer than the installer.
 2. **Install VERA.**
    - Windows: run `VERA-<v>-win-x64.exe` (per user, no administrator rights). Portable: extract
      `VERA-<v>-win-x64.zip` and start `vera.exe`; its data stays in `data\` beside it.
-   - Linux: `sudo apt install ./VERA-<v>-linux-amd64.deb`, or `chmod +x` the AppImage and run it.
+   - Linux: `sudo apt install ./VERA-<v>-linux-amd64.deb`, or `chmod +x` the AppImage and run it. The
+     AppImage needs FUSE 2 (`libfuse2`, on Ubuntu 24.04 `libfuse2t64`); without it, start it with
+     `--appimage-extract-and-run`.
 3. **Install plugins.** The Plugins page lists the official plugins of this version from the catalog inside
    the installer; install them from there. For a newer plugin from this delivery, choose
    **Install from zipâ€¦** and pick `plugins/<id>-<version>.zip`.
-4. **Make their programs ready offline.** Extract `vera-plugin-deps-<version>-<platform>.zip`. Set
-   `plugins.kit` in VERA's `settings.json` to the extracted folder (the one with `kit.json`), for example
+4. **Make their programs ready offline.** Extract `vera-plugin-deps-<version>-<platform>.zip`. Close VERA
+   and set `plugins.kit` in its `settings.json` to the extracted folder (the one with `kit.json`), for example
    `"plugins": { "kit": "D:\\vera-plugin-deps-<version>-windows-x64" }`. `settings.json` is in
-   `%APPDATA%\VERA\` (Windows), `~/.config/VERA/` (Linux) or `data\` of the portable folder. Then choose
-   **Install dependencies** on the plugin page, or run `vera plugin provision`.
+   `%APPDATA%\VERA\` (Windows), `~/.config/VERA/` (Linux) or `data\` of the portable folder. Then start
+   VERA and choose **Install dependencies** on the plugin page, or run
+   `vera-cli plugin provision --id <id> --workbench <folder> --data <folder of settings.json>`; without
+   `--data` the command uses a temporary folder and installs nothing into VERA. The Windows kit leaves out
+   FreeCAD, which is downloaded from the network.
 5. **Vendor programs** such as KiCad, LTspice or STM32CubeProgrammer are never in the kit; the kit's
    `README.md` lists each one with its download page. Install them separately.
 

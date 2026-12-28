@@ -15,7 +15,7 @@ A VERA delivery is one folder per version, `vera-<version>/`:
 | `components/` | `chrome-win64.zip` and `chrome-linux64.zip` (browser runtime), `whisper-base.zip` and `whisper-small.zip` (dictation models), `THIRD-PARTY-NOTICES.md`, `SHA256SUMS` |
 | `delivery.json` | What was built: versions, files, sizes and SHA-256 |
 
-Copy the folder of your platform, and `plugin-deps/` if you want to use plugin programs. `plugins/` is needed only for plugins newer than your VERA installer. The dependency kit is about 1 GB per platform. Copy `components/` too if you want the Interactive Browser or dictation; it holds about 700 MB for both platforms and both models.
+Copy the folder of your platform, and `plugin-deps/` if you want to use plugin programs. `plugins/` is needed only for plugins newer than your VERA installer. The dependency kit is 1.6 to 1.8 GB per platform. Copy `components/` too if you want the Interactive Browser or dictation; it holds about 700 MB for both platforms and both models.
 
 ## 1. Check the files
 
@@ -30,7 +30,7 @@ Do not install a file whose hash differs; copy it again.
 
 - Windows installer: run `VERA-<v>-win-x64.exe`. It installs for your user and needs no administrator rights.
 - Windows portable: extract `VERA-<v>-win-x64.zip` and start `vera.exe`. Its settings and data stay in the `data` folder beside it.
-- Linux: `sudo apt install ./VERA-<v>-linux-amd64.deb`, or make the AppImage executable with `chmod +x` and run it.
+- Linux: `sudo apt install ./VERA-<v>-linux-amd64.deb`, or make the AppImage executable with `chmod +x` and run it. The AppImage needs FUSE 2 (`libfuse2`, on Ubuntu 24.04 `libfuse2t64`); without it, start the AppImage with `--appimage-extract-and-run`.
 - With network, add the VERA apt repository so that `sudo apt upgrade` also updates a `.deb` installation: see [Settings](settings.md), **Updates**.
 
 ## 3. Install plugins

@@ -2,7 +2,7 @@
 
 **An AI agent workbench for electronics and embedded engineering, on your desktop.**
 
-![Version](https://img.shields.io/badge/version-0.14.0%20pre--release-orange)
+![Version](https://img.shields.io/badge/version-0.16.0%20pre--release-orange)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20Linux%20x64-blue)
 ![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-lightgrey)
 
@@ -50,13 +50,13 @@ instruments.
   LM Studio or Ollama. Choose which models appear in chat and set a default.
 - **Your model, your data.** VERA hides nothing from the model you choose, so pick an on-premises
   model for sensitive work. Only the diagnostics bundle, made to be shared, replaces stored secrets.
-- **Desktop and headless.** An Electron desktop application and a `vera` command-line interface that
+- **Desktop and headless.** An Electron desktop application and a `vera-cli` command-line interface that
   runs the same sessions.
 - **Four languages.** The interface and the help pages are in English, German, Romanian and French.
 
 ## Status
 
-VERA is **pre-release**. This checkout targets **0.14.0**.
+VERA is **pre-release**. This checkout targets **0.16.0**.
 Stored formats can still change between versions, and no migrations are provided yet. See the
 [changelog](CHANGELOG.md) for what changed and [project.md](.agentic/context/project.md) for the product
 definition.
@@ -143,7 +143,7 @@ it uses `xvfb-run`. The test inventory and the commands for one project or one f
 
 The code is TypeScript (strict) in four npm workspaces: `@vera/shared` (validated contracts),
 `@vera/core` (product logic), `@vera/desktop` (Electron and React) and `@vera/cli`. Plugin helpers are
-Python scripts run through a bundled `uv`. The main stack is Electron 44, React 19, zod 4,
+Python scripts run through a bundled `uv`. The main stack is Electron 45, React 19, zod 4,
 better-sqlite3, Vitest, Playwright and Biome.
 
 ## Repository layout

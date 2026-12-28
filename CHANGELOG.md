@@ -6,6 +6,18 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- `set-version` writes the new version into the README badge and Status section.
+- The offline guide and help page name the AppImage's FUSE 2 need, the real kit size and the `vera-cli` command.
+
+### Fixed
+
+- Desktop `web_download` follows HTTPS redirects instead of ending with "Redirect was cancelled".
+- Stop puts a withdrawn queued message back into the message box also when a newer draft is there.
+- The Linux deb declares `libasound2` and `libgbm1`, which the binary needs to start.
+- The README names the current version, Electron 45 and `vera-cli`.
+
 ## [0.16.0] - 2026-12-26
 
 ### Added

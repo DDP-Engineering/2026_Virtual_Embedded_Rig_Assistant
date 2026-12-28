@@ -15,7 +15,7 @@ O livrare VERA este un folder pentru fiecare versiune, `vera-<version>/`:
 | `components/` | `chrome-win64.zip` și `chrome-linux64.zip` (browserul), `whisper-base.zip` și `whisper-small.zip` (modelele de dictare), `THIRD-PARTY-NOTICES.md`, `SHA256SUMS` |
 | `delivery.json` | Ce s-a construit: versiuni, fișiere, dimensiuni și SHA-256 |
 
-Copiază folderul platformei tale și `plugin-deps/` dacă vrei să folosești programele pluginurilor. `plugins/` este necesar doar pentru pluginurile mai noi decât programul tău de instalare VERA. Kitul de dependențe are aproximativ 1 GB pentru fiecare platformă. Copiază și `components/` dacă vrei browserul interactiv sau dictarea; are aproximativ 700 MB pentru ambele platforme și ambele modele.
+Copiază folderul platformei tale și `plugin-deps/` dacă vrei să folosești programele pluginurilor. `plugins/` este necesar doar pentru pluginurile mai noi decât programul tău de instalare VERA. Kitul de dependențe are între 1,6 și 1,8 GB pentru fiecare platformă. Copiază și `components/` dacă vrei browserul interactiv sau dictarea; are aproximativ 700 MB pentru ambele platforme și ambele modele.
 
 ## 1. Verifică fișierele
 
@@ -30,7 +30,7 @@ Nu instala un fișier al cărui hash diferă; copiază-l din nou.
 
 - Programul de instalare pentru Windows: rulează `VERA-<v>-win-x64.exe`. Instalează pentru utilizatorul tău și nu necesită drepturi de administrator.
 - Versiunea portabilă pentru Windows: extrage `VERA-<v>-win-x64.zip` și pornește `vera.exe`. Setările și datele sale rămân în folderul `data` de lângă el.
-- Linux: `sudo apt install ./VERA-<v>-linux-amd64.deb` sau fă AppImage-ul executabil cu `chmod +x` și rulează-l.
+- Linux: `sudo apt install ./VERA-<v>-linux-amd64.deb` sau fă AppImage-ul executabil cu `chmod +x` și rulează-l. AppImage-ul are nevoie de FUSE 2 (`libfuse2`, pe Ubuntu 24.04 `libfuse2t64`); fără el, pornește AppImage-ul cu `--appimage-extract-and-run`.
 - Cu rețea, adaugă depozitul apt VERA, ca `sudo apt upgrade` să actualizeze și o instalare `.deb`: vezi [Setări](settings.md), **Actualizări**.
 
 ## 3. Instalează pluginuri

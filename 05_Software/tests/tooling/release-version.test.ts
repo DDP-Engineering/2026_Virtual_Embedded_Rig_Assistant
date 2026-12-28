@@ -56,7 +56,19 @@ test("rolls Unreleased into a dated release and moves the previous release out",
   expect(() => version.rollChangelog("# Changelog\n", "0.2.0", "2026-12-01")).toThrow(/Unreleased/);
 });
 
-test("set-version updates packages, lockfile, changelog and release notes, and refuses a lower version", async () => {
+test("stampReadme writes the version into the badge and Status, and refuses a README without them", () => {
+  expect(
+    version.stampReadme(
+      "badge/version-0.1.0%20pre--release-orange targets **0.1.0**. This checkout targets **0.1.0**.",
+      "0.2.0-beta.1",
+    ),
+  ).toBe(
+    "badge/version-0.2.0--beta.1%20pre--release-orange targets **0.1.0**. This checkout targets **0.2.0-beta.1**.",
+  );
+  expect(() => version.stampReadme("# VERA\n", "0.2.0")).toThrow(/README/);
+});
+
+test("set-version updates packages, lockfile, changelog, README and release notes, and refuses a lower version", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-version-"));
   scratch.push(root);
   const software = join(root, "05_Software");
@@ -74,6 +86,10 @@ test("set-version updates packages, lockfile, changelog and release notes, and r
   await mkdir(join(root, "06_SoftwareDocu"));
   await writeFile(join(root, "06_SoftwareDocu/CHANGELOG-archive.md"), "# Archive\n");
   await writeFile(join(root, "CHANGELOG.md"), "# Changelog\n\n## [Unreleased]\n\n### Added\n\n- First.\n");
+  await writeFile(
+    join(root, "README.md"),
+    "![Version](https://img.shields.io/badge/version-0.0.0%20pre--release-orange)\n\nThis checkout targets **0.0.0**.\n",
+  );
 
   await expect(version.setVersion("0.1.0", { root: software, date: "2026-11-15" })).resolves.toMatchObject({
     from: "0.0.0",
@@ -84,6 +100,9 @@ test("set-version updates packages, lockfile, changelog and release notes, and r
   const lock = JSON.parse(await readFile(join(software, "package-lock.json"), "utf8"));
   expect(lock.packages["src/libraries/core"].version).toBe("0.1.0");
   expect(await readFile(join(root, "CHANGELOG.md"), "utf8")).toContain("## [0.1.0] - 2026-11-15");
+  expect(await readFile(join(root, "README.md"), "utf8")).toBe(
+    "![Version](https://img.shields.io/badge/version-0.1.0%20pre--release-orange)\n\nThis checkout targets **0.1.0**.\n",
+  );
   expect(await readFile(join(software, "release-notes/0.1.0.yaml"), "utf8")).toContain(
     "version: 0.1.0\ndate: 2026-11-15",
   );

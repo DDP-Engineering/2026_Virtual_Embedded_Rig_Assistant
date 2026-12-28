@@ -79,6 +79,7 @@ From `05_Software`, with a clean working tree:
 1. `python ../02_Tools/environment/npmw.py node ../02_Tools/release/set-version.mjs <x.y.z>`. It
    refuses a version that is not SemVer or not higher than the current one, then:
    - writes the version to the four workspace packages and the lockfile;
+   - writes it into the version badge and the Status section of `README.md`;
    - turns `## [Unreleased]` into `## [x.y.z] - <today>` with a new empty `[Unreleased]` above it, and
      moves older releases to the archive;
    - renames `release-notes/unreleased.yaml` to `<x.y.z>.yaml` with today's date and starts a new

@@ -15,7 +15,7 @@ Eine VERA-Lieferung ist ein Ordner pro Version, `vera-<version>/`:
 | `components/` | `chrome-win64.zip` und `chrome-linux64.zip` (Browser-Laufzeit), `whisper-base.zip` und `whisper-small.zip` (Diktatmodelle), `THIRD-PARTY-NOTICES.md`, `SHA256SUMS` |
 | `delivery.json` | Was gebaut wurde: Versionen, Dateien, Größen und SHA-256 |
 
-Kopieren Sie den Ordner Ihrer Plattform und `plugin-deps/`, wenn Sie Plugin-Programme verwenden möchten. `plugins/` wird nur für Plugins benötigt, die neuer sind als Ihr VERA-Installationsprogramm. Das Abhängigkeits-Kit ist etwa 1 GB pro Plattform groß. Kopieren Sie auch `components/`, wenn Sie den interaktiven Browser oder das Diktat verwenden möchten. Der Ordner umfasst für beide Plattformen und beide Modelle etwa 700 MB.
+Kopieren Sie den Ordner Ihrer Plattform und `plugin-deps/`, wenn Sie Plugin-Programme verwenden möchten. `plugins/` wird nur für Plugins benötigt, die neuer sind als Ihr VERA-Installationsprogramm. Das Abhängigkeits-Kit ist 1,6 bis 1,8 GB pro Plattform groß. Kopieren Sie auch `components/`, wenn Sie den interaktiven Browser oder das Diktat verwenden möchten. Der Ordner umfasst für beide Plattformen und beide Modelle etwa 700 MB.
 
 ## 1. Die Dateien prüfen
 
@@ -30,7 +30,7 @@ Installieren Sie keine Datei, deren Hash abweicht; kopieren Sie sie erneut.
 
 - Windows-Installationsprogramm: Führen Sie `VERA-<v>-win-x64.exe` aus. Es installiert für Ihren Benutzer und benötigt keine Administratorrechte.
 - Windows portabel: Entpacken Sie `VERA-<v>-win-x64.zip` und starten Sie `vera.exe`. Einstellungen und Daten bleiben im Ordner `data` daneben.
-- Linux: `sudo apt install ./VERA-<v>-linux-amd64.deb`, oder machen Sie das AppImage mit `chmod +x` ausführbar und starten Sie es.
+- Linux: `sudo apt install ./VERA-<v>-linux-amd64.deb`, oder machen Sie das AppImage mit `chmod +x` ausführbar und starten Sie es. Das AppImage benötigt FUSE 2 (`libfuse2`, unter Ubuntu 24.04 `libfuse2t64`); ohne FUSE 2 starten Sie das AppImage mit `--appimage-extract-and-run`.
 - Mit Netzwerk fügen Sie das VERA-apt-Repository hinzu, damit `sudo apt upgrade` auch eine `.deb`-Installation aktualisiert: siehe [Einstellungen](settings.md), **Aktualisierungen**.
 
 ## 3. Plugins installieren

@@ -1,3 +1,31 @@
 version: Unreleased
 date: null
-entries: []
+entries:
+  - category: fixed
+    topic: { en: Web access, ro: Acces web, de: Webzugriff, fr: Accès web }
+    text:
+      en: File downloads from addresses that redirect, such as GitHub links, work again.
+      ro: Descărcările de la adrese care redirecționează, ca linkurile GitHub, funcționează din nou.
+      de: Downloads von Adressen mit Weiterleitung, etwa GitHub-Links, funktionieren wieder.
+      fr: Les téléchargements depuis des adresses qui redirigent, comme les liens GitHub, remarchent.
+  - category: fixed
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: Stop keeps a message that was waiting, also when the message box holds a newer draft.
+      ro: Oprește păstrează mesajul care aștepta, și când caseta de mesaj are o ciornă mai nouă.
+      de: Stoppen behält eine wartende Nachricht, auch wenn das Nachrichtenfeld einen neueren Entwurf hat.
+      fr: Arrêter conserve un message en attente, même si la zone de message a un brouillon plus récent.
+  - category: fixed
+    topic: { en: Installation, ro: Instalare, de: Installation, fr: Installation }
+    text:
+      en: The Linux deb installs the sound and graphics libraries that VERA needs to start.
+      ro: Pachetul deb pentru Linux instalează bibliotecile de sunet și grafică necesare la pornire.
+      de: Das Linux-deb installiert die Sound- und Grafikbibliotheken, die VERA zum Start braucht.
+      fr: Le deb Linux installe les bibliothèques de son et de graphisme dont VERA a besoin au démarrage.
+  - category: improved
+    topic: { en: Help, ro: Ajutor, de: Hilfe, fr: Aide }
+    text:
+      en: The offline installation page says what the Linux AppImage needs and gives the real kit size.
+      ro: Pagina de instalare offline spune ce îi trebuie AppImage-ului Linux și mărimea reală a kitului.
+      de: Die Seite zur Offline-Installation nennt, was das Linux-AppImage braucht, und die echte Kit-Größe.
+      fr: La page d’installation hors ligne dit ce qu’il faut à l’AppImage Linux et la vraie taille du kit.
