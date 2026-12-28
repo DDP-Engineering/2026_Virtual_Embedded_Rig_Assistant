@@ -1,7 +1,7 @@
 import { applySessionEvent, isLiveSessionEvent, type SessionEvent, type SessionState } from "@vera/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api/index.js";
-import { fillEmptyDraft } from "../components/session/composer-drafts.js";
+import { restoreDraft } from "../components/session/composer-drafts.js";
 
 type View = {
   id: string;
@@ -146,7 +146,7 @@ export function useSessionEvents(id: string | undefined, changed: () => void, wo
                 item.kind === "user" && item.pending && event.messageIds.includes(item.id) ? [item.text] : [],
               )
               .join("\n\n");
-            fillEmptyDraft(workbenchId, id, text);
+            restoreDraft(workbenchId, id, text);
           }
           const live = isLiveSessionEvent(event);
           if (!live) seq++;

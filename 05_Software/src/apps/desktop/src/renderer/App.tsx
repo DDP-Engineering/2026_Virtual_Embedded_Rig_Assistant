@@ -41,7 +41,7 @@ import { ArtifactsTab } from "./components/session/artifacts-tab.js";
 import { type Attachments, AttachmentsContext } from "./components/session/attachments.js";
 import { BookmarksTab } from "./components/session/bookmarks-tab.js";
 import { ChangesTab } from "./components/session/changes-tab.js";
-import { fillEmptyDraft } from "./components/session/composer-drafts.js";
+import { restoreDraft } from "./components/session/composer-drafts.js";
 import { ContextTab } from "./components/session/context-tab.js";
 import { PlanTab } from "./components/session/plan-tab.js";
 import { SessionBookmarksProvider } from "./components/session/session-bookmarks.js";
@@ -461,7 +461,7 @@ export function App() {
           takeMessage,
         });
         if (draft) {
-          fillEmptyDraft(benchId, session.id, draft.text);
+          restoreDraft(benchId, session.id, draft.text);
           void addImages(benchId, session.id, draft.images);
         }
         // The user may have started to edit something on another page while the files were copied.
@@ -836,7 +836,7 @@ export function App() {
             .then(() => api.invoke("session.stop", { sessionId: id }))
             .then(
               async () => {
-                if (benchId) fillEmptyDraft(benchId, id, await queued);
+                if (benchId) restoreDraft(benchId, id, await queued);
                 changed();
                 void client.invalidateQueries({ queryKey: ["session.activity"] });
               },

@@ -244,7 +244,7 @@ it("cancels a pending frame on unmount and on session switch", async () => {
   root = createRoot(container);
 });
 
-it("puts the text of messages withdrawn by Stop back into an empty composer only", async () => {
+it("puts the text of messages withdrawn by Stop back into the composer, before a newer draft", async () => {
   await act(async () => root.render(createElement(Probe, { id: "session", workbenchId: "wb" })));
   const queue = (messageId: string, text: string) =>
     act(async () => on({ type: "message.queued", messageId, text, timestamp: 1 }));
@@ -259,6 +259,6 @@ it("puts the text of messages withdrawn by Stop back into an empty composer only
   drafts.set("wb/session", { text: "new draft", revision: 9 });
   await queue("m3", "queued later");
   await act(async () => on({ type: "message.withdrawn", messageIds: ["m3"] }));
-  expect(drafts.get("wb/session")).toEqual({ text: "new draft", revision: 9 });
+  expect(drafts.get("wb/session")).toEqual({ text: "queued later\n\nnew draft", revision: 10 });
   drafts.delete("wb/session");
 });
