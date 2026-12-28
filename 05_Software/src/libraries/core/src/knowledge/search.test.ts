@@ -603,6 +603,22 @@ it("shows the passage that holds the searched terms, not the start of the fragme
     await h.close();
   }
 });
+it("applies the path filter without letter case on Windows, with exact case elsewhere", async () => {
+  const h = await harness();
+  try {
+    await h.add("docs/Case.TXT", "Casefilterproof1234 marker");
+    const paths = async (pathGlob: string) =>
+      (
+        await h.knowledge.search({ query: "Casefilterproof1234", mode: "keyword", pathGlob }, h.signal)
+      ).results.map((r) => r.path);
+    expect(await paths("docs/Case.TXT")).toEqual(["docs/Case.TXT"]);
+    const insensitive = process.platform === "win32" ? ["docs/Case.TXT"] : [];
+    expect(await paths("DOCS/case.txt")).toEqual(insensitive);
+    expect(await paths("**/*.txt")).toEqual(insensitive);
+  } finally {
+    await h.close();
+  }
+});
 it("pins one-based fusion ties/dedup, modes, pre-top50 glob filtering and bounded snippets", async () => {
   expect(
     fuseRanks([

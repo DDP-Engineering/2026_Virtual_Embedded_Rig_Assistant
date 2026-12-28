@@ -32,7 +32,14 @@ import type { Extraction } from "./extraction.js";
 import { documentGuard } from "./guard.js";
 import { IndexStatus, type IndexStatusFields } from "./index-status.js";
 import { type InspectInput, inspectSource, type SourceInspection } from "./inspect.js";
-import { documentKind, documentSelection, missing, selectionDocs, sizeLimit } from "./kinds.js";
+import {
+  documentKind,
+  documentPatternOptions,
+  documentSelection,
+  missing,
+  selectionDocs,
+  sizeLimit,
+} from "./kinds.js";
 import {
   ordinaryFile,
   portablePath,
@@ -43,7 +50,7 @@ import {
   skipEntry,
 } from "./selection.js";
 
-export { documentKind, documentSelection, PDF_LIMIT, TEXT_LIMIT } from "./kinds.js";
+export { documentKind, documentPatternOptions, documentSelection, PDF_LIMIT, TEXT_LIMIT } from "./kinds.js";
 
 export interface DocumentInput {
   root: string;
@@ -191,8 +198,8 @@ export class Ingester {
     this.patterns = key;
     try {
       const patterns = documentSelection(docs);
-      const include = picomatch(patterns.include, { dot: true, posix: true });
-      const exclude = picomatch(patterns.exclude, { dot: true, posix: true });
+      const include = picomatch(patterns.include, documentPatternOptions);
+      const exclude = picomatch(patterns.exclude, documentPatternOptions);
       this.matches = (path) => include(path) && !exclude(path);
       this.excluded = (path) => exclude(path);
     } catch {
@@ -631,6 +638,17 @@ export class Ingester {
   private publishStatus(record: Omit<DocumentRecord, "id">): Promise<DocumentRecord> {
     return this.publications.run(async () => this.publish(record, true));
   }
+  /** Stores the new size and time of a file with unchanged content; search compares them with the file. */
+  private keepUnchanged(old: DocumentRecord, file: Pick<DocumentRecord, "bytes" | "mtime">): Promise<void> {
+    return this.publications.run(async () => {
+      const { id: _, ...kept } = old;
+      const indexedAt = old.indexedAt === null ? null : this.options.now().toISOString();
+      const row = this.mutation(() =>
+        this.rows.save({ ...kept, bytes: file.bytes, mtime: file.mtime, indexedAt }),
+      );
+      this.emit({ type: "index.document", path: row.path, document: row });
+    });
+  }
 
   private needsEmbedding(doc: DocumentRecord): boolean {
     const modelId = this.embeddingModelId();
@@ -763,6 +781,9 @@ export class Ingester {
       preserveOnInspectionFailure = false;
       retainIndex = unchanged && old.status === "indexed" && this.needsEmbedding(old);
       attemptedSettings = this.options.config().embeddings;
+      const touched = unchanged && (old.bytes !== record.bytes || old.mtime !== record.mtime);
+      // A kept index is searched whatever the new embeddings do, so its row follows the file first.
+      if (touched && retainIndex) await this.keepUnchanged(old, record);
       if ((this.crashes.get(attemptKey(record.sha256)) ?? 0) >= 2) {
         if (!retainIndex && (old?.status !== "failed" || old.sha256 !== record.sha256))
           await this.publishStatus({ ...record, status: "failed", error: "PROCESSING" });
@@ -774,8 +795,10 @@ export class Ingester {
         !(old.status === "pending" && this.options.process) &&
         !retainIndex &&
         !(old.status === "failed" && !this.attempted.has(attempt))
-      )
+      ) {
+        if (touched) await this.keepUnchanged(old, record);
         return old.status;
+      }
       if (inspection.binary) {
         await this.publishStatus({ ...record, status: "unsupported", error: "BINARY" });
         return "unsupported";

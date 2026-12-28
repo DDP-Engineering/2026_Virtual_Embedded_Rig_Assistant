@@ -43,6 +43,12 @@ export function selectionDocs<D extends WorkbenchConfig["docs"]>(config: {
 export const missing = (error: unknown) =>
   ["ENOENT", "ENOTDIR"].includes((error as NodeJS.ErrnoException).code ?? "");
 
+/** How document path patterns match: Windows file names have no letter case, like in the file tools. */
+export const documentPatternOptions = {
+  dot: true,
+  posix: true,
+  nocase: process.platform === "win32",
+} as const;
 export function documentSelection(docs: Pick<WorkbenchConfig["docs"], "include" | "exclude">): {
   include: string[];
   exclude: string[];

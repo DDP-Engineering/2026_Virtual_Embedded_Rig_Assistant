@@ -12,6 +12,8 @@ export async function runTurn(
 ): Promise<number> {
   return withSessionHost(options, logger, signal, key, async (session) => {
     let failure: unknown;
+    // A denial nobody chose: no --approve flag and no terminal to ask on. The run then ends with 1.
+    let unattended = false;
     const id = session.id;
     session.subscribe(
       (seq, event) => {
@@ -31,6 +33,7 @@ export async function runTurn(
               options.approve,
               !!(process.stdin.isTTY && process.stderr.isTTY),
             );
+            if (flagged === "denied" && options.approve === undefined) unattended = true;
             const { decision, confirmation } = flagged
               ? { decision: flagged, confirmation: undefined }
               : await promptApproval(event, signal, process.stdin, process.stderr);
@@ -47,7 +50,7 @@ export async function runTurn(
     await session.send(options.prompt);
     const result = await session.waitIdle();
     if (failure) throw failure;
-    return result?.stopReason === "end" ? 0 : 1;
+    return result?.stopReason === "end" && !unattended ? 0 : 1;
   });
 }
 export function reportError(error: unknown, logger: ConsoleLogger): void {

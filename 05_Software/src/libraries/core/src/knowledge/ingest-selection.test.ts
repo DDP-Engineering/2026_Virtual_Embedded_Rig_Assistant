@@ -131,6 +131,54 @@ it("selects, reads and records only document files, in any letter case", async (
   for (const path of others) expect(announced).not.toContain(path);
 });
 
+it("matches docs.include and docs.exclude without letter case on Windows, with exact case elsewhere", async () => {
+  const h = await harness(
+    { "Docs/Board.MD": "board", "Docs/Manual.PDF": "manual", "other/notes.md": "notes" },
+    { include: ["docs/**"], exclude: ["**/*.pdf"] },
+  );
+  expect(h.rows()).toEqual(process.platform === "win32" ? ["Docs/Board.MD"] : []);
+});
+
+it("reports a path as the disk spells it when a pattern names its folders in another letter case", async () => {
+  const h = await harness({ "Docs/Sub/Deep.md": "deep", "Docs/Board.MD": "board" }, { include: ["docs/**"] });
+  const selected = async (pattern: string) =>
+    (
+      await selectDocuments({
+        root: h.folder,
+        docs: { include: [pattern], exclude: [], gitignore: true, maxFiles: 10000 },
+        signal: new AbortController().signal,
+      })
+    ).paths.map((entry) => entry.path);
+  const windows = process.platform === "win32";
+  expect(await selected("DOCS/sub")).toEqual(windows ? ["Docs/Sub/Deep.md"] : []);
+  expect(await selected("docs/*.md")).toEqual(windows ? ["Docs/Board.MD"] : []);
+  expect(await selected("docs/board.md")).toEqual(windows ? ["Docs/Board.MD"] : []);
+  expect(await selected("Docs/Sub/**")).toEqual(["Docs/Sub/Deep.md"]);
+});
+
+it.runIf(process.platform === "win32")(
+  "indexes a file written while the workbench is open whose name differs from the pattern in letter case",
+  async () => {
+    const h = await harness({ "docs/a.md": "# A" }, { include: ["docs/*.md"] });
+    expect(h.rows()).toEqual(["docs/a.md"]);
+    // The configuration change left one pass scheduled; after it only the watcher can start another.
+    const start = h.events.length;
+    await vi.waitFor(
+      () =>
+        expect(
+          h.events.slice(start).some((e) => e.event.type === "index.progress" && e.event.pending === 0),
+        ).toBe(true),
+      { timeout: 8000, interval: 100 },
+    );
+    await writeFile(join(h.folder, "docs/New.MD"), "# New");
+    await vi.waitFor(() => expect(h.rows()).toEqual(["docs/New.MD", "docs/a.md"]), {
+      timeout: 8000,
+      interval: 100,
+    });
+  },
+  30000,
+);
+
 it("leaves out what the root and nested .gitignore files exclude while docs.gitignore is on", async () => {
   const layout = {
     ".gitignore": ".venv/\nhtmlcov/\nbuild/html/\ndocs/gen.md\n!.git/\n!node_modules/\n",

@@ -77,15 +77,17 @@ async function wheelHash(path: string): Promise<string> {
   return sha256;
 }
 
+/** The kit file that fails the wheel check: a wheel that differs from its recorded hash, or an unusable kit.json. */
 export async function changedKitWheel(kit: string): Promise<string | undefined> {
+  const indexPath = join(kit, "kit.json");
   let wheels: unknown;
   try {
-    const index: Partial<DependencyKitIndex> = JSON.parse(await readFile(join(kit, "kit.json"), "utf8"));
+    const index: Partial<DependencyKitIndex> = JSON.parse(await readFile(indexPath, "utf8"));
     wheels = index.wheels;
   } catch {
-    return undefined;
+    return indexPath;
   }
-  if (!Array.isArray(wheels)) return undefined;
+  if (!Array.isArray(wheels)) return indexPath;
   for (const entry of wheels as Partial<DependencyKitIndex["wheels"][number]>[]) {
     if (typeof entry?.file !== "string" || typeof entry.sha256 !== "string") continue;
     if (!/^wheels\/[^/\\]+$/.test(entry.file)) continue;

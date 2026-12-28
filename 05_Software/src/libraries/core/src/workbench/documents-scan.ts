@@ -10,7 +10,7 @@ import {
 } from "@vera/shared";
 import picomatch from "picomatch";
 import { documentGuard } from "../knowledge/guard.js";
-import { documentKind, documentSelection } from "../knowledge/ingest.js";
+import { documentKind, documentPatternOptions, documentSelection } from "../knowledge/ingest.js";
 import { isOfficeOwnerFile } from "../knowledge/office-format.js";
 import { selectDocuments } from "../knowledge/selection.js";
 
@@ -130,8 +130,8 @@ export async function previewDocuments(
   } catch {
     throw veraError("INVALID");
   }
-  const include = picomatch(patterns.include, { dot: true, posix: true });
-  const exclude = picomatch(patterns.exclude, { dot: true, posix: true });
+  const include = picomatch(patterns.include, documentPatternOptions);
+  const exclude = picomatch(patterns.exclude, documentPatternOptions);
   let officePending = 0;
   const { paths } = await selectDocuments({
     root,

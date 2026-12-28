@@ -53,3 +53,16 @@ it("hashes an unchanged kit wheel once, and again after any write, even one that
   expect(await changedKitWheel(kit)).toBe(wheel);
   expect(reads.paths).toHaveLength(2);
 });
+
+it("names the kit.json of a kit whose index is missing, unreadable or has no wheels list", async () => {
+  const kit = await mkdtemp(join(tmpdir(), "vera-kit-index-"));
+  roots.push(kit);
+  const index = join(kit, "kit.json");
+  expect(await changedKitWheel(kit)).toBe(index);
+  await writeFile(index, "{ not json");
+  expect(await changedKitWheel(kit)).toBe(index);
+  await writeFile(index, JSON.stringify({ format: 1 }));
+  expect(await changedKitWheel(kit)).toBe(index);
+  await writeFile(index, JSON.stringify({ format: 1, wheels: [] }));
+  expect(await changedKitWheel(kit)).toBeUndefined();
+});

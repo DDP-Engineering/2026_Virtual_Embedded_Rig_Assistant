@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-e47a3e19"
+
+title = "Follow the size and time of an unchanged indexed file"
+
+status = "active"
+
+requirement = """
+When document ingest reads a recorded file whose size or modification time differs from its document row while its SHA-256 and document type are the same, and the row is kept (skipped as unchanged, or indexed and processed again only for missing embeddings), VERA shall store the file's size and modification time in that row before any further processing, keep its status and chunks, set the indexing time of an indexed row to now and publish the row as one document event.
+"""
+
+verification = "Core ingest tests: index docs/a.md with one chunk and a time 60 s in the past (in one test with the ingester's clock 45 s behind, so that only a new indexing time lets a later pass skip the file), set its time to 30 s in the past without changing its bytes and reconcile; the processor ran once, one chunk remains, one document event carries the new time, the row is indexed with the file's new time, a keyword search still returns docs/a.md and a further reconcile does not read the file again. With an embedding model whose vectors are missing and a reopened ingester the processor runs a second time and the row still takes the file's new time. Boundary: a rewrite with different bytes is processed again."
+
+affected_paths = ["05_Software/src/libraries/core/src/knowledge/ingest.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/knowledge/ingest-unchanged.test.ts", "05_Software/src/libraries/core/src/knowledge/ingest.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Document search drops the hits of a row whose size or time differs from the file, so a row that keeps the old values makes an unchanged document unfindable."
+
+created = 2026-12-28
+updated = 2026-12-28

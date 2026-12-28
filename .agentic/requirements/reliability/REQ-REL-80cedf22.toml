@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-80cedf22"
+
+title = "Refuse a dependency kit without a readable index"
+
+status = "active"
+
+requirement = """
+If the kit.json of a configured dependency kit is missing, cannot be parsed or holds no wheels list, then before a pip or script install the provisioner shall report the program missing with problem install naming that kit.json and run no uv call.
+"""
+
+verification = "Core test: changedKitWheel on a kit folder without kit.json, with unparseable kit.json and with kit.json lacking a wheels list returns the path of that kit.json; a kit.json with an empty wheels list returns nothing. Core provisioning test: with a configured kit folder that has no kit.json a pip program reports missing/install with a message naming the kit.json and no uv call runs."
+
+affected_paths = ["05_Software/src/libraries/core/src/plugins/dependency-kit.ts", "05_Software/src/libraries/core/src/plugins/provisioning.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/plugins/dependency-kit-wheels.test.ts", "05_Software/src/libraries/core/src/plugins/provisioning.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "A check that cannot be made must not read as a passed check."
+
+created = 2026-12-28
+updated = 2026-12-28

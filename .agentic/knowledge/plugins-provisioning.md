@@ -45,7 +45,9 @@ download-only program may declare `file: true` (a Java archive): provisioning ne
   naming the kit file, and there is no URL fallback. No kit with that file means the pinned URL. uv gets
   `UV_OFFLINE=1`, `UV_FIND_LINKS` with every kit's `wheels` folder joined by commas and `UV_PYTHON_INSTALL_MIRROR` with
   the file URL of the first kit that has a `python` folder (else the first kit), never `UV_DEFAULT_INDEX`. Each
-  pip/script install first checks every kit's `kit.json` wheels against their SHA-256 (`changedKitWheel`), then runs
+  pip/script install first checks every kit's `kit.json` wheels against their SHA-256 (`changedKitWheel`); a kit whose
+  `kit.json` is missing, unparseable or without a wheels list fails the same check with a detail naming that
+  `kit.json` (REQ-REL-80cedf22). It then runs
   `uv python install` (offline uv never downloads CPython implicitly).
 - Managed Python uses the pinned uv 0.13.17; an exact known minor-link failure can retry once after unlinking only an independently validated runtime-owned alias, never its patch interpreter or an escaping nested Python directory.
 - Check all submits the checks together and reports results as they arrive, including while a check for another plugin waits for installation.

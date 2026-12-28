@@ -913,8 +913,14 @@ it("treats a transfer longer than the declared size as a hash mismatch and keeps
   expect(await readdir(join(downloads, ".staging"))).toEqual([]);
 });
 
+async function indexed(kit: string) {
+  await mkdir(kit, { recursive: true });
+  await writeFile(join(kit, "kit.json"), JSON.stringify({ format: 1, wheels: [] }));
+  return kit;
+}
 async function kitWith(root: string, url: string, bytes: Uint8Array, pinned = bytes) {
   const kit = join(root, "kit");
+  await indexed(kit);
   const file = join(kit, "files", sha(pinned), url.split("/").at(-1) as string);
   await mkdir(join(file, ".."), { recursive: true });
   await writeFile(file, bytes);
@@ -976,7 +982,7 @@ it("refuses a changed dependency kit file, names it and falls back to nothing", 
 it("points uv at the dependency kit's wheels and Python only", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-kit-"));
   roots.push(root);
-  const kit = join(root, "kit");
+  const kit = await indexed(join(root, "kit"));
   const s = await setup({
     programs: { esptool: pip("esptool") },
     settings: { kit, index: "https://mirror.example/simple" },
@@ -1029,12 +1035,26 @@ it("refuses a kit wheel that differs from its kit.json hash, names it and runs n
   expect((await s.provisioner.install("tools"))[0]).toMatchObject({ state: "ready" });
 });
 
+it("refuses a kit without a readable kit.json, names the index and runs no uv", async () => {
+  const root = await mkdtemp(join(tmpdir(), "vera-kit-"));
+  roots.push(root);
+  const kit = join(root, "kit");
+  await mkdir(join(kit, "wheels"), { recursive: true });
+  const s = await setup({ programs: { esptool: pip("esptool") }, settings: { kit } });
+  uvActs(s.host, s.uv, "esptool");
+  const [status] = await s.provisioner.install("tools");
+  expect(status).toMatchObject({ name: "esptool", state: "missing", problem: "install" });
+  expect(status?.detail).toContain(join(kit, "kit.json"));
+  expect(status?.detail).toContain("is missing or is not a kit index");
+  expect(s.host.programs).toEqual([]);
+});
+
 it("uses several dependency kits: a download from the kit that holds it, every kit's wheels, Python from the kit that has it", async () => {
   const image = strToU8("\x7fELF second kit");
   const url = "https://h.test/r/tool.AppImage";
   const root = await mkdtemp(join(tmpdir(), "vera-kits-"));
   roots.push(root);
-  const first = join(root, "kit-one");
+  const first = await indexed(join(root, "kit-one"));
   await mkdir(join(first, "wheels"), { recursive: true });
   const { kit: second } = await kitWith(join(root, "two"), url, image);
   await mkdir(join(second, "python"), { recursive: true });
@@ -1084,7 +1104,7 @@ it("takes a download and Python from the first listed kit that holds them", asyn
 it("checks the wheels of every dependency kit before a pip install", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-kits-"));
   roots.push(root);
-  const first = join(root, "kit-one");
+  const first = await indexed(join(root, "kit-one"));
   const second = join(root, "kit-two");
   const wheel = join(second, "wheels", "esptool-5.6.0-py3-none-any.whl");
   await mkdir(join(first, "wheels"), { recursive: true });
@@ -1108,7 +1128,8 @@ it("checks the wheels of every dependency kit before a pip install", async () =>
 it("reports a failed CPython install from the dependency kit and runs no uv install", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-kit-"));
   roots.push(root);
-  const s = await setup({ programs: { esptool: pip("esptool") }, settings: { kit: join(root, "kit") } });
+  const kit = await indexed(join(root, "kit"));
+  const s = await setup({ programs: { esptool: pip("esptool") }, settings: { kit } });
   s.host.handle = (process) => {
     process.print("error: Failed to install cpython-3.13.18 (hash mismatch)\n");
     process.finish({ code: 2, signal: null });

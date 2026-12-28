@@ -1,12 +1,12 @@
 import { type Dirent, lstatSync, readdir, readFileSync } from "node:fs";
-import { lstat } from "node:fs/promises";
+import { readdir as listFolder, lstat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import { veraError, type WorkbenchConfig } from "@vera/shared";
 import picomatch from "picomatch";
 import { glob } from "tinyglobby";
 import { createGitignoreRules, createIgnoreRules } from "../workbench/ignore.js";
 import { PathGuard, validateRelativePath } from "../workbench/path-guard.js";
-import { documentKind, documentSelection, missing, sizeLimit } from "./kinds.js";
+import { documentKind, documentPatternOptions, documentSelection, missing, sizeLimit } from "./kinds.js";
 
 export function readGitignores(root: string): (path: string) => boolean {
   return createGitignoreRules((folder) => {
@@ -103,16 +103,40 @@ export interface Selection {
   skipped: { path: string; size: number; reason: SkipReason }[];
   retry: boolean;
 }
+/**
+ * Spells the fixed leading folders of a pattern as the disk does. Without letter case tinyglobby
+ * finds them however the pattern writes them, but reports them in the pattern's spelling.
+ */
+async function diskSpelling(root: string, pattern: string): Promise<string> {
+  const parts = pattern.split("/");
+  let folder = root;
+  for (let n = 0; n < parts.length - 1 && !picomatch.scan(parts[n] as string).isGlob; n++) {
+    const part = parts[n] as string;
+    const names = await listFolder(folder).catch((): string[] => []);
+    // A folder with case-sensitive names can hold both spellings: the pattern's own one wins.
+    const name = names.includes(part)
+      ? part
+      : names.find((entry) => entry.toLowerCase() === part.toLowerCase());
+    if (!name) break;
+    parts[n] = name;
+    folder = join(folder, name);
+  }
+  return parts.join("/");
+}
 export async function selectDocuments({ root, docs, signal, unindexed }: SelectInput): Promise<Selection> {
   const guard = await PathGuard.create(root);
   const { include, exclude } = documentSelection(docs);
   const { ignored } = readIgnorePolicy(root, docs.gitignore);
-  const excluded = picomatch(exclude, { dot: true, posix: true });
-  const listed = include.length
-    ? await glob(include, {
+  const excluded = picomatch(exclude, documentPatternOptions);
+  const patterns = documentPatternOptions.nocase
+    ? await Promise.all(include.map((pattern) => diskSpelling(root, pattern)))
+    : include;
+  const listed = patterns.length
+    ? await glob(patterns, {
         cwd: root,
         ignore: exclude,
         dot: true,
+        caseSensitiveMatch: !documentPatternOptions.nocase,
         onlyFiles: true,
         followSymbolicLinks: false,
         expandDirectories: false,

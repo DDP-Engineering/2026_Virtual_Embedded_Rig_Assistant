@@ -10,6 +10,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 - `set-version` writes the new version into the README badge and Status section.
 - The offline guide and help page name the AppImage's FUSE 2 need, the real kit size and the `vera-cli` command.
+- `vera-cli run` ends with exit code 1 when it denied a request for lack of `--approve` and of a terminal.
 
 ### Fixed
 
@@ -17,6 +18,9 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Stop puts a withdrawn queued message back into the message box also when a newer draft is there.
 - The Linux deb declares `libasound2` and `libgbm1`, which the binary needs to start.
 - The README names the current version, Electron 45 and `vera-cli`.
+- A document whose file was saved again with the same content stays findable in document search.
+- On Windows, document patterns and the search path filter ignore letter case, like glob and grep.
+- A dependency kit without a readable `kit.json` fails the wheel check instead of passing it.
 
 ## [0.16.0] - 2026-12-26
 

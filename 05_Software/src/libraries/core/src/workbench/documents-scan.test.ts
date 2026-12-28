@@ -95,6 +95,11 @@ it("previews what the ingest selection admits, with modern office files indexed 
     truncated: false,
     guard: null,
   });
+  expect(await previewDocuments(root, docs(["DataSheets/**", "NOTES"]))).toMatchObject(
+    process.platform === "win32"
+      ? { files: 4, bytes: 43, officePending: 1 }
+      : { files: 0, bytes: 0, officePending: 0 },
+  );
   expect(await previewDocuments(root, docs(["datasheets/**", "notes"]))).toEqual({
     files: 4,
     bytes: 43,

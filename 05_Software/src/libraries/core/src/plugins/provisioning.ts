@@ -1079,7 +1079,9 @@ export class Provisioner implements ProgramResolver {
         if (changed)
           return failed(
             "install",
-            `The kit file ${changed} does not match the SHA-256 recorded in kit.json.`,
+            basename(changed) === "kit.json"
+              ? `The kit index ${changed} is missing or is not a kit index with a wheels list.`
+              : `The kit file ${changed} does not match the SHA-256 recorded in kit.json.`,
           );
         const python = await this.execute(
           uv.executable,

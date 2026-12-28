@@ -43,7 +43,8 @@ Provider defaults to openai; format defaults to jsonl. Keys: a UTF-8 --key-file
 or the environment variable named by --key-env, for any provider; without
 either, OPENAI_API_KEY for openai only (never sent to a custom provider).
 Workbench chat uses the Desktop profile. Explicit Replay, endpoint and headless runs default to temporary data.
-Exit codes: 0=end/help, 1=error/aborted/limit, 2=usage error.`;
+Exit codes: 0=end/help, 1=error/aborted/limit, or a request denied because run had neither
+--approve nor a terminal, 2=usage error.`;
 export class UsageError extends Error {}
 export interface RunOptions {
   kind?: "run";

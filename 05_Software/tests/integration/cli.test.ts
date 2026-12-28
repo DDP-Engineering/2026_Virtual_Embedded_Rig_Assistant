@@ -826,11 +826,11 @@ it.each(["all", "none"])("CLI --approve %s decides ask edits and ends zero", asy
   if (policy === "none") expect(result.stdout).toContain("The user denied this change.");
 });
 
-it("denies an unflagged non-TTY approval without blocking or changing bytes", async () => {
+it("denies an unflagged non-TTY approval without blocking or changing bytes, and ends with 1", async () => {
   const { workbench } = await fixture();
   const result = await launch(replay(workbench, join(root, "tests/fixtures/llm-scripts/edit-deny.jsonl")))
     .result;
-  expect(result.code).toBe(0);
+  expect(result.code).toBe(1);
   expect(result.stderr).not.toContain("Choose A");
   expect(events(result.stdout).find((r) => r.event.type === "approval.decided")?.event).toMatchObject({
     decision: "denied",

@@ -68,8 +68,18 @@ createPdfExtractor accepts optional Node worker resourceLimits; existing ingest 
   `retry: true` (indexer interrupted) keeps a document pending and requests reconciliation
   instead of storing PROCESSING/IO, except that two errors marked `crashed` on the same content
   store it as failed (PROCESSING) and skip it while the workbench stays open (RULING-006); `WorkbenchService.refreshDocuments()` requests one after the
-  indexer restarts (TASK-f09609fd). Shared helpers (limits, documentKind, documentSelection)
-  live in knowledge/kinds.ts and are re-exported from ingest.ts.
+  indexer restarts (TASK-f09609fd). Shared helpers (limits, documentKind, documentSelection,
+  documentPatternOptions) live in knowledge/kinds.ts and are re-exported from ingest.ts.
+- A recorded file whose size or modification time changed while its SHA-256 and type did not is not
+  processed again: `keepUnchanged` saves the row with the file's size and time and emits one
+  index.document, keeping status, chunks and embeddings (REQ-DATA-e47a3e19). Search drops the hits of
+  a row that differs from the file, so the row must follow it. The same save runs before an indexed
+  file is processed again only for missing embeddings, because that path keeps the row.
+- Path patterns (docs.include and docs.exclude in selection, watcher and document scan, and the
+  search path filter) take `documentPatternOptions`: no letter case on Windows, exact case elsewhere
+  (REQ-PLAT-98a35a0e). On Windows `selectDocuments` first spells each pattern's fixed leading folders
+  as the disk does (`diskSpelling`): tinyglobby would report them in the pattern's spelling, and row
+  paths are compared exactly.
 - index.volume {files, bytes} follows every selection and counts only the selected (not
   skipped) documents; Ingester.volume() and
   WorkbenchService.documentVolume() return the last one (null before the first) and

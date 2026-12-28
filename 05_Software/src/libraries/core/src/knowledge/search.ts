@@ -17,6 +17,7 @@ import { SCANNED_PAGE_CHARS } from "./chunk.js";
 import type { EmbeddingPort } from "./embedding.js";
 import { extractionSchema } from "./extraction.js";
 import type { DocumentIndexPhase } from "./ingest.js";
+import { documentPatternOptions } from "./kinds.js";
 import { documentSourceIdentity, verifyDocumentSource } from "./processor.js";
 import {
   type DocumentSearchResponse,
@@ -210,7 +211,7 @@ export class DocumentKnowledge {
       k: panelK ?? parsed.k ?? configured?.results ?? 8,
       mode: parsed.mode ?? configured?.mode ?? "hybrid",
       pathGlob: parsed.pathGlob,
-      acceptPath: parsed.pathGlob ? picomatch(parsed.pathGlob, { dot: true, posix: true }) : undefined,
+      acceptPath: parsed.pathGlob ? picomatch(parsed.pathGlob, documentPatternOptions) : undefined,
       signal,
       excludedRoots,
       embeddings: this.embeddings,

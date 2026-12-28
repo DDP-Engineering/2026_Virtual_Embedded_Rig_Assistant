@@ -75,7 +75,7 @@ On the bench, the setting `plugins.kit` names one kit folder or a list of up to 
 because uv reads `UV_FIND_LINKS` as a comma-separated list). A download file comes from the first listed kit that
 holds `files/<sha256>/<name>`, else from its pinned URL; uv gets every kit's `wheels` folder in `UV_FIND_LINKS` and
 the `python` folder of the first kit that has one as `UV_PYTHON_INSTALL_MIRROR`. The bench reads `kit.json` only to
-check every recorded wheel against its SHA-256 before a pip or script install. Trust comes from the manifests and the
+check every recorded wheel against its SHA-256 before a pip or script install; a kit whose `kit.json` is missing or has no wheels list fails that check (REQ-REL-80cedf22). Trust comes from the manifests and the
 pinned uv, never from the kit: download files must match the manifest SHA-256 on the bench; the CPython archive must match the SHA-256
 built into the pinned uv; wheels come from the kit folder as from the package index the user configures.
 

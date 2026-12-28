@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-PLAT-98a35a0e"
+
+title = "Ignore letter case in document path patterns on Windows"
+
+status = "active"
+
+requirement = """
+While VERA runs on Windows, document selection (docs.include and docs.exclude, at reconciliation, in the file watcher and in the workbench's document scan) and the path filter of document search shall match path patterns without regard to letter case and report each selected path in the disk's spelling, and on every other platform they shall match with exact case.
+"""
+
+verification = "Core tests, with the Windows result first and the result on other platforms in brackets: docs.include docs/** with exclude **/*.pdf indexes Docs/Board.MD and not Docs/Manual.PDF [nothing]; the selection reports Docs/Sub/Deep.md and Docs/Board.MD in the disk's spelling for the patterns DOCS/sub, docs/*.md and docs/board.md [nothing]; the document preview for DataSheets/** and NOTES counts 4 files and 1 pending office file of datasheets/ and notes/ [0 and 0]; a keyword search for the chunk of docs/Case.TXT with path filter DOCS/case.txt or **/*.txt returns it [nothing]; on Windows a file docs/New.MD written while the workbench is open and idle, with include docs/*.md, gets a row through the file watcher. The results in brackets are asserted by the same tests and have not been run on Linux."
+
+affected_paths = ["05_Software/src/libraries/core/src/knowledge/kinds.ts", "05_Software/src/libraries/core/src/knowledge/selection.ts", "05_Software/src/libraries/core/src/knowledge/ingest.ts", "05_Software/src/libraries/core/src/knowledge/search.ts", "05_Software/src/libraries/core/src/workbench/documents-scan.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/knowledge/ingest-selection.test.ts", "05_Software/src/libraries/core/src/knowledge/search.test.ts", "05_Software/src/libraries/core/src/workbench/documents-scan.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Windows file names are case-insensitive, and glob and grep already ignore case there."
+
+created = 2026-12-28
+updated = 2026-12-28

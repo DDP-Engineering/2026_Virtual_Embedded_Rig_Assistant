@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-24f29466"
+
+title = "End vera run with exit code 1 after an unattended denial"
+
+status = "active"
+
+requirement = """
+When vera run denies an approval request because no --approve flag was given and standard input or standard error is not a terminal, the CLI shall end the process with exit code 1 after the turn has finished.
+"""
+
+verification = "Unit test of the run command with a scripted session and a non-terminal: a request denied without a flag gives exit code 1 although the turn ends normally; the same request under --approve none gives 0, a plugin_install request denied under --approve all without a terminal gives 0 (the flag was given; RULING-001), and a turn without any request gives 0. Real CLI process without a terminal: a replayed write request is denied, the file is not written and the process exits 1; with --approve none it exits 0."
+
+affected_paths = ["05_Software/src/apps/cli/src/run.ts", "05_Software/src/apps/cli/src/args.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/run.test.ts", "05_Software/tests/integration/cli.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "A script or CI job must be able to tell that the run did not do what the prompt asked because nobody could be asked."
+
+created = 2026-12-28
+updated = 2026-12-28

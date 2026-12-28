@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { mkdir, mkdtemp, open, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, open, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { documentFolderPattern, type EventEnvelope, eventEnvelopeSchema } from "@vera/shared";
@@ -155,7 +155,7 @@ async function harness(
   const db = service.getDatabase();
   const row = () =>
     db.prepare("SELECT * FROM documents WHERE path='docs/board.md'").get() as
-      | { sha256: string; status: string }
+      | { id: number; sha256: string; status: string; mtime: string }
       | undefined;
   return { root, folder, service, db, events, row, files, settings };
 }
@@ -276,7 +276,7 @@ it("synchronizes real watcher add/change/unlink with document rows and events", 
   expect(h.events.some((e) => e.topic === "workbench" && e.event.type === "index.progress")).toBe(true);
 }, 25000);
 
-it("debounces bursts for one second and skips identical hashes without processing/events", async () => {
+it("debounces bursts for one second and skips identical hashes without processing", async () => {
   let calls = 0;
   const h = await harness(async () => {
     calls++;
@@ -296,11 +296,20 @@ it("debounces bursts for one second and skips identical hashes without processin
       { timeout: 7000 },
     )
     .toBe(true);
-  expect(h.row()).toEqual(saved);
+  const rewritten = (await lstat(join(h.folder, "docs/board.md"))).mtime.toISOString();
+  expect(h.row()).toMatchObject({
+    id: saved?.id,
+    sha256: saved?.sha256,
+    status: "indexed",
+    mtime: rewritten,
+  });
   expect(calls).toBe(1);
   expect(
-    h.events.slice(marker).filter((e) => e.topic === "workbench" && e.event.type === "index.document"),
-  ).toEqual([]);
+    h.events
+      .slice(marker)
+      .filter((e) => e.topic === "workbench" && e.event.type === "index.document")
+      .map((e) => (e.event.type === "index.document" ? e.event.document?.mtime : undefined)),
+  ).toEqual(saved?.mtime === rewritten ? [] : [rewritten]);
   await writeFile(join(h.folder, "docs/board.md"), "two");
   await new Promise((resolve) => setTimeout(resolve, 200));
   await writeFile(join(h.folder, "docs/board.md"), "three");

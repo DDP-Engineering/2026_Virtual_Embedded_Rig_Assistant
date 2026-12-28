@@ -29,3 +29,31 @@ entries:
       ro: Pagina de instalare offline spune ce îi trebuie AppImage-ului Linux și mărimea reală a kitului.
       de: Die Seite zur Offline-Installation nennt, was das Linux-AppImage braucht, und die echte Kit-Größe.
       fr: La page d’installation hors ligne dit ce qu’il faut à l’AppImage Linux et la vraie taille du kit.
+  - category: fixed
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: A document stays in search results after its file was saved again without changes.
+      ro: Un document rămâne în rezultatele căutării după ce fișierul a fost salvat din nou neschimbat.
+      de: Ein Dokument bleibt in den Suchergebnissen, wenn seine Datei unverändert neu gespeichert wurde.
+      fr: Un document reste dans les résultats après un nouvel enregistrement du fichier sans changement.
+  - category: fixed
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: On Windows, document folder patterns and search path filters ignore upper and lower case.
+      ro: Pe Windows, tiparele de foldere și filtrele de cale ale căutării ignoră literele mari și mici.
+      de: Unter Windows ignorieren Ordnermuster und Pfadfilter der Suche die Groß- und Kleinschreibung.
+      fr: Sous Windows, les motifs de dossiers et les filtres de chemin ignorent majuscules et minuscules.
+  - category: fixed
+    topic: { en: Plugins, ro: Pluginuri, de: Plugins, fr: Plugins }
+    text:
+      en: An offline kit with a missing or damaged index is refused instead of being used unchecked.
+      ro: Un kit offline cu index lipsă sau deteriorat este refuzat, nu folosit fără verificare.
+      de: Ein Offline-Kit mit fehlendem oder beschädigtem Index wird abgelehnt statt ungeprüft benutzt.
+      fr: Un kit hors ligne à l’index manquant ou abîmé est refusé au lieu d’être utilisé sans contrôle.
+  - category: improved
+    topic: { en: Command line, ro: Linie de comandă, de: Kommandozeile, fr: Ligne de commande }
+    text:
+      en: A run that had to deny a request because nobody could answer now ends with an error code.
+      ro: O rulare care a refuzat o cerere fiindcă nimeni nu putea răspunde se încheie cu cod de eroare.
+      de: Ein Lauf, der eine Anfrage ablehnen musste, weil niemand antworten konnte, endet mit Fehlercode.
+      fr: Une exécution qui a refusé une demande faute de réponse possible finit avec un code d’erreur.

@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { workbenchSchema } from "@vera/shared";
@@ -8,6 +8,7 @@ import { DocumentsRepository } from "../storage/repos/documents.js";
 import { schemaSql } from "../storage/schema.js";
 import { type DocumentProcessor, type DocumentResult, Ingester } from "./ingest.js";
 import { inspectSource } from "./inspect.js";
+import { DocumentKnowledge } from "./search.js";
 
 const cleanup: (() => Promise<unknown>)[] = [];
 afterEach(async () => {
@@ -28,14 +29,19 @@ async function fixture(process: DocumentProcessor) {
     name: "Board",
     docs: { include: ["docs/**"], exclude: [] },
   });
+  const published: (string | undefined)[] = [];
+  /** How far the ingester's clock runs behind the real one. */
+  const clock = { behindMs: 0 };
   const open = () => {
     const ingest = new Ingester({
       root,
       db,
       config: () => config,
       assertWritable: () => {},
-      now: () => new Date(),
-      emit: () => {},
+      now: () => new Date(Date.now() - clock.behindMs),
+      emit: (event) => {
+        if (event.type === "index.document") published.push(event.document?.mtime);
+      },
       process,
     });
     cleanup.push(() => ingest.close());
@@ -43,6 +49,13 @@ async function fixture(process: DocumentProcessor) {
   };
   const f = {
     path: join(root, "docs/a.md"),
+    clock,
+    published,
+    chunks: () => (db.prepare("SELECT count(*) AS n FROM chunks").get() as { n: number }).n,
+    found: async (query: string) =>
+      (
+        await new DocumentKnowledge(root, db).search({ query, mode: "keyword" }, new AbortController().signal)
+      ).results.map((hit) => hit.path),
     ingest: open(),
     rows: new DocumentsRepository(db),
     reconcile: async () => {
@@ -85,6 +98,66 @@ it("does not read an indexed file again until its size or time changes or the us
   await f.ingest.reindex();
   expect(inspect).toHaveBeenCalledTimes(3);
   expect(process).toHaveBeenCalledTimes(3);
+});
+
+it("stores the new time of a file whose content did not change, without processing it again", async () => {
+  const { inspect, process, port } = processor(indexed);
+  const f = await fixture(port);
+  await writeDated(f.path, "# A", 60);
+  // Indexed 45 s ago and touched 30 s ago: only a new indexing time lets the next pass skip the file.
+  f.clock.behindMs = 45_000;
+  await f.reconcile();
+  f.clock.behindMs = 0;
+  const sha256 = f.rows.get("docs/a.md")?.sha256;
+  const touched = await touch(f.path, 30);
+  await f.reconcile();
+  expect(process).toHaveBeenCalledTimes(1);
+  expect(f.rows.get("docs/a.md")).toMatchObject({ status: "indexed", sha256, mtime: touched });
+  await f.reconcile();
+  expect(inspect).toHaveBeenCalledTimes(2);
+});
+
+const marked = async (): Promise<DocumentResult> => ({
+  status: "indexed",
+  chunks: [{ text: "Touchproof1234 marker", locator: { type: "lines", start: 1, end: 1 } }],
+});
+/** Changes only the time of a file and returns the time the disk then holds. */
+async function touch(path: string, secondsAgo: number) {
+  const at = new Date(Date.now() - secondsAgo * 1000);
+  await utimes(path, at, at);
+  return (await lstat(path)).mtime.toISOString();
+}
+
+it("keeps the chunks and the search hit of a touched file and publishes its row once", async () => {
+  const { process, port } = processor(marked);
+  const f = await fixture(port);
+  await writeDated(f.path, "# A", 60);
+  await f.reconcile();
+  expect(await f.found("Touchproof1234")).toEqual(["docs/a.md"]);
+  f.published.length = 0;
+  const touched = await touch(f.path, 30);
+  await f.reconcile();
+  expect(process).toHaveBeenCalledTimes(1);
+  expect(f.chunks()).toBe(1);
+  expect(f.published).toEqual([touched]);
+  expect(await f.found("Touchproof1234")).toEqual(["docs/a.md"]);
+});
+
+it("stores the new time of a touched file that is processed again only for its missing embeddings", async () => {
+  const { process, port } = processor(async () => ({
+    ...(await marked()),
+    semantic: { unavailable: "no model" },
+  }));
+  const f = await fixture(Object.assign(port, { modelId: () => "fixture" }));
+  await writeDated(f.path, "# A", 60);
+  await f.reconcile();
+  await f.reopen();
+  const touched = await touch(f.path, 30);
+  await f.reconcile();
+  expect(process).toHaveBeenCalledTimes(2);
+  expect(f.rows.get("docs/a.md")).toMatchObject({ status: "indexed", mtime: touched });
+  expect(f.chunks()).toBe(1);
+  expect(await f.found("Touchproof1234")).toEqual(["docs/a.md"]);
 });
 
 it("reads a file again when it was indexed right after its last write", async () => {
