@@ -16,7 +16,8 @@ outside that queue, allowing close/switch to abort its processor.
 
 Eligible ordinary files are hashed with SHA-256 using bounded asynchronous reads.
 An unchanged successful/pending/unsupported record is skipped. Failed records
-retry. Changed content invalidates derived rows before becoming pending. PDF
+retry. Changed content invalidates derived rows before becoming pending. A file that changed in
+two attempts in a row stays pending until it was unchanged for 30 s (REQ-REL-f5bf9b57). PDF
 and office limit is docs.maxFileMB (100 MiB when unset, at most 500) and the Markdown, HTML and text limit
 is the resolved Maximum text file size (20 MiB by default, at most 64), inclusive (REQ-FUNC-133f57ee); later checks accept
 up to those largest values (REQ-FUNC-486d6a86). Larger files become unsupported with stable reason

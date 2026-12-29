@@ -14,14 +14,14 @@ title = "Background document synchronization"
 status = "active"
 
 requirement = """
-While a workbench has owned writable storage, its ingest service shall synchronize eligible ordinary files of the supported document types selected by docs.include minus docs.exclude and shared ignore rules, using a debounce of the resolved Indexing pause (1000 ms when unset) that defers a run of uninterrupted changes by at most 10 s or the pause when longer, a serial queue and SHA-256 idempotency, reading an indexed file again only after its size or modification time changes or on Reindex, with truthful pending/processor-result statuses, stable unsupported size/binary reasons, bounded reads and document/progress events under safe close and ownership checks.
+While a workbench has owned writable storage, its ingest service shall synchronize eligible ordinary files of the supported document types selected by docs.include minus docs.exclude and shared ignore rules, using a debounce of the resolved Indexing pause (1000 ms when unset) that defers a run of uninterrupted changes by at most 10 s or the pause when longer, except changes to a file that waits because it changed during two attempts in a row, a serial queue and SHA-256 idempotency, reading an indexed file again only after its size or modification time changes or on Reindex, with truthful pending/processor-result statuses, stable unsupported size/binary reasons, bounded reads and document/progress events under safe close and ownership checks.
 """
 
-verification = "Real watcher and SQLite integration: add/edit/delete ordinary files and inspect rows/events; rewrite identical bytes and observe no processing and no further document event once the row holds the file's time (REQ-DATA-e47a3e19); check an indexed file is not read again until its size or time changes or Reindex; check indexing waits the Indexing pause and a continuous run of changes starts a pass within 10 s; test exact text/PDF size limits, other file types not recorded, processor statuses/failures, ignores/links, owner loss and shutdown. Strict shared contract tests reject invalid requests/events."
+verification = "Real watcher and SQLite integration: add/edit/delete ordinary files and inspect rows/events; rewrite identical bytes and observe no processing and no further document event once the row holds the file's time (REQ-DATA-e47a3e19); check an indexed file is not read again until its size or time changes or Reindex; check indexing waits the Indexing pause and a continuous run of changes starts a pass within 10 s and (injected watcher) a change to a waiting file starts none; test exact text/PDF size limits, other file types not recorded, processor statuses/failures, ignores/links, owner loss and shutdown. Strict shared contract tests reject invalid requests/events."
 
 affected_paths = ["05_Software/src/libraries/core/src/knowledge/", "05_Software/src/libraries/core/src/workbench/service.ts", "05_Software/src/libraries/core/src/index.ts", "05_Software/src/libraries/core/package.json", "05_Software/package-lock.json", "05_Software/src/libraries/shared/src/documents.ts", "05_Software/src/libraries/shared/src/documents-ipc.test.ts", "05_Software/src/libraries/shared/src/events.ts", "05_Software/src/libraries/shared/src/index.ts", "05_Software/src/apps/desktop/src/main/events.ts", "05_Software/src/apps/desktop/src/main/events.test.ts", "05_Software/src/apps/desktop/src/preload/bridge.test.ts", "05_Software/tests/e2e/ingest.spec.ts"]
 
-linked_tests = ["05_Software/src/libraries/core/src/knowledge/ingest.test.ts", "05_Software/src/libraries/shared/src/documents-ipc.test.ts", "05_Software/src/apps/desktop/src/main/events.test.ts", "05_Software/src/apps/desktop/src/preload/bridge.test.ts", "05_Software/tests/e2e/ingest.spec.ts", "05_Software/src/libraries/core/src/knowledge/ingest-selection.test.ts", "05_Software/src/libraries/core/src/knowledge/ingest-unchanged.test.ts"]
+linked_tests = ["05_Software/src/libraries/core/src/knowledge/ingest.test.ts", "05_Software/src/libraries/shared/src/documents-ipc.test.ts", "05_Software/src/apps/desktop/src/main/events.test.ts", "05_Software/src/apps/desktop/src/preload/bridge.test.ts", "05_Software/tests/e2e/ingest.spec.ts", "05_Software/src/libraries/core/src/knowledge/ingest-selection.test.ts", "05_Software/src/libraries/core/src/knowledge/ingest-unchanged.test.ts", "05_Software/src/libraries/core/src/knowledge/ingest-changing.test.ts"]
 
 
 spec = "specs/REQ-FUNC-a93d863d.md"
@@ -30,4 +30,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-12
-updated = 2026-12-28
+updated = 2026-12-29

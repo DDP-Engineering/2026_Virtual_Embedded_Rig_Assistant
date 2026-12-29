@@ -1,4 +1,4 @@
-import { lstatSync } from "node:fs";
+import { lstatSync, type Stats } from "node:fs";
 import { lstat } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
 import {
@@ -143,9 +143,18 @@ function watchTargets(root: string, docs: WorkbenchConfig["docs"]): string[] {
   ].sort();
 }
 const isGitignore = (rel: string) => rel === ".gitignore" || rel.endsWith("/.gitignore");
+/** The watcher reports a path in the spelling of its pattern, which on Windows can differ from the disk's. */
+const watchedKey = (path: string) => (process.platform === "win32" ? path.toLowerCase() : path);
 const RACY_MS = 2000;
 const MAX_DEFER_MS = 10_000;
 const EMBEDDING_RETRY_MS = 10 * 60_000;
+const QUIET_MS = 30_000;
+const sameFile = (a: Stats, b: Stats) =>
+  a.ino === b.ino &&
+  a.dev === b.dev &&
+  a.size === b.size &&
+  a.mtimeMs === b.mtimeMs &&
+  a.ctimeMs === b.ctimeMs;
 const embeddingFailureKey = (path: string, sha256: string | null, modelId: string) =>
   JSON.stringify([path, sha256, modelId]);
 
@@ -185,6 +194,11 @@ export class Ingester {
   private readonly crashes = new Map<string, number>();
   private readonly attempted = new Set<string>();
   private readonly settled = new Map<string, number>();
+  /** Files that changed during their last attempts; from the second in a row each waits while `quiet` runs. */
+  private readonly changing = new Map<
+    string,
+    { attempts: number; quiet?: ReturnType<typeof setTimeout> | undefined }
+  >();
   private skipped(rel: string, directory: boolean): boolean {
     return skipEntry(rel, directory, this.ignored, this.excluded);
   }
@@ -232,7 +246,7 @@ export class Ingester {
       followSymlinks: false,
       ignored: (path, stats) => {
         const rel = relative(this.options.root, path).split(sep).join("/");
-        const policyPath = process.platform === "win32" ? rel.toLowerCase() : rel;
+        const policyPath = watchedKey(rel);
         if (
           policyPath === ".vera" ||
           policyPath === ".vera/.veraignore" ||
@@ -263,7 +277,9 @@ export class Ingester {
     watcher.on("all", (event, path) => {
       if (cancelled || failed || this.watcher !== watcher) return;
       const rel = relative(this.options.root, path).split(sep).join("/");
-      const policyPath = process.platform === "win32" ? rel.toLowerCase() : rel;
+      const waits = (event === "change" || event === "add") && this.restartWait(rel);
+      if (waits && event === "change") return;
+      const policyPath = watchedKey(rel);
       if (policyPath === ".vera/.veraignore" || policyPath === ".vera/workbench.yaml") {
         this.refreshPolicy();
         this.request();
@@ -446,7 +462,7 @@ export class Ingester {
           this.attempted.clear();
           this.crashes.clear();
           this.settled.clear();
-        }
+        } else this.forgetChanges(() => true);
         await this.runPass(!failedOnly);
       } finally {
         this.reindexRuns--;
@@ -573,6 +589,8 @@ export class Ingester {
       return;
     }
     const selected = new Set([...paths, ...skipped]);
+    const present = new Set([...selected].map(watchedKey));
+    this.forgetChanges((key) => !present.has(key));
     await this.publications.run(async () => {
       if (this.closed) return;
       const rebuild = clear || this.chunkingChanged();
@@ -605,7 +623,7 @@ export class Ingester {
       this.status.notifySoon();
       if (status === "failed") failed++;
       else done++;
-      incomplete ||= status === "pending";
+      incomplete ||= status === "pending" && !this.waiting(path);
       exceptions ||= status !== "indexed";
       pending--;
       progress();
@@ -663,6 +681,35 @@ export class Ingester {
     });
   }
 
+  private waiting(path: string): boolean {
+    return this.changing.get(watchedKey(path))?.quiet !== undefined;
+  }
+  /** Lets a file that changed in two attempts in a row wait from now on; returns false for any other file. */
+  private restartWait(path: string): boolean {
+    const change = this.changing.get(watchedKey(path));
+    if (this.closed || !change || change.attempts < 2) return false;
+    clearTimeout(change.quiet);
+    change.quiet = setTimeout(() => {
+      change.quiet = undefined;
+      this.request();
+    }, QUIET_MS);
+    return true;
+  }
+  private forgetChanges(matches: (key: string) => boolean): void {
+    for (const [key, change] of this.changing)
+      if (matches(key)) {
+        clearTimeout(change.quiet);
+        this.changing.delete(key);
+      }
+  }
+  private changedMeanwhile(path: string): "pending" {
+    const change = this.changing.get(watchedKey(path)) ?? { attempts: 0 };
+    change.attempts++;
+    this.changing.set(watchedKey(path), change);
+    if (!this.restartWait(path)) this.request();
+    return "pending";
+  }
+
   private needsEmbedding(doc: DocumentRecord): boolean {
     const modelId = this.embeddingModelId();
     const db = this.options.db;
@@ -689,7 +736,15 @@ export class Ingester {
     }
   }
   private async ingest(guard: PathGuard, path: string): Promise<DocumentStatus> {
-    const status = await this.ingestOnce(guard, path);
+    let status = await this.ingestOnce(guard, path);
+    // A file that has just begun to wait may still have its old row; the second call records it as pending.
+    if (status === "pending" && this.waiting(path) && this.rows.get(path)?.status !== "pending")
+      status = await this.ingestOnce(guard, path);
+    if (status !== "pending") {
+      // A change reported during a successful attempt may be older or newer than what was read.
+      if (this.waiting(path)) this.request();
+      this.forgetChanges((key) => key === watchedKey(path));
+    }
     const row = this.rows.get(path);
     if (row?.sha256 && ["needs_ocr", "failed", "unsupported"].includes(row.status))
       this.settled.set(path, this.options.now().getTime());
@@ -717,11 +772,13 @@ export class Ingester {
     }
     let retainIndex = false;
     let preserveOnInspectionFailure = false;
+    let started: Stats | undefined;
     let attemptedSettings = this.options.config().embeddings;
     const attemptKey = (hash: string) => JSON.stringify([path, hash, attemptedSettings]);
     try {
       const target = await this.ordinary(guard, path);
       const before = await lstat(target.absolute);
+      started = before;
       record = { ...record, bytes: before.size, mtime: before.mtime.toISOString() };
       preserveOnInspectionFailure =
         old?.status === "indexed" &&
@@ -741,6 +798,10 @@ export class Ingester {
       if (kind === "other") {
         await this.publishStatus({ ...record, status: "unsupported", error: "TYPE_UNSUPPORTED" });
         return "unsupported";
+      }
+      if (this.waiting(path)) {
+        if (old?.status !== "pending") await this.publishStatus(record);
+        return "pending";
       }
       if (
         old?.status === "indexed" &&
@@ -773,22 +834,9 @@ export class Ingester {
         identity: { ino: before.ino, dev: before.dev },
         signal: this.abort.signal,
       });
-      if (inspection.status === "changed") {
-        this.request();
-        return "pending";
-      }
+      if (inspection.status === "changed") return this.changedMeanwhile(path);
       await this.ordinary(guard, path);
-      const final = await lstat(target.absolute);
-      if (
-        final.ino !== before.ino ||
-        final.dev !== before.dev ||
-        final.size !== before.size ||
-        final.mtimeMs !== before.mtimeMs ||
-        final.ctimeMs !== before.ctimeMs
-      ) {
-        this.request();
-        return "pending";
-      }
+      if (!sameFile(await lstat(target.absolute), before)) return this.changedMeanwhile(path);
       record.sha256 = inspection.sha256;
       const unchanged = old?.sha256 === record.sha256 && old.kind === kind;
       preserveOnInspectionFailure = false;
@@ -838,16 +886,7 @@ export class Ingester {
       return await this.publications.run(async () => {
         if (this.closed) return "pending";
         const current = await lstat((await this.ordinary(guard, path)).absolute);
-        if (
-          current.ino !== before.ino ||
-          current.dev !== before.dev ||
-          current.size !== before.size ||
-          current.mtimeMs !== before.mtimeMs ||
-          current.ctimeMs !== before.ctimeMs
-        ) {
-          this.request();
-          return "pending";
-        }
+        if (!sameFile(current, before)) return this.changedMeanwhile(path);
         if (this.closed) return "pending";
         if (
           JSON.stringify(embeddings) !== JSON.stringify(this.options.config().embeddings) ||
@@ -919,6 +958,11 @@ export class Ingester {
           this.request();
           return "pending";
         }
+        const current = await this.ordinary(guard, path)
+          .then((target) => lstat(target.absolute))
+          .catch(() => undefined);
+        if (this.closed) return "pending";
+        if (started && current && !sameFile(current, started)) return this.changedMeanwhile(path);
         const lost = error as { retry?: unknown; crashed?: unknown } | null;
         const preserve =
           retainIndex || (preserveOnInspectionFailure && rebuildingEmbeddings(this.options.db));
@@ -958,6 +1002,7 @@ export class Ingester {
       this.closed = true;
       this.status.cancel();
       if (this.timer) clearTimeout(this.timer);
+      this.forgetChanges(() => true);
       this.abort.abort();
       this.cancelReady();
       await this.watcherUpdates;

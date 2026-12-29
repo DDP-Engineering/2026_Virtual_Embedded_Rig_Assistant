@@ -28,6 +28,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - After a model change the context indicator no longer shows the percentage of the previous model.
 - The diagnostics bundle masks secrets before it cuts text, and more names, curl logins and Git Bash paths.
 - Plugins installed from a signed bundled catalog keep their tools after an app update; reinstall earlier ones once.
+- A document that keeps changing while it is indexed waits until it is unchanged for 30 s, not in an endless loop.
 - A changed chunk size or overlap rebuilds the document index; before, only Reindex applied it.
 - `delivery:vera` packages the signed plugin catalog of the same commit instead of rebuilding it unsigned.
 

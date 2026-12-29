@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-29342d68"
+
+title = "Finish indexing without a document that keeps changing"
+
+status = "active"
+
+requirement = """
+While a document waits for its file to stay unchanged, the ingest service shall record it as pending and treat the pass as finished once every other selected document is processed, including the completion of an embedding model rebuild.
+"""
+
+verification = "Core ingest tests: with one waiting and one indexed document the phase is settled-with-exceptions, the waiting row is pending without chunks, and a change to the waiting file starts no pass; during a model rebuild the rebuild marker is removed and semantic search ranks the other document."
+
+affected_paths = ["05_Software/src/libraries/core/src/knowledge/ingest.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/knowledge/ingest-changing.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "One growing file kept the whole workbench on keyword search during a model change."
+
+created = 2026-12-29
+updated = 2026-12-29

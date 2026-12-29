@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-f5bf9b57"
+
+title = "Wait for a quiet period before reprocessing a document that keeps changing"
+
+status = "active"
+
+requirement = """
+If a document file changes while VERA reads or processes it in two consecutive attempts, then the ingest service shall start the next attempt only when 30 s have passed since the last change it saw to that file, or on Reindex.
+"""
+
+verification = "Core ingest tests with an injected watcher and a source that grows while it is hashed, extracted or embedded: after two attempts further reconciliations do not read the file and store no failure; when its 30 s timer ends the file is processed and found by search. A watched change restarts the timer, also in another letter case on Windows, after a delete and recreate, and when the timer has ended but the pass has not reached the file; two waiting files keep separate timers. Boundaries: one change during processing is retried without a further request; Reindex processes a waiting file, the retry of failed documents does not; deletion and close end the timer."
+
+affected_paths = ["05_Software/src/libraries/core/src/knowledge/ingest.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/knowledge/ingest-changing.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "A capture file that a tool keeps writing was read and embedded without end and never became searchable."
+
+created = 2026-12-29
+updated = 2026-12-29

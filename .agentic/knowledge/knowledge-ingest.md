@@ -143,6 +143,12 @@ while .vera content stays permanently excluded from indexed documents.
 - Same hash skips completed/pending/unsupported content; failed content retries.
   Supported input starts pending, and indexedAt is set only for a successful
   supplied processor. A changed source during processing schedules reconciliation.
+- A file that changed in two attempts in a row, while it was hashed, extracted or embedded, waits
+  while its own timer in `changing` runs, until 30 s have passed since its last seen change; one change is
+  retried at once (REQ-REL-f5bf9b57). Its row is pending without chunks, a watched change only restarts the
+  wait, and the pass and a model rebuild finish without it (REQ-REL-29342d68). Reindex ends the wait; the
+  retry of failed documents does not. A processing error counts as such a change when the file differs from
+  its state at the start. Keys ignore letter case on Windows, where the watcher reports the pattern's spelling.
 - Ownership is checked before synchronous SQLite mutations. Read-only workbenches
   keep private snapshots and run no watcher. Close/switch aborts and drains ingest
   before lock release/storage close; failed release restores observation.
@@ -161,6 +167,7 @@ while .vera content stays permanently excluded from indexed documents.
 | Selection/hash/limits/status/processing | Ingester | ingest.test.ts |
 | Count guard, approval margin, top folders | knowledge/guard.ts, Ingester.reconcile | guard.test.ts; ingest-guard.test.ts (generated 12,000-file workbench, ~2 min) |
 | Invalidation/publication/indexes | DocumentsRepository | real schema FTS/synthetic embedding cases and processor/watcher/search integration |
+| File that changes while it is processed | Ingester.changing | ingest-changing.test.ts |
 | Embedding rebuild, restart and failure | Ingester, repos/embedding-rebuild.ts | embedding-ingest.test.ts; tests/e2e/embedding-models.spec.ts |
 | Lifecycle | WorkbenchService | ingest and workbench service tests |
 | IPC/event shape | shared contracts, main/events | documents-ipc and main events tests; native ingest |
