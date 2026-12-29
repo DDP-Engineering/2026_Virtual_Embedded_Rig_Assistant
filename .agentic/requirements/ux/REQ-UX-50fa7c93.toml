@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-50fa7c93"
+
+title = "Show a scheduled run that waits for the user"
+
+status = "active"
+
+requirement = """
+While the session of a running scheduled run waits for the user, the Scheduled tasks page shall show as the result of that run, in the list and in the editor, Needs approval for an approval and Needs answer for a question or a plan decision, in the interface language, instead of Running.
+"""
+
+verification = "Component test in four languages: a running run whose session waits for an approval, for an answer or for a plan decision shows the text for it in the list and in the editor and still opens its session; the same run without a waiting session, and with the activity not yet known, shows Running; a finished run keeps its result whatever its session waits for; when the approval is decided the row returns to Running. App-level test: a real run in Ask shows Needs approval while its stored result is running, and Completed after the approval."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.tsx", "05_Software/src/apps/desktop/src/renderer/components/scheduled-task-run.tsx", "05_Software/src/apps/desktop/src/renderer/components/scheduled-task-editor.tsx", "05_Software/src/apps/desktop/src/renderer/App.tsx", "05_Software/help/en/scheduled-tasks.md", "05_Software/help/ro/scheduled-tasks.md", "05_Software/help/de/scheduled-tasks.md", "05_Software/help/fr/scheduled-tasks.md"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts", "05_Software/tests/e2e/scheduled-tasks.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "An unattended run in Ask waits without limit; Running hid that nothing goes on until the user answers."        # why this behavior exists, if not obvious
+
+created = 2026-12-29
+updated = 2026-12-29

@@ -126,7 +126,7 @@ Ein lokales Modell kann Minuten brauchen, um zu laden oder einen langen Prompt z
 
 Im Nachrichtenfeld erscheint eine Warnung, wenn das aktuelle Modell nur die Bildpfade erhält.
 
-VERA liest die Bildunterstützung aus den Modellkatalogen von ChatGPT und der OpenAI-API. Für LM Studio, Ollama oder einen anderen kompatiblen Endpunkt das Modell auswählen oder eingeben. Wenn es Bilder verarbeiten kann, **Akzeptiert Bilder** einschalten und **Speichern** wählen. Die Option ist für jedes Modell zunächst ausgeschaltet.
+VERA liest die Bildunterstützung aus den Modellkatalogen von ChatGPT und der OpenAI-API. Bei LM Studio schaltet **Verbindung testen** die Option **Akzeptiert Bilder** für die Modelle ein, die laut LM Studio Bilder verarbeiten; wenn Sie sie ausschalten, bleibt sie ausgeschaltet. Danach **Speichern** wählen. Für Ollama oder einen anderen kompatiblen Endpunkt ist sie zunächst ausgeschaltet: das Modell auswählen oder eingeben, die Option einschalten, wenn es Bilder verarbeiten kann, und **Speichern** wählen.
 
 Wenn der Anbieter auf einem entfernten Rechner läuft, verlässt das Bild beim Senden Ihren Computer. Das Modell erhält die Bildpixel direkt.
 

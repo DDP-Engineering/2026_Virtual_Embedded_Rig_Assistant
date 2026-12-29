@@ -96,6 +96,20 @@ export function proposedContextWindow(model: {
   const { contextWindow } = providerTokenDefaults;
   return model.loadedContextWindow ?? Math.min(model.maxContextWindow ?? contextWindow, contextWindow);
 }
+/**
+ * The models with image input after a discovery: those the server newly reports as accepting images are
+ * added. A model that `known` already lists so keeps the choice of the user, who may have turned it off.
+ */
+export function proposedImageModels(
+  models: readonly { id: string; supportsImages?: boolean | undefined }[],
+  known: readonly { id: string; supportsImages?: boolean | undefined }[] | undefined,
+  imageModels: readonly string[],
+): string[] {
+  const reported = models.filter(
+    ({ id, supportsImages }) => supportsImages && !known?.find((model) => model.id === id)?.supportsImages,
+  );
+  return [...new Set([...imageModels, ...reported.map(({ id }) => id)])];
+}
 export function newConnectionOutputTokens(contextWindow: number): number {
   return Math.max(1, Math.min(16384, Math.floor(contextWindow / 4)));
 }

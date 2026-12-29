@@ -4,6 +4,7 @@ import {
   customConfigSchema,
   newConnectionOutputTokens,
   proposedContextWindow,
+  proposedImageModels,
 } from "./providers.js";
 
 it("detects image input from a model's declared modalities", () => {
@@ -37,4 +38,22 @@ it("proposes the loaded context of a discovered model, else its maximum capped a
   expect(proposedContextWindow({})).toBe(32768);
   expect(proposedContextWindow({ maxContextWindow: 262144, loadedContextWindow: 65536 })).toBe(65536);
   expect(proposedContextWindow({ maxContextWindow: 262144, loadedContextWindow: 4096 })).toBe(4096);
+});
+
+it("turns on images for models newly reported as accepting them and keeps every other choice", () => {
+  const sees = { id: "sees", supportsImages: true };
+  const reads = { id: "reads", supportsImages: false };
+  const silent = { id: "silent" };
+  const models = [sees, reads, silent];
+  expect(proposedImageModels(models, undefined, [])).toEqual(["sees"]);
+  expect(proposedImageModels(models, undefined, ["silent", "reads", "sees"])).toEqual([
+    "silent",
+    "reads",
+    "sees",
+  ]);
+  // Known as accepting images and off: the user turned it off.
+  expect(proposedImageModels(models, [sees], [])).toEqual([]);
+  // Saved before LM Studio reported it, or reported otherwise then.
+  expect(proposedImageModels(models, [{ id: "sees" }], [])).toEqual(["sees"]);
+  expect(proposedImageModels(models, [{ id: "sees", supportsImages: false }], [])).toEqual(["sees"]);
 });

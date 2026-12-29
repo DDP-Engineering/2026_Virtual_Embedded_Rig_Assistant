@@ -82,7 +82,11 @@ strict public projections. Renderer holds a password draft until save/cancel and
   picker and the workbench default list (REQ-FUNC-701b5178).
 - Settings > Providers stores the Accepts images switch by exact model ID within each custom
   connection. The enabled IDs are saved and returned as imageModels. An absent or empty list leaves
-  every model off. LM Studio rediscovery preserves the saved choices by ID. A discovered model without
+  every model off. After an LM Studio discovery `proposedImageModels` (shared providers.ts) adds the models that LM
+  Studio newly reports as accepting images (`capabilities.vision`, kept in the profile as `supportsImages`), in the
+  Desktop editor and the terminal editor; a model the connection already knew as such keeps the user's choice, and
+  the Desktop editor remembers the choices per address while it is open
+  (REQ-FUNC-e361a8ea). LM Studio rediscovery preserves the saved choices by ID. A discovered model without
   saved settings is proposed `proposedContextWindow` (shared providers.ts): its loaded context, else its maximum
   capped at 32,768 (REQ-FUNC-44736978), in the Desktop editor and the terminal editor. The Desktop editor remembers which limits are
   still its proposal and proposes the two limits again on the next Test, keeping temperature and reasoning,

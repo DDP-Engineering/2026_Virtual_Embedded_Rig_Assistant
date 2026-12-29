@@ -168,6 +168,8 @@ Paths below are relative to 05_Software.
 - src/apps/desktop/src/renderer/components/scheduled-task-editor.tsx — the editor and the last runs.
 - src/apps/desktop/src/renderer/components/scheduled-task-when.tsx — the fields of the time and their draft.
 - src/apps/desktop/src/renderer/components/scheduled-task-run.tsx — the result of a run and the errors of a task.
+  A `running` run whose session waits for the user shows Needs approval or Needs answer (REQ-UX-50fa7c93); the page
+  takes that from the session activity of `App`, the stored result stays `running`.
 - src/apps/desktop/src/renderer/lib/schedule-format.ts — times in words, in the interface language.
 - src/apps/desktop/src/renderer/components/scheduled-tasks.test.ts — list and editor with a replaced API;
   scheduled-tasks-app.test.ts — the page in the whole app with the mock API (renderer/mocks/schedule.ts).

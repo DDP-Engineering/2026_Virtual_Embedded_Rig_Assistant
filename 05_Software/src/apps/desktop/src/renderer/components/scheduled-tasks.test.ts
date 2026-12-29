@@ -6,6 +6,7 @@ import {
   defaultSettings,
   type ListedTask,
   type Request,
+  type SessionActivity,
   type TaskRun,
   type TaskWorkbenchValues,
   veraError,
@@ -141,25 +142,30 @@ async function mount(patch: Partial<Props> = {}) {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  await act(async () =>
-    root.render(
-      createElement(
-        QueryClientProvider,
-        { client: new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } }) },
-        createElement(ScheduledTasks, {
-          workbenches: [rig, pump].map((bench) => ({ ...bench, lastOpened: at(1, 0), missing: false })),
-          activeFolder: rig.folder,
-          closingStops: false,
-          openTraySetting,
-          openSession,
-          dirtyChanged,
-          ...patch,
-        }),
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
+  const update = (changed: Partial<Props> = {}) =>
+    act(async () =>
+      root.render(
+        createElement(
+          QueryClientProvider,
+          { client },
+          createElement(ScheduledTasks, {
+            activity: undefined,
+            workbenches: [rig, pump].map((bench) => ({ ...bench, lastOpened: at(1, 0), missing: false })),
+            activeFolder: rig.folder,
+            closingStops: false,
+            openTraySetting,
+            openSession,
+            dirtyChanged,
+            ...patch,
+            ...changed,
+          }),
+        ),
       ),
-    ),
-  );
+    );
+  await update();
   await settle();
-  return { openSession, openTraySetting, dirtyChanged };
+  return { openSession, openTraySetting, dirtyChanged, update };
 }
 const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
 const all = (selector: string, within: ParentNode = document) =>
@@ -205,6 +211,8 @@ const hold = (held: string) => {
   }) as never);
   return async () => {
     release();
+    await settle();
+    // React Query reports the answer in a timer that starts after the first one of settle.
     await settle();
   };
 };
@@ -397,6 +405,44 @@ describe("list", () => {
     expect(one("[data-run-gone]", row(1)).textContent).toContain("no longer");
     expect(one("[data-run-result]", row(2)).tagName).not.toBe("BUTTON");
   });
+
+  const activity = (patch: Partial<SessionActivity["sessions"][number]>): SessionActivity[] => [
+    {
+      workbenchId: rig.id,
+      name: rig.name,
+      folder: rig.folder,
+      foreground: false,
+      sessions: [{ id: sessionId, title: "Task 1", status: "running", ...patch }],
+    },
+  ];
+  const questionId = "q_01ARZ3NDEKTSV4RRFFQ69G5FAV" as never;
+  it.each(["en", "ro", "de", "fr"])(
+    "says in the list and the editor that a running run waits for the user in %s",
+    async (language) => {
+      await i18n.changeLanguage(language);
+      const active = run(1, { result: "running", finishedAt: null });
+      const other = run(2, { result: "running", finishedAt: null, sessionId: `${sessionId.slice(0, -1)}W` });
+      tasks = [task(1, { runs: [run(0), active] }), task(2, { runs: [run(1)] }), task(3, { runs: [other] })];
+      const texts = (selector = "[data-run-result]") => all(selector).map((node) => node.textContent);
+      const running = i18n.t("schedule.result.running");
+      const completed = i18n.t("schedule.result.completed");
+      const { update, openSession } = await mount();
+      // The activity is not known yet.
+      expect(texts()).toEqual([running, completed, running]);
+      await update({ activity: activity({ status: "awaiting_approval" }) });
+      expect(texts()).toEqual([i18n.t("activity.approval"), completed, running]);
+      await click(one("button[data-run-result]", row(1)));
+      expect(openSession).toHaveBeenCalledOnce();
+      await update({ activity: activity({}) });
+      expect(texts()).toEqual([running, completed, running]);
+      await update({ activity: activity({ pendingQuestionId: questionId, pendingPlanDecision: true }) });
+      expect(texts()).toEqual([i18n.t("activity.question"), completed, running]);
+      await click(action("edit-task", row(1)));
+      expect(texts("[data-task-runs] [data-run-result]")).toEqual([i18n.t("activity.question"), completed]);
+      await update({ activity: activity({ status: "awaiting_approval" }) });
+      expect(texts("[data-task-runs] [data-run-result]")).toEqual([i18n.t("activity.approval"), completed]);
+    },
+  );
 
   it("shows a run that a later time of the task was skipped for, while it is active and when it ended", async () => {
     const skipped = (hour: number, reason: TaskRun["reason"] = "time") =>

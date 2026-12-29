@@ -33,9 +33,12 @@ afterEach(async () => {
   container?.remove();
   vi.clearAllMocks();
 });
-async function discover(initial: ProviderList["custom"][number] | null) {
+async function discover(
+  initial: ProviderList["custom"][number] | null,
+  models: unknown[] = discovered.models,
+) {
   await i18n.changeLanguage("en");
-  vi.mocked(api.invoke).mockResolvedValue(discovered as never);
+  vi.mocked(api.invoke).mockResolvedValue({ baseUrl, models } as never);
   const save = vi.fn(async (_request: ProviderSave, done: () => void) => done());
   container = document.createElement("div");
   document.body.append(container);
@@ -51,8 +54,8 @@ async function discover(initial: ProviderList["custom"][number] | null) {
   return {
     user,
     save,
-    test: (models: typeof discovered.models) => {
-      vi.mocked(api.invoke).mockResolvedValue({ baseUrl, models } as never);
+    test: (models: unknown[], address = baseUrl) => {
+      vi.mocked(api.invoke).mockResolvedValue({ baseUrl: address, models } as never);
       return act(async () =>
         user.click(form.querySelector('[data-action="discover-models"]') as HTMLElement),
       );
@@ -75,6 +78,15 @@ async function discover(initial: ProviderList["custom"][number] | null) {
       act(async () =>
         user.selectOptions(form.querySelector("[data-discovered-model]") as HTMLSelectElement, id),
       ),
+    type: (selector: string, value: string) =>
+      act(async () => {
+        const field = form.querySelector(selector) as HTMLInputElement;
+        await user.clear(field);
+        await user.type(field, value);
+      }),
+    images: () => form.querySelector<HTMLInputElement>('input[role="switch"]') as HTMLInputElement,
+    toggleImages: () =>
+      act(async () => user.click(form.querySelector('input[role="switch"]') as HTMLElement)),
     submit: () =>
       act(async () =>
         user.click(form.querySelector('[data-provider-action="save-lmstudio"]') as HTMLElement),
@@ -207,4 +219,100 @@ it("proposes again on a new Test until the user changes the limits", async () =>
   await editor.typeContext("16384");
   await editor.test(big(65536) as typeof discovered.models);
   expect(editor.context()).toBe("16384");
+});
+
+const vision = [
+  { id: "sees", name: "Sees", reasoningOptions: [], supportsImages: true },
+  { id: "also", name: "Also", reasoningOptions: [], supportsImages: true },
+  { id: "reads", name: "Reads", reasoningOptions: [], supportsImages: false },
+];
+
+it("turns on images for the models LM Studio reports and leaves a switch the user turned off", async () => {
+  const editor = await discover(null, vision);
+  await editor.select("reads");
+  expect(editor.images().checked).toBe(false);
+  await editor.select("sees");
+  expect(editor.images().checked).toBe(true);
+  await editor.toggleImages();
+  await editor.test(vision as never);
+  await editor.select("sees");
+  expect(editor.images().checked).toBe(false);
+  await editor.failedTest();
+  await editor.test(vision as never);
+  await editor.select("sees");
+  expect(editor.images().checked).toBe(false);
+  await editor.submit();
+  expect(editor.save.mock.calls[0]?.[0]).toMatchObject({
+    config: {
+      imageModels: ["also"],
+      models: [{ id: "sees", supportsImages: true }, { id: "also" }, { id: "reads" }],
+    },
+  });
+});
+
+it("turns on images in a saved connection only for models it did not know as accepting them", async () => {
+  const limits = { contextWindow: 32768, maxOutputTokens: 8192 };
+  const editor = await discover(
+    {
+      id: "custom:lm-studio",
+      slug: "lm-studio",
+      name: "LM Studio",
+      baseUrl,
+      model: "sees",
+      ...limits,
+      protocol: "lmstudio",
+      models: [
+        { ...vision[0], ...limits },
+        { id: "also", name: "Also", reasoningOptions: [], ...limits },
+      ],
+      imageModels: ["reads"],
+      configured: true,
+      hint: null,
+      storage: null,
+    } as unknown as ProviderList["custom"][number],
+    vision,
+  );
+  await editor.submit();
+  expect(editor.save.mock.calls[0]?.[0]).toMatchObject({ config: { imageModels: ["reads", "also"] } });
+});
+
+it("keeps the image choices of each address apart and through an edited key", async () => {
+  const other = "http://other:1234/v1";
+  const saved = {
+    id: "custom:lm-studio",
+    slug: "lm-studio",
+    name: "LM Studio",
+    baseUrl,
+    model: "sees",
+    contextWindow: 32768,
+    maxOutputTokens: 8192,
+    protocol: "lmstudio",
+    models: [{ ...vision[0], contextWindow: 32768, maxOutputTokens: 8192 }],
+    imageModels: ["reads"],
+    configured: true,
+    hint: null,
+    storage: null,
+  } as unknown as ProviderList["custom"][number];
+  const editor = await discover(saved, [vision[0]]);
+  await editor.type("[data-discovery-endpoint]", "http://other:1234");
+  await editor.test(vision, other);
+  await editor.type("[data-discovery-endpoint]", "http://localhost:1234");
+  await editor.test([vision[0]]);
+  await editor.submit();
+  // Turned off here before; the other server turned it on only for itself.
+  expect(editor.save.mock.calls[0]?.[0]).toMatchObject({ config: { imageModels: ["reads"] } });
+});
+
+it("does not turn on images at a second address that reports none, and restores a choice after a key edit", async () => {
+  const editor = await discover(null, vision);
+  await editor.select("sees");
+  await editor.toggleImages();
+  await editor.type('input[type="password"]', "k");
+  await editor.test(vision);
+  await editor.select("sees");
+  expect(editor.images().checked).toBe(false);
+  await editor.type("[data-discovery-endpoint]", "http://other:1234");
+  await editor.test([{ ...vision[1], supportsImages: false }], "http://other:1234/v1");
+  await editor.submit();
+  expect(editor.save.mock.calls[0]?.[0]).toMatchObject({ config: { imageModels: [] } });
 });

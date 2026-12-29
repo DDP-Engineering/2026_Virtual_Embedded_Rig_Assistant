@@ -126,7 +126,7 @@ Un model local poate avea nevoie de câteva minute ca să se încarce sau să ci
 
 Caseta de mesaj afișează un avertisment când modelul curent primește doar căile imaginilor.
 
-VERA citește suportul pentru imagini din cataloagele de modele ChatGPT și API OpenAI. Pentru LM Studio, Ollama sau alt endpoint compatibil, alege ori introdu modelul. Dacă acceptă imagini, activează **Acceptă imagini** și alege **Salvează**. Opțiunea este inițial dezactivată pentru fiecare model.
+VERA citește suportul pentru imagini din cataloagele de modele ChatGPT și API OpenAI. Pentru LM Studio, **Testează conexiunea** activează **Acceptă imagini** la modelele despre care LM Studio raportează că acceptă imagini; dacă o dezactivezi, rămâne dezactivată. Alege apoi **Salvează**. Pentru Ollama sau alt endpoint compatibil, opțiunea este inițial dezactivată: alege ori introdu modelul, activeaz-o dacă modelul acceptă imagini și alege **Salvează**.
 
 O imagine trimisă unui model părăsește calculatorul dacă furnizorul rulează la distanță. Modelul primește direct pixelii imaginii.
 

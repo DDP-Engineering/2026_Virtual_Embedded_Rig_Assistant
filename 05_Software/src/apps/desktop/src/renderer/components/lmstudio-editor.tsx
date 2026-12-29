@@ -1,5 +1,10 @@
 import type { DiscoveredModel, ModelProfile, ProviderList, ProviderSave } from "@vera/shared";
-import { modelProfileSchema, newConnectionOutputTokens, proposedContextWindow } from "@vera/shared";
+import {
+  modelProfileSchema,
+  newConnectionOutputTokens,
+  proposedContextWindow,
+  proposedImageModels,
+} from "@vera/shared";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
@@ -45,13 +50,23 @@ export function LmStudioEditor({
   const proposed = useRef(new Set<string>());
   // The models last listed for baseUrl: a Test empties the list, and a failed one leaves it empty.
   const listed = useRef(initial?.models ?? []);
+  // The models and image choices last shown per address, so that one server's report does not change another's.
+  const images = useRef(
+    new Map(
+      initial ? [[initial.baseUrl, { models: initial.models ?? [], chosen: initial.imageModels ?? [] }]] : [],
+    ),
+  );
   useEffect(
     () => () => {
       generation.current++;
     },
     [],
   );
+  function rememberImages() {
+    if (models.length) images.current.set(baseUrl, { models, chosen: imageModels });
+  }
   function invalidate() {
+    rememberImages();
     generation.current++;
     proposed.current.clear();
     listed.current = [];
@@ -65,6 +80,7 @@ export function LmStudioEditor({
     const current = ++generation.current;
     setTesting(true);
     setError(undefined);
+    rememberImages();
     if (models.length) listed.current = models;
     setModels([]);
     setSelected("");
@@ -106,6 +122,8 @@ export function LmStudioEditor({
         return modelProfileSchema.safeParse(candidate).success ? candidate : { ...defaults, ...preferences };
       });
       setModels(next);
+      const shown = images.current.get(result.baseUrl);
+      setImageModels(proposedImageModels(next, shown?.models, shown?.chosen ?? initial?.imageModels ?? []));
       setBaseUrl(result.baseUrl);
       setSelected(
         next.find((m) => m.id === initial?.model)?.id ??

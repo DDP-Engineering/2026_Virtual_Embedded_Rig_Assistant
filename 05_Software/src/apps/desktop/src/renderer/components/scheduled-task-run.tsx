@@ -16,20 +16,29 @@ export function TaskError({ error }: { error: unknown }) {
   );
 }
 
+/** What the sessions that wait for the user need, by session ID. */
+export type SessionNeeds = ReadonlyMap<string, "approval" | "question">;
+
 /** The result of a run, which opens its session when there is one, and its error. */
 export function TaskRunResult({
   run,
+  needs,
   workbench,
   openSession,
 }: {
   run: TaskRun;
+  needs: SessionNeeds;
   workbench: ScheduledTask["workbench"];
   openSession: OpenSession;
 }) {
   const { t } = useTranslation();
   const [gone, setGone] = useState(false);
+  const { sessionId } = run;
+  const need = sessionId ? needs.get(sessionId) : undefined;
   const result = {
-    running: t("schedule.result.running"),
+    running: need
+      ? { approval: t("activity.approval"), question: t("activity.question") }[need]
+      : t("schedule.result.running"),
     completed: t("schedule.result.completed"),
     stopped: t("schedule.result.stopped"),
     limit: t("schedule.result.limit"),
@@ -37,7 +46,6 @@ export function TaskRunResult({
     interrupted: t("schedule.result.interrupted"),
     skipped: t("schedule.result.skipped"),
   }[run.result];
-  const { sessionId } = run;
   return (
     <>
       {sessionId ? (

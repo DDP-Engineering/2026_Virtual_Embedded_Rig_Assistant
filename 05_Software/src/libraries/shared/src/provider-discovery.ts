@@ -8,6 +8,7 @@ export const discoveredModelSchema = z.strictObject({
   maxContextWindow: positive.optional(),
   loadedContextWindow: positive.optional(),
   supportsTools: z.boolean().optional(),
+  supportsImages: z.boolean().optional(),
   reasoningOptions: z.array(reasoningOptionSchema).max(16),
   reasoningDefault: reasoningOptionSchema.optional(),
 });

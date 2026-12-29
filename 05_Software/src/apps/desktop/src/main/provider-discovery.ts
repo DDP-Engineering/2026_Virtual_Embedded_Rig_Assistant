@@ -23,6 +23,7 @@ const responseSchema = z.object({
         loaded_instances: z.array(z.object({ config: z.object({ context_length: positive }) })).max(1000),
         capabilities: z
           .object({
+            vision: z.boolean().optional(),
             trained_for_tool_use: z.boolean().optional(),
             reasoning: z
               .object({ allowed_options: z.array(reasoning).max(16), default: reasoning.optional() })
@@ -112,6 +113,7 @@ export async function discoverProvider(
         ...(m.capabilities?.trained_for_tool_use !== undefined
           ? { supportsTools: m.capabilities.trained_for_tool_use }
           : {}),
+        ...(m.capabilities?.vision !== undefined ? { supportsImages: m.capabilities.vision } : {}),
       }));
     if (new Set(models.map((m) => m.id)).size !== models.length) throw veraError("PROVIDER");
     return providerDiscoverySchema.parse({ baseUrl: `${origin}/v1`, models });

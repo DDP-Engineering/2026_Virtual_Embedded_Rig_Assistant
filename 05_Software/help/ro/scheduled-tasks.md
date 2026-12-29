@@ -42,7 +42,7 @@ Dacă vine o oră cât timp rularea anterioară a aceleiași sarcini este încă
 
 ## Aprobări
 
-O sarcină lucrează în modul de permisiuni ales pentru ea și este posibil ca nimeni să nu fie acolo ca să răspundă. O rulare care are nevoie de aprobare o așteaptă, cu aceeași notificare ca orice altă sesiune. Cât timp așteaptă, sarcina nu mai rulează.
+O sarcină lucrează în modul de permisiuni ales pentru ea și este posibil ca nimeni să nu fie acolo ca să răspundă. O rulare care are nevoie de aprobare o așteaptă, cu aceeași notificare ca orice altă sesiune. Rezultatul ei arată atunci **Necesită aprobare** în loc de **Rulează**, sau **Necesită răspuns** când a pus o întrebare. Cât timp așteaptă, sarcina nu mai rulează.
 
 Pentru ca o sarcină să se termine singură:
 

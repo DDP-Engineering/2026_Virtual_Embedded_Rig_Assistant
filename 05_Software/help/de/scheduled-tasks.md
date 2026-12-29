@@ -42,7 +42,7 @@ Fällt ein Termin in einen noch laufenden Lauf derselben Aufgabe, wird er übers
 
 ## Freigaben
 
-Eine Aufgabe arbeitet in dem Berechtigungsmodus, den Sie für sie gewählt haben, und womöglich ist niemand da, um zu antworten. Ein Lauf, der eine Freigabe braucht, wartet darauf, mit derselben Benachrichtigung wie jede andere Sitzung. Solange er wartet, läuft die Aufgabe nicht erneut.
+Eine Aufgabe arbeitet in dem Berechtigungsmodus, den Sie für sie gewählt haben, und womöglich ist niemand da, um zu antworten. Ein Lauf, der eine Freigabe braucht, wartet darauf, mit derselben Benachrichtigung wie jede andere Sitzung. Als Ergebnis steht dann **Freigabe erforderlich** statt **Läuft**, oder **Antwort erforderlich**, wenn er eine Frage gestellt hat. Solange er wartet, läuft die Aufgabe nicht erneut.
 
 Damit eine Aufgabe allein fertig wird:
 

@@ -42,7 +42,7 @@ When a time comes while the previous run of the same task is still active, that 
 
 ## Approvals
 
-A task works in the permission mode you chose for it, and nobody may be there to answer. A run that needs an approval waits for it, with the same notification as any other session. While it waits, the task does not run again.
+A task works in the permission mode you chose for it, and nobody may be there to answer. A run that needs an approval waits for it, with the same notification as any other session. Its result then says **Needs approval** instead of **Running**, or **Needs answer** when it asked a question. While it waits, the task does not run again.
 
 To let a task finish by itself:
 

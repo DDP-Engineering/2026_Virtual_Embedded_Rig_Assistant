@@ -29,6 +29,20 @@ entries:
       ro: VERA întreabă înainte de închidere dacă s-ar opri o execuție, un program sau o aprobare.
       de: VERA fragt vor dem Beenden nach, wenn Durchläufe, Programme oder Freigaben gestoppt würden.
       fr: VERA demande avant de quitter si un tour, un programme ou une approbation serait arrêté.
+  - category: improved
+    topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
+    text:
+      en: Testing an LM Studio connection turns on images for the models that can see them.
+      ro: Testarea unei conexiuni LM Studio activează imaginile la modelele care le pot vedea.
+      de: Der Test einer LM-Studio-Verbindung schaltet Bilder für Modelle ein, die sie sehen können.
+      fr: Tester une connexion LM Studio active les images pour les modèles capables de les voir.
+  - category: improved
+    topic: { en: Scheduled tasks, ro: Sarcini programate, de: Geplante Aufgaben, fr: Tâches planifiées }
+    text:
+      en: Scheduled tasks shows when a run waits for your approval or answer.
+      ro: Pagina Sarcini programate arată când o rulare așteaptă aprobarea sau răspunsul tău.
+      de: Geplante Aufgaben zeigt, wenn ein Lauf auf Ihre Freigabe oder Antwort wartet.
+      fr: Tâches planifiées indique quand une exécution attend votre approbation ou votre réponse.
   - category: fixed
     topic: { en: Network, ro: Rețea, de: Netzwerk, fr: Réseau }
     text:

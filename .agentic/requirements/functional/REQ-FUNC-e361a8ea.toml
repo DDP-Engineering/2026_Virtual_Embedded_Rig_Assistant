@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-e361a8ea"
+
+title = "Turn on image input for models LM Studio reports as accepting images"
+
+status = "active"
+
+requirement = """
+When LM Studio discovery in the Desktop or the terminal provider editor lists a model that LM Studio reports as accepting images and that the edited connection, at the same address, did not already know as such, VERA shall turn on image input for that model in the connection being edited, leaving the image setting of every other model at that address as it was; what a server at another address reported or was given in the same editor does not count.
+"""
+
+verification = "Discovery unit test: capabilities.vision true and false are returned as supportsImages, a model without the field has none. Shared unit test of the rule: a reported model is added once; a model the connection already knew as accepting images is not added again after the user turned it off; a saved model without the earlier report is added; a model reported false or not reported changes nothing. Desktop editor test: after discovery the switch of a reported model is on and is saved, the one of another model is off, and a switch turned off stays off over a further discovery, a failed one, an edited key and a visit to another address; images turned on at one address are not carried to another. Terminal editor test: a new connection saves the reported model and not the other one; an edited one keeps a model turned off and one turned on by the user and adds a newly reported one."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/provider-discovery.ts", "05_Software/src/libraries/shared/src/provider-discovery.ts", "05_Software/src/libraries/shared/src/providers.ts", "05_Software/src/apps/desktop/src/renderer/components/lmstudio-editor.tsx", "05_Software/src/apps/cli/src/terminal-provider-editor.ts", "05_Software/help/en/providers.md", "05_Software/help/ro/providers.md", "05_Software/help/de/providers.md", "05_Software/help/fr/providers.md"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/provider-discovery.test.ts", "05_Software/src/libraries/shared/src/providers.test.ts", "05_Software/src/apps/desktop/src/renderer/components/lmstudio-editor.test.ts", "05_Software/src/apps/cli/src/terminal-controls.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "LM Studio states the capability; leaving it off made vision models receive file paths only."        # why this behavior exists, if not obvious
+
+created = 2026-12-29
+updated = 2026-12-29

@@ -11,6 +11,7 @@ const body = {
       max_context_length: 262144,
       loaded_instances: [{ config: { context_length: 65536 } }],
       capabilities: {
+        vision: true,
         trained_for_tool_use: true,
         reasoning: { allowed_options: ["off", "on", "low", "xhigh"], default: "xhigh" },
       },
@@ -88,6 +89,27 @@ it("discovers current LM Studio metadata without inference, persisting keys or r
     reasoningOptions: ["off", "on", "low", "xhigh"],
   });
   expect(JSON.stringify(result)).not.toContain("private-key");
+});
+it("returns whether LM Studio reports a model as accepting images, and nothing when it does not say", async () => {
+  const h = host();
+  const model = { type: "llm", display_name: "Model", loaded_instances: [] };
+  h.fetch.mockResolvedValue(
+    Response.json({
+      models: [
+        { ...model, key: "sees", capabilities: { vision: true } },
+        { ...model, key: "reads", capabilities: { vision: false } },
+        { ...model, key: "silent", capabilities: {} },
+        { ...model, key: "bare" },
+      ],
+    }),
+  );
+  const { models } = await discoverProvider({ endpoint: "http://localhost:1234" }, h);
+  expect(models.map(({ id, supportsImages }) => [id, supportsImages])).toEqual([
+    ["sees", true],
+    ["reads", false],
+    ["silent", undefined],
+    ["bare", undefined],
+  ]);
 });
 it("never forwards a saved key to a changed endpoint", async () => {
   const h = host();

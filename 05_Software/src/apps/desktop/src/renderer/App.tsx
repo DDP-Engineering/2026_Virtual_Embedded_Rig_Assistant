@@ -1215,6 +1215,7 @@ export function App() {
                     {schedule && (
                       <ScheduledTasks
                         workbenches={recent.data ?? []}
+                        activity={sessionActivity.data}
                         activeFolder={activeWorkbench?.folder}
                         closingStops={
                           supportsMinimizeToTray(info.data?.platform) &&

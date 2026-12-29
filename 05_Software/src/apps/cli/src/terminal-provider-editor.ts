@@ -8,6 +8,7 @@ import {
   type PresetBinding,
   type ProviderList,
   proposedContextWindow,
+  proposedImageModels,
   providerDiscoverySchema,
   providerSaveSchema,
   providerTokenDefaults,
@@ -62,6 +63,7 @@ export function editProvider(
     key: string | undefined,
     preset: PresetBinding | undefined;
   let models: ModelProfile[] | undefined;
+  let imageModels: string[] = [];
   let contextWindow: number = previous?.contextWindow ?? providerTokenDefaults.contextWindow;
   let maxOutputTokens: number = previous?.maxOutputTokens ?? newConnectionOutputTokens(contextWindow);
   function review() {
@@ -73,7 +75,12 @@ export function editProvider(
       maxOutputTokens,
       ...(preset ? { preset } : {}),
       ...(models
-        ? { models, protocol: "lmstudio", supportsTools: models.find((m) => m.id === model)?.supportsTools }
+        ? {
+            models,
+            imageModels,
+            protocol: "lmstudio",
+            supportsTools: models.find((m) => m.id === model)?.supportsTools,
+          }
         : {}),
     };
     const value = providerSaveSchema.parse(
@@ -169,6 +176,11 @@ export function editProvider(
           );
           baseUrl = result.baseUrl;
           models = result.models.map((m) => limits(m, previous));
+          imageModels = proposedImageModels(
+            models,
+            previous?.baseUrl === result.baseUrl ? previous.models : undefined,
+            previous?.imageModels ?? [],
+          );
           select(
             models.map((m) => m.id),
             false,

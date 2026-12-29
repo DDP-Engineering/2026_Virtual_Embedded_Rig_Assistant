@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { _electron, type ElectronApplication, expect, type Page } from "@playwright/test";
@@ -124,6 +124,48 @@ test("a task made on the page is stored, runs beside the window and reports its 
     );
     await expect(row.getByRole("alert")).toContainText("Folder missing");
     await expect(row.locator("[data-run-result]")).toHaveText("Failed");
+  } finally {
+    await app.close();
+    await rm(root, { recursive: true, force: true, maxRetries: 5 });
+  }
+});
+
+test("the list says that a run waits for an approval, and completes it after the approval (REQ-UX-50fa7c93)", async () => {
+  test.setTimeout(90000);
+  const root = await mkdtemp(join(tmpdir(), "vera-schedule-"));
+  for (const folder of ["rig", "scripts"]) await mkdir(join(root, folder));
+  await writeFile(join(root, "rig", "board.txt"), "Board uses 3.3 V.\n");
+  await copyFile(
+    resolve("tests/fixtures/llm-scripts/edit-approve.jsonl"),
+    join(root, "scripts", "edit-approve.jsonl"),
+  );
+  const { app, page } = await launch(root);
+  try {
+    await invoke(page, "app.settings.update", { language: "en" });
+    await invoke(page, "workbench.create", { folder: join(root, "rig"), name: "Rig" });
+    await page.reload();
+    await page.locator('[data-action="schedule-nav"]').click();
+    await page.locator('[data-action="new-task"]').click();
+    await page.locator('[data-task-field="name"]').fill("Edit");
+    await page.locator('[data-task-field="prompt"]').fill("Edit the board");
+    await page.locator('[data-task-kind="interval"]').check();
+    await page.locator("[data-settings-save]").click();
+    const row = page.locator("[data-task]");
+    await expect(row).toHaveCount(1);
+    const [listed] = await invoke<ListedTask[]>(page, "schedule.list", {});
+    if (!listed) throw Error("The task is not listed");
+    const { handledUntil: _, runs: __, next: ___, ...task } = listed;
+    await invoke(page, "schedule.save", { ...task, modelRef: "replay/edit-approve" });
+    await row.locator('[data-action="run-task"]').click();
+    const result = row.locator("button[data-run-result]");
+    await expect(result).toHaveText("Needs approval", { timeout: 20000 });
+    const run = (await invoke<ListedTask[]>(page, "schedule.list", {}))[0]?.runs[0];
+    expect(run?.result).toBe("running");
+    await result.click();
+    await page.locator("[data-approval-card]").getByRole("button", { name: "Approve", exact: true }).click();
+    await page.locator('[data-action="schedule-nav"]').click();
+    await expect(row.locator("[data-run-result]")).toHaveText("Completed", { timeout: 20000 });
+    expect(await readFile(join(root, "rig", "board.txt"), "utf8")).toBe("Board uses 5 V.\n");
   } finally {
     await app.close();
     await rm(root, { recursive: true, force: true, maxRetries: 5 });

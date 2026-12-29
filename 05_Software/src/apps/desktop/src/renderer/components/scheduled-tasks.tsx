@@ -4,6 +4,7 @@ import {
   nextTime,
   type RecentWorkbenchState,
   type ScheduledTaskInput,
+  type SessionActivity,
   scheduledTaskLimits,
   type TaskRun,
   veraError,
@@ -15,7 +16,7 @@ import { formatMoment, whenText } from "../lib/schedule-format.js";
 import { useConfirmation } from "./confirmation-dialog.js";
 import { ErrorMessage } from "./error-message.js";
 import { ScheduledTaskEditor } from "./scheduled-task-editor.js";
-import { type OpenSession, TaskError, TaskRunResult } from "./scheduled-task-run.js";
+import { type OpenSession, type SessionNeeds, TaskError, TaskRunResult } from "./scheduled-task-run.js";
 
 /**
  * Stores a task. The list and the editor hold a task in Bypass only after the user confirmed it, so this
@@ -44,11 +45,13 @@ function lastRun(runs: readonly TaskRun[]): TaskRun | undefined {
 
 function TaskRow({
   task,
+  needs,
   openSession,
   edit,
   remove,
 }: {
   task: ListedTask;
+  needs: SessionNeeds;
   openSession: OpenSession;
   edit: () => void;
   remove: () => Promise<void>;
@@ -108,7 +111,13 @@ function TaskRow({
       <div className="task-last-run">
         {last && (
           <>
-            <TaskRunResult key={last.id} run={last} workbench={task.workbench} openSession={openSession} />
+            <TaskRunResult
+              key={last.id}
+              run={last}
+              needs={needs}
+              workbench={task.workbench}
+              openSession={openSession}
+            />
             <time className="muted" dateTime={last.startedAt}>
               {formatMoment(last.startedAt, i18n.language)}
             </time>
@@ -156,6 +165,7 @@ function TaskRow({
 /** The tasks that VERA runs by itself: the list, or the editor of one task in its place. */
 export function ScheduledTasks({
   workbenches,
+  activity,
   activeFolder,
   closingStops,
   openTraySetting,
@@ -163,6 +173,7 @@ export function ScheduledTasks({
   dirtyChanged,
 }: {
   workbenches: readonly RecentWorkbenchState[];
+  activity: readonly SessionActivity[] | undefined;
   activeFolder: string | undefined;
   /** Closing the window ends VERA, and the tasks with it. */
   closingStops: boolean;
@@ -191,6 +202,11 @@ export function ScheduledTasks({
     [refetch],
   );
   const tasks = list.data ?? [];
+  const needs = new Map<string, "approval" | "question">();
+  for (const { sessions } of activity ?? [])
+    for (const { id, status, pendingQuestionId } of sessions)
+      if (pendingQuestionId) needs.set(id, "question");
+      else if (status === "awaiting_approval") needs.set(id, "approval");
   const edited = tasks.find(({ id }) => id === editing);
   const editorShown = editing === "new" || !!edited;
   useEffect(() => {
@@ -227,6 +243,7 @@ export function ScheduledTasks({
         activeFolder={activeFolder}
         save={saveTask}
         close={close}
+        needs={needs}
         openSession={openSession}
         dirtyChanged={dirtyChanged}
       />
@@ -261,6 +278,7 @@ export function ScheduledTasks({
             <TaskRow
               key={task.id}
               task={task}
+              needs={needs}
               openSession={openSession}
               edit={() => setEditing(task.id)}
               remove={() => remove(task)}

@@ -42,7 +42,7 @@ Si une heure arrive alors que l’exécution précédente de la même tâche est
 
 ## Approbations
 
-Une tâche travaille dans le mode d’autorisation que vous avez choisi pour elle, et il se peut que personne ne soit là pour répondre. Une exécution qui a besoin d’une approbation l’attend, avec la même notification que toute autre session. Pendant cette attente, la tâche ne s’exécute pas de nouveau.
+Une tâche travaille dans le mode d’autorisation que vous avez choisi pour elle, et il se peut que personne ne soit là pour répondre. Une exécution qui a besoin d’une approbation l’attend, avec la même notification que toute autre session. Son résultat indique alors **Approbation requise** au lieu de **En cours**, ou **Réponse requise** si elle a posé une question. Pendant cette attente, la tâche ne s’exécute pas de nouveau.
 
 Pour qu’une tâche se termine seule :
 

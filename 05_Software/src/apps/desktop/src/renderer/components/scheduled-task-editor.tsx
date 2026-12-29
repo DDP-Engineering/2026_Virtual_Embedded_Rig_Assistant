@@ -18,7 +18,7 @@ import { ErrorMessage } from "./error-message.js";
 import { ModelSelect } from "./model-select.js";
 import { BypassWarning, PermissionPicker } from "./permission-picker.js";
 import { roleDefined, roleName, useCustomRoles } from "./prompt-role-labels.js";
-import { type OpenSession, TaskRunResult } from "./scheduled-task-run.js";
+import { type OpenSession, type SessionNeeds, TaskRunResult } from "./scheduled-task-run.js";
 import {
   draftWhen,
   newWhenDraft,
@@ -90,6 +90,7 @@ export function ScheduledTaskEditor({
   activeFolder,
   save,
   close,
+  needs,
   openSession,
   dirtyChanged,
 }: {
@@ -98,6 +99,7 @@ export function ScheduledTaskEditor({
   activeFolder: string | undefined;
   save: (input: ScheduledTaskInput) => Promise<void>;
   close: () => void;
+  needs: SessionNeeds;
   openSession: OpenSession;
   dirtyChanged: (dirty: boolean) => void;
 }) {
@@ -390,7 +392,12 @@ export function ScheduledTaskEditor({
                   }
                 </span>
                 <div>
-                  <TaskRunResult run={run} workbench={task.workbench} openSession={openSession} />
+                  <TaskRunResult
+                    run={run}
+                    needs={needs}
+                    workbench={task.workbench}
+                    openSession={openSession}
+                  />
                 </div>
               </li>
             ))}

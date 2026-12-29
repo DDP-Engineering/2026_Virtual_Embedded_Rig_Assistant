@@ -626,7 +626,13 @@ it("offers profile navigation and saves a discovered endpoint without echoing th
           return {
             baseUrl: "http://localhost:9000/v1",
             models: [
-              { id: "one", name: "One", reasoningOptions: [], maxContextWindow: 1_048_576 },
+              {
+                id: "one",
+                name: "One",
+                reasoningOptions: [],
+                maxContextWindow: 1_048_576,
+                supportsImages: true,
+              },
               {
                 id: "two",
                 name: "Two",
@@ -674,6 +680,8 @@ it("offers profile navigation and saves a discovered endpoint without echoing th
           model: "one",
           protocol: "lmstudio",
           contextWindow: 32768,
+          // LM Studio reports that the first model accepts images; it says nothing about the second.
+          imageModels: ["one"],
           models: [
             expect.objectContaining({ id: "one", contextWindow: 32768, maxOutputTokens: 8192 }),
             // A loaded model keeps the context it is loaded with.
@@ -684,6 +692,65 @@ it("offers profile navigation and saves a discovered endpoint without echoing th
     },
   });
   expect(session.send).not.toHaveBeenCalled();
+});
+it("keeps the image choices of a saved LM Studio connection when it is edited", async () => {
+  const { session } = fixture();
+  const limits = { reasoningOptions: [], contextWindow: 32768, maxOutputTokens: 8192 };
+  const baseUrl = "http://localhost:9000/v1";
+  const control = vi.fn(async (call: TerminalCall) => {
+    if (call.op !== "providers") throw Error("unexpected");
+    if (call.request.action === "list")
+      return {
+        openai: { id: "openai", configured: false, hint: null, storage: null },
+        chatgpt: { id: "chatgpt" },
+        custom: [
+          {
+            id: "custom:bench",
+            slug: "bench",
+            name: "Bench",
+            baseUrl,
+            model: "off",
+            contextWindow: 32768,
+            maxOutputTokens: 8192,
+            protocol: "lmstudio",
+            // The user turned "off" off and "manual" on.
+            models: [
+              { id: "off", name: "Off", supportsImages: true, ...limits },
+              { id: "manual", name: "Manual", ...limits },
+            ],
+            imageModels: ["manual"],
+            configured: true,
+            hint: null,
+            storage: null,
+          },
+        ],
+        secureStorage: true,
+        connected: false,
+      };
+    if (call.request.action === "discover")
+      return {
+        baseUrl,
+        models: [
+          { id: "off", name: "Off", reasoningOptions: [], supportsImages: true },
+          { id: "manual", name: "Manual", reasoningOptions: [] },
+          { id: "new", name: "New", reasoningOptions: [], supportsImages: true },
+        ],
+      };
+    return null;
+  });
+  session.control = control;
+  const panel = await terminalControl("/providers edit custom:bench", session, model, copy);
+  if (typeof panel === "string" || !("input" in panel)) throw Error("missing provider panel");
+  for (let step = 0; step < 7; step++) await panel.input("\r");
+  expect(control).toHaveBeenLastCalledWith({
+    op: "providers",
+    request: {
+      action: "save",
+      value: expect.objectContaining({
+        config: expect.objectContaining({ imageModels: ["manual", "new"] }),
+      }),
+    },
+  });
 });
 it("confirms archive, renames the current session and switches through the keyboard picker", async () => {
   const { session } = fixture();

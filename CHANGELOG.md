@@ -12,6 +12,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - An LM Studio model that is not loaded starts at 32,768 tokens or its smaller maximum, not at its maximum.
 - A refused first message names the tokens needed, the input budget and the window; no Compact now there.
 - VERA asks before a window close or a quit that would stop a turn, a program or a waiting approval.
+- Testing an LM Studio connection turns on Accepts images for the models LM Studio reports as seeing images.
+- Scheduled tasks shows Needs approval or Needs answer for a run that waits for the user, not Running.
 
 ### Fixed
 

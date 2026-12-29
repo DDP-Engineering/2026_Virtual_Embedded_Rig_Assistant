@@ -126,7 +126,7 @@ A local model can take minutes to load or to read a long prompt. **Response time
 
 The composer warns when the current model receives only image paths.
 
-VERA reads image support from the ChatGPT and OpenAI API model catalogs. For LM Studio, Ollama or another compatible endpoint, select or enter the model, turn on **Accepts images** if it supports image input, and select **Save**. The switch starts off for each model.
+VERA reads image support from the ChatGPT and OpenAI API model catalogs. For LM Studio, **Test connection** turns on **Accepts images** for the models that LM Studio reports as accepting images; if you turn it off, it stays off. Then select **Save**. For Ollama or another compatible endpoint the switch starts off: select or enter the model, turn it on if the model supports image input, and select **Save**.
 
 An image sent to a model leaves your computer if the provider runs remotely. The model receives the image pixels directly.
 
