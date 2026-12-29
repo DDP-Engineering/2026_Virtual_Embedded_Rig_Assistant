@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-a555897f"
+
+title = "Close or quit without a question when no running work would stop"
+
+status = "active"
+
+requirement = """
+While a close or quit would stop no running work, because no turn runs, no session operation is in flight, no approval waits and no program runs, or because closing the window leaves the application running with Minimize to tray on close on or a terminal client attached and no update downloaded, or because a downloaded update makes the quit wait for turns and approvals and no program runs, or once an update's shutdown is admitted, as Quit without installing and a Restart to update with no turn running do, the desktop app shall close or quit without a question.
+"""
+
+verification = "Unit: neither a turn nor a program gives no question; a turn with a downloaded update gives none, a program with one does. App-level: closing the window of an idle application ends it with exit code 0, while a question would have been answered Cancel. Inspection: in the window's close handler the question comes after the tray branch and is skipped while a terminal client is attached and no update is downloaded; both handlers skip it once an update's shutdown is admitted, which Restart to update and Quit without installing do. Boundary: a session operation in flight, such as a listing at the moment of the close, counts as work, because it can be a message on its way to a turn."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/quit-question.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/tests/e2e/quit-question.spec.ts", "05_Software/src/apps/desktop/src/main/updates.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/quit-question.test.ts", "05_Software/tests/e2e/quit-question.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-29
+updated = 2026-12-29

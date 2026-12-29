@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-5bd7a356"
+
+title = "Let the quit go on when the question cannot be shown"
+
+status = "active"
+
+requirement = """
+If the quit question cannot be shown, the desktop app shall write a warning to its log and let the quit go on, so that a failing dialog never leaves the user unable to quit.
+"""
+
+verification = "Unit: when showing the question is rejected, the gate reports the failure and runs the held quit; when it throws at once and the report fails too, the held quit still runs and the next request opens a question again. Boundary: a question answered Cancel reports no failure and runs nothing. Inspection: the report writes app.quit.question.failed at level warn."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/quit-question.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/quit-question.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-29
+updated = 2026-12-29

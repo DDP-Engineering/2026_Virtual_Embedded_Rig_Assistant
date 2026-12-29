@@ -135,6 +135,13 @@ export class WorkbenchRuntimes<R extends WorkbenchRuntime> {
       };
     });
   }
+  /**
+   * Whether a quit would stop work of any open workbench, current or background: a running turn, a waiting
+   * approval, or a session operation in flight, which can be a message on its way to a turn.
+   */
+  working(): boolean {
+    return this.all().some((runtime) => runtime.sessions.busy());
+  }
   beginShutdown(): boolean {
     if (this.pending || this.terminalLeases.size || this.all().some((runtime) => runtime.sessions.busy()))
       return false;

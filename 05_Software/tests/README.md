@@ -36,6 +36,7 @@ path and `VERA_DUMPCAP_TEST_INTERFACE` to the explicitly selected lab loopback (
 `\Device\NPF_Loopback` on Windows) for bounded synthetic UDP acquisition and offline readback. Run the
 live test in an isolated lab environment. `VERA_DUMPCAP_TEST_EVIDENCE` can name an absolute directory
 for the manifest, original run log and synthetic PCAPNG segments.
+Native `e2e/quit-question.spec.ts` sets `VERA_TEST_QUIT_QUESTION=1` and stubs the native question: with an approval waiting, a window close and a quit with the window hidden ask and Cancel keeps the approval; with only a background program running, a quit asks and Cancel keeps the program; Quit VERA, answered once, ends the application; an idle application closes without a question.
 Native `e2e/workbench-runtimes.spec.ts` runs a slow replay turn in workbench A, opens B and runs a turn there, and checks that A's turn completes in A before A is released.
 Native `e2e/background-sessions.spec.ts` drives the sidebar over replay turns in workbenches A and B: live running and approval marks (collapsed rows included), returning to completed replies, Stop of one background session, opening a background approval by keyboard, and the Concurrent turns limit set by keyboard with the draft kept.
 

@@ -11,6 +11,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - "Thinking…" in the chat shows the seconds since the model began this reasoning.
 - An LM Studio model that is not loaded starts at 32,768 tokens or its smaller maximum, not at its maximum.
 - A refused first message names the tokens needed, the input budget and the window; no Compact now there.
+- VERA asks before a window close or a quit that would stop a turn, a program or a waiting approval.
 
 ### Fixed
 

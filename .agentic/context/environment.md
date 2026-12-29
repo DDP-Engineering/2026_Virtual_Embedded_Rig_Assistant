@@ -49,7 +49,7 @@ Build-time settings, read by the desktop Vite configuration:
 
 | Variable | Effect |
 |---|---|
-| `VERA_TEST=1` | Instrumented build. It compiles in the test seams: `VERA_TEST_DIALOG_PATH` (folder picker), `VERA_REPLAY_DIR` and `VERA_REPLAY_DELAY_MS` (deterministic replay), `VERA_TEST_ALLOW_WRITES`, `VERA_TEST_CHATGPT` and `VERA_TEST_CATALOG_KEY` (PEM text read at run time, so e2e signs a loopback catalog with a throwaway key). Release builds omit every seam. |
+| `VERA_TEST=1` | Instrumented build. It compiles in the test seams: `VERA_TEST_DIALOG_PATH` (folder picker), `VERA_REPLAY_DIR` and `VERA_REPLAY_DELAY_MS` (deterministic replay), `VERA_TEST_ALLOW_WRITES`, `VERA_TEST_CHATGPT`, `VERA_TEST_CATALOG_KEY` (PEM text read at run time, so e2e signs a loopback catalog with a throwaway key) and `VERA_TEST_QUIT_QUESTION=1` (a test build asks before a quit that stops work only with it, because the suites close VERA with work open). Release builds omit every seam. |
 | `VERA_SESSION_PERF=1` | With `VERA_TEST=1`, compiles in the session performance probes. |
 | `VERA_BUILD_ROOT` | Optional absolute output folder; the default is `src/apps/desktop/out`. |
 | `VERA_UPDATE_URL` | Fixed update feed of the build. Release requires HTTPS. |

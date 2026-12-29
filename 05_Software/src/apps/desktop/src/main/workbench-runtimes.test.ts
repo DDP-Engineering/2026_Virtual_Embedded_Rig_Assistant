@@ -281,6 +281,20 @@ it("logs a failed release and keeps that workbench for the exit drain", async ()
   expect(logged).toEqual(["workbench.release.failed"]);
 });
 
+it("reports work of a background workbench without locking any runtime", async () => {
+  const { runtimes, events, runtimeOf } = harness();
+  await runtimes.open("A");
+  const a = runtimeOf("A") as ScriptedRuntime;
+  a.work = true;
+  await runtimes.open("B");
+  events.length = 0;
+  expect(runtimes.working()).toBe(true);
+  a.work = false;
+  expect(runtimes.working()).toBe(false);
+  expect(events.filter((event) => event.endsWith(":shutdown"))).toEqual([]);
+  await expect(runtimes.open("C")).resolves.toBeDefined();
+});
+
 it("refuses the safe update while any workbench or lifecycle operation is busy, then locks all", async () => {
   const { runtimes, events, gates, runtimeOf } = harness();
   await runtimes.open("A");

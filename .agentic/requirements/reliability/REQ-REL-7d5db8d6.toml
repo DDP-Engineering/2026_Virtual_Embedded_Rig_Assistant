@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-7d5db8d6"
+
+title = "Quit without a second question after Quit is answered"
+
+status = "active"
+
+requirement = """
+When the user answers the quit question with Quit VERA, the desktop app shall go on with the close or quit that was held, stopping the work, draining its state and exiting as it does without the question, without asking a second time during that quit.
+"""
+
+verification = "Unit: after Quit VERA the gate runs the held request once. App-level: after three cancelled questions, Quit VERA to a window close ends the application with exit code 0; with a background program, Quit VERA to a quit ends it with exit code 0. In both the stub answers Quit VERA once and Cancel to any further question, so a second question on the way out would keep the application open. Boundary: with a downloaded update and a turn still running, the confirmed quit is handed to the update and waits for that turn."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/quit-question.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/quit-question.test.ts", "05_Software/tests/e2e/quit-question.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-29
+updated = 2026-12-29

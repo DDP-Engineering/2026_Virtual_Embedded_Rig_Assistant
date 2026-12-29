@@ -22,6 +22,13 @@ entries:
       ro: Un prim mesaj refuzat din lipsă de context arată acum de câți tokeni are nevoie VERA.
       de: Eine aus Kontextmangel abgelehnte erste Nachricht nennt jetzt, wie viele Tokens VERA benötigt.
       fr: Un premier message refusé faute de contexte indique maintenant combien de jetons VERA demande.
+  - category: improved
+    topic: { en: Sessions, ro: Sesiuni, de: Sitzungen, fr: Sessions }
+    text:
+      en: VERA asks before quitting when a running turn, a program or a waiting approval would stop.
+      ro: VERA întreabă înainte de închidere dacă s-ar opri o execuție, un program sau o aprobare.
+      de: VERA fragt vor dem Beenden nach, wenn Durchläufe, Programme oder Freigaben gestoppt würden.
+      fr: VERA demande avant de quitter si un tour, un programme ou une approbation serait arrêté.
   - category: fixed
     topic: { en: Network, ro: Rețea, de: Netzwerk, fr: Réseau }
     text:

@@ -17,6 +17,8 @@ colors and outer-bounds restoration that compensates host DPI frame insets.
 Main also wires [application data](app-data.md): portable paths, core settings, atomic filesystem and logs.
 Main composes [updates](updates.md), defers downloaded-update close/quit while turns or approvals
 remain active, then drains persistence before explicit installation.
+Main asks before a window close or a quit (File menu, tray menu, a termination signal on Linux) that would
+stop a running turn, a waiting approval or a program (`quit-question.ts`).
 Main composes [ChatGPT authentication](providers.md), confirmed system-browser opening and the
 subscription credential host; shutdown drains OAuth cancellation before closing the credential store.
 Main supplies the [workbench](workbench.md) lifecycle host and native folder picker.
@@ -89,6 +91,23 @@ and never below the 1024 by 640 minimum.
 
 ## Invariants
 
+- A close or quit that would stop running work asks first (REQ-UX-bdac6bee). Each window owns one `QuitGate`,
+  which holds only "a question is open"; it ends with the window, so no answer outlives the window it was
+  given on. `quitStops()` decides: a program (`ProgramRunner.hasRuns()`: plugin programs, command runs, holds)
+  always counts; work of the sessions (`WorkbenchRuntimes.working()`: a turn, an undecided approval or a session
+  operation in flight, in any open workbench) counts only while no update is downloaded, because the update's
+  quit waits for it and not for a program. A compaction, an index build, a plugin installation and a user
+  terminal are not counted. The window's `close` handler asks after the tray branch, and not while a terminal
+  client is attached and no update is downloaded; `before-quit` asks while a window exists. Neither asks once
+  an update's shutdown is admitted (Restart to update, Quit without installing) (REQ-UX-a555897f). Cancel and
+  Escape leave everything and the next request asks again (REQ-REL-a83ec11d). Quit VERA runs the held request:
+  the close handler's own continuation, or `app.quit()` with `confirmedQuit` set for the one `before-quit`
+  that follows (REQ-REL-7d5db8d6). A question that cannot be shown is logged as `app.quit.question.failed` and
+  the quit goes on (REQ-REL-5bd7a356). The quit after the last terminal client's end, without a window, asks
+  nothing. Test builds ask only with `VERA_TEST_QUIT_QUESTION=1`, because the app-level suites close VERA with
+  work open. A program that a turn starts while an update's quit is already deferred is stopped at the
+  admission without a question. Not run: Linux, where a termination signal with work running now waits on
+  the question.
 - There is no native application menu bar (`Menu.setApplicationMenu(null)`); File, Edit and View are
   title-bar popups from window-chrome.ts. Its `help` template (About role) is reachable through the channel
   but the title bar shows no Help button.
@@ -142,6 +161,7 @@ and never below the 1024 by 640 minimum.
 | Native session notifications | `src/main/session-notifications.ts`, `session-notification-copy.ts` | session-notifications.test.ts, background-sessions.spec.ts and session-question.spec.ts |
 | In-app Activity | `src/main/unread-completions.ts`, `renderer/components/activity-view.tsx` | unread-completions.test.ts, background-sessions.spec.ts and session-question.spec.ts |
 | Geometry/storage format | `src/main/window-state.ts` | `window-state.test.ts`, geometry acceptance |
+| Question before a quit that stops work | `src/main/quit-question.ts`, the `close` and `before-quit` handlers in `index.ts` | quit-question.test.ts, tests/e2e/quit-question.spec.ts |
 | Metadata/API/events | [ipc-boundary](ipc-boundary.md) | shell and browser mock acceptance |
 | Renderer styles | `src/renderer/styles.css` | shell screenshot and development acceptance |
 | Dev/preload/build environment | `electron.vite.config.ts`, `src/preload/index.ts` | development acceptance, build-mode test, typecheck |
@@ -181,6 +201,8 @@ Paths below are relative to `05_Software/src/apps/desktop/` unless qualified.
 - `src/main/app-image.ts` — whether VERA runs from the AppImage in `APPIMAGE`; the updater uses it too.
 - `src/main/background-start.ts`, `background-start.test.ts` — `--background`, the instance data and the wait for a tray.
 - `src/main/desktop-tray.ts` — tray icon and its menu.
+- `src/main/quit-question.ts`, `quit-question.test.ts` — the question's text in four languages and the gate that
+  holds a quit; `05_Software/tests/e2e/quit-question.spec.ts` covers its wiring.
 - `src/renderer/components/start-at-sign-in-setting.tsx` — the option on the page Data & privacy.
 - `05_Software/tests/e2e/tray-on-close.spec.ts` — tray option and starts in the background, with a stub for `busctl`.
 - `src/main/window-chrome.ts` — title bar overlay, window background and native role menus.

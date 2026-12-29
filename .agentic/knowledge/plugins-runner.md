@@ -42,7 +42,7 @@ before spawning. Ordinary program calls use PathGuard.
   toolPaths?, tailChars=12000, maxBackground=4, logsKept=200, logBytes=64 MiB, killGraceMs=3000, id?, now?, limits?})` with
   `start(request)` -> `ProgramRun {id, done, read(), stop()}`, `run(request)` -> `RunResult
   {runId, exitCode, signal, error?, durationMs, output, truncated, log, timedOut, stopped, physical?, cleanup?}`,
-  `hold(request)` (plan hold, see bench resources), `get(handle)`, `stopSession(id)`, `stopWorkbench(root)`, `stopAll()`, `list(root)` → `ProgramRunInfo[]`
+  `hold(request)` (plan hold, see bench resources), `get(handle)`, `stopSession(id)`, `stopWorkbench(root)`, `stopAll()`, `hasRuns()` (any active run or hold), `list(root)` → `ProgramRunInfo[]`
   (newest 50), `log(root, id, maxBytes=RUN_LOG_BYTES)` → `{id, text, truncated, running}`, `stopRun(root, id)`;
   `RunRequest.label {plugin, program, args}` names a run in its record; `RunRequest.toolCallId`/`turnId` (set by
   run_program and run_command) are written into it; `keepLog(workbench)` (read when a run ends) and

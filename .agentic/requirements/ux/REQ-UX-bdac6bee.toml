@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-bdac6bee"
+
+title = "Ask before a close or quit that would stop running work"
+
+status = "active"
+
+requirement = """
+When the user closes the window or quits VERA from the File menu or the tray menu while that close or quit would end the application and stop a running turn, a session operation in flight, a waiting approval, or a program that the agent started (a plugin program or a command) in any open workbench, the desktop app shall show one question in the interface language (English, Romanian, German or French) before it stops any of that work, saying that the work will be stopped, with the buttons Cancel and Quit VERA, Cancel being the default button and the answer to Escape, on the window, which it shows first when hidden or minimized.
+"""
+
+verification = "Unit: the question's message, detail and buttons in the four languages, Cancel as default and cancel button; the gate opens one question for two requests and runs nothing before the answer; a program counts always, a turn or approval only while no downloaded update makes the quit wait for it. Registry test: work of a background workbench is reported without locking any runtime, and none when idle; runner test: a run is reported from its start to its stop. App-level: with an approval waiting, a window close shows the question and the approval stays undecided, and a quit while the window is hidden shows the window with the question; with only a background program running, a quit shows the question and the program keeps running. Inspection: with a downloaded update both handlers ask before they hand the quit to the update when a program runs; the File menu's quit item and the tray's Quit both call app.quit."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/quit-question.ts", "05_Software/src/apps/desktop/src/main/quit-question.test.ts", "05_Software/tests/e2e/quit-question.spec.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/workbench-runtimes.ts", "05_Software/src/libraries/core/src/plugins/runner.ts", "05_Software/help/en/settings.md", "05_Software/help/ro/settings.md", "05_Software/help/de/settings.md", "05_Software/help/fr/settings.md"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/quit-question.test.ts", "05_Software/src/apps/desktop/src/main/workbench-runtimes.test.ts", "05_Software/src/libraries/core/src/plugins/runner.test.ts", "05_Software/tests/e2e/quit-question.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-29
+updated = 2026-12-29

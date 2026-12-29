@@ -486,7 +486,9 @@ describe("background runs", () => {
 
   it("stops the runs of a session, of a workbench, or all of them", async () => {
     const other = await realpath(await mkdtemp(join(tmpdir(), "vera-runner-b-")));
+    expect(runner.hasRuns()).toBe(false);
     const a1 = await runner.start(request({ sessionId: "a", background: true }));
+    expect(runner.hasRuns()).toBe(true);
     const a2 = await runner.start(request({ sessionId: "a" }));
     const b1 = await runner.start(request({ sessionId: "b", background: true }));
     const c1 = await runner.start(request({ sessionId: "c", workbench: other, background: true }));
@@ -497,8 +499,10 @@ describe("background runs", () => {
     await runner.stopWorkbench(other);
     expect((await c1.done).stopped && (await d1.done).stopped).toBe(true);
     expect(b1.read().running).toBe(true);
+    expect(runner.hasRuns()).toBe(true);
     await runner.stopAll();
     expect((await b1.done).stopped).toBe(true);
+    expect(runner.hasRuns()).toBe(false);
     await rm(other, { recursive: true, force: true });
   });
 });

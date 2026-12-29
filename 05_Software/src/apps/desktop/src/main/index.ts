@@ -154,6 +154,7 @@ import { testProgramResolver } from "./program-resolver.js";
 import { ProviderGateway } from "./provider-gateway.js";
 import { ProviderSettings } from "./provider-settings.js";
 import { ProvisionerHosts } from "./provisioner-hosts.js";
+import { QuitGate, quitQuestion, quitStopsWork } from "./quit-question.js";
 import { recoverRenderer } from "./renderer-recovery.js";
 import { openPath, revealPath, revealWorkbench } from "./reveal-path.js";
 import { RunPresentation } from "./run-presentation.js";
@@ -230,6 +231,8 @@ protocol.registerSchemesAsPrivileged([
 
 let window: BrowserWindow | undefined;
 let quitting = false;
+/** Terminal clients attached to this instance: while one is attached, VERA runs on without its window. */
+const links = new Set<Promise<void>>();
 
 async function pickComponentArchive(): Promise<string | undefined> {
   if (__VERA_TEST__ && process.env.VERA_TEST_COMPONENT_FILE !== undefined)
@@ -2280,6 +2283,22 @@ const desktopTray = new DesktopTray(
   },
 );
 
+// The app-level tests close VERA with work open; a native question would hold each of them.
+const asksBeforeQuit = !__VERA_TEST__ || process.env.VERA_TEST_QUIT_QUESTION === "1";
+/** The quit question of the open window; without a window there is nobody to ask. */
+let quitGate: QuitGate | undefined;
+/** Whether a close or quit now would stop running work, so the user is asked first. */
+function quitStops(): boolean {
+  return (
+    asksBeforeQuit &&
+    quitStopsWork({
+      sessions: runtimes.working(),
+      programs: programs.hasRuns(),
+      updateWaits: updates?.hasDownloaded === true,
+    })
+  );
+}
+
 /** A start in the background: VERA stays in the tray, or shows its window where there is none. */
 async function startInTray(): Promise<void> {
   const tray = await waitForTray(process.platform);
@@ -2351,6 +2370,15 @@ async function createWindow(state: WindowState, hidden: boolean): Promise<void> 
     diagnostics.global("window.renderer.gone", "renderer.gone", { reason, reloading });
     clearSubscriptions();
   });
+  const question = new QuitGate({
+    ask: async () => {
+      revealWindow(created);
+      const result = await dialog.showMessageBox(created, quitQuestion(interfaceLanguage()));
+      return result.response === 1;
+    },
+    failed: (error) => logger.log("warn", "app.quit.question.failed", logFailureDetails(error)),
+  });
+  quitGate = question;
   let closing = false;
   created.on("close", (event) => {
     capture.interrupt();
@@ -2371,12 +2399,19 @@ async function createWindow(state: WindowState, hidden: boolean): Promise<void> 
         logger.log("warn", "tray.create.failed", logFailureDetails(error));
       }
     }
-    if (updates?.hasDownloaded && !updates.shuttingDown) {
-      updates.requestQuit();
-      return;
-    }
-    closing = true;
-    void saveState().finally(() => created.destroy());
+    const end = () => {
+      if (created.isDestroyed()) return;
+      if (updates?.hasDownloaded && !updates.shuttingDown) {
+        updates.requestQuit();
+        return;
+      }
+      closing = true;
+      void saveState().finally(() => created.destroy());
+    };
+    // This close ends VERA unless a terminal client keeps it running; an update's quit ends it in either case.
+    const ends = updates?.hasDownloaded === true || !links.size;
+    if (!quitting && !updates?.shuttingDown && ends && quitStops()) question.ask(end);
+    else end();
   });
   window.webContents.on("unresponsive", () =>
     diagnostics.global("window.renderer.unresponsive", "renderer.unresponsive", {}),
@@ -2400,6 +2435,7 @@ async function createWindow(state: WindowState, hidden: boolean): Promise<void> 
     capture.interrupt();
     clearSubscriptions();
     window = undefined;
+    quitGate = undefined;
     for (const runtime of runtimes.all()) runtime.sessions.reconcileMemory();
   });
   if (!hidden) window.once("ready-to-show", () => window?.show());
@@ -2421,7 +2457,6 @@ if (!firstInstance) {
   app.quit();
 } else {
   const terminalShutdown = new AbortController();
-  const links = new Set<Promise<void>>();
   const startup = terminalPromise<WindowState>();
   void startup.promise.catch(() => {});
   let wantWindow = !initialTerminal;
@@ -2491,9 +2526,21 @@ if (!firstInstance) {
   }
   if (initialTerminal) attach(initialTerminal);
   let drained = false;
+  // The user answered the quit question with Quit VERA: the quit that this answer started goes on unasked.
+  let confirmedQuit = false;
   app.on("before-quit", (event) => {
     if (drained) return;
     event.preventDefault();
+    const confirmed = confirmedQuit;
+    confirmedQuit = false;
+    // A window's own close has asked already and has left no window behind.
+    if (quitGate && !confirmed && !draining && !updates?.shuttingDown && quitStops()) {
+      quitGate.ask(() => {
+        confirmedQuit = true;
+        app.quit();
+      });
+      return;
+    }
     if (updates?.hasDownloaded && !updates.shuttingDown) {
       updates.requestQuit();
       return;

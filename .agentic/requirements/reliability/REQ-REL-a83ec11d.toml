@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-a83ec11d"
+
+title = "Keep everything running when the quit question is cancelled"
+
+status = "active"
+
+requirement = """
+When the user answers the quit question with Cancel or dismisses it, the desktop app shall leave its window open and its turns, approvals and programs as they were, so that the next close or quit that would stop running work asks again.
+"""
+
+verification = "Unit: after Cancel the gate runs nothing, reports no failure and opens a new question at the next request. App-level: after Cancel the approval is still undecided; a second close and a later quit each show the question again; a background program keeps running after Cancel. Failure case: the question names Cancel as the answer to Escape, so a dismissed question is Cancel."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/quit-question.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/quit-question.test.ts", "05_Software/tests/e2e/quit-question.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-29
+updated = 2026-12-29

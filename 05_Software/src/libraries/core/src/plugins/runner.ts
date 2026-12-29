@@ -1295,6 +1295,11 @@ export class ProgramRunner {
     return this.stopWhere(() => true);
   }
 
+  /** Whether any run or hold is active. */
+  hasRuns(): boolean {
+    return this.active.size > 0;
+  }
+
   key(workbench: string): string {
     const absolute = resolve(workbench);
     return this.settings.host.platform === "win32" ? absolute.toLowerCase() : absolute;
