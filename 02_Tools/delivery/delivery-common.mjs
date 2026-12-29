@@ -261,6 +261,10 @@ export function deliveryWarnings(manifest) {
         `${key}: no apt repository (VERA_APT_KEY was not set), so deb installs only get the download link`,
       );
     if (part.signing === "unsigned") warnings.push(`${key}: the installers are not code-signed`);
+    if (key.startsWith("vera-") && !part.pluginCatalogSigned)
+      warnings.push(
+        `${key}: the plugin catalog inside is not signed, so its plugins lose their tools after an app update that brings newer versions; build it after a signed plugins part of the same commit`,
+      );
     if (key.startsWith("vera-") && !part.updateFeed)
       warnings.push(`${key}: the installers have no update feed and never find a newer version`);
   }

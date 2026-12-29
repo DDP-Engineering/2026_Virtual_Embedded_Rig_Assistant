@@ -87,7 +87,8 @@ binary written to `src/uv/<platform>/`, archive cached in `src/uv/.cache/`; `-- 
 `npm run prepare:plugins` (the official plugins of `plugins/` built with `vera catalog build` into the catalog
 release `../07_Delivery/plugins/`, each zip checked against its index),
 `npm run package` (compiled release; it prepares the bundled plugins, stages them as `<resources>/plugins/` and checks
-them again in the unpacked output) and `npm run package:test` (compiled instrumented).
+them again in the unpacked output; this rebuild is unsigned, so `delivery:vera` passes the signed plugins part of the
+same clean commit instead, and `package-report.json` records `pluginCatalogSigned`) and `npm run package:test` (compiled instrumented).
 Outputs are `release_tmp/{test,release}/` host-native NSIS/portableZIP or AppImage/deb artifacts and schema 2 `package-report.json`. ZIP carries vera.portable; NSIS is per-user without that marker. VERA Test product/appId/executable/staged package name and filenames identify instrumented artifacts.
 Windows executable version resources carry the matching production or test product name even without a signing source (REQ-PLAT-c8943ad9). Packaging selects executable signing separately and retains mandatory signing when a source is configured.
 The instrumented packaged app accepts `--packaging-probe=<absolute JSON path>` and exits 0/1

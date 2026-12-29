@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { existsSync } from "node:fs";
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -449,6 +449,45 @@ it("names the files of a bundled catalog release that no index lists", async () 
     await writeFile(join(dir, "nested/tool.bin"), "x");
     await writeFile(join(dir, "stray.txt"), "x");
     expect(await unlistedBundledFiles(dir)).toEqual(["nested/tool.bin", "stray.txt"]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+it("copies a delivery's signed plugin catalog without its extra files and checks its signature", async () => {
+  const { catalogSigned, copyCatalogRelease } = await import(
+    pathToFileURL(join(root, "../02_Tools/environment/prepare-plugins.mjs")).href
+  );
+  const key = generateKeyPairSync("ed25519");
+  const publicKey = key.publicKey.export({ type: "spki", format: "pem" }).toString();
+  const other = generateKeyPairSync("ed25519").publicKey.export({ type: "spki", format: "pem" }).toString();
+  const dir = await mkdtemp(join(tmpdir(), "vera-signed-catalog-"));
+  try {
+    const plugins = join(dir, "plugins");
+    const bundled = join(dir, "bundled");
+    await mkdir(plugins);
+    await mkdir(bundled);
+    await writeFile(join(bundled, "old.zip"), "x");
+    const index = JSON.stringify({ plugins: [{ url: "a-1.0.0.zip" }] });
+    for (const name of ["index.json", "index-stable.json", "index-pre-release.json"])
+      await writeFile(join(plugins, name), index);
+    for (const name of ["a-1.0.0.zip", "vera-plugins-1.0.0.zip", "SHA256SUMS", "LICENSE.txt"])
+      await writeFile(join(plugins, name), "x");
+    expect(await catalogSigned(plugins, publicKey)).toBe(false);
+    await writeFile(
+      join(plugins, "index-pre-release.json.sig"),
+      `${sign(null, Buffer.from(index), key.privateKey).toString("base64")}\n`,
+    );
+    await copyCatalogRelease(plugins, bundled);
+    expect((await readdir(bundled)).sort()).toEqual([
+      "a-1.0.0.zip",
+      "index-pre-release.json",
+      "index-pre-release.json.sig",
+      "index-stable.json",
+      "index.json",
+    ]);
+    expect(await catalogSigned(bundled, publicKey)).toBe(true);
+    expect(await catalogSigned(bundled, other)).toBe(false);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

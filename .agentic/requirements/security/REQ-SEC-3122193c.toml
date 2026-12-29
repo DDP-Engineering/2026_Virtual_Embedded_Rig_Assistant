@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-3122193c"
+
+title = "Keep a signed proof for plugins installed from the bundled catalog"
+
+status = "active"
+
+requirement = """
+When an official plugin with a tool module is installed from the bundled catalog and that catalog's `index-pre-release.json` verifies with the public key pinned in the build, VERA shall keep that index and its signature as the package's proof, so that the plugin's tool module still loads after an app update whose bundled catalog no longer lists the package.
+"""
+
+verification = "Core catalog test: a plugin installed from a signed bundled catalog stays trusted when the bundled catalog is replaced by one with a newer version, and not without the pinned key or with another one; a bundled catalog without a signature, signed with another key, changed after signing or holding another channel's signed index installs the plugin but writes no proof. Script tests: the signature check of a catalog folder, the copy of a delivery's catalog without its extra files and the delivery warning for an unsigned bundled catalog. Inspection: delivery:vera packages the plugins part of the same clean commit, and package.mjs warns and records pluginCatalogSigned."
+
+affected_paths = ["05_Software/src/libraries/core/src/plugins/catalog.ts", "05_Software/src/libraries/core/src/plugins/tool-module-trust.ts", "02_Tools/environment/prepare-plugins.mjs", "02_Tools/release/package.mjs", "02_Tools/delivery/build-vera-installers.mjs", "02_Tools/delivery/delivery-common.mjs"]
+
+linked_tests = ["05_Software/src/libraries/core/src/plugins/catalog.test.ts", "05_Software/tests/packaging/packaging.test.ts", "05_Software/tests/tooling/delivery.test.ts"]
+
+
+spec = "specs/REQ-DATA-b40d3f9b.md"
+
+priority = "normal"   # low | normal | high
+rationale = "Tool modules run in the VERA process, so only a signature may vouch for a package that the running app does not list."
+
+created = 2026-12-29
+updated = 2026-12-29

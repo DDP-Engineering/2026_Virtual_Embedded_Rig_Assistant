@@ -189,7 +189,11 @@ both remote and bundled views, including when installed state/update markers are
 - **Bundled catalog.** `<resources>/plugins/` in a package, `07_Delivery/plugins/` in
   development (`npm run prepare:plugins`): a release folder of the official plugins. The client reads it
   with the same index and zip checks. It reads `index.json` (every official plugin) whatever the channel,
-  and it needs no signature: the installer that carries it is the trust anchor, and it works offline.
+  and it needs no signature: the installer that carries it is the trust anchor, and it works offline. An
+  install from it also reads `index-pre-release.json` and its signature: when they verify, they are kept as
+  the package's proof, as after a remote install, and the plugin's tool module still loads when an app update
+  brings a bundled catalog without this package (REQ-SEC-3122193c). Without them the install succeeds, and
+  the tools load only while the running app's `index.json` lists the package.
 - **View.** `plugins.catalog {refresh}` returns `{source: remote|bundled|none, url?, problem?:
   unreachable|invalid|unsigned|untrusted, checkedAt?, plugins, packs}`. With a remote location the client reads its index;
   when that read fails (transfer, HTTP status, redirect) the view is the bundled catalog with

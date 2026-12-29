@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, verify } from "node:crypto";
 import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { isBuiltin } from "node:module";
 import { dirname, join, relative, resolve, sep } from "node:path";
@@ -38,6 +38,28 @@ export async function unlistedBundledFiles(folder) {
     .map((item) => relative(folder, join(item.parentPath, item.name)).replaceAll(sep, "/"))
     .filter((path) => !listed.has(path))
     .sort();
+}
+
+/** Copies a catalog release without the files that a delivery adds to it. */
+export async function copyCatalogRelease(source, target) {
+  const unlisted = new Set(await unlistedBundledFiles(source));
+  await rm(target, { recursive: true, force: true });
+  await cp(source, target, {
+    recursive: true,
+    filter: (path) => !unlisted.has(relative(source, path).replaceAll(sep, "/")),
+  });
+}
+
+/** Whether an installer with this catalog can prove its plugins after an app update (REQ-SEC-3122193c). */
+export async function catalogSigned(folder, publicKey) {
+  const index = join(folder, "index-pre-release.json");
+  try {
+    const signature = Buffer.from((await readFile(`${index}.sig`, "utf8")).trim(), "base64");
+    return verify(null, await readFile(index), publicKey, signature);
+  } catch (error) {
+    if (error.code === "ENOENT") return false;
+    throw error;
+  }
 }
 
 async function buildCli() {

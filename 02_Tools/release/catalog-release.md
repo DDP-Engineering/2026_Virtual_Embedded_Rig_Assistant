@@ -9,7 +9,7 @@ client rules are in spec `.agentic/specs/REQ-DATA-b40d3f9b.md` (§3, §3.1, §5)
 | File | Read by | Signed |
 |---|---|---|
 | `<id>-<version>.zip` | every channel; one zip per plugin, stored once | through the SHA-256 in the signed index |
-| `index.json` | the bundled catalog in the installer (`<resources>/plugins/`), every official plugin | no: the installer is the trust anchor |
+| `index.json` | the bundled catalog in the installer (`<resources>/plugins/`), every official plugin | no: the installer is the trust anchor. The app keeps `index-pre-release.json` and its `.sig` as proof of an installed plugin, so the bundled folder must hold them too |
 | `index-stable.json` | remote catalog, channel Stable: plugins of version `1.0.0` and higher | `index-stable.json.sig` |
 | `index-pre-release.json` | remote catalog, channel Pre-release: every plugin, 0.x included | `index-pre-release.json.sig` |
 
@@ -34,7 +34,8 @@ key and the channel, not the release: a host could still serve an older signed i
 - **Back up the private key** (for example, in a password manager or on an offline medium). Without it, no
   new catalog that existing VERA builds trust can be released. Losing it means a new key pair, a new public
   key in the repository and a new VERA build. Older builds then accept no new remote catalog, but their
-  bundled plugins keep working.
+  bundled plugins keep working. A build with a new key no longer accepts the proofs kept under the old one, so
+  plugins with tools must be updated or reinstalled.
 - A new key pair (only to replace a lost or exposed key), from `05_Software`:
 
   ```
@@ -66,12 +67,16 @@ From `05_Software` (`python ../02_Tools/environment/npmw.py run …` uses the lo
    folders, which is why the release is flat.
 5. Point the build at it: set the build input `VERA_PLUGIN_CATALOG_URL` to the release's download folder,
    for example `https://<host>/<owner>/<repo>/releases/download/catalog-v<VERA version>/`. Then build and
-   package VERA (`npm run package`). The URL must be `https`. Plain `http` is accepted only on this computer
-   (loopback), so a LAN server reached over `http://` needs an HTTPS front end first.
+   package VERA with the signed folder (`npm run package -- --reuse-bundled-plugins`; without the option the
+   folder is rebuilt and the signatures are lost). For a delivery, run `delivery:plugins` with `--signing-key`
+   first; `delivery:vera` then packages that signed catalog when both come from the same clean commit. The URL
+   must be `https`. Plain `http` is accepted only on this computer (loopback), so a LAN server reached over
+   `http://` needs an HTTPS front end first.
 6. Mirrors: copy the whole folder, `.sig` files included, and serve it over https. Users enter the mirror's
    folder URL as the catalog URL.
 
-The installer always carries `07_Delivery/plugins/` as its bundled catalog, whatever the channel.
+The installer carries the whole release as its bundled catalog, whatever the channel: the signed `plugins/`
+part of the delivery with `delivery:vera`, else `07_Delivery/plugins/`.
 
 ## Offline dependency kit
 

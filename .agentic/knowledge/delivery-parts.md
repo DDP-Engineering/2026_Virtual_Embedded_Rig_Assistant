@@ -24,7 +24,7 @@ npm scripts from `05_Software`:
 
 | Script | Writes |
 |---|---|
-| `delivery:vera -- --platform windows-x64\|linux-x64` | `vera-<platform>/`: runs `npm run package` (never `--test`) with the public GitHub release feed, another feed from `VERA_UPDATE_URL` or none when it is empty, then copies the installers and the update feed files named by `package-report.json` |
+| `delivery:vera -- --platform windows-x64\|linux-x64` | `vera-<platform>/`: runs `npm run package` (never `--test`) with the catalog of the `plugins/` part when `delivery.json` records it from the same commit and both trees are clean, else with a rebuilt unsigned one, and with the public GitHub release feed, another feed from `VERA_UPDATE_URL` or none when it is empty, then copies the installers and the update feed files named by `package-report.json` |
 | `delivery:plugins [-- --signing-key <pem>]` | `plugins/`: runs `prepare:plugins`, signs the channel indexes when a key is given, adds `vera-plugins-<version>.zip` |
 | `delivery:plugin-deps -- --platform … [--skip <ids>]` | `plugin-deps/vera-plugin-deps-<version>-<platform>.zip` from `vera catalog kit` (default `--skip freecad` on Windows, nothing on Linux; a kit of 2 GiB or more fails before it is written); needs network |
 | `delivery:components` | `components/` ([native packaging](native-packaging.md)) |
@@ -42,8 +42,8 @@ npm scripts from `05_Software`:
                          LICENSE.txt, SHA256SUMS
     plugin-deps/         vera-plugin-deps-<version>-<platform>.zip, SHA256SUMS
     components/          browser runtime and dictation model ZIPs, THIRD-PARTY-NOTICES.md, SHA256SUMS
-    delivery.json        per part: version, commit, dirty flag, host, build time, signing, update feed,
-                         apt key; files with SHA-256 and size
+    delivery.json        per part: version, commit, dirty flag, host, build time, signing, signed
+                         plugin catalog (`pluginCatalogSigned`), update feed, apt key; files with SHA-256 and size
 ```
 
 `<version>` is the desktop package version; while it is `0.0.0` the folder is `vera-0.0.0-<short commit>`.
@@ -61,7 +61,7 @@ npm scripts from `05_Software`:
   missing parts and exits 1 on a mismatch; it publishes nothing.
 - Each Windows update channel lists both the installer and portable ZIP with matching sizes and SHA-512 hashes.
 - Warnings do not fail `delivery:verify`; they mark the delivery as not ready to release: unsigned Windows
-  installers, a catalog without `.sig` files, a Linux part without an apt repository, a desktop part without
+  installers, a catalog without `.sig` files, a desktop part whose bundled plugin catalog is not signed, a Linux part without an apt repository, a desktop part without
   an update feed, parts from different commits, and parts built from a tree with local changes.
 - `delivery:release` runs `delivery:verify` first and refuses a `0.0.0-*` delivery, a missing desktop part,
   mixed commits, a dirty tree, installers built for another feed, desktop parts with different release notes and
@@ -76,6 +76,7 @@ npm scripts from `05_Software`:
 ## Key behaviors
 
 - `REQ-FUNC-102c1232` — the `components` part.
+- `REQ-SEC-3122193c` — the installers carry the signed plugin catalog.
 - `REQ-REL-70db8095` — verification refuses missing or changed model members.
 - `REQ-PLAT-be9e76a2` — apt repository verification.
 - Parts, staging, `--replace` and `delivery.json` (no req).

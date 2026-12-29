@@ -85,7 +85,8 @@ From `05_Software`, with a clean working tree:
    - renames `release-notes/unreleased.yaml` to `<x.y.z>.yaml` with today's date and starts a new
      empty `unreleased.yaml`.
 2. `npm run verify`, commit (`release: x.y.z`), tag `vx.y.z`.
-3. Build the delivery parts from that commit, each desktop part on its own host
+3. Build the delivery parts from that commit, the signed `plugins/` part first and then each desktop part on
+   its own host
    ([delivery parts](../.agentic/knowledge/delivery-parts.md)); they take the version from the same source.
 4. `npm run delivery:release` verifies the delivery and uploads it into the draft GitHub release
    `v<x.y.z>`, which the update feed does not serve. Review the draft, then

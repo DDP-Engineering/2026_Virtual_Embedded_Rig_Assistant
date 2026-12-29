@@ -10,6 +10,7 @@ import { sha512File } from "../delivery/delivery-common.mjs";
 import { prepareModel, readBundledModel } from "../environment/prepare-model.mjs";
 import {
   bundledPluginsFolder,
+  catalogSigned,
   checkBundledPlugins,
   prepareBundledPlugins,
   unlistedBundledFiles,
@@ -30,7 +31,7 @@ import {
   validateNativeFiles,
 } from "./package-checks.mjs";
 import { thirdPartyNotices } from "./third-party.mjs";
-import { publicRepository, updateFilePattern, updatePublish } from "./update-config.mjs";
+import { pluginCatalogKey, publicRepository, updateFilePattern, updatePublish } from "./update-config.mjs";
 
 const root = software;
 const require = softwareRequire;
@@ -544,6 +545,14 @@ async function packageApp() {
   );
   if (process.argv.includes("--reuse-bundled-plugins")) await checkBundledPlugins(bundledPlugins);
   else await prepareBundledPlugins({ target: bundledPlugins });
+  const pluginCatalogSigned = await catalogSigned(
+    bundledPlugins,
+    pluginCatalogKey(process.env.VERA_PLUGIN_CATALOG_KEY),
+  );
+  if (!testBuild && !pluginCatalogSigned)
+    console.warn(
+      `WARNING: the plugin catalog in ${bundledPlugins} is not signed: plugins installed from this build lose their tools after an app update that brings newer versions`,
+    );
   const uv = await prepareBundledUv();
   const uvBinary = uvEntry(uv.manifest, uv.platform);
   const windowsRuntimePath = resolve(
@@ -793,6 +802,7 @@ async function packageApp() {
           ? "requested"
           : "unsigned"
         : "not-applicable",
+    pluginCatalogSigned,
     prepack,
     artifacts,
     updateFeed,

@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { cp, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -12,6 +12,7 @@ import { parse, stringify } from "yaml";
 import { PluginCatalog } from "./catalog.js";
 import { buildCatalogRelease, signCatalogRelease } from "./catalog-source.js";
 import { PluginStore } from "./store.js";
+import { trustedToolModule } from "./tool-module-trust.js";
 
 const official = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../../plugins");
 const shipped = (id: string) =>
@@ -84,12 +85,19 @@ async function release(
   const manifest = parse(await readFile(path, "utf8")) as Manifest;
   edit(manifest);
   await writeFile(path, stringify(manifest));
+  if (manifest.tools) {
+    await mkdir(join(source, "serial-monitor/dist"));
+    await writeFile(join(source, "serial-monitor/dist/tools.mjs"), "export const tools = [];");
+  }
   const out = join(await temp("release"), "out");
   const built = await buildCatalogRelease(source, out);
   expect(built.issues).toEqual([]);
   await signCatalogRelease(out, keys.privatePem);
   return out;
 }
+const withTools = (manifest: Manifest) => {
+  manifest.tools = { module: "dist/tools.mjs", names: ["serial_probe"] };
+};
 async function host() {
   const state = { folder: "", requests: [] as string[], status: 200, failing: "" };
   const server = createServer(async (request, response) => {
@@ -558,6 +566,50 @@ it("installs from the bundled catalog without any network", async () => {
   ]);
   expect([first.id, second.id]).toEqual(["esp32-esptool", "serial-monitor"]);
   expect(await kept()).toEqual([`${(await sha(bundled)("serial-monitor")).sha256}.zip`]);
+});
+
+it("keeps the tools of a plugin from the bundled catalog after an app update brings a newer catalog", async () => {
+  const bundled = await release(withTools);
+  const updated = await release((manifest) => {
+    withTools(manifest);
+    manifest.version = "1.0.1";
+  });
+  const { catalog, store } = await fixture({ bundled });
+  await catalog.install("serial-monitor", (await catalog.review("serial-monitor")).review.sha256);
+  const plugin = await store.load("serial-monitor");
+  const trust = { root: store.root, publicKey: keys.publicPem };
+  expect(await trustedToolModule(plugin, { ...trust, bundled })).toBe(true);
+  expect(await trustedToolModule(plugin, { ...trust, bundled: updated })).toBe(true);
+  expect(await trustedToolModule(plugin, { root: store.root, bundled: updated })).toBe(false);
+  expect(await trustedToolModule(plugin, { ...trust, bundled: updated, publicKey: pair().publicPem })).toBe(
+    false,
+  );
+});
+
+it.each([
+  ["has no signature", (folder: string) => rm(join(folder, "index-pre-release.json.sig"))],
+  ["is signed with another key", (folder: string) => signCatalogRelease(folder, pair().privatePem)],
+  [
+    "was changed after signing",
+    (folder: string) => writeFile(join(folder, "index-pre-release.json"), " ", { flag: "a" }),
+  ],
+  [
+    "holds the signed index of another channel",
+    async (folder: string) => {
+      for (const end of ["", ".sig"])
+        await cp(join(folder, `index-stable.json${end}`), join(folder, `index-pre-release.json${end}`));
+    },
+  ],
+])("installs a plugin without a proof when the bundled catalog %s", async (_, damage) => {
+  const bundled = await release(withTools);
+  await damage(bundled);
+  const { catalog, store } = await fixture({ bundled });
+  await catalog.install("serial-monitor", (await catalog.review("serial-monitor")).review.sha256);
+  const plugin = await store.load("serial-monitor");
+  expect(await readdir(join(store.root, "module-proofs")).catch(() => [])).toEqual([]);
+  expect(await trustedToolModule(plugin, { root: store.root, publicKey: keys.publicPem, bundled })).toBe(
+    true,
+  );
 });
 
 it("reads the selected channel's index from a remote catalog and every plugin from the bundled one", async () => {

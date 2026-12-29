@@ -95,6 +95,11 @@ when the committed page no longer matches the manifests.
   INVALID `plugins.catalogError.mismatch`; a lower version than the installed one is CONFLICT
   `plugins.catalogError.downgrade`. A review empties `<userData>/plugins/catalog/` first and keeps only its verified
   zip; install re-hashes it against the entry (CONFLICT when missing or changed) and removes it.
+- Tool module trust (`tool-module-trust.ts`): an official catalog package's module loads only when the running app's
+  bundled `index.json` lists it or a signed proof for it is in `<plugins root>/module-proofs/<package sha256>`. A remote
+  install keeps the verified channel index as proof; a bundled install keeps the bundled `index-pre-release.json` when
+  its signature verifies. An unsigned bundled catalog gives no proof, so its tools stop at the next app update that
+  lists another package.
 - Catalog reviews and installs run one at a time per `PluginCatalog`, since they share the kept-zip folder. The catalog
   URL form saves only after the settings have loaded: its patch replaces the whole `plugins` object (index, proxy).
 - `npm run prepare:plugins` builds a private CLI bundle in `node_modules/.cache` and never rewrites `src/apps/cli/dist`.
@@ -126,6 +131,7 @@ when the committed page no longer matches the manifests.
 - `REQ-SEC-449e334b` / `REQ-SEC-6305d7b7` / `REQ-SEC-69f9d44d` — wrong size or hash, entry mismatch, downgrade refused.
 - `REQ-FUNC-f244f8f6` / `REQ-FUNC-46079512` / `REQ-FUNC-ce542246` — install with tier, review decision, interval checks.
 - `REQ-PLAT-720aa4f2` — official plugins shipped as a bundled catalog release.
+- `REQ-SEC-3122193c` — signed proof for plugins installed from the bundled catalog.
 - `REQ-DATA-defb1bf4` / `REQ-DATA-dbeebbbe` / `REQ-FUNC-60329be6` — index dependency summary, declared download size,
   vendor guide required by catalog check.
 
@@ -134,6 +140,7 @@ when the committed page no longer matches the manifests.
 - `05_Software/src/libraries/shared/src/plugin-catalog.ts`, `plugin-catalog.test.ts` — catalog formats and rules.
 - `05_Software/src/libraries/core/src/plugins/catalog-source.ts`, `catalog-source.test.ts` — catalog check and build.
 - `05_Software/src/libraries/core/src/plugins/catalog.ts`, `catalog.test.ts` — catalog client.
+- `05_Software/src/libraries/core/src/plugins/tool-module-trust.ts` — signature check and package proofs.
 - `05_Software/src/apps/cli/src/catalog.ts` — `vera catalog check|build|keygen|sign`.
 - `02_Tools/release/catalog-signing-key.pub.pem` — the catalog signing public key the desktop build pins; `catalog-release.md` — the release procedure.
 - `05_Software/src/apps/desktop/src/main/catalog-checks.ts`, `catalog-checks.test.ts` — start, interval and changed-interval checks.

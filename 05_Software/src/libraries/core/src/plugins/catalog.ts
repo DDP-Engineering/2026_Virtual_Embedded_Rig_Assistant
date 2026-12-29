@@ -179,8 +179,9 @@ export class PluginCatalog {
   private async readIndex(
     origin: Origin,
     signal?: AbortSignal,
+    channel = origin.kind === "remote" ? origin.channel : undefined,
   ): Promise<{ index: CatalogIndex; proof?: SignedCatalogProof } | Problem> {
-    const name = origin.kind === "remote" ? catalogChannelIndex(origin.channel) : "index.json";
+    const name = channel ? catalogChannelIndex(channel) : "index.json";
     let read: { bytes: Uint8Array; over: boolean };
     try {
       read = await this.read(origin, name, CATALOG_LIMITS.indexBytes, INDEX_TIMEOUT_MS, signal);
@@ -190,7 +191,7 @@ export class PluginCatalog {
     }
     if (read.over) return "invalid";
     let proof: SignedCatalogProof | undefined;
-    if (origin.kind === "remote") {
+    if (channel) {
       let signature: { bytes: Uint8Array; over: boolean };
       try {
         signature = await this.read(origin, `${name}.sig`, SIGNATURE_BYTES, INDEX_TIMEOUT_MS, signal);
@@ -207,11 +208,17 @@ export class PluginCatalog {
         JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(read.bytes)),
       );
       if (!parsed.success) return "invalid";
-      if (origin.kind === "remote" && parsed.data.channel !== origin.channel) return "untrusted";
+      if (channel && parsed.data.channel !== channel) return "untrusted";
       return { index: parsed.data, ...(proof && { proof }) };
     } catch {
       return "invalid";
     }
+  }
+
+  /** Keeps a bundled plugin's tools trusted after an app update, whose index.json lists newer packages. */
+  private async bundledProof(origin: Origin): Promise<SignedCatalogProof | undefined> {
+    const signed = await this.readIndex(origin, undefined, "pre-release");
+    return typeof signed === "string" ? undefined : signed.proof;
   }
 
   private async snapshot(refresh: boolean, signal?: AbortSignal): Promise<Snapshot> {
@@ -394,7 +401,8 @@ export class PluginCatalog {
       if (bytes.length !== entry.bytes || sha256(bytes) !== entry.sha256) throw veraError("CONFLICT");
       if (entry.packageSha256) {
         if (entry.tier !== "official" || entry.packageSha256 !== sha) throw veraError("CONFLICT");
-        if (snapshot.proof) await writeCatalogProof(this.options.store.root, sha, snapshot.proof);
+        const proof = snapshot.proof ?? (await this.bundledProof(origin));
+        if (proof) await writeCatalogProof(this.options.store.root, sha, proof);
       }
       return await this.options.store.install(zip, sha, {
         tier: entry.tier,

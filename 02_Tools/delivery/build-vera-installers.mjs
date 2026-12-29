@@ -1,6 +1,7 @@
 import { copyFile, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { copyCatalogRelease } from "../environment/prepare-plugins.mjs";
 import { software } from "../environment/software.mjs";
 import { releaseFeed, updateFeed } from "../release/update-config.mjs";
 import { aptFiles, aptKeyFor, buildAptRepository, signingKey } from "./apt-repository.mjs";
@@ -10,6 +11,7 @@ import {
   currentDelivery,
   describeFile,
   printPart,
+  readManifest,
   recordPart,
   releaseNotesFor,
   releaseNotesName,
@@ -32,9 +34,20 @@ assertCanWrite(target, values.replace);
 const feed = updateFeed(process.env.VERA_UPDATE_URL ?? releaseFeed());
 const aptKey = aptKeyFor(values.platform);
 if (aptKey) signingKey(aptKey);
-run(process.execPath, [join(repository, "02_Tools/release/package.mjs")], {
-  env: { ...process.env, VERA_UPDATE_URL: feed },
-});
+// The plugins part of the same commit holds the signatures; a rebuilt catalog would be unsigned.
+const published = (await readManifest(delivery.folder))?.parts?.plugins;
+const bundled = join(software, "release_tmp/bundled-plugins");
+const reuse = published?.commit === delivery.commit && !published.dirty && !delivery.dirty;
+if (reuse) await copyCatalogRelease(join(delivery.folder, "plugins"), bundled);
+run(
+  process.execPath,
+  [
+    join(repository, "02_Tools/release/package.mjs"),
+    ...(reuse ? [`--bundled-plugins=${bundled}`, "--reuse-bundled-plugins"] : []),
+  ],
+  { env: { ...process.env, VERA_UPDATE_URL: feed } },
+);
+await rm(bundled, { recursive: true, force: true });
 const release = join(software, "release_tmp/release");
 const report = JSON.parse(await readFile(join(release, "package-report.json"), "utf8"));
 if (report.testBuild) throw new Error("package-report.json is an instrumented build");
@@ -74,6 +87,7 @@ try {
 }
 await recordPart(delivery, part, {
   signing: report.signing,
+  pluginCatalogSigned: report.pluginCatalogSigned,
   updateFeed: feed,
   ...(aptFingerprint ? { aptKey: aptFingerprint } : {}),
   files: files.map((file) => ({ ...file, path: `${part}/${file.path}` })),

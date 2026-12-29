@@ -37,6 +37,10 @@ From `05_Software`, each with `python ../02_Tools/environment/npmw.py npm run â€
 | check | `npm run delivery:verify [-- <folder>]` | any |
 | GitHub release | `npm run delivery:release [-- <folder>]`, then `npm run delivery:release -- --publish` | any, with `gh` signed in |
 
+Build `plugins/` first, with the signing key: `delivery:vera` puts that signed catalog into the installers when it
+comes from the same commit without local changes, else it builds an unsigned one. Plugins installed from an
+unsigned catalog lose their tools after an app update that brings newer versions.
+
 A part that exists is refused; `--replace` rebuilds only that part. `delivery:verify` checks the checksums,
 `delivery.json`, the version, the expected files, the plugin zips against the indexes and the index
 signatures, the components against the pins in the Desktop source, lists the missing parts, and exits 1 on a
@@ -53,7 +57,7 @@ installation folder or the extracted ZIP. The deb installs `/usr/bin/vera-cli`. 
 with `--appimage-extract` and run `./squashfs-root/vera-cli --help`.
 
 `plugins/` at the top is the working catalog release that development runs read and `npm run package` ships
-as `<resources>/plugins/`. Delivery scripts copy it; they never change it.
+as `<resources>/plugins/`.
 
 ## Publishing a release
 
@@ -62,9 +66,11 @@ The installers check for updates in the public GitHub repository: their feed is
 redirects to the files of the newest published release that is not marked pre-release. Publishing a release
 therefore offers it to every installed VERA.
 
-1. Give the desktop package its version, commit, and build both desktop parts from that commit. Build
-   `plugins/` and `plugin-deps/` when they belong to the release. Use `npm run delivery:components` to include
-   the offline Chromium and Whisper downloads.
+1. Give the desktop package its version and commit. From that commit, build `plugins/` with the signing key
+   first, then both desktop parts, which take their catalog from it. A build host with its own checkout needs
+   `vera-<version>/plugins/` and `vera-<version>/delivery.json` there before `delivery:vera`. Build
+   `plugin-deps/` when it belongs to the release. Use `npm run delivery:components` to include the offline
+   Chromium and Whisper downloads.
 2. `npm run delivery:release` checks the delivery, refuses a dirty tree, mixed commits or installers built for
    another feed, and uploads the assets into a **draft** `v<version>`. When `components/` is present, the
    draft includes both Chromium ZIPs, both Whisper ZIPs and their licence notices. Their checksums appear in

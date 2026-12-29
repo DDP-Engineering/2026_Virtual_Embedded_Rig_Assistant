@@ -118,10 +118,15 @@ test("a delivery warns about unsigned or feedless installers, a deb without apt 
         plugins: part("abc1234", { signed: true }),
         "vera-linux-x64": part("abc1234", {
           signing: "not-applicable",
+          pluginCatalogSigned: true,
           updateFeed: feed,
           aptKey: "A".repeat(40),
         }),
-        "vera-windows-x64": part("abc1234", { signing: "requested", updateFeed: feed }),
+        "vera-windows-x64": part("abc1234", {
+          signing: "requested",
+          pluginCatalogSigned: true,
+          updateFeed: feed,
+        }),
       },
     }),
   ).toEqual([]);
@@ -129,13 +134,18 @@ test("a delivery warns about unsigned or feedless installers, a deb without apt 
     common.deliveryWarnings({
       parts: {
         plugins: part("abc1234", { dirty: true }),
-        "vera-linux-x64": part("abc1234", { signing: "not-applicable", updateFeed: feed }),
-        "vera-windows-x64": part("def5678", { signing: "unsigned" }),
+        "vera-linux-x64": part("abc1234", {
+          signing: "not-applicable",
+          pluginCatalogSigned: true,
+          updateFeed: feed,
+        }),
+        "vera-windows-x64": part("def5678", { signing: "unsigned", pluginCatalogSigned: false }),
       },
     }),
   ).toEqual([
     "vera-linux-x64: no apt repository (VERA_APT_KEY was not set), so deb installs only get the download link",
     "vera-windows-x64: the installers are not code-signed",
+    "vera-windows-x64: the plugin catalog inside is not signed, so its plugins lose their tools after an app update that brings newer versions; build it after a signed plugins part of the same commit",
     "vera-windows-x64: the installers have no update feed and never find a newer version",
     "the parts were built from different commits: plugins abc1234, vera-linux-x64 abc1234, vera-windows-x64 def5678",
     "built from a tree with uncommitted changes: plugins",
