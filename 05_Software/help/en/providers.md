@@ -107,6 +107,8 @@ VERA sends prompts to the service named in the model picker. [Hugging Face](http
 
 An API key is optional for LM Studio.
 
+A model that LM Studio has loaded starts with the context it is loaded with. A model that is not loaded starts at 32,768 tokens, or at its maximum when that is smaller, because LM Studio sets the real context only when it loads the model. Enter the context you load the model with. Before you save a new connection, you can also load the model and select **Test** again: while you have not changed the limits, VERA proposes them again. A saved connection keeps its limits.
+
 ## Ollama and other compatible endpoints
 
 1. **Add provider**, **Provider** Ollama or **Other compatible provider**. For Ollama the **Base URL** `http://localhost:11434/v1` is filled in.

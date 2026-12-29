@@ -321,6 +321,11 @@ export function Transcript({
     () => (latestError ? state.items.findLast((item) => item.kind === "user" && !item.pending) : undefined),
     [latestError, state.items],
   );
+  // Without a reply or a tool call the session holds nothing that Compact now could summarize.
+  const summarizable = useMemo(
+    () => state.items.some((item) => item.kind === "assistant" || item.kind === "tool"),
+    [state.items],
+  );
   const userMessages = useMemo(() => {
     const messages = new Map<string, NavigatorMessage>();
     for (const item of state.items)
@@ -505,7 +510,9 @@ export function Transcript({
                         : undefined
                     }
                     compactSession={
-                      item.id === latestError && !state.activeTurnId && !disabled ? sessionId : undefined
+                      item.id === latestError && summarizable && !state.activeTurnId && !disabled
+                        ? sessionId
+                        : undefined
                     }
                   />
                 );
@@ -813,6 +820,26 @@ const ToolRow = memo(function ToolRow({
     </article>
   );
 });
+type BudgetRefusal = { needed: number; fixed: number; budget: number; window: number; earlier: number };
+/** The figures that VERA's own budget refusal carries; a refusal by the model server carries none. */
+function budgetRefusal(params: Extract<Item, { kind: "error" }>["params"]): BudgetRefusal | undefined {
+  const { neededTokens, fixedTokens, inputBudgetTokens, contextWindow, earlierMessages } = params ?? {};
+  if (
+    typeof neededTokens !== "number" ||
+    typeof fixedTokens !== "number" ||
+    typeof inputBudgetTokens !== "number" ||
+    typeof contextWindow !== "number" ||
+    typeof earlierMessages !== "number"
+  )
+    return undefined;
+  return {
+    needed: neededTokens,
+    fixed: fixedTokens,
+    budget: Math.max(0, inputBudgetTokens),
+    window: contextWindow,
+    earlier: earlierMessages,
+  };
+}
 const ErrorRow = memo(function ErrorRow({
   item,
   canRetry,
@@ -826,7 +853,15 @@ const ErrorRow = memo(function ErrorRow({
   imageRetry?: Extract<Item, { kind: "user" }> | undefined;
   compactSession?: string | undefined;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const refusal = item.code === "CONTEXT_LIMIT" ? budgetRefusal(item.params) : undefined;
+  const number = new Intl.NumberFormat(i18n.resolvedLanguage ?? i18n.language);
+  const figures = refusal && {
+    needed: number.format(refusal.needed),
+    fixed: number.format(refusal.fixed),
+    budget: number.format(refusal.budget),
+    window: number.format(refusal.window),
+  };
   const [compacting, setCompacting] = useState(false);
   const [compacted, setCompacted] = useState<"none" | "completed" | "unavailable" | "failed">();
   const compact = async () => {
@@ -851,7 +886,15 @@ const ErrorRow = memo(function ErrorRow({
           params: { ...item.params, ...(item.retryAfter ? { retryAfter: item.retryAfter } : {}) },
         }}
       />
-      {item.code === "CONTEXT_LIMIT" && <p role="alert">{t("chat.contextAdvice")}</p>}
+      {item.code === "CONTEXT_LIMIT" && (
+        <p role="alert">
+          {figures && refusal.fixed >= refusal.budget
+            ? t("chat.contextTooSmall", figures)
+            : figures && refusal.earlier === 0
+              ? t("chat.contextFirstMessage", figures)
+              : t("chat.contextAdvice")}
+        </p>
+      )}
       {item.code === "CONTEXT_LIMIT" && compactSession && (
         <>
           <button

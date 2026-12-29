@@ -224,6 +224,7 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
 - REQ-UX-4bea0003 — keyboard composer, paths and configured models.
 - REQ-REL-4bea0004 — runtime/worker Stop and recovery.
 - REQ-UX-4bea0005 — usage/estimates/context-limit guidance with complete history.
+- REQ-UX-abfff2b5, REQ-UX-618b7c92 — the runtime's budget refusal before dispatch carries its figures in the error's `params` (`neededTokens`, `fixedTokens`, `inputBudgetTokens`, `contextWindow`, `earlierMessages`); a refusal by the model server or by the session gateway's second check carries none. `ErrorRow` shows the figures, formatted in the interface language, with `chat.contextTooSmall` (fixed part at or above the budget) or `chat.contextFirstMessage` (below it, no earlier message); every other case shows `chat.contextAdvice` without figures. Compact now needs an assistant message or tool call in the session. Tests: runtime.test.ts, context-breakdown.test.ts, transcript-detail.test.ts.
 - REQ-REL-4bea0006 — snapshot/subscription resume and identical terminal text.
 - REQ-UX-4bea0007 — pinned context and available skills state.
 - REQ-TEST-4bea0008 — browser fixture and translated keyboard acceptance.

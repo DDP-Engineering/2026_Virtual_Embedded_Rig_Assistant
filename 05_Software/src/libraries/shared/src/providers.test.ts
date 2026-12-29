@@ -1,5 +1,10 @@
 import { expect, it } from "vitest";
-import { acceptsImages, customConfigSchema, newConnectionOutputTokens } from "./providers.js";
+import {
+  acceptsImages,
+  customConfigSchema,
+  newConnectionOutputTokens,
+  proposedContextWindow,
+} from "./providers.js";
 
 it("detects image input from a model's declared modalities", () => {
   expect(acceptsImages({ input: ["text", "image"] })).toBe(true);
@@ -24,4 +29,12 @@ it("offers a new self-configured connection 16,384 output tokens, at most a quar
   expect(newConnectionOutputTokens(32768)).toBe(8192);
   expect(newConnectionOutputTokens(8192)).toBe(2048);
   expect(newConnectionOutputTokens(2)).toBe(1);
+});
+
+it("proposes the loaded context of a discovered model, else its maximum capped at 32,768", () => {
+  expect(proposedContextWindow({ maxContextWindow: 1_048_576 })).toBe(32768);
+  expect(proposedContextWindow({ maxContextWindow: 8192 })).toBe(8192);
+  expect(proposedContextWindow({})).toBe(32768);
+  expect(proposedContextWindow({ maxContextWindow: 262144, loadedContextWindow: 65536 })).toBe(65536);
+  expect(proposedContextWindow({ maxContextWindow: 262144, loadedContextWindow: 4096 })).toBe(4096);
 });

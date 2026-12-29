@@ -625,7 +625,16 @@ it("offers profile navigation and saves a discovered endpoint without echoing th
         case "discover":
           return {
             baseUrl: "http://localhost:9000/v1",
-            models: [{ id: "one", name: "One", reasoningOptions: [] }],
+            models: [
+              { id: "one", name: "One", reasoningOptions: [], maxContextWindow: 1_048_576 },
+              {
+                id: "two",
+                name: "Two",
+                reasoningOptions: [],
+                maxContextWindow: 262144,
+                loadedContextWindow: 65536,
+              },
+            ],
           };
         case "save":
           return null;
@@ -660,7 +669,17 @@ it("offers profile navigation and saves a discovered endpoint without echoing th
       action: "save",
       value: expect.objectContaining({
         apiKey: "private-key",
-        config: expect.objectContaining({ model: "one", protocol: "lmstudio" }),
+        // The model is not loaded: it starts at 32,768 tokens, not at its maximum of 1,048,576.
+        config: expect.objectContaining({
+          model: "one",
+          protocol: "lmstudio",
+          contextWindow: 32768,
+          models: [
+            expect.objectContaining({ id: "one", contextWindow: 32768, maxOutputTokens: 8192 }),
+            // A loaded model keeps the context it is loaded with.
+            expect.objectContaining({ id: "two", contextWindow: 65536, maxOutputTokens: 16384 }),
+          ],
+        }),
       }),
     },
   });

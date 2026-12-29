@@ -784,6 +784,8 @@
     "noPreview": "Previzualizare indisponibilă.",
     "showFull": "Afișează tot rezultatul ({{size}} KB)",
     "contextAdvice": "Redu textul sau ajustează fereastra de context a modelului personalizat în setările Furnizori. Transcriptul integral este păstrat.",
+    "contextTooSmall": "Această cerere are nevoie de aproximativ {{needed}} tokeni. Partea pe care VERA o trimite cu fiecare mesaj (promptul de sistem, care include WORKBENCH.md, și definițiile de unelte) ocupă {{fixed}} dintre ei, mai mult decât cei {{budget}} tokeni pe care acest model îi lasă pentru intrare (fereastră de context: {{window}}). Setează o fereastră de context mai mare pentru modelul personalizat în setările Furnizori; un model local trebuie și încărcat cu acel context.",
+    "contextFirstMessage": "Această cerere are nevoie de aproximativ {{needed}} tokeni, dintre care {{fixed}} pentru partea pe care VERA o trimite cu fiecare mesaj (promptul de sistem, care include WORKBENCH.md, și definițiile de unelte). Acest model lasă {{budget}} tokeni pentru intrare (fereastră de context: {{window}}). Scurtează mesajul sau ajustează fereastra de context a modelului personalizat în setările Furnizori.",
     "estimated": "Estimat",
     "counted": "Tokenuri de context numărate",
     "inputBudget": "Buget de intrare",

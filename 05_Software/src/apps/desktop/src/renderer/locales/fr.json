@@ -784,6 +784,8 @@
     "noPreview": "Aucun aperçu disponible.",
     "showFull": "Afficher la sortie complète ({{size}} KB)",
     "contextAdvice": "Réduisez l’entrée ou ajustez la fenêtre de contexte du modèle personnalisé dans les paramètres Fournisseurs. La transcription complète est conservée.",
+    "contextTooSmall": "Cette requête demande environ {{needed}} jetons. La partie que VERA envoie avec chaque message (le prompt système, qui inclut WORKBENCH.md, et les définitions des outils) en demande {{fixed}}, plus que les {{budget}} jetons que ce modèle laisse pour l’entrée (fenêtre de contexte : {{window}}). Définissez une fenêtre de contexte plus grande pour le modèle personnalisé dans les paramètres Fournisseurs ; un modèle local doit aussi être chargé avec ce contexte.",
+    "contextFirstMessage": "Cette requête demande environ {{needed}} jetons, dont {{fixed}} pour la partie que VERA envoie avec chaque message (le prompt système, qui inclut WORKBENCH.md, et les définitions des outils). Ce modèle laisse {{budget}} jetons pour l’entrée (fenêtre de contexte : {{window}}). Raccourcissez le message ou ajustez la fenêtre de contexte du modèle personnalisé dans les paramètres Fournisseurs.",
     "estimated": "Estimé",
     "counted": "Jetons de contexte comptés",
     "inputBudget": "Budget d’entrée",

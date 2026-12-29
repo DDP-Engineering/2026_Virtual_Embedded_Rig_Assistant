@@ -1,6 +1,6 @@
 import type { Message, ToolResultMessage } from "@earendil-works/pi-ai";
 import { describe, expect, it } from "vitest";
-import { contextBreakdown } from "./context-breakdown.js";
+import { contextBreakdown, fixedTokens } from "./context-breakdown.js";
 
 const usage = {
   input: 0,
@@ -139,4 +139,23 @@ describe("contextBreakdown (REQ-FUNC-d1ba52d3)", () => {
   it("returns no categories for an empty total", () => {
     expect(contextBreakdown(input, sections, 0)).toEqual({});
   });
+});
+
+it("counts as fixed every part of the system prompt and the tool definitions, and nothing of the conversation", () => {
+  expect(
+    fixedTokens({
+      system: 1,
+      workbench: 2,
+      environment: 4,
+      skills: 8,
+      programs: 16,
+      tools: 32,
+      user: 64,
+      assistant: 128,
+      thinking: 256,
+      files: 512,
+      checkpoint: 1024,
+    }),
+  ).toBe(63);
+  expect(fixedTokens({ user: 64 })).toBe(0);
 });

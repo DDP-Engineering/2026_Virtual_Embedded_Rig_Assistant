@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-618b7c92"
+
+title = "Offer Compact now only where a session has something to summarize"
+
+status = "active"
+
+requirement = """
+While a session has no assistant message and no tool call, VERA Desktop shall show a context-limit error without the Compact now button.
+"""
+
+verification = "Transcript test: the latest context-limit error of an idle session shows Compact now when the session holds an assistant message or only a tool call, no such button when its only items are errors, and of two errors only the latest shows it."
+
+affected_paths = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript.tsx"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/renderer/components/session/transcript-detail.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Such a session usually holds nothing to summarize, so the button cannot help. The edge of two or more unanswered messages, where a forced compaction can work, is left to Compact now in the session's advanced panel."
+
+created = 2026-12-29
+updated = 2026-12-29

@@ -1,5 +1,5 @@
 import type { DiscoveredModel, ModelProfile, ProviderList, ProviderSave } from "@vera/shared";
-import { modelProfileSchema, newConnectionOutputTokens } from "@vera/shared";
+import { modelProfileSchema, newConnectionOutputTokens, proposedContextWindow } from "@vera/shared";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
@@ -9,7 +9,7 @@ import { ProviderImageSwitch } from "./provider-image-switch.js";
 type Custom = ProviderList["custom"][number];
 type Save = (request: ProviderSave, done: () => void) => Promise<void>;
 function profile(model: DiscoveredModel): ModelProfile {
-  const contextWindow = model.loadedContextWindow ?? model.maxContextWindow ?? 32768;
+  const contextWindow = proposedContextWindow(model);
   return {
     ...model,
     contextWindow,
@@ -41,6 +41,8 @@ export function LmStudioEditor({
   const [testing, setTesting] = useState(false);
   const [error, setError] = useState<unknown>();
   const generation = useRef(0);
+  // Models whose limits are still VERA's proposal: a new Test proposes again, for a model loaded meanwhile.
+  const proposed = useRef(new Set<string>());
   useEffect(
     () => () => {
       generation.current++;
@@ -49,6 +51,7 @@ export function LmStudioEditor({
   );
   function invalidate() {
     generation.current++;
+    proposed.current.clear();
     setModels([]);
     setSelected("");
     setBaseUrl("");
@@ -82,10 +85,14 @@ export function LmStudioEditor({
               : undefined
         )?.find((m) => m.id === model.id);
         const defaults = profile(model);
-        if (!saved) return defaults;
+        if (!saved) {
+          proposed.current.add(model.id);
+          return defaults;
+        }
         const reasoning =
           saved.reasoning && model.reasoningOptions.includes(saved.reasoning) ? saved.reasoning : undefined;
         const preferences = { reasoning, temperature: saved.temperature };
+        if (proposed.current.has(model.id)) return { ...defaults, ...preferences };
         const candidate = {
           ...defaults,
           ...preferences,
@@ -110,6 +117,7 @@ export function LmStudioEditor({
   }
   const current = models.find((m) => m.id === selected);
   function change(patch: Partial<ModelProfile>) {
+    if ("contextWindow" in patch || "maxOutputTokens" in patch) proposed.current.delete(selected);
     setModels((all) => all.map((m) => (m.id === selected ? { ...m, ...patch } : m)));
   }
   function done() {

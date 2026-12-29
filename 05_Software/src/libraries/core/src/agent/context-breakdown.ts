@@ -43,6 +43,12 @@ function messageCategory(message: Message): ContextCategory {
   return text.startsWith(derivedHistoryHeader) ? "checkpoint" : "user";
 }
 
+const fixedCategories = ["system", "workbench", "environment", "skills", "programs", "tools"] as const;
+/** Tokens of what every request carries whatever the conversation holds: the system prompt and the tool definitions. */
+export function fixedTokens(breakdown: ContextBreakdown): number {
+  return fixedCategories.reduce((sum, category) => sum + (breakdown[category] ?? 0), 0);
+}
+
 export function contextBreakdown(
   input: ContextInput,
   sections: readonly PromptSection[] | undefined,

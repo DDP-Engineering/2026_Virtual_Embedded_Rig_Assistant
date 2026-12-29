@@ -18,7 +18,7 @@ import {
   veraErrorSchema,
 } from "@vera/shared";
 import { ContextCompactor, type SummarizeHistory } from "./compaction.js";
-import { contextBreakdown } from "./context-breakdown.js";
+import { contextBreakdown, fixedTokens } from "./context-breakdown.js";
 import type { UserImageMessage } from "./message-images.js";
 import { nextStepsInstruction, nextStepsStream, readNextSteps } from "./next-steps.js";
 import { toolSpecs } from "./tool.js";
@@ -560,6 +560,14 @@ export class ReferenceRuntime implements AgentRuntime {
           type: "error",
           code: "CONTEXT_LIMIT",
           messageKey: "context.budget_exceeded",
+          // The figures stay with the refusal: the session's usage moves on with the next request.
+          params: {
+            neededTokens: view.contextTokens,
+            fixedTokens: fixedTokens(budget.breakdown),
+            inputBudgetTokens: view.inputBudgetTokens,
+            contextWindow: view.contextWindow,
+            earlierMessages: messages.length - 1,
+          },
           retryable: false,
           ...(firstRequest && { rejectedPrompt: true }),
         });

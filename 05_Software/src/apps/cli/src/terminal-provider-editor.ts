@@ -7,6 +7,7 @@ import {
   newConnectionOutputTokens,
   type PresetBinding,
   type ProviderList,
+  proposedContextWindow,
   providerDiscoverySchema,
   providerSaveSchema,
   providerTokenDefaults,
@@ -29,7 +30,7 @@ type Custom = ProviderList["custom"][number];
 function limits(model: DiscoveredModel, previous?: Custom): ModelProfile {
   const limit = model.loadedContextWindow ?? model.maxContextWindow ?? providerTokenDefaults.contextWindow;
   const prior = previous?.models?.find((m) => m.id === model.id);
-  const contextWindow = Math.min(limit, prior?.contextWindow ?? limit);
+  const contextWindow = Math.min(limit, prior?.contextWindow ?? proposedContextWindow(model));
   return {
     ...model,
     contextWindow,

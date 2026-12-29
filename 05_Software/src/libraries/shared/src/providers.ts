@@ -88,6 +88,14 @@ export function providerSlug(text: string): string {
     .replace(/^-|-$/g, "");
 }
 export const providerTokenDefaults = { contextWindow: 32768, maxOutputTokens: 4096 } as const;
+/** Context proposed for a discovered model: a model that is not loaded gets no more than the default, because the server sets the real context only when it loads the model. */
+export function proposedContextWindow(model: {
+  loadedContextWindow?: number | undefined;
+  maxContextWindow?: number | undefined;
+}): number {
+  const { contextWindow } = providerTokenDefaults;
+  return model.loadedContextWindow ?? Math.min(model.maxContextWindow ?? contextWindow, contextWindow);
+}
 export function newConnectionOutputTokens(contextWindow: number): number {
   return Math.max(1, Math.min(16384, Math.floor(contextWindow / 4)));
 }

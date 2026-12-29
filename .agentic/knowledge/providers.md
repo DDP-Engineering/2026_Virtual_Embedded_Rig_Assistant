@@ -82,7 +82,11 @@ strict public projections. Renderer holds a password draft until save/cancel and
   picker and the workbench default list (REQ-FUNC-701b5178).
 - Settings > Providers stores the Accepts images switch by exact model ID within each custom
   connection. The enabled IDs are saved and returned as imageModels. An absent or empty list leaves
-  every model off. LM Studio rediscovery preserves the saved choices by ID.
+  every model off. LM Studio rediscovery preserves the saved choices by ID. A discovered model without
+  saved settings is proposed `proposedContextWindow` (shared providers.ts): its loaded context, else its maximum
+  capped at 32,768 (REQ-FUNC-44736978), in the Desktop editor and the terminal editor. The Desktop editor remembers which limits are
+  still its proposal and proposes the two limits again on the next Test, keeping temperature and reasoning,
+  until the user changes a limit or saves the connection.
 - Custom and LM Studio editors offer a required Response timeout (s) field, prefilled with the saved value or
   300, and save it as integer responseTimeoutSeconds 10-3600; the schema refuses other values. A configuration
   without the field (CLI, older files) means 300 s in core (REQ-FUNC-f19cac5e, REQ-UX-2ccfac13).

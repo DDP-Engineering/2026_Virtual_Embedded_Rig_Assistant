@@ -107,6 +107,8 @@ VERA envoie les requêtes au service indiqué dans le sélecteur de modèles. [H
 
 Pour LM Studio, une clé API est facultative.
 
+Un modèle chargé dans LM Studio démarre avec le contexte de son chargement. Un modèle non chargé démarre à 32 768 jetons, ou à son maximum s’il est plus petit, car LM Studio ne fixe le contexte réel qu’au chargement du modèle. Saisissez le contexte avec lequel vous chargez le modèle. Avant d’enregistrer une nouvelle connexion, vous pouvez aussi charger le modèle et sélectionner de nouveau **Tester** : tant que vous n’avez pas modifié les limites, VERA les propose de nouveau. Une connexion enregistrée conserve ses limites.
+
 ## Ollama et autres points de terminaison compatibles
 
 1. **Ajouter un fournisseur**, **Fournisseur** Ollama ou **Autre fournisseur compatible**. Pour Ollama, l’**URL de base** `http://localhost:11434/v1` est préremplie.

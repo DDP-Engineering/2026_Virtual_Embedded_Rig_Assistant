@@ -784,6 +784,8 @@
     "noPreview": "Keine Vorschau verfügbar.",
     "showFull": "Vollständige Ausgabe anzeigen ({{size}} KB)",
     "contextAdvice": "Eingabe kürzen oder das Kontextfenster des benutzerdefinierten Modells in den Anbietereinstellungen anpassen. Das vollständige Transkript bleibt erhalten.",
+    "contextTooSmall": "Diese Anfrage benötigt etwa {{needed}} Tokens. Der Teil, den VERA mit jeder Nachricht sendet (System-Prompt einschließlich WORKBENCH.md und Werkzeugdefinitionen), benötigt davon {{fixed}}, mehr als die {{budget}} Tokens, die dieses Modell für die Eingabe lässt (Kontextfenster: {{window}}). Stellen Sie in den Anbietereinstellungen ein größeres Kontextfenster für das benutzerdefinierte Modell ein; ein lokales Modell muss auch mit diesem Kontext geladen werden.",
+    "contextFirstMessage": "Diese Anfrage benötigt etwa {{needed}} Tokens, davon {{fixed}} für den Teil, den VERA mit jeder Nachricht sendet (System-Prompt einschließlich WORKBENCH.md und Werkzeugdefinitionen). Dieses Modell lässt {{budget}} Tokens für die Eingabe (Kontextfenster: {{window}}). Kürzen Sie die Nachricht oder passen Sie das Kontextfenster des benutzerdefinierten Modells in den Anbietereinstellungen an.",
     "estimated": "Geschätzt",
     "counted": "Gezählte Kontexttoken",
     "inputBudget": "Eingabebudget",

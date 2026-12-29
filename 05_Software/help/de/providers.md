@@ -107,6 +107,8 @@ VERA sendet Anfragen an den in der Modellauswahl genannten Dienst. [Hugging Face
 
 Für LM Studio ist ein API-Schlüssel optional.
 
+Ein in LM Studio geladenes Modell beginnt mit dem Kontext, mit dem es geladen ist. Ein nicht geladenes Modell beginnt bei 32.768 Tokens oder bei seinem Maximum, wenn dieses kleiner ist, weil LM Studio den tatsächlichen Kontext erst beim Laden festlegt. Geben Sie den Kontext ein, mit dem Sie das Modell laden. Bevor Sie eine neue Verbindung speichern, können Sie auch das Modell laden und erneut **Testen** wählen: Solange Sie die Limits nicht geändert haben, schlägt VERA sie neu vor. Eine gespeicherte Verbindung behält ihre Limits.
+
 ## Ollama und andere kompatible Endpunkte
 
 1. **Anbieter hinzufügen**, **Anbieter** Ollama oder **Anderer kompatibler Anbieter**. Für Ollama ist die **Basis-URL** `http://localhost:11434/v1` vorausgefüllt.

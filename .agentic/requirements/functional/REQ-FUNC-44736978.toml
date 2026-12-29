@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-44736978"
+
+title = "Propose a capped context for an LM Studio model that is not loaded"
+
+status = "active"
+
+requirement = """
+When LM Studio discovery lists a model that has no loaded instance and no saved settings, VERA Desktop and the terminal provider editor shall propose as its context window the smaller of the model's maximum context and 32,768 tokens, and 32,768 tokens when LM Studio reports no maximum; in the Desktop editor, until the connection is saved, a later discovery shall propose the two limits again for a model whose limits the user has not changed since they were proposed, keeping the temperature and reasoning the user chose.
+"""
+
+verification = "Shared unit test of the proposed context: not loaded with maximum 1,048,576 gives 32,768; not loaded with maximum 8,192 gives 8,192; no maximum gives 32,768; loaded with 65,536 gives 65,536. Desktop editor test: discovering a not-loaded model with maximum 1,048,576 fills the field with 32,768 and saves it, a loaded model keeps 65,536, and a model with saved settings keeps its saved window on a new discovery. Desktop editor test of a second discovery: the untouched 32,768 becomes 131,072 after the model is loaded with it and 8,192 after a reload, a temperature of 0.2 and reasoning high chosen meanwhile survive the next discovery, and a typed 16,384 stays when the model is then loaded with 65,536. A saved connection keeps its saved limits on a new discovery. Terminal editor test: a not-loaded model with maximum 1,048,576 is saved with 32,768 and a loaded one with its loaded 65,536."
+
+affected_paths = ["05_Software/src/libraries/shared/src/providers.ts", "05_Software/src/apps/desktop/src/renderer/components/lmstudio-editor.tsx", "05_Software/src/apps/cli/src/terminal-provider-editor.ts", "05_Software/help/en/providers.md", "05_Software/help/ro/providers.md", "05_Software/help/de/providers.md", "05_Software/help/fr/providers.md"]
+
+linked_tests = ["05_Software/src/libraries/shared/src/providers.test.ts", "05_Software/src/apps/desktop/src/renderer/components/lmstudio-editor.test.ts", "05_Software/src/apps/cli/src/terminal-controls.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "LM Studio decides the real context only when it loads the model, usually far below the model maximum; a window VERA believes in but the server does not have keeps compaction from starting."
+
+created = 2026-12-29
+updated = 2026-12-29

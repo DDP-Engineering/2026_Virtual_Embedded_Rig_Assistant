@@ -8,3 +8,17 @@ entries:
       ro: Linia de raționament din chat numără secundele, ca un model lent să se distingă de unul blocat.
       de: Die Denkzeile im Chat zählt die Sekunden, damit ein langsames Modell nicht wie ein hängendes wirkt.
       fr: La ligne de réflexion du chat compte les secondes, pour distinguer un modèle lent d’un bloqué.
+  - category: improved
+    topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
+    text:
+      en: An LM Studio model that is not loaded starts at 32,768 tokens, not at its maximum context.
+      ro: Un model LM Studio neîncărcat pornește de la 32.768 de tokeni, nu de la contextul său maxim.
+      de: Ein nicht geladenes LM-Studio-Modell beginnt bei 32.768 Tokens statt bei seinem Maximalkontext.
+      fr: Un modèle LM Studio non chargé démarre à 32 768 jetons, et non à son contexte maximal.
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: A first message refused for lack of context now says how many tokens VERA needs.
+      ro: Un prim mesaj refuzat din lipsă de context arată acum de câți tokeni are nevoie VERA.
+      de: Eine aus Kontextmangel abgelehnte erste Nachricht nennt jetzt, wie viele Tokens VERA benötigt.
+      fr: Un premier message refusé faute de contexte indique maintenant combien de jetons VERA demande.

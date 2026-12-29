@@ -390,9 +390,28 @@ export function runtimeMatrix(
           messageKey: "context.budget_exceeded",
         }),
       );
+      // The refusal carries its own figures: the session's usage moves on with the next request.
+      const refusal = f.events.find((event) => event.type === "error");
+      const usage = f.events.findLast((event) => event.type === "usage.updated");
+      if (refusal?.type !== "error" || usage?.type !== "usage.updated") throw new Error("refusal expected");
+      const { system = 0, tools = 0, user = 0 } = usage.breakdown ?? {};
+      expect(refusal.params).toEqual({
+        neededTokens: usage.contextTokens,
+        fixedTokens: system + tools,
+        inputBudgetTokens: usage.inputBudgetTokens,
+        contextWindow: usage.contextWindow,
+        earlierMessages: 0,
+      });
+      expect(system + tools).toBeGreaterThan(0);
+      expect(user).toBeGreaterThan(Number(usage.inputBudgetTokens) - system - tools);
       expect((await f.runtime.send("small")).stopReason).toBe("end");
       expect(f.requests).toHaveLength(1);
       expect(f.requests[0]?.messages).toEqual([expect.objectContaining({ role: "user", content: "small" })]);
+      // A later refusal counts what the request held before the new message: the question and its reply.
+      expect((await f.runtime.send("x".repeat(6000))).stopReason).toBe("limit");
+      expect(f.events.findLast((event) => event.type === "error")).toMatchObject({
+        params: { earlierMessages: 2 },
+      });
     });
     it("resolves fresh smaller capabilities between model calls", async () => {
       let f: Awaited<ReturnType<typeof fixture>>;

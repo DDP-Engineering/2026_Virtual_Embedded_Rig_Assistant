@@ -784,6 +784,8 @@
     "noPreview": "No preview available.",
     "showFull": "Show full output ({{size}} KB)",
     "contextAdvice": "Reduce the input or adjust the custom model context window in Providers settings. The full transcript is retained.",
+    "contextTooSmall": "This request needs about {{needed}} tokens. The part VERA sends with every message (the system prompt, which includes WORKBENCH.md, and the tool definitions) needs {{fixed}} of them, more than the {{budget}} tokens this model leaves for input (context window: {{window}}). Set a larger context window for the custom model in Providers settings; a local model must also be loaded with that context.",
+    "contextFirstMessage": "This request needs about {{needed}} tokens, {{fixed}} of them for the part VERA sends with every message (the system prompt, which includes WORKBENCH.md, and the tool definitions). This model leaves {{budget}} tokens for input (context window: {{window}}). Shorten the message or adjust the custom model context window in Providers settings.",
     "estimated": "Estimated",
     "counted": "Counted context tokens",
     "inputBudget": "Input budget",

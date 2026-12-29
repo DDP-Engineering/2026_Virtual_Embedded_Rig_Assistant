@@ -627,3 +627,89 @@ it("counts the seconds beside Thinking… and starts again for the next reasonin
     vi.useRealTimers();
   }
 });
+it("names what a request refused by VERA's budget needs, and offers Compact now only with a history", async () => {
+  const error = {
+    kind: "error",
+    id: "error-0",
+    code: "CONTEXT_LIMIT",
+    messageKey: "context.budget_exceeded",
+    retryable: false,
+  } as const;
+  const figures = { neededTokens: 6400, inputBudgetTokens: 6144, contextWindow: 8192, earlierMessages: 0 };
+  const advice = () => container.querySelector('[data-message-kind="error"] [role="alert"]:last-of-type');
+  const compact = () => container.querySelector('[data-action="compact-session"]');
+  const session = (items: SessionState["items"]) => ({ ...emptySessionState(), items });
+
+  // The part VERA sends with every message is alone above the input budget: no message can fit.
+  await render(session([{ ...error, params: { ...figures, fixedTokens: 6300 } }]), "normal");
+  expect(advice()?.textContent).toBe(
+    "This request needs about 6,400 tokens. The part VERA sends with every message (the system prompt, which includes WORKBENCH.md, and the tool definitions) needs 6,300 of them, more than the 6,144 tokens this model leaves for input (context window: 8,192). Set a larger context window for the custom model in Providers settings; a local model must also be loaded with that context.",
+  );
+  expect(compact()).toBeNull();
+  // A fixed part that takes the whole budget leaves no room for any message either.
+  await render(session([{ ...error, params: { ...figures, fixedTokens: 6144 } }]), "normal");
+  expect(advice()?.textContent).toContain("Set a larger context window");
+
+  // The fixed part fits and the request holds this one message: the message is what is too long.
+  await render(session([{ ...error, params: { ...figures, fixedTokens: 3000 } }]), "normal");
+  expect(advice()?.textContent).toBe(
+    "This request needs about 6,400 tokens, 3,000 of them for the part VERA sends with every message (the system prompt, which includes WORKBENCH.md, and the tool definitions). This model leaves 6,144 tokens for input (context window: 8,192). Shorten the message or adjust the custom model context window in Providers settings.",
+  );
+  expect(compact()).toBeNull();
+
+  // A budget below zero is shown as no room, and the figures follow the interface language.
+  await render(
+    session([{ ...error, params: { ...figures, fixedTokens: 6300, inputBudgetTokens: -120 } }]),
+    "normal",
+  );
+  await act(async () => i18n.changeLanguage("de"));
+  expect(advice()?.textContent).toContain("etwa 6.400 Tokens");
+  expect(advice()?.textContent).toContain("mehr als die 0 Tokens");
+  expect(advice()?.textContent).toContain("(Kontextfenster: 8.192)");
+
+  // The model server refused a request that fitted VERA's budget: there are no figures to name.
+  await render(
+    {
+      ...session([error]),
+      usage: {
+        inputTokens: 0,
+        outputTokens: 0,
+        contextTokens: 5200,
+        inputBudgetTokens: 22938,
+        contextWindow: 32768,
+        breakdown: { system: 2000, tools: 3100, user: 100 },
+      },
+    },
+    "normal",
+  );
+  expect(advice()?.textContent).toBe(
+    "Reduce the input or adjust the custom model context window in Providers settings. The full transcript is retained.",
+  );
+  expect(compact()).toBeNull();
+
+  // The refused request held earlier messages: the general advice applies, without figures, and so does Compact now.
+  const general =
+    "Reduce the input or adjust the custom model context window in Providers settings. The full transcript is retained.";
+  const history = { ...error, params: { ...figures, fixedTokens: 3000, earlierMessages: 4 } };
+  await render({ ...fixture(), items: [...fixture().items, history] }, "normal");
+  expect(advice()?.textContent).toBe(general);
+  expect(compact()).not.toBeNull();
+
+  // A tool call alone, with no reply yet, is already something to summarize.
+  const tool = fixture().items.find((item) => item.kind === "tool");
+  if (!tool) throw new Error("the fixture holds a tool call");
+  await render(session([tool, history]), "normal");
+  expect(compact()).not.toBeNull();
+
+  // Each refusal keeps its own figures; only the latest one offers Compact now.
+  await render(
+    session([{ ...error, params: { ...figures, fixedTokens: 6300 } }, tool, { ...history, id: "error-1" }]),
+    "normal",
+  );
+  const rows = [...container.querySelectorAll('[data-message-kind="error"]')];
+  expect(rows[0]?.textContent).toContain("needs 6,300 of them");
+  expect(rows[0]?.querySelector('[data-action="compact-session"]')).toBeNull();
+  expect(rows[1]?.textContent).toContain("Reduce the input");
+  expect(rows[1]?.textContent).not.toContain("6,400");
+  expect(rows[1]?.querySelector('[data-action="compact-session"]')).not.toBeNull();
+});

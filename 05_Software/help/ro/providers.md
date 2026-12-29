@@ -107,6 +107,8 @@ VERA trimite solicitările către serviciul indicat în selectorul de modele. [H
 
 Pentru LM Studio, cheia API este opțională.
 
+Un model încărcat în LM Studio pornește cu contextul cu care este încărcat. Un model neîncărcat pornește de la 32.768 de tokeni sau de la maximul său, dacă acesta este mai mic, fiindcă LM Studio stabilește contextul real abia la încărcarea modelului. Introdu contextul cu care încarci modelul. Înainte de a salva o conexiune nouă, poți și să încarci modelul și să selectezi din nou **Testează**: cât timp nu ai schimbat limitele, VERA le propune din nou. O conexiune salvată își păstrează limitele.
+
 ## Ollama și alte endpointuri compatibile
 
 1. **Adaugă furnizor**, **Furnizor** Ollama sau **Alt furnizor compatibil**. Pentru Ollama, **URL de bază** `http://localhost:11434/v1` este completat automat.

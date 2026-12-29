@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-abfff2b5"
+
+title = "Name what a request refused by the context budget needs"
+
+status = "active"
+
+requirement = """
+When the runtime's context check before dispatch refuses a request, the runtime shall attach to the error the estimated tokens of the request, the tokens of the system prompt and tool definitions, the model's input budget, its context window and the number of messages the request holds before the new one, and VERA Desktop shall show with that error, in the interface language: the figures with the advice to set a larger context window when the system prompt and tool definitions reach or exceed the input budget; the figures with the advice to shorten the message or adjust the context window when they are below the budget and the request holds no earlier message; and the general advice without figures in every other case, including a context-limit error that carries no figures.
+"""
+
+verification = "Runtime test: an irreducible first request emits a CONTEXT_LIMIT error whose params equal the context tokens, input budget and window of its usage event, the system and tool tokens of its breakdown, and zero earlier messages; a refusal after one answered question carries two earlier messages; the provider context rejection test emits the error without params. Breakdown test: the fixed tokens are the sum of the six system prompt and tool categories and nothing of the conversation. Transcript test: an error with the fixed part above the budget, and one with it equal to the budget, name the request, the fixed part, the budget and the window and ask for a larger context window; with the fixed part below the budget and no earlier message it offers a shorter message; a negative budget shows as 0 and the figures follow the German grouping in German; an error without params, although the session usage holds figures, and an error with earlier messages show exactly the general advice; of two errors in one session each keeps its own text."
+
+affected_paths = ["05_Software/src/libraries/core/src/agent/runtime.ts", "05_Software/src/libraries/core/src/agent/context-breakdown.ts", "05_Software/src/apps/desktop/src/renderer/components/session/transcript.tsx", "05_Software/src/apps/desktop/src/renderer/locales/en.json", "05_Software/src/apps/desktop/src/renderer/locales/ro.json", "05_Software/src/apps/desktop/src/renderer/locales/de.json", "05_Software/src/apps/desktop/src/renderer/locales/fr.json", "05_Software/help/en/chat-and-sessions.md", "05_Software/help/ro/chat-and-sessions.md", "05_Software/help/de/chat-and-sessions.md", "05_Software/help/fr/chat-and-sessions.md"]
+
+linked_tests = ["05_Software/src/libraries/core/src/agent/runtime.test.ts", "05_Software/src/libraries/core/src/agent/runtime-edge.test.ts", "05_Software/src/libraries/core/src/agent/context-breakdown.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session/transcript-detail.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "A first message such as hello cannot be reduced: the load is the part VERA sends with every message, and the user must learn how much context it needs. The figures stay with the refusal because the session usage moves on, and a refusal by the model server, or by the session gateway's second check at dispatch, has no such figures."
+
+created = 2026-12-29
+updated = 2026-12-29
