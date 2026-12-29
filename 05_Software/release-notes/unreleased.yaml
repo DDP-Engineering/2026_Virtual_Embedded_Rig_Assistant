@@ -1,3 +1,10 @@
 version: Unreleased
 date: null
-entries: []
+entries:
+  - category: improved
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: The thinking line in the chat counts the seconds, so a slow model differs from a stuck one.
+      ro: Linia de raționament din chat numără secundele, ca un model lent să se distingă de unul blocat.
+      de: Die Denkzeile im Chat zählt die Sekunden, damit ein langsames Modell nicht wie ein hängendes wirkt.
+      fr: La ligne de réflexion du chat compte les secondes, pour distinguer un modèle lent d’un bloqué.

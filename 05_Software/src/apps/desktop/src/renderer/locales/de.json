@@ -776,6 +776,7 @@
     "you": "Sie",
     "streaming": "Übertragung…",
     "thinking": "Denkt nach…",
+    "thinkingTime": "({{seconds}} s)",
     "writingTool": "Werkzeugaufruf wird geschrieben… {{size}} Zeichen",
     "toolOk": "Abgeschlossen",
     "arguments": "Argumente",

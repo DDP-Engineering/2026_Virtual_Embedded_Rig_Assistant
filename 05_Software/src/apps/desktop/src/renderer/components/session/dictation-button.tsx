@@ -1,8 +1,9 @@
 import type { DictationRecordingMode } from "@vera/shared";
 import { AudioLines, LoaderCircle, Mic, Square, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { useComposerDictation } from "../../dictation/use-composer-dictation.js";
+import { useElapsedSeconds } from "../../hooks/use-elapsed-seconds.js";
 
 export function DictationButton({
   dictation,
@@ -80,14 +81,7 @@ export function DictationButton({
 
 function ReplyWaitTime() {
   const { t } = useTranslation();
-  const [seconds, setSeconds] = useState(0);
-  useEffect(() => {
-    const started = performance.now();
-    const timer = setInterval(() => setSeconds(Math.floor((performance.now() - started) / 1000)), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  return <span aria-hidden="true">{t("chat.replyWaitTime", { seconds })} </span>;
+  return <span aria-hidden="true">{t("chat.replyWaitTime", { seconds: useElapsedSeconds() })} </span>;
 }
 
 export function DictationStatus({

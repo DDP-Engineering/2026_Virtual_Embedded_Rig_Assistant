@@ -776,6 +776,7 @@
     "you": "You",
     "streaming": "Streaming…",
     "thinking": "Thinking…",
+    "thinkingTime": "({{seconds}} s)",
     "writingTool": "Writing a tool call… {{size}} characters",
     "toolOk": "Completed",
     "arguments": "Arguments",

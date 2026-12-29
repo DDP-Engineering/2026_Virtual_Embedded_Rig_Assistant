@@ -6,6 +6,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Changed
+
+- "Thinking…" in the chat shows the seconds since the model began this reasoning.
+
 ## [0.16.1] - 2026-12-28
 
 ### Changed

@@ -599,3 +599,31 @@ it("names the remedy when the model stops at its output limit twice in a row, an
   );
   expect(notice()?.textContent).toContain("Continue to finish the answer.");
 });
+it("counts the seconds beside Thinking… and starts again for the next reasoning", async () => {
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
+  try {
+    const state = { ...fixture(), activeTurnId: "turn2" };
+    const status = () => container.querySelector("[data-reasoning-status]");
+    const show = (reasoning: Record<string, string>, detail: "normal" | "verbose" = "normal") =>
+      act(async () =>
+        root.render(
+          createElement(
+            QueryClientProvider,
+            { client },
+            createElement(Transcript, { state, detail, reasoning, updates: {}, retry: vi.fn(), search: "" }),
+          ),
+        ),
+      );
+    await render(state, "normal");
+    expect(status()?.textContent).toBe("Thinking… (0 s)");
+    await act(async () => vi.advanceTimersByTime(61_000));
+    expect(status()?.textContent).toBe("Thinking… (61 s)");
+    expect(status()?.querySelector("[aria-hidden=true]")?.textContent).toBe("(61 s)");
+    await show({ turn1: "Live reasoning", next: "More reasoning" });
+    expect(status()?.textContent).toBe("Thinking… (0 s)");
+    await show({ turn1: "Live reasoning", next: "More reasoning" }, "verbose");
+    expect(status()).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});

@@ -776,6 +776,7 @@
     "you": "Tu",
     "streaming": "Se transmite…",
     "thinking": "Modelul raționează…",
+    "thinkingTime": "({{seconds}} s)",
     "writingTool": "Se scrie un apel de instrument… {{size}} caractere",
     "toolOk": "Finalizat",
     "arguments": "Argumente",

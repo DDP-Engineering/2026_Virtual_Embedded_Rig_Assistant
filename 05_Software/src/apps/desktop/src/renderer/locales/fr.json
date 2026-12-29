@@ -776,6 +776,7 @@
     "you": "Vous",
     "streaming": "Réception…",
     "thinking": "Réflexion…",
+    "thinkingTime": "({{seconds}} s)",
     "writingTool": "Écriture d’un appel d’outil… {{size}} caractères",
     "toolOk": "Terminé",
     "arguments": "Arguments",

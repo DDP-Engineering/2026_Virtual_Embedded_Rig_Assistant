@@ -14,6 +14,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 import { appAdvancedValue } from "../../hooks/app-advanced.js";
+import { useElapsedSeconds } from "../../hooks/use-elapsed-seconds.js";
 import { DownloadCard } from "../documents/downloads.js";
 import { useDocumentViewer } from "../documents/viewer-context.js";
 import { ErrorMessage } from "../error-message.js";
@@ -544,7 +545,7 @@ export function Transcript({
                 ))}
             {thinking && (
               <p className="muted" data-reasoning-status role="status">
-                {t("chat.thinking")}
+                {t("chat.thinking")} <ThinkingTime key={lastReasoning} />
               </p>
             )}
             {Object.entries(inputs).map(([id, size]) => (
@@ -595,6 +596,11 @@ export function Transcript({
 }
 type Item = SessionState["items"][number];
 type Approval = SessionState["approvals"][number];
+/** Seconds since this reasoning began, hidden from screen readers so the status is not read each second. */
+function ThinkingTime() {
+  const { t } = useTranslation();
+  return <span aria-hidden="true">{t("chat.thinkingTime", { seconds: useElapsedSeconds() })}</span>;
+}
 const NO_APPROVALS: Approval[] = [];
 const MessageRow = memo(function MessageRow({
   item,
