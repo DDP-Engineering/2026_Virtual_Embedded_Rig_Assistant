@@ -43,6 +43,8 @@ export function LmStudioEditor({
   const generation = useRef(0);
   // Models whose limits are still VERA's proposal: a new Test proposes again, for a model loaded meanwhile.
   const proposed = useRef(new Set<string>());
+  // The models last listed for baseUrl: a Test empties the list, and a failed one leaves it empty.
+  const listed = useRef(initial?.models ?? []);
   useEffect(
     () => () => {
       generation.current++;
@@ -52,6 +54,7 @@ export function LmStudioEditor({
   function invalidate() {
     generation.current++;
     proposed.current.clear();
+    listed.current = [];
     setModels([]);
     setSelected("");
     setBaseUrl("");
@@ -62,6 +65,7 @@ export function LmStudioEditor({
     const current = ++generation.current;
     setTesting(true);
     setError(undefined);
+    if (models.length) listed.current = models;
     setModels([]);
     setSelected("");
     try {
@@ -79,7 +83,7 @@ export function LmStudioEditor({
       const next = result.models.map((model) => {
         const saved = (
           baseUrl === result.baseUrl
-            ? models
+            ? listed.current
             : initial?.baseUrl === result.baseUrl
               ? initial.models
               : undefined

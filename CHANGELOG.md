@@ -17,6 +17,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Desktop sends its model, web and download requests through the system proxy and certificate store.
 - vera-cli follows HTTP_PROXY, HTTPS_PROXY and NO_PROXY and trusts the system store; list local servers in NO_PROXY.
 - An approved HTTPS web_download follows the system proxy instead of a direct connection.
+- The LM Studio editor keeps a connection's limits when a failed Test is followed by a good one.
 
 ## [0.16.1] - 2026-12-28
 

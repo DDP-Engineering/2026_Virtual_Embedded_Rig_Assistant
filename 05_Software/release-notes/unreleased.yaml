@@ -36,3 +36,10 @@ entries:
       ro: vera-cli respectă variabilele de mediu pentru proxy și se încrede în certificatele sistemului.
       de: vera-cli beachtet die Proxy-Umgebungsvariablen und vertraut den Systemzertifikaten.
       fr: vera-cli suit les variables d’environnement de proxy et se fie aux certificats du système.
+  - category: fixed
+    topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
+    text:
+      en: A failed LM Studio test followed by a good one no longer resets the model limits.
+      ro: Un test LM Studio eșuat, urmat de unul reușit, nu mai resetează limitele modelelor.
+      de: Ein fehlgeschlagener LM-Studio-Test vor einem erfolgreichen verwirft die Modellgrenzen nicht mehr.
+      fr: Un test LM Studio échoué suivi d’un test réussi ne réinitialise plus les limites des modèles.

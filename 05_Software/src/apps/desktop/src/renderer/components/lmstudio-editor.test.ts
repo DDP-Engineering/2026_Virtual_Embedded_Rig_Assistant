@@ -57,6 +57,12 @@ async function discover(initial: ProviderList["custom"][number] | null) {
         user.click(form.querySelector('[data-action="discover-models"]') as HTMLElement),
       );
     },
+    failedTest: () => {
+      vi.mocked(api.invoke).mockRejectedValueOnce(new Error("offline"));
+      return act(async () =>
+        user.click(form.querySelector('[data-action="discover-models"]') as HTMLElement),
+      );
+    },
     typeContext: (value: string) =>
       act(async () => {
         const field = form.querySelector('.provider-parameter-grid input[type="number"]') as HTMLInputElement;
@@ -124,6 +130,54 @@ it("keeps the saved context of a model on a new discovery", async () => {
   expect(editor.save.mock.calls[0]?.[0]).toMatchObject({
     config: { model: "big", contextWindow: 100_000, models: [{ id: "big", contextWindow: 100_000 }, {}] },
   });
+});
+
+it("keeps a saved connection's limits when a Test fails before a good one", async () => {
+  const saved = {
+    id: "big",
+    name: "Big",
+    reasoningOptions: [],
+    contextWindow: 100_000,
+    maxOutputTokens: 16384,
+  };
+  const editor = await discover({
+    id: "custom:lm-studio",
+    slug: "lm-studio",
+    name: "LM Studio",
+    baseUrl,
+    model: "big",
+    contextWindow: 100_000,
+    maxOutputTokens: 16384,
+    protocol: "lmstudio",
+    models: [saved],
+    configured: true,
+    hint: null,
+    storage: null,
+  } as ProviderList["custom"][number]);
+  await editor.failedTest();
+  expect(container?.querySelector("[data-discovered-model]")).toBeNull();
+  await editor.test(discovered.models);
+  await editor.submit();
+  expect(editor.save.mock.calls[0]?.[0]).toMatchObject({
+    config: {
+      model: "big",
+      contextWindow: 100_000,
+      maxOutputTokens: 16384,
+      models: [{ id: "big", contextWindow: 100_000, maxOutputTokens: 16384 }, { id: "running" }],
+    },
+  });
+});
+
+it("keeps the limits the user typed when a Test fails before a good one", async () => {
+  const editor = await discover(null);
+  await editor.typeContext("40000");
+  await editor.failedTest();
+  expect(editor.context()).toBeUndefined();
+  await editor.test(discovered.models);
+  expect(editor.context()).toBe("40000");
+  // The other model's limits are still the proposal and follow the new discovery.
+  await editor.select("big");
+  expect(editor.context()).toBe("32768");
 });
 
 it("proposes again on a new Test until the user changes the limits", async () => {
