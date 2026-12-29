@@ -19,6 +19,11 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - vera-cli follows HTTP_PROXY, HTTPS_PROXY and NO_PROXY and trusts the system store; list local servers in NO_PROXY.
 - An approved HTTPS web_download follows the system proxy instead of a direct connection.
 - The LM Studio editor keeps a connection's limits when a failed Test is followed by a good one.
+- The Bypass question says when VERA could not read the irreversible plugin commands, instead of listing none.
+- An entry of the ChatGPT model list that VERA cannot read is left out; it no longer disables the provider.
+- With Cmd as the shell, agent commands run in a network folder instead of the Windows folder.
+- `read_doc` returns the existing pages when a requested range ends after the last page.
+- After a model change the context indicator no longer shows the percentage of the previous model.
 
 ## [0.16.1] - 2026-12-28
 

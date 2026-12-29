@@ -396,6 +396,12 @@ function oracleApply(state: shared.SessionState, input: shared.SessionEvent): sh
   switch (event.type) {
     case "session.updated": {
       const { type: _, ...fields } = event;
+      if (event.modelRef !== undefined && event.modelRef !== s.modelRef) {
+        delete s.usage.contextWindow;
+        delete s.usage.inputBudgetTokens;
+        delete s.usage.reservedOutputTokens;
+        delete s.usage.safetyMarginTokens;
+      }
       Object.assign(s, fields);
       break;
     }
@@ -1109,4 +1115,27 @@ it("projects the latest recorded prompt roles and keeps the other prompt choices
   expect(() => shared.sessionStateSchema.parse(JSON.parse(JSON.stringify(state)))).not.toThrow();
   const older = shared.applySessionEvent(shared.emptySessionState(), update({ promptProfile: "core" }));
   expect(older.promptRoles).toEqual([]);
+});
+
+it("drops the limits of the previous model on a model change and keeps the measured size", () => {
+  const limits = {
+    contextWindow: 500_000,
+    inputBudgetTokens: 347_000,
+    reservedOutputTokens: 128_000,
+    safetyMarginTokens: 25_000,
+  };
+  const measured = { inputTokens: 9, outputTokens: 3, contextTokens: 31_838, requestViewTokens: 31_838 };
+  const before = shared.foldSessionEvents([
+    { type: "session.updated", modelRef: "chatgpt/gpt" },
+    { type: "usage.updated", ...measured, ...limits },
+  ]);
+  expect(before.usage).toMatchObject(limits);
+  expect(
+    shared.applySessionEvent(before, { type: "session.updated", modelRef: "chatgpt/gpt" }).usage,
+  ).toMatchObject(limits);
+  const after = shared.applySessionEvent(before, { type: "session.updated", modelRef: "custom:lab/qwen" });
+  expect(after.usage).toMatchObject(measured);
+  for (const limit of Object.keys(limits)) expect(after.usage).not.toHaveProperty(limit);
+  const next = { type: "usage.updated", ...measured, inputBudgetTokens: 45_875 } as const;
+  expect(shared.applySessionEvent(after, next).usage.inputBudgetTokens).toBe(45_875);
 });

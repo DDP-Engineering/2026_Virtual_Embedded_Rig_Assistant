@@ -207,7 +207,6 @@ describe("Windows PowerShell launch", () => {
   });
   it("leaves other shells and platforms in the command's directory", () => {
     for (const other of [
-      { executable: "C:\\Windows\\System32\\cmd.exe", kind: "cmd" as const },
       { executable: "C:\\Program Files\\Git\\bin\\bash.exe", kind: "bash" as const },
       { executable: "/usr/bin/pwsh", kind: "powershell" as const },
     ]) {
@@ -237,6 +236,16 @@ describe("Windows Cmd and Git Bash launch", () => {
     });
     expect(launch.args.join(" ")).not.toContain("A&B");
     expect(() => commandInvocation(shell, "echo first\necho second", env)).toThrow("one line");
+  });
+  it("starts Cmd beside itself for a network directory and enters it through a drive letter or stops", () => {
+    const shell = { executable: "C:\\Windows\\System32\\cmd.exe", kind: "cmd" as const };
+    const cwd = "\\\\server\\share\\bench & co";
+    const launch = commandInvocation(shell, "dir", env, cwd);
+    expect(launch.cwd).toBe("C:\\Windows\\System32");
+    expect(launch.env).toEqual({ VERA_COMMAND_SCRIPT: "dir", VERA_COMMAND_CWD: cwd });
+    expect(launch.args.join(" ")).not.toContain("server");
+    expect(launch.args.at(-1)).toContain('pushd "!VERA_COMMAND_CWD!" || exit 1 & ');
+    expect(commandInvocation(shell, "dir", env, "D:\\work").cwd).toBeUndefined();
   });
   it.each(["bash", "sh"] as const)(
     "sets the UTF-8 code page on the first line of a Windows %s command",

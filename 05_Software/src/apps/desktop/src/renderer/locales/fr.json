@@ -1339,7 +1339,8 @@
     "title": "Mode Contournement",
     "warning": "L’agent peut lire et écrire des fichiers et exécuter des commandes sans approbation partout où votre compte a accès, y compris hors du banc de travail.",
     "confirm": "Activer Contournement",
-    "irreversible": "Ces règles des plugins activés apportent des modifications définitives ou agissent hors de l’appareil. En mode Contournement, elles s’exécutent sans demander :"
+    "irreversible": "Ces règles des plugins activés apportent des modifications définitives ou agissent hors de l’appareil. En mode Contournement, elles s’exécutent sans demander :",
+    "irreversibleUnknown": "VERA n’a pas pu lire quelles commandes de plugins apportent des modifications définitives. En mode Contournement, elles s’exécutent sans demander."
   },
   "browser": {
     "title": "Navigateur interactif",

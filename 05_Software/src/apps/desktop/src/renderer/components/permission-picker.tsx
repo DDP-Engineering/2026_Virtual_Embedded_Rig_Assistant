@@ -44,7 +44,7 @@ export function PermissionPicker({
   const { t } = useTranslation();
   const client = useQueryClient();
   const [warning, setWarning] = useState(false);
-  const [irreversible, setIrreversible] = useState<IrreversibleRule[]>([]);
+  const [irreversible, setIrreversible] = useState<IrreversibleRule[]>();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>();
   const picker = useRef<HTMLSelectElement>(null);
@@ -64,7 +64,7 @@ export function PermissionPicker({
     try {
       if (next === "bypass" && !confirmed) {
         const load = rules ?? (async () => (workbenchId ? openWorkbenchRules(client, workbenchId) : []));
-        const found = await load().catch(() => []);
+        const found = await load().catch(() => undefined);
         if (!alive.current) return;
         setIrreversible(found);
         setWarning(true);
@@ -132,7 +132,8 @@ export function BypassWarning({
   confirm,
 }: {
   opener: RefObject<HTMLSelectElement | null>;
-  irreversible: IrreversibleRule[];
+  /** Undefined when the rules could not be read: the dialog then says so. */
+  irreversible: IrreversibleRule[] | undefined;
   pending?: boolean;
   disabled?: boolean;
   error?: unknown;
@@ -171,7 +172,8 @@ export function BypassWarning({
         </h2>
       </header>
       <p id={description}>{t("bypass.warning")}</p>
-      {irreversible.length > 0 && (
+      {!irreversible && <p data-bypass-unknown>{t("bypass.irreversibleUnknown")}</p>}
+      {!!irreversible?.length && (
         <details className="bypass-irreversible" data-bypass-irreversible>
           <summary>{t("plugins.technicalDetails")}</summary>
           <p>{t("bypass.irreversible")}</p>

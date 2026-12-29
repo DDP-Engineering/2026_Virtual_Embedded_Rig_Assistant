@@ -720,6 +720,21 @@ it("returns full extraction with exact reduced refs; rejects mixed/out-of-range/
       truncated: true,
     });
     await expect(h.knowledge.read({ path: "docs/a.pdf", page: 3 }, h.signal)).rejects.toThrow(/outside/);
+    await expect(h.knowledge.read({ path: "docs/a.pdf", page: 3, pageEnd: 5 }, h.signal)).rejects.toThrow(
+      /outside the document, which has 2/,
+    );
+    await expect(h.knowledge.read({ path: "docs/a.pdf", page: 2, pageEnd: 1 }, h.signal)).rejects.toThrow(
+      /outside/,
+    );
+    await h.add(
+      "docs/short.pdf",
+      "short PDF source",
+      ["a", "b", "c"].map((page) => page.repeat(400)),
+    );
+    // A range that ends after the last page gives the pages that exist, with a reference to them only.
+    const rest = await h.knowledge.read({ path: "docs/short.pdf", page: 2, pageEnd: 12 }, h.signal);
+    expect(rest).toMatchObject({ pages: 3, truncated: false, ref: "docs/short.pdf#p=2-3" });
+    expect(rest.text).toMatch(/^b{400}\s+c{400}$/);
     await expect(h.knowledge.read({ path: "docs/a.pdf", page: 1, heading: "x" }, h.signal)).rejects.toThrow(
       /family/,
     );

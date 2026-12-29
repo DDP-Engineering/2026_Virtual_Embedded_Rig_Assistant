@@ -18,10 +18,14 @@ const entry = z.object({
     .optional(),
   input_modalities: z.array(z.string()).max(16).optional(),
 });
-const catalog = z.object({ models: z.array(entry).max(1000) });
+const catalog = z.object({ models: z.array(z.unknown()).max(1000) });
+/** An entry that VERA cannot read is left out; a list without any readable entry is an error. */
 export function parseChatGptCatalog(value: unknown, known: (id: string) => Model<string> | undefined) {
   const models = new Map<string, { model: Model<"openai-responses">; reasoningOptions: string[] }>();
-  for (const item of catalog.parse(value).models) {
+  const listed = catalog.parse(value).models;
+  const readable = listed.flatMap((item) => entry.safeParse(item).data ?? []);
+  if (!readable.length) z.array(entry).parse(listed);
+  for (const item of readable) {
     if (item.visibility !== "list") continue;
     const previous = known(item.slug);
     const options = [

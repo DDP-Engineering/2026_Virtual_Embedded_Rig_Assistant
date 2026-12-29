@@ -50,3 +50,31 @@ entries:
       ro: Un test LM Studio eșuat, urmat de unul reușit, nu mai resetează limitele modelelor.
       de: Ein fehlgeschlagener LM-Studio-Test vor einem erfolgreichen verwirft die Modellgrenzen nicht mehr.
       fr: Un test LM Studio échoué suivi d’un test réussi ne réinitialise plus les limites des modèles.
+  - category: fixed
+    topic: { en: Permissions, ro: Permisiuni, de: Berechtigungen, fr: Autorisations }
+    text:
+      en: The Bypass question says when VERA could not read which commands cannot be undone.
+      ro: Întrebarea despre Bypass anunță când VERA nu a putut citi comenzile ireversibile.
+      de: Die Bypass-Frage meldet, wenn VERA die unumkehrbaren Befehle nicht lesen konnte.
+      fr: La question sur le Contournement signale les commandes irréversibles que VERA n’a pas pu lire.
+  - category: fixed
+    topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
+    text:
+      en: One unusual model in the ChatGPT list no longer makes all ChatGPT models unavailable.
+      ro: Un model neobișnuit din lista ChatGPT nu mai face indisponibile toate modelele ChatGPT.
+      de: Ein ungewöhnliches Modell in der ChatGPT-Liste sperrt nicht mehr alle ChatGPT-Modelle.
+      fr: Un modèle inhabituel dans la liste ChatGPT ne rend plus tous ses modèles indisponibles.
+  - category: fixed
+    topic: { en: Commands, ro: Comenzi, de: Befehle, fr: Commandes }
+    text:
+      en: With Cmd as the shell, commands in a network folder run there, not in the Windows folder.
+      ro: Cu Cmd ca shell, comenzile dintr-un folder de rețea rulează acolo, nu în folderul Windows.
+      de: Mit Cmd als Shell laufen Befehle in einem Netzwerkordner dort und nicht im Windows-Ordner.
+      fr: Avec Cmd comme shell, les commandes d’un dossier réseau s’y exécutent, et non dans Windows.
+  - category: fixed
+    topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
+    text:
+      en: The context indicator no longer shows the old model’s percentage after a model change.
+      ro: Indicatorul de context nu mai arată procentul modelului vechi după schimbarea modelului.
+      de: Die Kontextanzeige zeigt nach einem Modellwechsel nicht mehr den Wert des alten Modells.
+      fr: L’indicateur de contexte n’affiche plus le pourcentage de l’ancien modèle après un changement.

@@ -139,6 +139,39 @@ it("keeps a failed mode save visible for retry and prevents duplicate confirmati
   expect(document.querySelector(".bypass-warning")).toBeNull();
 });
 
+it("says that the irreversible rules could not be read instead of showing none", async () => {
+  await i18n.changeLanguage("en");
+  vi.mocked(api.invoke).mockRejectedValueOnce(new Error("plugins unavailable")).mockResolvedValue([]);
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  const bench = createElement(PermissionPicker, {
+    mode: "ask",
+    disabled: false,
+    change: vi.fn(),
+    workbenchId: "wb_1",
+  });
+  await act(async () => root.render(createElement(QueryClientProvider, { client }, bench)));
+  const user = userEvent.setup();
+  const choose = () =>
+    act(async () => {
+      await user.selectOptions(container.querySelector("select") as HTMLSelectElement, "bypass");
+    });
+  await choose();
+  expect(document.querySelector("[data-bypass-unknown]")?.textContent).toBe(
+    i18n.t("bypass.irreversibleUnknown"),
+  );
+  expect(document.querySelector("[data-bypass-irreversible]")).toBeNull();
+  await act(async () => {
+    await user.click(document.querySelector('[data-action="cancel-bypass"]') as HTMLElement);
+  });
+  // Read, and there are none: nothing to say.
+  await choose();
+  expect(document.querySelector(".bypass-warning")).toBeTruthy();
+  expect(document.querySelector("[data-bypass-unknown]")).toBeNull();
+});
+
 it("lists eligible irreversible rules in the same confirmation before changing mode", async () => {
   await i18n.changeLanguage("en");
   const settings = {

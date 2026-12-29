@@ -201,7 +201,7 @@ export function ScheduledTaskEditor({
   }
 
   /** Another workbench for a task in Bypass, with the commands that the user confirms for it. */
-  const [move, setMove] = useState<{ workbench: Workbench; irreversible: IrreversibleRule[] }>();
+  const [move, setMove] = useState<{ workbench: Workbench; irreversible: IrreversibleRule[] | undefined }>();
   const [moving, setMoving] = useState(false);
   const irreversibleOf = (target: Workbench | null) =>
     client.fetchQuery(valuesQuery(target)).then(({ irreversible }) => irreversible);
@@ -213,7 +213,7 @@ export function ScheduledTaskEditor({
       return;
     }
     setMoving(true);
-    const irreversible = await irreversibleOf(target).catch(() => []);
+    const irreversible = await irreversibleOf(target).catch(() => undefined);
     setMoving(false);
     setMove({ workbench: target, irreversible });
   }

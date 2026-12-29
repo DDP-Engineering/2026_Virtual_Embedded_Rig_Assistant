@@ -1339,7 +1339,8 @@
     "title": "Bypass mode",
     "warning": "The agent can read and write files and run commands without approval wherever your account has access, including outside the workbench.",
     "confirm": "Enable Bypass",
-    "irreversible": "These rules of enabled plugins make permanent changes or act outside the device. In Bypass they run without asking:"
+    "irreversible": "These rules of enabled plugins make permanent changes or act outside the device. In Bypass they run without asking:",
+    "irreversibleUnknown": "VERA could not read which plugin commands make permanent changes. In Bypass they run without asking."
   },
   "browser": {
     "title": "Interactive Browser",

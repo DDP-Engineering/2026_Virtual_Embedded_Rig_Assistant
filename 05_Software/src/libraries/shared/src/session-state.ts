@@ -310,6 +310,18 @@ function nextTurnUsage(usage: Usage): Usage {
   return { inputTokens: 0, outputTokens: 0, ...context };
 }
 
+/** The limits belong to the model they were computed for; the next turn reports those of the new one. */
+function withoutLimits(usage: Usage): Usage {
+  const {
+    contextWindow: _window,
+    inputBudgetTokens: _budget,
+    reservedOutputTokens: _reserve,
+    safetyMarginTokens: _margin,
+    ...rest
+  } = usage;
+  return rest;
+}
+
 function settledUsage(usage: Usage): Usage {
   if (usage.compactionStatus !== "running") return usage;
   const { compactionStatus: _, ...rest } = usage;
@@ -380,6 +392,7 @@ function reduce(d: Draft, event: SessionEvent): void {
       } = event;
       if (event.modelRef !== undefined && event.modelRef !== s.modelRef) {
         s.contextPending = true;
+        s.usage = withoutLimits(s.usage);
         if (s.compactionUsageBaseline)
           s.compactionUsageBaseline = { ...s.compactionUsageBaseline, superseded: true };
       }

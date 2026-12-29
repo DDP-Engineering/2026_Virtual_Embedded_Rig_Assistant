@@ -1339,7 +1339,8 @@
     "title": "Bypass-Modus",
     "warning": "Der Agent kann ohne Freigabe Dateien lesen und schreiben sowie Befehle ausführen, überall dort, wo Ihr Konto Zugriff hat, auch außerhalb des Workbenchs.",
     "confirm": "Bypass aktivieren",
-    "irreversible": "Diese Regeln aktivierter Plugins nehmen dauerhafte Änderungen vor oder wirken außerhalb des Geräts. Im Bypass laufen sie ohne Rückfrage:"
+    "irreversible": "Diese Regeln aktivierter Plugins nehmen dauerhafte Änderungen vor oder wirken außerhalb des Geräts. Im Bypass laufen sie ohne Rückfrage:",
+    "irreversibleUnknown": "VERA konnte nicht lesen, welche Plugin-Befehle dauerhafte Änderungen vornehmen. Im Bypass laufen sie ohne Rückfrage."
   },
   "browser": {
     "title": "Interaktiver Browser",

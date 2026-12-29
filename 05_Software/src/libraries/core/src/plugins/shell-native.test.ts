@@ -1,4 +1,8 @@
 import { spawn } from "node:child_process";
+import { existsSync, realpathSync } from "node:fs";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, it } from "vitest";
 import { NodeProcessHost } from "./node-process-host.js";
 import { LineEndTrimmer } from "./run-output.js";
@@ -87,3 +91,47 @@ for (const option of installed) {
     60_000,
   );
 }
+
+// The administrative share of the drive that holds the temporary folder; not every host allows it.
+const local = realpathSync(tmpdir());
+const share = local.replace(/^([a-z]):/i, "\\\\localhost\\$1$$");
+const cmd = installed.find(({ id, executable }) => id === "cmd" && executable)?.executable;
+it.skipIf(!cmd || !existsSync(share))(
+  "runs a Cmd command in a network folder and frees its drive",
+  async () => {
+    const folder = await mkdtemp(join(share, "vera & cmd !x! "));
+    try {
+      await writeFile(join(folder, "here.txt"), "found");
+      const shell = await resolveCommandShell(host, cmd as string);
+      const run = async (command: string, cwd = folder) => {
+        const chunks: Buffer[] = [];
+        const env = commandEnvironment(host.env);
+        const launch = commandInvocation(shell, command, env, cwd);
+        const child = host.spawn(launch.executable, launch.args, {
+          cwd: launch.cwd ?? cwd,
+          env: { ...env, ...launch.env },
+          group: false,
+          windowsVerbatimArguments: true,
+          output: (_stream, data) => chunks.push(Buffer.from(data)),
+        });
+        const { code } = await child.exit;
+        return { code, text: Buffer.concat(chunks).toString("utf8") };
+      };
+      const found = await run('type here.txt & echo "a & b" !x! & cd & exit /b 7');
+      expect(found.code).toBe(7);
+      expect(found.text).toMatch(/^found"a & b" !x! /);
+      const drive = /^([A-Z]:)\\.*vera & cmd !x!/m.exec(found.text)?.[1] as string;
+      expect(drive).toBeTruthy();
+      expect(existsSync(`${drive}\\`)).toBe(false);
+      expect((await run("echo done")).code).toBe(0);
+      expect((await run("set VERA_COMMAND")).text).not.toMatch(/VERA_COMMAND_(CWD|SCRIPT)=/);
+      // A folder that cannot be entered stops the command instead of running it elsewhere.
+      const missing = await run("echo ran", join(folder, "missing"));
+      expect(missing.code).toBe(1);
+      expect(missing.text).not.toContain("ran");
+    } finally {
+      await rm(folder, { recursive: true, force: true });
+    }
+  },
+  60_000,
+);

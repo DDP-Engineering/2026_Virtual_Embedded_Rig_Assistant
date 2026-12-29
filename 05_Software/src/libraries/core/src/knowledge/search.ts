@@ -335,9 +335,8 @@ export class DocumentKnowledge {
       if (lines || heading || (args.pageEnd !== undefined && args.page === undefined))
         throw Error("PDF and presentation reads require page and optional pageEnd.");
       const start = args.page ?? 1,
-        end = args.pageEnd ?? start;
-      if (end < start || end > units.length)
-        throw Error(`Page or slide range is outside the document, which has ${units.length}.`);
+        end = Math.min(args.pageEnd ?? start, units.length);
+      if (end < start) throw Error(`Page or slide range is outside the document, which has ${units.length}.`);
       const blank =
         extraction.kind === "pdf"
           ? units

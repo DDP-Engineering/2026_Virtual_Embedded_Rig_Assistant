@@ -747,6 +747,17 @@ describe("editor", () => {
     ]);
   });
 
+  it("says in both Bypass questions that the rules could not be read", async () => {
+    await editTask({});
+    await choose(picker(), "bypass");
+    expect(all("[data-bypass-unknown]")).toEqual([]);
+    await click(action("confirm-bypass"));
+    delete values[optionOf(pump)];
+    await choose(field("workbench"), optionOf(pump));
+    expect(one("[data-bypass-unknown]").textContent).toBe(i18n.t("bypass.irreversibleUnknown"));
+    expect(all("[data-bypass-irreversible]")).toEqual([]);
+  });
+
   it("drops a Bypass question when another workbench is chosen before it appears", async () => {
     await editTask({});
     const answer = hold("schedule.workbench");

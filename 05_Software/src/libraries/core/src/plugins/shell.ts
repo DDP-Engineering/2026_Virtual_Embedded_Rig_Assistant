@@ -213,6 +213,7 @@ export interface CommandInvocation {
 
 const SCRIPT_VARIABLE = "VERA_COMMAND_SCRIPT";
 const CWD_VARIABLE = "VERA_COMMAND_CWD";
+const EXIT_VARIABLE = "VERA_COMMAND_EXIT";
 
 export function commandInvocation(
   shell: CommandShell,
@@ -231,19 +232,23 @@ export function commandInvocation(
       env: {},
       windowsVerbatimArguments: false,
     };
-  if (shell.kind === "cmd")
+  const network = cwd?.startsWith("\\\\") ? cwd : undefined;
+  if (shell.kind === "cmd") {
+    const run = (clear: string) =>
+      `"${shell.executable}" /d /s /c "${clear}set ${SCRIPT_VARIABLE}=& !${SCRIPT_VARIABLE}!"`;
+    // Cmd cannot start in a network folder: it would run the command in the Windows folder. pushd gives
+    // the folder a drive letter, and popd removes it.
+    const script = network
+      ? `pushd "!${CWD_VARIABLE}!" || exit 1 & ${run(`set ${CWD_VARIABLE}=& `)}& set "${EXIT_VARIABLE}=!errorlevel!" & popd & exit !${EXIT_VARIABLE}!`
+      : run("");
     return {
       executable: shell.executable,
-      args: [
-        "/d",
-        "/v:on",
-        "/s",
-        "/c",
-        `"chcp 65001 >nul & "${shell.executable}" /d /s /c "set ${SCRIPT_VARIABLE}=& !${SCRIPT_VARIABLE}!""`,
-      ],
-      env: { [SCRIPT_VARIABLE]: command },
+      args: ["/d", "/v:on", "/s", "/c", `"chcp 65001 >nul & ${script}"`],
+      env: { [SCRIPT_VARIABLE]: command, ...(network ? { [CWD_VARIABLE]: network } : {}) },
       windowsVerbatimArguments: true,
+      ...(network ? { cwd: win32.dirname(shell.executable) } : {}),
     };
+  }
   const variable = (name: string) =>
     Object.entries(environment).find(([key]) => key.toLowerCase() === name.toLowerCase())?.[1];
   const comSpec = variable("ComSpec");
@@ -251,7 +256,6 @@ export function commandInvocation(
     comSpec && win32.isAbsolute(comSpec) && /^cmd\.exe$/i.test(win32.basename(comSpec))
       ? comSpec
       : win32.join(variable("SystemRoot") ?? "C:\\Windows", "System32", "cmd.exe");
-  const network = cwd?.startsWith("\\\\") ? cwd : undefined;
   const enter = network
     ? `Set-Location -LiteralPath $env:${CWD_VARIABLE} -ErrorAction Stop; Remove-Item -LiteralPath Env:${CWD_VARIABLE}; `
     : "";

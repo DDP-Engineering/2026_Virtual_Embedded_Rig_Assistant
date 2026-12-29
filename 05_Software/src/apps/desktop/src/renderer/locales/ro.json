@@ -1339,7 +1339,8 @@
     "title": "Modul Bypass",
     "warning": "Agentul poate citi și scrie fișiere și executa comenzi fără aprobare, oriunde are acces contul tău, inclusiv în afara workbench-ului.",
     "confirm": "Activează Bypass",
-    "irreversible": "Aceste reguli ale pluginurilor activate fac modificări permanente sau acționează în afara dispozitivului. În Bypass rulează fără să întrebe:"
+    "irreversible": "Aceste reguli ale pluginurilor activate fac modificări permanente sau acționează în afara dispozitivului. În Bypass rulează fără să întrebe:",
+    "irreversibleUnknown": "VERA nu a putut citi ce comenzi ale pluginurilor fac modificări permanente. În Bypass rulează fără să întrebe."
   },
   "browser": {
     "title": "Browser interactiv",
