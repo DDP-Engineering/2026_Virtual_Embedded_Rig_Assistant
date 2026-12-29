@@ -106,3 +106,10 @@ entries:
       ro: Pluginurile VERA își păstrează uneltele la actualizarea VERA; reinstalează-le o dată pe cele vechi.
       de: Plugins aus VERA behalten nach VERA-Updates ihre Werkzeuge; installieren Sie ältere einmal neu.
       fr: Les plugins de VERA gardent leurs outils après sa mise à jour ; réinstallez une fois les anciens.
+  - category: fixed
+    topic: { en: Documents, ro: Documente, de: Dokumente, fr: Documents }
+    text:
+      en: A new chunk size or overlap now applies to all documents, without a click on Reindex.
+      ro: O nouă dimensiune a fragmentelor sau suprapunere se aplică automat tuturor documentelor.
+      de: Eine neue Chunk-Größe oder Überlappung gilt jetzt automatisch für alle Dokumente.
+      fr: Une nouvelle taille de segment ou de chevauchement s’applique seule à tous les documents.

@@ -48,6 +48,7 @@ async function fixture(process: DocumentProcessor) {
     return ingest;
   };
   const f = {
+    config,
     path: join(root, "docs/a.md"),
     clock,
     published,
@@ -99,6 +100,23 @@ it("does not read an indexed file again until its size or time changes or the us
   expect(inspect).toHaveBeenCalledTimes(3);
   expect(process).toHaveBeenCalledTimes(3);
 });
+
+it.each([{ chunkSize: 600 }, { overlap: 50 }])(
+  "rebuilds unchanged documents once after %o changed, also while VERA was closed",
+  async (change) => {
+    const { process, port } = processor(indexed);
+    const f = await fixture(port);
+    await writeDated(f.path, "# A", 60);
+    await f.reconcile();
+    await f.ingest.close();
+    f.config.embeddings = { ...f.config.embeddings, ...change };
+    await f.reopen();
+    await f.reconcile();
+    expect(process).toHaveBeenCalledTimes(2);
+    await f.reconcile();
+    expect(process).toHaveBeenCalledTimes(2);
+  },
+);
 
 it("stores the new time of a file whose content did not change, without processing it again", async () => {
   const { inspect, process, port } = processor(indexed);

@@ -743,10 +743,10 @@ it("rebuilds chunks when workbench embedding settings change without source edit
   await h.service.updateConfig({
     embeddings: { model: "Xenova/bge-small-en-v1.5", chunkSize: 400, overlap: 50 },
   });
-  await h.service.reindexDocuments();
+  const longest = h.db.prepare("SELECT max(chars) FROM chunks").pluck();
+  await expect.poll(() => longest.get(), { timeout: 10_000 }).toBeLessThanOrEqual(400);
   const after = h.db.prepare("SELECT count(*) FROM chunks").pluck().get() as number;
   expect(after).toBeGreaterThan(before);
-  expect(h.db.prepare("SELECT max(chars) FROM chunks").pluck().get()).toBeLessThanOrEqual(400);
 });
 
 it("observes rewrites when the selected source directory appears after watcher readiness", async () => {

@@ -403,16 +403,28 @@ export class Ingester {
       .run(fingerprint);
   }
 
-  private syncIndexingConfig(resetChunks: boolean): void {
-    const settings = this.options.config().embeddings;
-    const fingerprint = JSON.stringify(settings);
-    const previous = this.options.db
+  /** The embedding settings the stored chunks were made with. */
+  private indexedSettings(): WorkbenchConfig["embeddings"] | undefined {
+    const stored = this.options.db
       .prepare("SELECT value FROM meta WHERE key='indexing_config'")
       .pluck()
       .get();
-    if (previous === fingerprint) return;
-    const changedModel = typeof previous === "string" && JSON.parse(previous).model !== settings.model;
-    if (previous !== undefined && !changedModel && !resetChunks) return;
+    return typeof stored === "string" ? JSON.parse(stored) : undefined;
+  }
+
+  private chunkingChanged(): boolean {
+    const previous = this.indexedSettings();
+    const { chunkSize, overlap } = this.options.config().embeddings;
+    return previous !== undefined && (previous.chunkSize !== chunkSize || previous.overlap !== overlap);
+  }
+
+  private syncIndexingConfig(resetChunks: boolean): void {
+    const settings = this.options.config().embeddings;
+    const fingerprint = JSON.stringify(settings);
+    const previous = this.indexedSettings();
+    if (JSON.stringify(previous) === fingerprint) return;
+    const changedModel = previous !== undefined && previous.model !== settings.model;
+    if (previous && !changedModel && !resetChunks) return;
     this.mutation(() => {
       if (changedModel) beginEmbeddingRebuild(this.options.db);
       this.saveIndexingConfig(fingerprint);
@@ -563,7 +575,8 @@ export class Ingester {
     const selected = new Set([...paths, ...skipped]);
     await this.publications.run(async () => {
       if (this.closed) return;
-      const removed = this.rows.list().filter((row) => clear || !selected.has(row.path));
+      const rebuild = clear || this.chunkingChanged();
+      const removed = this.rows.list().filter((row) => rebuild || !selected.has(row.path));
       this.mutation(() => {
         for (const row of removed) this.rows.remove(row.path);
       });
@@ -571,7 +584,7 @@ export class Ingester {
         this.status.published(row.id, false);
         this.emit({ type: "index.document", path: row.path, document: null });
       }
-      this.syncIndexingConfig(clear);
+      this.syncIndexingConfig(rebuild);
     });
     if (this.closed) return;
     this.status.select(selected.size);
