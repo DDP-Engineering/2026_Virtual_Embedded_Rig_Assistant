@@ -26,6 +26,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - With Cmd as the shell, agent commands run in a network folder instead of the Windows folder.
 - `read_doc` returns the existing pages when a requested range ends after the last page.
 - After a model change the context indicator no longer shows the percentage of the previous model.
+- The diagnostics bundle masks secrets before it cuts text, and more names, curl logins and Git Bash paths.
 
 ## [0.16.1] - 2026-12-28
 

@@ -38,10 +38,7 @@ const resultText = (json: string | null): string | undefined => {
   try {
     const value = JSON.parse(json) as { content?: { type?: string; text?: string }[]; summary?: string };
     if (typeof value.summary === "string") return value.summary;
-    return value.content
-      ?.map((part) => (part.type === "text" ? (part.text ?? "") : ""))
-      .join("")
-      .slice(0, 2000);
+    return value.content?.map((part) => (part.type === "text" ? (part.text ?? "") : "")).join("");
   } catch {
     return undefined;
   }
@@ -173,7 +170,7 @@ export function buildDiagnosticBundle(sources: BundleSources): {
     log: { masked: 0, truncated: 0 },
   };
   const clean = (text: string, limit: number, source: keyof typeof counted) => {
-    const result = sanitizer.text(text.slice(0, limit * 2));
+    const result = sanitizer.text(text);
     if (result.masked) counted[source].masked++;
     if (result.text.length > limit) counted[source].truncated++;
     return result.text.slice(0, limit);

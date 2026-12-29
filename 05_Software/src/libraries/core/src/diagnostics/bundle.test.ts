@@ -419,6 +419,20 @@ it("exports no secret, title, argument or message text and lists what it did not
   expect(manifest.complete).toBe(true);
 });
 
+it("exports no part of a secret that crosses a length limit of a tool error", () => {
+  for (const [index, length] of [575, 1975].entries()) {
+    const text = `token=${"a".repeat(length)} key ${SECRET}`;
+    db.prepare(
+      "INSERT INTO tool_calls(id,session_id,name,args_json,result_json,status,started_at,ended_at) VALUES (?,'ses_child','read','{}',?,'error',?,?)",
+    ).run(`c_cut${index}`, JSON.stringify({ content: [{ type: "text", text }] }), at(6), at(7));
+  }
+  const failures = (build().files["timeline.jsonl"] ?? "")
+    .split("\n")
+    .filter((line) => line.includes('"c_cut'))
+    .map((line) => JSON.parse(line).data["recorded.failure"]);
+  expect(failures).toEqual(["token=[REDACTED] key [REDACTED]", "token=[REDACTED] key [REDACTED]"]);
+});
+
 it("adds only the selected excerpts of runs in the interval and zips the files under one folder", () => {
   const { files, manifest } = build({
     excerpts: [

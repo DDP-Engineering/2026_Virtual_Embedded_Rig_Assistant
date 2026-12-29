@@ -92,3 +92,10 @@ entries:
       ro: Indicatorul de context nu mai arată procentul modelului vechi după schimbarea modelului.
       de: Die Kontextanzeige zeigt nach einem Modellwechsel nicht mehr den Wert des alten Modells.
       fr: L’indicateur de contexte n’affiche plus le pourcentage de l’ancien modèle après un changement.
+  - category: fixed
+    topic: { en: Diagnostics, ro: Diagnostic, de: Diagnose, fr: Diagnostic }
+    text:
+      en: An exported diagnostic capture replaces more kinds of passwords, tokens and private paths.
+      ro: O captură de diagnostic exportată înlocuiește mai multe tipuri de parole, tokenuri și căi private.
+      de: Eine exportierte Diagnoseaufzeichnung ersetzt mehr Arten von Passwörtern, Token und privaten Pfaden.
+      fr: Une capture de diagnostic exportée remplace plus de mots de passe, de jetons et de chemins privés.

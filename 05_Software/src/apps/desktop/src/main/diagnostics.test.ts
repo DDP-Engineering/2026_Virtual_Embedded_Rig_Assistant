@@ -2,7 +2,12 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promis
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { schemaSql } from "@vera/core";
-import { diagnosticEntrySchema, diagnosticManifestSchema, type SessionEvent } from "@vera/shared";
+import {
+  DIAGNOSTIC_EXCERPT_CHARS,
+  diagnosticEntrySchema,
+  diagnosticManifestSchema,
+  type SessionEvent,
+} from "@vera/shared";
 import Database from "better-sqlite3";
 import { strFromU8, unzipSync } from "fflate";
 import { afterEach, beforeEach, expect, it } from "vitest";
@@ -341,6 +346,48 @@ it("exports a stopped capture as a masked bundle that traces the call to its run
   } finally {
     db.close();
   }
+});
+
+it("exports no part of a secret that crosses the start of a run's excerpt", async () => {
+  const diagnostics = hub();
+  const started = await diagnostics.start(first, 15);
+  const key = Array.from({ length: 40 }, (_, line) => `keyline${line}`.padEnd(64, "A")).join("\n");
+  const log = async (index: number, text: string) => {
+    const id = `01JDRVN000000000000000000${index}`;
+    const path = join(first.folder, ".vera", "runs", id);
+    const record = { format: 1, id, sessionId: "ses_1", plugin: "vera", program: "shell", args: [] };
+    const run = { background: false, startedAt: "2026-12-03T10:00:02.000Z", end: "exited", exitCode: 0 };
+    await writeFile(`${path}.json`, JSON.stringify({ ...record, ...run }));
+    await writeFile(`${path}.log`, text);
+    return id;
+  };
+  const rest = "x\n".repeat(1990);
+  const stored = await log(1, `before\nkey ${SECRET}\n${rest}`);
+  const block = await log(
+    2,
+    `-----BEGIN PRIVATE KEY-----\n${key}\n-----END PRIVATE KEY-----\n${"x\n".repeat(1000)}`,
+  );
+  const short = await log(3, "only line\n");
+  const long = await log(4, `token=${"k".repeat(70_000)}`);
+  const earlier = await log(5, `password=fictive\n${"x\n".repeat(20_000)}`);
+  const inside = await log(6, `password=${"k".repeat(30_000)}\nlast\n`);
+  clock += 10_000;
+  await diagnostics.stop(first);
+  const cut = await diagnostics.preview(first, started.id, stored);
+  expect(cut.text).toHaveLength(DIAGNOSTIC_EXCERPT_CHARS);
+  expect(cut.text).not.toContain(SECRET.slice(-6));
+  expect(cut).toMatchObject({ truncated: true, masked: true });
+  const pem = await diagnostics.preview(first, started.id, block);
+  expect(pem.text).toBe(`[REDACTED]\n${"x\n".repeat(1000)}`);
+  const preview = (id: string) => diagnostics.preview(first, started.id, id);
+  expect(await preview(long)).toEqual({ text: "[REDACTED]", truncated: true, masked: true });
+  expect(await preview(earlier)).toMatchObject({ truncated: true, masked: false });
+  expect((await preview(inside)).text).toBe("password=[REDACTED]\nlast\n");
+  expect(await preview(short)).toEqual({
+    text: "only line\n",
+    truncated: false,
+    masked: false,
+  });
 });
 
 it("sanitizes in the bundle a daily log failure that the logger wrote with its credentials", async () => {

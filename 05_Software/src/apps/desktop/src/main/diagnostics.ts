@@ -9,6 +9,7 @@ import {
   DiagnosticProjector,
   type LlmGateway,
   type Logger,
+  maskCutStart,
   observeGateway,
   type RunObservation,
   readWorkbenchHistory,
@@ -87,6 +88,8 @@ const BASELINE_SESSION = new Set<SessionEvent["type"]>([
   "session.interrupted",
   "error",
 ]);
+/** Read from the end of a run log and sanitized whole, so that a secret is not cut before it is recognized. */
+const EXCERPT_WINDOW_BYTES = 64 * 1024;
 const capturesFolder = (folder: string) => join(folder, ".vera", "diagnostics");
 
 export class DiagnosticsHub {
@@ -508,7 +511,7 @@ export class DiagnosticsHub {
     try {
       const info = await lstat(path);
       if (!info.isFile()) throw veraError("NOT_FOUND");
-      const window = Math.min(info.size, DIAGNOSTIC_EXCERPT_CHARS * 4);
+      const window = Math.min(info.size, EXCERPT_WINDOW_BYTES);
       const handle = await open(path, "r");
       try {
         const buffer = Buffer.alloc(window);
@@ -517,16 +520,17 @@ export class DiagnosticsHub {
       } finally {
         await handle.close();
       }
-      longer = info.size > window || text.length > DIAGNOSTIC_EXCERPT_CHARS;
-      text = text.slice(-DIAGNOSTIC_EXCERPT_CHARS);
+      longer = info.size > window;
+      if (longer) text = maskCutStart(text);
     } catch {
       throw veraError("NOT_FOUND");
     }
     const cleaned = this.sanitizer(owner).text(text);
+    const shown = cleaned.text.slice(-DIAGNOSTIC_EXCERPT_CHARS);
     return {
-      text: cleaned.text.slice(-(DIAGNOSTIC_EXCERPT_CHARS + 100)),
-      truncated: longer,
-      masked: cleaned.masked,
+      text: shown,
+      truncated: longer || cleaned.text.length > shown.length,
+      masked: shown.includes("[REDACTED]"),
     };
   }
 
