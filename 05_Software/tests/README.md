@@ -128,6 +128,7 @@ evidence. `VERA_TERMINAL_SKIP_AGENT=1` limits release-artifact smoke to user ter
 |---|---|
 | [additional-folders.test.ts](integration/additional-folders.test.ts) | Real file and shell access in a sibling folder, and immediate revocation of the folder. |
 | [cli.test.ts](integration/cli.test.ts) | The CLI process, arguments, sessions, approvals, output and resource cleanup. |
+| [cli-network.test.ts](integration/cli-network.test.ts) | The CLI's network start-up in child processes: proxy variables, system certificate authorities and an invalid proxy variable. |
 | [commands.test.ts](integration/commands.test.ts) | Real shell commands: closed stdin, clean environment and background process trees. |
 | [document-cli.test.ts](integration/document-cli.test.ts) | Document indexing and search through the CLI. |
 | [document-hosts.test.ts](integration/document-hosts.test.ts) | PDF processing and the local models for desktop and CLI, in the source and the distribution layout. |
@@ -143,6 +144,7 @@ evidence. `VERA_TERMINAL_SKIP_AGENT=1` limits release-artifact smoke to user ter
 | [provisioning.test.ts](integration/provisioning.test.ts) | Program provisioning: tar archive installs, refusal of links that leave the folder, and the version range probe. |
 | [retrieval.test.ts](integration/retrieval.test.ts) | Evaluation of rankings, the fixed questions, FTS and result fusion. |
 | [scoped-programs.test.ts](integration/scoped-programs.test.ts) | An approved program run uses its original helper when a new plugin hash is trusted after final verification. |
+| [system-network.test.ts](integration/system-network.test.ts) | Desktop's network function in a real Electron main process behind a local proxy: proxy use, streaming, cancellation, concurrent streams, redirects, no cookie and no cache. |
 | [whisper-runtime.test.ts](integration/whisper-runtime.test.ts) | The built Whisper worker recognizes the four speech fixtures with both models. Runs only with `VERA_DICTATION_MODEL_ROOT`. |
 | [worker-hosts.test.ts](integration/worker-hosts.test.ts) | The desktop and CLI workers, cancellation, time limits and worker replacement. |
 
@@ -311,6 +313,7 @@ Right-panel visibility coverage:
 | [make-demo-pdfs.mjs](support/make-demo-pdfs.mjs) | Generates the three fictional PDFs reproducibly from the demo's Markdown. | `npm run make:demo-pdfs`; reads `fixtures/workbenches/demo-board/sources/` and rewrites the PDFs in `fixtures/workbenches/demo-board/docs/`. |
 | [make-office-fixtures.mjs](support/make-office-fixtures.mjs) | Generates the Office documents in `fixtures/documents/office/` deterministically. | `node tests/support/make-office-fixtures.mjs`. |
 | [test-build.mjs](support/test-build.mjs), [test-execution.mjs](support/test-execution.mjs) | Reuse or rebuild the desktop test build from a digest of its inputs; decide when a selection needs one Playwright run. | Used by `test-e2e.mjs`; tested by `tooling/test-execution.test.ts`. |
+| [system-network-driver.ts](support/system-network-driver.ts), [cli-network-driver.ts](support/cli-network-driver.ts) | Run Desktop's network function in a real Electron main process, and the CLI's network start-up in a Node process, and print the results as JSON. | Bundled and started by `integration/system-network.test.ts` and `integration/cli-network.test.ts`. |
 | [cli-bundle-setup.ts](support/cli-bundle-setup.ts) | Compiles the CLI and its real workers once per integration run. | `globalSetup` of the `integration` project; tests read it with `inject("cliBundle")`. |
 | [skip-marker.ts](support/skip-marker.ts) | `reportSkip` names a gated suite that does not run on this host and what enables it. | Imported by the integration and plugin suites. |
 | [command-platform-probe.ts](support/command-platform-probe.ts), [command-runs-platform-probe.ts](support/command-runs-platform-probe.ts), [additional-folder-platform-probe.ts](support/additional-folder-platform-probe.ts) | Platform probes of shell commands, command runs and additional folders on real processes and files. | `integration/commands.test.ts`, `integration/additional-folders.test.ts`; bundled for pinned Linux/WSL2 Node (see below). |

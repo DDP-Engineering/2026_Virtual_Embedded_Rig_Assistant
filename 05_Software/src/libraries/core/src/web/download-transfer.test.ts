@@ -1,7 +1,13 @@
 import { once } from "node:events";
-import { createServer } from "node:http";
+import { createServer, setGlobalProxyFromEnv } from "node:http";
+import type { Socket } from "node:net";
 import { describe, expect, it, vi } from "vitest";
-import { type DownloadHttpResponse, type DownloadTransferPorts, transferFile } from "./download-transfer.js";
+import {
+  connectDownload,
+  type DownloadHttpResponse,
+  type DownloadTransferPorts,
+  transferFile,
+} from "./download-transfer.js";
 import { DOWNLOAD_URL_REQUIRED } from "./provider.js";
 
 const signal = () => new AbortController().signal;
@@ -248,5 +254,38 @@ it("downloads from a loopback server through Node's own resolution with Basic au
     ]);
   } finally {
     await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+});
+
+it("connects through the proxy that the process follows, as vera-cli sets it at start-up (REQ-PLAT-f930cdf0)", async () => {
+  const asked: string[] = [];
+  const proxy = createServer((request, response) => {
+    asked.push(`${request.method} ${request.url}`);
+    response.end("through the proxy");
+  }).on("connect", (request, client: Socket) => {
+    asked.push(`CONNECT ${request.url}`);
+    client.end("HTTP/1.1 502 Bad Gateway\r\n\r\n");
+  });
+  proxy.listen(0, "127.0.0.1");
+  await once(proxy, "listening");
+  const address = proxy.address();
+  if (!address || typeof address === "string") throw Error("Missing address");
+  const location = `http://127.0.0.1:${address.port}`;
+  // Each variable alone: Node configures only the agent of that protocol.
+  let restore = setGlobalProxyFromEnv({ HTTP_PROXY: location });
+  try {
+    // files.test resolves nowhere: only the proxy can answer.
+    const response = await connectDownload(new URL("http://files.test/manual.pdf"), {}, signal());
+    const received: Uint8Array[] = [];
+    for await (const chunk of response.body) received.push(chunk);
+    expect(Buffer.concat(received).toString()).toBe("through the proxy");
+    restore();
+    restore = setGlobalProxyFromEnv({ HTTPS_PROXY: location });
+    await expect(connectDownload(new URL("https://files.test/manual.pdf"), {}, signal())).rejects.toThrow();
+    expect(asked).toEqual(["GET http://files.test/manual.pdf", "CONNECT files.test:443"]);
+  } finally {
+    restore();
+    proxy.closeAllConnections();
+    await new Promise((done) => proxy.close(done));
   }
 });

@@ -1,5 +1,5 @@
-import { request as httpRequest } from "node:http";
-import { request as httpsRequest } from "node:https";
+import http from "node:http";
+import https from "node:https";
 import { advancedSettings, DOWNLOAD_MAX_BYTES } from "@vera/shared";
 import { webUrl } from "./provider.js";
 
@@ -26,9 +26,14 @@ export interface DownloadTransferPorts {
 }
 export const connectDownload: NonNullable<DownloadTransferPorts["connect"]> = (url, requestHeaders, signal) =>
   new Promise((resolve, reject) => {
-    const request = (url.protocol === "https:" ? httpsRequest : httpRequest)(
+    const client = url.protocol === "https:" ? https : http;
+    // A connection of its own, through the proxy that this process follows: vera-cli sets one at
+    // start-up, and Node then gives the global agent of each protocol with a proxy the configuration.
+    // Node's types declare the options of the https agent only.
+    const { proxyEnv } = (client.globalAgent as https.Agent).options;
+    const request = client.request(
       url,
-      { method: "GET", headers: requestHeaders, agent: false, signal },
+      { method: "GET", headers: requestHeaders, agent: new client.Agent({ proxyEnv }), signal },
       (response) =>
         resolve({
           status: response.statusCode ?? 0,

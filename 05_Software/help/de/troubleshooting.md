@@ -8,6 +8,14 @@
 - **Das Kontextlimit wurde erreicht**: Kürzen Sie die Eingabe, starten Sie eine neue Sitzung oder korrigieren Sie das Kontextfenster einer benutzerdefinierten Verbindung.
 - Ein hängender Durchlauf lässt sich jederzeit mit **Stoppen** beenden.
 
+## VERA hinter einem Proxy
+
+VERA hat keine eigene Proxy-Einstellung.
+
+- Die Desktop-App verwendet die Proxy-Einstellungen und den Zertifikatsspeicher des Betriebssystems für Modellverbindungen, Websuche und Web-Lesen sowie Downloads über HTTPS. Ein Proxy, der Benutzername und Passwort verlangt, wird nicht unterstützt. Downloads über unverschlüsseltes HTTP und der interaktive Browser verbinden sich direkt.
+- `vera-cli` verwendet die Umgebungsvariablen `HTTP_PROXY`, `HTTPS_PROXY` und `NO_PROXY` und vertraut zusätzlich dem Zertifikatsspeicher des Betriebssystems. Tragen Sie lokale Modellserver in `NO_PROXY` ein, zum Beispiel `localhost,127.0.0.1`.
+- Paketinstallationen für Plugins verwenden nicht die Proxy-Einstellungen des Betriebssystems. Sie verwenden die Adresse unter `plugins.proxy` in `settings.json` oder, wenn diese fehlt, die Proxy-Umgebungsvariablen.
+
 ## Der Workbench ist schreibgeschützt
 
 Die Meldung **Dieser Workbench ist schreibgeschützt, da ein anderer Prozess oder eine Sperre ihn besitzt.** bedeutet, dass ein anderer VERA-Prozess den Workbench geöffnet hat. Schließen Sie diesen und öffnen Sie den Workbench erneut. Ein Workbench auf einer Netzwerkfreigabe wird nicht unterstützt; verschieben Sie ihn auf ein lokales Laufwerk.

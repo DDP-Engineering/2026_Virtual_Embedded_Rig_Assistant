@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-PLAT-de47a6bb"
+
+title = "Refuse an invalid proxy variable in vera-cli"
+
+status = "active"
+
+requirement = """
+When vera-cli starts with a proxy environment variable whose value is not a valid proxy address, vera-cli shall write an error naming the proxy variables to standard error and exit with code 2 without running the command.
+"""
+
+verification = "Integration test that runs the built CLI entry with HTTPS_PROXY set to a value that is no address and the catalog keygen command, which needs no network: standard error names HTTP_PROXY and HTTPS_PROXY, the exit code is 2, standard output is empty and no key file is written. Boundary: with the variable unset the same command writes its key files. Unit test with scripted functions: the refusal text carries Node's reason."
+
+affected_paths = ["05_Software/src/apps/cli/src/system-network.ts", "05_Software/src/apps/cli/src/index.ts"]
+
+linked_tests = ["05_Software/tests/integration/cli-network.test.ts", "05_Software/src/apps/cli/src/system-network.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "A wrong variable would otherwise leave the CLI without the proxy and fail later with an unrelated network error."
+
+created = 2026-12-29
+updated = 2026-12-29

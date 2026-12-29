@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-PLAT-4abede4e"
+
+title = "Trust the system certificate store in vera-cli"
+
+status = "active"
+
+requirement = """
+When vera-cli starts, vera-cli shall trust the certificate authorities of the operating system's certificate store in addition to the authorities bundled with its runtime.
+"""
+
+verification = "Unit test with scripted certificate functions: the default list set at start-up holds every bundled authority and every system authority. Integration test in a child Node process started without NODE_USE_SYSTEM_CA: after the start-up the default authorities hold, by fingerprint, every authority of the system store and every bundled one. Boundary: an empty system store leaves the bundled authorities in place."
+
+affected_paths = ["05_Software/src/apps/cli/src/system-network.ts", "05_Software/src/apps/cli/src/index.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/system-network.test.ts", "05_Software/tests/integration/cli-network.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "A company that inspects TLS installs its authority in the system store; Node trusts only its bundled list, so every HTTPS request failed there unless NODE_EXTRA_CA_CERTS or NODE_USE_SYSTEM_CA was set by hand."
+
+created = 2026-12-29
+updated = 2026-12-29

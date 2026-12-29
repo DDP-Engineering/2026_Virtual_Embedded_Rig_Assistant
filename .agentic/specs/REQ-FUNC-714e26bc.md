@@ -174,6 +174,7 @@ the CLI integration test; the clean-machine run is manual.
 - Two VERA processes installing into one `<userData>` at the same time are not coordinated beyond the
   staging sweep and the atomic rename of each download folder.
 - A company mirror for CPython downloads is not configurable; the proxy setting applies to uv, while
-  VERA's own downloads use the app's network stack (Electron honours the system proxy; the CLI does not).
+  VERA's own downloads use the app's network stack (Electron honours the system proxy; the CLI follows
+  the HTTP_PROXY, HTTPS_PROXY and NO_PROXY variables).
 - A pip program whose package is shared by two plugins installs twice, once per plugin; uv hard-links
   the files from its cache.

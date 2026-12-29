@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-PLAT-6e8e74e1"
+
+title = "Send Desktop requests through the system network configuration"
+
+status = "active"
+
+requirement = """
+When code in the VERA Desktop main process calls the global `fetch` with an http or https address, VERA Desktop shall send the request through a Chromium network session that follows the operating system's proxy configuration and certificate store.
+"""
+
+verification = "Integration test that runs the Desktop network function in the real Electron main process with a local forwarding proxy as its proxy: a request to a host name that resolves nowhere is answered through the proxy; a streamed reply arrives in separate chunks; a request with a Content-Length header and a JSON body arrives intact. Unit test with a scripted Chromium fetch: the caller's headers and body are passed on, the headers Chromium sets itself are dropped, and the call asks for its session, which resolves once the app is ready. Boundary: a request to a loopback address does not go to the proxy. End-to-end test that starts the built app with a local proxy as Chromium's proxy and an LM Studio address that resolves nowhere: model discovery and the connection test succeed and the proxy saw the model list and chat requests. The certificate store is Chromium's own verifier and has no automated test: no test installs an authority in the system store."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/system-fetch.ts", "05_Software/src/apps/desktop/src/main/system-network.ts", "05_Software/src/apps/desktop/src/main/index.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/system-fetch.test.ts", "05_Software/tests/integration/system-network.test.ts", "05_Software/tests/e2e/system-proxy.spec.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Node's fetch follows neither the system proxy nor the system certificate store, so behind a company proxy or TLS inspection VERA reached no online model, web search or component download, while its updates, which already use Chromium, worked."
+
+created = 2026-12-29
+updated = 2026-12-29

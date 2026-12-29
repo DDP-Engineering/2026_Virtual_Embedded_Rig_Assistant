@@ -1,17 +1,38 @@
 import type { ElectronApplication } from "@playwright/test";
 
 export async function installNetworkGuard(app: ElectronApplication): Promise<void> {
-  await app.evaluate(({ session }) => {
+  await app.evaluate(({ app: electron, session }) => {
     const attempts: string[] = [];
     Object.assign(globalThis, { veraTestOutbound: attempts });
     const local = (host: string) =>
       host === "localhost" || host === "::1" || host === "[::1]" || /^127\.\d+\.\d+\.\d+$/.test(host);
-    session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
-      const url = new URL(details.url);
-      const blocked = ["http:", "https:", "ws:", "wss:"].includes(url.protocol) && !local(url.hostname);
-      if (blocked) attempts.push(details.url);
-      callback({ cancel: blocked });
-    });
+    const outside = (url: URL) =>
+      ["http:", "https:", "ws:", "wss:"].includes(url.protocol) && !local(url.hostname);
+    const watch = (watched: Electron.Session) =>
+      watched.webRequest.onBeforeRequest((details, callback) => {
+        const blocked = outside(new URL(details.url));
+        if (blocked) attempts.push(details.url);
+        callback({ cancel: blocked });
+      });
+    watch(session.defaultSession);
+    // The main process sends its own requests through sessions it creates when it needs them.
+    electron.on("session-created", watch);
+    // And the sessions of its network function (main/system-network.ts) that exist already: a service
+    // that took `fetch` before this guard replaced it still sends through them.
+    for (let index = 0; index < 4; index++)
+      watch(session.fromPartition(`vera-network-${index}`, { cache: false }));
+    // Its fetch is refused here as well, for a session that exists already.
+    const send = globalThis.fetch;
+    globalThis.fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (outside(url)) {
+        attempts.push(url.href);
+        throw new TypeError("fetch failed", {
+          cause: Error("Non-loopback connection blocked by VERA test guard"),
+        });
+      }
+      return send(input, init);
+    };
     const { Socket } = process.getBuiltinModule("node:net");
     const connect = Socket.prototype.connect;
     Socket.prototype.connect = function (this: import("node:net").Socket, ...args: unknown[]) {

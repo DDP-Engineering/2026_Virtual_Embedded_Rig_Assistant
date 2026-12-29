@@ -8,6 +8,14 @@
 - **La limite de contexte a été atteinte** : raccourcissez l’entrée, démarrez une nouvelle session ou corrigez la fenêtre de contexte d’une connexion personnalisée.
 - Un tour bloqué peut toujours être terminé avec **Arrêter**.
 
+## VERA derrière un proxy
+
+VERA n’a pas de paramètre de proxy propre.
+
+- L’application de bureau utilise les paramètres de proxy et le magasin de certificats du système d’exploitation pour les connexions aux modèles, la recherche et la lecture web, et les téléchargements en HTTPS. Un proxy qui demande un nom d’utilisateur et un mot de passe n’est pas pris en charge. Les téléchargements en HTTP simple et le navigateur interactif se connectent directement.
+- `vera-cli` utilise les variables d’environnement `HTTP_PROXY`, `HTTPS_PROXY` et `NO_PROXY` et fait aussi confiance au magasin de certificats du système d’exploitation. Indiquez les serveurs de modèles locaux dans `NO_PROXY`, par exemple `localhost,127.0.0.1`.
+- Les installations de paquets des plugins n’utilisent pas les paramètres de proxy du système d’exploitation. Elles utilisent l’adresse `plugins.proxy` de `settings.json` ou, à défaut, les variables d’environnement de proxy.
+
 ## Le banc de travail est en lecture seule
 
 Le message **Ce banc de travail est ouvert en lecture seule, car un autre processus ou un verrou le détient.** signifie qu’un autre processus VERA a ouvert le banc de travail. Fermez-le, puis rouvrez le banc de travail. Un banc de travail situé sur un partage réseau n’est pas pris en charge ; déplacez-le sur un disque local.

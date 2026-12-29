@@ -22,3 +22,17 @@ entries:
       ro: Un prim mesaj refuzat din lipsă de context arată acum de câți tokeni are nevoie VERA.
       de: Eine aus Kontextmangel abgelehnte erste Nachricht nennt jetzt, wie viele Tokens VERA benötigt.
       fr: Un premier message refusé faute de contexte indique maintenant combien de jetons VERA demande.
+  - category: fixed
+    topic: { en: Network, ro: Rețea, de: Netzwerk, fr: Réseau }
+    text:
+      en: VERA now uses the system proxy and certificates for models, web tools and downloads.
+      ro: VERA folosește acum proxy-ul și certificatele sistemului pentru modele, web și descărcări.
+      de: VERA nutzt jetzt Proxy und Zertifikate des Systems für Modelle, Web-Werkzeuge und Downloads.
+      fr: VERA utilise désormais le proxy et les certificats du système (modèles, web, téléchargements).
+  - category: fixed
+    topic: { en: Network, ro: Rețea, de: Netzwerk, fr: Réseau }
+    text:
+      en: vera-cli follows the proxy environment variables and trusts the system certificates.
+      ro: vera-cli respectă variabilele de mediu pentru proxy și se încrede în certificatele sistemului.
+      de: vera-cli beachtet die Proxy-Umgebungsvariablen und vertraut den Systemzertifikaten.
+      fr: vera-cli suit les variables d’environnement de proxy et se fie aux certificats du système.

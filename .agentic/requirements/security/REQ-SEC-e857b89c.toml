@@ -1,12 +1,12 @@
 schema = 1
 id = "REQ-SEC-e857b89c"
-title = "Fetch approved HTTPS downloads through a direct anonymous Chromium session"
+title = "Fetch approved HTTPS downloads through an anonymous Chromium session"
 status = "active"
-requirement = "When an approved web_download transfer of an https URL runs in the desktop app, VERA shall fetch it through an anonymous in-memory Chromium session set to a direct connection, without cookies, cache or automatic redirects, close the session's connections before reusing it, and abort a stalled request."
-verification = "Unit with a scripted Chromium session: the session is set to a direct connection before the first fetch; the fetch options omit credentials, use no cache and manual redirects; a redirect is followed by core; a second transfer reuses the session only after its connections are closed; a stalled transfer aborts when the caller cancels and its connections are closed."
+requirement = "When an approved web_download transfer of an https URL runs in the desktop app, VERA shall fetch it through an anonymous in-memory Chromium session that follows the operating system's proxy configuration, without cookies, cache or automatic redirects, close the session's connections before reusing it, and abort a stalled request."
+verification = "Unit with a scripted Chromium session: the session is set to the system's proxy configuration before the first fetch; the fetch options omit credentials, use no cache and manual redirects; a redirect is followed by core; a second transfer reuses the session only after its connections are closed; a stalled transfer aborts when the caller cancels and its connections are closed."
 affected_paths = ["05_Software/src/apps/desktop/src/main/download-transfer.ts"]
 linked_tests = ["05_Software/src/apps/desktop/src/main/download-transfer.test.ts"]
 priority = "normal"
-rationale = "Chromium verifies TLS with the operating system's certificate store; core owns redirects, limits and authentication."
+rationale = "Chromium verifies TLS with the operating system's certificate store and reaches the network through the system proxy, like VERA's other requests; core owns redirects, limits and authentication. Until 2026-12-29 the session was set to a direct connection, which failed behind a proxy."
 created = 2026-11-15
-updated = 2026-12-20
+updated = 2026-12-29

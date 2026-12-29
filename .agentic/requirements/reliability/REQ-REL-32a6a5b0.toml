@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-32a6a5b0"
+
+title = "End a Desktop request when its reply is cancelled or its signal aborts"
+
+status = "active"
+
+requirement = """
+When the caller cancels the reply body of a request sent through the Desktop network function, or the caller's signal aborts, VERA Desktop shall end the underlying Chromium request.
+"""
+
+verification = "Unit test with a scripted Chromium fetch: cancelling the reply's reader aborts the signal the Chromium request was given. Integration test in the real Electron main process with a server that streams a reply: after the reader is cancelled the server sees its connection closed, and after the caller's signal aborts mid-reply the server sees it closed and the read rejects with the caller's reason. Unit test and integration test: a request with redirect mode manual whose signal aborts before a reply is aborted and rejects with the caller's reason, and with a TimeoutError for a time limit."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/system-fetch.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/system-fetch.test.ts", "05_Software/tests/integration/system-network.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "The services stop a download or a model reply by cancelling its body; Chromium keeps such a request running until its signal aborts, so the server would keep streaming."
+
+created = 2026-12-29
+updated = 2026-12-29

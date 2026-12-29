@@ -1,4 +1,11 @@
 #!/usr/bin/env node
+import { useSystemNetwork } from "./system-network.js";
+
+const refused = useSystemNetwork();
+if (refused) {
+  process.stderr.write(`vera: ${refused}\n`);
+  process.exit(2);
+}
 const bare =
   process.argv.length === 2 &&
   process.stdout.isTTY &&
@@ -10,5 +17,3 @@ if (process.argv[2] === "chat" || bare) {
 } else {
   await import("./headless.js");
 }
-
-export {};

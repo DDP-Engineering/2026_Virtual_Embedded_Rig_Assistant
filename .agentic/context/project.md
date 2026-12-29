@@ -87,7 +87,7 @@ Architecture laws, cited by number; changing one is an architecture decision:
 
 Main decisions:
 
-- TypeScript on Electron with React and Tailwind CSS: one Chromium on Windows and Linux; ChatGPT sign-in and local ONNX models run in Node.
+- TypeScript on Electron with React and Tailwind CSS: one Chromium on Windows and Linux; ChatGPT sign-in and local ONNX models run in Node; the main process's `fetch` goes through Chromium's network.
 - Every model call goes through `@earendil-works/pi-ai`; VERA owns the agent loop (`core/src/agent/runtime.ts`), which keeps approvals, the context budget, steering and replay in one place.
 - Live agent turns begin with a compact offer and can request the remaining eligible tool schemas for the session while its workbench stays open. Core owns the offer and its execution boundary.
 - A workbench is a plain folder that engineers copy, keep in Git and open with other programs; one SQLite database per workbench holds full-text, trigram and vector search, sessions and artifacts.

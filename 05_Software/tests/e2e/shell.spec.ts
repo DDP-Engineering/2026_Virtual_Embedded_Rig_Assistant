@@ -333,7 +333,7 @@ test("foundation preferences and panel dimensions survive native restarts", asyn
   }
 });
 
-test("network guard rejects native and Chromium non-loopback connections", async () => {
+test("network guard rejects native, Chromium and main-process fetch non-loopback connections", async () => {
   const userData = await mkdtemp(join(tmpdir(), "vera-egress-"));
   let app: ElectronApplication | undefined;
   try {
@@ -359,9 +359,59 @@ test("network guard rejects native and Chromium non-loopback connections", async
         }
       }),
     ).toBe(true);
-    expect(await outboundAttempts(app)).toEqual(["node://example.com:443", "https://example.com/"]);
+    // The main process's own fetch is refused by the guard itself, and a session that the app creates
+    // after the guard is installed is refused by Chromium.
+    expect(
+      await app.evaluate(async ({ session }) => {
+        const refusal = (request: Promise<unknown>) =>
+          request.then(
+            () => "answered",
+            (error: Error & { cause?: Error }) => error.cause?.message ?? error.message,
+          );
+        return [
+          await refusal(fetch("https://outside.test/fetch")),
+          await refusal(session.fromPartition("guard-probe").fetch("https://outside.test/session")),
+        ];
+      }),
+    ).toEqual(["Non-loopback connection blocked by VERA test guard", "net::ERR_BLOCKED_BY_CLIENT"]);
+    expect(await outboundAttempts(app)).toEqual([
+      "node://example.com:443",
+      "https://example.com/",
+      "https://outside.test/fetch",
+      "https://outside.test/session",
+    ]);
   } finally {
     await app?.close();
+    await rm(userData, { recursive: true, force: true });
+  }
+});
+
+test("network guard covers a network session that the app opened before the guard", async () => {
+  const userData = await mkdtemp(join(tmpdir(), "vera-egress-early-"));
+  const app = await _electron.launch({
+    executablePath: executable,
+    chromiumSandbox: true,
+    args: [desktop, `--user-data-dir=${userData}`],
+    env: { ...environment, VERA_TEST: "1" },
+  });
+  try {
+    await expect(await app.firstWindow()).toHaveTitle("VERA");
+    await app.evaluate(({ session }) => void session.fromPartition("vera-network-0", { cache: false }));
+    await installNetworkGuard(app);
+    expect(
+      await app.evaluate(({ session }) =>
+        session
+          .fromPartition("vera-network-0")
+          .fetch("https://outside.test/early")
+          .then(
+            () => "answered",
+            (error: Error) => error.message,
+          ),
+      ),
+    ).toBe("net::ERR_BLOCKED_BY_CLIENT");
+    expect(await outboundAttempts(app)).toEqual(["https://outside.test/early"]);
+  } finally {
+    await app.close();
     await rm(userData, { recursive: true, force: true });
   }
 });

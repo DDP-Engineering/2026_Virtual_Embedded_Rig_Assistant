@@ -38,7 +38,7 @@ function requests(...scripts: ReturnType<typeof scripted>[]) {
 }
 const options = (call: number) => vi.mocked(net.request).mock.calls[call]?.[0];
 
-it("requests through a direct anonymous Chromium session, hands a redirect to core and reuses only cleaned sessions", async () => {
+it("requests through an anonymous Chromium session on the system's proxy, hands a redirect to core and reuses only cleaned sessions", async () => {
   const [first] = requests(
     redirect("https://cdn.example.org/data.zip"),
     reply({ "content-type": "application/zip", "content-length": "4" }, new Uint8Array([80, 75, 0, 255])),
@@ -57,7 +57,7 @@ it("requests through a direct anonymous Chromium session, hands a redirect to co
     finalUrl: "https://cdn.example.org/data.zip",
   });
   expect(Buffer.concat(chunks)).toEqual(Buffer.from([80, 75, 0, 255]));
-  expect(setProxy).toHaveBeenCalledExactlyOnceWith({ mode: "direct" });
+  expect(setProxy).toHaveBeenCalledExactlyOnceWith({ mode: "system" });
   expect(setProxy.mock.invocationCallOrder[0]).toBeLessThan(
     vi.mocked(net.request).mock.invocationCallOrder[0] ?? 0,
   );

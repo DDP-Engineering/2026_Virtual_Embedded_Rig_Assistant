@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-PLAT-f930cdf0"
+
+title = "Route vera-cli requests through the proxy environment variables"
+
+status = "active"
+
+requirement = """
+When vera-cli starts with the HTTP_PROXY, HTTPS_PROXY or NO_PROXY environment variables set, in upper or lower case, vera-cli shall send its HTTP and HTTPS requests, those of `web_download` included, through the proxy they name, except for the hosts NO_PROXY excludes.
+"""
+
+verification = "Integration test that runs the CLI's network start-up in a child Node process with HTTP_PROXY, and in a second run http_proxy, set to a local tunnelling proxy: a fetch of a host name that resolves nowhere is answered through the proxy; with NO_PROXY naming the target host the request goes direct; without the variables no proxy is used; an https address with HTTPS_PROXY set asks that proxy for a tunnel. Unit test with scripted functions: the start-up asks Node to follow the proxy variables. Unit test of the download connector with the process set to a local proxy, each variable alone: with HTTP_PROXY an http address is requested from the proxy, and with HTTPS_PROXY an https address asks it for a tunnel to port 443."
+
+affected_paths = ["05_Software/src/apps/cli/src/system-network.ts", "05_Software/src/apps/cli/src/index.ts", "05_Software/src/libraries/core/src/web/download-transfer.ts"]
+
+linked_tests = ["05_Software/tests/integration/cli-network.test.ts", "05_Software/src/apps/cli/src/system-network.test.ts", "05_Software/src/libraries/core/src/web/download-transfer.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "vera-cli is a Node program and Node ignores the proxy variables unless told to use them; the variables are the convention every other command-line tool on the machine follows."
+
+created = 2026-12-29
+updated = 2026-12-29

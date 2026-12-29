@@ -8,6 +8,14 @@
 - **Limita contextului a fost atinsă**: scurtează intrarea, pornește o sesiune nouă sau corectează fereastra de context a unei conexiuni personalizate.
 - O execuție blocată poate fi încheiată oricând cu **Oprește**.
 
+## VERA este în spatele unui proxy
+
+VERA nu are o setare proprie de proxy.
+
+- Aplicația desktop folosește setările de proxy și depozitul de certificate ale sistemului de operare pentru conexiunile la modele, căutarea și citirea web și descărcările prin HTTPS. Un proxy care cere nume de utilizator și parolă nu este acceptat. Descărcările prin HTTP simplu și browserul interactiv se conectează direct.
+- `vera-cli` folosește variabilele de mediu `HTTP_PROXY`, `HTTPS_PROXY` și `NO_PROXY` și are încredere și în depozitul de certificate al sistemului de operare. Trece serverele locale de modele în `NO_PROXY`, de exemplu `localhost,127.0.0.1`.
+- Instalările de pachete pentru pluginuri nu folosesc setările de proxy ale sistemului de operare. Folosesc adresa din `plugins.proxy` din `settings.json` sau, în lipsa ei, variabilele de mediu pentru proxy.
+
 ## Workbench-ul este doar pentru citire
 
 Mesajul **Acest workbench este deschis doar pentru citire deoarece alt proces sau o blocare îl deține.** înseamnă că un alt proces VERA are workbench-ul deschis. Închide-l, apoi deschide din nou workbench-ul. Un workbench aflat pe un folder partajat în rețea nu este acceptat; mută-l pe un disc local.

@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-DATA-472d37a3"
+
+title = "Keep Desktop requests free of cookies"
+
+status = "active"
+
+requirement = """
+While the VERA Desktop main process sends requests through its Chromium network session, VERA Desktop shall store no cookie, send no stored cookie and serve no reply from an HTTP cache.
+"""
+
+verification = "Integration test in the real Electron main process: after a reply that sets a cookie, the next request to the same server carries no Cookie header and the session holds no cookie; two requests for a reply marked cacheable for one hour both reach the server; the count of stored cookies covers all four sessions. Unit test with scripted sessions: a followed request and a request with redirect mode manual are both sent with credentials omit and cache no-store."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/system-fetch.ts"]
+
+linked_tests = ["05_Software/tests/integration/system-network.test.ts", "05_Software/src/apps/desktop/src/main/system-fetch.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Node's fetch has neither a cookie store nor a cache; a browser session has both, and a cached catalogue or a replayed cookie would change what the services receive."
+
+created = 2026-12-29
+updated = 2026-12-29

@@ -169,6 +169,8 @@ import { holdsSession, SessionRouter } from "./session-router.js";
 import { planReviewHandlers, SessionsHost } from "./sessions.js";
 import { drainShutdown } from "./shutdown.js";
 import { signInEntry, startAtSignIn } from "./sign-in-entry.js";
+import { createSystemFetch } from "./system-fetch.js";
+import { chromiumNetwork } from "./system-network.js";
 import { TaskScheduler } from "./task-scheduler.js";
 import { createPtyFactory } from "./terminal-pty.js";
 import { TerminalService } from "./terminals.js";
@@ -199,6 +201,8 @@ if (process.platform === "win32" && app.isPackaged)
   app.setAppUserModelId(windowsNotificationAppId(__VERA_TEST__));
 app.commandLine.appendSwitch("disable-http2");
 installSessionPolicy(app);
+// Model calls, web tools, downloads and the provider library all call fetch in this process.
+globalThis.fetch = createSystemFetch(chromiumNetwork());
 registerBunOAuthFlows();
 const initialTerminal = app.commandLine.hasSwitch("vera-terminal")
   ? terminalInvitationSchema.parse(JSON.parse(process.env.VERA_TERMINAL_INVITATION ?? "null"))

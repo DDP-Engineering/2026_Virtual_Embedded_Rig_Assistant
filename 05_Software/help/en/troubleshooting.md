@@ -8,6 +8,14 @@
 - **The context limit was reached**: shorten the input, start a new session, or correct the context window of a custom connection.
 - A turn that hangs can always be ended with **Stop**.
 
+## VERA is behind a proxy
+
+VERA has no proxy setting of its own.
+
+- The desktop app uses the proxy settings and the certificate store of the operating system for model connections, web search and reading, and downloads over HTTPS. A proxy that asks for a user name and password is not supported. Downloads over plain HTTP and the interactive browser connect directly.
+- `vera-cli` uses the `HTTP_PROXY`, `HTTPS_PROXY` and `NO_PROXY` environment variables and also trusts the certificate store of the operating system. Name local model servers in `NO_PROXY`, for example `localhost,127.0.0.1`.
+- Plugin package installs do not use the proxy settings of the operating system. They use the address in `plugins.proxy` of `settings.json` or, without it, the proxy environment variables.
+
 ## The workbench is read-only
 
 The message **This workbench is open read-only because another process or lock owns it.** means another VERA process has the workbench open. Close it, then open the workbench again. A workbench on a network share is not supported; move it to a local disk.

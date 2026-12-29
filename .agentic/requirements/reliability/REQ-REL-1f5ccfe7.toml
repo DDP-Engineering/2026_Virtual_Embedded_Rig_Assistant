@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-1f5ccfe7"
+
+title = "Keep concurrent Desktop requests to one host from waiting for one another"
+
+status = "active"
+
+requirement = """
+While requests of the VERA Desktop main process are open, VERA Desktop shall send a further request through the one of its four Chromium network sessions that has the fewest open requests.
+"""
+
+verification = "Unit test with scripted sessions: five open streamed replies use sessions 0, 1, 2, 3 and 0; a cancelled reply, a reply without a body, a failed request and a reply read to its end free their session, so the next request goes to the session with the fewest open requests; a short reply that nobody reads and a reply whose caller aborts while a piece waits unread free their session too. Integration test in the real Electron main process: twelve streamed replies from one host through the proxy each deliver a first piece while the others stay open, and the server sees all twelve connections closed after the replies are cancelled. Boundary: one request after another uses the first session, also when the caller reads only the status."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/system-fetch.ts", "05_Software/src/apps/desktop/src/main/system-network.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/system-fetch.test.ts", "05_Software/tests/integration/system-network.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Chromium opens at most six connections to one host in a session and VERA runs it without HTTP/2, while the concurrent turns setting allows sixteen model streams; with one session the seventh request to a provider waited and failed as a timeout."        # why this behavior exists, if not obvious
+
+created = 2026-12-29
+updated = 2026-12-29

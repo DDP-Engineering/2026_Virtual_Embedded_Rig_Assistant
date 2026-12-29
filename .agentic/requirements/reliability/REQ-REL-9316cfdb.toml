@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-REL-9316cfdb"
+
+title = "Fail a Desktop request the way Node fetch does"
+
+status = "active"
+
+requirement = """
+When a request sent through the Desktop network function fails, VERA Desktop shall reject it with the caller's abort reason when the caller's signal is aborted, and otherwise with a TypeError whose message is `fetch failed` before the reply starts or `terminated` while the reply is read, and whose cause is the Chromium error.
+"""
+
+verification = "Unit test with a scripted Chromium fetch: a rejection with net::ERR_CONNECTION_REFUSED becomes TypeError fetch failed with that error as cause, which the shared networkFailure check accepts; a rejection after the caller aborted with its own reason rejects with that reason; a signal aborted before the call rejects without sending; a read error of the reply becomes TypeError terminated, and the caller's reason when the caller aborted. Integration test in the real Electron main process: a refused redirect rejects with fetch failed, and a timeout signal rejects with a TimeoutError."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/system-fetch.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/system-fetch.test.ts", "05_Software/tests/integration/system-network.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "The services classify failures by the shape Node's fetch gives them: an offline provider by fetch failed, a stop by the caller's reason, a timeout by TimeoutError. Chromium reports plain errors named net::ERR_ and loses the caller's reason."
+
+created = 2026-12-29
+updated = 2026-12-29

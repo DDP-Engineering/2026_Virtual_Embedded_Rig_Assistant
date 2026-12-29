@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-PLAT-dbcc8e95"
+
+title = "Return a redirect unfollowed when the caller asks for it"
+
+status = "active"
+
+requirement = """
+When a caller of the Desktop network function asks for redirect mode `manual`, VERA Desktop shall return a redirect reply itself, with its status and its Location header as the server sent it, without following it.
+"""
+
+verification = "Unit test with a scripted Chromium request: a redirect event resolves a 302 reply with the server's Location header and aborts the request; a response event resolves the reply with its status, headers and body; a request with a body is rejected. Integration test in the real Electron main process: a server's 302 with a relative Location comes back as status 302 with that Location, and a 200 with a Range request header returns its body."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/system-fetch.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/system-fetch.test.ts", "05_Software/tests/integration/system-network.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "The dictation model download checks every hop against its allowed hosts, so it must see each redirect; Chromium's own fetch rejects this mode."
+
+created = 2026-12-29
+updated = 2026-12-29

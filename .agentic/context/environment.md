@@ -158,7 +158,7 @@ There is no upgrade-safety suite, because every stored format is version 1.
 
 ### Rules and limits common to all suites
 
-- Vitest installs a non-loopback fetch and socket guard (`tests/support/network-setup.ts`) before application modules. It covers the test process only; child processes (Python helpers, uv, Git) get loopback endpoints from their tests. E2e specs install `tests/e2e/network-guard.ts` in the app's main process, block non-loopback traffic, keep Chromium sandboxing and use temporary `userData`.
+- Vitest installs a non-loopback fetch and socket guard (`tests/support/network-setup.ts`) before application modules. It covers the test process only; child processes (Python helpers, uv, Git) get loopback endpoints from their tests. E2e specs install `tests/e2e/network-guard.ts` in the app's main process, block non-loopback traffic (Chromium sessions, also those the app creates later, the main process's `fetch` and Node sockets), keep Chromium sandboxing and use temporary `userData`.
 - Fixtures are fictional. Tests copy them and never change them in place.
 - A tool-gated case without its program reports a named skip, `skips <suite>: <reason>` (`tests/support/skip-marker.ts`).
 - Runtime, session and UI suites use deterministic replay and loopback transports. Focused dictation
@@ -222,7 +222,7 @@ Opt-in variables enable cases that use a real tool. Without them those cases are
 
 - Target platforms are Windows x64 and Linux x64. Windows and Ubuntu use separate Node distributions and native npm dependencies. Share sources and lockfile; keep a separate `node_modules` per platform.
 - Core storage tests run the pinned real better-sqlite3 addon against temporary databases.
-- Linux: e2e runs through `xvfb-run`. Maximize, restore and persisted-position checks need a real window manager on that display; WSLg alone does not provide it. `VERA_E2E_SESSION_WRAPPER` names an executable that starts the manager, runs the argv it receives and cleans up; `test:e2e` invokes it inside `xvfb-run`. Use a short `TMPDIR` for the Electron singleton sockets.
+- Linux: e2e runs through `xvfb-run`, and so does `tests/integration/system-network.test.ts`, the one Vitest file that starts Electron as an app. Maximize, restore and persisted-position checks need a real window manager on that display; WSLg alone does not provide it. `VERA_E2E_SESSION_WRAPPER` names an executable that starts the manager, runs the argv it receives and cleans up; `test:e2e` invokes it inside `xvfb-run`. Use a short `TMPDIR` for the Electron singleton sockets.
 - Linux checks from a Windows host run in a WSL2 Ubuntu 24.04 clone of the repository, prepared with `setup.py` there. Do not copy working files from the NTFS mount without restoring file modes: NTFS reports every file as executable.
 - Windows: POSIX file symlink cases need a privilege the development host lacks, so they run on Linux.
 - On the development workstation PowerShell runs in Constrained Language Mode: .NET method calls fail in scripts. Edit files with an editor tool or a short Python script.

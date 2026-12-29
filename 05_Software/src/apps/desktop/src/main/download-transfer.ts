@@ -60,7 +60,7 @@ export function createDesktopDownloadTransfer(): typeof transferFile {
     signal.throwIfAborted();
     const client = idle.pop() ?? session.fromPartition(`vera-web-download-${++number}`, { cache: false });
     try {
-      await client.setProxy({ mode: "direct" });
+      await client.setProxy({ mode: "system" });
       const connect: NonNullable<DownloadTransferPorts["connect"]> = (url, headers, caller) =>
         url.protocol === "http:"
           ? connectDownload(url, headers, caller)
