@@ -91,6 +91,10 @@ strict public projections. Renderer holds a password draft until save/cancel and
   capped at 32,768 (REQ-FUNC-44736978), in the Desktop editor and the terminal editor. The Desktop editor remembers which limits are
   still its proposal and proposes the two limits again on the next Test, keeping temperature and reasoning,
   until the user changes a limit or saves the connection.
+- A connection added with the Ollama choice stores `protocol: "ollama"`. For it and for LM Studio, the Desktop
+  `ProviderGateway` reads the loaded context in the background when the model is selected or answers
+  (`ollama-running.ts` over `/api/ps`; LM Studio discovery) and only ever lowers the saved window
+  (REQ-FUNC-09ab55e0). Other custom servers are never asked; vera-cli reads no loaded context.
 - Custom and LM Studio editors offer a required Response timeout (s) field, prefilled with the saved value or
   300, and save it as integer responseTimeoutSeconds 10-3600; the schema refuses other values. A configuration
   without the field (CLI, older files) means 300 s in core (REQ-FUNC-f19cac5e, REQ-UX-2ccfac13).

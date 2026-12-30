@@ -138,7 +138,7 @@ const configFields = {
   maxOutputTokens: positive.default(providerTokenDefaults.maxOutputTokens),
   responseTimeoutSeconds: z.number().int().min(10).max(3600).optional(),
   supportsTools: z.boolean().optional(),
-  protocol: z.literal("lmstudio").optional(),
+  protocol: z.enum(["lmstudio", "ollama"]).optional(),
   models: z.array(modelProfileSchema).max(10000).optional(),
   imageModels: modelIdList.optional(),
   enabledModels: modelIdList.optional(),
@@ -147,7 +147,7 @@ const configFields = {
 function budget(value: {
   contextWindow: number;
   maxOutputTokens: number;
-  protocol?: "lmstudio" | undefined;
+  protocol?: "lmstudio" | "ollama" | undefined;
   models?: { id: string }[] | undefined;
   model?: string | undefined;
 }): boolean {

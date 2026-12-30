@@ -39,7 +39,7 @@ The complete list of outbound destinations:
 |---|---|
 | OpenAI API (`api.openai.com`) | A session, model list or connection test uses the OpenAI provider. |
 | `auth.openai.com` and `api.openai.com` with ChatGPT tokens | ChatGPT sign-in, token refresh, model catalog and requests. |
-| A custom endpoint base URL | A session, model list or connection test uses it; LM Studio discovery reads `<origin>/api/v1/models`. |
+| A custom endpoint base URL | A session, model list or connection test uses it; LM Studio discovery reads `<origin>/api/v1/models`, an Ollama connection `<origin>/api/ps`. |
 | The HTTPS routes of the curated provider registry (`shared/src/provider-presets.ts`) | The selected preset's catalog, connection test or inference uses its saved binding. |
 | `https://api.minimax.io/backend/account/token_plan/remains_percent` | Usage and Limits reads the active saved international MiniMax M Plan quota on open, retry or saved key change; no redirects. |
 | Update feed (HTTPS, compiled in from `VERA_UPDATE_URL`; none when unset) | At startup and every Update check interval (default 6 h) while updates are not Off, and on Check now ([updates](updates.md)). |

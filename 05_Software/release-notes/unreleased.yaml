@@ -32,10 +32,10 @@ entries:
   - category: improved
     topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
     text:
-      en: Testing an LM Studio connection turns on images for the models that can see them.
-      ro: Testarea unei conexiuni LM Studio activează imaginile la modelele care le pot vedea.
-      de: Der Test einer LM-Studio-Verbindung schaltet Bilder für Modelle ein, die sie sehen können.
-      fr: Tester une connexion LM Studio active les images pour les modèles capables de les voir.
+      en: The LM Studio test turns on images where supported; VERA follows the context Ollama loaded.
+      ro: Testul LM Studio activează imaginile unde se poate; VERA respectă contextul încărcat de Ollama.
+      de: Der LM-Studio-Test aktiviert Bilder, wo möglich; VERA beachtet den von Ollama geladenen Kontext.
+      fr: Le test LM Studio active les images si possible ; VERA suit le contexte chargé par Ollama.
   - category: improved
     topic: { en: Scheduled tasks, ro: Sarcini programate, de: Geplante Aufgaben, fr: Tâches planifiées }
     text:
@@ -88,10 +88,10 @@ entries:
   - category: fixed
     topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
     text:
-      en: A failed LM Studio test followed by a good one no longer resets the model limits.
-      ro: Un test LM Studio eșuat, urmat de unul reușit, nu mai resetează limitele modelelor.
-      de: Ein fehlgeschlagener LM-Studio-Test vor einem erfolgreichen verwirft die Modellgrenzen nicht mehr.
-      fr: Un test LM Studio échoué suivi d’un test réussi ne réinitialise plus les limites des modèles.
+      en: A connection test no longer fails a model for thinking long, or resets the LM Studio limits.
+      ro: Testul conexiunii nu mai pică un model care gândește mult și nu mai resetează limitele LM Studio.
+      de: Der Verbindungstest scheitert nicht mehr an langem Denken und verwirft keine LM-Studio-Limits.
+      fr: Le test de connexion accepte une longue réflexion et conserve les limites de LM Studio.
   - category: fixed
     topic: { en: Permissions, ro: Permisiuni, de: Berechtigungen, fr: Autorisations }
     text:

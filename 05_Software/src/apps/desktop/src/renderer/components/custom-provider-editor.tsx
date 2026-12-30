@@ -161,6 +161,7 @@ export function CustomEditor({
           maxOutputTokens: profileOutput ?? Number(output),
           responseTimeoutSeconds: Number(waitSeconds),
           ...(selection ? { preset: selection } : { imageModels }),
+          ...(preset === "ollama" ? { protocol: "ollama" as const } : {}),
         };
         const validation = customConfigSchema.safeParse(config);
         if (!validation.success && !curated) {

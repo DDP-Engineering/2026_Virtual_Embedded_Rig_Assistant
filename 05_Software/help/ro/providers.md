@@ -118,6 +118,8 @@ Un model încărcat în LM Studio pornește cu contextul cu care este încărcat
 
 Ia fereastra de context din documentația modelului sau din setările serverului. O valoare prea mare duce la erori de la server; una prea mică face ca VERA să rezume istoricul mai devreme decât este necesar.
 
+Ollama încarcă adesea un model cu mai puțini tokeni decât suportă modelul, de exemplu 4.096 pe o placă grafică cu mai puțin de 24 GB. O conversație mai lungă își poate pierde atunci începutul. După primul răspuns de la o conexiune adăugată ca Ollama, VERA citește de la server contextul încărcat și îl folosește dacă este mai mic decât valoarea ta. Pentru lucrul cu agentul, mărește-l pe serverul Ollama, de exemplu cu `OLLAMA_CONTEXT_LENGTH=32768`. O conexiune adăugată ca **Alt furnizor compatibil** păstrează valoarea introdusă.
+
 ## Modele locale lente
 
 Un model local poate avea nevoie de câteva minute ca să se încarce sau să citească un prompt lung. **Timp de așteptare a răspunsului (s)** stabilește cât așteaptă VERA primul răspuns și apoi fiecare parte a răspunsului, între 10 și 3600 de secunde; valoarea inițială este 300. Raționamentul trimis de server contează ca răspuns, așa că un model care încă gândește nu este oprit.

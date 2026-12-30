@@ -12,6 +12,7 @@ import {
   customSettingsSchema,
   isHostedCatalog,
   isMiMoKeyScope,
+  largestOutputTokens,
   type ModelCapabilities,
   modelReferenceSchema,
   networkFailure,
@@ -648,7 +649,10 @@ export function createPiAiGateway(
             id,
             name: id,
             reference: `${provider}/${id}`,
-            ...limits(customModel(custom, provider, id), custom.supportsTools),
+            ...limits(
+              customModel(custom, provider, id, undefined, loadedWindow(custom, provider, id)),
+              custom.supportsTools,
+            ),
           })),
         };
       } catch (error) {
@@ -950,10 +954,12 @@ export function createPiAiGateway(
   function noteLocalModel(reference: string) {
     const { provider } = splitModelReference(reference);
     const custom = host.settings().providers.custom.find((c) => `custom:${c.slug}` === provider);
-    if (custom?.protocol === "lmstudio") host.localModelUsed?.(provider);
+    if (custom?.protocol) host.localModelUsed?.(provider);
   }
   function loadedWindow(custom: Custom, provider: string, id: string) {
-    return custom.protocol === "lmstudio" ? host.loadedContextWindow?.(provider, id) : undefined;
+    const loaded = custom.protocol ? host.loadedContextWindow?.(provider, id) : undefined;
+    // A window without room for input, such as that of an embedding model, would refuse the whole model list.
+    return loaded && largestOutputTokens(loaded) >= newConnectionOutputTokens(loaded) ? loaded : undefined;
   }
   async function preparePresetModel(reference: string, signal?: AbortSignal) {
     const { provider, model } = splitModelReference(reference);

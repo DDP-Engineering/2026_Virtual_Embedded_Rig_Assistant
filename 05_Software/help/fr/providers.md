@@ -118,6 +118,8 @@ Un modèle chargé dans LM Studio démarre avec le contexte de son chargement. U
 
 Reprenez la fenêtre de contexte de la documentation du modèle ou des paramètres de votre serveur. Une valeur trop grande provoque des erreurs du serveur ; une valeur trop petite amène VERA à résumer l’historique plus tôt que nécessaire.
 
+Ollama charge souvent un modèle avec moins de jetons que le modèle n’en accepte, par exemple 4 096 sur une carte graphique de moins de 24 Go. Une conversation plus longue peut alors perdre son début. Après la première réponse d’une connexion ajoutée comme Ollama, VERA lit sur le serveur le contexte chargé et l’utilise s’il est plus petit que votre valeur. Pour le travail avec l’agent, augmentez-le sur le serveur Ollama, par exemple avec `OLLAMA_CONTEXT_LENGTH=32768`. Une connexion ajoutée comme **Autre fournisseur compatible** conserve la valeur saisie.
+
 ## Modèles locaux lents
 
 Un modèle local peut mettre plusieurs minutes à se charger ou à lire une longue invite. **Délai de réponse (s)** fixe combien de temps VERA attend la première réponse, puis entre les parties de la réponse, de 10 à 3600 secondes ; la valeur initiale est 300. Le raisonnement que le serveur diffuse compte comme une réponse : un modèle qui réfléchit encore n’est pas arrêté.

@@ -38,6 +38,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - "Thinking…" and an unfinished reasoning block no longer stay after a turn stopped during reasoning.
 - Restored file tabs show the file name at once instead of `[REDACTED]`.
 - A plugin update removes the archives only its old version used when VERA quits; earlier leftovers stay.
+- The connection test gives a thinking model 4,096 tokens and no longer turns off tools after a cut answer.
+- An Ollama connection uses the context Ollama loaded; connections saved before this must be added again.
 - `delivery:vera` packages the signed plugin catalog of the same commit instead of rebuilding it unsigned.
 
 ## [0.16.1] - 2026-12-28

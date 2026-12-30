@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-2fb58753"
+
+title = "Keep recorded tool support when the tools probe ends at the output limit"
+
+status = "active"
+
+requirement = """
+If a tools probe of a connection test ends at the output limit without a valid echo call, then VERA shall report the tools step as failed with the empty-reply message and keep the tool support recorded for the connection.
+"""
+
+verification = "Loopback scripted model whose tools probe ends with length: the step fails with provider.emptyReply. Desktop gateway test: the saved connection keeps its previous tool support after that test, and an ordinary answer without a call still records that tools are not supported."
+
+affected_paths = ["05_Software/src/libraries/core/src/llm/connection.ts", "05_Software/src/apps/desktop/src/main/provider-gateway.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/llm/gateway.test.ts", "05_Software/src/apps/desktop/src/main/provider-gateway-ollama.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "A cut answer does not show that the model cannot call tools, but recording it as such turns the tools off for the connection."
+
+created = 2026-12-30
+updated = 2026-12-30

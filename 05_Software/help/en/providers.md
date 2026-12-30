@@ -118,6 +118,8 @@ A model that LM Studio has loaded starts with the context it is loaded with. A m
 
 Take the context window from the model's documentation or your server settings. A value that is too large leads to errors from the server; one that is too small makes VERA summarize history earlier than needed.
 
+Ollama often loads a model with fewer tokens than the model supports, for example 4,096 on a graphics card with less than 24 GB. A longer conversation can then lose its beginning. After the first answer from a connection added as Ollama, VERA reads the loaded context from the server and uses it when it is smaller than your value. For agent work, raise it on the Ollama server, for example with `OLLAMA_CONTEXT_LENGTH=32768`. A connection added as **Other compatible provider** keeps the value you entered.
+
 ## Slow local models
 
 A local model can take minutes to load or to read a long prompt. **Response timeout (s)** sets how long VERA waits for the first answer and then between parts of the answer, from 10 to 3600 seconds; it starts at 300. Reasoning that the server streams counts as an answer, so a model that keeps thinking is not stopped.

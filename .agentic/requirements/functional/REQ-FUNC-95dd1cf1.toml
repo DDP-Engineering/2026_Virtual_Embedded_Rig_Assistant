@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-95dd1cf1"
+
+title = "Authenticate a model that answers the test with reasoning only"
+
+status = "active"
+
+requirement = """
+When a model answers the authentication probe of a connection test with reasoning only, or with an answer that ends at the output limit, the gateway shall report the authentication step as passed.
+"""
+
+verification = "Loopback scripted model: reasoning without text ending with length authenticates and the later steps run; an empty answer that ends normally still fails the step, and so does an HTTP 401."
+
+affected_paths = ["05_Software/src/libraries/core/src/llm/connection.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/llm/gateway.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "The server accepted the credential and ran the model; how much a thinking model writes before its answer says nothing about the login."
+
+created = 2026-12-30
+updated = 2026-12-30

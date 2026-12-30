@@ -28,6 +28,7 @@ import {
   veraErrorSchema,
 } from "@vera/shared";
 import type { CredentialFile } from "./credentials.js";
+import { runningOllamaModels } from "./ollama-running.js";
 import { discoverProvider } from "./provider-discovery.js";
 import type { ProviderSettings } from "./provider-settings.js";
 
@@ -85,26 +86,42 @@ export class ProviderGateway {
   private refreshLoadedWindows(provider: string): void {
     if (this.closed || this.refreshing.has(provider)) return;
     const custom = this.settings.get().settings.providers.custom.find((c) => `custom:${c.slug}` === provider);
-    if (custom?.protocol !== "lmstudio") return;
+    if (!custom?.protocol) return;
+    const { baseUrl, protocol } = custom;
     this.refreshing.add(provider);
-    void this.track(() =>
-      discoverProvider(
-        { endpoint: custom.baseUrl, savedId: provider },
-        {
-          settings: this.settings,
-          credentials: this.credentials,
-          signal: AbortSignal.any([this.lifetime.signal, AbortSignal.timeout(LOADED_WINDOW_WAIT_MS)]),
-          ...(this.fetcher ? { fetch: this.fetcher } : {}),
-        },
-      ),
-    )
-      .then(({ models }) => {
-        for (const model of models)
-          if (model.loadedContextWindow)
-            this.loadedWindows.set(`${provider}/${model.id}`, model.loadedContextWindow);
+    void this.track(() => this.readLoadedWindows(provider, baseUrl, protocol))
+      .then((windows) => {
+        for (const [id, window] of windows) this.loadedWindows.set(`${provider}/${id}`, window);
       })
       .catch(() => {})
       .finally(() => this.refreshing.delete(provider));
+  }
+  private async readLoadedWindows(
+    provider: string,
+    baseUrl: string,
+    protocol: "lmstudio" | "ollama",
+  ): Promise<Map<string, number>> {
+    const signal = AbortSignal.any([this.lifetime.signal, AbortSignal.timeout(LOADED_WINDOW_WAIT_MS)]);
+    if (protocol === "ollama") {
+      const credential = await this.credentials.read(provider, { signal });
+      return runningOllamaModels(baseUrl, {
+        key: credential?.type === "api_key" ? credential.key : undefined,
+        signal,
+        fetch: this.fetcher,
+      });
+    }
+    const { models } = await discoverProvider(
+      { endpoint: baseUrl, savedId: provider },
+      {
+        settings: this.settings,
+        credentials: this.credentials,
+        signal,
+        ...(this.fetcher ? { fetch: this.fetcher } : {}),
+      },
+    );
+    return new Map(
+      models.flatMap((m) => (m.loadedContextWindow ? [[m.id, m.loadedContextWindow] as const] : [])),
+    );
   }
   discover(request: ProviderDiscoveryRequest) {
     return this.track(() =>
@@ -189,7 +206,6 @@ export class ProviderGateway {
       const slot = resolved?.slot;
       const profile = resolved?.binding.models?.find(({ id }) => id === (model ?? before?.model));
       const hosted = isHostedCatalog(resolved?.binding.catalog);
-      const testOutputBudget = resolved?.preset.testOutputBudget;
       const testKey = slot ? await this.credentials.read(slot, { signal: this.lifetime.signal }) : undefined;
       const result = providerTestResultSchema.parse(
         await testConnection(
@@ -203,12 +219,10 @@ export class ProviderGateway {
             ...(profile?.reasoningOptions?.includes("off")
               ? { reasoning: "off" }
               : profile?.reasoningOptions?.includes("low")
-                ? { reasoning: "low", maxOutputTokens: 4096 }
+                ? { reasoning: "low" }
                 : profile?.reasoningOptions?.includes("on")
-                  ? { reasoning: "on", maxOutputTokens: 4096 }
-                  : hosted && (testOutputBudget || profile?.reasoning)
-                    ? { maxOutputTokens: testOutputBudget ?? 4096 }
-                    : {}),
+                  ? { reasoning: "on" }
+                  : {}),
           },
         ),
       );
@@ -217,7 +231,8 @@ export class ProviderGateway {
         before &&
         (!model || model === before.model) &&
         tools?.status !== "skipped" &&
-        tools?.error?.messageKey !== "provider.timeout"
+        tools?.error?.messageKey !== "provider.timeout" &&
+        tools?.error?.messageKey !== "provider.emptyReply"
       ) {
         if (!before.preset) await this.providers.recordToolSupport(before, tools?.status === "pass");
         else if (

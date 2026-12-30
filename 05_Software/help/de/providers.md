@@ -118,6 +118,8 @@ Ein in LM Studio geladenes Modell beginnt mit dem Kontext, mit dem es geladen is
 
 Entnehmen Sie das Kontextfenster der Dokumentation des Modells oder Ihren Servereinstellungen. Ein zu großer Wert führt zu Fehlern des Servers; ein zu kleiner lässt VERA den Verlauf früher als nötig zusammenfassen.
 
+Ollama lädt ein Modell oft mit weniger Tokens, als das Modell unterstützt, zum Beispiel mit 4.096 auf einer Grafikkarte mit weniger als 24 GB. Ein längeres Gespräch kann dann seinen Anfang verlieren. Nach der ersten Antwort einer als Ollama hinzugefügten Verbindung liest VERA den geladenen Kontext vom Server und verwendet ihn, wenn er kleiner als Ihr Wert ist. Erhöhen Sie ihn für die Arbeit mit dem Agenten auf dem Ollama-Server, zum Beispiel mit `OLLAMA_CONTEXT_LENGTH=32768`. Eine als **Anderer kompatibler Anbieter** hinzugefügte Verbindung behält den eingegebenen Wert.
+
 ## Langsame lokale Modelle
 
 Ein lokales Modell kann Minuten brauchen, um zu laden oder einen langen Prompt zu lesen. **Antwort-Timeout (s)** legt fest, wie lange VERA auf die erste Antwort und danach zwischen den Teilen der Antwort wartet, von 10 bis 3600 Sekunden; voreingestellt sind 300. Vom Server gestreamtes Reasoning zählt als Antwort, sodass ein Modell, das noch nachdenkt, nicht gestoppt wird.

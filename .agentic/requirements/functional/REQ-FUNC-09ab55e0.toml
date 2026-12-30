@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-09ab55e0"
+
+title = "Lower the window of an Ollama model to its loaded context"
+
+status = "active"
+
+requirement = """
+When a model of a connection added with the Ollama choice is selected or answers a request, VERA Desktop shall read the running models from the server's /api/ps in the background and budget the next request with the smaller of the saved context window and the context length the server reports for that model, ignoring a reported length that leaves no room for input.
+"""
+
+verification = "Desktop gateway test with a scripted server: a connection saved as Ollama with 32,768 tokens keeps them while /api/ps lists nothing, drops to 4,096 with a matching maximum output after /api/ps reports 4,096 for the model, also when the server names it with the tag :latest and the connection does not, stays at 32,768 for a report of 262,144, keeps the last value when the server stops answering, ignores a report of 1,365 or 0 tokens while the other models stay listed, and a connection added as Other never asks /api/ps. Schema test: a saved Ollama connection needs no model profiles. Editor test: a new Ollama connection is saved with the Ollama marker, a new Other connection without it."
+
+affected_paths = ["05_Software/src/libraries/shared/src/providers.ts", "05_Software/src/libraries/core/src/llm/providers.ts", "05_Software/src/apps/desktop/src/main/provider-gateway.ts", "05_Software/src/apps/desktop/src/main/ollama-running.ts", "05_Software/src/apps/desktop/src/renderer/components/custom-provider-editor.tsx", "05_Software/help/en/providers.md", "05_Software/help/ro/providers.md", "05_Software/help/de/providers.md", "05_Software/help/fr/providers.md"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/provider-gateway-ollama.test.ts", "05_Software/src/apps/desktop/src/renderer/components/custom-provider-editor.test.ts", "05_Software/src/libraries/shared/src/providers.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Ollama loads a model with 4,096 tokens on a graphics card under 24 GB, so a longer prompt does not fit; a window VERA believes in but the server does not have keeps compaction from starting."
+
+created = 2026-12-30
+updated = 2026-12-30

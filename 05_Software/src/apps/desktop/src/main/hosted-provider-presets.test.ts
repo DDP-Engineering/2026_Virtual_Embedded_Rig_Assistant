@@ -203,7 +203,7 @@ describe("hosted inference provider presets", () => {
       const body = await request.json();
       expect(body).toMatchObject({ model: service.model, stream: true });
       const probe = body.messages[0].content === "Connection test.";
-      expect(body[service.tokenField]).toBe(probe ? (service.id === "groq" ? 256 : 4096) : 512);
+      expect(body[service.tokenField]).toBe(probe ? 4096 : 512);
       expect(
         body[service.tokenField === "max_tokens" ? "max_completion_tokens" : "max_tokens"],
       ).toBeUndefined();

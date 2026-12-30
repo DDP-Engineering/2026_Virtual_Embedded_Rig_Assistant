@@ -57,3 +57,9 @@ it("turns on images for models newly reported as accepting them and keeps every 
   expect(proposedImageModels(models, [{ id: "sees" }], [])).toEqual(["sees"]);
   expect(proposedImageModels(models, [{ id: "sees", supportsImages: false }], [])).toEqual(["sees"]);
 });
+
+it("accepts an Ollama connection without model profiles and refuses an LM Studio one", () => {
+  const config = { name: "Local", baseUrl: "http://localhost:11434/v1", model: "qwen3" };
+  expect(customConfigSchema.parse({ ...config, protocol: "ollama" }).protocol).toBe("ollama");
+  expect(customConfigSchema.safeParse({ ...config, protocol: "lmstudio" }).success).toBe(false);
+});

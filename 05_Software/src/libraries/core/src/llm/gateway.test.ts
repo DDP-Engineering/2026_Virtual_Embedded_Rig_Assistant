@@ -278,6 +278,11 @@ describe("model gateway", () => {
         status: "fail",
         error: { code: "PROVIDER" },
       });
+      expect(result.steps[1]).toMatchObject({
+        step: "authentication",
+        status: "fail",
+        error: { params: { reason: "auth" } },
+      });
     },
   );
   it("skips unsupported listing and runs conservative scripted tool/stream requests through pi-ai", async () => {
@@ -375,6 +380,45 @@ describe("model gateway", () => {
       expect(result.steps.map((s) => s.status)).toEqual(["pass", "pass", "pass", chunked ? "pass" : "fail"]);
     },
   );
+  it.each([
+    ["reasoning cut at the output limit", { reasoning_content: "Let me think" }, "length", "pass"],
+    ["reasoning alone", { reasoning_content: "The answer is OK" }, "stop", "pass"],
+    ["an empty answer cut at the output limit", {}, "length", "pass"],
+    ["an empty answer", {}, "stop", "fail"],
+  ])("judges the login by %s", async (_name, delta, finish, status) => {
+    const budgets: unknown[] = [];
+    const { url } = await endpoint((req, res) => {
+      if (req.method === "GET") return void res.writeHead(404).end();
+      let data = "";
+      req.on("data", (part) => {
+        data += part;
+      });
+      req.on("end", () => {
+        const body = JSON.parse(data);
+        budgets.push(body.max_completion_tokens ?? body.max_tokens);
+        res.writeHead(200, { "content-type": "text/event-stream" });
+        res.end(
+          `data: ${JSON.stringify({ id: "think", choices: [{ index: 0, delta, finish_reason: finish }] })}\n\ndata: [DONE]\n\n`,
+        );
+      });
+    });
+    const { gateway, settings } = setup(url);
+    const custom = settings.providers.custom[0];
+    if (!custom) throw Error("custom");
+    custom.maxOutputTokens = 16384;
+    const { steps } = await testConnection(gateway, "custom:local");
+    expect(steps.find((step) => step.step === "authentication")?.status).toBe(status);
+    expect(new Set(budgets)).toEqual(new Set([4096]));
+    if (finish === "length")
+      expect(steps.find((step) => step.step === "tools")).toMatchObject({
+        status: "fail",
+        error: { messageKey: "provider.emptyReply" },
+      });
+    budgets.length = 0;
+    custom.maxOutputTokens = 2048;
+    await testConnection(gateway, "custom:local");
+    expect(new Set(budgets)).toEqual(new Set([2048]));
+  });
   it.each([
     [401, "auth"],
     [403, "auth"],

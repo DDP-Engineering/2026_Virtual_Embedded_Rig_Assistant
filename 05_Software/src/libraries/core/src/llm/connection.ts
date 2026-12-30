@@ -3,6 +3,10 @@ import { veraError } from "@vera/shared";
 import { mapProviderError } from "./errors.js";
 import type { LlmGateway } from "./gateway.js";
 
+/** Room for a thinking model to reason before its short answer. */
+const PROBE_OUTPUT_TOKENS = 4096;
+const PROBE_OUTPUT_TOKENS_WITHOUT_REASONING = 256;
+
 const echoParameters = {
   type: "object",
   properties: { text: { type: "string" } },
@@ -26,7 +30,6 @@ export async function testConnection(
   now: () => number = Date.now,
   options: {
     reasoning?: "off" | "low" | "on";
-    maxOutputTokens?: number;
     onStep?: ((step: ProviderTestStep) => void) | undefined;
   } = {},
 ): Promise<ProviderTestResult> {
@@ -95,14 +98,15 @@ export async function testConnection(
         signal,
         ...(options.reasoning ? { reasoning: options.reasoning } : {}),
         maxOutputTokens: Math.min(
-          options.maxOutputTokens ?? 256,
+          options.reasoning === "off" ? PROBE_OUTPUT_TOKENS_WITHOUT_REASONING : PROBE_OUTPUT_TOKENS,
           gateway.capabilities(reference).maxOutputTokens,
         ),
       })) {
         if (event.type === "text" && event.delta)
           deltas = event.sourceDeltas === undefined ? deltas + 1 : Math.max(deltas, event.sourceDeltas);
         if (event.type === "error") error = mapProviderError(event.error, "");
-        if (event.type === "done")
+        if (event.type === "done") {
+          const cut = event.message.stopReason === "length";
           passed =
             step === "tools"
               ? event.message.content.some(
@@ -110,7 +114,14 @@ export async function testConnection(
                 )
               : step === "streaming"
                 ? deltas > 1
-                : event.message.content.some((c) => c.type === "text" && c.text.trim().length > 0);
+                : cut ||
+                  event.message.content.some(
+                    (c) =>
+                      (c.type === "text" && c.text.trim().length > 0) ||
+                      (c.type === "thinking" && c.thinking.trim().length > 0),
+                  );
+          if (!passed && cut) error = { ...veraError("PROVIDER"), messageKey: "provider.emptyReply" };
+        }
       }
     } catch (failure) {
       error = mapProviderError(failure, "");

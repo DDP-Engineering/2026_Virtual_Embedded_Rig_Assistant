@@ -114,7 +114,6 @@ export type CuratedProviderPreset = {
   readonly id: string;
   readonly label: string;
   readonly bindings: readonly ProviderBinding[];
-  readonly testOutputBudget?: number;
 } & (
   | { readonly protocol: "openai-completions"; readonly authentication: "bearer" }
   | { readonly protocol: "anthropic-messages"; readonly authentication: "x-api-key" }

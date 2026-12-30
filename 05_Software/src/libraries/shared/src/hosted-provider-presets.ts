@@ -6,7 +6,6 @@ type HostedService = {
   inference: string;
   catalog: string;
   models?: NonNullable<CuratedProviderPreset["bindings"][number]["models"]>;
-  testOutputBudget?: number;
 };
 
 const services: readonly HostedService[] = [
@@ -144,31 +143,27 @@ const services: readonly HostedService[] = [
     label: "Hugging Face Inference Providers",
     inference: "https://router.huggingface.co/v1",
     catalog: "https://router.huggingface.co/v1/models",
-    testOutputBudget: 4096,
   },
   {
     id: "nvidia",
     label: "NVIDIA NIM",
     inference: "https://integrate.api.nvidia.com/v1",
     catalog: "https://integrate.api.nvidia.com/v1/models",
-    testOutputBudget: 4096,
   },
   {
     id: "vercel-ai-gateway",
     label: "Vercel AI Gateway",
     inference: "https://ai-gateway.vercel.sh/v1",
     catalog: "https://ai-gateway.vercel.sh/v1/models",
-    testOutputBudget: 4096,
   },
 ];
 
 export const hostedProviderPresets: readonly CuratedProviderPreset[] = services.map(
-  ({ id, label, inference, catalog, models, testOutputBudget }) => ({
+  ({ id, label, inference, catalog, models }) => ({
     id,
     label,
     protocol: "openai-completions",
     authentication: "bearer",
-    ...(testOutputBudget === undefined ? {} : { testOutputBudget }),
     bindings: [
       {
         id: "global",
