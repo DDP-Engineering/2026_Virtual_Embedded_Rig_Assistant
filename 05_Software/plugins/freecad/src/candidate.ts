@@ -28,7 +28,7 @@ const freecadStateSchema = z.object({
   format: z.literal(1),
   kind: z.literal("freecad-state"),
   runId: z.string(),
-  operation: z.enum(["generate", "modify"]),
+  operation: z.enum(["generate", "modify", "script"]),
   source: z.object({ path: z.string().min(1), sha256: sha }).nullable(),
   candidate: z.object({ path: z.string().min(1), sha256: sha }),
   verdict: z.string(),
@@ -67,14 +67,16 @@ export async function prepareFreecad(
     throw Error("The candidate changed since its run; run freecad-tool again.");
   const afterXml = documentXml(after, "candidate");
   let targetPath: string;
-  if (state.operation === "modify") {
-    if (args.target !== undefined) throw Error("A modify candidate replaces its source; no target is given.");
-    if (!state.source || !isFcstd(state.source.path)) throw Error("The source must be an .FCStd file.");
+  if (state.source) {
+    if (state.operation === "generate") throw Error("A generated candidate has no source.");
+    if (args.target !== undefined)
+      throw Error("The candidate of a changed model replaces its source; no target is given.");
+    if (!isFcstd(state.source.path)) throw Error("The source must be an .FCStd file.");
     targetPath = state.source.path;
   } else {
-    if (state.source !== null) throw Error("A generated candidate has no source.");
+    if (state.operation === "modify") throw Error("The source must be an .FCStd file.");
     if (args.target === undefined)
-      throw Error("Give target, the new .FCStd path the generated candidate is written to.");
+      throw Error("Give target, the new .FCStd path the new model is written to.");
     if (!isFcstd(args.target)) throw Error("The target must be an .FCStd path.");
     targetPath = args.target;
   }
@@ -83,11 +85,13 @@ export async function prepareFreecad(
   await assertAgentWritable(ctx, target);
   let before: Buffer | null = null;
   let beforeSha256: string | null = null;
-  if (state.operation === "modify") {
+  if (state.source) {
     before = await fcstdBytes(target.absolute, "source document");
     beforeSha256 = hash(before);
-    if (beforeSha256 !== state.source?.sha256)
-      throw Error("The source document changed since the candidate was made; run freecad-tool modify again.");
+    if (beforeSha256 !== state.source.sha256)
+      throw Error(
+        `The source document changed since the candidate was made; run freecad-tool ${state.operation} again.`,
+      );
   } else if (await exists(target.absolute)) {
     throw Error(`${target.relative} already exists; give a new .FCStd path as target.`);
   }
@@ -147,7 +151,7 @@ export const freecadCandidateTool: ToolDefinition = {
   name: "apply_candidate",
   class: "write",
   description:
-    "Apply a passing FreeCAD candidate from its run folder (run). Modify replaces the source. Generate requires a new .FCStd target.",
+    "Apply a passing FreeCAD candidate from its run folder (run). The candidate of a changed model replaces its source. A new model requires a new .FCStd target.",
   params: applyCandidateParams,
   matches: candidateMatches("freecad-state"),
   prepare: prepareFreecad,

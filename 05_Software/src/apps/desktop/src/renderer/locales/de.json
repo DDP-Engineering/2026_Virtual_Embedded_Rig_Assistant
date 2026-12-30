@@ -1922,7 +1922,7 @@
       "installAction": "Installieren",
       "platformWarning": "Für Ihre Plattform nicht verfügbar. Unterstützt: {{platforms}}.",
       "riskWarning": {
-        "device-write": "Kann auf ein angeschlossenes Gerät schreiben (zum Beispiel flashen oder löschen).",
+        "device-write": "Kann auf ein angeschlossenes Gerät schreiben (zum Beispiel flashen oder löschen) oder ein Skript mit Ihren Rechten ausführen.",
         "irreversible": "Kann ein Gerät dauerhaft verändern (zum Beispiel eFuses brennen oder es sperren)."
       },
       "update": "Auf {{version}} aktualisieren",

@@ -197,6 +197,13 @@ it("publishes the official freecad package with a pinned FreeCAD, its rules, ski
     "fea",
   ])
     expect(risk("freecad-tool", [op, "--model", "a.FCStd"])).toBe("safe");
+  for (const args of [
+    ["script", "--script", "a.py", "--new", "part"],
+    ["script", "--new", "inspect", "--script=a.py", "--json", "{}"],
+  ])
+    expect(risk("freecad-tool", args)).toBe("device-write");
+  const [ruled] = (m.rules ?? []).filter((rule) => rule.match === "freecad-tool script *");
+  expect(ruled?.note).toMatch(/with your rights.*not confined.*files.*programs/);
   expect(risk("freecad-tool", ["--version"])).toBe("safe");
   const readme = await readFile(join(source, "README.md"), "utf8");
   for (const text of [
@@ -913,6 +920,466 @@ part.addObject(box)`,
     expect(r.code, r.stdout).toBe(3);
     expect(existsSync(join(dir, "mechanical-results/broken"))).toBe(false);
   }, 300_000);
+});
+
+describe("script refusals before FreeCAD runs (REQ-FUNC-38d73ee1)", () => {
+  it("refuses a request that is malformed or leaves out a unit, and a script that is not a .py file", async () => {
+    const dir = await bench();
+    try {
+      await writeFile(join(dir, "part.py"), "");
+      await writeFile(join(dir, "part.txt"), "");
+      const refused = (request: unknown, args = ["--script", "part.py", "--new", "part"]) =>
+        run(dir, ["script", ...args, "--json", JSON.stringify(request)]);
+      for (const [request, path, message] of [
+        [{ parameters: { width: "40" } }, "parameters.width", /without a unit: write "40 mm"/],
+        [{ parameters: { "a b": 1 } }, "parameters.a b", /parameter name/],
+        [{ parameters: { a: [1] } }, "parameters.a", /number, a length/],
+        [{ expect: { weight: 1 } }, "expect.weight", /Unknown key/],
+        [{ expect: { size: [1, 2] } }, "expect.size", /three positive numbers/],
+        [{ expect: { solids: true } }, "expect.solids", /whole number/],
+        [
+          { expect: { holes: [{ diameter: 3, axis: "w", position: [0, 0, 0] }] } },
+          "expect.holes[0]",
+          /axis is/,
+        ],
+        [{ code: "x" }, "code", /Unknown key/],
+      ] as const) {
+        const r = refused(request);
+        expect(r.code, r.stdout).toBe(2);
+        expect(r.doc.errors?.[0]?.path).toBe(path);
+        expect(r.doc.errors?.[0]?.message).toMatch(message);
+      }
+      expect(refused({}, ["--script", "part.txt", "--new", "part"]).doc.errors?.[0]?.message).toMatch(/\.py/);
+      expect(refused({}, ["--script", "part.py"]).stderr).toMatch(/--new --model/);
+      expect(existsSync(join(dir, "mechanical-results"))).toBe(false);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe.runIf(freecad)("scripts with FreeCAD", () => {
+  let dir = "";
+  // biome-ignore lint/suspicious/noExplicitAny: a request's values are read field by field
+  let examples: { title: string; code: string; request: Record<string, any> }[] = [];
+  beforeAll(async () => {
+    dir = await bench();
+    const text = await readFile(join(source, "skills/mechanical-cad/references/scripts.md"), "utf8");
+    examples = [
+      ...text.matchAll(/^## (.+)\n[\s\S]*?```python\n([\s\S]*?)```\n\n```json\n([\s\S]*?)```/gm),
+    ].map((m) => ({
+      title: m[1] as string,
+      code: m[2] as string,
+      request: JSON.parse(m[3] as string),
+    }));
+  });
+  afterAll(async () => {
+    if (dir) await rm(dir, { recursive: true, force: true });
+  });
+  async function make(name: string, code: string, request: unknown, args = ["--new", name]) {
+    await writeFile(join(dir, `${name}.py`), code);
+    const input = ["--json", JSON.stringify(request), "--run-id", name];
+    const r = run(dir, ["script", "--script", `${name}.py`, ...args, ...input]);
+    return { ...r, result: r.code === 0 ? await folder(dir, r.doc) : r.doc };
+  }
+  const candidate = (name: string, stem = name) => `mechanical-results/${name}/candidate/${stem}.FCStd`;
+  const shown = async (path: string) => {
+    const xml = strFromU8(unzipSync(new Uint8Array(await readFile(path)))["GuiDocument.xml"] as Uint8Array);
+    const views = xml.matchAll(
+      /<ViewProvider name="(\w+)"(?:(?!<\/ViewProvider>)[\s\S])*?name="Visibility"[^>]*>\s*<Bool value="(\w+)"/g,
+    );
+    expect(xml).toContain(`<ViewProviderData Count="${xml.split("<ViewProvider name=").length - 1}">`);
+    return { xml, parts: [...views].filter((m) => m[2] === "true").map((m) => m[1]) };
+  };
+  const example = (title: string) => examples.find((e) => e.title.startsWith(title)) as (typeof examples)[0];
+
+  it("runs every example of the skill against dimensions calculated by hand (REQ-FUNC-38d73ee1, REQ-FUNC-f35aa280)", async () => {
+    expect(examples.map((e) => e.title.split(":")[0])).toEqual([
+      "Plate with a slot and countersunk holes",
+      "Milled block",
+      "Turned part",
+      "Repeated feature",
+      "Bent tube",
+      "Tray with thin walls",
+      "Several parts",
+      "Change an existing model",
+    ]);
+    for (const [index, { title, code, request }] of examples.slice(0, -1).entries()) {
+      const { code: exit, stdout, result } = await make(`example-${index}`, code, request);
+      expect(exit, `${title}: ${stdout}`).toBe(0);
+      expect(result.verdict, `${title}: ${stdout}`).toBe("pass");
+      const declared = (result.checks ?? []).filter((c) => c.id.startsWith("declared-"));
+      expect(declared).toHaveLength(3 + (request.expect.holes?.length ?? 0));
+      expect(declared.every((c) => c.status === "pass" && c.detail?.includes("declared by the agent"))).toBe(
+        true,
+      );
+      expect(result.diagnostics?.filter((d) => d.severity !== "info")).toEqual([]);
+    }
+    const folderPath = join(dir, "mechanical-results/example-0");
+    expect(await readFile(join(folderPath, "script.py"), "utf8")).toBe(examples[0]?.code);
+    const state = JSON.parse(await readFile(join(folderPath, "state.json"), "utf8"));
+    expect(state).toMatchObject({ operation: "script", source: null, verdict: "pass" });
+    expect(state.changes).toEqual(["script example-0.py", "new model example-0"]);
+    const report = await readFile(join(folderPath, "report.md"), "utf8");
+    expect(report).toContain("ran in FreeCAD with the user's rights");
+    expect(report).toMatch(/## Not checked\n\n- round holes or inner roundings with diameters 4\.5, 8 mm/);
+  }, 300_000);
+
+  it("makes a variant with other parameters and drills a finished model without touching the rest (REQ-FUNC-38d73ee1)", async () => {
+    const plate = example("Plate");
+    const parameters = {
+      ...plate.request.parameters,
+      length: "10 cm",
+      width: "60 mm",
+      hole: "5.5 mm",
+      head: "11 mm",
+    };
+    const volume =
+      6 * (100 * 60 - 22 * 8 - Math.PI * 16) -
+      4 * Math.PI * (2.75 ** 2 * (6 - 2.75) + (2.75 / 3) * (2.75 ** 2 + 2.75 * 5.5 + 5.5 ** 2));
+    const expected = { size: [100, 60, 6], volume, solids: 1 };
+    const wide = await make("wide", plate.code, { parameters, expect: expected });
+    expect(wide.result.verdict, wide.stdout).toBe("pass");
+    expect(wide.result.inputs).toEqual({ parameters, expect: { ...expected, holes: [] } });
+    const wrong = await make("wrong", plate.code, {
+      parameters,
+      expect: { ...expected, size: [100, 61, 6] },
+    });
+    expect(wrong.result.verdict).toBe("fail");
+    expect(check(wrong.result, "declared-size")).toMatchObject({ status: "fail", measured: [100, 60, 6] });
+    expect(existsSync(join(dir, "mechanical-results/wrong/state.json"))).toBe(false);
+    expect(existsSync(join(dir, "mechanical-results/wrong/candidate"))).toBe(false);
+
+    const base = await make("base", plate.code, plate.request);
+    expect(base.code, base.stdout).toBe(0);
+    await cp(join(dir, candidate("base")), join(dir, "plate.FCStd"));
+    const before = sha256(await readFile(join(dir, "plate.FCStd")));
+    const holes = example("Change an existing model");
+    const drilled = await make("drilled", holes.code, holes.request, ["--model", "plate.FCStd"]);
+    expect(drilled.result.verdict, drilled.stdout).toBe("pass");
+    const difference = drilled.result.difference as Record<string, { name: string }[]>;
+    expect(difference.added?.map((o) => o.name).sort()).toEqual(["Drill1", "Drill2", "Drilled", "Drills"]);
+    expect(difference.removed).toEqual([]);
+    expect(difference.changed).toEqual([]);
+    const state = JSON.parse(await readFile(join(dir, "mechanical-results/drilled/state.json"), "utf8"));
+    expect(state.source).toEqual({ path: "plate.FCStd", sha256: before });
+    expect(state.changes).toContain("added Drilled (Part::Cut)");
+    expect(state.changes).toContain("MountingPlate is now part of Drilled");
+    expect(sha256(await readFile(join(dir, "plate.FCStd")))).toBe(before);
+    expect(existsSync(join(dir, "mechanical-results/drilled/views/before-iso.png"))).toBe(true);
+    const taller = run(dir, [
+      ...["modify", "--model", candidate("drilled", "plate"), "--run-id", "thicker"],
+      ...["--json", '{"changes":[{"target":"Parameters.thickness","value":"8 mm"}]}'],
+    ]);
+    expect(taller.doc.verdict, taller.stdout).toBe("pass");
+  }, 300_000);
+
+  it("names the line of an error and publishes nothing (REQ-FUNC-38d73ee1)", async () => {
+    const box = 'doc.addObject("Part::Box", "Block")\n';
+    for (const [name, code, message] of [
+      ["syntax", "x = 1\nif x\n    pass\n", /^syntax\.py, line 2: SyntaxError/],
+      ["raises", `print("so far")\n${box}1 / 0\n`, /^raises\.py, line 3: ZeroDivisionError/],
+      ["missing", 'parameters["depth"]\n', /line 1: the script reads the parameter 'depth'/],
+      ["unitless", 'parameters.length("width")\n', /line 1: the parameter 'width' is 40, but .* "40 mm"/],
+      [
+        "leaves",
+        `${box}import sys\nsys.exit(0)\n`,
+        /^leaves\.py, line 3: the script ended itself with sys\.exit/,
+      ],
+      ["exits", `${box}import os\nos._exit(4)\n`, /exit 4\) while the script ran/],
+      ["closes", "App.closeDocument(doc.Name)\n", /closed the document/],
+    ] as const) {
+      const r = await make(name, code, { parameters: name === "unitless" ? { width: 40 } : {} });
+      expect(r.code, r.stdout).toBe(3);
+      expect(r.doc.errors?.[0]).toMatchObject({ code: "script" });
+      expect(r.doc.errors?.[0]?.message).toMatch(message);
+      if (name === "raises") expect(r.doc.printed).toBe("so far\n");
+    }
+    await writeFile(join(dir, "endless.py"), "while True:\n    pass\n");
+    const args = ["--script", "endless.py", "--new", "endless", "--time-limit", "15"];
+    const endless = run(dir, ["script", ...args]);
+    expect(endless.code).toBe(3);
+    expect(endless.doc.errors?.[0]?.code).toBe("timeout");
+    const left = await readdir(join(dir, "mechanical-results"));
+    expect(
+      left.filter((n) => /syntax|raises|missing|unitless|leaves|exits|closes|endless|staging/.test(n)),
+    ).toEqual([]);
+  }, 300_000);
+
+  it("refuses a result that cannot be opened again and tells what the script left open (REQ-FUNC-38d73ee1)", async () => {
+    const own = await make(
+      "own",
+      `class Block:
+    def __init__(self, obj):
+        obj.Proxy = self
+    def execute(self, obj):
+        obj.Shape = Part.makeBox(10, 10, 10)
+Block(doc.addObject("Part::FeaturePython", "Block"))
+`,
+      {},
+    );
+    expect(own.result.verdict, own.stdout).toBe("fail");
+    expect(own.result.diagnostics).toContainEqual(
+      expect.objectContaining({ code: "script-class", object: "Block" }),
+    );
+    const empty = await make("empty", "pass\n", {});
+    expect(empty.result.diagnostics?.map((d) => d.code)).toContain("no-solid");
+    const loose = await make(
+      "loose",
+      'doc.addObject("Part::Box", "Block").Placement.Base = Vector(5, 0, 0)\nprint("made", parameters["name"])\n',
+      { parameters: { name: "M3", spare: 1 } },
+    );
+    expect(loose.result.verdict, loose.stdout).toBe("pass");
+    expect(loose.doc.printed).toBe("made M3\n");
+    expect(loose.doc.notChecked).toEqual(["overall size", "volume", "number of solids"]);
+    expect(loose.result.diagnostics).toContainEqual(expect.objectContaining({ code: "parameter-unused" }));
+  }, 300_000);
+
+  it("keeps a part that another one only refers to and counts a used body once (REQ-FUNC-38d73ee1)", async () => {
+    const parts = await make(
+      "parts",
+      `base = doc.addObject("Part::Box", "Base")
+lid = doc.addObject("Part::Box", "Lid")
+lid.setExpression("Length", "Base.Length")
+lid.Placement.Base = Vector(0, 0, 20)
+sketch = doc.addObject("Sketcher::SketchObject", "Outline")
+sketch.AttachmentSupport = [(base, "Face6")]
+sketch.MapMode = "FlatFace"
+sketch.addGeometry(Part.Circle(Vector(0, 0, 0), Vector(0, 0, 1), 2), False)
+pin = doc.addObject("Part::Extrusion", "Pin")
+pin.Base, pin.DirMode, pin.LengthFwd, pin.Solid = sketch, "Normal", 5, True
+body = doc.addObject("PartDesign::Body", "Body")
+block = body.newObject("PartDesign::AdditiveBox", "Block")
+block.Length, block.Width, block.Height = 20, 20, 10
+body.newObject("Sketcher::SketchObject", "Spare")
+body.Placement.Base = Vector(50, 0, 0)
+bore = doc.addObject("Part::Cylinder", "Bore")
+bore.Radius, bore.Height, bore.Placement.Base = 2, 10, Vector(60, 10, 0)
+drilled = doc.addObject("Part::Cut", "Drilled")
+drilled.Base, drilled.Tool = body, bore
+other = doc.addObject("PartDesign::Body", "Other")
+tip = other.newObject("PartDesign::AdditiveBox", "Tip")
+other.Placement.Base = Vector(100, 0, 0)
+half = doc.addObject("Part::Box", "Half")
+half.Length = 5
+halved = doc.addObject("Part::Cut", "Halved")
+halved.Base, halved.Tool = tip, half
+doc.addObject("App::Link", "Copy").LinkedObject = base
+group = doc.addObject("App::Part", "Group")
+inner = doc.addObject("Part::Box", "Inner")
+group.addObject(inner)
+corner = doc.addObject("Part::Box", "Corner")
+corner.Length = 5
+link = doc.addObject("App::Link", "Second")
+link.LinkedObject = corner
+trimmed = doc.addObject("Part::Cut", "Trimmed")
+trimmed.Base, trimmed.Tool = group, link
+image = doc.addObject("Part::Mirroring", "Image")
+image.Source, image.Base, image.Normal = base, Vector(0, -20, 0), Vector(0, 1, 0)
+binder = doc.addObject("PartDesign::SubShapeBinder", "Binder")
+binder.Support = [(base, ("",))]
+`,
+      { expect: { solids: 8, volume: 2000 + 20 * Math.PI + 4000 - 40 * Math.PI + 500 + 500 + 500 + 1000 } },
+    );
+    expect(parts.result.verdict, parts.stdout).toBe("pass");
+    expect(parts.result.results).toEqual([
+      "Base",
+      "Lid",
+      "Pin",
+      "Drilled",
+      "Halved",
+      "Corner",
+      "Trimmed",
+      "Image",
+    ]);
+    expect(parts.result.diagnostics).toContainEqual(
+      expect.objectContaining({ code: "link-left-out", object: "Copy" }),
+    );
+    expect(parts.result.diagnostics?.filter((d) => d.code === "link-left-out")).toHaveLength(1);
+  }, 120_000);
+
+  it("fails when nothing of a part is left (REQ-FUNC-38d73ee1, REQ-FUNC-d89c5ca7)", async () => {
+    const plate = `block = doc.addObject("Part::Box", "Block")
+drill = doc.addObject("Part::Cylinder", "Drill")
+cut = doc.addObject("Part::Cut", "Result")
+cut.Base, cut.Tool = block, drill
+`;
+    expect((await make("left", plate, {})).result.verdict).toBe("pass");
+    await cp(join(dir, candidate("left")), join(dir, "left.FCStd"));
+    const common = plate
+      .replace("Part::Cut", "Part::Common")
+      .replace("cut.Base", "drill.Placement.Base.x = 50\ncut.Base");
+    const change = '{"changes":[{"target":"Drill.Radius","value":"60 mm"}]}';
+    const modified = run(dir, [
+      "modify",
+      "--model",
+      "left.FCStd",
+      "--json",
+      change,
+      "--run-id",
+      "left-modified",
+    ]);
+    for (const result of [
+      (await make("gone", "doc.Drill.Radius = 60\n", {}, ["--model", "left.FCStd"])).result,
+      (await make("apart", common, {})).result,
+      await folder(dir, modified.doc),
+    ]) {
+      expect(result.verdict).toBe("fail");
+      expect(result.diagnostics).toContainEqual(
+        expect.objectContaining({ code: "no-solid", object: "Result" }),
+      );
+      expect(existsSync(join(dir, "mechanical-results", result.runId, "state.json"))).toBe(false);
+    }
+  }, 120_000);
+
+  it("fails when a feature takes the whole body away, and leaves what was empty before (REQ-FUNC-38d73ee1)", async () => {
+    const body = `body = doc.addObject("PartDesign::Body", "Body")
+plate = body.newObject("PartDesign::AdditiveBox", "Plate")
+doc.recompute()
+`;
+    const pocket = `pocket = doc.Body.newObject("PartDesign::SubtractiveBox", "Pocket")
+pocket.Length = pocket.Width = pocket.Height = 50
+`;
+    const idle = `free = doc.addObject("Part::Box", "Free")
+others = [doc.addObject("Part::Box", f"Other{n}") for n in range(4)]
+for n, other in enumerate(others):
+    other.Placement.Base.x = 100 * n + 100
+commons = [doc.addObject("Part::Common", f"Common{n}") for n in range(2)]
+commons[0].Base, commons[0].Tool = others[:2]
+commons[1].Base, commons[1].Tool = others[2:]
+`;
+    const nested = `${idle}fused = doc.addObject("Part::Fuse", "Fused")
+fused.Base, fused.Tool = commons
+`;
+    expect((await make("whole", body, {})).result.verdict).toBe("pass");
+    await cp(join(dir, candidate("whole")), join(dir, "whole.FCStd"));
+    for (const [result, object] of [
+      [(await make("taken", pocket, {}, ["--model", "whole.FCStd"])).result, "Pocket"],
+      [(await make("taken-new", body + pocket, {})).result, "Pocket"],
+      [(await make("nested", nested, {})).result, "Fused"],
+    ] as const) {
+      expect(result.verdict).toBe("fail");
+      expect(result.diagnostics).toContainEqual(expect.objectContaining({ code: "no-solid", object }));
+    }
+    await build(dir, "idle", idle);
+    const change = '{"changes":[{"target":"Free.Length","value":"12 mm"}]}';
+    const modified = run(dir, ["modify", "--model", "idle.FCStd", "--json", change]);
+    expect(modified.doc.verdict).toBe("pass");
+  }, 240_000);
+
+  it("fails a declared hole at another place, of another size, tilted or only a rounding (REQ-FUNC-f35aa280)", async () => {
+    const code = `solid = Part.makeBox(60, 40, 60)
+solid = solid.cut(Part.makeCylinder(3, 60, Vector(20, 20, 0)))
+solid = solid.cut(Part.makeCylinder(5, 80, Vector(45, 20, -10), Vector(0, 0.014, 1)))
+doc.addObject("Part::Feature", "Block").Shape = solid
+notch = Part.makeBox(12, 12, 60).cut(Part.makeCylinder(4, 60, Vector(4, 4, 0), Vector(0, 0, 1), 90))
+doc.addObject("Part::Feature", "Notch").Shape = notch.translated(Vector(100, 0, 0))
+`;
+    const hole = (id: string, diameter: number, position: number[]) => ({
+      id,
+      diameter,
+      axis: "z",
+      position,
+    });
+    const holes = [
+      hole("right", 6, [20, 20, 0]),
+      hole("moved", 6, [21, 20, 0]),
+      hole("size", 6.5, [20, 20, 0]),
+      hole("tilted", 10, [45, 20.14, 0]),
+      hole("rounding", 8, [104, 4, 0]),
+    ];
+    const r = await make("holes", code, { expect: { holes } });
+    expect(r.result.verdict, r.stdout).toBe("fail");
+    const states = Object.fromEntries((r.result.checks ?? []).map((c) => [c.id, c.status]));
+    expect(states).toMatchObject({
+      "declared-hole-right": "pass",
+      "declared-hole-moved": "fail",
+      "declared-hole-size": "fail",
+      "declared-hole-tilted": "fail",
+      "declared-hole-rounding": "fail",
+    });
+  }, 120_000);
+
+  it("lists a moved hole, a removed expression, new values and a replaced object (REQ-FUNC-38d73ee1)", async () => {
+    const made = await make(
+      "listed",
+      `sheet = doc.addObject("Spreadsheet::Sheet", "Sizes")
+sheet.set("A1", "=10 mm")
+sheet.setAlias("A1", "height")
+doc.recompute()
+plate = doc.addObject("Part::Feature", "Plate")
+plate.Shape = Part.makeBox(60, 20, 5).cut(Part.makeCylinder(2, 5, Vector(10, 10, 0)))
+block = doc.addObject("Part::Box", "Block")
+block.setExpression("Height", "Sizes.height")
+block.Placement.Base = Vector(0, 40, 0)
+drill = doc.addObject("Part::Cylinder", "Drill")
+drill.Placement.Base = Vector(5, 45, 0)
+cut = doc.addObject("Part::Cut", "Cut")
+cut.Base, cut.Tool = block, drill
+group = doc.addObject("App::Part", "Group")
+print("\\ud800")
+`,
+      { parameters: {} },
+    );
+    expect(made.result.verdict, made.stdout).toBe("pass");
+    await cp(join(dir, candidate("listed")), join(dir, "listed.FCStd"));
+    const next = await make(
+      "next",
+      `doc.Plate.Shape = Part.makeBox(60, 20, 5).cut(Part.makeCylinder(2, 5, Vector(40, 10, 0)))
+doc.Block.setExpression("Height", None)
+doc.Block.Label2 = "note"
+doc.removeObject("Cut")
+doc.removeObject("Drill")
+drill = doc.addObject("Part::Box", "Drill")
+drill.Placement.Base = Vector(0, 80, 0)
+doc.Sizes.set("A1", "=12 mm")
+doc.Group.Placement.Base = Vector(1, 0, 0)
+print(sorted(parameters.items()))
+`,
+      { parameters: { spare: 1 } },
+      ["--model", "listed.FCStd"],
+    );
+    expect(next.result.verdict, next.stdout).toBe("pass");
+    expect(next.result.diagnostics?.map((d) => d.code)).not.toContain("parameter-unused");
+    const difference = next.result.difference as Record<string, Record<string, unknown>[]>;
+    expect(difference.changed).toMatchObject([
+      { name: "Group", what: ["placement"] },
+      { name: "Plate", what: ["faces"] },
+    ]);
+    expect(difference.added?.map((o) => o.name)).toEqual(["Drill"]);
+    expect(difference.removed?.map((o) => o.name).sort()).toEqual(["Cut", "Drill"]);
+    expect(difference.parameters).toEqual([{ target: "Sizes.height", before: "10 mm", after: "12 mm" }]);
+    expect(difference.properties).toContainEqual({
+      target: "Block.Height",
+      before: "=Sizes.height",
+      after: "10.0 mm",
+    });
+    const state = JSON.parse(await readFile(join(dir, "mechanical-results/next/state.json"), "utf8"));
+    expect(state.changes).toContain("changed Group: placement");
+    expect(state.changes.join("\n")).toContain("Block.Height: =Sizes.height -> 10.0 mm");
+    const window = await shown(join(dir, candidate("next", "listed")));
+    expect(
+      window.parts.filter((name) => !/^(Sizes|Group|Origin.*|.*_(Axis|Plane))$/.test(name ?? "")).sort(),
+    ).toEqual(["Block", "Drill", "Plate"]);
+  }, 120_000);
+
+  it("shows the result and hides what it was made from in FreeCAD's window (REQ-FUNC-38d73ee1)", async () => {
+    const plate = example("Plate");
+    expect((await make("shown", plate.code, plate.request)).code).toBe(0);
+    const file = join(dir, "shown.FCStd");
+    await cp(join(dir, candidate("shown")), file);
+    expect((await shown(file)).parts).toEqual(["Parameters", "MountingPlate"]);
+    const entries = unzipSync(new Uint8Array(await readFile(file)));
+    const mine = (await shown(file)).xml.replace("</Document>", "<!-- the user's view -->\n</Document>");
+    await writeFile(file, zipSync({ ...entries, "GuiDocument.xml": strToU8(mine) }));
+    const holes = example("Change an existing model");
+    const args = ["--model", "shown.FCStd"];
+    const changed = await make("changed", holes.code, holes.request, args);
+    expect(changed.result.verdict, changed.stdout).toBe("pass");
+    const after = await shown(join(dir, candidate("changed", "shown")));
+    expect(after.parts).toEqual(["Parameters", "Drilled"]);
+    expect(after.xml).toContain("the user's view");
+  }, 120_000);
 });
 
 describe.runIf(freecad)("fit with FreeCAD", () => {

@@ -45,7 +45,7 @@ Fiecare plugin își clasifică comenzile. VERA compară linia de comandă exact
 |---|---|
 | **Sigur** | Nu citește nimic de pe un dispozitiv și nu modifică nimic, de exemplu afișarea unei versiuni |
 | **Citire dispozitiv** | Citește de pe un dispozitiv conectat, de exemplu un ID de cip sau memoria |
-| **Scriere dispozitiv** | Scrie pe un dispozitiv, de exemplu programarea flash sau ștergerea |
+| **Scriere dispozitiv** | Scrie pe un dispozitiv, de exemplu programarea flash sau ștergerea, ori rulează un script cu drepturile tale |
 | **Ireversibil** | Modifică permanent un dispozitiv, de exemplu arderea eFuse-urilor sau blocarea lui |
 | **Blocat** | Nu rulează niciodată, în niciun mod |
 

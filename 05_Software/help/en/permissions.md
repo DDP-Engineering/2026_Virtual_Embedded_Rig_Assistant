@@ -45,7 +45,7 @@ Each plugin rates its commands. VERA matches the exact command line against thes
 |---|---|
 | **Safe** | Reads nothing from a device and changes nothing, for example printing a version |
 | **Device read** | Reads from a connected device, for example a chip ID or memory |
-| **Device write** | Writes to a device, for example flashing or erasing |
+| **Device write** | Writes to a device, for example flashing or erasing, or runs a script with your rights |
 | **Irreversible** | Changes a device permanently, for example burning eFuses or locking it |
 | **Blocked** | Never runs, in any mode |
 

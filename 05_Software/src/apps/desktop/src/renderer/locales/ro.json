@@ -1922,7 +1922,7 @@
       "installAction": "Instalează",
       "platformWarning": "Nu este disponibil pentru platforma ta. Platforme acceptate: {{platforms}}.",
       "riskWarning": {
-        "device-write": "Poate scrie pe un dispozitiv conectat (de exemplu îl programează sau îl șterge).",
+        "device-write": "Poate scrie pe un dispozitiv conectat (de exemplu îl programează sau îl șterge) ori rula un script cu drepturile tale.",
         "irreversible": "Poate modifica permanent un dispozitiv (de exemplu arde eFuse-uri sau îl blochează)."
       },
       "update": "Actualizează la {{version}}",

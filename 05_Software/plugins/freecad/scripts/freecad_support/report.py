@@ -9,11 +9,17 @@ from typing import Any
 from . import FORMAT, TOOL, VERSION
 
 OUTPUT_LIMIT = 11000
+PRINTED_SHOWN = 2000
+LISTED = 20
 LIMITS = [
     "Results hold for the model and FreeCAD version named; geometry checks compare FreeCAD's own geometry with values derived from the request, they are not a measurement of a part.",
     "FreeCAD ran in safe mode on a copy with the adaptor's own scripts; no macro, addon or Python object of the model was run.",
     "No mechanical certification: tolerances, fits and materials of a real part are outside these checks.",
 ]
+
+
+SCRIPT_LIMIT = ("The approved script ran in FreeCAD with the user's rights; script.py is the copy that ran. Declared dimensions come from the "
+                "agent's request; the section Not checked names what nobody declared.")
 
 
 def header(operation: str, run_id: str, started: str, status: str) -> dict[str, Any]:
@@ -30,6 +36,14 @@ def emit(document: dict[str, Any]) -> None:
         return "{\n" + ",\n".join(f"  {json.dumps(k)}: {json.dumps(v, ensure_ascii=False)}" for k, v in value.items()) + "\n}\n"
 
     text = render(document)
+    if len(document.get("printed", "")) > PRINTED_SHOWN:
+        document["printed"] = "[...]" + document["printed"][-PRINTED_SHOWN:]
+        text = render(document)
+    difference = document.get("difference")
+    if difference and any(len(items) > LISTED for items in difference.values()):
+        document["difference"] = {key: items[:LISTED] for key, items in difference.items()}
+        document.setdefault("omitted", {})["difference"] = sum(max(len(items) - LISTED, 0) for items in difference.values())
+        text = render(document)
     for key in ("diagnostics", "failed", "files", "checks", "errors"):
         items = document.get(key)
         while isinstance(items, list) and items and len(text.encode("utf-16-le")) // 2 > OUTPUT_LIMIT:
@@ -55,6 +69,18 @@ def _cell(value: Any) -> str:
     return text.replace("|", "\\|").replace("\n", " ")[:160]
 
 
+def _difference(difference: dict[str, Any]) -> list[str]:
+    lines = ["## Difference", "", "| Object | Change | Volume before | Volume after | Bounding box after |", "|---|---|---|---|---|"]
+    lines += [f"| {_cell(o['name'])} | {change} |  |  |  |" for change in ("added", "removed") for o in difference[change]]
+    lines += [f"| {_cell(o['name'])} | now part of {_cell(', '.join(o['by']))} |  |  |  |" for o in difference["used"]]
+    lines += [f"| {_cell(o['name'])} | changed: {', '.join(o['what'])} | {_cell(o['volumeBefore'])} | {_cell(o['volumeAfter'])} | {_cell(o['bboxAfter'])} |" for o in difference["changed"]]
+    for key, title in (("parameters", "Parameter"), ("properties", "Property")):
+        if difference[key]:
+            lines += ["", f"| {title} | Before | After |", "|---|---|---|"]
+            lines += [f"| {_cell(p['target'])} | {_cell(p['before'])} | {_cell(p['after'])} |" for p in difference[key][:200]]
+    return [*lines, ""]
+
+
 def markdown(result: dict[str, Any]) -> str:
     lines = [f"# freecad-tool {result['operation']} - {result['runId']}", "",
              f"Status **{result['status']}**, verdict **{result['verdict']}**. FreeCAD {result.get('engine', {}).get('version', '?')}, "
@@ -75,6 +101,10 @@ def markdown(result: dict[str, Any]) -> str:
         lines += ["## Changes", "", "| Target | Before | After |", "|---|---|---|"]
         lines += [f"| {_cell(c['target'])} | {_cell(c['before'])} | {_cell(c['after'])} |" for c in result["changes"]]
         lines.append("")
+    if result.get("notChecked"):
+        lines += ["## Not checked", ""] + [f"- {text}" for text in result["notChecked"]] + [""]
+    if result.get("difference"):
+        lines += _difference(result["difference"])
     if result.get("comparison"):
         comparison = result["comparison"]
         lines += ["## Comparison", "", f"Identical: **{comparison['identical']}**. Boolean volumes (mm^3): {_cell(comparison.get('boolean'))}.", ""]
@@ -101,5 +131,6 @@ def markdown(result: dict[str, Any]) -> str:
         lines += ["## Pictures", ""] + [f"- `{p['path']}`: {p['shows']}" for p in result["pictures"]] + [""]
     if result.get("files"):
         lines += ["## Files", ""] + [f"- `{f['path']}` ({f['bytes']} bytes)" for f in result["files"]] + [""]
-    lines += ["## Limits", ""] + [f"- {text}" for text in LIMITS] + [""]
+    limits = [LIMITS[0], SCRIPT_LIMIT, LIMITS[2]] if result["operation"] == "script" else LIMITS
+    lines += ["## Limits", ""] + [f"- {text}" for text in limits] + [""]
     return "\n".join(lines)

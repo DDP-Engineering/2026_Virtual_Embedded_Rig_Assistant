@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-38d73ee1"
+
+title = "Run an approved FreeCAD script on a new model or a copy"
+
+status = "active"
+
+requirement = """
+When freecad-tool script runs an approved Python script, it shall give the script a new document or a copy of an FCStd model and the request's parameters, with lengths in mm and angles in degrees, and then recompute, check, reopen and draw the result as for a parameter change; for a changed model it shall list the objects, parameters and stored properties added, removed and changed. A solid that another object only refers to shall stay a result, and one that a result is made from shall not be counted beside it. An error in the script shall name its line and publish nothing, and a result that FreeCAD could not open again shall be refused.
+"""
+
+verification = "Plugin tests with FreeCAD 1.1.4 and 26.3.0: every example of the skill runs; one script with other parameters gives the other size; two holes added to a finished plate leave every other object unchanged; a syntax error, an exception, a missing or unit-less parameter, a closed document, an ended process and an endless loop fail with their reason and leave no run folder; an object with a class of the script fails the verdict; a body used by a cut counts once and a box that an expression or a sketch refers to stays a result; a moved hole, a removed expression and a replaced object are listed; the parts that a result was made from are hidden in GuiDocument.xml, and a view the user stored is kept."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_script.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_ops.py", "05_Software/plugins/freecad/scripts/freecad_support/cli.py", "05_Software/plugins/freecad/scripts/freecad_support/request.py", "05_Software/plugins/freecad/scripts/freecad_support/report.py", "05_Software/plugins/freecad/scripts/freecad_support/window.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_facts.py", "05_Software/plugins/freecad/skills/mechanical-cad/references/scripts.md"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-10208140.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-30
+updated = 2026-12-30

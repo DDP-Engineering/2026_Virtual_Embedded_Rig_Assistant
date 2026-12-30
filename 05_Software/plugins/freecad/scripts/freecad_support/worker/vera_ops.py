@@ -10,10 +10,12 @@ import vera_build
 import vera_drawing
 import vera_facts as facts
 import vera_measure
+import vera_script
 import vera_templates as templates
 
 
 STARTED = time.monotonic()
+ScriptError = vera_script.ScriptError
 _BARE = re.compile(r"\s*[-+]?[0-9.]+(?:[eE][-+]?[0-9]+)?\s*")
 
 
@@ -106,7 +108,7 @@ def _outputs(req, doc, stem, diagnostics, before=None):
                                                            "tool": req["tool"], "template": meta["template"] if meta else "",
                                                            "bbox": summary(results)["bbox"]})
     files = [(f"candidate/{stem}.FCStd", "candidate-fcstd"), (f"candidate/{stem}.step", "candidate-step"), *drawn]
-    return {"files": files, "reopen": summary(results), "scale": scale, "diagnostics": diagnostics,
+    return {"files": files, "visible": facts.visible(doc), "reopen": summary(results), "scale": scale, "diagnostics": diagnostics,
             "pictures": _pictures(req, results, diagnostics, before)}
 
 
@@ -129,6 +131,7 @@ def generate(req):
     template, params = req["template"], req["params"]
     doc = FreeCAD.newDocument("Candidate")
     shape = vera_build.build(doc, template, params)
+    vera_script.show_results(doc, set(), [], [o.Name for o in facts.results(doc)])
     diagnostics = recompute_errors(doc)
     expected = templates.expected(template, params)
     checks = [] if diagnostics else (vera_measure.enclosure(doc, expected) if template == "enclosure" else vera_measure.bracket(doc, expected))
@@ -257,7 +260,7 @@ def _value(change, unit):
 def modify(req):
     doc = open_model(req["model"])
     before_objects = {o["name"]: o for o in facts.objects(doc)}
-    before_snapshot = facts.snapshot(doc)
+    before_snapshot, already = facts.snapshot(doc), facts.emptied(doc)
     before_shapes = [(o.Name, facts.global_shape(o)) for o in facts.results(doc)]
     before_parameters = {p["target"]: facts.text(p["value"], p["unit"]) for p in facts.parameters(doc)}
     diagnostics, resolved = [], []
@@ -338,6 +341,7 @@ def modify(req):
     for obj in facts.results(doc):
         if not obj.Shape.isValid():
             diagnostics.append(_diag("invalid-shape", "error", f"{obj.Name} holds an invalid shape after the change.", obj.Name))
+    diagnostics += emptied(doc, [name for name, _shape in before_shapes], already)
     after_parameters = {p["target"]: facts.text(p["value"], p["unit"]) for p in facts.parameters(doc)}
     result.update(objects=list(after_objects.values()), parameters=facts.parameters(doc), changes=changes, geometry=geometry,
                   topology=topology, results=[o.Name for o in facts.results(doc)], diagnostics=diagnostics, checks=checks,
@@ -346,6 +350,54 @@ def modify(req):
     if any(d["severity"] == "error" for d in diagnostics) or any(c["status"] == "fail" for c in checks):
         return result
     result.update(_outputs(req, doc, req["name"], diagnostics, before_shapes))
+    return result
+
+
+def emptied(doc, results, already):
+    return [_diag("no-solid", "error", f"{name} holds no solid: nothing of the part is left.", name) for name in facts.emptied(doc, results) if name not in already]
+
+
+def _script_state(doc):
+    return {"objects": {o["name"]: o for o in facts.objects(doc)}, "ids": {o.Name: o.ID for o in doc.Objects}, "parameters": facts.parameters(doc),
+            "stored": facts.state(doc), "outlines": {o.Name: facts.outline(o) for o in doc.Objects}}
+
+
+def _with_body(doc, names):
+    bodies = [facts.body_of(doc.getObject(name)) for name in names]
+    return [*names, *(body.Name for body in bodies if body)]
+
+
+def script(req):
+    doc = open_model(req["model"]) if req.get("model") else FreeCAD.newDocument(req["name"])
+    before, already = _script_state(doc), facts.emptied(doc)
+    results = facts.results(doc)
+    old_results, old_shapes = [o.Name for o in results], [(o.Name, facts.global_shape(o)) for o in results]
+    parameters = vera_script.Parameters(req["parameters"])
+    printed = vera_script.run(req["script"], req["scriptName"], doc, parameters)
+    doc.recompute()
+    diagnostics = [_diag("parameter-unused", "warning", f"The script never read the parameter '{name}'.") for name in req["parameters"] if name not in parameters.read]
+    diagnostics += recompute_errors(doc) + sketch_diagnostics(doc) + vera_script.own_classes(doc)
+    diagnostics += [_diag("link-left-out", "warning", f"{o.Name} is a link: its shape is not in the checks, pictures and STEP of this run.", o.Name)
+                    for o in doc.Objects if o.isDerivedFrom("App::Link") and not facts.users(o)]
+    diagnostics += emptied(doc, old_results, already)
+    results = facts.results(doc)
+    names = [o.Name for o in results]
+    if not results and not any(d["code"] == "no-solid" for d in diagnostics):
+        diagnostics.append(_diag("no-solid", "error", "The document holds no solid after the script."))
+    checks = [vera_measure.validity(obj, single=False) for obj in results]
+    declared, missing = vera_script.declared(req["expect"], [facts.global_shape(o) for o in results]) if results else ([], [])
+    kept = {o.Name for o in doc.Objects if before["ids"].get(o.Name) == o.ID}
+    vera_script.show_results(doc, kept, old_results, names)
+    result = {**_base(req, doc), "diagnostics": diagnostics, "checks": checks + declared, "notChecked": missing, "printed": printed or None}
+    if req.get("model"):
+        used = [{"name": n, "by": [o.Name for o in facts.users(doc.getObject(n))]} for n in old_results if n in kept and n not in names]
+        result["difference"] = {**vera_script.difference(before, _script_state(doc), kept), "used": [u for u in used if u["by"]]}
+        result["views"] = {"hide": _with_body(doc, [n for n in old_results if n in kept and n not in names]),
+                           "show": _with_body(doc, [n for n in names if n not in old_results]),
+                           "drop": [n for n in before["ids"] if n not in kept]}
+    if any(d["severity"] == "error" for d in diagnostics) or any(c["status"] == "fail" for c in result["checks"]):
+        return result
+    result.update(_outputs(req, doc, req["name"], diagnostics, old_shapes))
     return result
 
 
@@ -463,5 +515,5 @@ def fea(req):
 
 
 def dispatch(req):
-    return {"generate": generate, "reopen": reopen, "inspect": inspect, "validate": validate, "modify": modify,
+    return {"generate": generate, "reopen": reopen, "inspect": inspect, "validate": validate, "modify": modify, "script": script,
             "export": export, "compare": compare, "fit": fit, "fea": fea}[req["operation"]](req)

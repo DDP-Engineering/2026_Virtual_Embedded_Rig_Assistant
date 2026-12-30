@@ -29,6 +29,8 @@ def _main():
         _respond({"ok": True, **result})
     except vera_ops.Refusal as refusal:
         _respond({"ok": False, "refused": True, "code": refusal.code, "message": str(refusal)})
+    except vera_ops.ScriptError as error:
+        _respond({"ok": False, "code": "script", "message": str(error)[:600], "printed": error.printed})
     except Exception as error:  # noqa: BLE001
         _respond({"ok": False, "code": "engine", "message": f"{type(error).__name__}: {error}"[:600],
                   "trace": traceback.format_exc()[-4000:]})

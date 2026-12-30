@@ -30,16 +30,26 @@ user's action and never redistributes it.
    no user addon, macro or preference takes part. FreeCAD 1.1.4 ignores `FREECAD_USER_HOME`, `FREECAD_USER_DATA`
    and `-u` for this (observed), so safe mode is the isolation. The time limit (`--time-limit`, 5..1800 s, default
    300) kills FreeCAD's process tree.
-3. generate and modify save the candidate (`candidate/<name>.FCStd`, `candidate/<name>.step`), write `drawing.svg`
+3. script, generate and modify save the candidate (`candidate/<name>.FCStd`, `candidate/<name>.step`), write `drawing.svg`
    and `views/` (SVG views and PNG pictures for the agent), then a second FreeCAD process reopens both files; a candidate whose solids, volume or bounding box
-   differ is a failed run (exit 3). modify keeps the source's `GuiDocument.xml` (colours, visibility), which
-   FreeCAD's console does not write.
+   differ is a failed run (exit 3). `window.py` writes the candidate's `GuiDocument.xml`, which
+   FreeCAD's console does not: a changed model keeps the source's colours and visibility, a new one shows its results.
+   Without that file FreeCAD 1.1 opens a document with every object hidden.
 4. The source hashes are checked again; the staging folder becomes `<results>/<run-id>/` by one rename. A failure,
    a time limit or a Stop publishes nothing; a staging folder a killed run leaves is removed by a later run after
    six hours.
 
-`state.json` (kind `freecad-state`) is written only for a passing generate or modify; the core `apply_candidate` tool
-writes the candidate over the source (modify) or to a new `.FCStd` path (generate) after approval.
+`state.json` (kind `freecad-state`) is written only for a passing script, generate or modify; the core `apply_candidate` tool
+writes the candidate of a changed model over its source, or a new model to a new `.FCStd` path, after approval.
+
+## Scripts
+
+`freecad-tool script` executes one approved Python file in the worker (`worker/vera_script.py`) with `doc` and `parameters`. The
+rule is `device-write`, because the script has the user's rights; nothing tries to restrict it. The request can declare
+size, volume, solids and round holes; each becomes a check against FreeCAD's geometry, and `notChecked` names the rest. The
+size check falls back to FreeCAD's exact bounding box, since the plain one is too large for swept and other free-form faces.
+The examples in `skills/mechanical-cad/references/scripts.md` teach techniques, not products; the test suite runs each
+one against volumes calculated by hand.
 
 ## Pictures
 

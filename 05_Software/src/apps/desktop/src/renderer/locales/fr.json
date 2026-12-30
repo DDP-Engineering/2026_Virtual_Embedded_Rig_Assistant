@@ -1922,7 +1922,7 @@
       "installAction": "Installer",
       "platformWarning": "Non disponible pour votre plateforme. Prises en charge : {{platforms}}.",
       "riskWarning": {
-        "device-write": "Peut écrire sur un appareil connecté (par exemple le flasher ou l’effacer).",
+        "device-write": "Peut écrire sur un appareil connecté (par exemple le flasher ou l’effacer) ou exécuter un script avec vos droits.",
         "irreversible": "Peut modifier un appareil de façon permanente (par exemple programmer des eFuses ou le verrouiller)."
       },
       "update": "Mettre à jour vers {{version}}",

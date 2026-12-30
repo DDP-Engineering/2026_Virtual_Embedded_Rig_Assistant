@@ -45,7 +45,7 @@ Chaque plugin classe ses commandes. VERA compare la ligne de commande exacte à 
 |---|---|
 | **Sûr** | Ne lit rien sur un appareil et ne modifie rien, par exemple l’affichage d’une version |
 | **Lecture appareil** | Lit sur un appareil connecté, par exemple un identifiant de puce ou la mémoire |
-| **Écriture appareil** | Écrit sur un appareil, par exemple pour la programmation flash ou l’effacement |
+| **Écriture appareil** | Écrit sur un appareil, par exemple pour la programmation flash ou l’effacement, ou exécute un script avec vos droits |
 | **Irréversible** | Modifie un appareil de façon permanente, par exemple en grillant des eFuses ou en le verrouillant |
 | **Bloqué** | Ne s’exécute jamais, quel que soit le mode |
 

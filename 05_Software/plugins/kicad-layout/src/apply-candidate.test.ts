@@ -332,6 +332,21 @@ describe("apply_candidate with FreeCAD candidates", () => {
     expect(Buffer.compare(await readFile(join(root, "mech/box.FCStd")), CANDIDATE_FC)).toBe(0);
   });
 
+  it("applies a script candidate to its source, or to a new file when it has none (REQ-FUNC-a18d892b)", async () => {
+    await freecadRun({ operation: "script" });
+    await expect(freecad({ run: FC_RUN, target: "mech/x.FCStd" })).rejects.toThrow(/no target/);
+    await (await freecad({ run: FC_RUN })).apply(signal());
+    expect(Buffer.compare(await model(), CANDIDATE_FC)).toBe(0);
+    await freecadRun({ operation: "script", source: null }, CANDIDATE_FC, "mechanical-results/part");
+    await expect(freecad({ run: "mechanical-results/part" })).rejects.toThrow(/target/);
+    await (await freecad({ run: "mechanical-results/part", target: "mech/part.FCStd" })).apply(signal());
+    expect(Buffer.compare(await readFile(join(root, "mech/part.FCStd")), CANDIDATE_FC)).toBe(0);
+    for (const state of [{ operation: "modify", source: null }, { operation: "generate" }]) {
+      await freecadRun(state);
+      await expect(freecad({ run: FC_RUN, target: "mech/y.FCStd" })).rejects.toThrow(/source/);
+    }
+  });
+
   it("refuses candidates that do not match their state, verdict, target or plugin (REQ-SEC-73d13b5d)", async () => {
     const refusals: [string, () => Promise<unknown>, unknown, RegExp, readonly string[] | undefined][] = [
       ["verdict fail", () => freecadRun({ verdict: "fail" }), { run: FC_RUN }, /did not pass/, ["freecad"]],

@@ -45,7 +45,7 @@ Jedes Plugin stuft seine Befehle ein. VERA gleicht die exakte Befehlszeile mit d
 |---|---|
 | **Sicher** | Liest nichts von einem Gerät und ändert nichts, zum Beispiel die Ausgabe einer Version |
 | **Gerät lesen** | Liest von einem angeschlossenen Gerät, zum Beispiel eine Chip-ID oder Speicher |
-| **Gerät schreiben** | Schreibt auf ein Gerät, zum Beispiel Flashen oder Löschen |
+| **Gerät schreiben** | Schreibt auf ein Gerät, zum Beispiel Flashen oder Löschen, oder führt ein Skript mit Ihren Rechten aus |
 | **Irreversibel** | Verändert ein Gerät dauerhaft, zum Beispiel durch Brennen von eFuses oder Sperren |
 | **Gesperrt** | Läuft nie, in keinem Modus |
 

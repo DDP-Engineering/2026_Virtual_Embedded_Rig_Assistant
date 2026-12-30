@@ -11,6 +11,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - freecad 0.5.0: runs write PNG pictures of the model, and the agent looks at them before it reports.
 - CAD models open in FreeCAD, or in the system's default program, from Files and from links in the chat.
 - freecad 0.6.0: the agent names a new or changed model as a link that opens it in FreeCAD.
+- freecad 0.7.0: the agent makes and changes any part with an approved FreeCAD script; declared sizes are checked.
 
 ### Changed
 
@@ -87,6 +88,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - The AppImage keeps the Chromium sandbox; where Linux refuses it, a message names the cause and the solution.
 - Installers no longer carry five unused packages of the ONNX Runtime browser build and type declarations.
 - freecad 0.5.0: files, pictures, comparison, board fit and FEM use a part where its container places it.
+- freecad 0.7.0: models that VERA made no longer open with every object hidden in FreeCAD 1.1.
 
 ## [0.16.1] - 2026-12-28
 

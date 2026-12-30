@@ -11,6 +11,9 @@ LENGTH_TYPES = ("App::PropertyLength", "App::PropertyDistance", "App::PropertyAn
 SKIPPED_GROUPS = ("Attachment", "Base")
 CONTAINERS = ("App::Part", "App::DocumentObjectGroup", "App::Origin", "App::Link", "App::LinkGroup", "PartDesign::Body")
 MAX_OBJECTS = 2000
+BOOLEANS = ("Part::Cut", "Part::Common", "Part::MultiCommon", "Part::Fuse", "Part::MultiFuse")
+BINDERS = ("PartDesign::ShapeBinder", "PartDesign::SubShapeBinder")
+OPERANDS = ("Base", "Tool", "Tools", "Shapes", "Links", "Source", "Sections", "Faces", "Objects", "Originals", "Group", "BaseFeature")
 
 
 def rnd(value, digits=9):
@@ -55,10 +58,60 @@ def has_shape(obj):
     return isinstance(shape, Part.Shape) and obj.isDerivedFrom("Part::Feature")
 
 
-def is_result(obj):
-    if not has_shape(obj) or obj.TypeId in CONTAINERS or obj.Shape.isNull() or not obj.Shape.Solids:
+def body_of(obj):
+    return next((other for other in obj.InList if other.TypeId == "PartDesign::Body" and obj in other.Group), None)
+
+
+def _made_from(other, obj):
+    """Whether `other` is made from obj. A reference, such as an attachment, an expression or a clone, does not use obj up, and neither does a mirror image."""
+    if not has_shape(other) or other.TypeId in CONTAINERS or other.TypeId == "Part::Mirroring" or getattr(getattr(other, "Proxy", None), "Type", "") == "Clone":
         return False
-    return not any(has_shape(other) and other.TypeId not in CONTAINERS for other in obj.InList)
+    if not other.Shape.Solids and other.TypeId not in BOOLEANS:
+        return False
+    for prop in OPERANDS:
+        if prop not in other.PropertiesList or "PropertyLink" not in other.getTypeIdOfProperty(prop):
+            continue
+        links = getattr(other, prop)
+        for link in links if isinstance(links, (list, tuple)) else [links]:
+            if obj in (link if isinstance(link, (list, tuple)) else [link]):
+                return True
+    return False
+
+
+def users(obj):
+    """What obj was used up for: the objects made from it, from its body or from a group that holds it."""
+    holders, found = [obj], []
+    for holder in holders:
+        for other in holder.InList:
+            if other.TypeId in ("PartDesign::Body", "App::Part") and holder in other.Group:
+                holders.append(other)
+            elif other not in found and _made_from(other, holder) and not any(other in group.Group for group in holders[1:] if group.TypeId == "PartDesign::Body"):
+                found.append(other)
+    return found
+
+
+def _is_part(obj):
+    if not has_shape(obj) or obj.TypeId in CONTAINERS or obj.TypeId in BINDERS:
+        return False
+    body = body_of(obj)
+    return (body is None or body.Tip is None or body.Tip == obj) and not users(obj)
+
+
+def is_result(obj):
+    return _is_part(obj) and not obj.Shape.isNull() and bool(obj.Shape.Solids)
+
+
+def _lost(obj):
+    """Whether obj leaves nothing of the solids it is made from: a boolean operation, or the last feature of a body."""
+    if obj.TypeId in BOOLEANS:
+        return _is_part(obj) and any(has_shape(o) and o.Shape.Solids for o in obj.OutListRecursive)
+    body = body_of(obj)
+    return body is not None and body.Tip == obj and any(has_shape(o) and o.TypeId not in BINDERS and o.Shape.Solids for o in body.Group)
+
+
+def emptied(doc, results=()):
+    """Parts without a solid: a former result, or what `_lost` finds."""
+    return [obj.Name for obj in doc.Objects if has_shape(obj) and not obj.Shape.Solids and (obj.Name in results or _lost(obj))]
 
 
 def results(doc):
@@ -73,6 +126,13 @@ def placed_copy(obj, doc):
     copy = doc.addObject("Part::Feature", "Placed")
     copy.Label, copy.Shape = obj.Label, shape.transformed(matrix, copy=True)
     return copy
+
+
+def visible(doc):
+    """What FreeCAD's window is to show. An origin is hidden and its axes and planes are not, as in a body made in the window."""
+    axes = {part.Name for obj in doc.Objects if obj.TypeId == "App::Origin" for part in obj.OriginFeatures}
+    return {obj.Name: obj.Name in axes or (obj.TypeId != "App::Origin" and bool(obj.Visibility))
+            for obj in doc.Objects if hasattr(obj, "Visibility")}
 
 
 def objects(doc):
@@ -202,6 +262,21 @@ def snapshot(doc):
                 if key and key in bound:
                     continue
                 out[(obj.Name, f"constraint {index}")] = f"{constraint.Type} {constraint.Value!r} {constraint.Name}"
+    return out
+
+
+def outline(obj):
+    """Area and centre of every face: tells a moved hole from an unchanged part."""
+    if not has_shape(obj) or obj.Shape.isNull():
+        return []
+    return sorted((rnd(face.Area, 6), *(rnd(v, 6) for v in face.CenterOfMass)) for face in obj.Shape.Faces)
+
+
+def state(doc):
+    """Every stored property with its value, or with its expression as "=expression"."""
+    out = snapshot(doc)
+    for obj in doc.Objects:
+        out.update({(obj.Name, path): f"={expression}" for path, expression in expressions(obj).items()})
     return out
 
 

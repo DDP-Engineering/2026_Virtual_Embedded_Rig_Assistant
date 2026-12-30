@@ -7,7 +7,7 @@ title = "Apply a passing FreeCAD candidate through apply_candidate after approva
 status = "active"
 
 requirement = """
-When the user asks to apply a FreeCAD candidate whose verdict passed, the apply_candidate tool shall write the candidate over its source FCStd (modify) or to a new FCStd target (generate) after approval, through the shared write flow with the before and after hashes and a diff of the documents' Document.xml.
+When the user asks to apply a FreeCAD candidate whose verdict passed, the apply_candidate tool shall write the candidate over its source FCStd (a changed model: modify, or script with a model) or to a new FCStd target (a new model: generate, or script without a model) after approval, through the shared write flow with the before and after hashes and a diff of the documents' Document.xml.
 """
 
 verification = "plugins/kicad-layout/src/apply-candidate.test.ts with FreeCAD run folder fixtures: a modify run's candidate applied after approval makes the source bytes equal the candidate and records an applied change with both hashes, its diff showing the changed Document.xml cell; a generate run applied to `mech/box.FCStd` creates that file; a prepared change that is never applied (a declined approval) leaves the source unchanged; a generate run without a target is refused."
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-30
-updated = 2026-12-19
+updated = 2026-12-30

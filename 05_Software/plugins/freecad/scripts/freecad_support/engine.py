@@ -31,9 +31,10 @@ class Engine:
 
 
 class Failed(Exception):
-    def __init__(self, code: str, message: str) -> None:
+    def __init__(self, code: str, message: str, printed: str = "") -> None:
         super().__init__(message)
         self.code = code
+        self.printed = printed
 
 
 def _probe(candidate: str) -> str | None:
@@ -164,6 +165,8 @@ def run(engine: Engine, work: Path, request: dict[str, Any], log: Path, time_lim
     try:
         document = json.loads(response.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
+        if request["operation"] == "script":
+            raise Failed("script", f"FreeCAD ended (exit {process.returncode}) while the script ran: the script ended the process itself, or it made FreeCAD crash.") from error
         raise Failed("engine", f"FreeCAD ended (exit {process.returncode}) without the worker's response; see freecad.log.") from error
     if not isinstance(document, dict):
         raise Failed("engine", "The worker's response is not a JSON object.")

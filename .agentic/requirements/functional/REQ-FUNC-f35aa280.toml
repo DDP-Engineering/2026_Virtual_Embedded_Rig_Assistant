@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-f35aa280"
+
+title = "Check the dimensions that a script request declares"
+
+status = "active"
+
+requirement = """
+When a script request declares the overall size, volume, number of solids or round holes of the result, freecad-tool shall compare each with FreeCAD's geometry as a check that says the agent declared it, fail the run when one does not match, and list the dimensions that nobody declared.
+"""
+
+verification = "Plugin tests with FreeCAD: volumes calculated by hand pass for every example of the skill, a bent tube's size is exact although FreeCAD's plain bounding box is larger, a size that is 1 mm off fails and leaves no candidate, a hole at another place, of another size, tilted by 0.8 degrees or present only as a corner rounding fails, holes that were not declared are listed under notChecked."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_script.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_ops.py", "05_Software/plugins/freecad/scripts/freecad_support/cli.py", "05_Software/plugins/freecad/scripts/freecad_support/request.py", "05_Software/plugins/freecad/scripts/freecad_support/report.py", "05_Software/plugins/freecad/skills/mechanical-cad/references/scripts.md"]
+
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-10208140.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-30
+updated = 2026-12-30

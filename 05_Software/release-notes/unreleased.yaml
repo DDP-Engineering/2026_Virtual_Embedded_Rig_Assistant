@@ -176,3 +176,10 @@ entries:
       ro: Un clic pe un model CAD din chat îl deschide în FreeCAD; la fel și Deschide în, din Fișiere.
       de: Ein Klick auf ein CAD-Modell im Chat öffnet es in FreeCAD, ebenso Öffnen in unter Dateien.
       fr: Un clic sur un modèle CAO dans le chat l’ouvre dans FreeCAD, comme Ouvrir avec dans Fichiers.
+  - category: new
+    topic: { en: FreeCAD, ro: FreeCAD, de: FreeCAD, fr: FreeCAD }
+    text:
+      en: The agent models any part with a FreeCAD script you approve and checks it against your dimensions.
+      ro: Agentul modelează orice piesă printr-un script FreeCAD aprobat de tine și îi verifică dimensiunile.
+      de: Der Agent modelliert jedes Teil mit einem von Ihnen freigegebenen Skript und prüft Ihre Maße.
+      fr: L’agent modélise toute pièce avec un script FreeCAD que vous approuvez et contrôle vos cotes.
