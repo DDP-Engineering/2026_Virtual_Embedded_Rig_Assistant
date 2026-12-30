@@ -77,7 +77,8 @@ download-only program may declare `file: true` (a Java archive): provisioning ne
   `tools/<plugin id>/` (+ `bin/`), `downloads/<sha256>/`, `downloads/.staging/<uuid>/` (always removed). Every
   uv call carries the minimal program environment plus `UV_CACHE_DIR`, `UV_PYTHON_INSTALL_DIR`,
   `UV_PYTHON_BIN_DIR`, `UV_TOOL_DIR`, `UV_TOOL_BIN_DIR`, `UV_MANAGED_PYTHON=1`, `UV_PYTHON=3.13`,
-  `UV_PYTHON_INSTALL_BIN=0`, `UV_PYTHON_INSTALL_REGISTRY=0`, `UV_NO_CONFIG=1`, `UV_NO_PROGRESS=1`, and
+  `UV_PYTHON_INSTALL_BIN=0`, `UV_PYTHON_INSTALL_REGISTRY=0`, `UV_NO_CONFIG=1`, `UV_NO_PROGRESS=1`,
+  `UV_TLS_CA_STORE=system,bundled` (REQ-PLAT-286d7937; the user's SSL_CERT_FILE and SSL_CERT_DIR win in uv), and
   `UV_DEFAULT_INDEX`/`HTTPS_PROXY`/`HTTP_PROXY` from settings; no uv variable of VERA's own environment passes.
 - A program is installed when `install.json.programs` records its version (a reinstall resets it). Platform
   (plugin, download entry, find list) exclusions are decided before any spawn or fetch. Installs

@@ -14,7 +14,7 @@ VERA hat keine eigene Proxy-Einstellung.
 
 - Die Desktop-App verwendet die Proxy-Einstellungen und den Zertifikatsspeicher des Betriebssystems für Modellverbindungen, Websuche und Web-Lesen sowie Downloads über HTTPS. Ein Proxy, der Benutzername und Passwort verlangt, wird nicht unterstützt. Downloads über unverschlüsseltes HTTP und der interaktive Browser verbinden sich direkt.
 - `vera-cli` verwendet die Umgebungsvariablen `HTTP_PROXY`, `HTTPS_PROXY` und `NO_PROXY` und vertraut zusätzlich dem Zertifikatsspeicher des Betriebssystems. Tragen Sie lokale Modellserver in `NO_PROXY` ein, zum Beispiel `localhost,127.0.0.1`.
-- Paketinstallationen für Plugins verwenden nicht die Proxy-Einstellungen des Betriebssystems. Sie verwenden die Adresse unter `plugins.proxy` in `settings.json` oder, wenn diese fehlt, die Proxy-Umgebungsvariablen.
+- Python-Pakete von Plugins vertrauen auch dem Zertifikatsspeicher des Betriebssystems, verwenden aber nicht dessen Proxy-Einstellungen. Sie verwenden die Adresse unter `plugins.proxy` in `settings.json` oder, wenn diese fehlt, die Proxy-Umgebungsvariablen. Um sie aus dem Paketindex Ihrer Firma zu installieren, tragen Sie dessen Adresse unter `plugins.index` ein.
 
 ## Der Workbench ist schreibgeschützt
 

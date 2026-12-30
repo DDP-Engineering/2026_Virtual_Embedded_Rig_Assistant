@@ -23,6 +23,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Desktop sends its model, web and download requests through the system proxy and certificate store.
 - vera-cli follows HTTP_PROXY, HTTPS_PROXY and NO_PROXY and trusts the system store; list local servers in NO_PROXY.
 - An approved HTTPS web_download follows the system proxy instead of a direct connection.
+- Python packages of plugins install behind TLS inspection: uv also trusts the system certificate store.
 - The LM Studio editor keeps a connection's limits when a failed Test is followed by a good one.
 - The Bypass question says when VERA could not read the irreversible plugin commands, instead of listing none.
 - An entry of the ChatGPT model list that VERA cannot read is left out; it no longer disables the provider.

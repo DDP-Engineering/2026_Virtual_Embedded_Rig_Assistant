@@ -650,6 +650,8 @@ it("installs a pip program with uv inside the runtime and records its version", 
     HOME: "/home/u",
     UV_TOOL_DIR: "/home/u/.local/share/uv/tools",
     UV_INDEX_URL: "https://elsewhere.example/simple",
+    UV_TLS_CA_STORE: "bundled",
+    SSL_CERT_FILE: "/etc/company.pem",
   };
   const s = await setup({ programs: { esptool: pip("esptool>=5,<6") }, env });
   uvActs(s.host, s.uv, "esptool");
@@ -672,8 +674,10 @@ it("installs a pip program with uv inside the runtime and records its version", 
     UV_PYTHON_INSTALL_REGISTRY: "0",
     UV_NO_CONFIG: "1",
     UV_NO_PROGRESS: "1",
+    UV_TLS_CA_STORE: "system,bundled",
     HOME: "/home/u",
     PATH: "/usr/bin",
+    SSL_CERT_FILE: "/etc/company.pem",
   });
   expect(install?.options.env).not.toHaveProperty("UV_INDEX_URL");
   expect(install?.options.env).not.toHaveProperty("UV_DEFAULT_INDEX");
@@ -766,6 +770,7 @@ it("installs a PEP 723 script with uv sync and runs it offline through uv", asyn
     UV_PYTHON_INSTALL_REGISTRY: "0",
     UV_NO_CONFIG: "1",
     UV_NO_PROGRESS: "1",
+    UV_TLS_CA_STORE: "system,bundled",
   };
   const uvOnly = (env: Record<string, string> | undefined) =>
     Object.fromEntries(Object.entries(env ?? {}).filter(([name]) => name.startsWith("UV_")));

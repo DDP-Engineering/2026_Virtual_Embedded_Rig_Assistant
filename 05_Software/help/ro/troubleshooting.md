@@ -14,7 +14,7 @@ VERA nu are o setare proprie de proxy.
 
 - Aplicația desktop folosește setările de proxy și depozitul de certificate ale sistemului de operare pentru conexiunile la modele, căutarea și citirea web și descărcările prin HTTPS. Un proxy care cere nume de utilizator și parolă nu este acceptat. Descărcările prin HTTP simplu și browserul interactiv se conectează direct.
 - `vera-cli` folosește variabilele de mediu `HTTP_PROXY`, `HTTPS_PROXY` și `NO_PROXY` și are încredere și în depozitul de certificate al sistemului de operare. Trece serverele locale de modele în `NO_PROXY`, de exemplu `localhost,127.0.0.1`.
-- Instalările de pachete pentru pluginuri nu folosesc setările de proxy ale sistemului de operare. Folosesc adresa din `plugins.proxy` din `settings.json` sau, în lipsa ei, variabilele de mediu pentru proxy.
+- Pachetele Python ale pluginurilor au încredere și în depozitul de certificate al sistemului de operare, dar nu folosesc setările lui de proxy. Folosesc adresa din `plugins.proxy` din `settings.json` sau, în lipsa ei, variabilele de mediu pentru proxy. Ca să le instalezi din indexul de pachete al firmei, trece adresa lui în `plugins.index`.
 
 ## Workbench-ul este doar pentru citire
 

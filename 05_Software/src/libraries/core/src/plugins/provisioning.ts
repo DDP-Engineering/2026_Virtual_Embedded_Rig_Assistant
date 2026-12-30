@@ -251,6 +251,8 @@ export class Provisioner implements ProgramResolver {
       UV_PYTHON_INSTALL_REGISTRY: "0",
       UV_NO_CONFIG: "1",
       UV_NO_PROGRESS: "1",
+      // uv's own default is its bundled roots only; behind TLS inspection the company's root is in the system store.
+      UV_TLS_CA_STORE: "system,bundled",
       ...(python
         ? {
             UV_OFFLINE: "1",

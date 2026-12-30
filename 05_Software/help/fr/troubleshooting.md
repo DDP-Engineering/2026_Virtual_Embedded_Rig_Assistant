@@ -14,7 +14,7 @@ VERA n’a pas de paramètre de proxy propre.
 
 - L’application de bureau utilise les paramètres de proxy et le magasin de certificats du système d’exploitation pour les connexions aux modèles, la recherche et la lecture web, et les téléchargements en HTTPS. Un proxy qui demande un nom d’utilisateur et un mot de passe n’est pas pris en charge. Les téléchargements en HTTP simple et le navigateur interactif se connectent directement.
 - `vera-cli` utilise les variables d’environnement `HTTP_PROXY`, `HTTPS_PROXY` et `NO_PROXY` et fait aussi confiance au magasin de certificats du système d’exploitation. Indiquez les serveurs de modèles locaux dans `NO_PROXY`, par exemple `localhost,127.0.0.1`.
-- Les installations de paquets des plugins n’utilisent pas les paramètres de proxy du système d’exploitation. Elles utilisent l’adresse `plugins.proxy` de `settings.json` ou, à défaut, les variables d’environnement de proxy.
+- Les paquets Python des plugins font aussi confiance au magasin de certificats du système d’exploitation, mais n’utilisent pas ses paramètres de proxy. Ils utilisent l’adresse `plugins.proxy` de `settings.json` ou, à défaut, les variables d’environnement de proxy. Pour les installer depuis l’index de paquets de votre entreprise, indiquez son adresse dans `plugins.index`.
 
 ## Le banc de travail est en lecture seule
 

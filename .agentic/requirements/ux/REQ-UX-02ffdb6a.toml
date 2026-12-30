@@ -7,7 +7,7 @@ title = "Explain in the help how VERA reaches the network behind a proxy"
 status = "active"
 
 requirement = """
-The VERA help shall state, in English, Romanian, German and French, that the desktop app uses the operating system's proxy settings and certificate store, that vera-cli uses the HTTP_PROXY, HTTPS_PROXY and NO_PROXY variables and the system certificate store, that plugin package installs use the `plugins.proxy` setting or the proxy environment variables and not the system's proxy settings, and that plain-HTTP downloads and the interactive browser connect directly.
+The VERA help shall state, in English, Romanian, German and French, that the desktop app uses the operating system's proxy settings and certificate store, that vera-cli uses the HTTP_PROXY, HTTPS_PROXY and NO_PROXY variables and the system certificate store, that plugin package installs trust the system certificate store, use the `plugins.proxy` setting or the proxy environment variables and not the system's proxy settings, and use the package index of the `plugins.index` setting when it is set, and that plain-HTTP downloads and the interactive browser connect directly.
 """
 
 verification = "The help check passes with the section present in all four languages of troubleshooting.md; reading the four sections against the code confirms each statement."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = "VERA has no proxy setting of its own, so the user must learn where the connection settings come from."
 
 created = 2026-12-29
-updated = 2026-12-29
+updated = 2026-12-30

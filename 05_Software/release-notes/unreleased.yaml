@@ -81,10 +81,10 @@ entries:
   - category: fixed
     topic: { en: Network, ro: Rețea, de: Netzwerk, fr: Réseau }
     text:
-      en: vera-cli follows the proxy environment variables and trusts the system certificates.
-      ro: vera-cli respectă variabilele de mediu pentru proxy și se încrede în certificatele sistemului.
-      de: vera-cli beachtet die Proxy-Umgebungsvariablen und vertraut den Systemzertifikaten.
-      fr: vera-cli suit les variables d’environnement de proxy et se fie aux certificats du système.
+      en: vera-cli follows proxy variables; it and plugin Python installs trust the system certificates.
+      ro: vera-cli respectă variabilele proxy; el și instalările Python acceptă certificatele sistemului.
+      de: vera-cli beachtet Proxy-Variablen und vertraut, wie Python-Pakete von Plugins, Systemzertifikaten.
+      fr: vera-cli suit les variables de proxy ; lui et les plugins Python acceptent les certificats système.
   - category: fixed
     topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
     text:

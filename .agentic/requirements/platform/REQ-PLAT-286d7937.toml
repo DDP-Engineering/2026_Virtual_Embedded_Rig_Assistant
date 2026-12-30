@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-PLAT-286d7937"
+
+title = "Trust the system certificate store when uv installs plugin packages"
+
+status = "active"
+
+requirement = """
+When VERA runs uv for a plugin program, VERA shall make uv trust the certificate authorities of the operating system's certificate store in addition to the root certificates bundled with uv, unless the user's environment sets SSL_CERT_FILE or SSL_CERT_DIR, which uv then uses instead of both.
+"""
+
+verification = "Scripted process host: the environment of uv tool install, uv sync and the script run carries UV_TLS_CA_STORE=system,bundled, and a host UV_TLS_CA_STORE=bundled does not replace it; SSL_CERT_FILE of the host reaches uv unchanged. Manual, Windows, with the pinned uv: an index whose authority is only in the Windows store fails with UnknownIssuer without the variable and is reached with it; pypi.org is reached in both cases."
+
+affected_paths = ["05_Software/src/libraries/core/src/plugins/provisioning.ts"]
+
+linked_tests = ["05_Software/src/libraries/core/src/plugins/provisioning.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "A company that inspects TLS installs its authority in the system store. uv trusts only its bundled roots by default, and VERA removes the user's UV_* variables, so no plugin with a Python program could be installed there."
+
+created = 2026-12-30
+updated = 2026-12-30
