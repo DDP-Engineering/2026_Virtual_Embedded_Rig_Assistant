@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 import { useSessionView } from "../../hooks/session-view.js";
+import { dateLocale } from "../../lib/date-locale.js";
 import { DownloadsList } from "../documents/downloads.js";
 import { ArtifactBody } from "../documents/viewer-context.js";
 import { ErrorMessage } from "../error-message.js";
@@ -89,7 +90,9 @@ function ArtifactsView({ workbenchId, sessionId }: { workbenchId: string; sessio
                 >
                   <span>{a.name}</span>
                   <span>{t("artifacts.bytes", { count: a.bytes })}</span>
-                  <time dateTime={a.createdAt}>{new Date(a.createdAt).toLocaleString(i18n.language)}</time>
+                  <time dateTime={a.createdAt}>
+                    {new Date(a.createdAt).toLocaleString(dateLocale(i18n.language))}
+                  </time>
                 </button>
               </li>
             ))}

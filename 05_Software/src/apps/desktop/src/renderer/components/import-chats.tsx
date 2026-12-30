@@ -3,6 +3,7 @@ import { type ChatImportResult, type ChatImportSource, chatImportBatchLimit } fr
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
+import { dateLocale } from "../lib/date-locale.js";
 import { ErrorMessage } from "./error-message.js";
 import { Pager, usePaged } from "./pager.js";
 import { formatBytes } from "./workbench.js";
@@ -44,7 +45,7 @@ export function ImportChats() {
   const labels = { claude: "Claude Code", codex: "Codex" };
   const chooseFolder = t("workbench.chooseFolder");
   const language = i18n.resolvedLanguage ?? "en";
-  const date = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" });
+  const date = new Intl.DateTimeFormat(dateLocale(language), { dateStyle: "medium", timeStyle: "short" });
   const { rows, pager } = usePaged(source === "all" ? chats : chats.filter((chat) => chat.source === source));
 
   async function chooseSource(source: ChatImportSource) {

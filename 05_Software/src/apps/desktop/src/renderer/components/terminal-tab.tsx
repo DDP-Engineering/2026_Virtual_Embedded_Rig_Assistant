@@ -23,6 +23,7 @@ import { api } from "../api/index.js";
 import { appAdvancedValue, useAppAdvanced } from "../hooks/app-advanced.js";
 import { terminalDocument } from "../lib/terminal-document.js";
 import { ErrorMessage } from "./error-message.js";
+import { ExternalSourceConfirmation, externalUrl } from "./session/external-source-link.js";
 import { TerminalNavigation } from "./terminal-navigation.js";
 import "@xterm/xterm/css/xterm.css";
 
@@ -63,6 +64,7 @@ function TerminalSurface({
 }) {
   const { t } = useTranslation();
   const container = useRef<HTMLElement>(null);
+  const [link, setLink] = useState<string>();
   useEffect(() => {
     if (!container.current) return;
     let live = true;
@@ -265,6 +267,8 @@ function TerminalSurface({
       fontSize: fontSize(),
       screenReaderMode: true,
       documentOverride: styles.document,
+      // The text of a link can name another address, so VERA shows the real one before it opens.
+      linkHandler: { activate: (_event, uri) => setLink(externalUrl(uri)) },
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
@@ -393,13 +397,16 @@ function TerminalSurface({
     focusRequest,
   ]);
   return (
-    <section
-      className="terminal-surface"
-      ref={container}
-      aria-label={t("terminal.input")}
-      data-terminal-id={terminal.id}
-      data-shortcut-capture
-    />
+    <>
+      <section
+        className="terminal-surface"
+        ref={container}
+        aria-label={t("terminal.input")}
+        data-terminal-id={terminal.id}
+        data-shortcut-capture
+      />
+      {link && <ExternalSourceConfirmation url={link} close={() => setLink(undefined)} />}
+    </>
   );
 }
 

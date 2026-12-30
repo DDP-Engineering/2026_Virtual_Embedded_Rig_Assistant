@@ -8,6 +8,7 @@ export const mockAppInfo: AppInfo = {
   arch: "x64",
   portable: false,
   locale: "en",
+  systemLocale: "",
   testBuild: false,
   signing: "not-applicable",
 };

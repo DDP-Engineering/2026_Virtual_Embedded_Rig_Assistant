@@ -53,6 +53,41 @@ it("shows an unavailable diff preview and keeps approval available", async () =>
   expect(offersSwitch()).toBe(false);
 });
 
+it("ignores A and D on a focused button and names a single byte in the singular", async () => {
+  await i18n.changeLanguage("en");
+  vi.mocked(api.invoke).mockClear();
+  const approval: SessionState["approvals"][number] = {
+    approvalId: "apv",
+    callId: "call",
+    requestSha256: "a".repeat(64),
+    tool: "write",
+    path: "file.txt",
+    diff: "+x",
+    bytes: 1,
+    decision: null,
+  };
+  container = document.createElement("div");
+  document.body.append(container);
+  root = createRoot(container);
+  await act(async () =>
+    root?.render(createElement(ApprovalCard, { approval, sessionId: "s", disabled: false })),
+  );
+  expect(container.textContent).toContain("1 byte");
+  expect(container.textContent).not.toContain("1 bytes");
+  const press = (target: Element | null | undefined, key: string) =>
+    act(async () => target?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })));
+  const deny = [...container.querySelectorAll("button")].find(
+    (button) => button.textContent === i18n.t("approval.deny"),
+  );
+  await press(deny, "a");
+  expect(api.invoke).not.toHaveBeenCalled();
+  await press(container.querySelector("[data-approval-card]"), "d");
+  expect(api.invoke).toHaveBeenCalledWith(
+    "session.approval.decide",
+    expect.objectContaining({ decision: "denied" }),
+  );
+});
+
 it.each([
   ["en", "ask"],
   ["ro", "auto-edit"],

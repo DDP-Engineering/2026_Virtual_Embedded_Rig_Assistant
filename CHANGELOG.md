@@ -18,6 +18,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Token limits that cannot be saved name the largest output or the smallest context that would be accepted.
 - "Discard unsaved changes?" makes Cancel the primary button.
 - `vera-cli` says when another VERA holds the workbench; the error key is `workbench.readOnly`, not `errors.DENIED`.
+- Dates and times follow the regional format of the system when it matches the interface language.
+- The model list names the default model, and the plugin install result says where to enable the plugin.
+- In Read-only the agent names the permission mode control next to the message box, not the settings.
+- The help splits the terminal chat and Roles sections into short parts.
 
 ### Fixed
 
@@ -43,6 +47,11 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - The connection test gives a thinking model 4,096 tokens and no longer turns off tools after a cut answer.
 - An Ollama connection uses the context Ollama loaded; connections saved before this must be added again.
 - `delivery:vera` packages the signed plugin catalog of the same commit instead of rebuilding it unsigned.
+- Sessions with the same long title keep their number visible in the session list.
+- A window that crashes twice in a row asks to reload or quit instead of staying blank.
+- Links in the terminal open after VERA's own question, which shows the real address.
+- A and D no longer decide an approval while one of its buttons has the focus.
+- A window hidden in the tray stops asking for session changes every two seconds.
 
 ## [0.16.1] - 2026-12-28
 

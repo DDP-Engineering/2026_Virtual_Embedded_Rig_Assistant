@@ -351,6 +351,7 @@ it("validates mock invoke and owns independent app subscription lifecycle", asyn
     testBuild: false,
     signing: "unsigned" as const,
     locale: "en",
+    systemLocale: "en-US",
   };
   const { api, emitAppEvent } = createMockApi(info);
   expect(await api.getAppInfo()).toEqual(info);

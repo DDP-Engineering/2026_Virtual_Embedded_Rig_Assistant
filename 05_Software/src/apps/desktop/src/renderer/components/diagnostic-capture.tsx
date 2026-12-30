@@ -8,10 +8,11 @@ import {
   captureStatusKey,
   useDiagnosticCaptures,
 } from "../hooks/use-diagnostic-captures.js";
+import { dateLocale } from "../lib/date-locale.js";
 import { ErrorMessage } from "./error-message.js";
 
 const time = (iso: string, language: string) =>
-  new Date(iso).toLocaleString(language, { dateStyle: "short", timeStyle: "short" });
+  new Date(iso).toLocaleString(dateLocale(language), { dateStyle: "short", timeStyle: "short" });
 
 type ExcerptSelection = DiagnosticPreview | symbol | { error: unknown };
 const isSelected = (entry: ExcerptSelection | undefined) =>

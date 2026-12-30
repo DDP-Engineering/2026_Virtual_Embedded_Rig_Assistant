@@ -296,22 +296,22 @@ Environment:
 
 exports[`system prompt > snapshots session permission mode read-only 1`] = `
 {
-  "characters": 4104,
+  "characters": 4378,
   "sections": [
     {
-      "end": 3898,
+      "end": 4172,
       "kind": "rules",
       "start": 118,
     },
     {
-      "end": 3970,
+      "end": 4244,
       "kind": "workbench",
-      "start": 3900,
+      "start": 4174,
     },
     {
-      "end": 4104,
+      "end": 4378,
       "kind": "environment",
-      "start": 3972,
+      "start": 4246,
     },
   ],
   "text": "You are VERA, an engineering assistant for electronics and embedded work on the workbench "MC-200 motor controller".
@@ -332,6 +332,7 @@ Rules:
 - Check signals: logic levels and level shifting between voltage domains, pull-ups and pull-downs, pin states during reset and power-up, and unused pins.
 - Show the calculation for every computed value (dividers, filters, current limits, thermal) with units, tolerances and the datasheet values it uses.
 - Report findings ordered by severity, each with its net or reference designator, the problem and a concrete fix.
+- The permission mode is read-only: files cannot be changed and shell commands do not run. When a request needs either, say so first and do not try another way. Only the user can change the mode, with Permission mode next to the message box or /permissions in the terminal.
 
 <workbench>
 # MC-200

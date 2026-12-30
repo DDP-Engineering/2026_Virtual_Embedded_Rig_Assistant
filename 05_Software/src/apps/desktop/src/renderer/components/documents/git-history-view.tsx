@@ -1,10 +1,11 @@
 import { GIT_HISTORY_PAGE_SIZE, type GitHistoryResponse } from "@vera/shared";
 import { useTranslation } from "react-i18next";
+import { dateLocale } from "../../lib/date-locale.js";
 
 export function GitHistoryView({ response }: { response: GitHistoryResponse }) {
   const { t, i18n } = useTranslation();
   const { displayPath, result } = response;
-  const date = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
+  const date = new Intl.DateTimeFormat(dateLocale(i18n.resolvedLanguage), {
     dateStyle: "medium",
     timeStyle: "short",
   });

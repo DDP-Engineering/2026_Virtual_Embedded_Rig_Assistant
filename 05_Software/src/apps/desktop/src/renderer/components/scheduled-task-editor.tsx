@@ -15,6 +15,7 @@ import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
 import { formatMoment } from "../lib/schedule-format.js";
 import { ErrorMessage } from "./error-message.js";
+import { modelName, useModelCatalog } from "./model-catalog.js";
 import { ModelSelect } from "./model-select.js";
 import { BypassWarning, PermissionPicker } from "./permission-picker.js";
 import { roleDefined, roleName, useCustomRoles } from "./prompt-role-labels.js";
@@ -107,6 +108,7 @@ export function ScheduledTaskEditor({
   const client = useQueryClient();
   const customRoles = useCustomRoles();
   const reasoningNames = useReasoningNames();
+  const catalog = useModelCatalog();
   const id = useId();
   const offered = workbenches
     .filter(({ missing }) => !missing)
@@ -318,7 +320,9 @@ export function ScheduledTaskEditor({
               id={`${id}-model`}
               value={modelRef}
               disabled={saving}
-              defaultLabel={fromWorkbench(values.data?.modelRef)}
+              defaultLabel={fromWorkbench(
+                values.data?.modelRef && modelName(values.data.modelRef, catalog.models),
+              )}
               // The levels belong to the model.
               change={(next) => set({ modelRef: next, reasoning: null })}
             />

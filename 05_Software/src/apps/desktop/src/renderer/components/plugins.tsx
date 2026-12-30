@@ -20,6 +20,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
 import { observeProgramAction, readProgramStatuses } from "../hooks/use-run-presentation.js";
+import { dateLocale } from "../lib/date-locale.js";
 import { useConfirmation } from "./confirmation-dialog.js";
 import { ErrorMessage } from "./error-message.js";
 import { helpLanguage } from "./help.js";
@@ -556,7 +557,8 @@ function PluginCard({
               ? api.invoke("plugins.reinstall", request)
               : api.invoke("plugins.provision", request),
       );
-      if (updated !== undefined && alive.current) setCheckedAt(new Date().toLocaleTimeString(i18n.language));
+      if (updated !== undefined && alive.current)
+        setCheckedAt(new Date().toLocaleTimeString(dateLocale(i18n.language)));
     });
   }
 
@@ -1256,6 +1258,9 @@ export function Plugins({
                   </div>
                 </div>
               ))}
+              {installResults.some((row) => row.statuses) && (
+                <p data-install-enable>{t("plugins.installResult.enable")}</p>
+              )}
               <div className="workbench-actions">
                 <button
                   type="button"

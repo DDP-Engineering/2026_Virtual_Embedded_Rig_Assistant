@@ -1,5 +1,6 @@
 import type { PlanComment, PlanReview } from "@vera/shared";
 import { useTranslation } from "react-i18next";
+import { dateLocale } from "../../lib/date-locale.js";
 import { Pager, usePaged } from "../pager.js";
 import { Disclosure } from "./disclosure.js";
 import { PlanItems } from "./plan-items.js";
@@ -71,7 +72,7 @@ export function PlanFeedbackHistory({
         <section key={review.id} className="plan-review-history">
           <h4>
             {t("plan.reviewDate", {
-              date: new Date(review.submittedAt).toLocaleString(i18n.resolvedLanguage),
+              date: new Date(review.submittedAt).toLocaleString(dateLocale(i18n.resolvedLanguage)),
             })}
           </h4>
           <p role="status">

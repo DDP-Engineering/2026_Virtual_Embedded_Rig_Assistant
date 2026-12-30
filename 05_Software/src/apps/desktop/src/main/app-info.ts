@@ -13,6 +13,7 @@ export function getAppInfo(portable = isPortable(process.execPath)): AppInfo {
     arch: process.arch,
     portable,
     locale: app.getLocale(),
+    systemLocale: app.getSystemLocale(),
     testBuild: __VERA_TEST__,
     signing: process.platform === "win32" ? (__VERA_SIGNED__ ? "signed" : "unsigned") : "not-applicable",
     runtime: {

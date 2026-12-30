@@ -185,6 +185,7 @@ function stub(options: {
     ...(options.host ?? { platform: "win32", arch: "x64" }),
     portable: false,
     locale: "en",
+    systemLocale: "en-US",
     testBuild: true,
     signing: "not-applicable",
   });

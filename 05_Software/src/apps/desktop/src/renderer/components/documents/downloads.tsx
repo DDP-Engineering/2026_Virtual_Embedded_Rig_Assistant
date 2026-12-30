@@ -6,6 +6,7 @@ import { api } from "../../api/index.js";
 import { ErrorMessage } from "../error-message.js";
 import { useDocumentViewer } from "./viewer-context.js";
 import "./downloads.css";
+import { dateLocale } from "../../lib/date-locale.js";
 
 export function downloadFromResult(text: string): WebDownload | undefined {
   try {
@@ -27,7 +28,7 @@ function DownloadItem({ download }: { download: WebDownload }) {
         <strong>{download.name}</strong>
         <p className="muted">{t("downloads.source", { host: new URL(download.sourceUrl).hostname })}</p>
         <time dateTime={download.createdAt}>
-          {new Date(download.createdAt).toLocaleString(i18n.language)}
+          {new Date(download.createdAt).toLocaleString(dateLocale(i18n.language))}
         </time>
       </div>
       <button

@@ -14,7 +14,8 @@ general artifact construction belongs to [native packaging](native-packaging.md)
 
 Desktop TerminalService owns ephemeral user shells independently of agent sessions and ProgramRunner.
 Core receives only TerminalReader; native loading, input, resize, consent and close remain in desktop
-main. Renderer owns the xterm view and controls through strict user IPC. Shells use OS-account rights.
+main. Renderer owns the xterm view and controls through strict user IPC. A link in the output (OSC 8) opens only
+after VERA's own question shows its real address (`external-source-link.tsx`). Shells use OS-account rights.
 
 ## Public interface
 

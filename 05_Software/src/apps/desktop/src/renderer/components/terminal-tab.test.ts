@@ -779,3 +779,46 @@ it("opens a view with the resolved scrollback and disables New at the resolved c
     setAppAdvanced(undefined);
   }
 });
+
+it("asks in VERA before a link of the terminal opens in the browser", async () => {
+  await i18n.changeLanguage("en");
+  const row: TerminalSummary = {
+    id: "00000000-0000-4000-8000-000000000001",
+    number: 1,
+    shared: false,
+    shell: "bash",
+    dispatchEligible: false,
+    running: true,
+  };
+  vi.mocked(api.invoke).mockImplementation(async (channel) => {
+    if (channel === "terminal.list") return [row] as never;
+    if (channel === "terminal.output")
+      return { ...row, output: "$ ", start: 0, revision: initialRevision } as never;
+    return {} as never;
+  });
+  HTMLDialogElement.prototype.showModal ??= () => {};
+  HTMLDialogElement.prototype.close ??= () => {};
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  try {
+    await act(async () =>
+      root.render(createElement(TerminalTab, { workbenchId: "wb_01JB8Z6Q4M7N2K5R9T3V8X1Y0C" })),
+    );
+    const linkHandler = native.created.mock.lastCall?.[0].options.linkHandler;
+    await act(async () => linkHandler.activate(new MouseEvent("click"), "file:///etc/passwd"));
+    expect(document.querySelector("[data-web-open]")).toBeNull();
+    await act(async () => linkHandler.activate(new MouseEvent("click"), "https://example.com/docs"));
+    const open = document.querySelector<HTMLButtonElement>("[data-web-open]");
+    expect(open?.closest("dialog")?.textContent).toContain("https://example.com/docs");
+    expect(api.invoke).not.toHaveBeenCalledWith("app.openExternal", expect.anything());
+    await act(async () => open?.click());
+    expect(api.invoke).toHaveBeenCalledWith("app.openExternal", {
+      url: "https://example.com/docs",
+      confirmed: true,
+    });
+  } finally {
+    await act(async () => root.unmount());
+    container.remove();
+  }
+});

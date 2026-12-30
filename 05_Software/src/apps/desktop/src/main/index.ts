@@ -127,6 +127,7 @@ import { IndexerHost } from "./indexer-host.js";
 import { createInvokeRouter } from "./ipc-router.js";
 import { setKeepAwake } from "./keep-awake.js";
 import { createLogger, logFailureDetails } from "./logger.js";
+import { crashQuestion, dependencyArchiveName } from "./native-texts.js";
 import { NotificationSounds } from "./notification-sounds.js";
 import { openExternal } from "./open-external.js";
 import {
@@ -240,7 +241,7 @@ async function pickComponentArchive(): Promise<string | undefined> {
   if (!window || window.isDestroyed()) return undefined;
   const result = await dialog.showOpenDialog(window, {
     properties: ["openFile"],
-    filters: [{ name: "ZIP archive", extensions: ["zip"] }],
+    filters: [{ name: "ZIP", extensions: ["zip"] }],
   });
   return result.canceled ? undefined : result.filePaths[0];
 }
@@ -1335,7 +1336,7 @@ ipcMain.handle(
           window,
           kind === "folder"
             ? { properties: ["openDirectory"] }
-            : { properties: ["openFile"], filters: [{ name: "Zip", extensions: ["zip"] }] },
+            : { properties: ["openFile"], filters: [{ name: "ZIP", extensions: ["zip"] }] },
         );
         return { path: result.canceled ? null : (result.filePaths[0] ?? null) };
       },
@@ -1361,7 +1362,7 @@ ipcMain.handle(
         if (!window || window.isDestroyed()) return { path: null };
         const selected = await dialog.showSaveDialog(window, {
           defaultPath: `${id}.zip`,
-          filters: [{ name: "Zip", extensions: ["zip"] }],
+          filters: [{ name: "ZIP", extensions: ["zip"] }],
         });
         if (selected.canceled || !selected.filePath) return { path: null };
         await writeFile(selected.filePath, bytes);
@@ -1438,7 +1439,7 @@ ipcMain.handle(
             ? { canceled: false, filePaths: [process.env.VERA_TEST_DEPENDENCY_ARCHIVE] }
             : await dialog.showOpenDialog(window, {
                 properties: ["openFile"],
-                filters: [{ name: "Dependency archive", extensions: ["*"] }],
+                filters: [{ name: dependencyArchiveName(interfaceLanguage()), extensions: ["*"] }],
               });
         if (selected.canceled || !selected.filePaths[0]) return null;
         await validate();
@@ -2365,11 +2366,24 @@ async function createWindow(state: WindowState, hidden: boolean): Promise<void> 
     }
   });
   created.on("blur", () => capture.interrupt());
-  recoverRenderer(created, (reason, reloading) => {
-    capture.interrupt();
-    diagnostics.global("window.renderer.gone", "renderer.gone", { reason, reloading });
-    clearSubscriptions();
-  });
+  recoverRenderer(
+    created,
+    (reason, reloading) => {
+      capture.interrupt();
+      diagnostics.global("window.renderer.gone", "renderer.gone", { reason, reloading });
+      clearSubscriptions();
+    },
+    () => {
+      revealWindow(created);
+      void dialog.showMessageBox(created, crashQuestion(interfaceLanguage())).then(
+        ({ response }) => {
+          if (response === 1) app.quit();
+          else if (!created.isDestroyed()) created.webContents.reload();
+        },
+        (error: unknown) => logger.log("warn", "renderer.question.failed", logFailureDetails(error)),
+      );
+    },
+  );
   const question = new QuitGate({
     ask: async () => {
       revealWindow(created);

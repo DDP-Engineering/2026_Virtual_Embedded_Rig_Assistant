@@ -133,6 +133,7 @@ function stub(options: {
     ...(options.host ?? { platform: "win32", arch: "x64" }),
     portable: false,
     locale: "en",
+    systemLocale: "en-US",
     testBuild: true,
     signing: "not-applicable",
   });
@@ -779,6 +780,8 @@ it("installs a plugin with its required plugins and programs and lists what stay
   expect($('[data-install-result="serial-monitor"]').textContent).toContain(
     i18n.t("plugins.problem.download"),
   );
+
+  expect($("[data-install-enable]").textContent).toContain("Edit workbench → Plugins");
 
   await click('[data-catalog-plugin="kicad"] [data-action="catalog-install-all"]');
   await vi.waitFor(() => expect($("[data-plugin-review]")).not.toBeNull());

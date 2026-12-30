@@ -829,6 +829,7 @@
     "messagePlaceholder": "Fragen Sie VERA zu Ihrem Projekt…",
     "messagePlaceholderRole": "{{role}}: Fragen zu Ihrem Projekt …",
     "defaultModelShort": "Standardmodell",
+    "defaultModelNamed": "Standard: {{model}}",
     "contextUnknown": "Die Kontextnutzung ist noch nicht verfügbar",
     "contextPercent": "Kontextfenster belegt: {{percent}} %",
     "inputBudgetPercent": "Eingabebudget belegt: {{percent}} %",
@@ -949,6 +950,7 @@
   },
   "approval": {
     "card": "Freigabe einer Änderung",
+    "bytes_one": "{{count}} Byte",
     "bytes": "{{count}} Bytes",
     "diff": "Unified Diff",
     "diffUnavailable": "Keine Vorschau der Änderungen verfügbar.",
@@ -1573,7 +1575,7 @@
     "decode_register": "Erfasst einen aufgezeichneten Registerwert anhand einer lokalen JSON-Definition mit exakten Feldwerten und zitierbaren Quellen. Liest keine Geräte aus. Externe Eingabepfade erfordern Bypass; VERA-Anwendungsdaten sind gesperrt.",
     "parts_search": "Durchsucht die aktivierten Lieferantenkataloge (Mouser, DigiKey, TME, Farnell, Rutronik) nach Stichwort oder Teilenummer. Erfordert Webzugriff, das offizielle Plugin parts-search und einen in der Konfiguration des Plugins auf der Seite Plugins eingerichteten Lieferanten.",
     "help": "Liest die Hilfeseiten von VERA und die Hilfe der im Workbench aktivierten Plugins, um Fragen zu VERA zu beantworten. Nur lesend.",
-    "run_command": "Shell-Befehle in Fragen und Automatisch bearbeiten nach Freigabe ausführen, in Bypass direkt.",
+    "run_command": "Shell-Befehle in Nachfragen und Auto-Edit nach Freigabe ausführen, erlaubte Befehle und im Bypass direkt.",
     "terminal_read": "Liest die letzte Terminalausgabe nur mit Zustimmung für dieses Terminal."
   },
   "projects": {
@@ -2036,6 +2038,7 @@
     "installResult": {
       "title": "Mit Abhängigkeiten installieren",
       "manual": "Nicht alles ist bereit: Installieren Sie Herstellerprogramme nach ihrer Anleitung und prüfen Sie erneut.",
+      "enable": "Um ein installiertes Plugin zu verwenden, wählen Sie es unter Workbench bearbeiten → Plugins aus und klicken Sie auf Speichern.",
       "checkAgain": "Erneut prüfen",
       "close": "Schließen"
     },

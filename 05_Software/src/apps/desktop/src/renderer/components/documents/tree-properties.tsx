@@ -4,6 +4,7 @@ import { useEffect, useId, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 import { useBytes } from "../../lib/bytes.js";
+import { dateLocale } from "../../lib/date-locale.js";
 import { ErrorMessage } from "../error-message.js";
 
 export function TreeProperties({
@@ -69,7 +70,7 @@ export function TreeProperties({
     properties?.displayPath ??
     (properties?.path ?? path).replace(/__vera_(?:display|reference)_[A-Za-z0-9_-]+\.?/g, "[REDACTED]");
   const name = shownPath.split("/").at(-1) ?? shownPath;
-  const date = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? "en", {
+  const date = new Intl.DateTimeFormat(dateLocale(i18n.resolvedLanguage), {
     dateStyle: "medium",
     timeStyle: "short",
   });

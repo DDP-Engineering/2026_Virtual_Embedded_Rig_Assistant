@@ -54,6 +54,10 @@ export function useModelCatalog() {
   return { providers, subscription, subscriptionModels, catalog, models, connections };
 }
 
+/** The catalog's name of a model, or the reference of one it does not list. */
+export const modelName = (reference: string, models: readonly CatalogModel[]) =>
+  models.find((model) => model.reference === reference)?.name ?? reference;
+
 function modelProviderName(
   model: CatalogModel,
   connections: readonly { id: string; name: string }[],

@@ -1,6 +1,7 @@
 import type { SessionState } from "@vera/shared";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { dateLocale } from "../../lib/date-locale.js";
 
 type UserItem = Extract<SessionState["items"][number], { kind: "user" }>;
 
@@ -19,7 +20,7 @@ export function PromptUsage({
     [language],
   );
   const time = useMemo(
-    () => new Intl.DateTimeFormat(language, { dateStyle: "short", timeStyle: "short" }),
+    () => new Intl.DateTimeFormat(dateLocale(language), { dateStyle: "short", timeStyle: "short" }),
     [language],
   );
   const sent = timestamp === undefined ? undefined : new Date(timestamp);

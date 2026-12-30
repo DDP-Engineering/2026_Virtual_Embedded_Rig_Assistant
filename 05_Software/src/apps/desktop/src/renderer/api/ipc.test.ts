@@ -16,6 +16,7 @@ const info = {
   testBuild: false,
   signing: "unsigned" as const,
   locale: "en",
+  systemLocale: "en-GB",
 };
 it("validates an injected bridge response and translates transport failure to a safe error", async () => {
   const invoke = vi.fn(async () => info);

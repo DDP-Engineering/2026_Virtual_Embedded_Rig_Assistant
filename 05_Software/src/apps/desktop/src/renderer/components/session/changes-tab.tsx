@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 import { useSessionView } from "../../hooks/session-view.js";
+import { dateLocale } from "../../lib/date-locale.js";
 import { documentKey, useDocumentTabs, useDocumentViewer } from "../documents/viewer-context.js";
 import { ErrorMessage } from "../error-message.js";
 import { Pager, usePaged } from "../pager.js";
@@ -76,7 +77,7 @@ function ChangesView({ workbenchId, sessionId }: { workbenchId: string; sessionI
                               )}
                             </span>
                             <time dateTime={createdAt}>
-                              {new Date(createdAt).toLocaleString(i18n.language)}
+                              {new Date(createdAt).toLocaleString(dateLocale(i18n.language))}
                             </time>
                           </span>
                         </button>

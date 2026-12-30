@@ -10,6 +10,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
 import { useAppAdvanced } from "../hooks/app-advanced.js";
+import { dateLocale } from "../lib/date-locale.js";
 import { useConfirmation } from "./confirmation-dialog.js";
 import { ErrorMessage } from "./error-message.js";
 import { Pager } from "./pager.js";
@@ -294,9 +295,10 @@ function MemoryNoteDetail({
         {note.title}
       </h4>
       <time dateTime={note.updatedAt}>
-        {new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium", timeStyle: "short" }).format(
-          new Date(note.updatedAt),
-        )}
+        {new Intl.DateTimeFormat(dateLocale(i18n.language), {
+          dateStyle: "medium",
+          timeStyle: "short",
+        }).format(new Date(note.updatedAt))}
       </time>
       {draft ? (
         <form

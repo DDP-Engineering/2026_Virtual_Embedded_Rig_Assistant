@@ -26,7 +26,7 @@ async function settle() {
     await new Promise((resolve) => setTimeout(resolve, 30));
   });
 }
-async function mountWorkspace(folder: string, addImages = vi.fn()) {
+async function mountWorkspace(folder: string, addImages = vi.fn(), defaultModelRef?: string) {
   const bench = await api.invoke("workbench.create", { folder, name: "Composer" });
   const session = await api.invoke("session.create", { workbenchId: bench.config.id });
   container = document.createElement("div");
@@ -54,6 +54,7 @@ async function mountWorkspace(folder: string, addImages = vi.fn()) {
             workbenchId: bench.config.id,
             changed: () => {},
             readOnly: false,
+            defaultModelRef,
           }),
         ),
       ),
@@ -69,6 +70,20 @@ function dragEvent(type: string, files: File[]) {
   });
   return event;
 }
+
+test("the default model is named in the message box", async () => {
+  const label = (view: HTMLElement) =>
+    view.querySelector<HTMLSelectElement>("[data-model-picker]")?.options[0]?.textContent;
+  await api.invoke("providers.save", { provider: "openai", apiKey: "fixture-key" });
+  const { models } = await api.invoke("providers.models", { id: "openai" });
+  const model = models[0];
+  const { view } = await mountWorkspace("/mock/composer-default", vi.fn(), model?.reference);
+  await vi.waitFor(() => expect(label(view)).toBe(`Default: ${model?.name}`));
+  await act(async () => root?.unmount());
+  container?.remove();
+  const other = await mountWorkspace("/mock/composer-gone", vi.fn(), "custom:gone/model");
+  expect(label(other.view)).toBe("Default: custom:gone/model");
+});
 
 test("a file dropped on the conversation, not only on the message box, is attached (U13)", async () => {
   const addImages = vi.fn();

@@ -243,6 +243,7 @@ export function ApprovalCard({
           event.target instanceof HTMLInputElement ||
           event.target instanceof HTMLSelectElement ||
           event.target instanceof HTMLTextAreaElement ||
+          event.target instanceof HTMLButtonElement ||
           event.altKey ||
           event.ctrlKey ||
           event.metaKey ||

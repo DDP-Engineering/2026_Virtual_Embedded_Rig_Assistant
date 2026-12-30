@@ -64,27 +64,51 @@ vera-cli chat --workbench "./board" --provider custom --base-url http://localhos
 
 Eingabe sendet jede Nachricht in derselben Sitzung. Esc bricht die aktuelle Runde ab, auch wenn sie auf eine Entscheidung wartet. Strg+C schließt den Chat. Zum Fortsetzen verwende die angezeigte ID mit `--session` und dieselbe Workbench.
 
-Starte `vera-cli chat --workbench "./board"`, um Profil, Modell, Werkzeuge, Plugins und Skills von VERA Desktop zu verwenden. Mit `--model <provider/model>` wählst du ein Modell für diese Sitzung. Für dein ChatGPT-Abonnement füge `--provider chatgpt` hinzu. VERA verwendet die gespeicherte Anmeldung oder öffnet bei Bedarf den Browser. Falls die Rückleitung fehlschlägt, füge die letzte Weiterleitungs-URL im wartenden Terminal ein und drücke die Eingabetaste. Die Eingabe bleibt verborgen. Esc oder Strg+C bricht die Anmeldung ab.
+Starte `vera-cli chat --workbench "./board"`, um Profil, Modell, Werkzeuge, Plugins und Skills von VERA Desktop zu verwenden. Mit `--model <provider/model>` wählst du ein Modell für diese Sitzung. Für dein ChatGPT-Abonnement füge `--provider chatgpt` hinzu.
+
+VERA verwendet die gespeicherte Anmeldung oder öffnet bei Bedarf den Browser. Falls die Rückleitung fehlschlägt, füge die letzte Weiterleitungs-URL im wartenden Terminal ein und drücke die Eingabetaste. Die Eingabe bleibt verborgen. Esc oder Strg+C bricht die Anmeldung ab.
+
+### Befehle
 
 Mit `/` öffnest du die Befehlsliste. Die ersten Buchstaben filtern sie. Mit ↑/↓ wählst du einen Befehl, Tab ergänzt seinen Namen, Enter führt ihn aus und Esc kehrt zur Eingabe zurück.
 
 Starte `vera-cli` in einer Workbench oder einem ihrer Unterordner, um eine Sitzung zu öffnen. `/help` zeigt die Befehle und `/status` die Workbench, die Sitzung und das Modell. Wähle mit `/model` oder `/reasoning`, den Pfeiltasten und Enter.
 
-Mit `/providers` verbindest du ChatGPT, OpenAI, einen gehosteten Anbieter, LM Studio oder einen OpenAI-kompatiblen Server. Wähle eine Verbindung zum Bearbeiten, Testen, Auswählen der Modelle oder Trennen. Der Test sendet Anfragen an den Anbieter. Mit der Leertaste wählst du Modelle aus, mit Enter speicherst du die Auswahl im Profil. Für die erste lokale Verbindung gib unter `/providers add lmstudio` den Namen und die Server-URL ein, wähle ein Modell und prüfe die Tokenlimits. Strg+U leert ein Feld. Gib API-Schlüssel und Weiterleitungs-URLs nur im verdeckten Feld ein. Ohne geschützte Speicherung zeigt das Feld Unverschlüsselt, und der Schlüssel wird unverschlüsselt gespeichert.
+### Anbieter
+
+Mit `/providers` verbindest du ChatGPT, OpenAI, einen gehosteten Anbieter, LM Studio oder einen OpenAI-kompatiblen Server. Wähle eine Verbindung zum Bearbeiten, Testen, Auswählen der Modelle oder Trennen. Der Test sendet Anfragen an den Anbieter. Mit der Leertaste wählst du Modelle aus, mit Enter speicherst du die Auswahl im Profil.
+
+Für die erste lokale Verbindung gib unter `/providers add lmstudio` den Namen und die Server-URL ein, wähle ein Modell und prüfe die Tokenlimits. Strg+U leert ein Feld. Gib API-Schlüssel und Weiterleitungs-URLs nur im verdeckten Feld ein. Ohne geschützte Speicherung zeigt das Feld Unverschlüsselt, und der Schlüssel wird unverschlüsselt gespeichert.
+
+### Workbenches und Sitzungen
 
 Wähle mit `/workbench` eine der letzten Workbenches oder gib den Ordner ein. `/new` startet eine Sitzung und `/resume` listet aktive Gespräche in der Workbench auf. Auch `/resume <id>` ist möglich. Ändere den Titel mit `/rename` und bestätige `/archive` mit Enter. Esc bricht ab. Schließe vor einem Wechsel den aktuellen Durchgang und alle offenen Entscheidungen ab.
 
-Verwalte Plugins, Werkzeuge und Skills der aktuellen Workbench mit `/plugins`, `/tools` und `/skills`. Tippe zum Filtern, wähle mit ↑/↓ und öffne mit Enter die Details und Aktionen. Enter führt die Aktion aus, F5 aktualisiert die Liste und Esc geht zurück. Änderungen gelten ab der nächsten Runde. Jeder Befehl unterstützt auch `list`, `info <id>`, `enable <id>` und `disable <id>`. `/skills show <name>` zeigt den Skill-Text lokal an.
+### Plugins, Werkzeuge und Skills
+
+Verwalte Plugins, Werkzeuge und Skills der aktuellen Workbench mit `/plugins`, `/tools` und `/skills`. Tippe zum Filtern, wähle mit ↑/↓ und öffne mit Enter die Details und Aktionen.
+
+Enter führt die Aktion aus, F5 aktualisiert die Liste und Esc geht zurück. Änderungen gelten ab der nächsten Runde. Jeder Befehl unterstützt auch `list`, `info <id>`, `enable <id>` und `disable <id>`. `/skills show <name>` zeigt den Skill-Text lokal an.
 
 Drücke in `/tools` die Leertaste, um das markierte Werkzeug ein- oder auszuschalten. VERA speichert die Änderung sofort in der Workbench.
 
-In `/plugins` öffnet F3 den Katalog und F4 die Eingabe für Ordner oder ZIP-Dateien. Mit `/plugins review <absoluter Pfad>` prüfst du ein Paket, mit `/plugins install <absoluter Pfad>` installierst du es im Profil. `/plugins install catalog <id>` wählt ein Katalogpaket. `/plugins trust <id>` vertraut der geprüften Workbench-Kopie auf diesem Rechner. Prüfe SHA-256, Quelle, Programmdefinitionen und Regeln mit ↑/↓. Bestätige mit `ja` und Enter oder brich mit Esc ab. Aktiviere Plugins separat. `/plugins provision <id>` richtet die Programme ein. `/plugins configure <id>` zeigt die Einstellungen. Wähle einen geheimen Wert und drücke Enter, um Zugangsdaten im Profil zu speichern oder zu ersetzen. Gib Geheimnisse nur im verdeckten Feld ein. Ohne geschützte Speicherung werden sie unverschlüsselt gespeichert.
+In `/plugins` öffnet F3 den Katalog und F4 die Eingabe für Ordner oder ZIP-Dateien. Mit `/plugins review <absoluter Pfad>` prüfst du ein Paket, mit `/plugins install <absoluter Pfad>` installierst du es im Profil. `/plugins install catalog <id>` wählt ein Katalogpaket. `/plugins trust <id>` vertraut der geprüften Workbench-Kopie auf diesem Rechner. Prüfe SHA-256, Quelle, Programmdefinitionen und Regeln mit ↑/↓.
+
+Bestätige mit `ja` und Enter oder brich mit Esc ab. Aktiviere Plugins separat. `/plugins provision <id>` richtet die Programme ein. `/plugins configure <id>` zeigt die Einstellungen. Wähle einen geheimen Wert und drücke Enter, um Zugangsdaten im Profil zu speichern oder zu ersetzen. Gib Geheimnisse nur im verdeckten Feld ein. Ohne geschützte Speicherung werden sie unverschlüsselt gespeichert.
+
+### Einstellungen
 
 `/settings` öffnet die gemeinsamen Profileinstellungen. Wähle Sprache, drücke Enter, wähle eine Sprache und bestätige mit Enter. Starte das Terminal neu. Die Option `--lang` hat Vorrang.
 
-Öffne Webzugriff und wähle Anbieter und Anmeldung. Gib den Schlüssel im maskierten Feld ein. Der Verbindungstest berücksichtigt den gespeicherten Webzugriff. Esc stoppt den Test oder geht zurück. Stelle den interaktiven Browser für Profil und Workbench getrennt ein. Installiere den Browser in Desktop. Speichern übernimmt die Änderungen und ersetzt einen gespeicherten Schlüssel, Abbrechen verwirft sie. Bestätigtes Löschen eines Schlüssels wirkt sofort. Falls sicherer Speicher fehlt, wird der Schlüssel unverschlüsselt gespeichert.
+Öffne Webzugriff und wähle Anbieter und Anmeldung. Gib den Schlüssel im maskierten Feld ein. Der Verbindungstest berücksichtigt den gespeicherten Webzugriff. Esc stoppt den Test oder geht zurück. Stelle den interaktiven Browser für Profil und Workbench getrennt ein.
 
-`/advanced` öffnet Limits und erweiterte Einstellungen der Workbench. Beide Befehle akzeptieren `profile`, `workbench` oder `session`. Nutze ←/→ oder starte mit `/settings profile`, `/settings workbench` oder `/settings session`. Tippe zum Filtern, wähle mit ↑/↓ und drücke Enter zum Bearbeiten und erneut zum Speichern. Entf entfernt einen eigenen Wert, F5 aktualisiert und Esc geht zurück. Standardmodell und Standardberechtigungen gelten für neue Sitzungen. Nutze `/permissions` für diese Sitzung. Lies die Warnung vor dem Aktivieren von Bypass.
+Installiere den Browser in Desktop. Speichern übernimmt die Änderungen und ersetzt einen gespeicherten Schlüssel, Abbrechen verwirft sie. Bestätigtes Löschen eines Schlüssels wirkt sofort. Falls sicherer Speicher fehlt, wird der Schlüssel unverschlüsselt gespeichert.
+
+`/advanced` öffnet Limits und erweiterte Einstellungen der Workbench. Beide Befehle akzeptieren `profile`, `workbench` oder `session`. Nutze ←/→ oder starte mit `/settings profile`, `/settings workbench` oder `/settings session`.
+
+Tippe zum Filtern, wähle mit ↑/↓ und drücke Enter zum Bearbeiten und erneut zum Speichern. Entf entfernt einen eigenen Wert, F5 aktualisiert und Esc geht zurück. Standardmodell und Standardberechtigungen gelten für neue Sitzungen. Nutze `/permissions` für diese Sitzung. Lies die Warnung vor dem Aktivieren von Bypass.
+
+### Statuszeile und Kontext
 
 Die Zeile unter dem Entwurf zeigt Modell, verfügbare Denkstufe, Kontextauslastung und Berechtigungen. `/status` zeigt Details. `~` bedeutet geschätzt und `—` unbekannt. Die Prozentsätze beziehen die Anfragegröße auf das gesamte Kontextfenster oder das Eingabebudget.
 
@@ -92,10 +116,18 @@ Die Zeile unter dem Entwurf zeigt Modell, verfügbare Denkstufe, Kontextauslastu
 
 Mit `/context` siehst du die Nutzung von Kontextfenster und Eingabebudget. `~` kennzeichnet Schätzwerte. Bestätige `/compact`, um frühere Nachrichten zusammenzufassen. Der Verlauf bleibt erhalten. Ist keine Zusammenfassung möglich, zeigt VERA den bekannten Grund an.
 
+### Export, Import und Neuerungen
+
 Wähle mit `/export` Markdown oder JSON und gib den absoluten Pfad einer neuen `.md`- oder `.json`-Datei außerhalb von `.vera` und des VERA-Profils ein. Prüfe das Ziel; der Export enthält die Sitzung so, wie sie gespeichert ist. Mit Enter bestätigst du den Export oder die Zusammenfassung, mit Esc brichst du vor dem Start ab.
 
-In der Kopfzeile stehen die installierte Version und Neuerungen. `/changelog` öffnet die Versionshinweise und `/hotkeys` die Tastenkürzel. Bei aktivierter Update-Prüfung erscheinen verfügbare Updates. Mit Bild auf und Bild ab blätterst du im Gespräch, auch in den letzten Nachrichten einer fortgesetzten Sitzung. Strg+Ende folgt wieder der Ausgabe. `/reload` lädt Einstellungen, Plugins und Skills der Workbench neu. `/login` und `/logout` öffnen die ChatGPT-Bestätigung im gemeinsamen Profil. Auch `/quit` beendet die Sitzung im Terminal.
+In der Kopfzeile stehen die installierte Version und Neuerungen. `/changelog` öffnet die Versionshinweise und `/hotkeys` die Tastenkürzel. Bei aktivierter Update-Prüfung erscheinen verfügbare Updates. Mit Bild auf und Bild ab blätterst du im Gespräch, auch in den letzten Nachrichten einer fortgesetzten Sitzung.
 
-Gib bei `/import` den absoluten Pfad eines lokalen VERA-JSON-Exports außerhalb des Profils und von `.vera` an (bis 8 MiB und 20.000 Ereignisse). Prüfe Datei, Prüfsumme, Nachrichtenanzahl und Ziel-Workbench. Esc bricht ab. Enter erstellt eine eigene Sitzung aus Nutzer- und Assistententext. VERA ignoriert Anhänge, Aktionen und Berechtigungen. Spätere Anfragen können diesen Verlauf an den gewählten Anbieter senden. Importiere nur vertrauenswürdige Gespräche.
+Strg+Ende folgt wieder der Ausgabe. `/reload` lädt Einstellungen, Plugins und Skills der Workbench neu. `/login` und `/logout` öffnen die ChatGPT-Bestätigung im gemeinsamen Profil. Auch `/quit` beendet die Sitzung im Terminal.
+
+Gib bei `/import` den absoluten Pfad eines lokalen VERA-JSON-Exports außerhalb des Profils und von `.vera` an (bis 8 MiB und 20.000 Ereignisse). Prüfe Datei, Prüfsumme, Nachrichtenanzahl und Ziel-Workbench. Esc bricht ab.
+
+Enter erstellt eine eigene Sitzung aus Nutzer- und Assistententext. VERA ignoriert Anhänge, Aktionen und Berechtigungen. Spätere Anfragen können diesen Verlauf an den gewählten Anbieter senden. Importiere nur vertrauenswürdige Gespräche.
+
+### Entscheidungen
 
 Drücke F2, um eine Anfrage zu prüfen. Gib `approve` oder `deny` ein. Bei einem Bestätigungswort gib `approve` gefolgt von diesem Wort ein. Beantworte Fragen mit der Nummer einer Option oder mit Freitext, oder brich mit `/cancel` ab. Esc führt zum Entwurf zurück. Mit `/exit` oder Strg+C schließt du das Terminal. Mit `/text 2` sendest du den wörtlichen Text `2`.

@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
 
-function externalUrl(value: string) {
+export function externalUrl(value: string) {
   try {
     const url = new URL(value);
     if (["https:", "http:"].includes(url.protocol) && !url.username && !url.password && value.length <= 4096)
@@ -48,7 +48,7 @@ export function ExternalSourceLink({ href, children }: { href: string; children:
   );
 }
 
-function ExternalSourceConfirmation({ url, close }: { url: string; close: () => void }) {
+export function ExternalSourceConfirmation({ url, close }: { url: string; close: () => void }) {
   const { t } = useTranslation();
   const dialog = useRef<HTMLDialogElement>(null);
   const busy = useRef(false);

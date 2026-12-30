@@ -32,7 +32,7 @@ import { useAppAdvanced } from "../../hooks/app-advanced.js";
 import { useImageModelWarning } from "../../hooks/image-model-warning.js";
 import { withMentions } from "../../lib/attachments.js";
 import { ErrorMessage } from "../error-message.js";
-import { chatModelGroups, useModelCatalog } from "../model-catalog.js";
+import { chatModelGroups, modelName, useModelCatalog } from "../model-catalog.js";
 import { PermissionPicker } from "../permission-picker.js";
 import { roleDefined, roleName, useCustomRoleState } from "../prompt-role-labels.js";
 import { useAttachments } from "./attachments.js";
@@ -73,6 +73,7 @@ export function Composer({
   answeringQuestion = false,
   sessionId,
   workbenchId,
+  defaultModelRef,
   nextStepInput,
   nextStepOnTab,
   dropZone,
@@ -86,6 +87,7 @@ export function Composer({
   answeringQuestion?: boolean;
   sessionId?: string;
   workbenchId?: string;
+  defaultModelRef?: string | null | undefined;
   nextStepInput?: Ref<(text: string) => void>;
   nextStepOnTab?: string | undefined;
   state: ComposerState;
@@ -639,7 +641,11 @@ export function Composer({
                   );
               }}
             >
-              <option value="">{t("chat.defaultModelShort")}</option>
+              <option value="">
+                {defaultModelRef
+                  ? t("chat.defaultModelNamed", { model: modelName(defaultModelRef, models) })
+                  : t("chat.defaultModelShort")}
+              </option>
               {selectedModel && !models.some((m) => m.reference === selectedModel) && (
                 <option value={selectedModel}>
                   {selectedModel.startsWith("chatgpt/") && subscription.data?.connected === false

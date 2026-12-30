@@ -829,6 +829,7 @@
     "messagePlaceholder": "Interrogez VERA sur votre projet…",
     "messagePlaceholderRole": "{{role}} : posez votre question sur le projet…",
     "defaultModelShort": "Modèle par défaut",
+    "defaultModelNamed": "Par défaut : {{model}}",
     "contextUnknown": "L’utilisation du contexte n’est pas encore disponible",
     "contextPercent": "Fenêtre de contexte utilisée : {{percent}} %",
     "inputBudgetPercent": "Budget d’entrée utilisé : {{percent}} %",
@@ -949,6 +950,7 @@
   },
   "approval": {
     "card": "Approbation de modification",
+    "bytes_one": "{{count}} octet",
     "bytes": "{{count}} octets",
     "diff": "Diff unifié",
     "diffUnavailable": "L’aperçu des différences est indisponible.",
@@ -1573,7 +1575,7 @@
     "decode_register": "Décoder une valeur de registre capturée à l’aide d’une définition JSON locale, avec les valeurs exactes des champs et les sources citées. Ne lit aucun appareil. Les chemins externes exigent le mode Contournement ; les données VERA sont interdites.",
     "parts_search": "Rechercher dans les catalogues des distributeurs activés (Mouser, DigiKey, TME, Farnell, Rutronik) par mot-clé ou référence. Nécessite l’accès web, le plugin officiel parts-search et un distributeur configuré dans la Configuration du plugin sur la page Plugins.",
     "help": "Lire les pages d’aide de VERA et l’aide des plugins activés dans le banc de travail, pour répondre aux questions sur VERA. Lecture seule.",
-    "run_command": "Exécuter des commandes shell après accord en Demander et Modification auto, directement en Contournement.",
+    "run_command": "Exécuter des commandes shell après accord en Demander et Modification auto, directement si vous les avez autorisées ou en Contournement.",
     "terminal_read": "Lit la sortie récente du terminal uniquement avec son autorisation."
   },
   "projects": {
@@ -2036,6 +2038,7 @@
     "installResult": {
       "title": "Installer avec les dépendances",
       "manual": "Tout n’est pas prêt : installez les programmes des fabricants à l’aide de leur guide, puis vérifiez à nouveau.",
+      "enable": "Pour utiliser un plugin installé, cochez-le dans Modifier le banc → Plugins et sélectionnez Enregistrer.",
       "checkAgain": "Vérifier à nouveau",
       "close": "Fermer"
     },

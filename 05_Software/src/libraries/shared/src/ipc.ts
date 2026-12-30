@@ -265,6 +265,7 @@ export const appInfoSchema = z.strictObject({
   arch: z.string().min(1),
   portable: z.boolean(),
   locale: z.string().min(1),
+  systemLocale: z.string(),
   testBuild: z.boolean(),
   signing: z.enum(["signed", "unsigned", "not-applicable"]),
   runtime: z

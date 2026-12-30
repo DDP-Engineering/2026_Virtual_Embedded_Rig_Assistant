@@ -2,6 +2,7 @@ import type { MiniMaxQuotaResult, ProviderList } from "@vera/shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
+import { dateLocale } from "../../lib/date-locale.js";
 
 type ConnectionId = ProviderList["custom"][number]["id"];
 type QuotaWindow = Extract<MiniMaxQuotaResult, { status: "loaded" }>["fiveHour"];
@@ -35,7 +36,7 @@ export function MiniMaxQuota({ id }: { id: ConnectionId }) {
 
   const language = i18n.resolvedLanguage ?? i18n.language;
   const percent = new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 6 });
-  const date = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" });
+  const date = new Intl.DateTimeFormat(dateLocale(language), { dateStyle: "medium", timeStyle: "short" });
   function windowRow(label: string, window: QuotaWindow) {
     if (!("usedPercent" in window)) {
       return (

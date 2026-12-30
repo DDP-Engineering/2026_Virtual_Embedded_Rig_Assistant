@@ -4,6 +4,7 @@ import { RefreshCw } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
+import { dateLocale } from "../lib/date-locale.js";
 import { WorkbenchIndexDetails } from "./documents/workbench-index-details.js";
 import { ErrorMessage } from "./error-message.js";
 import { Pager, usePaged } from "./pager.js";
@@ -242,12 +243,12 @@ export function Workbench({
                       </td>
                       <td>
                         <time dateTime={session.createdAt}>
-                          {new Date(session.createdAt).toLocaleString(i18n.resolvedLanguage ?? "en")}
+                          {new Date(session.createdAt).toLocaleString(dateLocale(i18n.resolvedLanguage))}
                         </time>
                       </td>
                       <td>
                         <time dateTime={session.updatedAt}>
-                          {new Date(session.updatedAt).toLocaleString(i18n.resolvedLanguage ?? "en")}
+                          {new Date(session.updatedAt).toLocaleString(dateLocale(i18n.resolvedLanguage))}
                         </time>
                       </td>
                       <td data-session-size>{formatBytes(sizes.data?.[session.id], language)}</td>

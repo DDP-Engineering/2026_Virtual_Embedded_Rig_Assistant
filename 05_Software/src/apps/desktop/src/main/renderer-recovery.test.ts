@@ -7,6 +7,7 @@ function harness() {
   let now = 0;
   const reload = vi.fn();
   const gone = vi.fn();
+  const looping = vi.fn();
   const state = { destroyed: false };
   const window = {
     isDestroyed: () => state.destroyed,
@@ -18,10 +19,11 @@ function harness() {
       reload,
     },
   } as unknown as BrowserWindow;
-  recoverRenderer(window, gone, () => now);
+  recoverRenderer(window, gone, looping, () => now);
   return {
     reload,
     gone,
+    looping,
     state,
     crash: (reason: string, at: number) => {
       now = at;
@@ -30,14 +32,16 @@ function harness() {
   };
 }
 
-it("reloads the window after a renderer crash, but not when it crashes again right after", () => {
+it("reloads the window after a renderer crash, and asks when it crashes again right after", () => {
   const h = harness();
   h.crash("crashed", 1000);
   expect(h.gone).toHaveBeenLastCalledWith("crashed", true);
   expect(h.reload).toHaveBeenCalledTimes(1);
+  expect(h.looping).not.toHaveBeenCalled();
   h.crash("oom", 3000);
   expect(h.gone).toHaveBeenLastCalledWith("oom", false);
   expect(h.reload).toHaveBeenCalledTimes(1);
+  expect(h.looping).toHaveBeenCalledOnce();
   h.crash("crashed", 60_000);
   expect(h.gone).toHaveBeenLastCalledWith("crashed", true);
   expect(h.reload).toHaveBeenCalledTimes(2);

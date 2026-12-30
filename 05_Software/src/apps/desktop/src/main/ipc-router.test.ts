@@ -11,6 +11,7 @@ const info = {
   testBuild: false,
   signing: "unsigned" as const,
   locale: "en-US",
+  systemLocale: "en-US",
 };
 let createInvokeRouter: typeof import("./ipc-router.js").createInvokeRouter;
 const unused = () => {

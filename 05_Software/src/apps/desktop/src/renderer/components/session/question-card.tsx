@@ -2,6 +2,7 @@ import { type QuestionReply, questionAnswerMax, type SessionQuestion } from "@ve
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
+import { dateLocale } from "../../lib/date-locale.js";
 import { ErrorMessage } from "../error-message.js";
 
 export function QuestionCard({
@@ -42,9 +43,10 @@ export function QuestionCard({
     }
   }
   const date = question.deadline
-    ? new Intl.DateTimeFormat(i18n.resolvedLanguage, { dateStyle: "short", timeStyle: "medium" }).format(
-        new Date(question.deadline),
-      )
+    ? new Intl.DateTimeFormat(dateLocale(i18n.resolvedLanguage), {
+        dateStyle: "short",
+        timeStyle: "medium",
+      }).format(new Date(question.deadline))
     : null;
   return (
     <section

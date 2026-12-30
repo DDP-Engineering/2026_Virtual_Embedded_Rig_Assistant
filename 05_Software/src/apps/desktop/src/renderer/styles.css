@@ -4148,11 +4148,17 @@ button.context-breakdown-name {
   border-inline-start: 1px solid var(--border);
 }
 .session-entry > button strong {
+  display: flex;
   flex: 1;
   min-width: 0;
+  white-space: pre;
+}
+.session-entry > button strong > :first-child {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
+}
+.session-entry > button strong > [data-session-number] {
+  flex: none;
 }
 .session-row-status {
   display: flex;

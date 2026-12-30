@@ -177,7 +177,8 @@ export function useSessionEvents(id: string | undefined, changed: () => void, wo
     }
     const check = () => void reconcile();
     check();
-    const timer = id ? window.setInterval(check, 2000) : undefined;
+    // A window in the tray catches up on focus.
+    const timer = id ? window.setInterval(() => document.hidden || check(), 2000) : undefined;
     window.addEventListener("focus", check);
     return () => {
       cancelled = true;

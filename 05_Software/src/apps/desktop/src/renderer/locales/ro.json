@@ -829,6 +829,7 @@
     "messagePlaceholder": "Întreabă VERA despre proiect…",
     "messagePlaceholderRole": "{{role}}: întreabă despre proiect…",
     "defaultModelShort": "Model implicit",
+    "defaultModelNamed": "Implicit: {{model}}",
     "contextUnknown": "Utilizarea contextului nu este încă disponibilă",
     "contextPercent": "Fereastră de context utilizată: {{percent}}%",
     "inputBudgetPercent": "Buget de intrare utilizat: {{percent}}%",
@@ -949,6 +950,7 @@
   },
   "approval": {
     "card": "Aprobarea modificării",
+    "bytes_one": "{{count}} octet",
     "bytes": "{{count}} octeți",
     "diff": "Diferențe unificate",
     "diffUnavailable": "Previzualizarea diferențelor nu este disponibilă.",
@@ -1573,7 +1575,7 @@
     "decode_register": "Decodează o valoare de registru capturată folosind o definiție JSON locală, cu valori exacte ale câmpurilor și surse citabile. Nu citește dispozitive. Căile externe cer Bypass; accesul la datele aplicației VERA este refuzat.",
     "parts_search": "Caută în cataloagele furnizorilor activați (Mouser, DigiKey, TME, Farnell, Rutronik) după cuvinte cheie sau cod de piesă. Necesită Acces web, plugin-ul oficial parts-search și un furnizor configurat în secțiunea Configurare a pluginului, pe pagina Pluginuri.",
     "help": "Citește paginile de ajutor ale VERA și ajutorul pluginurilor activate în workbench, pentru întrebări despre VERA. Doar citire.",
-    "run_command": "Execută comenzi shell cu aprobare în Întreabă și Editare automată, sau direct în Bypass.",
+    "run_command": "Execută comenzi shell în Întreabă și Editare automată după aprobare, sau direct dacă le-ai permis ori în Bypass.",
     "terminal_read": "Citește ieșirea recentă a terminalului doar cu acord pentru acel terminal."
   },
   "projects": {
@@ -2036,6 +2038,7 @@
     "installResult": {
       "title": "Instalare cu dependențe",
       "manual": "Nu totul este gata: instalează programele furnizorilor după ghidul lor, apoi verifică din nou.",
+      "enable": "Ca să folosești un plugin instalat, bifează-l în Editează workbench-ul → Pluginuri și selectează Salvează.",
       "checkAgain": "Verifică din nou",
       "close": "Închide"
     },

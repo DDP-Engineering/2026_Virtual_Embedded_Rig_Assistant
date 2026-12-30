@@ -293,6 +293,7 @@ export function SessionList({
     const busy = s.status === "running" || s.status === "awaiting_approval";
     const busyReason = busy ? t("chat.sessionBusy") : undefined;
     const name = s.title || t("chat.untitled");
+    const number = / \(\d+\)$/.exec(name)?.[0];
     const movable = !!move && !s.archived && !filtering;
     const siblings = movable ? siblingsOf(s) : [];
     const index = siblings.indexOf(s);
@@ -338,7 +339,10 @@ export function SessionList({
           onClick={() => (nested && openLinked ? openLinked(s.id) : select(s.id))}
           onKeyDown={rowKeys(false)}
         >
-          <strong title={name}>{name}</strong>
+          <strong title={name}>
+            <span>{number ? name.slice(0, -number.length) : name}</span>
+            {number && <span data-session-number>{number}</span>}
+          </strong>
           <span className="session-row-status">
             {attention && (
               <span

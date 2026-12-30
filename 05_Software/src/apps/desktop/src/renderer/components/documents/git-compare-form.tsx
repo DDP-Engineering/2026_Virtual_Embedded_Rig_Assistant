@@ -3,6 +3,7 @@ import type { Request } from "@vera/shared";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
+import { dateLocale } from "../../lib/date-locale.js";
 import { ErrorMessage } from "../error-message.js";
 
 export type GitSelection =
@@ -47,7 +48,7 @@ export function GitCompareForm({
       : base && target && base.commitId !== target.commitId
         ? { kind, baseId: base.commitId, targetId: target.commitId }
         : undefined;
-  const date = new Intl.DateTimeFormat(i18n.language, { dateStyle: "medium" });
+  const date = new Intl.DateTimeFormat(dateLocale(i18n.language), { dateStyle: "medium" });
   const status =
     catalog?.state === "unavailable"
       ? t("gitReview.unavailable")

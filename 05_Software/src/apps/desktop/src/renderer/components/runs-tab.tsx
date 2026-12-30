@@ -4,6 +4,7 @@ import { CalendarDays, FolderOpen, MessageSquare, Puzzle, Timer } from "lucide-r
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
+import { dateLocale } from "../lib/date-locale.js";
 import { useDocumentViewer } from "./documents/viewer-context.js";
 import { ErrorMessage } from "./error-message.js";
 
@@ -120,7 +121,7 @@ function RunRow({
   const duration = run.durationMs ?? Math.max(0, now - Date.parse(run.startedAt));
   const seconds = (duration / 1000).toFixed(3);
   const durationLabel = t("runs.duration", { seconds });
-  const startedAt = new Date(run.startedAt).toLocaleString(i18n.language);
+  const startedAt = new Date(run.startedAt).toLocaleString(dateLocale(i18n.language));
   async function stop() {
     setStopping(true);
     setError(undefined);

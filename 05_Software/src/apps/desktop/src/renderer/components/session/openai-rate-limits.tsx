@@ -2,6 +2,7 @@ import type { OpenAiRateLimitGroup, OpenAiRateLimitsSnapshot } from "@vera/share
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
+import { dateLocale } from "../../lib/date-locale.js";
 
 export function OpenAiRateLimits({ modelRef }: { modelRef: string }) {
   const { t, i18n } = useTranslation();
@@ -52,7 +53,7 @@ export function OpenAiRateLimits({ modelRef }: { modelRef: string }) {
   if (!snapshot) return <p>{t("chat.providerLimitsUnavailable")}</p>;
 
   const language = i18n.resolvedLanguage ?? i18n.language;
-  const date = new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "medium" });
+  const date = new Intl.DateTimeFormat(dateLocale(language), { dateStyle: "medium", timeStyle: "medium" });
   const number = new Intl.NumberFormat(language);
   const group = (title: string, value: OpenAiRateLimitGroup | undefined) =>
     value && (

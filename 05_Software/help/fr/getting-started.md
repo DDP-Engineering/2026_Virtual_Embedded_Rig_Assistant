@@ -64,27 +64,51 @@ vera-cli chat --workbench "./board" --provider custom --base-url http://localhos
 
 Entrée envoie chaque message dans la même session. Échap annule le tour en cours, y compris pendant l’attente d’une décision. Ctrl+C ferme la conversation. Pour la reprendre, utilisez l’identifiant affiché avec `--session` et le même workbench.
 
-Lancez `vera-cli chat --workbench "./board"` pour utiliser le profil, le modèle, les outils, les plugins et les compétences de VERA Desktop. Ajoutez `--model <provider/model>` pour choisir un modèle pour cette session. Pour votre abonnement ChatGPT, ajoutez `--provider chatgpt`. VERA utilise la connexion enregistrée ou ouvre le navigateur si nécessaire. Si la redirection échoue, collez son URL finale dans le terminal et appuyez sur Entrée. La saisie est masquée. Échap ou Ctrl+C annule la connexion.
+Lancez `vera-cli chat --workbench "./board"` pour utiliser le profil, le modèle, les outils, les plugins et les compétences de VERA Desktop. Ajoutez `--model <provider/model>` pour choisir un modèle pour cette session. Pour votre abonnement ChatGPT, ajoutez `--provider chatgpt`.
+
+VERA utilise la connexion enregistrée ou ouvre le navigateur si nécessaire. Si la redirection échoue, collez son URL finale dans le terminal et appuyez sur Entrée. La saisie est masquée. Échap ou Ctrl+C annule la connexion.
+
+### Commandes
 
 Saisissez `/` pour afficher les commandes et leurs premières lettres pour filtrer la liste. Sélectionnez avec ↑/↓, complétez le nom avec Tab, exécutez avec Entrée ou poursuivez la saisie avec Échap.
 
 Depuis un workbench ou l’un de ses sous-dossiers, lancez `vera-cli` pour ouvrir une session. `/help` présente les commandes et `/status` affiche le workbench, la session et le modèle. Choisissez avec `/model` ou `/reasoning`, les flèches et Entrée.
 
-Avec `/providers`, connectez ChatGPT, OpenAI, un fournisseur hébergé, LM Studio ou un serveur compatible OpenAI. Sélectionnez une connexion pour la modifier, la tester, choisir ses modèles ou la déconnecter. Le test envoie des requêtes au fournisseur. Espace sélectionne un modèle et Entrée enregistre le choix dans le profil. Pour une première connexion locale, utilisez `/providers add lmstudio`, saisissez un nom et l’URL du serveur, puis choisissez un modèle et vérifiez ses limites de jetons. Ctrl+U efface le champ. Saisissez les clés API et les URL de redirection uniquement dans le champ masqué. Sans stockage protégé, le champ affiche Non chiffré et la clé est enregistrée sans chiffrement.
+### Fournisseurs
+
+Avec `/providers`, connectez ChatGPT, OpenAI, un fournisseur hébergé, LM Studio ou un serveur compatible OpenAI. Sélectionnez une connexion pour la modifier, la tester, choisir ses modèles ou la déconnecter. Le test envoie des requêtes au fournisseur. Espace sélectionne un modèle et Entrée enregistre le choix dans le profil.
+
+Pour une première connexion locale, utilisez `/providers add lmstudio`, saisissez un nom et l’URL du serveur, puis choisissez un modèle et vérifiez ses limites de jetons. Ctrl+U efface le champ. Saisissez les clés API et les URL de redirection uniquement dans le champ masqué. Sans stockage protégé, le champ affiche Non chiffré et la clé est enregistrée sans chiffrement.
+
+### Workbenches et sessions
 
 Avec `/workbench`, ouvrez un workbench récent ou saisissez son dossier. `/new` démarre une session et `/resume` affiche les conversations actives du workbench. Vous pouvez aussi saisir `/resume <id>`. Utilisez `/rename` pour le titre et confirmez `/archive` avec Entrée. Échap annule. Terminez le tour et répondez aux demandes en attente avant de changer de session.
 
-Gérez les plugins, outils et compétences du workbench ouvert avec `/plugins`, `/tools` et `/skills`. Tapez pour filtrer, choisissez avec ↑/↓ et appuyez sur Entrée pour les détails et les actions. Entrée applique l’action, F5 actualise la liste et Échap revient en arrière. Les changements s’appliquent aux tours suivants. Chaque commande accepte aussi `list`, `info <id>`, `enable <id>` et `disable <id>`. `/skills show <name>` affiche le texte de la compétence localement.
+### Plugins, outils et compétences
+
+Gérez les plugins, outils et compétences du workbench ouvert avec `/plugins`, `/tools` et `/skills`. Tapez pour filtrer, choisissez avec ↑/↓ et appuyez sur Entrée pour les détails et les actions. Entrée applique l’action, F5 actualise la liste et Échap revient en arrière.
+
+Les changements s’appliquent aux tours suivants. Chaque commande accepte aussi `list`, `info <id>`, `enable <id>` et `disable <id>`. `/skills show <name>` affiche le texte de la compétence localement.
 
 Dans `/tools`, appuyez sur Espace pour cocher ou décocher l’outil sélectionné. VERA enregistre immédiatement le changement dans le workbench.
 
-Dans `/plugins`, F3 ouvre le catalogue et F4 permet de saisir le chemin d’un dossier ou d’une archive ZIP. Utilisez `/plugins review <chemin absolu>` pour examiner le paquet et `/plugins install <chemin absolu>` pour l’installer dans le profil. `/plugins install catalog <id>` choisit un paquet du catalogue. `/plugins trust <id>` approuve la copie vérifiée du workbench sur cet ordinateur. Vérifiez le SHA-256, la source, les programmes et les règles avec ↑/↓. Tapez `oui` et appuyez sur Entrée pour confirmer ou sur Échap pour annuler. Activez les plugins séparément. `/plugins provision <id>` installe les programmes. `/plugins configure <id>` affiche les paramètres. Sélectionnez un secret et appuyez sur Entrée pour enregistrer ou remplacer les identifiants du profil. Saisissez les secrets uniquement dans le champ masqué. Sans stockage protégé, ils sont enregistrés sans chiffrement.
+Dans `/plugins`, F3 ouvre le catalogue et F4 permet de saisir le chemin d’un dossier ou d’une archive ZIP. Utilisez `/plugins review <chemin absolu>` pour examiner le paquet et `/plugins install <chemin absolu>` pour l’installer dans le profil. `/plugins install catalog <id>` choisit un paquet du catalogue. `/plugins trust <id>` approuve la copie vérifiée du workbench sur cet ordinateur. Vérifiez le SHA-256, la source, les programmes et les règles avec ↑/↓.
+
+Tapez `oui` et appuyez sur Entrée pour confirmer ou sur Échap pour annuler. Activez les plugins séparément. `/plugins provision <id>` installe les programmes. `/plugins configure <id>` affiche les paramètres. Sélectionnez un secret et appuyez sur Entrée pour enregistrer ou remplacer les identifiants du profil. Saisissez les secrets uniquement dans le champ masqué. Sans stockage protégé, ils sont enregistrés sans chiffrement.
+
+### Paramètres
 
 `/settings` ouvre les préférences du profil partagé. Sélectionnez Langue, appuyez sur Entrée, choisissez la langue et confirmez avec Entrée. Relancez le terminal. L’option `--lang` est prioritaire.
 
-Ouvrez Accès web pour choisir le moteur et l’authentification. Saisissez la clé dans le champ masqué. Le test respecte le réglage d’accès web enregistré. Échap interrompt le test ou revient en arrière. Réglez le navigateur interactif séparément pour le profil et le workbench. Installez le navigateur dans Desktop. Enregistrez ou annulez les modifications ; l’enregistrement remplace une clé enregistrée. La suppression d’une clé prend effet dès sa confirmation. Sans stockage sécurisé, la clé est enregistrée sans chiffrement.
+Ouvrez Accès web pour choisir le moteur et l’authentification. Saisissez la clé dans le champ masqué. Le test respecte le réglage d’accès web enregistré. Échap interrompt le test ou revient en arrière. Réglez le navigateur interactif séparément pour le profil et le workbench.
 
-`/advanced` ouvre les limites et les options avancées du workbench. Les deux commandes acceptent `profile`, `workbench` ou `session`. Utilisez ←/→ ou commencez par `/settings profile`, `/settings workbench` ou `/settings session`. Tapez pour filtrer, choisissez avec ↑/↓ et appuyez sur Entrée pour modifier, puis à nouveau pour enregistrer. Suppr retire la valeur locale, F5 actualise et Échap revient en arrière. Le modèle et les autorisations par défaut concernent les nouvelles sessions. Utilisez `/permissions` pour la session en cours. Lisez l’avertissement avant d’activer Bypass.
+Installez le navigateur dans Desktop. Enregistrez ou annulez les modifications ; l’enregistrement remplace une clé enregistrée. La suppression d’une clé prend effet dès sa confirmation. Sans stockage sécurisé, la clé est enregistrée sans chiffrement.
+
+`/advanced` ouvre les limites et les options avancées du workbench. Les deux commandes acceptent `profile`, `workbench` ou `session`. Utilisez ←/→ ou commencez par `/settings profile`, `/settings workbench` ou `/settings session`. Tapez pour filtrer, choisissez avec ↑/↓ et appuyez sur Entrée pour modifier, puis à nouveau pour enregistrer.
+
+Suppr retire la valeur locale, F5 actualise et Échap revient en arrière. Le modèle et les autorisations par défaut concernent les nouvelles sessions. Utilisez `/permissions` pour la session en cours. Lisez l’avertissement avant d’activer Bypass.
+
+### Ligne d’état et contexte
 
 Sous le brouillon figurent le modèle, le raisonnement disponible, le contexte utilisé et les autorisations. `/status` affiche les détails. `~` marque une estimation et `—` une valeur inconnue. Les pourcentages rapportent la taille de la requête à la fenêtre complète ou au budget d’entrée.
 
@@ -92,10 +116,18 @@ Ouvrez `/statusline` ou choisissez `statusline` dans `/settings`. Utilisez ←/�
 
 Utilisez `/context` pour consulter la part utilisée de la fenêtre de contexte et du budget d’entrée. `~` indique une estimation. Confirmez `/compact` pour résumer l’historique sans modifier la conversation. Si le résumé est indisponible, VERA en indique la raison lorsqu’elle est connue.
 
+### Export, import et nouveautés
+
 Avec `/export`, choisissez Markdown ou JSON et saisissez le chemin absolu d’un nouveau fichier `.md` ou `.json` hors de `.vera` et du profil VERA. Vérifiez la destination ; l’export contient la session telle qu’elle est enregistrée. Entrée confirme l’export ou le résumé et Échap annule l’opération avant son démarrage.
 
-L’en-tête affiche la version installée et ses nouveautés. Consultez les notes fournies avec `/changelog` et les raccourcis avec `/hotkeys`. Si la vérification est activée, les mises à jour disponibles apparaissent aussi. Page haut et Page bas font défiler la conversation, y compris les derniers messages d’une session reprise. Ctrl+Fin revient aux nouveaux messages. `/reload` actualise les paramètres, extensions et compétences de l’atelier. `/login` et `/logout` ouvrent la confirmation ChatGPT dans le profil partagé. `/quit` permet aussi de quitter.
+L’en-tête affiche la version installée et ses nouveautés. Consultez les notes fournies avec `/changelog` et les raccourcis avec `/hotkeys`. Si la vérification est activée, les mises à jour disponibles apparaissent aussi. Page haut et Page bas font défiler la conversation, y compris les derniers messages d’une session reprise.
 
-Indiquez à `/import` le chemin absolu d’un export JSON VERA local hors du profil et de `.vera` (8 Mio et 20 000 événements maximum). Vérifiez le fichier, son empreinte, le nombre de messages et l’atelier de destination. Échap annule. Entrée crée une session distincte avec le texte de l’utilisateur et de l’assistant. VERA ignore les pièces jointes, les opérations et les autorisations. Vos prochains messages pourront envoyer cet historique au fournisseur choisi. Importez uniquement des conversations fiables.
+Ctrl+Fin revient aux nouveaux messages. `/reload` actualise les paramètres, extensions et compétences de l’atelier. `/login` et `/logout` ouvrent la confirmation ChatGPT dans le profil partagé. `/quit` permet aussi de quitter.
+
+Indiquez à `/import` le chemin absolu d’un export JSON VERA local hors du profil et de `.vera` (8 Mio et 20 000 événements maximum). Vérifiez le fichier, son empreinte, le nombre de messages et l’atelier de destination. Échap annule.
+
+Entrée crée une session distincte avec le texte de l’utilisateur et de l’assistant. VERA ignore les pièces jointes, les opérations et les autorisations. Vos prochains messages pourront envoyer cet historique au fournisseur choisi. Importez uniquement des conversations fiables.
+
+### Décisions
 
 Appuyez sur F2 pour examiner une demande. Saisissez `approve` ou `deny`. Si un mot de confirmation apparaît, saisissez `approve` suivi de ce mot. Pour répondre à une question, entrez le numéro du choix, une réponse libre ou `/cancel`. Échap revient au brouillon. Quittez le terminal avec `/exit` ou Ctrl+C. Avec `/text 2`, vous envoyez le texte littéral `2`.

@@ -64,27 +64,51 @@ vera-cli chat --workbench "./board" --provider custom --base-url http://localhos
 
 Enter trimite fiecare mesaj în aceeași sesiune. Esc anulează tura activă, inclusiv atunci când aceasta așteaptă o decizie. Ctrl+C închide conversația. Pentru a o relua, folosește identificatorul afișat cu `--session` și același workbench.
 
-Rulează `vera-cli chat --workbench "./board"` pentru a folosi profilul, modelul, instrumentele, pluginurile și abilitățile din VERA Desktop. Cu `--model <provider/model>` alegi un model pentru sesiunea curentă. Pentru abonamentul ChatGPT adaugă `--provider chatgpt`. VERA folosește autentificarea salvată sau deschide browserul când este nevoie. Dacă browserul nu revine, lipește adresa finală de redirecționare în terminal și apasă Enter. Intrarea este ascunsă. Esc sau Ctrl+C anulează autentificarea.
+Rulează `vera-cli chat --workbench "./board"` pentru a folosi profilul, modelul, instrumentele, pluginurile și abilitățile din VERA Desktop. Cu `--model <provider/model>` alegi un model pentru sesiunea curentă. Pentru abonamentul ChatGPT adaugă `--provider chatgpt`.
+
+VERA folosește autentificarea salvată sau deschide browserul când este nevoie. Dacă browserul nu revine, lipește adresa finală de redirecționare în terminal și apasă Enter. Intrarea este ascunsă. Esc sau Ctrl+C anulează autentificarea.
+
+### Comenzi
 
 Tastează `/` pentru lista de comenzi și primele litere pentru a o filtra. Folosește ↑/↓ pentru selecție, Tab pentru completarea numelui, Enter pentru executare și Esc pentru a continua editarea.
 
 Dintr-un workbench sau un subfolder al său, rulează `vera-cli` pentru a deschide o sesiune. Cu `/help` vezi comenzile, iar cu `/status` vezi workbench-ul, sesiunea și modelul. Folosește `/model` sau `/reasoning`, săgețile și Enter pentru a selecta.
 
-Folosește `/providers` pentru ChatGPT, OpenAI, un furnizor găzduit, LM Studio sau un server compatibil OpenAI. Alege conexiunea pentru editare, testare, selectarea modelelor sau deconectare. Testul trimite cereri către furnizor. Spațiu bifează un model, iar Enter salvează selecția în profil. Pentru prima conexiune locală, folosește `/providers add lmstudio`, introdu numele și URL-ul serverului, apoi alege modelul și verifică limitele de tokeni. Ctrl+U golește câmpul. Introdu chei API și URL-uri de redirecționare numai în câmpul ascuns. Fără stocare protejată câmpul afișează Necriptat, iar cheia se salvează necriptată.
+### Furnizori
+
+Folosește `/providers` pentru ChatGPT, OpenAI, un furnizor găzduit, LM Studio sau un server compatibil OpenAI. Alege conexiunea pentru editare, testare, selectarea modelelor sau deconectare. Testul trimite cereri către furnizor. Spațiu bifează un model, iar Enter salvează selecția în profil.
+
+Pentru prima conexiune locală, folosește `/providers add lmstudio`, introdu numele și URL-ul serverului, apoi alege modelul și verifică limitele de tokeni. Ctrl+U golește câmpul. Introdu chei API și URL-uri de redirecționare numai în câmpul ascuns. Fără stocare protejată câmpul afișează Necriptat, iar cheia se salvează necriptată.
+
+### Workbench-uri și sesiuni
 
 Cu `/workbench` deschizi un workbench recent sau introduci calea folderului. `/new` pornește o sesiune, iar `/resume` listează conversațiile active din workbench. Poți folosi și `/resume <id>`. Folosește `/rename` pentru titlu și confirmă `/archive` cu Enter. Esc anulează. Încheie tura curentă și răspunde cererilor în așteptare înainte de a schimba sesiunea.
 
-Gestionează pluginurile, instrumentele și skill-urile workbench-ului curent cu `/plugins`, `/tools` și `/skills`. Tastează pentru a filtra, selectează cu ↑/↓ și apasă Enter pentru detalii și acțiuni. Enter aplică acțiunea, F5 reîncarcă lista și Esc revine. Modificările se aplică turelor următoare. Poți folosi și `list`, `info <id>`, `enable <id>` sau `disable <id>` după fiecare comandă. `/skills show <name>` afișează local textul skill-ului.
+### Pluginuri, instrumente și skill-uri
+
+Gestionează pluginurile, instrumentele și skill-urile workbench-ului curent cu `/plugins`, `/tools` și `/skills`. Tastează pentru a filtra, selectează cu ↑/↓ și apasă Enter pentru detalii și acțiuni.
+
+Enter aplică acțiunea, F5 reîncarcă lista și Esc revine. Modificările se aplică turelor următoare. Poți folosi și `list`, `info <id>`, `enable <id>` sau `disable <id>` după fiecare comandă. `/skills show <name>` afișează local textul skill-ului.
 
 În `/tools`, apasă Spațiu pentru a bifa sau debifa instrumentul selectat. VERA salvează imediat alegerea în workbench.
 
-În `/plugins`, apasă F3 pentru catalog sau F4 pentru un dosar sau o arhivă ZIP. Cu `/plugins review <cale absolută>` verifici pachetul, iar cu `/plugins install <cale absolută>` îl instalezi în profil. `/plugins install catalog <id>` alege un pachet din catalog. `/plugins trust <id>` autorizează copia verificată din workbench pe acest calculator. Verifică SHA-256, sursa, definițiile programelor și regulile cu ↑/↓. Scrie `da` și apasă Enter pentru confirmare sau Esc pentru anulare. Activează separat pluginurile. `/plugins provision <id>` configurează programele. `/plugins configure <id>` afișează setările declarate. Selectează un secret și apasă Enter pentru a adăuga sau înlocui datele de autentificare din profil. Introdu secretele doar în câmpul ascuns. Fără stocare protejată, datele se salvează necriptate.
+În `/plugins`, apasă F3 pentru catalog sau F4 pentru un dosar sau o arhivă ZIP. Cu `/plugins review <cale absolută>` verifici pachetul, iar cu `/plugins install <cale absolută>` îl instalezi în profil. `/plugins install catalog <id>` alege un pachet din catalog. `/plugins trust <id>` autorizează copia verificată din workbench pe acest calculator. Verifică SHA-256, sursa, definițiile programelor și regulile cu ↑/↓.
+
+Scrie `da` și apasă Enter pentru confirmare sau Esc pentru anulare. Activează separat pluginurile. `/plugins provision <id>` configurează programele. `/plugins configure <id>` afișează setările declarate. Selectează un secret și apasă Enter pentru a adăuga sau înlocui datele de autentificare din profil. Introdu secretele doar în câmpul ascuns. Fără stocare protejată, datele se salvează necriptate.
+
+### Setări
 
 `/settings` deschide preferințele profilului comun. Alege Limbă, apasă Enter, selectează limba și confirmă cu Enter. Repornește terminalul pentru aplicare. Opțiunea explicită `--lang` are prioritate.
 
-Deschide Acces web și alege furnizorul și autentificarea. Introdu cheia în câmpul mascat. Testul conexiunii respectă starea salvată a accesului web. Esc oprește testul sau revine la meniul anterior. Configurează browserul interactiv separat pentru profil și workbench. Instalează browserul din Desktop. Salvează aplică modificările și înlocuiește o cheie salvată, iar Anulează le abandonează. Ștergerea cheii se aplică imediat după confirmare. Dacă stocarea securizată nu este disponibilă, cheia se salvează necriptată.
+Deschide Acces web și alege furnizorul și autentificarea. Introdu cheia în câmpul mascat. Testul conexiunii respectă starea salvată a accesului web. Esc oprește testul sau revine la meniul anterior. Configurează browserul interactiv separat pentru profil și workbench.
 
-`/advanced` deschide limitele workbench-ului și opțiunile avansate. Ambele comenzi acceptă `profile`, `workbench` sau `session`. Folosește ←/→ sau pornește cu `/settings profile`, `/settings workbench` ori `/settings session`. Tastează pentru a filtra, selectează cu ↑/↓ și apasă Enter pentru editare, apoi din nou pentru salvare. Del elimină valoarea locală, F5 reîncarcă, iar Esc revine. Modelul și permisiunile implicite se aplică sesiunilor noi. Folosește `/permissions` pentru sesiunea curentă. Citește avertismentul înainte să activezi Bypass.
+Instalează browserul din Desktop. Salvează aplică modificările și înlocuiește o cheie salvată, iar Anulează le abandonează. Ștergerea cheii se aplică imediat după confirmare. Dacă stocarea securizată nu este disponibilă, cheia se salvează necriptată.
+
+`/advanced` deschide limitele workbench-ului și opțiunile avansate. Ambele comenzi acceptă `profile`, `workbench` sau `session`. Folosește ←/→ sau pornește cu `/settings profile`, `/settings workbench` ori `/settings session`.
+
+Tastează pentru a filtra, selectează cu ↑/↓ și apasă Enter pentru editare, apoi din nou pentru salvare. Del elimină valoarea locală, F5 reîncarcă, iar Esc revine. Modelul și permisiunile implicite se aplică sesiunilor noi. Folosește `/permissions` pentru sesiunea curentă. Citește avertismentul înainte să activezi Bypass.
+
+### Linia de stare și contextul
 
 Sub mesaj vezi modelul, raționamentul disponibil, contextul utilizat și permisiunile. `/status` arată detaliile. `~` indică o estimare, iar `—` o valoare necunoscută. Procentele raportează dimensiunea cererii la fereastra completă sau la bugetul de intrare.
 
@@ -92,10 +116,18 @@ Deschide `/statusline` sau alege `statusline` în `/settings`. Cu ←/→ alegi 
 
 Folosește `/context` pentru a vedea utilizarea contextului și a bugetului de intrare. `~` indică o estimare. Confirmă `/compact` pentru a rezuma istoricul fără a modifica conversația. Dacă sesiunea nu poate fi compactată, VERA afișează motivul cunoscut.
 
+### Export, import și noutăți
+
 Folosește `/export` pentru a alege Markdown sau JSON. Introdu calea absolută a unui fișier nou `.md` sau `.json` în afara folderului `.vera` și a profilului VERA. Verifică destinația; exportul conține sesiunea așa cum este salvată. Enter confirmă exportul sau compactarea, iar Esc anulează operația înainte de pornire.
 
-În antet vezi versiunea instalată și noutățile. Deschide `/changelog` pentru notele versiunilor și `/hotkeys` pentru scurtături. Dacă verificarea este activată, apare și versiunea disponibilă pentru actualizare. Page Up și Page Down derulează conversația, inclusiv mesajele recente dintr-o sesiune reluată. Ctrl+End revine la mesajele noi. `/reload` reîncarcă setările, pluginurile și abilitățile workbench-ului. `/login` și `/logout` deschid confirmarea pentru ChatGPT în profilul comun. Poți ieși și cu `/quit`.
+În antet vezi versiunea instalată și noutățile. Deschide `/changelog` pentru notele versiunilor și `/hotkeys` pentru scurtături. Dacă verificarea este activată, apare și versiunea disponibilă pentru actualizare.
 
-Folosește `/import` cu calea absolută a unui export JSON VERA local din afara profilului și a folderului `.vera` (maximum 8 MiB și 20.000 de evenimente). Verifică fișierul, amprenta, numărul de mesaje și workbench-ul de destinație. Esc anulează. Enter creează o sesiune nouă cu textul utilizatorului și al asistentului. VERA ignoră atașamentele, operațiile și permisiunile. La următorul mesaj, istoricul poate ajunge la furnizorul selectat. Importă doar conversații de încredere.
+Page Up și Page Down derulează conversația, inclusiv mesajele recente dintr-o sesiune reluată. Ctrl+End revine la mesajele noi. `/reload` reîncarcă setările, pluginurile și abilitățile workbench-ului. `/login` și `/logout` deschid confirmarea pentru ChatGPT în profilul comun. Poți ieși și cu `/quit`.
+
+Folosește `/import` cu calea absolută a unui export JSON VERA local din afara profilului și a folderului `.vera` (maximum 8 MiB și 20.000 de evenimente). Verifică fișierul, amprenta, numărul de mesaje și workbench-ul de destinație. Esc anulează.
+
+Enter creează o sesiune nouă cu textul utilizatorului și al asistentului. VERA ignoră atașamentele, operațiile și permisiunile. La următorul mesaj, istoricul poate ajunge la furnizorul selectat. Importă doar conversații de încredere.
+
+### Decizii
 
 Când VERA solicită o decizie, apasă F2 pentru a examina cererea. Scrie `approve` sau `deny`. Dacă apare un cuvânt de confirmare, scrie `approve` urmat de acel cuvânt. La o întrebare, introdu numărul opțiunii, un răspuns liber sau `/cancel`. Esc revine la ciornă. Închide terminalul cu `/exit` sau Ctrl+C. Cu `/text 2` trimiți textul literal `2`.

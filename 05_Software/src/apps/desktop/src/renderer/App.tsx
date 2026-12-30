@@ -61,6 +61,7 @@ import { usePreferences } from "./hooks/use-preferences.js";
 import { useRunPresentation } from "./hooks/use-run-presentation.js";
 import { useSessionActivity } from "./hooks/use-session-activity.js";
 import { ATTACHMENT_LIMIT, addAttachment } from "./lib/attachments.js";
+import { setSystemLocale } from "./lib/date-locale.js";
 import { removeTabs } from "./lib/document-tabs-store.js";
 import { screenHelpPage } from "./lib/help-pages.js";
 import { playNotificationSound } from "./lib/notification-sound.js";
@@ -531,7 +532,14 @@ export function App() {
     ],
   );
   const focusHeading = useCallback((node: HTMLHeadingElement | null) => node?.focus(), []);
-  const info = useQuery({ queryKey: ["app.info"], queryFn: () => api.getAppInfo() });
+  const info = useQuery({
+    queryKey: ["app.info"],
+    queryFn: async () => {
+      const result = await api.getAppInfo();
+      setSystemLocale(result.systemLocale);
+      return result;
+    },
+  });
   const { snapshot, mutation } = usePreferences(info.data?.locale ?? "en");
   const [settingsSaveSection, setSettingsSaveSection] = useState<string>();
   const emptyCanvas =

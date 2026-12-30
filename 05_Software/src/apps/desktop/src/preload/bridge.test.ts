@@ -23,6 +23,7 @@ const info: Response<"app.info"> = {
   testBuild: false,
   signing: "unsigned" as const,
   locale: "en",
+  systemLocale: "en-US",
 };
 function fixture(hasUserActivation?: () => boolean) {
   const listeners = new Set<(event: unknown, payload: unknown) => void>();

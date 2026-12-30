@@ -829,6 +829,7 @@
     "messagePlaceholder": "Ask VERA about your project…",
     "messagePlaceholderRole": "{{role}}: ask about your project…",
     "defaultModelShort": "Default model",
+    "defaultModelNamed": "Default: {{model}}",
     "contextUnknown": "Context usage is not available yet",
     "contextPercent": "Context window used: {{percent}}%",
     "inputBudgetPercent": "Input budget used: {{percent}}%",
@@ -949,6 +950,7 @@
   },
   "approval": {
     "card": "Change approval",
+    "bytes_one": "{{count}} byte",
     "bytes": "{{count}} bytes",
     "diff": "Unified diff",
     "diffUnavailable": "Diff preview unavailable.",
@@ -1573,7 +1575,7 @@
     "decode_register": "Decode a captured register value using a local JSON definition, with exact field values and cited sources. Reads no device. Outside input paths require Bypass; VERA application data is refused.",
     "parts_search": "Search the enabled supplier catalogs (Mouser, DigiKey, TME, Farnell, Rutronik) by keyword or part number. Needs Web access, the official parts-search plugin and a supplier set up in the plugin's Configuration on the Plugins page.",
     "help": "Read VERA's own help pages and the help of the workbench's enabled plugins, to answer questions about VERA. Read-only.",
-    "run_command": "Run shell commands with approval in Ask and Auto-edit, or without asking in Bypass.",
+    "run_command": "Run shell commands in Ask and Auto-edit after approval, or at once when you allowed them or in Bypass.",
     "terminal_read": "Read recent user terminal output only with consent for that terminal."
   },
   "projects": {
@@ -2036,6 +2038,7 @@
     "installResult": {
       "title": "Install with dependencies",
       "manual": "Not everything is ready: install vendor programs with their guide, then check again.",
+      "enable": "To use an installed plugin, check it in Edit workbench → Plugins and select Save.",
       "checkAgain": "Check again",
       "close": "Close"
     },

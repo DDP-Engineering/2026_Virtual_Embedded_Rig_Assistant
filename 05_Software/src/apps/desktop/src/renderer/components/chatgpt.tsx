@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
+import { dateLocale } from "../lib/date-locale.js";
 import { ErrorMessage } from "./error-message.js";
 import { ProviderTest } from "./provider-test.js";
 
@@ -85,7 +86,7 @@ export function Chatgpt({ disabled, test }: { disabled: boolean; test?: { model:
         <p>
           {new Date(state.expiresAt).getTime() > Date.now()
             ? t("chatgpt.expires", {
-                time: new Intl.DateTimeFormat(i18n.language, {
+                time: new Intl.DateTimeFormat(dateLocale(i18n.language), {
                   dateStyle: "medium",
                   timeStyle: "short",
                 }).format(new Date(state.expiresAt)),

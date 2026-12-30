@@ -232,6 +232,15 @@ it("moves sessions among their siblings and disables Move at a sibling-group edg
   expect(move).toHaveBeenCalledWith(id(2), 1);
 });
 
+it("keeps the number of a branch outside the part of a long title that is cut", async () => {
+  const title = "Bring-up of the second UART on the evaluation board (2)";
+  const view = await render([session(1, { title }), session(2, { title: "Notes (draft)" })]);
+  const name = row(view, 1)?.querySelector("strong");
+  expect(name?.textContent).toBe(title);
+  expect(name?.querySelector("[data-session-number]")?.textContent).toBe(" (2)");
+  expect(row(view, 2)?.querySelector("[data-session-number]")).toBeNull();
+});
+
 it("names a cut title and why row actions wait, and clears the export notice after a few seconds (U18)", async () => {
   const title = "Bring-up of the second UART on the evaluation board";
   const view = await render([session(1, { title, status: "running" }), session(2)]);

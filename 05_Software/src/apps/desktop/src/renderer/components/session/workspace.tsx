@@ -572,6 +572,7 @@ export function SessionWorkspace({
           dictationMode={dictationMode}
           chatVisible={shown}
           workbenchId={workbenchId}
+          defaultModelRef={defaultModelRef}
           nextStepInput={nextStepInput}
           nextStepOnTab={nextStepOnTab}
           state={controls.state}

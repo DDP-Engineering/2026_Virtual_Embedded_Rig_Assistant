@@ -97,6 +97,19 @@ it("keeps live text when the cursor has not changed and avoids full snapshot pol
   expect(sessionSubscriptions()).toHaveLength(1);
   expect(vi.mocked(api.invoke).mock.calls.filter(([channel]) => channel === "session.get")).toHaveLength(1);
 });
+it("stops checking while the window is hidden and catches up when it is focused", async () => {
+  await mount();
+  const checks = () => vi.mocked(api.invoke).mock.calls.length;
+  const before = checks();
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  await tick();
+  await tick();
+  expect(checks()).toBe(before);
+  hidden.mockRestore();
+  await act(async () => window.dispatchEvent(new Event("focus")));
+  expect(checks()).toBe(before + 1);
+});
+
 it("does not apply a stale snapshot over newer live events", async () => {
   await mount();
   events.push({ type: "tool.done", callId: "download", ok: true, summary: "Done", durationMs: 1 });
