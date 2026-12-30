@@ -489,28 +489,59 @@ it("prefers a found tool and installs one shared fallback archive only after fin
   );
 });
 
-it("does not replace a discovered tool whose probe is unsupported or unreadable", async () => {
-  const base = await mkdtemp(join(tmpdir(), "vera-find-bad-"));
+it("offers the pinned download beside a found tool out of range and uses it once the user installs it (REQ-FUNC-20b10001)", async () => {
+  const base = await mkdtemp(join(tmpdir(), "vera-find-range-"));
   roots.push(base);
   await executable(join(base, "tool"));
+  const bytes = strToU8("tool");
   const s = await setup({
     programs: {
       tool: {
         install: {
           find: { linux: [join(base, "tool")] },
-          download: { "linux-x64": { url: "https://h.test/tool", sha256: "a".repeat(64) } },
+          download: { "linux-x64": { url: "https://h.test/tool", sha256: sha(bytes) } },
         },
         version: { args: ["--version"], match: "(\\d+\\.\\d+)", range: ">=2.40" },
       },
     },
   });
+  s.served.set("https://h.test/tool", () => new Response(bytes));
   s.host.handle = (p) => {
-    p.print("2.39\n");
+    p.print(p.executable === join(base, "tool") ? "2.39\n" : "2.46\n");
     p.finish(ok);
   };
-  expect((await s.provisioner.install("tools"))[0]).toMatchObject({ state: "unavailable", problem: "range" });
-  s.host.handle = (p) => p.finish(ok);
+  expect((await s.provisioner.statuses("tools"))[0]).toMatchObject({
+    state: "unavailable",
+    problem: "range",
+    version: "2.39",
+    downloadAvailable: true,
+  });
+  expect(s.fetches).toEqual([]);
+  expect((await s.provisioner.install("tools"))[0]).toMatchObject({ state: "ready", version: "2.46" });
   s.provisioner.invalidate();
+  expect((await s.provisioner.resolve(await s.store.load("tools"), "tool"))?.executable).toContain(
+    sha(bytes),
+  );
+  expect(s.fetches).toHaveLength(1);
+});
+
+it("does not replace a discovered tool whose probe is unreadable", async () => {
+  const base = await mkdtemp(join(tmpdir(), "vera-find-bad-"));
+  roots.push(base);
+  await executable(join(base, "tool"));
+  const bytes = strToU8("tool");
+  const s = await setup({
+    programs: {
+      tool: {
+        install: {
+          find: { linux: [join(base, "tool")] },
+          download: { "linux-x64": { url: "https://h.test/tool", sha256: sha(bytes) } },
+        },
+        version: { args: ["--version"], match: "(\\d+\\.\\d+)", range: ">=2.40" },
+      },
+    },
+  });
+  s.host.handle = (p) => p.finish(ok);
   expect((await s.provisioner.install("tools"))[0]).toMatchObject({
     state: "unavailable",
     problem: "version",
@@ -1370,6 +1401,31 @@ it("finds programs on PATH and through globs, highest name first", async () => {
   s.provisioner.invalidate();
   await s.provisioner.resolve(plugin, "git");
   expect(s.host.programs.length).toBe(spawned + 1);
+});
+
+it("passes over a found version outside the range while a later one is inside it (REQ-FUNC-c9dde429)", async () => {
+  const windows = process.platform === "win32";
+  const base = await mkdtemp(join(tmpdir(), "vera-find-"));
+  roots.push(base);
+  const file = (folder: string) => join(base, folder, windows ? "tool.exe" : "tool");
+  for (const folder of ["tool-3.0", "tool-2.1", "tool-2.0"]) await executable(file(folder));
+  const tool = find({ [windows ? "windows" : "linux"]: [`${base.replaceAll("\\", "/")}/tool-*`] });
+  const s = await setup({
+    programs: { tool: { ...tool, version: { ...tool.version, range: ">=2,<3" } } },
+    hostPlatform: windows ? "win32" : "linux",
+  });
+  s.host.handle = (process) => {
+    process.print(`git version ${/tool-(\d\.\d)/.exec(process.executable)?.[1]}.0\n`);
+    process.finish(ok);
+  };
+  expect(await s.provisioner.statuses("tools")).toMatchObject([
+    { state: "ready", version: "2.1.0", path: file("tool-2.1") },
+  ]);
+  for (const folder of ["tool-2.1", "tool-2.0"]) await rm(file(folder));
+  s.provisioner.invalidate();
+  expect(await s.provisioner.statuses("tools")).toMatchObject([
+    { state: "unavailable", problem: "range", version: "3.0.0" },
+  ]);
 });
 
 it("expands %NAME% and accepts only .exe files on Windows", async () => {

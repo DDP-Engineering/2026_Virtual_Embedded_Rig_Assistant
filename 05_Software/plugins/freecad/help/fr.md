@@ -4,7 +4,7 @@ Ce plugin permet à l’agent de concevoir et de contrôler des pièces mécaniq
 
 ## Ce dont il a besoin
 
-- **FreeCAD 1.1.** Sous Windows, **Install dependencies** télécharge FreeCAD 1.1.4 officiel épinglé (environ 420 Mo) dans le dossier de programmes de VERA ; VERA trouve aussi votre propre installation de FreeCAD 1.1. Sous Ubuntu, installez FreeCAD 1.1 vous-même (PPA FreeCAD, ou l’AppImage officielle extraite avec `--appimage-extract`, son `usr/bin` dans le `PATH`). La section **Dependencies** de la page du plugin indique ce qui a été trouvé.
+- **FreeCAD 1.1 ou 26.3.** Sous Windows, **Install dependencies** télécharge FreeCAD 1.1.4 officiel épinglé (environ 420 Mo) dans le dossier de programmes de VERA ; VERA trouve aussi votre propre installation et ignore les autres versions. Sous Ubuntu, installez l’une d’elles vous-même (PPA FreeCAD, ou l’AppImage officielle extraite avec `--appimage-extract`, son `usr/bin` dans le `PATH`). La section **Dependencies** de la page du plugin indique ce qui a été trouvé.
 - **freecad-tool**, un script Python du plugin, que VERA installe lui-même. L’agent passe toujours par lui.
 - Aucun matériel et aucune configuration.
 
@@ -28,7 +28,7 @@ Toutes les opérations de freecad-tool sont classées **Safe** : FreeCAD travail
 
 ## Limites
 
-- Windows x64 et Linux x64 ; FreeCAD 1.1 (vérifié avec 1.1.4).
+- Windows x64 et Linux x64 ; FreeCAD 1.1 ou 26.3.
 - FreeCAD s’exécute en mode sans échec : vos extensions, macros et préférences FreeCAD n’interviennent pas. Les documents contenant des objets Python extérieurs à FreeCAD, des valeurs Python sérialisées par pickle ou des liens vers d’autres fichiers sont refusés.
 - Deux gabarits (boîtier et équerre en L) ; les dessins sont en SVG, pas en PDF. Pas de FAO, de G-code ni de pilotage d’imprimante.
 - Les résultats décrivent le modèle FreeCAD, pas une pièce mesurée, et ne constituent pas une certification mécanique.

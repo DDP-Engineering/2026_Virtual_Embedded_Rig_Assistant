@@ -187,6 +187,97 @@ it("publishes the official freecad package with a pinned FreeCAD, its rules, ski
   }
 });
 
+describe("the FreeCAD version (REQ-PLAT-3bdd7944)", () => {
+  const search = (installs: Record<string, string>, where = "folders") => {
+    const code = `
+import atexit, json, os, shutil, sys, tempfile
+sys.path.insert(0, sys.argv[1])
+from freecad_support import engine
+from freecad_support.request import Refused
+installs = json.loads(sys.argv[2])
+base = os.path.realpath(tempfile.mkdtemp())
+atexit.register(shutil.rmtree, base)
+name = "freecadcmd.exe" if sys.platform == "win32" else "freecadcmd"
+paths = {}
+for folder, text in installs.items():
+    os.makedirs(os.path.join(base, folder, "bin"))
+    path = os.path.normpath(os.path.join(base, folder, "bin", name))
+    open(path, "w").close()
+    paths[path] = text
+class Done:
+    stderr = ""
+    def __init__(self, stdout): self.stdout = stdout
+engine.subprocess.run = lambda command, **_: Done(paths[command[0]])
+os.makedirs(os.path.join(base, "Programs"), exist_ok=True)
+os.environ.update(PATH="", ProgramFiles=base, LOCALAPPDATA=base)
+os.environ.pop("VERA_PROGRAM_FREECADCMD", None)
+if sys.argv[3] == "path-first":
+    os.environ["PATH"] = os.path.dirname(next(iter(paths)))
+elif sys.platform != "win32" or sys.argv[3] == "path":
+    os.environ["PATH"] = os.pathsep.join(os.path.dirname(p) for p in [*paths, *paths])
+try:
+    print(engine.locate().version)
+except Refused as error:
+    print(error.problems[0].message)
+`;
+    const done = spawnSync(
+      python,
+      ["-I", "-c", code, join(source, "scripts"), JSON.stringify(installs), where],
+      { encoding: "utf8" },
+    );
+    expect(done.stderr).toBe("");
+    return done.stdout.trim();
+  };
+
+  it("declares in plugin.yaml the span of the series that the tool accepts", async () => {
+    const m: PluginManifest = parse(await readFile(join(source, "plugin.yaml"), "utf8"));
+    const code =
+      "import sys; sys.path.insert(0, sys.argv[1]); from freecad_support import engine; print(engine.SUPPORTED)";
+    const listed = spawnSync(python, ["-I", "-c", code, join(source, "scripts")], { encoding: "utf8" });
+    const series = [...listed.stdout.matchAll(/\((\d+), (\d+)\)/g)].map((one) => [
+      Number(one[1]),
+      Number(one[2]),
+    ]);
+    expect(series).toEqual([
+      [1, 1],
+      [26, 3],
+    ]);
+    const { range, match } = m.programs.freecadcmd?.version ?? {};
+    expect(range).toBe(">=1.1,<26.4");
+    for (const text of ["26.3", "26.3.0", "1.1.4"])
+      expect(new RegExp(match as string).exec(`FreeCAD ${text} Revision: 1`)?.[1]).toBe(text);
+  });
+
+  it("passes over an unsupported version and reads versions of two and three numbers", () => {
+    expect(search({ "FreeCAD 27.0": "FreeCAD 27.0.1", "FreeCAD 1.1": "FreeCAD 1.1.4 Revision: 2" })).toBe(
+      "1.1.4",
+    );
+    expect(search({ "FreeCAD 26.3": "FreeCAD 26.3 Revision: 2" })).toBe("26.3");
+  });
+
+  it("prefers a supported program on the PATH over a newer folder", () => {
+    expect(search({ "FreeCAD 1.1": "FreeCAD 1.1.4", "FreeCAD 26.3": "FreeCAD 26.3.0" }, "path-first")).toBe(
+      "1.1.4",
+    );
+  });
+
+  it("names an installation that several places list only once", () => {
+    expect(search({ "FreeCAD 1.0": "FreeCAD 1.0.2" }, "path").match(/1\.0\.2/g)).toHaveLength(1);
+  });
+
+  it.runIf(windows)("takes the highest supported folder by number, across both program folders", () => {
+    expect(search({ "FreeCAD 1.1": "FreeCAD 1.1.4", "Programs/FreeCAD 26.3": "FreeCAD 26.3.0" })).toBe(
+      "26.3.0",
+    );
+    expect(search({ "FreeCAD 1.1.9": "FreeCAD 1.1.9", "FreeCAD 1.1.10": "FreeCAD 1.1.10" })).toBe("1.1.10");
+  });
+
+  it("names the found and the supported versions when none is supported", () => {
+    const message = search({ "FreeCAD 27.0": "FreeCAD 27.0.1", "FreeCAD 1.0": "FreeCAD 1.0.2" });
+    for (const text of ["27.0.1", "1.0.2", "1.1", "26.3", "Install"]) expect(message).toContain(text);
+  });
+});
+
 describe("refusals before FreeCAD runs (REQ-DATA-10208140, REQ-FUNC-b76fb22a)", () => {
   const offline = () => ({
     VERA_PROGRAM_FREECADCMD: join(fakeInstall, "bin", windows ? "freecadcmd.exe" : "freecadcmd"),
@@ -415,7 +506,7 @@ describe.runIf(freecad)("with FreeCAD", () => {
     expect(svg).toContain("Units mm");
     expect(svg).toContain("First angle projection");
     expect(svg).toContain("sensor-box");
-    expect(svg).toContain("FreeCAD 1.1");
+    expect(svg).toMatch(/FreeCAD (1\.1|26\.3)\./);
     expect(svg).toContain(">66<");
   });
 
@@ -963,7 +1054,7 @@ describe.runIf(freecad)("fea with FreeCAD", () => {
       faces: { for: string; faces: { face: string; center: number[]; area: number }[] }[];
     };
     expect(result.material.source).toContain("test value");
-    expect(result.versions.freecad).toMatch(/^1\.1\./);
+    expect(result.versions.freecad).toMatch(/^(1\.1|26\.3)\./);
     expect(result.versions.calculix).toMatch(/^2\.\d+/);
     expect(result.versions.gmsh).toMatch(/^4\./);
     expect(levels(solidRun).map((l) => l.size)).toEqual([4, 2.6667, 1.7778]);

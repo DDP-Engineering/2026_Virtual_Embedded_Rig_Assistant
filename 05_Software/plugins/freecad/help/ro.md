@@ -4,7 +4,7 @@ Acest plugin îi permite agentului să proiecteze și să verifice piese mecanic
 
 ## Ce îi trebuie
 
-- **FreeCAD 1.1.** Pe Windows, **Install dependencies** descarcă FreeCAD 1.1.4 oficial, fixat (circa 420 MB), în folderul de programe al VERA; VERA găsește și propria ta instalare FreeCAD 1.1. Pe Ubuntu instalează singur FreeCAD 1.1 (PPA-ul FreeCAD sau AppImage-ul oficial extras cu `--appimage-extract`, cu `usr/bin` în `PATH`). Secțiunea **Dependencies** din pagina pluginului arată ce s-a găsit.
+- **FreeCAD 1.1 sau 26.3.** Pe Windows, **Install dependencies** descarcă FreeCAD 1.1.4 oficial, fixat (circa 420 MB), în folderul de programe al VERA; VERA găsește și propria ta instalare și trece peste alte versiuni. Pe Ubuntu instalează singur una dintre ele (PPA-ul FreeCAD sau AppImage-ul oficial extras cu `--appimage-extract`, cu `usr/bin` în `PATH`). Secțiunea **Dependencies** din pagina pluginului arată ce s-a găsit.
 - **freecad-tool**, un script Python din plugin, pe care VERA îl instalează singur. Agentul lucrează mereu prin el.
 - Nu necesită hardware și nicio configurare.
 
@@ -28,7 +28,7 @@ Toate operațiile freecad-tool sunt evaluate **Safe**: FreeCAD rulează pe o cop
 
 ## Limite
 
-- Windows x64 și Linux x64; FreeCAD 1.1 (dovedit cu 1.1.4).
+- Windows x64 și Linux x64; FreeCAD 1.1 sau 26.3.
 - FreeCAD rulează în safe mode: addon-urile, macro-urile și preferințele tale FreeCAD nu participă. Documentele cu obiecte Python din afara FreeCAD, valori Python serializate cu pickle sau legături către alte fișiere sunt refuzate.
 - Două șabloane (carcasă și suport în L); desenele sunt SVG, nu PDF. Fără CAM, G-code sau controlul imprimantei.
 - Rezultatele descriu modelul FreeCAD, nu o piesă măsurată, și nu sunt o certificare mecanică.

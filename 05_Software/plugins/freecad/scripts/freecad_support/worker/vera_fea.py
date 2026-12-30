@@ -158,8 +158,11 @@ def _setup(doc, obj, req, size, level, workdir):
         fix = ObjectsFem.makeConstraintFixed(doc, f"Anchor_{level}")
         fix.References = [(obj, anchor)]
         an.addObject(fix)
+        # FreeCAD 26.3 renamed the initial temperature and heat flux properties.
+        renamed = tuple(int(part) for part in FreeCAD.Version()[:2]) >= (26, 3)
         init = ObjectsFem.makeConstraintInitialTemperature(doc, f"Initial_{level}")
-        init.initialTemperature = _temperature(req.get("initialTemperature", "20 degC"), "initialTemperature")
+        name = "InitialTemperature" if renamed else "initialTemperature"
+        setattr(init, name, _temperature(req.get("initialTemperature", "20 degC"), "initialTemperature"))
         an.addObject(init)
         for index, item in enumerate(req["temperatures"]):
             t = ObjectsFem.makeConstraintTemperature(doc, f"Temperature{index + 1}_{level}")
@@ -169,8 +172,8 @@ def _setup(doc, obj, req, size, level, workdir):
             sets["temperatures"].append(t.Name)
         for index, item in enumerate(req["heatFlux"]):
             h = ObjectsFem.makeConstraintHeatflux(doc, f"Flux{index + 1}_{level}")
-            h.ConstraintType = "DFlux"
-            h.DFlux = _q(item["flux"], "HeatFlux", f"heatFlux[{index}].flux")
+            h.ConstraintType = "Flux" if renamed else "DFlux"
+            setattr(h, "DistributedHeatFlux" if renamed else "DFlux", _q(item["flux"], "HeatFlux", f"heatFlux[{index}].flux"))
             h.References = [(obj, req["_faces"][f"heatFlux[{index}]"])]
             an.addObject(h)
         for index, item in enumerate(req["convection"]):

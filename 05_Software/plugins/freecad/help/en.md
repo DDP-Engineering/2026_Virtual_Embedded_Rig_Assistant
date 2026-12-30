@@ -4,7 +4,7 @@ This plugin lets the agent design and check mechanical parts with FreeCAD. It ge
 
 ## What it needs
 
-- **FreeCAD 1.1.** On Windows, **Install dependencies** downloads the pinned official FreeCAD 1.1.4 (about 420 MB) into VERA's program folder; VERA also finds your own FreeCAD 1.1 installation. On Ubuntu install FreeCAD 1.1 yourself (FreeCAD PPA, or the official AppImage extracted with `--appimage-extract` and its `usr/bin` on `PATH`). The **Dependencies** section of the plugin page shows what was found.
+- **FreeCAD 1.1 or 26.3.** On Windows, **Install dependencies** downloads the pinned official FreeCAD 1.1.4 (about 420 MB) into VERA's program folder; VERA also finds your own installation and passes over other versions. On Ubuntu install one of them yourself (FreeCAD PPA, or the official AppImage extracted with `--appimage-extract` and its `usr/bin` on `PATH`). The **Dependencies** section of the plugin page shows what was found.
 - **freecad-tool**, a Python script in the plugin, which VERA installs itself. The agent always works through it.
 - No hardware and no configuration.
 
@@ -28,7 +28,7 @@ All freecad-tool operations are rated **Safe**: FreeCAD runs on a copy of the mo
 
 ## Limits
 
-- Windows x64 and Linux x64; FreeCAD 1.1 (proven with 1.1.4).
+- Windows x64 and Linux x64; FreeCAD 1.1 or 26.3.
 - FreeCAD runs in safe mode: your FreeCAD addons, macros and preferences take no part. Documents holding Python objects from outside FreeCAD, pickled Python values or links to other files are refused.
 - Two templates (enclosure and L bracket); drawings are SVG, not PDF. No CAM, G-code or printer control.
 - Results describe FreeCAD's model, not a measured part, and are no mechanical certification.

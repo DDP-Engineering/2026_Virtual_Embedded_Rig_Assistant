@@ -14,9 +14,9 @@ from typing import Any
 
 from .request import Problem, Refused
 
-_VERSION = re.compile(r"FreeCAD (\d+)\.(\d+)\.(\d+)")
-MINIMUM = (1, 1)
-BELOW = (27, 0)
+_VERSION = re.compile(r"FreeCAD (\d+\.\d+(?:\.\d+)?)")
+# The release series on which the plugin's tests passed; plugin.yaml declares their span.
+SUPPORTED = ((1, 1), (26, 3))
 LOG_LIMIT = 1024 * 1024
 WORKER = Path(__file__).resolve().parent / "worker"
 TEMPLATES = Path(__file__).resolve().parent / "templates.py"
@@ -44,7 +44,11 @@ def _probe(candidate: str) -> str | None:
     except (OSError, subprocess.SubprocessError):
         return None
     match = _VERSION.search(done.stdout + done.stderr)
-    return ".".join(match.groups()) if match else None
+    return match.group(1) if match else None
+
+
+def _numbers(text: str) -> list[int]:
+    return [int(n) for n in re.findall(r"\d+", text)]
 
 
 def candidates() -> list[str]:
@@ -57,30 +61,34 @@ def candidates() -> list[str]:
         if folder and os.path.isabs(folder):
             out.append(os.path.join(folder, "freecadcmd.exe" if windows else "freecadcmd"))
     if windows:
-        for base in (os.environ.get("ProgramFiles"), os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs")):
-            if base and os.path.isdir(base):
-                for entry in sorted(os.listdir(base), reverse=True):
-                    if entry.lower().startswith("freecad "):
-                        out.append(os.path.join(base, entry, "bin", "freecadcmd.exe"))
+        folders = [Path(base) / entry for base in (os.environ.get("ProgramFiles"), os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs"))
+                   if base and os.path.isdir(base) for entry in os.listdir(base) if entry.lower().startswith("freecad ")]
+        out += [str(folder / "bin" / "freecadcmd.exe") for folder in sorted(folders, key=lambda f: _numbers(f.name), reverse=True)]
     else:
         out += ["/usr/bin/freecadcmd", "/usr/local/bin/freecadcmd"]
-    return out
+    unique: dict[str, str] = {}
+    for path in out:
+        unique.setdefault(os.path.normcase(os.path.realpath(path)), path)
+    return list(unique.values())
 
 
 def locate() -> Engine:
     given = os.environ.get("VERA_PROGRAM_FREECADCMD")
+    supported = " or ".join(".".join(str(n) for n in series) for series in SUPPORTED)
+    refused: list[str] = []
     for candidate in candidates():
         if not os.path.isfile(candidate):
             continue
         version = _probe(candidate)
         if version is None:
             continue
-        numbers = tuple(int(n) for n in version.split("."))
-        if not MINIMUM <= numbers[:2] < BELOW:
-            raise Refused([Problem("engine", "", f"{candidate} is FreeCAD {version}; freecad-tool needs FreeCAD 1.1 or newer below 27.")])
-        return Engine(os.path.realpath(candidate), version)
+        if tuple(_numbers(version)[:2]) in SUPPORTED:
+            return Engine(os.path.realpath(candidate), version)
+        refused.append(f"{candidate} is FreeCAD {version}")
+    if refused:
+        raise Refused([Problem("engine", "", f"{'; '.join(refused)}. freecad-tool needs FreeCAD {supported}, with any patch release. Install one of them beside the other version.")])
     searched = "VERA_PROGRAM_FREECADCMD" if given else "PATH and the usual install folders"
-    raise Refused([Problem("engine", "", f"No FreeCAD console program (freecadcmd) was found ({searched}). In VERA choose Install programs for the freecad plugin on Windows; on Ubuntu install FreeCAD 1.1 (PPA, or the AppImage extracted with its usr/bin on PATH).")])
+    raise Refused([Problem("engine", "", f"No FreeCAD console program (freecadcmd) was found ({searched}). In VERA choose Install programs for the freecad plugin on Windows; on Ubuntu install FreeCAD {supported} (PPA, or the AppImage extracted with its usr/bin on PATH).")])
 
 
 def install_root(executable: str) -> Path:

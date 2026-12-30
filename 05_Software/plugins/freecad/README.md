@@ -5,12 +5,13 @@ repository (`.agentic/specs/`).
 
 ## Programs
 
-- `freecadcmd` - FreeCAD's console program, FreeCAD 1.1 or newer below 27. Found on `PATH`,
+- `freecadcmd` - FreeCAD's console program, FreeCAD 1.1 or 26.3 with any patch release (`engine.SUPPORTED`; `plugin.yaml` declares
+  their span). The first supported one is used; another version found before it is passed over. Found on `PATH`,
   `%ProgramFiles%/FreeCAD */bin/freecadcmd.exe`, `%LOCALAPPDATA%/Programs/FreeCAD */bin/freecadcmd.exe`,
   `/usr/bin/freecadcmd` and `/usr/local/bin/freecadcmd`. On Windows x64 VERA can install the official
   **FreeCAD 1.1.4** portable archive `FreeCAD_1.1.4-Windows-x86_64-py311.7z` (418 088 341 bytes, SHA-256
   `4828741fc91ee37fafcdb97a1abacb18b04ba451ac4372d9ff7a7349b36f4d6d`) from the FreeCAD GitHub release. On Ubuntu
-  install FreeCAD 1.1 from the FreeCAD PPA, or extract the official AppImage (`--appimage-extract`) and put its
+  install FreeCAD 1.1 or 26.3 from the FreeCAD PPA, or extract the official AppImage (`--appimage-extract`) and put its
   `squashfs-root/usr/bin` on `PATH`. Every direct `freecadcmd` command is blocked: it runs any script it is given.
 - `freecad-tool` - `scripts/freecad_tool.py`, a standard-library PEP 723 script; support package
   `scripts/freecad_support/`, FreeCAD-side worker in `scripts/freecad_support/worker/`.
@@ -66,7 +67,7 @@ too) and prints current or stale.
 ## Finite element analysis
 
 `freecad-tool fea --model M --json REQUEST` runs a linear static or steady thermal analysis of one solid with the
-CalculiX and Gmsh that ship with FreeCAD 1.1 (CalculiX 2.22 in the Windows build, 2.23 in the AppImage; Gmsh 4.15),
+CalculiX and Gmsh that ship with FreeCAD (FreeCAD 1.1.4: CalculiX 2.22 on Windows, 2.23 in the AppImage; FreeCAD 26.3 on Windows: 2.23; Gmsh 4.15),
 through FreeCAD's FEM objects. Faces are chosen by geometry (`plane`/`at`, `box`) or by name with the centre and area
 they must still have, as an earlier fea run reports them (`remap` refusal otherwise). Material values and their source are required; a static analysis
 without supports or a thermal one without a fixed temperature or convection is refused. Three meshes (size, size/1.5,
@@ -80,7 +81,8 @@ reference (a helper line). Each level keeps its .inp, .dat and .frd for FreeCAD 
 
 - FreeCAD 1.1.4 (Python 3.11.14) on Windows 11: `tests/plugins/freecad.test.ts` with `VERA_TEST_FREECAD` naming
   `freecadcmd.exe` - generate, inspect, validate, modify, export, compare, time limit and reopen failure.
-- FreeCAD 1.1.4 AppImage extracted on Ubuntu 24.04 (WSL2): the same suite.
+- FreeCAD 26.3.0 on Windows 11: the same suite. It renamed the initial temperature and heat flux properties of a heat analysis.
+- FreeCAD 1.1.4 AppImage extracted on Ubuntu 24.04 (WSL2): the same suite, last run with plugin 0.3.2.
 - Hand values of the fixtures: `tests/fixtures/freecad/README.md`.
 - Board fit: `tests/fixtures/freecad/fit-board/` (made by `tests/support/make-freecad-fit-board.py` from KiCad 10.0.8's
   libraries, kicad-tool runs committed) fitted on Windows and Ubuntu; on Windows also exported live by kicad-tool
@@ -93,5 +95,5 @@ reference (a helper line). Each level keeps its .inp, .dat and .frd for FreeCAD 
   inspect, STEP export, `fit` first time (13 pass, R1 unknown); a bracket and a static `fea` with a valid first request
   (pass: reactions 50 N, deflection 0.27 % and peak stress 1.75 % apart on the two finest meshes).
 
-Not proven: FreeCAD 26.x, distribution packages other than the AppImage, documents saved by the FreeCAD GUI with
+Not proven: FreeCAD 26.3 on Ubuntu, distribution packages other than the AppImage, documents saved by the FreeCAD GUI with
 Draft or BIM view providers (accepted by the document rules; only their `Document.xml` is checked).

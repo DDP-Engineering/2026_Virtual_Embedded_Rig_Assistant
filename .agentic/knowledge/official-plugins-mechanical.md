@@ -13,7 +13,7 @@ candidates and the FreeCAD branch of `apply_candidate`. Start at `05_Software/pl
 ## Purpose and boundaries
 
 `freecad` inspects, validates, generates (templates `enclosure`, `bracket`), modifies, exports and compares mechanical
-models with FreeCAD 1.1's console program, always on a copy, and publishes one run folder per call; `fit` places a
+models with the console program of FreeCAD 1.1 or 26.3 (`engine.SUPPORTED`), always on a copy, and publishes one run folder per call; `fit` places a
 KiCad board from two kicad-tool runs (inspect and STEP export) in an enclosure and judges collisions, clearances,
 holes, connector access and unmodelled parts; `fea` runs linear static or steady thermal FEM of one solid with the
 CalculiX and Gmsh FreeCAD ships, over a refinement study; `freshness` rehashes a run's sources. Contracts: fit spec

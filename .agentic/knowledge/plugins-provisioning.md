@@ -32,7 +32,7 @@ only: every program run gets the user's DISPLAY, WAYLAND_DISPLAY, XAUTHORITY and
 the user's environment (REQ-SEC-f5c114de); kicad-layout-tool declares it for KiCad's PCB editor. A
 download-only program may declare `file: true` (a Java archive): provisioning never runs it, its version is
 `version.match` on the downloaded file's name, run_program refuses it, and programs that `use` it get its path
-(freerouting's jar). Format-1 find may include a download fallback: by default a found executable is probed first, and a miss permits only the user-triggered installer to fetch. A failed found probe remains unavailable. With `preferDownload: true`, an installed managed executable is selected before discovery, and a discovery result with a managed entry for the host reports `downloadAvailable` so the user can still provision. Combined statuses use kind download and the review screen lists both sources. Archive entry points share the SHA-256 tree but retain separate recorded versions. Launchers remain find-only. Versions come from probes, are recorded in install.json and checked against `version.range`.
+(freerouting's jar). Format-1 find may include a download fallback: by default found executables are probed in search order, and the first whose version is not outside the range is used; a miss permits only the user-triggered installer to fetch. A failed found probe remains unavailable. When every found version is out of range, an installed managed download is used, else the status reports `downloadAvailable`. With `preferDownload: true`, an installed managed executable is selected before discovery, and a discovery result with a managed entry for the host reports `downloadAvailable` so the user can still provision. Combined statuses use kind download and the review screen lists both sources. Archive entry points share the SHA-256 tree but retain separate recorded versions. Launchers remain find-only. Versions come from probes, are recorded in install.json and checked against `version.range`.
 
 ## Public interface
 
@@ -89,7 +89,7 @@ download-only program may declare `file: true` (a Java archive): provisioning ne
   races its own signal against them.
 - Resolve never fetches or runs uv: pip -> `tools/<id>/bin/<program>[.exe]`; script -> uv with `run --quiet
   --offline --script <file>` and the uv environment; download -> `downloads/<sha256>/<path>` with its prefix;
-  find -> the first file of the search, probed. Results are cached per plugin id, hash, recorded versions and
+  find -> the first file of the search whose probed version is not outside the range (else the first file's range problem). Results are cached per plugin id, hash, recorded versions and
   program until `install` or `invalidate(pluginId?)`, which forgets only that plugin's entries (all without an id);
   desktop main invalidates the changed plugin after plugins.install, promote, trust, uninstall, toggle, catalog
   install and provision, and everything after a settings patch with `plugins`.

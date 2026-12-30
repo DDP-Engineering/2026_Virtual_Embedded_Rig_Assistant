@@ -7,10 +7,10 @@ title = "Install FreeCAD 1.1.4 on Windows from the pinned archive and find it on
 status = "active"
 
 requirement = """
-The freecad plugin shall install FreeCAD 1.1.4 on Windows x64 from the pinned official 7z archive checked by SHA-256 and size, and shall find freecadcmd version 1.1 or newer below 27 on the PATH or the usual install folders on Windows and Linux.
+The freecad plugin shall install FreeCAD 1.1.4 on Windows x64 from the pinned official 7z archive checked by SHA-256 and size, and shall use the first freecadcmd of a proven release series (1.1 or 26.3, any patch release) on the PATH and then in the usual install folders, highest version first (VERA's search within each folder in turn, the tool's own search across them), and refuse with the found and the supported versions when only other versions are installed.
 """
 
-verification = "The manifest test checks URL, SHA-256, bytes, path and the Linux find list; the suite runs against FreeCAD 1.1.4 found through VERA_PROGRAM_FREECADCMD on Windows 11 and on Ubuntu 24.04 (extracted AppImage). Installing the pinned archive through VERA's provisioner is a manual check."
+verification = "The manifest test checks URL, SHA-256, bytes, path, the Linux find list and that the manifest's range spans exactly the series engine.py accepts; the search test finds a supported version behind an unsupported one, orders 1.10 above 1.9 and reads two-part versions. The suite runs against FreeCAD 1.1.4 and 26.3.0 through VERA_TEST_FREECAD. Installing the pinned archive through VERA's provisioner is a manual check."
 
 affected_paths = ["05_Software/plugins/freecad/plugin.yaml", "05_Software/plugins/freecad/scripts/freecad_support/engine.py"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-30
-updated = 2026-12-01
+updated = 2026-12-30

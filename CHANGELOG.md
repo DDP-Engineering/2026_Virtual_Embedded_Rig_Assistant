@@ -33,6 +33,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Update the browser runtime to Chrome for Testing 159.0.8154.112 (security); install it again in Web access.
 - Installing or removing the browser runtime also deletes the versions left by earlier VERA releases.
 - The dependency review names its commands, every pinned component and where its report is saved.
+- freecad 0.4.0: works with FreeCAD 1.1 and 26.3 and refuses other versions; before, untested ones were accepted.
 
 ### Fixed
 
@@ -65,6 +66,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - A window hidden in the tray stops asking for session changes every two seconds.
 - With Minimize to tray on close, a Linux desktop without tray icons no longer hides VERA with no way back.
 - New skills and terminal exports can be created on FAT32 and exFAT drives.
+- A program version that a plugin does not support no longer hides a supported one that is also installed.
 
 ## [0.16.1] - 2026-12-28
 

@@ -776,17 +776,8 @@ export class Provisioner implements ProgramResolver {
     if (preferred) return preferred;
     if ("find" in install) {
       const list = this.windows ? install.find.windows : install.find.linux;
-      const found = list && (await this.search(program.launcher?.[0] ?? name, list));
-      if (!found && !install.download) {
-        if (!list) return not("unavailable", "platform");
-        const link = install.hint ? linkOf(install.hint) : undefined;
-        return not(
-          "missing",
-          "notFound",
-          install.hint ? { hint: install.hint, ...(link ? { link } : {}) } : {},
-        );
-      }
-      if (found) {
+      let outside: Inspection | undefined;
+      for await (const found of this.search(program.launcher?.[0] ?? name, list ?? [])) {
         const resolved: ResolvedProgram = {
           executable: found,
           ...(program.launcher
@@ -820,7 +811,23 @@ export class Provisioner implements ProgramResolver {
         }
         if (preferDownload && entry) foundProgram.status.downloadAvailable = true;
         if (download) foundProgram.status.external = true;
-        return foundProgram;
+        if (foundProgram.status.problem !== "range") return foundProgram;
+        outside ??= foundProgram;
+      }
+      if (outside) {
+        const own = await downloaded();
+        if (own?.status.state === "ready") return own;
+        if (entry) outside.status.downloadAvailable = true;
+        return outside;
+      }
+      if (!install.download) {
+        if (!list) return not("unavailable", "platform");
+        const link = install.hint ? linkOf(install.hint) : undefined;
+        return not(
+          "missing",
+          "notFound",
+          install.hint ? { hint: install.hint, ...(link ? { link } : {}) } : {},
+        );
       }
     }
     if (download) {
@@ -882,7 +889,7 @@ export class Provisioner implements ProgramResolver {
     };
   }
 
-  private async search(program: string, list: readonly string[]): Promise<string | undefined> {
+  private async *search(program: string, list: readonly string[]): AsyncGenerator<string> {
     const { host } = this.options;
     const windows = this.windows;
     const executable = this.executableName(program);
@@ -891,7 +898,7 @@ export class Provisioner implements ProgramResolver {
         for (const folder of (hostVariable(host, "PATH") ?? "").split(windows ? ";" : ":")) {
           const directory = folder.replace(/^"(.*)"$/, "$1");
           if (directory && (await this.usable(join(directory, executable))))
-            return join(directory, executable);
+            yield join(directory, executable);
         }
         continue;
       }
@@ -901,10 +908,9 @@ export class Provisioner implements ProgramResolver {
         const info = await stat(match).catch(() => undefined);
         const candidate = info?.isDirectory() ? join(match, executable) : match;
         if (windows && !/\.exe$/i.test(candidate)) continue;
-        if (await this.usable(candidate)) return candidate;
+        if (await this.usable(candidate)) yield candidate;
       }
     }
-    return undefined;
   }
   private async usable(path: string): Promise<boolean> {
     if (!(await isFile(path))) return false;

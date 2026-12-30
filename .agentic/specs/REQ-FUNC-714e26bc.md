@@ -61,7 +61,7 @@ writes a new `install.json` with `programs: {}`, so its programs install again.
 | `script: <path>` | `uv sync --script <plugin folder>/<path>` | installed → uv with leading arguments `run --quiet --offline --script <plugin folder>/<path>` and the uv environment |
 | `download: {<platform>: {url, sha256, path?, prefix?}}` | the entry of the current platform: reuse `downloads/<sha256>/` when it exists, else download, verify, extract or store, rename into place | installed and `downloads/<sha256>/<path>` is a file → that file with `prefix` as leading arguments |
 | `find: {windows?, linux?}` | nothing to install; the statuses report it | the first file the search finds (below), probed |
-| `find: {windows?, linux?}, download: {...}` | when find misses, install the current platform download as above | find and probe first, then use the recorded download on a miss. Status kind is download |
+| `find: {windows?, linux?}, download: {...}` | when find misses, install the current platform download as above | find and probe first, then use the recorded download on a miss or when every found version is out of range; without one, that range status carries `downloadAvailable: true`. Status kind is download |
 | `find: {windows?, linux?}, download: {...}, preferDownload: true` | install the current platform download as above when no managed executable is installed, even when find succeeds | select the recorded managed executable when present, else find and probe. Report `downloadAvailable: true` on a discovered result when the platform has a managed entry |
 
 Combined declarations stay format 1. Find returning an executable with an unreadable or unsupported
@@ -106,7 +106,8 @@ For the current system's list (`windows` on Windows, `linux` on Linux), entry by
   segment, in at most two segments (`**` and more `*` segments are refused by the manifest schema); only
   absolute local patterns are searched; matches are tried highest name first by numeric-aware
   comparison (`tool-1.10` before `tool-1.9`). A folder match means `<match>/<program>[.exe]`.
-- The first regular file is the program (on Windows it must end in `.exe`; on Linux the user must be
+- A regular file whose probed version is outside `version.range` is passed over while a later one is not; when all are
+  outside, the first is reported. The first remaining regular file is the program (on Windows it must end in `.exe`; on Linux the user must be
   allowed to execute it, else the search goes on). It is probed; a resolution is cached until an install or
   invalidation, and is shared by callers: one caller's abort never ends it for the others.
 
