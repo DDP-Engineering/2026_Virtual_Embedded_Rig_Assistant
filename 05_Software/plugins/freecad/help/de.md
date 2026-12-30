@@ -22,6 +22,8 @@ Der Agent verwendet den Skill `mechanical-cad`. Er fragt nach den Maßen, die er
 - „Ist der Passungsbericht noch aktuell?"
 - „Hält der Winkel 50 N an der Spitze? Er ist aus S235." / „Wie heiß wird die Kühlplatte bei 3 W?" (lineare Statik oder stationäre Wärmeleitung mit CalculiX; der Agent fragt nach den Werkstoffwerten und ihrer Quelle und meldet Bilanzen, Konvergenz und Spannungssingularitäten)
 
+Ein Klick auf ein CAD-Modell im Chat öffnet es in FreeCAD, ebenso **Öffnen in** im Menü unter **Dateien** (FCStd, STEP, BREP und STL). Ein bereits geöffnetes FreeCAD übernimmt die Datei und bleibt offen, wenn Sie VERA schließen. Ohne FreeCAD öffnet das Standardprogramm des Systems die Datei.
+
 ## Risiko und Freigaben
 
 Alle freecad-tool-Vorgänge sind als **Safe** eingestuft: FreeCAD arbeitet auf Ihrem Rechner mit einer Kopie des Modells und ändert es nie. Das direkte Ausführen von FreeCADs Konsolenprogramm ist **Blocked**, weil es jedes übergebene Skript ausführt. Ein Kandidat ersetzt Ihr Modell nur über **apply_candidate**, das wie jede Dateiänderung um Ihre Freigabe bittet; schließen Sie das Dokument vorher in FreeCAD, denn FreeCAD sperrt die Datei nicht.

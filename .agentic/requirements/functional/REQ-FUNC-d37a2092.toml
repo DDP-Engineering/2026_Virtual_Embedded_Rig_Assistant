@@ -6,9 +6,11 @@ title = "Open an allowlisted workbench document in the default application"
 
 status = "active"
 
-requirement = "When the user asks to open a workbench file whose extension is on the document allowlist (.pdf .txt .md .markdown .csv .tsv .log .docx .xlsx .pptx .doc .xls .ppt .odt .ods .odp .rtf, any case), the desktop app shall open that ordinary file inside the workbench with the operating system's default application."
+requirement = """
+When the user asks to open a workbench file whose extension is on the document allowlist (.pdf .txt .md .markdown .csv .tsv .log .docx .xlsx .pptx .doc .xls .ppt .odt .ods .odp .rtf .fcstd .step .stp .brep .brp .stl, any case), the desktop app shall open that ordinary file inside the workbench with the operating system's default application, and say that there is no program for the type or that it did not start when the system reports a failure.
+"""
 
-verification = "Main-process test with a fake opener: docs/a.PDF and docs/pinout.xlsx are passed to the opener as their absolute guarded paths, and the call returns success."
+verification = "Main-process test with a fake opener: docs/a.PDF, docs/pinout.xlsx and mech/case.FCStd are passed to the opener as their absolute guarded paths, and the call returns success; a failure of the opener gives documents.noProgram."
 
 affected_paths = ["05_Software/src/apps/desktop/src/main/reveal-path.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/libraries/shared/src/ipc.ts", "05_Software/src/libraries/shared/src/documents.ts"]
 
@@ -21,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-10-31
-updated = 2026-10-31
+updated = 2026-12-30

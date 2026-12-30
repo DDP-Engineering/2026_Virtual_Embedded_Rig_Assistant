@@ -53,6 +53,8 @@ export function ErrorMessage({ error }: { error: unknown }) {
     "chatgpt.loginFailed": t("chatgpt.loginFailed"),
     "chatgpt.browserFailed": t("chatgpt.browserFailed"),
 
+    "documents.noProgram": t("documents.noProgram"),
+    "documents.freecadMissing": t("documents.freecadMissing"),
     "chatActions.clipboardFailed": t("chatActions.clipboardFailed"),
     "chatActions.promptNotReady": t("chatActions.promptNotReady"),
     "chatActions.shellMismatch": t("chatActions.shellMismatch"),

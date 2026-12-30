@@ -9,6 +9,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Added
 
 - freecad 0.5.0: runs write PNG pictures of the model, and the agent looks at them before it reports.
+- CAD models open in FreeCAD, or in the system's default program, from Files and from links in the chat.
+- freecad 0.6.0: the agent names a new or changed model as a link that opens it in FreeCAD.
 
 ### Changed
 

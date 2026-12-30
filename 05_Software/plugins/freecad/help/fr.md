@@ -22,6 +22,8 @@ L’agent utilise la compétence `mechanical-cad`. Il demande les cotes dont il 
 - « Le rapport d’ajustement est-il toujours à jour ? »
 - « L’équerre tient-elle 50 N en bout ? Elle est en acier S235. » / « Quelle température atteint la plaque du dissipateur à 3 W ? » (MEF statique linéaire ou thermique stationnaire avec CalculiX ; l’agent demande les valeurs du matériau et leur source et signale bilans, convergence et singularités de contrainte)
 
+Un clic sur un modèle CAO dans le chat l’ouvre dans FreeCAD, tout comme **Ouvrir avec** dans le menu de **Fichiers** (FCStd, STEP, BREP et STL). Un FreeCAD déjà ouvert reçoit le fichier et reste ouvert quand vous fermez VERA. Sans FreeCAD, le programme par défaut du système ouvre le fichier.
+
 ## Risque et approbations
 
 Toutes les opérations de freecad-tool sont classées **Safe** : FreeCAD travaille sur une copie du modèle, sur votre ordinateur, et ne le modifie jamais. Lancer directement le programme console de FreeCAD est **Blocked**, car il exécute n’importe quel script qu’on lui donne. Un candidat ne remplace votre modèle que par **apply_candidate**, qui demande votre approbation comme toute modification de fichier ; fermez d’abord le document dans FreeCAD, car FreeCAD ne verrouille pas le fichier.

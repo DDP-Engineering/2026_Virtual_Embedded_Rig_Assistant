@@ -79,6 +79,8 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
   expression-bound targets.
 - `REQ-SEC-4d378493` document rules; `REQ-SEC-b0a5fc73` safe mode on a copy, direct commands blocked;
   `REQ-REL-15dd76f9` time limit and Stop; `REQ-PLAT-3bdd7944` install and find.
+- `REQ-FUNC-b93a399c` a model opens in the window program of the FreeCAD that the plugin found, from Files and chat
+  links (`05_Software/src/apps/desktop/src/main/freecad-window.ts`); the skill names a candidate as a file link.
 - `REQ-FUNC-a18d892b`, `REQ-SEC-73d13b5d` — apply_candidate for FreeCAD candidates.
 - `REQ-DATA-e160bb28` fit and freshness contract; `REQ-FUNC-d5586f67` placement and revision; `REQ-FUNC-909dccb4` size,
   thickness, side; `REQ-FUNC-2e4ca772` collisions; `REQ-FUNC-4e26e49d` holes; `REQ-FUNC-223a2de8` connector access;

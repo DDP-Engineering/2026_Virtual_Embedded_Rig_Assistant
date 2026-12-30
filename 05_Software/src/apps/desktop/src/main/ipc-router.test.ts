@@ -113,6 +113,8 @@ const workbenchHandlers = {
   "docs.stat": unused,
   "docs.imageThumbnail": unused,
   "docs.openers": unused,
+  "docs.freecad": unused,
+  "docs.openInFreecad": unused,
   "docs.openWith": unused,
   "docs.reveal": unused,
   "docs.copyPath": unused,

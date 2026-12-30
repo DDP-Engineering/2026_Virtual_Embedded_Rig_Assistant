@@ -43,8 +43,12 @@ run folder, listed under `pictures`: start with `views/iso.png` and `views/iso-b
 leave a question, because every picture costs tokens. Compare with the request: a missing or misplaced feature, a
 feature on the wrong side, wrong proportions, parts that float or overlap. Correct the model first, then report.
 
+Name the candidate as a file link with its path in the workbench, such as `[case.FCStd](mechanical-results/<run>/candidate/case.FCStd)`:
+a click opens it in FreeCAD, where the user can turn and measure it. It is a result; the user's own model stays as it
+is until `apply_candidate`.
+
 Never measure in a picture: dimensions come from the checks. If you cannot see images, or the run has the warning
-`pictures`, say that nobody looked at the shape and ask the user to open the candidate in FreeCAD.
+`pictures`, say that nobody looked at the shape and ask the user to open the candidate through its link.
 
 ## 4. Inspect and validate
 

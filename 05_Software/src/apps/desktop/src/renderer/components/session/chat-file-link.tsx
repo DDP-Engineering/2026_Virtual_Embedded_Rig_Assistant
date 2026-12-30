@@ -1,4 +1,11 @@
-import { absoluteChatFilePath, chatHtmlReport, opensExternally, viewerExtensionKind } from "@vera/shared";
+import {
+  absoluteChatFilePath,
+  cadModelExtensions,
+  chatHtmlReport,
+  hasExtension,
+  opensExternally,
+  viewerExtensionKind,
+} from "@vera/shared";
 import { type ReactNode, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
@@ -17,7 +24,7 @@ export function WorkbenchFileLink({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<"file" | "program">();
   const [opening, setOpening] = useState(false);
   const [menu, setMenu] = useState<{ x: number; y: number }>();
   const [used, setUsed] = useState(false);
@@ -33,13 +40,17 @@ export function WorkbenchFileLink({
       ? openDocument
       : undefined;
   const label = failed
-    ? t("chat.fileLinkFailed", { path })
+    ? failed === "program"
+      ? t("chat.fileLinkNoProgram", { path })
+      : t("chat.fileLinkFailed", { path })
     : html
       ? t("chat.fileLinkBrowserNamed", { path })
       : viewer
         ? t("chat.fileLinkViewer", { path })
         : external
-          ? t("documents.openExternalNamed", { path })
+          ? sessionId && workbenchId && hasExtension(path, cadModelExtensions)
+            ? t("documents.openModelNamed", { path })
+            : t("documents.openExternalNamed", { path })
           : t("chat.fileLinkReveal", { path });
   return (
     <>
@@ -58,13 +69,14 @@ export function WorkbenchFileLink({
           if (pending.current) return;
           pending.current = true;
           setOpening(true);
-          setFailed(false);
+          setFailed(undefined);
           try {
             if (sessionId && workbenchId)
               await api.invoke("session.localFile.open", { sessionId, workbenchId, path });
             else await api.invoke(external ? "app.openPath" : "app.revealPath", { path });
-          } catch {
-            setFailed(true);
+          } catch (error) {
+            const key = (error as { messageKey?: string } | undefined)?.messageKey;
+            setFailed(key === "documents.noProgram" ? "program" : "file");
           } finally {
             pending.current = false;
             setOpening(false);

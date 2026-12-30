@@ -21,6 +21,7 @@ export const sectionDocumentKinds = ["markdown", "html", "document", "spreadshee
 export const pagedDocumentKinds = ["pdf", "presentation"] as const;
 export const isDocumentKindIn = <K extends string>(kind: string, kinds: readonly K[]): kind is K =>
   (kinds as readonly string[]).includes(kind);
+export const cadModelExtensions = [".fcstd", ".step", ".stp", ".brep", ".brp", ".stl"] as const;
 export const externalDocumentExtensions = [
   ".pdf",
   ".txt",
@@ -39,12 +40,14 @@ export const externalDocumentExtensions = [
   ".ods",
   ".odp",
   ".rtf",
+  ...cadModelExtensions,
 ] as const;
-export function opensExternally(path: string): boolean {
+export function hasExtension(path: string, extensions: readonly string[]): boolean {
   const name = path.split(/[\\/]/).at(-1) ?? "";
   const dot = name.lastIndexOf(".");
-  return dot > 0 && (externalDocumentExtensions as readonly string[]).includes(name.slice(dot).toLowerCase());
+  return dot > 0 && extensions.includes(name.slice(dot).toLowerCase());
 }
+export const opensExternally = (path: string): boolean => hasExtension(path, externalDocumentExtensions);
 const renderedExtensions = new Set([
   ".pdf",
   ".md",

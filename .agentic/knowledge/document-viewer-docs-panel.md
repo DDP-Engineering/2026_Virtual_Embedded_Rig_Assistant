@@ -100,7 +100,8 @@ a current snapshot and coalesced workbench updates.
   tab offers Show in Explorer only (downloads.reveal); an artifact tab none (REQ-UX-f261c988,
   REQ-UX-f5d6e9e4). An ignored file has no Default app item. `useDescribeDocument()` gives the
   localized index status for Properties in both places.
-- Open in lists Default app for allowlisted files VERA does not ignore (app.openPath, accessible
+- Open in lists FreeCAD first for a CAD model while `docs.freecad` says the enabled plugin found it (docs.openInFreecad,
+  main/freecad-window.ts, REQ-FUNC-b93a399c), then Default app for allowlisted files VERA does not ignore (app.openPath, accessible
   name "Open in default app: <path>", REQ-UX-f5d6e9e4) and the programs main detected, from the
   `docs.openers` query: VS Code, Cursor and Notepad++ for files, VS Code, Cursor and Terminal for
   folders; for a file, "Other app..." last on Windows (the system Open with dialog) or, on Linux,

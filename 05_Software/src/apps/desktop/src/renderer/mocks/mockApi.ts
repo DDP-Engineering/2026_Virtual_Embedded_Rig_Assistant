@@ -8,6 +8,7 @@ import {
   type CatalogPack,
   type Channel,
   type ChatgptStatus,
+  cadModelExtensions,
   channels,
   compareVersions,
   configWarnings,
@@ -20,6 +21,7 @@ import {
   documentPatternFolder,
   type EventEnvelope,
   eventEnvelopeSchema,
+  hasExtension,
   irreversibleRules,
   isChannel,
   isMiniMaxPlan,
@@ -1443,6 +1445,18 @@ What this plugin does.
         channels["docs.openers"].request.parse(input.data);
         value = { apps: ["vscode", "notepadpp", "terminal"] };
         break;
+      case "docs.freecad":
+      case "docs.openInFreecad": {
+        const request =
+          channel === "docs.freecad"
+            ? channels["docs.freecad"].request.parse(input.data)
+            : channels["docs.openInFreecad"].request.parse(input.data);
+        if (request.workbenchId !== current().snapshot.config.id) throw veraError("CONFLICT");
+        const path = "path" in request ? request.path : undefined;
+        if (typeof path === "string" && !hasExtension(path, cadModelExtensions)) throw veraError("INVALID");
+        value = channel === "docs.freecad" ? { found: true } : {};
+        break;
+      }
       case "docs.systemApps":
       case "docs.openSystemApp": {
         const request =

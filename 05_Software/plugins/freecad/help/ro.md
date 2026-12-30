@@ -22,6 +22,8 @@ Agentul folosește skill-ul `mechanical-cad`. Cere dimensiunile de care are nevo
 - „Mai e actual raportul de potrivire?"
 - „Rezistă suportul la 50 N la capăt? E oțel S235." / „Cât de caldă devine placa radiatorului la 3 W?" (FEM static liniar sau termic staționar cu CalculiX; agentul cere valorile materialului și sursa lor și raportează bilanțurile, convergența și singularitățile de tensiune)
 
+Un clic pe un model CAD din chat îl deschide în FreeCAD; la fel și **Deschide în** din meniul din **Fișiere** (FCStd, STEP, BREP și STL). Dacă FreeCAD e deja deschis, primește fișierul, și rămâne deschis când închizi VERA. Fără FreeCAD, fișierul se deschide în programul implicit al sistemului.
+
 ## Risc și aprobări
 
 Toate operațiile freecad-tool sunt evaluate **Safe**: FreeCAD rulează pe o copie a modelului, pe calculatorul tău, și nu îl modifică. Rularea directă a programului de consolă FreeCAD este **Blocked**, pentru că rulează orice script primește. Un candidat îți înlocuiește modelul doar prin **apply_candidate**, care cere aprobarea ta ca orice modificare de fișier; închide întâi documentul în FreeCAD, pentru că FreeCAD nu blochează fișierul.

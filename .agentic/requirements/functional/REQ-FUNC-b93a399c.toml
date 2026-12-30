@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-b93a399c"
+
+title = "Open CAD models in FreeCAD from Files and chat links"
+
+status = "active"
+
+requirement = """
+When the user chooses FreeCAD in the Open in menu of a CAD model (.FCStd .step .stp .brep .brp .stl, any case) in Files or a document tab, or clicks a link to one in a chat, while the enabled FreeCAD plugin has found FreeCAD, the desktop app shall open that ordinary workbench file in the window program of that FreeCAD, in the window that is already open if there is one, and shall leave FreeCAD running when VERA ends.
+"""
+
+verification = "Main-process tests with a stand-in launcher: the program beside freecadcmd gets --single-instance and the absolute path as separate arguments; an unpacked AppImage starts through AppRun; another type or a folder is refused before the lookup; a missing FreeCAD gives documents.freecadMissing. Renderer tests: FreeCAD is first in Open in only while it was found. By hand on Windows with 1.1.4 and 26.3.0: a model opens, also in a running FreeCAD."
+
+affected_paths = ["05_Software/src/apps/desktop/src/main/freecad-window.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/renderer/components/documents/file-actions.tsx", "05_Software/src/apps/desktop/src/renderer/components/session/chat-file-link.tsx", "05_Software/src/apps/desktop/src/renderer/components/error-message.tsx", "05_Software/src/libraries/shared/src/documents.ts", "05_Software/src/libraries/shared/src/ipc.ts"]
+
+linked_tests = ["05_Software/src/apps/desktop/src/main/freecad-window.test.ts", "05_Software/src/apps/desktop/src/renderer/components/documents/open-in-freecad.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session/markdown.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-30
+updated = 2026-12-30

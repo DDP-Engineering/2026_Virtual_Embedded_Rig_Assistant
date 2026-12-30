@@ -265,6 +265,8 @@ it("infers registry types and returns validated metadata", async () => {
     | "docs.stat"
     | "docs.imageThumbnail"
     | "docs.openers"
+    | "docs.freecad"
+    | "docs.openInFreecad"
     | "docs.openWith"
     | "docs.reveal"
     | "docs.copyPath"

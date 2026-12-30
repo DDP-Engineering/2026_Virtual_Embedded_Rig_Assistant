@@ -2,6 +2,8 @@ import { lstat } from "node:fs/promises";
 import { PathGuard } from "@vera/core";
 import { opensExternally, veraError } from "@vera/shared";
 
+export const notOpened = () => ({ ...veraError("INTERNAL"), messageKey: "documents.noProgram" });
+
 async function guardedFile(root: string, path: string): Promise<string> {
   let absolute: string;
   let key: string;
@@ -56,6 +58,6 @@ export async function openPath(
   if (!opensExternally(path)) throw veraError("DENIED");
   const absolute = await guardedFile(root, path);
   if (!opensExternally(absolute)) throw veraError("DENIED");
-  if (await open(absolute)) throw veraError("INTERNAL");
+  if (await open(absolute)) throw notOpened();
   return {};
 }

@@ -115,6 +115,7 @@ import { createDesktopDownloadTransfer } from "./download-transfer.js";
 import { createEmbeddingWarmup } from "./embedding-warmup.js";
 import { createEventEmitter, publicGuard, rendererEvent, rendererSessionSnapshot } from "./events.js";
 import { createFileAccess } from "./file-access.js";
+import { freecadWindow, openDocument, openInFreecad } from "./freecad-window.js";
 import { BranchReviewService } from "./git/branch-review-service.js";
 import { GitDiffService } from "./git/diff-service.js";
 import { GitHistoryService } from "./git/history-service.js";
@@ -1150,6 +1151,14 @@ const embeddingWarmup = createEmbeddingWarmup({
 let detected: Map<OpenerId, Opener> | undefined;
 const openers = () =>
   (detected ??= detectOpeners({ platform: process.platform, env: process.env, exists: pathExists }));
+/** The window program of the FreeCAD that the workbench's enabled plugin found. */
+async function freecadProgram(workbenchId: string): Promise<string | undefined> {
+  const { config } = workbench().getSnapshot();
+  if (config.id !== workbenchId || !config.plugins.enabled.includes("freecad")) return undefined;
+  const plugin = await activePluginStore(workbenchId).load("freecad");
+  const found = await provisioner.resolve(plugin, "freecadcmd");
+  return found && freecadWindow(found.executable, process.platform === "win32");
+}
 const systemAppDeps = (): SystemAppDeps => {
   return {
     platform: process.platform,
@@ -1570,6 +1579,13 @@ ipcMain.handle(
       "docs.stat": ({ workbenchId, path }) => display.stat(workbenchId, path),
       "docs.imageThumbnail": ({ workbenchId, path }) => display.imageThumbnail(workbenchId, path),
       "docs.openers": () => ({ apps: [...openers().keys()] }),
+      "docs.freecad": async ({ workbenchId }) => ({ found: !!(await freecadProgram(workbenchId)) }),
+      "docs.openInFreecad": ({ workbenchId, path }) =>
+        openInFreecad(
+          () => workbench().locateEntry(workbenchId, display.resolve(workbenchId, path)),
+          () => freecadProgram(workbenchId),
+          launchDetached,
+        ),
       "docs.openWith": ({ workbenchId, path, app }) =>
         openWith(
           () => workbench().locateEntry(workbenchId, display.resolve(workbenchId, path)),
@@ -1746,7 +1762,13 @@ ipcMain.handle(
             if (quitting) throw veraError("DENIED");
             return result.response === 1;
           },
-          open: (absolute) => shell.openPath(absolute),
+          open: (absolute) =>
+            openDocument(
+              absolute,
+              () => freecadProgram(workbenchId),
+              launchDetached,
+              (path) => shell.openPath(path),
+            ),
           reveal: (absolute) => shell.showItemInFolder(absolute),
         });
       },

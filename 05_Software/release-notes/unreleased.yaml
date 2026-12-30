@@ -162,3 +162,10 @@ entries:
       ro: Agentul vede imagini ale modelului FreeCAD creat și le verifică înainte să raporteze.
       de: Der Agent sieht Bilder des FreeCAD-Modells, das er erstellt hat, und prüft sie vor dem Bericht.
       fr: L’agent voit des images du modèle FreeCAD créé et les vérifie avant de rendre compte.
+  - category: new
+    topic: { en: FreeCAD, ro: FreeCAD, de: FreeCAD, fr: FreeCAD }
+    text:
+      en: A click on a CAD model in the chat opens it in FreeCAD; Files has the same under Open in.
+      ro: Un clic pe un model CAD din chat îl deschide în FreeCAD; la fel și Deschide în, din Fișiere.
+      de: Ein Klick auf ein CAD-Modell im Chat öffnet es in FreeCAD, ebenso Öffnen in unter Dateien.
+      fr: Un clic sur un modèle CAO dans le chat l’ouvre dans FreeCAD, comme Ouvrir avec dans Fichiers.

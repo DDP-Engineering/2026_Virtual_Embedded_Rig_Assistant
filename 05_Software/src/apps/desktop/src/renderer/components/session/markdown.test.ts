@@ -277,13 +277,16 @@ it("opens a workbench file a message links to: a document in its app, any other 
     const pdf = container.querySelector<HTMLButtonElement>('[data-workbench-file="results/report.pdf"]');
     expect(container.querySelectorAll("[data-workbench-file]")).toHaveLength(2);
     await act(async () => stl!.click());
-    expect(api.invoke).toHaveBeenLastCalledWith("app.revealPath", { path: "mechanical/print/Base.stl" });
+    expect(api.invoke).toHaveBeenLastCalledWith("app.openPath", { path: "mechanical/print/Base.stl" });
     await act(async () => pdf!.click());
     expect(api.invoke).toHaveBeenLastCalledWith("app.openPath", { path: "results/report.pdf" });
     vi.mocked(api.invoke).mockRejectedValueOnce(new Error("denied"));
     await act(async () => stl!.click());
     expect(stl!.hasAttribute("data-failed")).toBe(true);
     expect(stl!.title).toContain("could not be opened");
+    vi.mocked(api.invoke).mockRejectedValueOnce({ code: "INTERNAL", messageKey: "documents.noProgram" });
+    await act(async () => stl!.click());
+    expect(stl!.title).toContain("no program for mechanical/print/Base.stl");
   } finally {
     await act(async () => root.unmount());
     container.remove();
@@ -297,16 +300,23 @@ it("offers the Files tree's actions on a linked workbench file by right click", 
   const client = new QueryClient();
   try {
     vi.mocked(api.invoke).mockImplementation(async (channel: string) =>
-      channel === "docs.openers" ? { apps: ["vscode"] } : {},
+      channel === "docs.openers" ? { apps: ["vscode"] } : channel === "docs.freecad" ? { found: true } : {},
     );
     await act(async () =>
       root.render(
         createElement(
           QueryClientProvider,
           { client },
-          createElement(Markdown, { text: "[Lid STL](mechanical/print/Lid.stl)", workbenchId: "wb_1" }),
+          createElement(Markdown, {
+            text: "[Lid STL](mechanical/print/Lid.stl)",
+            workbenchId: "wb_1",
+            sessionId: "ses_1",
+          }),
         ),
       ),
+    );
+    expect(container.querySelector<HTMLButtonElement>("[data-workbench-file]")?.title).toBe(
+      "Open in FreeCAD, or in the default app without it: mechanical/print/Lid.stl",
     );
     const link = container.querySelector<HTMLButtonElement>(
       '[data-workbench-file="mechanical/print/Lid.stl"]',

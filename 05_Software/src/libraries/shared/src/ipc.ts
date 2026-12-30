@@ -699,6 +699,12 @@ export const channels = {
     docsScopeSchema.extend({ path: z.string().min(1).max(262144), app: docsOpenerSchema }),
     z.strictObject({}),
   ),
+  "docs.freecad": defineChannel("docs.freecad", docsScopeSchema, z.strictObject({ found: z.boolean() })),
+  "docs.openInFreecad": defineChannel(
+    "docs.openInFreecad",
+    docsScopeSchema.extend({ path: z.string().min(1).max(262144) }),
+    z.strictObject({}),
+  ),
   "docs.systemApps": defineChannel(
     "docs.systemApps",
     docsScopeSchema.extend({ path: z.string().min(1).max(262144) }),

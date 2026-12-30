@@ -120,9 +120,7 @@ test("opens allowlisted workbench documents and refuses everything else before t
     expect(open).not.toHaveBeenCalled();
     await expect(
       openPath(root, "docs/a.PDF", async () => "No application is associated"),
-    ).rejects.toMatchObject({
-      code: "INTERNAL",
-    });
+    ).rejects.toMatchObject({ code: "INTERNAL", messageKey: "documents.noProgram" });
   } finally {
     await rm(root, { recursive: true, force: true });
     await rm(outside, { recursive: true, force: true });

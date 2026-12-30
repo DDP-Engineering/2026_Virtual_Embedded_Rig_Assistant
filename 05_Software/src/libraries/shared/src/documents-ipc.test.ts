@@ -174,6 +174,12 @@ it("opens externally only allowlisted document extensions, in any case", () => {
     "o.odp",
     "r.rtf",
     "rev.v2/datasheet.pdf",
+    "mech/case.FCStd",
+    "part.step",
+    "part.STP",
+    "part.brep",
+    "part.brp",
+    "print/lid.stl",
   ])
     expect(opensExternally(path), path).toBe(true);
   for (const path of [

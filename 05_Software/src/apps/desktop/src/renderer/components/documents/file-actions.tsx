@@ -1,5 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
-import { type DocsOpener, type DocsTreeEntry, type DocumentRecord, rasterExtension } from "@vera/shared";
+import {
+  cadModelExtensions,
+  type DocsOpener,
+  type DocsTreeEntry,
+  type DocumentRecord,
+  hasExtension,
+  rasterExtension,
+} from "@vera/shared";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api/index.js";
@@ -77,6 +84,12 @@ export function useFileActions(workbenchId: string, menuFor: string | undefined)
     gcTime: 0,
     queryFn: async () => (await api.invoke("docs.systemApps", { workbenchId, path: menuFor as string })).apps,
   });
+  const freecad = useQuery({
+    queryKey: ["docs.freecad", workbenchId],
+    enabled: menuFor !== undefined && hasExtension(menuFor, cadModelExtensions),
+    staleTime: 0,
+    queryFn: async () => (await api.invoke("docs.freecad", { workbenchId })).found,
+  });
   const perform = (action: Promise<unknown>, done?: string) => {
     setError(undefined);
     setNotice(undefined);
@@ -91,6 +104,15 @@ export function useFileActions(workbenchId: string, menuFor: string | undefined)
   const items = (entry: FileTarget, properties: () => void): TreeMenuItem[] => {
     const safeAttachment = !entry.ignored && !/__vera_display_[A-Za-z0-9_-]+\.(?:\/|$)/.test(entry.path);
     const openIn: TreeMenuItem[] = [
+      ...(entry.type === "file" && freecad.data && hasExtension(entry.path, cadModelExtensions)
+        ? [
+            {
+              action: "open-in-freecad",
+              label: "FreeCAD",
+              run: () => perform(api.invoke("docs.openInFreecad", { workbenchId, path: entry.path })),
+            },
+          ]
+        : []),
       ...(entry.type === "file" && !entry.ignored && canOpenExternally(entry.displayPath ?? entry.path)
         ? [
             {

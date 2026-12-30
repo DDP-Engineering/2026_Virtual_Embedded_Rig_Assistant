@@ -10,6 +10,7 @@ import {
   veraError,
   veraErrorSchema,
 } from "@vera/shared";
+import { notOpened } from "./reveal-path.js";
 
 type Scope = { root: string; grants: readonly string[] };
 
@@ -108,7 +109,7 @@ export async function openChatFile(
     throw veraError("CONFLICT");
   authorize();
   if (html || (opensExternally(path) && opensExternally(current.absolute))) {
-    if (await host.open(current.absolute)) throw veraError("INTERNAL");
+    if (await host.open(current.absolute)) throw notOpened();
   } else host.reveal(current.absolute);
   return {};
 }
