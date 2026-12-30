@@ -213,7 +213,7 @@ test("Interactive Browser Settings and owned Chat controls work through Desktop"
     await select(first);
     await grant(`${origin}/not-an-origin`);
     await expect(chat.getByRole("alert")).toHaveText(
-      "Destination denied. Grant the exact public HTTP or HTTPS origin to browse there.",
+      "Destination denied. Grant the exact HTTP or HTTPS origin to browse there.",
     );
     await expect(origins).toHaveCount(0);
     const refused = await page.evaluate(

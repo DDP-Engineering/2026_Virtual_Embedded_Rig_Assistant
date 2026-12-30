@@ -100,12 +100,12 @@ entries:
       de: Langes Denken besteht den Verbindungstest; ein ungewöhnliches Modell sperrt ChatGPT nicht mehr.
       fr: Une longue réflexion passe le test de connexion ; un modèle inhabituel ne bloque plus ChatGPT.
   - category: fixed
-    topic: { en: Permissions, ro: Permisiuni, de: Berechtigungen, fr: Autorisations }
+    topic: { en: Browser, ro: Browser, de: Browser, fr: Navigateur }
     text:
-      en: The Bypass question says when VERA could not read which commands cannot be undone.
-      ro: Întrebarea despre Bypass anunță când VERA nu a putut citi comenzile ireversibile.
-      de: Die Bypass-Frage meldet, wenn VERA die unumkehrbaren Befehle nicht lesen konnte.
-      fr: La question sur le Contournement signale les commandes irréversibles que VERA n’a pas pu lire.
+      en: The Interactive Browser gets current security fixes. Install it once more in Web access.
+      ro: Browserul interactiv primește reparații de securitate. Instalează-l din nou în Acces web.
+      de: Der interaktive Browser erhält Sicherheitskorrekturen. Installieren Sie ihn einmal neu.
+      fr: Le navigateur interactif reçoit des correctifs de sécurité. Installez-le une nouvelle fois.
   - category: fixed
     topic: { en: Interface, ro: Interfață, de: Oberfläche, fr: Interface }
     text:
@@ -116,10 +116,10 @@ entries:
   - category: fixed
     topic: { en: Commands, ro: Comenzi, de: Befehle, fr: Commandes }
     text:
-      en: With Cmd as the shell, commands in a network folder run there, not in the Windows folder.
-      ro: Cu Cmd ca shell, comenzile dintr-un folder de rețea rulează acolo, nu în folderul Windows.
-      de: Mit Cmd als Shell laufen Befehle in einem Netzwerkordner dort und nicht im Windows-Ordner.
-      fr: Avec Cmd comme shell, les commandes d’un dossier réseau s’y exécutent, et non dans Windows.
+      en: Cmd commands run in network folders, and Bypass says when it cannot list permanent commands.
+      ro: Comenzile Cmd rulează în foldere de rețea, iar Bypass anunță când nu știe ce e ireversibil.
+      de: Cmd-Befehle laufen in Netzwerkordnern; Bypass meldet, wenn unumkehrbare Befehle unklar sind.
+      fr: Cmd fonctionne dans les dossiers réseau ; Contournement signale une liste de risques illisible.
   - category: fixed
     topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
     text:

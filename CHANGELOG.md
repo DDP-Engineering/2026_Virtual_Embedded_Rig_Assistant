@@ -29,6 +29,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - The first Ctrl+C in the `vera-cli` chat stops the running turn; the next one closes it.
 - `vera-cli --version` prints the version, `--help` works after a command, and errors start with `vera:`.
 - `allowScripts` denies install scripts by name, so a dependency update no longer lets a denied one run.
+- Update Electron to 45.8.3, hono to 4.13.28 and, for packaging, tar to 8.2.3.
+- Update the browser runtime to Chrome for Testing 159.0.8154.112 (security); install it again in Web access.
 - The dependency review names its commands, every pinned component and where its report is saved.
 
 ### Fixed

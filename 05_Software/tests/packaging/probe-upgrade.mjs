@@ -182,7 +182,7 @@ async function launch(executable, label, extra = {}) {
     result: "PASS",
   });
   assert(runtime.packaged);
-  assert.equal(runtime.electron, "45.8.2");
+  assert.equal(runtime.electron, "45.8.3");
   assert.equal(info.testBuild, true);
   assert.match(page.url(), /^vera:\/\/app\//);
   const receipt = {
@@ -329,7 +329,7 @@ try {
         directories: { app: staged.stage, output },
         ...distribution,
         compression: "normal",
-        electronVersion: "45.8.2",
+        electronVersion: "45.8.3",
         extraMetadata: {
           version,
           description: `${ticket} local update test`,
