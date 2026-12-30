@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { strToU8, zipSync } from "fflate";
@@ -111,6 +111,48 @@ it("drains browser resources before removal and blocks overlapping installation"
   await expect(removal).resolves.toEqual({ phase: "missing" });
   expect(await readdir(root)).toEqual([]);
   expect(transfer).toHaveBeenCalledTimes(1);
+});
+
+async function addOlderVersion(root: string) {
+  await mkdir(join(root, "1.2.3.3", "chrome"), { recursive: true });
+  await writeFile(join(root, "1.2.3.3", "chrome", "browser"), "older");
+  await writeFile(join(root, "notes.txt"), "not a version");
+}
+
+it("deletes older versions once the pinned one is installed, and only version folders", async () => {
+  const { runtime, root, transfer } = await setup();
+  await addOlderVersion(root);
+  transfer.mockResolvedValueOnce(new Response(null, { status: 503 }));
+  await expect(runtime.provision()).resolves.toMatchObject({ phase: "failed" });
+  expect((await readdir(root)).sort()).toEqual(["1.2.3.3", "notes.txt"]);
+  await expect(runtime.provision()).resolves.toMatchObject({ phase: "ready" });
+  expect((await readdir(root)).sort()).toEqual([spec.version, "notes.txt"]);
+});
+
+it("stays ready when an older version cannot be deleted, and tries again at the next installation", async () => {
+  const { runtime, root } = await setup();
+  await addOlderVersion(root);
+  const actual = await vi.importActual<typeof import("node:fs/promises")>("node:fs/promises");
+  vi.mocked(rm).mockImplementation(async (path, options) => {
+    if (String(path).endsWith("1.2.3.3")) throw new Error("in use");
+    return actual.rm(path, options);
+  });
+  try {
+    await expect(runtime.provision()).resolves.toMatchObject({ phase: "ready" });
+    expect(await readdir(root)).toContain("1.2.3.3");
+  } finally {
+    vi.mocked(rm).mockImplementation(actual.rm);
+  }
+  await expect(runtime.provision()).resolves.toMatchObject({ phase: "ready" });
+  expect(await readdir(root)).not.toContain("1.2.3.3");
+});
+
+it("removes older versions together with the installed one", async () => {
+  const { runtime, root } = await setup();
+  await runtime.provision();
+  await addOlderVersion(root);
+  await expect(runtime.remove(async () => {})).resolves.toEqual({ phase: "missing" });
+  expect(await readdir(root)).toEqual(["notes.txt"]);
 });
 
 it("keeps the runtime when owned browser cleanup fails and allows removal to be retried", async () => {

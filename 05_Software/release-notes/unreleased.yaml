@@ -102,10 +102,10 @@ entries:
   - category: fixed
     topic: { en: Browser, ro: Browser, de: Browser, fr: Navigateur }
     text:
-      en: The Interactive Browser gets current security fixes. Install it once more in Web access.
-      ro: Browserul interactiv primește reparații de securitate. Instalează-l din nou în Acces web.
-      de: Der interaktive Browser erhält Sicherheitskorrekturen. Installieren Sie ihn einmal neu.
-      fr: Le navigateur interactif reçoit des correctifs de sécurité. Installez-le une nouvelle fois.
+      en: Install the Interactive Browser again to get security fixes and delete the old version.
+      ro: Reinstalează browserul interactiv pentru reparații de securitate; versiunea veche se șterge.
+      de: Installieren Sie den interaktiven Browser für mehr Sicherheit neu; die alte Version entfällt.
+      fr: Réinstallez le navigateur interactif pour sa sécurité ; l’ancienne version est supprimée.
   - category: fixed
     topic: { en: Interface, ro: Interfață, de: Oberfläche, fr: Interface }
     text:

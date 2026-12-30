@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
-import { chmod, mkdir, rename, rm } from "node:fs/promises";
+import { chmod, mkdir, readdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
@@ -68,7 +68,9 @@ export class BrowserRuntime {
     if (this.job) return this.job.done;
     const controller = new AbortController();
     this.current = { phase: "verifying" };
-    const done = this.install(controller.signal, source).then((status) => {
+    const done = this.install(controller.signal, source).then(async (status) => {
+      // A leftover older version only costs disk space, so the new browser stays usable.
+      if (status.phase === "ready") await this.removeOtherVersions().catch(() => {});
       this.job = undefined;
       this.current = status;
       return status;
@@ -100,6 +102,7 @@ export class BrowserRuntime {
           }
           await this.cleanStaging(join(this.root, ".installing"));
           await this.cleanStaging(join(this.root, release.version));
+          await this.removeOtherVersions();
           return { phase: "missing" };
         } catch (error) {
           return this.failed(error);
@@ -207,6 +210,17 @@ export class BrowserRuntime {
         return this.failed(new BrowserError(source ? "storage" : "download", { cause: error }));
       return this.failed(error);
     }
+  }
+
+  /** Deletes the browsers of earlier VERA versions; this one never starts them. */
+  private async removeOtherVersions(): Promise<void> {
+    const names = await readdir(this.root).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === "ENOENT") return [];
+      throw error;
+    });
+    for (const name of names)
+      if (/^\d+(\.\d+){3}$/.test(name) && name !== this.getRelease().version)
+        await this.cleanStaging(join(this.root, name));
   }
 
   private async cleanStaging(path: string): Promise<void> {
