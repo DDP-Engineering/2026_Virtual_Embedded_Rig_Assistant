@@ -1,4 +1,3 @@
-import json
 import math
 import re
 
@@ -126,6 +125,26 @@ def placed_copy(obj, doc):
     copy = doc.addObject("Part::Feature", "Placed")
     copy.Label, copy.Shape = obj.Label, shape.transformed(matrix, copy=True)
     return copy
+
+
+def validity(obj):
+    shape = obj.Shape
+    problems = []
+    if not shape.isValid():
+        problems.append("the shape is not valid")
+    try:
+        shape.check(True)
+    except Exception as error:  # noqa: BLE001
+        problems.append(str(error).strip()[:300] or "the boolean check failed")
+    open_solids = [i for i, solid in enumerate(shape.Solids, 1) if not solid.isClosed()]
+    if open_solids:
+        problems.append(f"solids {open_solids} are not closed")
+    return {"id": f"valid-{obj.Name}", "status": "fail" if problems else "pass",
+            "detail": "; ".join(problems) or f"{len(shape.Solids)} closed, valid solid(s)"}
+
+
+def defects(doc):
+    return {obj.Name for obj in results(doc) if validity(obj)["status"] == "fail"}
 
 
 def visible(doc):
@@ -288,17 +307,6 @@ def _repr(value):
     if isinstance(value, (list, tuple)):
         return "[" + ", ".join(_repr(v) for v in value[:200]) + "]"
     return str(value)[:400]
-
-
-def template_meta(doc):
-    raw = (doc.Meta or {}).get("vera-template")
-    if not raw:
-        return None
-    try:
-        meta = json.loads(raw)
-    except ValueError:
-        return None
-    return meta if isinstance(meta, dict) and meta.get("version") == 1 else None
 
 
 def version():

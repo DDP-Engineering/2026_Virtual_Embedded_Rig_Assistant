@@ -1,22 +1,17 @@
 import os
-import re
 import time
 
 import FreeCAD
 import Import
 import Part
 
-import vera_build
 import vera_drawing
 import vera_facts as facts
-import vera_measure
 import vera_script
-import vera_templates as templates
 
 
 STARTED = time.monotonic()
 ScriptError = vera_script.ScriptError
-_BARE = re.compile(r"\s*[-+]?[0-9.]+(?:[eE][-+]?[0-9]+)?\s*")
 
 
 class Refusal(Exception):
@@ -25,7 +20,7 @@ class Refusal(Exception):
         self.code = code
 
 
-def _diag(code, severity, message, obj=None):
+def diag(code, severity, message, obj=None):
     item = {"code": code, "severity": severity, "message": message[:600]}
     if obj:
         item["object"] = obj
@@ -68,7 +63,7 @@ def recompute_errors(doc):
         state = [str(s) for s in obj.State]
         if "Invalid" in state or "Error" in state:
             status = obj.getStatusString() if hasattr(obj, "getStatusString") else "recompute failed"
-            out.append(_diag("recompute-error", "error", f"{obj.Name} ({obj.TypeId}) failed to recompute: {status}", obj.Name))
+            out.append(diag("recompute-error", "error", f"{obj.Name} ({obj.TypeId}) failed to recompute: {status}", obj.Name))
     return out
 
 
@@ -83,19 +78,19 @@ def sketch_diagnostics(doc):
                                            ("PartiallyRedundantConstraints", "sketch-partially-redundant", "warning", "Partially redundant constraints")):
             found = list(getattr(obj, attr, []) or [])
             if found:
-                out.append(_diag(code, severity, f"{text} {found} (FreeCAD's 1-based constraint numbers).", obj.Name))
+                out.append(diag(code, severity, f"{text} {found} (FreeCAD's 1-based constraint numbers).", obj.Name))
         dof = getattr(obj, "DoF", 0)
         if dof:
-            out.append(_diag("sketch-underconstrained", "info", f"{dof} degrees of freedom remain.", obj.Name))
+            out.append(diag("sketch-underconstrained", "info", f"{dof} degrees of freedom remain.", obj.Name))
     return out
 
 
 def _base(req, doc):
     return {"freecad": facts.version(), "objects": facts.objects(doc), "parameters": facts.parameters(doc),
-            "results": [o.Name for o in facts.results(doc)], "template": facts.template_meta(doc)}
+            "results": [o.Name for o in facts.results(doc)]}
 
 
-def _outputs(req, doc, stem, diagnostics, before=None):
+def outputs(req, doc, stem, diagnostics, before=None):
     out = req["out"]
     os.makedirs(os.path.join(out, "candidate"), exist_ok=True)
     fcstd = os.path.join(out, "candidate", f"{stem}.FCStd")
@@ -103,10 +98,8 @@ def _outputs(req, doc, stem, diagnostics, before=None):
     doc.saveAs(fcstd)
     results = facts.results(doc)
     write_step(results, step)
-    meta = facts.template_meta(doc)
     drawn, scale = vera_drawing.write(doc, results, out, {"name": stem, "run": req["runId"], "freecad": facts.version(),
-                                                           "tool": req["tool"], "template": meta["template"] if meta else "",
-                                                           "bbox": summary(results)["bbox"]})
+                                                           "tool": req["tool"], "bbox": summary(results)["bbox"]})
     files = [(f"candidate/{stem}.FCStd", "candidate-fcstd"), (f"candidate/{stem}.step", "candidate-step"), *drawn]
     return {"files": files, "visible": facts.visible(doc), "reopen": summary(results), "scale": scale, "diagnostics": diagnostics,
             "pictures": _pictures(req, results, diagnostics, before)}
@@ -123,26 +116,8 @@ def _pictures(req, results, diagnostics, before=None):
         remaining = req["timeLimit"] - (time.monotonic() - STARTED)
         vera_pictures.write([(o.Name, facts.global_shape(o)) for o in results], req["out"], pictures, min(60, remaining / 2), before)
     except Exception as error:  # noqa: BLE001
-        diagnostics.append(_diag("pictures", "warning", f"Not every picture could be drawn ({type(error).__name__}: {error}); do not claim that the shape was looked at."))
+        diagnostics.append(diag("pictures", "warning", f"Not every picture could be drawn ({type(error).__name__}: {error}); do not claim that the shape was looked at."))
     return pictures
-
-
-def generate(req):
-    template, params = req["template"], req["params"]
-    doc = FreeCAD.newDocument("Candidate")
-    shape = vera_build.build(doc, template, params)
-    vera_script.show_results(doc, set(), [], [o.Name for o in facts.results(doc)])
-    diagnostics = recompute_errors(doc)
-    expected = templates.expected(template, params)
-    checks = [] if diagnostics else (vera_measure.enclosure(doc, expected) if template == "enclosure" else vera_measure.bracket(doc, expected))
-    result = {**_base(req, doc), "diagnostics": diagnostics, "checks": checks, "structure": shape}
-    if template == "enclosure":
-        result["boardPlacement"] = {"origin": [round(v, 9) for v in expected["board"]["origin"]],
-                                    "axes": "x along board length, y along width, z up"}
-    if diagnostics:
-        return result
-    result.update(_outputs(req, doc, req["name"], diagnostics))
-    return result
 
 
 def reopen(req):
@@ -168,11 +143,11 @@ def inspect(req):
     diagnostics = []
     for obj in facts.results(doc):
         if not obj.Shape.isValid():
-            diagnostics.append(_diag("invalid-shape", "error", f"{obj.Name} holds an invalid shape.", obj.Name))
+            diagnostics.append(diag("invalid-shape", "error", f"{obj.Name} holds an invalid shape.", obj.Name))
     result["diagnostics"] = diagnostics
     if req.get("views") and facts.results(doc):
         drawn, scale = vera_drawing.write(doc, facts.results(doc), req["out"], {"name": req["name"], "run": req["runId"], "freecad": facts.version(),
-                                                                               "tool": req["tool"], "template": "", "bbox": summary(facts.results(doc))["bbox"]})
+                                                                               "tool": req["tool"], "bbox": summary(facts.results(doc))["bbox"]})
         result.update(files=drawn, scale=scale, pictures=_pictures(req, facts.results(doc), diagnostics))
     return result
 
@@ -184,177 +159,27 @@ def validate(req):
     diagnostics = recompute_errors(doc) + sketch_diagnostics(doc)
     checks = []
     for obj in facts.results(doc):
-        check = vera_measure.validity(obj, single=False)
+        check = facts.validity(obj)
         checks.append(check)
         if check["status"] == "fail":
-            diagnostics.append(_diag("invalid-shape", "error", f"{obj.Name}: {check['detail']}", obj.Name))
+            diagnostics.append(diag("invalid-shape", "error", f"{obj.Name}: {check['detail']}", obj.Name))
     return {**_base(req, doc), "diagnostics": diagnostics, "checks": checks}
 
 
-def _resolve(doc, target):
-    name, rest = target.split(".", 1)
-    obj = doc.getObject(name)
-    if obj is None:
-        labelled = doc.getObjectsByLabel(name)
-        obj = labelled[0] if len(labelled) == 1 else None
-    if obj is None:
-        return _diag("unmapped-parameter", "error", f"{target}: the document has no object {name}.", name)
-    bound = facts.expressions(obj)
-    if rest.startswith("Constraints."):
-        constraint = rest.split(".", 1)[1]
-        if obj.TypeId != "Sketcher::SketchObject" or constraint not in [c.Name for c in obj.Constraints if c.Name]:
-            return _diag("unmapped-parameter", "error", f"{target}: {obj.Name} has no named constraint {constraint}.", obj.Name)
-        if f"Constraints.{constraint}" in bound:
-            return _diag("expression-bound", "error", f"{target} is driven by the expression {bound[f'Constraints.{constraint}']}; change what it refers to.", obj.Name)
-        number, unit = facts.quantity(obj.getDatum(constraint))
-        return obj, "constraint", constraint, number, unit, None
-    if obj.TypeId == "Spreadsheet::Sheet":
-        cell = obj.getCellFromAlias(rest)
-        if not cell:
-            return _diag("unmapped-parameter", "error", f"{target}: the spreadsheet {obj.Name} has no alias {rest}.", obj.Name)
-        contents = obj.getContents(cell)
-        if facts.is_formula(contents):
-            return _diag("expression-bound", "error", f"{target} is computed by the formula {contents}; change the aliases it uses.", obj.Name)
-        number, unit = facts.quantity(obj.get(cell))
-        return obj, "alias", cell, number, unit, None
-    if rest not in obj.PropertiesList:
-        return _diag("unmapped-parameter", "error", f"{target}: {obj.Name} has no property {rest}.", obj.Name)
-    if rest in bound:
-        return _diag("expression-bound", "error", f"{target} is driven by the expression {bound[rest]}; change what it refers to.", obj.Name)
-    kind = obj.getTypeIdOfProperty(rest)
-    if kind not in facts.LENGTH_TYPES and kind != "App::PropertyBool":
-        return _diag("unsupported-property", "error", f"{target} is a {kind}; modify changes numbers, lengths, angles and booleans.", obj.Name)
-    number, unit = facts.quantity(getattr(obj, rest))
-    return obj, "property", rest, number, unit, None
-
-
-def _value(change, unit):
-    value = change["value"]
-    if unit in ("mm", "deg"):
-        bare = isinstance(value, str) and _BARE.fullmatch(value) is not None
-        if not isinstance(value, str) or bare:
-            return _diag("unit-required", "error", f"{change['target']} is a {'length' if unit == 'mm' else 'angle'}: give the value with its unit, such as \"{value} {unit}\".")
-        try:
-            q = FreeCAD.Units.Quantity(value)
-        except Exception:  # noqa: BLE001
-            return _diag("unit-required", "error", f"{change['target']}: '{value}' is not a quantity FreeCAD reads.")
-        wanted = "Length" if unit == "mm" else "Angle"
-        if q.Unit.Type != wanted:
-            return _diag("unit-mismatch", "error", f"{change['target']} needs a {wanted.lower()}; '{value}' is {q.Unit.Type or 'a number without unit'}.")
-        number = q.getValueAs(unit)
-        return q, float(number)
-    current = change.get("current")
-    if isinstance(current, bool) or isinstance(value, bool):
-        if not (isinstance(current, bool) and isinstance(value, bool)):
-            wanted = "true or false" if isinstance(current, bool) else "a number"
-            return _diag("unit-mismatch", "error", f"{change['target']} takes {wanted}.")
-        return value, value
-    if isinstance(value, str):
-        try:
-            value = float(value)
-        except ValueError:
-            return _diag("unit-mismatch", "error", f"{change['target']} takes a number.")
-    return value, value
-
-
-def modify(req):
-    doc = open_model(req["model"])
-    before_objects = {o["name"]: o for o in facts.objects(doc)}
-    before_snapshot, already = facts.snapshot(doc), facts.emptied(doc)
-    before_shapes = [(o.Name, facts.global_shape(o)) for o in facts.results(doc)]
-    before_parameters = {p["target"]: facts.text(p["value"], p["unit"]) for p in facts.parameters(doc)}
-    diagnostics, resolved = [], []
-    for change in req["changes"]:
-        found = _resolve(doc, change["target"])
-        if isinstance(found, dict):
-            diagnostics.append(found)
-            continue
-        obj, kind, key, number, unit, _ = found
-        value = _value({**change, "current": number}, unit)
-        if isinstance(value, dict):
-            diagnostics.append({**value, "object": obj.Name})
-            continue
-        resolved.append((change, obj, kind, key, number, unit, value))
-    meta = facts.template_meta(doc)
-    if meta and not diagnostics:
-        sheet = doc.getObject("Parameters")
-        values = {a: n for a, (_, contents, n, _u) in facts.sheet_cells(sheet).items() if not facts.is_formula(contents)} if sheet else {}
-        for change, obj, kind, key, number, unit, value in resolved:
-            if kind == "alias" and obj.Name == "Parameters":
-                values[change["target"].split(".", 1)[1]] = value[1]
-        params = templates.from_aliases(meta["template"], meta["structure"], values)
-        for _code, path, message in templates.rules(meta["template"], params):
-            diagnostics.append(_diag("template", "error", f"{templates.alias_path(meta['template'], meta['structure'], path)}: {message}", "Parameters"))
-    result = {"freecad": facts.version(), "template": meta, "parameters": facts.parameters(doc)}
-    if diagnostics:
-        return {**result, "objects": list(before_objects.values()), "diagnostics": diagnostics, "checks": []}
-    changed_keys = set()
-    changes = []
-    for change, obj, kind, key, number, unit, value in resolved:
-        q, plain = value
-        if kind == "alias":
-            text = f"{plain:.12g} {unit}".strip()
-            obj.set(key, text if plain >= 0 or not unit else f"={text}")
-            changed_keys.add((obj.Name, "cell " + key))
-        elif kind == "constraint":
-            obj.setDatum(key, q)
-            index = [c.Name for c in obj.Constraints].index(key)
-            changed_keys.add((obj.Name, f"constraint {index}"))
+def judge(results, defects):
+    """The validity checks after a change. What the change did not cause is a warning, unless FreeCAD calls the shape itself invalid."""
+    checks, warnings = [], []
+    for obj in results:
+        check = facts.validity(obj)
+        if check["status"] == "fail" and obj.Name in defects and obj.Shape.isValid():
+            warnings.append(diag("defect-before", "warning", f"{obj.Name} had a defect before the change and was not judged: {check['detail']}", obj.Name))
         else:
-            setattr(obj, key, q)
-            changed_keys.add((obj.Name, key))
-        changes.append({"target": change["target"], "kind": kind, "before": facts.text(number, unit), "after": facts.text(plain, unit)})
-    doc.recompute()
-    diagnostics = recompute_errors(doc)
-    after_objects = {o["name"]: o for o in facts.objects(doc)}
-    after_snapshot = facts.snapshot(doc)
-    drift = sorted(f"{o}.{p}: {before_snapshot.get((o, p))} -> {after_snapshot.get((o, p))}"
-                   for (o, p) in set(before_snapshot) | set(after_snapshot)
-                   if (o, p) not in changed_keys and before_snapshot.get((o, p)) != after_snapshot.get((o, p)))
-    checks = [{"id": "unchanged-properties", "status": "fail" if drift else "pass",
-               "detail": "; ".join(drift[:10]) if drift else "every property the change did not name and no expression drives kept its value",
-               "measured": len(drift)}]
-    identity = [n for n in set(before_objects) ^ set(after_objects)] + [
-        n for n in before_objects if n in after_objects and (before_objects[n]["type"], before_objects[n]["label"]) != (after_objects[n]["type"], after_objects[n]["label"])]
-    checks.append({"id": "object-identity", "status": "fail" if identity else "pass",
-                   "detail": f"objects added, removed or renamed: {sorted(identity)[:20]}" if identity else "every object kept its name, type and label"})
-    geometry, topology = [], []
-    for name, after in after_objects.items():
-        before = before_objects.get(name)
-        if not before or "volume" not in after or "volume" not in before:
-            continue
-        if before.get("bbox") != after.get("bbox") or before.get("volume") != after.get("volume"):
-            geometry.append({"name": name, "bboxBefore": before.get("bbox"), "bboxAfter": after.get("bbox"),
-                             "volumeBefore": before.get("volume"), "volumeAfter": after.get("volume")})
-        counts = ("faces", "edges", "vertices", "solids")
-        if any(before.get(k) != after.get(k) for k in counts):
-            topology.append({"name": name, "before": {k: before.get(k) for k in counts}, "after": {k: after.get(k) for k in counts}})
-    for item in topology:
-        if item["name"] in [o.Name for o in facts.results(doc)]:
-            diagnostics.append(_diag("topology-changed", "info", f"{item['name']}'s faces, edges or vertices changed: references to its sub-elements by number may point elsewhere.", item["name"]))
-    if meta and not any(d["severity"] == "error" for d in diagnostics):
-        sheet = doc.getObject("Parameters")
-        values = {a: n for a, (_, contents, n, _u) in facts.sheet_cells(sheet).items() if not facts.is_formula(contents)}
-        params = templates.from_aliases(meta["template"], meta["structure"], values)
-        expected = templates.expected(meta["template"], params)
-        checks += vera_measure.enclosure(doc, expected) if meta["template"] == "enclosure" else vera_measure.bracket(doc, expected)
-    for obj in facts.results(doc):
-        if not obj.Shape.isValid():
-            diagnostics.append(_diag("invalid-shape", "error", f"{obj.Name} holds an invalid shape after the change.", obj.Name))
-    diagnostics += emptied(doc, [name for name, _shape in before_shapes], already)
-    after_parameters = {p["target"]: facts.text(p["value"], p["unit"]) for p in facts.parameters(doc)}
-    result.update(objects=list(after_objects.values()), parameters=facts.parameters(doc), changes=changes, geometry=geometry,
-                  topology=topology, results=[o.Name for o in facts.results(doc)], diagnostics=diagnostics, checks=checks,
-                  parameterChanges=[{"target": t, "before": before_parameters.get(t), "after": v}
-                                    for t, v in after_parameters.items() if before_parameters.get(t) != v])
-    if any(d["severity"] == "error" for d in diagnostics) or any(c["status"] == "fail" for c in checks):
-        return result
-    result.update(_outputs(req, doc, req["name"], diagnostics, before_shapes))
-    return result
+            checks.append(check)
+    return checks, warnings
 
 
 def emptied(doc, results, already):
-    return [_diag("no-solid", "error", f"{name} holds no solid: nothing of the part is left.", name) for name in facts.emptied(doc, results) if name not in already]
+    return [diag("no-solid", "error", f"{name} holds no solid: nothing of the part is left.", name) for name in facts.emptied(doc, results) if name not in already]
 
 
 def _script_state(doc):
@@ -369,22 +194,23 @@ def _with_body(doc, names):
 
 def script(req):
     doc = open_model(req["model"]) if req.get("model") else FreeCAD.newDocument(req["name"])
-    before, already = _script_state(doc), facts.emptied(doc)
+    before, already, defects = _script_state(doc), facts.emptied(doc), facts.defects(doc)
     results = facts.results(doc)
     old_results, old_shapes = [o.Name for o in results], [(o.Name, facts.global_shape(o)) for o in results]
     parameters = vera_script.Parameters(req["parameters"])
     printed = vera_script.run(req["script"], req["scriptName"], doc, parameters)
     doc.recompute()
-    diagnostics = [_diag("parameter-unused", "warning", f"The script never read the parameter '{name}'.") for name in req["parameters"] if name not in parameters.read]
+    diagnostics = [diag("parameter-unused", "warning", f"The script never read the parameter '{name}'.") for name in req["parameters"] if name not in parameters.read]
     diagnostics += recompute_errors(doc) + sketch_diagnostics(doc) + vera_script.own_classes(doc)
-    diagnostics += [_diag("link-left-out", "warning", f"{o.Name} is a link: its shape is not in the checks, pictures and STEP of this run.", o.Name)
+    diagnostics += [diag("link-left-out", "warning", f"{o.Name} is a link: its shape is not in the checks, pictures and STEP of this run.", o.Name)
                     for o in doc.Objects if o.isDerivedFrom("App::Link") and not facts.users(o)]
     diagnostics += emptied(doc, old_results, already)
     results = facts.results(doc)
     names = [o.Name for o in results]
     if not results and not any(d["code"] == "no-solid" for d in diagnostics):
-        diagnostics.append(_diag("no-solid", "error", "The document holds no solid after the script."))
-    checks = [vera_measure.validity(obj, single=False) for obj in results]
+        diagnostics.append(diag("no-solid", "error", "The document holds no solid after the script."))
+    checks, warnings = judge(results, defects)
+    diagnostics += warnings
     declared, missing = vera_script.declared(req["expect"], [facts.global_shape(o) for o in results]) if results else ([], [])
     kept = {o.Name for o in doc.Objects if before["ids"].get(o.Name) == o.ID}
     vera_script.show_results(doc, kept, old_results, names)
@@ -397,7 +223,7 @@ def script(req):
                            "drop": [n for n in before["ids"] if n not in kept]}
     if any(d["severity"] == "error" for d in diagnostics) or any(c["status"] == "fail" for c in result["checks"]):
         return result
-    result.update(_outputs(req, doc, req["name"], diagnostics, old_shapes))
+    result.update(outputs(req, doc, req["name"], diagnostics, old_shapes))
     return result
 
 
@@ -414,7 +240,7 @@ def export(req):
         objs = facts.results(doc)
     if not objs:
         raise Refusal("object", "The model holds no solid to export.")
-    diagnostics = [_diag("invalid-shape", "error", f"{o.Name} holds an invalid shape; the export carries it as it is.", o.Name)
+    diagnostics = [diag("invalid-shape", "error", f"{o.Name} holds an invalid shape; the export carries it as it is.", o.Name)
                    for o in objs if not o.Shape.isValid()]
     fmt, out = req["format"], req["out"]
     os.makedirs(os.path.join(out, "export"), exist_ok=True)
@@ -423,7 +249,7 @@ def export(req):
     files = []
     if fmt == "svg":
         drawn, scale = vera_drawing.write(doc, objs, out, {"name": req["name"], "run": req["runId"], "freecad": facts.version(),
-                                                           "tool": req["tool"], "template": "", "bbox": summary(objs)["bbox"]})
+                                                           "tool": req["tool"], "bbox": summary(objs)["bbox"]})
         return {**_base(req, doc), "export": {**info, "scale": scale}, "files": drawn, "diagnostics": diagnostics}
     stem = "-".join([req["name"], *req["objects"]]) if req.get("objects") else req["name"]
     path = os.path.join(out, "export", f"{stem}.{fmt}")
@@ -496,13 +322,10 @@ def compare(req):
             "diagnostics": []}
 
 
-def fit(req):
-    import vera_fit
+def modify(req):
+    import vera_modify
 
-    try:
-        return vera_fit.fit(req)
-    except vera_fit.FitRefusal as refusal:
-        raise Refusal(refusal.code, str(refusal)) from refusal
+    return vera_modify.modify(req)
 
 
 def fea(req):
@@ -515,5 +338,5 @@ def fea(req):
 
 
 def dispatch(req):
-    return {"generate": generate, "reopen": reopen, "inspect": inspect, "validate": validate, "modify": modify, "script": script,
-            "export": export, "compare": compare, "fit": fit, "fea": fea}[req["operation"]](req)
+    return {"reopen": reopen, "inspect": inspect, "validate": validate, "modify": modify, "script": script,
+            "export": export, "compare": compare, "fea": fea}[req["operation"]](req)

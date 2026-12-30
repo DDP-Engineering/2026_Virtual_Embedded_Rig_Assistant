@@ -7,14 +7,14 @@ title = "Refuse to apply a FreeCAD candidate whose source, candidate, verdict or
 status = "active"
 
 requirement = """
-If a FreeCAD candidate's verdict is not pass, its source or candidate hash differs from state.json, the candidate is not an FCStd document inside the run folder, a modify candidate is given a target, a generate target exists or is not an .FCStd path, the source is saved again between approval and apply, or no enabled freecad plugin provides apply_candidate, then apply_candidate shall refuse it and write nothing.
+If a FreeCAD candidate's verdict is not pass, its source or candidate hash differs from state.json, the candidate is not an FCStd document inside the run folder, a modify candidate is given a target, the target of a new model exists or is not an .FCStd path, the source is saved again between approval and apply, or no enabled freecad plugin provides apply_candidate, then apply_candidate shall refuse it and write nothing.
 """
 
-verification = "Plugin unit tests in kicad-layout/src/apply-candidate.test.ts (FreeCAD block): verdict fail, a changed candidate or source, a .step candidate, a candidate that is not a zip, a target on modify, only kicad-layout enabled, a generate onto an existing file and a generate target that is not .FCStd are each refused with their message, the source unchanged and no change recorded; a source saved again after preparing is refused as a Conflict; a passing modify and a generate apply."
+verification = "Plugin unit tests in freecad/src/candidate.test.ts: verdict fail, a changed candidate or source, a .step candidate, a candidate that is not a zip, a target on modify, no plugin that matches the candidate, a new model onto an existing file and a target of a new model that is not .FCStd are each refused with their message, the source unchanged and no change recorded; a source saved again after preparing is refused as a Conflict; a passing modify and a new model apply."
 
-affected_paths = ["05_Software/plugins/freecad/src/candidate.ts", "05_Software/plugins/freecad/src/fcstd.ts", "05_Software/plugins/kicad-layout/src/candidate-run.ts", "05_Software/src/libraries/core/src/plugins/tool-modules.ts"]
+affected_paths = ["05_Software/plugins/freecad/src/candidate.ts", "05_Software/plugins/freecad/src/fcstd.ts", "05_Software/src/libraries/core/src/tools/candidate-run.ts", "05_Software/src/libraries/core/src/plugins/tool-modules.ts"]
 
-linked_tests = ["05_Software/plugins/kicad-layout/src/apply-candidate.test.ts"]
+linked_tests = ["05_Software/plugins/freecad/src/candidate.test.ts"]
 
 
 spec = "specs/REQ-DATA-10208140.md"
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-30
-updated = 2026-12-19
+updated = 2026-12-31

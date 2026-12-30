@@ -2,11 +2,7 @@ import { createHash } from "node:crypto";
 import { lstat, readFile } from "node:fs/promises";
 import { formatPatch, structuredPatch } from "diff";
 import { z } from "zod";
-import {
-  type ToolContext,
-  toolPathGuard,
-  toolSignal,
-} from "../../../src/libraries/core/src/tools/context.js";
+import { type ToolContext, toolPathGuard, toolSignal } from "./context.js";
 
 export const applyCandidateParams = z.strictObject({
   run: z.string().min(1),
@@ -16,11 +12,11 @@ const DIFF_LINES = 2000;
 const DIFF_EDITS = 20000;
 export const sha = z.string().regex(/^[0-9a-f]{64}$/);
 export const hash = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
-export function boardDiff(
+export function candidateDiff(
   path: string,
   before: string,
   after: string,
-  what = "board text",
+  what: string,
 ): { diff: string; added: number; removed: number } {
   const patch = structuredPatch(path, path, before, after, "", "", { maxEditLength: DIFF_EDITS });
   if (!patch)
@@ -54,8 +50,7 @@ export async function candidateRun(ctx: ToolContext, raw: unknown, signal: Abort
   if (run.relative === "." || !(await lstat(run.absolute)).isDirectory())
     throw Error("Choose a candidate run folder allowed by the current permission mode.");
   const statePath = await workbench.resolve(`${run.relative}/state.json`);
-  const noState = () =>
-    Error("The folder holds no kicad-layout state or freecad state (state.json, format 1).");
+  const noState = () => Error("The folder holds no candidate state (state.json, format 1).");
   let stateJson: unknown;
   try {
     stateJson = JSON.parse(await readFile(statePath.absolute, "utf8"));

@@ -7,7 +7,7 @@ title = "Draw raster pictures of a model that the agent can look at"
 status = "active"
 
 requirement = """
-When a generate or modify run writes a candidate, or inspect runs with --views, the helper shall draw 1024 x 768 PNG pictures of the result solids with shaded faces and visible edges on white: `views/iso.png` and `views/iso-back.png` from opposite corners, `views/top.png`, one `views/object-<name>.png` per result object when there are two to six, and for modify the source with the same cameras and scale as `views/before-*.png`. It shall list each picture with what it shows, apart from the other files, and turn a failed picture into the warning diagnostic `pictures`, which never changes the verdict.
+When a script or modify run writes a candidate, or inspect runs with --views, the helper shall draw 1024 x 768 PNG pictures of the result solids with shaded faces and visible edges on white: `views/iso.png` and `views/iso-back.png` from opposite corners, `views/top.png`, one `views/object-<name>.png` per result object when there are two to six, and for a changed model the source with the same cameras and scale as `views/before-*.png`. It shall list each picture with what it shows, apart from the other files, and turn a failed picture into the warning diagnostic `pictures`, which never changes the verdict.
 """
 
 verification = "Plugin tests with FreeCAD: the five pictures of the two-object model have the size and a filled share between 15 and 95 %; a boss at one corner appears at that corner in iso and top and not from below; a pocket in the underside of a thin sheet draws no line on top; a part inside a moved App::Part stands where the document shows it; the source's picture of a raised model has the same width and a smaller height; too little time gives an error before the work starts; a forced failure leaves verdict pass, no picture and the warning."
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = "The agent can look at PNG files (view_image) and not at SVG."        # why this behavior exists, if not obvious
 
 created = 2026-12-30
-updated = 2026-12-30
+updated = 2026-12-31

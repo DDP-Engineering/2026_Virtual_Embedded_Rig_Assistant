@@ -2,15 +2,12 @@ import { createHash } from "node:crypto";
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { strToU8, zipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as api from "../../../src/libraries/core/src/index.js";
 import { mergePluginTools } from "../../../src/libraries/core/src/plugins/tool-modules.js";
-import { freecadCandidateTool } from "../../freecad/src/candidate.js";
 import { kicadCandidateTool } from "./candidate.js";
 
-const candidates = [kicadCandidateTool, freecadCandidateTool];
-const applyCandidateTool = mergePluginTools(candidates)[0]!;
+const applyCandidateTool = mergePluginTools([kicadCandidateTool])[0]!;
 const prepareApplyCandidate = applyCandidateTool.prepare!;
 
 let root: string;
@@ -162,9 +159,9 @@ describe("apply_candidate", () => {
       [
         "another kind",
         () => run(CANDIDATE, { kind: "kicad-tool-result" }),
-        /no kicad-layout state|No enabled provider/,
+        /no candidate state|No enabled provider/,
       ],
-      ["format 2", () => run(CANDIDATE, { format: 2 }), /no kicad-layout state|No enabled provider/],
+      ["format 2", () => run(CANDIDATE, { format: 2 }), /no candidate state|No enabled provider/],
       [
         "candidate outside the run",
         () =>
@@ -208,7 +205,7 @@ describe("apply_candidate", () => {
     }
     await expect(prepare({ run: "../elsewhere" }), "run outside").rejects.toThrow(/workbench|outside/i);
     await expect(prepare({ run: "boards" }), "not a run folder").rejects.toThrow(
-      /no kicad-layout state|No enabled provider/,
+      /no candidate state|No enabled provider/,
     );
     expect(await source()).toBe(SOURCE);
     expect(await readFile(join(root, ".vera/x.kicad_pcb"), "utf8")).toBe(SOURCE);
@@ -254,164 +251,4 @@ it("applies an outside candidate only in Bypass and records its absolute target"
   await change.apply(signal());
   expect(await readFile(target, "utf8")).toBe(CANDIDATE);
   expect(await source()).toBe(SOURCE);
-});
-
-describe("apply_candidate with FreeCAD candidates", () => {
-  const xml = (height: string) =>
-    `<?xml version='1.0' encoding='utf-8'?>\n<Document SchemaVersion="4">\n  <Object name="Parameters">\n    <Cell address="B11" content="${height}" alias="componentHeight"/>\n  </Object>\n</Document>\n`;
-  const fcstd = (height: string) =>
-    Buffer.from(
-      zipSync({ "Document.xml": strToU8(xml(height)), "Base.Shape.brp": strToU8(`brep ${height}`) }),
-    );
-  const SOURCE_FC = fcstd("12 mm");
-  const CANDIDATE_FC = fcstd("14 mm");
-  const FC_RUN = "mechanical-results/taller";
-  async function freecadRun(
-    state: Record<string, unknown> = {},
-    candidate: Buffer = CANDIDATE_FC,
-    folder = FC_RUN,
-  ) {
-    await mkdir(join(root, folder, "candidate"), { recursive: true });
-    await writeFile(join(root, folder, "candidate/case.FCStd"), candidate);
-    const document = {
-      format: 1,
-      kind: "freecad-state",
-      runId: "taller",
-      operation: "modify",
-      source: { path: "mech/case.FCStd", sha256: hash(SOURCE_FC) },
-      candidate: { path: "candidate/case.FCStd", sha256: hash(candidate) },
-      verdict: "pass",
-      changes: ["Parameters.componentHeight: 12 mm -> 14 mm"],
-      ...state,
-    };
-    await writeFile(join(root, folder, "state.json"), JSON.stringify(document));
-  }
-  const freecad = (args: unknown, plugins: readonly string[] = ["freecad"]) =>
-    mergePluginTools(plugins.includes("freecad") ? candidates : [kicadCandidateTool])[0]!.prepare!(
-      context(),
-      args,
-      signal(),
-    );
-  const model = () => readFile(join(root, "mech/case.FCStd"));
-  beforeEach(async () => {
-    await mkdir(join(root, "mech"));
-    await writeFile(join(root, "mech/case.FCStd"), SOURCE_FC);
-    await freecadRun();
-  });
-
-  it("writes a modify candidate over its source with a Document.xml diff (REQ-FUNC-a18d892b)", async () => {
-    const change = await freecad({ run: FC_RUN });
-    expect(change.request).toMatchObject({
-      tool: "apply_candidate",
-      path: "mech/case.FCStd",
-      existed: true,
-      beforeSha256: hash(SOURCE_FC),
-      afterSha256: hash(CANDIDATE_FC),
-    });
-    expect(diffOf(change)).toContain('-    <Cell address="B11" content="12 mm"');
-    expect(diffOf(change)).toContain('+    <Cell address="B11" content="14 mm"');
-    expect(diffOf(change)).toContain("Parameters.componentHeight: 12 mm -> 14 mm");
-    expect(Buffer.compare(await model(), SOURCE_FC)).toBe(0);
-    await change.apply(signal());
-    expect(Buffer.compare(await model(), CANDIDATE_FC)).toBe(0);
-    expect(storage.db.prepare("SELECT path,before_sha256,after_sha256,status FROM changes").get()).toEqual({
-      path: "mech/case.FCStd",
-      before_sha256: hash(SOURCE_FC),
-      after_sha256: hash(CANDIDATE_FC),
-      status: "applied",
-    });
-  });
-
-  it("creates a new FCStd from a generate candidate (REQ-FUNC-a18d892b)", async () => {
-    await freecadRun({ operation: "generate", source: null }, CANDIDATE_FC, "mechanical-results/new");
-    await expect(freecad({ run: "mechanical-results/new" })).rejects.toThrow(/target/);
-    const change = await freecad({ run: "mechanical-results/new", target: "mech/box.FCStd" });
-    expect(change.request).toMatchObject({ path: "mech/box.FCStd", existed: false, beforeSha256: null });
-    expect(diffOf(change)).toContain('+    <Cell address="B11" content="14 mm"');
-    await change.apply(signal());
-    expect(Buffer.compare(await readFile(join(root, "mech/box.FCStd")), CANDIDATE_FC)).toBe(0);
-  });
-
-  it("applies a script candidate to its source, or to a new file when it has none (REQ-FUNC-a18d892b)", async () => {
-    await freecadRun({ operation: "script" });
-    await expect(freecad({ run: FC_RUN, target: "mech/x.FCStd" })).rejects.toThrow(/no target/);
-    await (await freecad({ run: FC_RUN })).apply(signal());
-    expect(Buffer.compare(await model(), CANDIDATE_FC)).toBe(0);
-    await freecadRun({ operation: "script", source: null }, CANDIDATE_FC, "mechanical-results/part");
-    await expect(freecad({ run: "mechanical-results/part" })).rejects.toThrow(/target/);
-    await (await freecad({ run: "mechanical-results/part", target: "mech/part.FCStd" })).apply(signal());
-    expect(Buffer.compare(await readFile(join(root, "mech/part.FCStd")), CANDIDATE_FC)).toBe(0);
-    for (const state of [{ operation: "modify", source: null }, { operation: "generate" }]) {
-      await freecadRun(state);
-      await expect(freecad({ run: FC_RUN, target: "mech/y.FCStd" })).rejects.toThrow(/source/);
-    }
-  });
-
-  it("refuses candidates that do not match their state, verdict, target or plugin (REQ-SEC-73d13b5d)", async () => {
-    const refusals: [string, () => Promise<unknown>, unknown, RegExp, readonly string[] | undefined][] = [
-      ["verdict fail", () => freecadRun({ verdict: "fail" }), { run: FC_RUN }, /did not pass/, ["freecad"]],
-      [
-        "candidate changed",
-        () => freecadRun({ candidate: { path: "candidate/case.FCStd", sha256: "0".repeat(64) } }),
-        { run: FC_RUN },
-        /candidate changed/,
-        ["freecad"],
-      ],
-      [
-        "source changed",
-        () => freecadRun({ source: { path: "mech/case.FCStd", sha256: "0".repeat(64) } }),
-        { run: FC_RUN },
-        /source.*changed/i,
-        ["freecad"],
-      ],
-      [
-        "candidate not FCStd",
-        () => freecadRun({ candidate: { path: "candidate/case.step", sha256: hash(CANDIDATE_FC) } }),
-        { run: FC_RUN },
-        /\.FCStd file inside the run folder/,
-        ["freecad"],
-      ],
-      [
-        "not a zip",
-        () => freecadRun({}, Buffer.from("hello")),
-        { run: FC_RUN },
-        /not a FreeCAD document/,
-        ["freecad"],
-      ],
-      [
-        "target on modify",
-        () => freecadRun(),
-        { run: FC_RUN, target: "mech/x.FCStd" },
-        /target/,
-        ["freecad"],
-      ],
-      ["plugin not loaded", () => freecadRun(), { run: FC_RUN }, /No enabled provider/, ["kicad-layout"]],
-      [
-        "generate onto an existing file",
-        () => freecadRun({ operation: "generate", source: null }),
-        { run: FC_RUN, target: "mech/case.FCStd" },
-        /already exists/,
-        ["freecad"],
-      ],
-      [
-        "generate target not FCStd",
-        () => freecadRun({ operation: "generate", source: null }),
-        { run: FC_RUN, target: "mech/box.step" },
-        /\.FCStd/,
-        ["freecad"],
-      ],
-    ];
-    for (const [label, arrange, args, message, plugins] of refusals) {
-      await arrange();
-      await expect(freecad(args, plugins), label).rejects.toThrow(message);
-    }
-    expect(Buffer.compare(await model(), SOURCE_FC)).toBe(0);
-    expect(storage.db.prepare("SELECT * FROM changes").all()).toEqual([]);
-  });
-
-  it("refuses when the source was saved again after preparing (REQ-SEC-73d13b5d)", async () => {
-    const change = await freecad({ run: FC_RUN });
-    await writeFile(join(root, "mech/case.FCStd"), fcstd("13 mm"));
-    await expect(change.apply(signal())).rejects.toThrow(/Conflict/);
-  });
 });

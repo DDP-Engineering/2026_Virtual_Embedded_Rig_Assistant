@@ -117,7 +117,7 @@ Draft authoring elsewhere retains normal approval policy (tools/write-edit.test.
 | Captured log contracts/scanning/citations | shared/tools/parse-log.ts; tools/parse-log.ts,parse-log-worker.ts,log-failure.ts | parse-log.test.ts; CLI parity; native file-tools |
 | Host deadlines/abort/capacity | NodeWorkerPool,app adapters | node-host/worker-hosts/native file-tools acceptance |
 | Prepared writes/diff/recovery | tools/changes.ts,write.ts,edit.ts | tools/write-edit.test.ts,sessions/write-edit.test.ts,native write-edit acceptance |
-| Applying kicad-layout and FreeCAD candidates | tools/apply-candidate.ts, tools/fcstd.ts, changes.ts commitChange, sessions/service.ts host flag, desktop main/sessions.ts gate | tools/apply-candidate.test.ts, sessions/apply-candidate.test.ts |
+| Applying kicad-layout and FreeCAD candidates | tools/candidate-run.ts, plugins kicad-layout and freecad src/candidate.ts, changes.ts commitChange, sessions/service.ts host flag, desktop main/sessions.ts gate | kicad-layout src/apply-candidate.test.ts and apply-candidate-session.test.ts, freecad src/candidate.test.ts |
 | Shared app/session queue | workbench/write-queue.ts,service.ts | workbench/service.test.ts,desktop sessions startup recovery |
 | Schema/filter/errors/output cap | ToolRegistry,capToolResult | registry tests and runtime regression |
 | Bypass filesystem scope and revocation | context.ts, PathGuard, worker task scope, changes.ts | sessions/bypass.test.ts, tests/e2e/bypass.spec.ts |
@@ -165,7 +165,7 @@ The host controls lifetime; the worker owns all grep discovery/read/matching and
 
 - shared/src/tools.ts — canonical built-in names and type; renderer components/workbench-tools.tsx presents localized selection. tools/registry.test.ts verifies runtime parity; renderer workbench-tools.test.ts and tests/e2e/workbench-tools.spec.ts cover selection/save/permissions.
 
-core/src/tools/apply-candidate.ts, core/src/tools/fcstd.ts and its test; sessions/apply-candidate.test.ts.
+core/src/tools/candidate-run.ts.
 
 Under05_Software: core/src/tools/{parse-log,parse-log-worker,log-failure,changes,write,edit,context,registry,read,read-window,files,binary,line-endings,discovery,list,glob,grep,grep-worker}.ts and corresponding tests; core/src/workbench/path-guard.ts/test; core/src/workers/{node-host,worker.test-support}.ts and node-host.test.ts; core/src/{ports,index}.ts. shared/src/refs.ts/test/index.ts. src/apps/{cli/src,desktop/src/main}/{worker-pool,grep-worker}.ts; desktop/main/file-tool-probe.ts/index.ts and electron.vite.config.ts. tests/integration/worker-hosts.test.ts and tests/tooling/build-mode.test.ts and tests/e2e/file-tools.spec.ts. WriteQueue is core/src/workbench/write-queue.ts; write/edit tests and tests/fixtures/llm-scripts/read-then-edit.jsonl/tests/e2e/write-edit.spec.ts prove changes. diff9.0.0 is pinned in root/core package manifests and lockfile.
 

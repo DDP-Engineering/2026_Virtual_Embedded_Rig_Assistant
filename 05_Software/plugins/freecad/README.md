@@ -22,15 +22,15 @@ user's action and never redistributes it.
 ## How a run works
 
 1. freecad-tool checks the command line, paths (`workspace.py`, byte-identical in the electronics and lab plugins),
-   the request and the template rules, and reads every FCStd with the standard library: a `<!DOCTYPE>` or entity, a
+   and the request, and reads every FCStd with the standard library: a `<!DOCTYPE>` or entity, a
    pickled Python value, a Python object whose module is not part of the FreeCAD installation and a link to another
    file are refused (exit 2) before FreeCAD starts.
-2. It creates `<results>/.staging-<run-id>-<hex>/`, copies the model, the worker and the template rules into it and
+2. It creates `<results>/.staging-<run-id>-<hex>/`, copies the model and the worker into it and
    runs `freecadcmd --safe-mode worker/worker_main.py` there. `--safe-mode` gives FreeCAD temporary user folders:
    no user addon, macro or preference takes part. FreeCAD 1.1.4 ignores `FREECAD_USER_HOME`, `FREECAD_USER_DATA`
    and `-u` for this (observed), so safe mode is the isolation. The time limit (`--time-limit`, 5..1800 s, default
    300) kills FreeCAD's process tree.
-3. script, generate and modify save the candidate (`candidate/<name>.FCStd`, `candidate/<name>.step`), write `drawing.svg`
+3. script and modify save the candidate (`candidate/<name>.FCStd`, `candidate/<name>.step`), write `drawing.svg`
    and `views/` (SVG views and PNG pictures for the agent), then a second FreeCAD process reopens both files; a candidate whose solids, volume or bounding box
    differ is a failed run (exit 3). `window.py` writes the candidate's `GuiDocument.xml`, which
    FreeCAD's console does not: a changed model keeps the source's colours and visibility, a new one shows its results.
@@ -39,7 +39,7 @@ user's action and never redistributes it.
    a time limit or a Stop publishes nothing; a staging folder a killed run leaves is removed by a later run after
    six hours.
 
-`state.json` (kind `freecad-state`) is written only for a passing script, generate or modify; the core `apply_candidate` tool
+`state.json` (kind `freecad-state`) is written only for a passing script or modify run; the core `apply_candidate` tool
 writes the candidate of a changed model over its source, or a new model to a new `.FCStd` path, after approval.
 
 ## Scripts
@@ -60,28 +60,10 @@ takes about half a second. Pictures may use 60 s and at most half of what is lef
 not fit is not started. Too many triangles, too little time or any other failure gives the warning `pictures` and
 leaves the verdict as it is. A picture shows form and placement; dimensions come from the checks.
 
-## Templates
+## Freshness
 
-`enclosure` - a base (floor, walls with optional rounded vertical corners, standoffs with pilot holes at the board's
-mounting holes, wall cutouts placed by `position` along the wall and `elevation` above the board) and a flat lid
-(lid cutouts placed by the centre's board `x` and `y`) for a rectangular board. `bracket` - an L bracket bent
-with an inner radius (or sharp), holes on both legs. Every dimension is a `Parameters` spreadsheet alias that drives
-Part primitives and booleans through expressions; rounded corners are box and cylinder unions, so no feature refers
-to an edge number. Checks measure FreeCAD's geometry (ray sections through walls and floor, cylindrical faces of
-standoffs, holes and bends, openings of cutouts, volumes) against values `templates.py` derives from the request.
-
-## Board fit
-
-`freecad-tool fit --enclosure E.FCStd --board-run <kicad-tool inspect run> --step-run <kicad-tool export --kind step
-run>` reads both kicad-tool result.json files (no second KiCad parser) and refuses runs of different board files
-(`project.files` board sha256). KiCad 10's STEP keeps KiCad's x and mirrors y, starts z at the board's bottom, names
-the body `<board>_PCB` and each component instance after its footprint (observed with KiCad 10.0.8), so instances
-are matched to footprints by position. The board's lower-left-bottom corner goes to the template's `boardX/Y/Z` or a
-declared `origin` (rotation 0/90/180/270). Checks: board size, thickness and side; collisions per component and of
-the board; clearance with a tolerance band (unknown inside it); mounting holes against the enclosure's vertical
-axes; connector access paths; unmodelled footprints as unknown. The run writes `fit/assembly.FCStd|.step` and a
-drawing without the lid. `freecad-tool freshness --run DIR` rehashes a run's sources (for a fit the KiCad board file
-too) and prints current or stale.
+`freecad-tool freshness --run DIR` rehashes the sources that a run recorded (models, script, request file) and prints current or
+stale.
 
 ## Finite element analysis
 
@@ -99,20 +81,12 @@ reference (a helper line). Each level keeps its .inp, .dat and .frd for FreeCAD 
 ## Evidence
 
 - FreeCAD 1.1.4 (Python 3.11.14) on Windows 11: `tests/plugins/freecad.test.ts` with `VERA_TEST_FREECAD` naming
-  `freecadcmd.exe` - generate, inspect, validate, modify, export, compare, time limit and reopen failure.
+  `freecadcmd.exe` - script, inspect, validate, modify, export, compare, freshness, fea, time limit and reopen failure.
 - FreeCAD 26.3.0 on Windows 11: the same suite. It renamed the initial temperature and heat flux properties of a heat analysis.
 - FreeCAD 1.1.4 AppImage extracted on Ubuntu 24.04 (WSL2): the same suite, last run with plugin 0.3.2.
 - Hand values of the fixtures: `tests/fixtures/freecad/README.md`.
-- Board fit: `tests/fixtures/freecad/fit-board/` (made by `tests/support/make-freecad-fit-board.py` from KiCad 10.0.8's
-  libraries, kicad-tool runs committed) fitted on Windows and Ubuntu; on Windows also exported live by kicad-tool
-  from KiCad 10.0.8.
 - FEM: `tests/fixtures/freecad/beam.FCStd` - cantilever within 1 % of F L^3 / (3 E I), reactions 100 N, the clamped corner
   reported as a singularity; steady bar conduction 5 W and 50 degC mid-length - on Windows and Ubuntu.
-- Real VERA session (desktop app, ChatGPT gpt-6.2-sol, Ask mode, FreeCAD 1.1.4 and KiCad 10.0.8 on Windows 11,
-  2026-12-01), three prompts: an enclosure generated and written by `apply_candidate` after approval (the model's first
-  request placed the lid cutout by `x`/`y`, which led to lid cutouts taking board `x`/`y`); the fit chain kicad-tool
-  inspect, STEP export, `fit` first time (13 pass, R1 unknown); a bracket and a static `fea` with a valid first request
-  (pass: reactions 50 N, deflection 0.27 % and peak stress 1.75 % apart on the two finest meshes).
 
-Not proven: FreeCAD 26.3 on Ubuntu, distribution packages other than the AppImage, documents saved by the FreeCAD GUI with
+Not proven: a VERA session with a real AI model since plugin 0.4.0, the script operation on Ubuntu, FreeCAD 26.3 on Ubuntu, distribution packages other than the AppImage, documents saved by the FreeCAD GUI with
 Draft or BIM view providers (accepted by the document rules; only their `Document.xml` is checked).

@@ -2,6 +2,15 @@ import { lstat, readFile } from "node:fs/promises";
 import { posix } from "node:path";
 import { z } from "zod";
 import {
+  applyCandidateParams,
+  candidateDiff,
+  candidateMatches,
+  candidateRun,
+  exists,
+  hash,
+  sha,
+} from "../../../src/libraries/core/src/tools/candidate-run.js";
+import {
   assertAgentWritable,
   commitChange,
   type PreparedChange,
@@ -12,15 +21,6 @@ import {
   type ToolDefinition,
   toolPathGuard,
 } from "../../../src/libraries/core/src/tools/context.js";
-import {
-  applyCandidateParams,
-  boardDiff,
-  candidateMatches,
-  candidateRun,
-  exists,
-  hash,
-  sha,
-} from "../../kicad-layout/src/candidate-run.js";
 import { documentXml } from "./fcstd.js";
 
 const FCSTD_LIMIT = 256 * 1024 * 1024;
@@ -28,7 +28,7 @@ const freecadStateSchema = z.object({
   format: z.literal(1),
   kind: z.literal("freecad-state"),
   runId: z.string(),
-  operation: z.enum(["generate", "modify", "script"]),
+  operation: z.enum(["modify", "script"]),
   source: z.object({ path: z.string().min(1), sha256: sha }).nullable(),
   candidate: z.object({ path: z.string().min(1), sha256: sha }),
   verdict: z.string(),
@@ -50,8 +50,7 @@ export async function prepareFreecad(
   const { args, host, workbench, run, stateJson, signal: scope } = await candidateRun(ctx, raw, signal);
   signal = scope;
   const parsed = freecadStateSchema.safeParse(stateJson);
-  if (!parsed.success)
-    throw Error("The folder holds no kicad-layout state or freecad state (state.json, format 1).");
+  if (!parsed.success) throw Error("The folder holds no freecad state (state.json, format 1).");
   const state = parsed.data;
   if (state.verdict !== "pass")
     throw Error("The FreeCAD candidate did not pass its checks; it cannot be applied.");
@@ -68,13 +67,12 @@ export async function prepareFreecad(
   const afterXml = documentXml(after, "candidate");
   let targetPath: string;
   if (state.source) {
-    if (state.operation === "generate") throw Error("A generated candidate has no source.");
     if (args.target !== undefined)
       throw Error("The candidate of a changed model replaces its source; no target is given.");
     if (!isFcstd(state.source.path)) throw Error("The source must be an .FCStd file.");
     targetPath = state.source.path;
   } else {
-    if (state.operation === "modify") throw Error("The source must be an .FCStd file.");
+    if (state.operation === "modify") throw Error("The state of a changed model names no source.");
     if (args.target === undefined)
       throw Error("Give target, the new .FCStd path the new model is written to.");
     if (!isFcstd(args.target)) throw Error("The target must be an .FCStd path.");
@@ -97,7 +95,7 @@ export async function prepareFreecad(
   }
   const beforeXml = before ? documentXml(before, "source document") : "";
   const changePath = target.relative;
-  const patch = boardDiff(changePath, beforeXml, afterXml, "Document.xml");
+  const patch = candidateDiff(changePath, beforeXml, afterXml, "Document.xml");
   const summary = state.changes.map((line) => `# ${line}`).join("\n");
   const diff = `${summary ? `${summary}\n` : ""}${patch.diff}`;
   const request = Object.freeze({

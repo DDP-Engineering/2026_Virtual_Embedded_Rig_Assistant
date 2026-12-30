@@ -4,17 +4,17 @@ id = "REQ-SEC-969792a9"
 
 title = "Never change the KiCad project or the enclosure during a fit"
 
-status = "active"
+status = "retired"
 
 requirement = """
-The fit operation shall let FreeCAD open the enclosure and the board STEP only as copies, shall only read and hash the KiCad board file and the kicad-tool result files, shall leave the KiCad project, its runs and the enclosure unchanged, and shall discard the run (exit 3) when one of them changed while FreeCAD ran.
+The fit operation shall let FreeCAD open the enclosure and the board STEP only as copies, shall only read and hash the KiCad board file and the kicad-tool result files, shall leave the KiCad project, its runs and the enclosure unchanged, and shall discard the run (exit 3) when one of them changed while FreeCAD ran. Retired 2026-12-31: the FreeCAD plugin is generic and independent; the script operation makes any component, and the board check was dropped on purpose; freshness is in REQ-DATA-10208140.
 """
 
 verification = "After fit runs the SHA-256 of the board, project, both kicad-tool run folders and the enclosure are unchanged."
 
 affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/cli.py"]
 
-linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+linked_tests = []
 
 
 spec = "specs/REQ-DATA-e160bb28.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-19
+updated = 2026-12-31

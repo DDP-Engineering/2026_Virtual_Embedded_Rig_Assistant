@@ -7,12 +7,12 @@ title = "Modify a model's parameters on a copy and report the parameter and geom
 status = "active"
 
 requirement = """
-When the agent runs `freecad-tool modify` with parameter changes, the helper shall apply them to a copy, recompute it and write a candidate with the before and after value of each parameter, per-object geometry changes, topology changes and a check that every property it did not change and no expression drives kept its value and every object kept its name.
+When the agent runs `freecad-tool modify` with parameter changes, the helper shall apply them to a copy, recompute it and write a candidate with the before and after value of each parameter, per-object geometry changes, topology changes and a check that every property it did not change and no expression drives kept its value and every object kept its name. A change after which a part is no longer valid or holds no solid shall fail without a candidate; a defect that was there before shall be a warning.
 """
 
-verification = "Raising componentHeight of the generated enclosure by 2 mm gives a candidate whose Base height grows by 2 mm, whose unchanged-properties and identity checks pass and whose state.json names the source hash; the source file is unchanged."
+verification = "Raising bossHeight of the two-part model by 5 mm gives a candidate whose Holder gains the volume calculated by hand and whose Cap moves up by 5 mm, whose unchanged-properties and identity checks pass and whose state.json names the source hash; the source file is unchanged. A bore wider than the parts fails with no-solid and leaves no candidate. A model with a compound of overlapping boxes can be changed elsewhere, with the warning defect-before."
 
-affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_ops.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_facts.py", "05_Software/plugins/freecad/scripts/freecad_support/cli.py"]
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_modify.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_ops.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_facts.py", "05_Software/plugins/freecad/scripts/freecad_support/cli.py"]
 
 linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-30
-updated = 2026-12-01
+updated = 2026-12-31

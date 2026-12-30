@@ -10,9 +10,9 @@ requirement = """
 When the agent runs `freecad-tool validate`, the helper shall recompute a copy of the model and report each object in error, each invalid or open solid and each sketch with conflicting, redundant or malformed constraints, with verdict fail when any is found and pass otherwise.
 """
 
-verification = "A fixture with a sketch carrying two contradictory distance constraints reports the sketch and the conflicting constraint numbers with verdict fail; the generated enclosure validates with verdict pass."
+verification = "A fixture with a sketch carrying two contradictory distance constraints reports the sketch and the conflicting constraint numbers with verdict fail; the two-part model validates with verdict pass."
 
-affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_ops.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_measure.py"]
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_ops.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_facts.py"]
 
 linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-30
-updated = 2026-12-01
+updated = 2026-12-31

@@ -1,0 +1,16 @@
+{
+  "parameters": {
+    "length": "60 mm",
+    "width": "40 mm",
+    "thickness": "5 mm",
+    "bossDiameter": "12 mm",
+    "bossHeight": "15 mm",
+    "hole": "6 mm",
+    "capThickness": "3 mm"
+  },
+  "expect": {
+    "size": [60, 40, 23],
+    "solids": 2,
+    "holes": [{ "id": "bore", "diameter": 6, "axis": "z", "position": [30, 20, 0] }]
+  }
+}

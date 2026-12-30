@@ -19,7 +19,6 @@ _VERSION = re.compile(r"FreeCAD (\d+\.\d+(?:\.\d+)?)")
 SUPPORTED = ((1, 1), (26, 3))
 LOG_LIMIT = 1024 * 1024
 WORKER = Path(__file__).resolve().parent / "worker"
-TEMPLATES = Path(__file__).resolve().parent / "templates.py"
 _SCRUBBED = ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE", "PYTHONSAFEPATH", "PYTHONNOUSERSITE",
              "VIRTUAL_ENV", "CONDA_PREFIX", "UV", "UV_INTERNAL__PARENT_INTERPRETER")
 
@@ -98,7 +97,6 @@ def install_root(executable: str) -> Path:
 
 def prepare(work: Path) -> None:
     shutil.copytree(WORKER, work / "worker", ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-    shutil.copy2(TEMPLATES, work / "worker" / "vera_templates.py")
     (work / "tmp").mkdir()
 
 

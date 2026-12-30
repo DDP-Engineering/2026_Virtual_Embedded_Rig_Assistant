@@ -3,6 +3,15 @@ import { basename, dirname, join, posix } from "node:path";
 import { z } from "zod";
 import { isBinary } from "../../../src/libraries/core/src/tools/binary.js";
 import {
+  applyCandidateParams,
+  candidateDiff,
+  candidateMatches,
+  candidateRun,
+  exists,
+  hash,
+  sha,
+} from "../../../src/libraries/core/src/tools/candidate-run.js";
+import {
   assertAgentWritable,
   commitChange,
   type PreparedChange,
@@ -13,15 +22,6 @@ import {
   type ToolDefinition,
   toolPathGuard,
 } from "../../../src/libraries/core/src/tools/context.js";
-import {
-  applyCandidateParams,
-  boardDiff,
-  candidateMatches,
-  candidateRun,
-  exists,
-  hash,
-  sha,
-} from "./candidate-run.js";
 
 const CANDIDATE_LIMIT = 64 * 1024 * 1024;
 const stateSchema = z.object({
@@ -67,7 +67,7 @@ export async function prepareKicad(
   const parsed = stateSchema.safeParse(stateJson);
   if (!parsed.success) throw noState();
   const state = parsed.data;
-  if (args.target !== undefined) throw Error("A target is given only for a generated FreeCAD candidate.");
+  if (args.target !== undefined) throw Error("A kicad-layout candidate takes no target.");
   if (state.edits < 1) throw Error("The candidate has no edit to apply.");
   if (state.objectives.status !== "pass")
     throw Error(
@@ -98,7 +98,12 @@ export async function prepareKicad(
   if (afterSha256 !== state.candidate.sha256)
     throw Error("The candidate changed since its check; edit it again or open a new candidate.");
   const changePath = target.relative;
-  const { diff, added, removed } = boardDiff(changePath, before.toString("utf8"), after.toString("utf8"));
+  const { diff, added, removed } = candidateDiff(
+    changePath,
+    before.toString("utf8"),
+    after.toString("utf8"),
+    "board text",
+  );
   const request = Object.freeze({
     workbench: ctx.root,
     sessionId: host.sessionId,

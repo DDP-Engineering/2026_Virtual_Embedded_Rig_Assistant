@@ -1,6 +1,12 @@
 import { expect, it, vi } from "vitest";
+import type { ToolContext, ToolDefinition } from "../tools/context.js";
 import type { LoadedPlugin } from "./store.js";
-import { loadPluginToolModule, loadPluginTools, UntrustedToolModuleError } from "./tool-modules.js";
+import {
+  loadPluginToolModule,
+  loadPluginTools,
+  mergePluginTools,
+  UntrustedToolModuleError,
+} from "./tool-modules.js";
 
 function unverified(id: string, tier = "community"): LoadedPlugin {
   return {
@@ -30,4 +36,24 @@ it("leaves direct callers' result unchanged and only calls the untrusted callbac
   await expect(loadPluginToolModule(official, { root: "unused" }, untrusted)).resolves.toBeUndefined();
   expect(untrusted).toHaveBeenCalledOnce();
   await expect(loadPluginToolModule(official, { root: "unused" })).resolves.toBeUndefined();
+});
+
+it("runs the one plugin whose tool matches the arguments when several provide it", async () => {
+  const provider = (kind: string) =>
+    ({
+      name: "apply_candidate",
+      class: "write",
+      description: `Applies ${kind}.`,
+      matches: async (_ctx: ToolContext, args: unknown) => (args as { kinds: string[] }).kinds.includes(kind),
+      prepare: async () => `${kind} prepared`,
+    }) as unknown as ToolDefinition;
+  const [tool, ...rest] = mergePluginTools([provider("board"), provider("part")]);
+  expect(rest).toEqual([]);
+  expect(tool?.description).toBe("Applies board. Applies part.");
+  const prepare = async (...kinds: string[]) =>
+    tool?.prepare?.({} as ToolContext, { kinds }, new AbortController().signal);
+  await expect(prepare("board")).resolves.toBe("board prepared");
+  await expect(prepare("part")).resolves.toBe("part prepared");
+  await expect(prepare()).rejects.toThrow("No enabled provider");
+  await expect(prepare("board", "part")).rejects.toThrow("No enabled provider");
 });

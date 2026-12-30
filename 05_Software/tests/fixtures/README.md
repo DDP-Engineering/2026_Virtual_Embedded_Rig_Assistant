@@ -108,7 +108,7 @@ or newer-version fixtures.
 | `esp32-efuse/` | Recorded help of espefuse and espsecure 5.6.0. |
 | `esp32-esptool/` | A stand-in esptool 5, flasher arguments and the recorded help of esptool 5.6.0. |
 | `esp32-idf/` | A deterministic ESP-IDF stand-in and the script that makes its entry points. |
-| `freecad/` | [README](freecad/README.md): enclosure requests and a board to fit. |
+| `freecad/` | [README](freecad/README.md): a script that makes a model of two parts, and documents for the document rules and FEM. |
 | `fuzzing/` | [README](fuzzing/README.md): harnesses, sources and seeds for the fuzzing suite. |
 | `gdb-debug/` | Stand-in GDB and OpenOCD plus fault firmware built by `firmware/build.py`. |
 | `help/` | A help page fixture with a broken link for the help checker. |

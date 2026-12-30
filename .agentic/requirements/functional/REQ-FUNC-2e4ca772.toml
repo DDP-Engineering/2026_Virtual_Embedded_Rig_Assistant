@@ -4,17 +4,17 @@ id = "REQ-FUNC-2e4ca772"
 
 title = "Report collisions between board components and the enclosure"
 
-status = "active"
+status = "retired"
 
 requirement = """
-When a placed board component overlaps an enclosure solid by more than 1e-6 mm^3, the helper shall fail its collision-<ref> check naming the component reference, the enclosure object and the overlapping volume; when the board body or its copper overlaps one, it shall fail collision-board naming the object and the volume.
+When a placed board component overlaps an enclosure solid by more than 1e-6 mm^3, the helper shall fail its collision-<ref> check naming the component reference, the enclosure object and the overlapping volume; when the board body or its copper overlaps one, it shall fail collision-board naming the object and the volume. Retired 2026-12-31: the FreeCAD plugin is generic and independent; the script operation makes any component, and the board check was dropped on purpose; freshness is in REQ-DATA-10208140.
 """
 
 verification = "With componentHeight 7 the capacitor C1 collides with Lid with a positive volume; with the fixture enclosure no collision check fails."
 
 affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_fit.py"]
 
-linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+linked_tests = []
 
 
 spec = "specs/REQ-DATA-e160bb28.md"
@@ -23,4 +23,4 @@ priority = "normal"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-12-01
-updated = 2026-12-19
+updated = 2026-12-31

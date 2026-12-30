@@ -511,7 +511,7 @@ Renderer session controls include `bookmark-button.tsx` and `use-bookmarks.ts` b
 `use-bookmark-navigation.ts` dispatches the configured next/previous bookmark commands through the transcript rail jump, including older rows that still need mounting. Bookmarked single/group markers use primary fill and a longer mark.
 
 BYP input-policy proof lives beside core tools in `tools/input-bypass.test.ts`, plugin authoring/HIL tests,
-`tools/apply-candidate.test.ts` and electrical tool tests; targeted `tests/integration/cli.test.ts` exercises
+the `apply_candidate` tests of the plugins `kicad-layout` and `freecad`, and electrical tool tests; targeted `tests/integration/cli.test.ts` exercises
 built sibling analysis. Owned generated proof is under ignored `test-outputs/hil-bypass/`.
 
 ## Shell command implementation

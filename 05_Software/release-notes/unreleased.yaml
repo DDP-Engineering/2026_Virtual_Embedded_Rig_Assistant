@@ -179,7 +179,7 @@ entries:
   - category: new
     topic: { en: FreeCAD, ro: FreeCAD, de: FreeCAD, fr: FreeCAD }
     text:
-      en: The agent models any part with a FreeCAD script you approve and checks it against your dimensions.
-      ro: Agentul modelează orice piesă printr-un script FreeCAD aprobat de tine și îi verifică dimensiunile.
-      de: Der Agent modelliert jedes Teil mit einem von Ihnen freigegebenen Skript und prüft Ihre Maße.
-      fr: L’agent modélise toute pièce avec un script FreeCAD que vous approuvez et contrôle vos cotes.
+      en: Scripts you approve model any part. The enclosure and bracket templates and board check are gone.
+      ro: Scripturi aprobate de tine fac orice piesă. Șabloanele și verificarea plăcii au fost scoase.
+      de: Von Ihnen freigegebene Skripte erstellen jedes Teil. Vorlagen und Platinenprüfung entfallen.
+      fr: Des scripts que vous approuvez modélisent toute pièce. Gabarits et contrôle de carte retirés.

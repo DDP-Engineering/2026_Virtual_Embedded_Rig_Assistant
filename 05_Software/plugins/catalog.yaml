@@ -100,7 +100,7 @@ metadata:
     keywords: [LTspice, SPICE, simulation, Analog Devices, ADI, schematic, .asc, transient, AC analysis, noise, Monte Carlo, .step, Windows]
   freecad:
     activities: [design]
-    keywords: [FreeCAD, CAD, mechanical, enclosure, housing, bracket, parametric, STEP, STL, drawing, TechDraw, spreadsheet, sketch constraints, 3D model]
+    keywords: [FreeCAD, CAD, mechanical, component, part, parametric, script, STEP, STL, drawing, TechDraw, spreadsheet, sketch constraints, 3D model, strength, FEM]
   kicad-layout:
     activities: [design]
     keywords: [KiCad, PCB, placement, layout, routing, track, via, keepout, decoupling, DRC, IPC API, candidate]

@@ -6,8 +6,6 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
-from . import templates
-
 MAX_CHANGES = 64
 MAX_PARAMETERS = 200
 MAX_HOLES = 200
@@ -54,16 +52,6 @@ def load_json(text: str) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise Refused([Problem("json", "", "The request must be one JSON object.")])
     return data
-
-
-def generate(document: dict[str, Any]) -> tuple[str, dict[str, Any]]:
-    template, params, issues = templates.read(document)
-    if issues:
-        raise Refused([Problem(code, path, message) for code, path, message in issues])
-    broken = templates.rules(template, params)
-    if broken:
-        raise Refused([Problem(code, path, message) for code, path, message in broken])
-    return template, params
 
 
 def _number(value: Any) -> bool:

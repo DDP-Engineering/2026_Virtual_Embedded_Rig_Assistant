@@ -90,6 +90,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - freecad 0.5.0: files, pictures, comparison, board fit and FEM use a part where its container places it.
 - freecad 0.7.0: models that VERA made no longer open with every object hidden in FreeCAD 1.1.
 
+### Removed
+
+- freecad 0.8.0: the templates (`generate`) and the board check (`fit`); the `script` operation makes any part.
+
 ## [0.16.1] - 2026-12-28
 
 ### Changed

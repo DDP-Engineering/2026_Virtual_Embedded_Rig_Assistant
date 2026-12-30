@@ -126,7 +126,7 @@ def sheet(views, facts):
     parts += _dimension(tx + tw * s + 6, ty, tx + tw * s + 6, ty + th * s, width, horizontal=False)
     bx, by = SHEET[0] - MARGIN - TITLE[0], SHEET[1] - MARGIN - TITLE[1]
     parts.append(f'<rect x="{_fmt(bx)}" y="{_fmt(by)}" width="{TITLE[0]}" height="{TITLE[1]}" fill="none" stroke="#000" stroke-width="0.5"/>')
-    rows = [(facts["name"], 6), (f"Template {facts['template']}" if facts.get("template") else "Model", 3.5),
+    rows = [(facts["name"], 6), ("Model", 3.5),
             (f"Scale {num}:{den}    Units mm    First angle projection    Sheet A3", 3.5),
             (f"Overall {_fmt(length)} x {_fmt(width)} x {_fmt(height)} mm", 3.5),
             (f"Run {facts['run']}    {datetime.date.today().isoformat()}", 3.5),

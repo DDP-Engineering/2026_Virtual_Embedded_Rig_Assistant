@@ -1,22 +1,29 @@
 ---
 name: mechanical-cad
-description: Design, change and check mechanical parts with FreeCAD - any component made by a FreeCAD Python script with parameters and declared dimensions, plus inspect, validate, change parameters, export STEP/STL/BREP or an SVG drawing, compare models, check a board in an enclosure and FEM. Use when asked to design, model, change, check or export a mechanical part, a FreeCAD (.FCStd) or a STEP model.
+description: Design, change and check mechanical parts with FreeCAD - any component made or changed by a FreeCAD Python script with parameters and declared dimensions, plus inspect, validate, change parameters, compare models, strength and heat analysis (FEM) and export to STEP/STL/BREP or an SVG drawing. Use when asked to design, model, change, check, compare or export a mechanical part, a FreeCAD (.FCStd) or a STEP model.
 ---
 
 Use `run_program` with program `freecad-tool`; never run `freecadcmd` directly (blocked). Every operation works on a
 copy, writes a new run folder under `mechanical-results/` and never changes the model.
 
-## 1. Ask for the numbers
+## 1. Understand the request
 
-Name the dimensions that the part needs and ask for the ones the user did not give; never invent one. If the user leaves
-a dimension to you, choose it and name it in your report as your choice.
+Name the dimensions that the component needs and ask for the ones the user did not give; never invent one. If the user leaves
+a dimension to you, choose it and name it in your report as your choice. Ask also what it must join, hold or clear when the
+request leaves that open.
 
-A template needs real dimensions: board length, width and thickness, mounting hole positions (board coordinates,
-origin at the board's lower-left corner), the tallest component, the connectors (which wall, position along it,
-height above the board, width and height or diameter) and the wall, floor and lid thickness. Ask for what is missing;
-never invent a dimension. Always set `units` (`mm` or `in`) to what the user gave; results are in mm.
+## 2. Look at an existing model
 
-## 2. Make or change a part with a script
+```text
+freecad-tool inspect --model mech/pump.FCStd [--views]
+freecad-tool validate --model mech/pump.FCStd
+```
+
+`--views` adds the drawing and the pictures. inspect lists objects, result solids, spreadsheet aliases, named sketch
+constraints and numeric properties with their expressions - the parameters a change can target. validate recomputes a
+copy and reports recompute errors, invalid shapes and conflicting, malformed or redundant sketch constraints.
+
+## 3. Make or change a component with a script
 
 Any shape is made by a FreeCAD Python script that you write into the workbench, for example `mech/spacer.py`:
 
@@ -47,34 +54,21 @@ The request has two optional parts:
   becomes a check. `notChecked` lists what you did not declare: say so when you report.
 
 An error names the line of the script. A failed check or an error writes no candidate: correct the script and run it
-again. For a changed model, `difference` lists the objects, parameters, expressions and other properties added, removed and changed: anything you did
-not mean to touch must not be there.
+again. For a changed model, `difference` lists the objects, parameters, expressions and other properties added, removed
+and changed: anything you did not mean to touch must not be there.
 
-## 3. Generate from a template
-
-Only for an enclosure around a board and for an L bracket.
+## 4. Change single parameters
 
 ```text
-freecad-tool generate --json "{\"template\": \"enclosure\", \"units\": \"mm\", \"name\": \"sensor-box\", \"board\": {\"length\": 60, \"width\": 40, \"thickness\": 1.6}, \"clearance\": 1, \"wall\": 2, \"floor\": 2, \"lid\": 2, \"standoffHeight\": 5, \"standoffDiameter\": 6, \"screwHole\": 2.5, \"componentHeight\": 12, \"cornerRadius\": 3, \"holes\": [{\"x\": 3.5, \"y\": 3.5}], \"cutouts\": [{\"id\": \"usb\", \"wall\": \"front\", \"shape\": \"rect\", \"position\": 30, \"elevation\": 2, \"width\": 9.5, \"height\": 3.5}, {\"id\": \"led\", \"wall\": \"lid\", \"shape\": \"round\", \"x\": 50, \"y\": 30, \"diameter\": 3}]}"
-freecad-tool generate --input mech/bracket.json
+freecad-tool modify --model mech/pump.FCStd --json "{\"changes\": [{\"target\": \"Parameters.flangeThickness\", \"value\": \"8 mm\"}]}"
 ```
 
-Enclosure cutouts: on a wall (`front`, `back`, `left`, `right`) give `position` along the wall in board coordinates (x
-for front/back, y for left/right) and `elevation`, the centre's height above the board's top face; on the `lid` give the
-centre's board `x` and `y` (rect: `width` along x, `height` along y). Spreadsheet aliases: `<id>Position`/`<id>Elevation`
-or `<id>X`/`<id>Y`.
+Lengths and angles need a unit in the value. Change the input alias, never a property an expression drives
+(`expression-bound` names the expression to change instead). Any error, such as `unmapped-parameter`, `unit-required` or
+`no-solid` (the change destroyed a part), means that no candidate was written. A passing run shows each parameter before
+and after, the geometry and topology changes and checks that nothing else changed.
 
-Bracket fields: `legA`, `legB`, `width`, `thickness`, `bendRadius` (inner, 0 = sharp), `holes` [{`id`, `leg` A|B,
-`position` from the outer corner, `offset` from the centre line, `diameter`}]. A broken template rule (hole off the
-board, corner radius not larger than the wall, cutout off the flat part of a wall) is refused with the parameters
-named: tell the user which values conflict.
-
-Report the verdict and the checks: each compares FreeCAD's measured geometry with values computed from the request
-(outer size, wall and floor thickness, board clearance, volumes, standoff and hole axes, cutout openings) and the
-reopen checks of the FCStd and STEP. Give `boardPlacement` (where the board's lower-left corner sits) and point the
-user to `drawing.svg` and the candidate FCStd.
-
-## 4. Look before you report
+## 5. Look and check before you report
 
 After every new or changed model, open its pictures with `view_image` before you report. They are PNG files in the
 run folder, listed under `pictures`: start with `views/iso.png` and `views/iso-back.png`; after a change compare
@@ -82,61 +76,26 @@ run folder, listed under `pictures`: start with `views/iso.png` and `views/iso-b
 leave a question, because every picture costs tokens. Compare with the request: a missing or misplaced feature, a
 feature on the wrong side, wrong proportions, parts that float or overlap. Correct the model first, then report.
 
-Name the candidate as a file link with its path in the workbench, such as `[case.FCStd](mechanical-results/<run>/candidate/case.FCStd)`:
-a click opens it in FreeCAD, where the user can turn and measure it. It is a result; the user's own model stays as it
-is until `apply_candidate`.
+Name the candidate as a file link with its path in the workbench, such as
+`[pump.FCStd](mechanical-results/<run>/candidate/pump.FCStd)`: a click opens it in FreeCAD, where the user can turn and
+measure it. It is a result; the user's own model stays as it is until `apply_candidate`.
 
 Never measure in a picture: dimensions come from the checks. If you cannot see images, or the run has the warning
 `pictures`, say that nobody looked at the shape and ask the user to open the candidate through its link.
 
-## 5. Inspect and validate
+Report the verdict, the failed and unknown checks with their numbers, and what nobody checked. To show what a new version
+changed, compare the two files:
 
 ```text
-freecad-tool inspect --model mech/case.FCStd [--views]
-freecad-tool validate --model mech/case.FCStd
+freecad-tool compare --model mech/pump.FCStd --model mechanical-results/<run>/candidate/pump.FCStd
 ```
 
-`--views` adds the drawing and the pictures. inspect lists objects, result solids, spreadsheet aliases, named sketch constraints and numeric properties with their
-expressions - the parameters a change can target. validate recomputes a copy and reports recompute errors, invalid
-shapes and conflicting, malformed or redundant sketch constraints.
+`freecad-tool freshness --run mechanical-results/<run>` tells whether a source of an earlier run changed since.
 
-## 6. Change parameters
+## 6. Analyse strength or heat (FEM)
 
 ```text
-freecad-tool modify --model mech/case.FCStd --json "{\"changes\": [{\"target\": \"Parameters.componentHeight\", \"value\": \"14 mm\"}]}"
-```
-
-Lengths and angles need a unit in the value. Change the input alias, never a property an expression drives
-(`expression-bound` names the expression to change instead). `unmapped-parameter`, `unit-required` and `template`
-diagnostics mean no candidate was written. A passing run shows each parameter before and after, the geometry and
-topology changes and checks that nothing else changed.
-
-## 7. Apply only when asked
-
-A candidate stays in the run folder. Only when the user asks to apply it, call `apply_candidate` with the run folder
-(and, for a new model, `target`, a new `.FCStd` path). Ask the user to close the document in FreeCAD first:
-FreeCAD writes no lock file. The write needs approval like any other.
-
-## 8. Check a board in the enclosure
-
-Run kicad-tool first, on the same board: `kicad-tool inspect --project <board>` and
-`kicad-tool export --project <board> --kind step`. Then:
-
-```text
-freecad-tool fit --enclosure mech/case.FCStd --board-run electronics-results/<inspect-run> --step-run electronics-results/<step-run> --json "{\"connectors\": [{\"ref\": \"J1\", \"direction\": \"-y\"}]}"
-```
-
-A generated enclosure gives the board datum itself; otherwise ask where the board's lower-left-bottom corner sits
-(`origin`, and `rotation` 0/90/180/270). Declare each connector that must be reachable and the direction it faces.
-Report every failed check with its component, object and distance or volume, and every unknown: an unmodelled
-footprint or a clearance inside the tolerance band is unknown, never a pass. Never change the KiCad project to clear
-a conflict; propose an enclosure change (modify) instead. `freecad-tool freshness --run <run>` tells whether the board,
-the enclosure or the exports changed since.
-
-## 9. Analyse strength or heat (FEM)
-
-```text
-freecad-tool fea --model mech/bracket.FCStd --json "{\"analysis\": \"static\", \"material\": {\"name\": \"S235\", \"source\": \"EN 10025-2\", \"youngsModulus\": \"210000 MPa\", \"poissonRatio\": 0.3}, \"supports\": [{\"faces\": {\"plane\": \"x\", \"at\": 0}}], \"loads\": [{\"faces\": {\"plane\": \"z\", \"at\": 30}, \"force\": \"50 N\", \"direction\": [0, 0, -1]}], \"mesh\": {\"size\": 3}}"
+freecad-tool fea --model mech/lever.FCStd --json "{\"analysis\": \"static\", \"material\": {\"name\": \"S235\", \"source\": \"EN 10025-2\", \"youngsModulus\": \"210000 MPa\", \"poissonRatio\": 0.3}, \"supports\": [{\"faces\": {\"plane\": \"x\", \"at\": 0}}], \"loads\": [{\"faces\": {\"plane\": \"z\", \"at\": 30}, \"force\": \"50 N\", \"direction\": [0, 0, -1]}], \"mesh\": {\"size\": 3}}"
 ```
 
 Ask for the material values and where they come from; never assume them. Select faces by plane or box (or by name with
@@ -146,17 +105,22 @@ force or energy balance, and say plainly when convergence or stress-convergence 
 corner, support edge or point load is a singularity, not a material stress. Results are a model, never a
 certification of the part.
 
-## 10. Export and compare
+## 7. Export
 
 ```text
-freecad-tool export --model mech/case.FCStd --format step|stl|brep|svg [--object Lid]
-freecad-tool compare --model mech/case.FCStd --model mechanical-results/<run>/candidate/case.FCStd
+freecad-tool export --model mech/pump.FCStd --format step|stl|brep|svg [--object Cover]
 ```
 
-Export each printed part on its own (`--object Base`, then `--object Lid`): the file is named after the object. An STL
+Export each printed part on its own (`--object Frame`, then `--object Cover`): the file is named after the object. An STL
 export checks the mesh a slicer needs (closed, manifold, consistently oriented, the solid's volume) and its verdict
 says whether it is printable; give the user the file in the run folder and its checks, and do not check, rename or
 copy the mesh with a shell command.
+
+## 8. Apply only when asked
+
+A candidate stays in the run folder. Only when the user asks to apply it, call `apply_candidate` with the run folder
+(and, for a new model, `target`, a new `.FCStd` path). Ask the user to close the document in FreeCAD first:
+FreeCAD writes no lock file. The write needs approval like any other.
 
 ## Limits
 

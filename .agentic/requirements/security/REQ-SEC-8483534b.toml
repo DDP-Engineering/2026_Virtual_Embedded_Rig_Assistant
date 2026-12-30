@@ -12,7 +12,7 @@ If the run folder's state is not a kicad-layout state, the candidate does not li
 
 verification = "Plugin unit tests in kicad-layout/src/apply-candidate.test.ts: a state of another kind or format, a run folder outside the workbench or without state, a candidate path `../x.kicad_pcb`, a candidate not starting with `(kicad_pcb`, a target under `.vera/`, a target `notes.txt`, a target outside the workbench, edits 0 and objectives fail are each refused with the target unchanged and no change recorded; in Bypass an outside run and target apply."
 
-affected_paths = ["05_Software/plugins/kicad-layout/src/candidate.ts", "05_Software/plugins/kicad-layout/src/candidate-run.ts"]
+affected_paths = ["05_Software/plugins/kicad-layout/src/candidate.ts", "05_Software/src/libraries/core/src/tools/candidate-run.ts"]
 
 linked_tests = ["05_Software/plugins/kicad-layout/src/apply-candidate.test.ts"]
 
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-13
-updated = 2026-12-19
+updated = 2026-12-31
