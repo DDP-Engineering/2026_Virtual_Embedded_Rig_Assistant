@@ -852,25 +852,22 @@ export class WorkbenchService {
       } catch (error) {
         if (code(error) !== "EEXIST") throw error;
       }
-      return this.openFolder(folder, input);
+      return this.openFolder(folder);
     });
   }
   open(input: string, guard?: WorkbenchOpenGuard): Promise<WorkbenchSnapshot> {
-    return this.run(async () => this.openFolder(await this.folder(input), input, guard));
+    return this.run(async () => this.openFolder(await this.folder(input), guard));
   }
   locate(input: string): Promise<string> {
     return this.folder(input);
   }
-  private async openFolder(
-    folder: string,
-    input: string,
-    guard?: WorkbenchOpenGuard,
-  ): Promise<WorkbenchSnapshot> {
+  private async openFolder(folder: string, guard?: WorkbenchOpenGuard): Promise<WorkbenchSnapshot> {
     await this.writes.drain();
     const config = await this.config(folder);
     await this.layout(folder);
     const warnings: WorkbenchWarning[] = await this.warnings(config, folder);
-    if (isNetworkShare(input)) warnings.push({ code: "NETWORK_SHARE_UNSUPPORTED" });
+    // The resolved folder: a mapped drive letter hides the network share behind it.
+    if (isNetworkShare(folder)) warnings.push({ code: "NETWORK_SHARE_UNSUPPORTED" });
     const same = this.state?.folder === folder;
     const databasePath = join(folder, ".vera/vera.db");
     if (guard && !existsSync(databasePath)) throw veraError("NOT_FOUND");

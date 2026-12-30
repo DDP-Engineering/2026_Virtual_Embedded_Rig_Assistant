@@ -113,10 +113,14 @@ export function proposedImageModels(
 export function newConnectionOutputTokens(contextWindow: number): number {
   return Math.max(1, Math.min(16384, Math.floor(contextWindow / 4)));
 }
+/** The most output tokens that a context leaves room for, beside its safety margin and one token of input. */
+export function largestOutputTokens(contextWindow: number): number {
+  return contextWindow - Math.max(1024, Math.ceil(contextWindow * 0.05)) - 1;
+}
+/** The smallest context that leaves room for one output token. */
+export const SMALLEST_CONTEXT_WINDOW = 1026;
 export function tokenBudgetFits(limits: { contextWindow: number; maxOutputTokens: number }): boolean {
-  return (
-    limits.contextWindow - limits.maxOutputTokens - Math.max(1024, Math.ceil(limits.contextWindow * 0.05)) > 0
-  );
+  return limits.maxOutputTokens <= largestOutputTokens(limits.contextWindow);
 }
 export const modelLimitSchema = z
   .strictObject({ id: curatedModelIdSchema, contextWindow: positive, maxOutputTokens: positive })

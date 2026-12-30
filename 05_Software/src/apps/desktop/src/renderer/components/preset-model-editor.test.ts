@@ -5,6 +5,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { api } from "../api/index.js";
+import "../i18n.js";
 import { PresetModelEditor } from "./preset-model-editor.js";
 
 vi.mock("../api/index.js", () => ({ api: { invoke: vi.fn() } }));
@@ -90,6 +91,26 @@ async function render(modelId: string) {
     },
   };
 }
+
+it("names the largest output or the smallest context that would be accepted", async () => {
+  const view = await render("kept");
+  const alert = () => view.container.querySelector('[role="alert"]')?.textContent;
+  try {
+    expect(alert()).toBeUndefined();
+    await view.type("output", "16384");
+    await view.type("context", "4096");
+    expect(alert()).toContain("at most 3,071 output tokens");
+    await view.type("output", "3071");
+    expect(alert()).toBeUndefined();
+    await view.type("context", "1025");
+    expect(alert()).toContain("at least 1,026 tokens");
+    await view.type("context", "1026");
+    await view.type("output", "1");
+    expect(alert()).toBeUndefined();
+  } finally {
+    await view.unmount();
+  }
+});
 
 it("saves another model's output in the connection's per-model limits, keeping the known context", async () => {
   const view = await render("other");

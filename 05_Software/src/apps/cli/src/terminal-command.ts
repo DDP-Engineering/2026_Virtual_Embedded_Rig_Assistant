@@ -184,6 +184,7 @@ export async function terminalCommand(args: string[], discover = false): Promise
     else if (failure === "chatgpt.portBusy") message = copy.callbackBusy;
     else if (failure === "chatgpt.loginFailed") message = copy.loginFailed;
     else if (failure === "chatgpt.missingModel") message = copy.missingModel;
+    else if (failure === "workbench.readOnly") message = copy.workbenchInUse;
     process.stderr.write(`VERA: ${message}\n`);
     return 1;
   } finally {

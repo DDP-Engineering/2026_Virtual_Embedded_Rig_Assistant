@@ -9,6 +9,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
 import { ErrorMessage } from "./error-message.js";
+import { LimitsError } from "./limits-error.js";
 import { ProviderImageSwitch } from "./provider-image-switch.js";
 
 type Custom = ProviderList["custom"][number];
@@ -298,7 +299,9 @@ export function LmStudioEditor({
                 />
               </details>
             )}
-            {!valid && <p role="alert">{t("discovery.invalidLimits")}</p>}
+            {!valid && (
+              <LimitsError contextWindow={current.contextWindow} maxOutputTokens={current.maxOutputTokens} />
+            )}
           </>
         )}
       </fieldset>
@@ -374,7 +377,9 @@ export function LmStudioModelEditor({
           imageModels={imageModels}
           setImageModels={setImageModels}
         />
-        {!valid && <p role="alert">{t("discovery.invalidLimits")}</p>}
+        {!valid && (
+          <LimitsError contextWindow={draft.contextWindow} maxOutputTokens={draft.maxOutputTokens} />
+        )}
       </fieldset>
     </form>
   );

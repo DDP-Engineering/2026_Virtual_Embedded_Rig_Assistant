@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { workbenchInUse } from "./host-ports.js";
 import { withProfileSession } from "./profile-terminal.js";
 import { withSessionHost } from "./session-host.js";
 import { profileLanguage, terminalCommand } from "./terminal-command.js";
@@ -119,6 +120,16 @@ it("exits at once on a Ctrl+C during cleanup after the chat screen closed, and r
     expect(withSessionHost).toHaveBeenCalledOnce();
     expect(added("SIGINT")).toEqual([]);
     expect(added("SIGHUP")).toEqual([]);
+  });
+});
+
+it("says that the workbench is open in another VERA", async () => {
+  await interactive(async () => {
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    vi.mocked(withSessionHost).mockRejectedValueOnce(workbenchInUse);
+    const args = ["--workbench", "bench", "--provider", "replay", "--script", "script.json", "--lang", "de"];
+    expect(await terminalCommand(args)).toBe(1);
+    expect(stderr).toHaveBeenCalledWith(expect.stringContaining("in einem anderen VERA geöffnet"));
   });
 });
 

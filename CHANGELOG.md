@@ -14,6 +14,9 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - VERA asks before a window close or a quit that would stop a turn, a program or a waiting approval.
 - Testing an LM Studio connection turns on Accepts images for the models LM Studio reports as seeing images.
 - Scheduled tasks shows Needs approval or Needs answer for a run that waits for the user, not Running.
+- Token limits that cannot be saved name the largest output or the smallest context that would be accepted.
+- "Discard unsaved changes?" makes Cancel the primary button.
+- `vera-cli` says when another VERA holds the workbench; the error key is `workbench.readOnly`, not `errors.DENIED`.
 
 ### Fixed
 
@@ -30,6 +33,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Plugins installed from a signed bundled catalog keep their tools after an app update; reinstall earlier ones once.
 - A document that keeps changing while it is indexed waits until it is unchanged for 30 s, not in an endless loop.
 - A changed chunk size or overlap rebuilds the document index; before, only Reindex applied it.
+- A workbench opened through a mapped drive letter shows the network-share warning, like a UNC path.
+- An update that finishes downloading during the shutdown no longer leaves VERA running without a way to quit.
+- "Thinking…" and an unfinished reasoning block no longer stay after a turn stopped during reasoning.
+- Restored file tabs show the file name at once instead of `[REDACTED]`.
 - `delivery:vera` packages the signed plugin catalog of the same commit instead of rebuilding it unsigned.
 
 ## [0.16.1] - 2026-12-28

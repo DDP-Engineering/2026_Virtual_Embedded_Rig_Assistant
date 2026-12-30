@@ -203,6 +203,18 @@ it("quits from a deferred update without installing it or retrying after the tur
   expect(h.quit).toHaveBeenCalledTimes(1);
   expect(h.install).not.toHaveBeenCalled();
 });
+it("holds no quit back for an update whose download ends after VERA closed it", async () => {
+  const s = setup();
+  let finish = () => {};
+  s.download.mockImplementationOnce(() => new Promise<void>((resolve) => (finish = resolve)));
+  await s.u.check();
+  const downloading = s.u.download();
+  s.u.close();
+  finish();
+  await downloading;
+  expect(s.u.get().phase).toBe("ready");
+  expect(s.u.hasDownloaded).toBe(false);
+});
 it("keeps failed checks/downloads recoverable and never ready after integrity failure", async () => {
   const h = setup();
   const network = Error("private path/token");

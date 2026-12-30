@@ -195,7 +195,8 @@ after trimming) are required; every block has its schema default.
   lock with the same token while the guard is held and the metadata directory is unchanged. Close
   releases only its matching lock. A failed replacement/recent save retains the preceding workbench and cleans
   newly acquired ownership. Confirmed config saves publish events; observer errors cannot undo saves.
-- UNC paths warn that network shares are unsupported. .vera/WORKBENCH.md text is user data.
+- A workbench folder that resolves to a UNC path, a mapped drive included, warns that network shares are
+  unsupported. .vera/WORKBENCH.md text is user data.
 
 ## Change map
 

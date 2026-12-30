@@ -221,6 +221,21 @@ it("counts the tool-call arguments a streaming reply writes and drops them when 
   await act(async () => on({ type: "turn.done", turnId: "turn", stopReason: "aborted" }));
   expect(latest.view?.inputs).toEqual({});
 });
+it.each([
+  { type: "turn.done", turnId: "turn", stopReason: "aborted" },
+  { type: "session.interrupted", turnId: "turn" },
+] satisfies SessionEvent[])("drops reasoning whose message never finished on $type", async (end) => {
+  await mount();
+  await act(async () => {
+    on({ type: "reasoning.delta", messageId: "answer", text: "first" });
+    on({ type: "message.done", messageId: "answer", text: "", citations: [] });
+    on({ type: "reasoning.delta", messageId: "cut", text: "second" });
+  });
+  await act(async () => vi.advanceTimersByTimeAsync(20));
+  expect(latest.view?.reasoning).toEqual({ answer: "first", cut: "second" });
+  await act(async () => on(end));
+  expect(latest.view?.reasoning).toEqual({ answer: "first" });
+});
 it("checks again after a reconcile call that never settles", async () => {
   await mount();
   events.push({ type: "turn.done", turnId: "turn", stopReason: "end" });

@@ -12,7 +12,10 @@ import type {
   Logger,
   PathProvider,
 } from "@vera/core";
+import type { VeraError } from "@vera/shared";
 
+/** Another VERA process has the workbench open, so this one could only read it. */
+export const workbenchInUse: VeraError = { code: "DENIED", messageKey: "workbench.readOnly" };
 export const nodeClock: Clock = {
   now: () => new Date(),
   sleep: async (ms) => {

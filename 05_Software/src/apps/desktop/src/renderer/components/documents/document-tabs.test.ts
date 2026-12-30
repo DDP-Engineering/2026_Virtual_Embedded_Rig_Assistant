@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ViewerContent } from "@vera/shared";
+import { type ViewerContent, veraError } from "@vera/shared";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
@@ -1576,57 +1576,27 @@ it("keeps a document opened during the restore, works without storage and forget
   }
 });
 
-it("restores raw current-format targets through host presentation after their names become secrets", async () => {
-  const first = "later-secret-first.txt",
-    second = "later-secret-second.txt";
+it("names a restored tab from its saved path when its details cannot be read", async () => {
   const sessionId = "ses_01JB8Z6Q4M7N2K5R9T3V8X1Y0C";
   localStorage.setItem(
     tabStorageKey(tabOwner(sessionId)),
     JSON.stringify({
       version: 1,
-      active: `file:${second}`,
-      tabs: [{ target: { path: first } }, { target: { path: second } }],
+      active: "chat",
+      tabs: [{ target: { path: "docs/board.txt" } }, { target: { path: "docs/pins.txt" } }],
     }),
   );
   const original = api.invoke.bind(api);
   vi.spyOn(api, "invoke").mockImplementation((async (channel: string, request: unknown) => {
-    const data = request as { path: string; requestId?: string };
-    if (channel === "docs.stat")
-      return {
-        workbenchId: id,
-        properties: {
-          path: data.path,
-          extension: ".txt",
-          displayPath: "[REDACTED].txt",
-          type: "file",
-          size: 10,
-          modified: "2026-11-17T00:00:00.000Z",
-        },
-      };
-    if (channel === "docs.open")
-      return {
-        workbenchId: id,
-        requestId: data.requestId,
-        content: {
-          kind: "text",
-          path: data.path,
-          displayPath: "[REDACTED].txt",
-          ref: null,
-          snippet: "",
-          lines: ["[REDACTED]"],
-          start: 1,
-          end: 1,
-        },
-      };
+    if (channel === "docs.stat") throw veraError("DENIED");
     return original(channel as never, request as never);
   }) as typeof api.invoke);
   const f = await mount(`${id}/${sessionId}`, sessionId);
   await settle();
   await settle();
-  expect(f.view.textContent).not.toContain("later-secret");
-  expect(
-    [...f.view.querySelectorAll<HTMLElement>("[data-tab-key]")].map((node) => node.title).join(" "),
-  ).not.toContain("later-secret");
+  expect(f.view.textContent).not.toContain("[REDACTED]");
+  expect(f.tab("board.txt")?.closest<HTMLElement>("[data-tab-key]")?.title).toBe("docs/board.txt");
+  expect(f.tab("pins.txt")).toBeTruthy();
 });
 
 it("keeps opaque document references in the same file tab as their path target", () => {

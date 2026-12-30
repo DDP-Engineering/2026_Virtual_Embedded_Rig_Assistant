@@ -5,12 +5,15 @@ type Confirmation = {
   title: string;
   message?: string;
   accept: string;
+  /** Accepting loses the user's unsaved work: Cancel is the primary button. */
+  losesWork?: boolean;
 };
 
 function ConfirmationDialog({
   title,
   message,
   accept,
+  losesWork,
   finish,
 }: Confirmation & { finish(accepted: boolean): void }) {
   const { t } = useTranslation();
@@ -43,10 +46,21 @@ function ConfirmationDialog({
       <h3 id={label}>{title}</h3>
       {message && <p id={description}>{message}</p>}
       <footer className="workbench-actions">
-        <button ref={cancel} type="button" data-confirmation-cancel onClick={() => finish(false)}>
+        <button
+          ref={cancel}
+          type="button"
+          className={losesWork ? "primary" : undefined}
+          data-confirmation-cancel
+          onClick={() => finish(false)}
+        >
           {t("workbench.cancel")}
         </button>
-        <button type="button" className="primary" data-confirmation-accept onClick={() => finish(true)}>
+        <button
+          type="button"
+          className={losesWork ? undefined : "primary"}
+          data-confirmation-accept
+          onClick={() => finish(true)}
+        >
           {accept}
         </button>
       </footer>

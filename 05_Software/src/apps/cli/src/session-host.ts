@@ -58,6 +58,7 @@ import {
   createPaths,
   MemoryCredentials,
   nodeClock,
+  workbenchInUse,
 } from "./host-ports.js";
 import { cliPartsProvider, partsFromEnvironment } from "./parts-env.js";
 import { cliProgramCredentials, pluginCredentialsFromEnvironment } from "./plugin-credentials-env.js";
@@ -253,6 +254,7 @@ export async function withSessionHost<T>(
     });
     resources.push(() => programs.stopAll());
     const snapshot = await workbench.open(options.workbench);
+    if (snapshot.readOnly) throw workbenchInUse;
     signal.throwIfAborted();
     const db = workbench.getDatabase(),
       pinned = (await workbench.getPinned()).content;
@@ -291,7 +293,6 @@ export async function withSessionHost<T>(
       db,
       allowDelegatedFullAccess: () => delegatedFullAccessEnabled(location.paths.userData),
       root: snapshot.folder,
-      readOnly: snapshot.readOnly,
       suggestNextSteps: () =>
         resolveNextSteps(
           settings.get().settings.suggestNextSteps,

@@ -1821,6 +1821,21 @@ it("completion caps50 relative paths, obeys root ignore negations and permanent 
   expect(paths.every((p) => !p.includes("\\") && !p.startsWith("/"))).toBe(true);
   await h.service.close();
 });
+it("warns about a network share behind a mapped drive letter", async () => {
+  const h = await harness();
+  await h.service.create(h.folder, "Bench");
+  await h.service.close();
+  const codes = async (folder: string) => (await h.service.open(folder)).warnings.map(({ code }) => code);
+  expect(await codes(h.folder)).not.toContain("NETWORK_SHARE_UNSUPPORTED");
+  await h.service.close();
+  // Windows resolves a mapped drive to its UNC path. These forms look like one and still open the local folder.
+  const share = process.platform === "win32" ? `\\\\.\\${h.folder}` : `/${h.folder}`;
+  vi.spyOn(h.service as unknown as { folder(input: string): Promise<string> }, "folder").mockResolvedValue(
+    share,
+  );
+  expect(await codes(h.folder)).toContain("NETWORK_SHARE_UNSUPPORTED");
+  await h.service.close();
+});
 it("rejects redirected management files before writes and recognizes UNC network paths", async () => {
   const { isNetworkShare } = await import("./service.js");
   expect(isNetworkShare("\\\\server\\share\\bench")).toBe(true);

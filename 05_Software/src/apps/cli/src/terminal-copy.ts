@@ -8,6 +8,8 @@ export const previewCopy = {
     loginTimeout: "ChatGPT sign-in timed out. Restart chat to try again.",
     missingModel:
       "The requested model is unavailable in this ChatGPT account. Omit --model to select an available model.",
+    workbenchInUse:
+      "This workbench is open in another VERA, the desktop app or another vera-cli. Close it there, then try again.",
     liveTitle: "Workbench chat",
     liveKeys: "Enter send  ·  Shift+Enter newline  ·  Esc cancel turn",
     working: "Working…",
@@ -56,6 +58,8 @@ export const previewCopy = {
     loginTimeout: "Timpul de autentificare ChatGPT a expirat. Repornește conversația pentru a reîncerca.",
     missingModel:
       "Modelul solicitat este indisponibil în acest cont ChatGPT. Omite --model pentru a selecta un model disponibil.",
+    workbenchInUse:
+      "Acest workbench este deschis în alt VERA, aplicația desktop sau alt vera-cli. Închide-l acolo, apoi încearcă din nou.",
     liveTitle: "Conversație în workbench",
     liveKeys: "Enter trimite  ·  Shift+Enter rând nou  ·  Esc anulează tura",
     working: "Se procesează…",
@@ -106,6 +110,8 @@ export const previewCopy = {
     loginTimeout: "Die Zeit für die ChatGPT-Anmeldung ist abgelaufen. Starte den Chat erneut.",
     missingModel:
       "Das angeforderte Modell ist für dieses ChatGPT-Konto nicht verfügbar. Lasse --model weg, um ein verfügbares Modell zu wählen.",
+    workbenchInUse:
+      "Diese Workbench ist in einem anderen VERA geöffnet, der Desktop-App oder einem anderen vera-cli. Schließen Sie sie dort und versuchen Sie es erneut.",
     liveTitle: "Workbench-Chat",
     liveKeys: "Enter senden  ·  Shift+Enter neue Zeile  ·  Esc Runde abbrechen",
     working: "In Arbeit…",
@@ -157,6 +163,8 @@ export const previewCopy = {
     loginTimeout: "Le délai de connexion à ChatGPT a expiré. Relancez la conversation pour réessayer.",
     missingModel:
       "Le modèle demandé est indisponible pour ce compte ChatGPT. Omettez --model pour sélectionner un modèle disponible.",
+    workbenchInUse:
+      "Ce workbench est ouvert dans un autre VERA, l’application de bureau ou un autre vera-cli. Fermez-le là-bas, puis réessayez.",
     liveTitle: "Conversation dans le workbench",
     liveKeys: "Entrée envoyer  ·  Maj+Entrée nouvelle ligne  ·  Échap annuler le tour",
     working: "En cours…",

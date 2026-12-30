@@ -15,6 +15,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
 import { ErrorMessage } from "./error-message.js";
+import { LimitsError } from "./limits-error.js";
 import { ProviderImageSwitch } from "./provider-image-switch.js";
 import { ProviderTest } from "./provider-test.js";
 
@@ -346,9 +347,11 @@ export function CustomEditor({
           required
         />
         {invalidField === "maxOutputTokens" && (
-          <p id={`${prefix}-output-error`} role="alert">
-            {t("providers.invalidOutputBudget")}
-          </p>
+          <LimitsError
+            id={`${prefix}-output-error`}
+            contextWindow={profileContext ?? Number(context)}
+            maxOutputTokens={profileOutput ?? Number(output)}
+          />
         )}
         <label htmlFor={`${prefix}-timeout`}>{t("providers.responseTimeout")}</label>
         <input

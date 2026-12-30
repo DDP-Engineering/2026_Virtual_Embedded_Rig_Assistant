@@ -162,8 +162,9 @@ export class Updates {
     }
     return this.get();
   }
+  /** Whether a downloaded update waits for the quit. After close() nothing installs it, so it holds no quit back. */
   get hasDownloaded(): boolean {
-    return this.state.phase === "ready" || this.state.phase === "deferred";
+    return !this.closed && (this.state.phase === "ready" || this.state.phase === "deferred");
   }
   get shuttingDown(): boolean {
     return this.admitted;

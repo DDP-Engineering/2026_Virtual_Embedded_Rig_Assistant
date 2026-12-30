@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { parseCommand, USAGE, UsageError } from "./args.js";
 import { runCatalog } from "./catalog.js";
 import { runDocuments } from "./documents.js";
-import { ConsoleLogger } from "./host-ports.js";
+import { ConsoleLogger, workbenchInUse } from "./host-ports.js";
 import { runPluginInstall, runScopedPlugin } from "./plugin.js";
 import { environmentKey } from "./provider-key.js";
 import { reportError, runTurn } from "./run.js";
@@ -75,6 +75,10 @@ try {
     process.exitCode = 2;
   } else {
     reportError(error, logger);
+    if (error === workbenchInUse)
+      process.stderr.write(
+        `vera: ${workbench} is open in another VERA, the desktop app or another vera-cli. Close the workbench there, then try again.\n`,
+      );
     if (typeof workbench === "string" && (error as { code?: unknown } | null)?.code === "NOT_FOUND")
       process.stderr.write(
         `vera: ${workbench} is not a VERA workbench, or it was not found. Create it with New Workbench in the desktop app, or pass the folder of an existing one.\n`,

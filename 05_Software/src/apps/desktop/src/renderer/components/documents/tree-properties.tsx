@@ -67,8 +67,7 @@ export function TreeProperties({
   const properties = stat.data;
   const shownPath =
     properties?.displayPath ??
-    properties?.path.replace(/__vera_(?:display|reference)_[A-Za-z0-9_-]+\.?/g, "[REDACTED]") ??
-    "[REDACTED]";
+    (properties?.path ?? path).replace(/__vera_(?:display|reference)_[A-Za-z0-9_-]+\.?/g, "[REDACTED]");
   const name = shownPath.split("/").at(-1) ?? shownPath;
   const date = new Intl.DateTimeFormat(i18n.resolvedLanguage ?? "en", {
     dateStyle: "medium",

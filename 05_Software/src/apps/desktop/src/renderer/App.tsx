@@ -100,7 +100,7 @@ export function App() {
     settingsDirty.current = dirty;
   }, []);
   const confirmDiscard = useCallback(
-    () => confirm({ title: t("projects.discardChanges"), accept: t("projects.discard") }),
+    () => confirm({ title: t("projects.discardChanges"), accept: t("projects.discard"), losesWork: true }),
     [confirm, t],
   );
   const leaveEditor = useCallback(

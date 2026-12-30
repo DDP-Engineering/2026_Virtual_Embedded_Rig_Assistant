@@ -766,9 +766,7 @@ export function DocumentViewerProvider({
           key: documentKey(tab.target),
           target: tab.target,
           pinned: tab.pinned,
-          ...(documentKey(tab.target).startsWith("file:")
-            ? { label: "[REDACTED]", title: "[REDACTED]" }
-            : describe(tab.target, download, help)),
+          ...describe(tab.target, download, help),
           attempt: ++attempts.current,
         }));
         const restoredKeys = new Set(restoredTabs.map((tab) => tab.key));
@@ -1049,7 +1047,7 @@ export function DocumentViewerProvider({
   const metadataAttempts = useRef(new Map<string, number>());
   useEffect(() => {
     for (const tab of current.tabs) {
-      if (!tab.key.startsWith("file:") || tab.label !== "[REDACTED]") continue;
+      if (!tab.key.startsWith("file:") || !tab.title.includes("[REDACTED]")) continue;
       const owner = `${scope}\n${tab.key}`;
       if (metadataAttempts.current.get(owner) === tab.attempt) continue;
       metadataAttempts.current.set(owner, tab.attempt);

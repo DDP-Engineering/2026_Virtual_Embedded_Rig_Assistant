@@ -18,10 +18,10 @@ entries:
   - category: improved
     topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
     text:
-      en: A first message refused for lack of context now says how many tokens VERA needs.
-      ro: Un prim mesaj refuzat din lipsă de context arată acum de câți tokeni are nevoie VERA.
-      de: Eine aus Kontextmangel abgelehnte erste Nachricht nennt jetzt, wie viele Tokens VERA benötigt.
-      fr: Un premier message refusé faute de contexte indique maintenant combien de jetons VERA demande.
+      en: Refused token limits and a first message without enough context now say what is needed.
+      ro: Limitele de tokeni refuzate și un prim mesaj fără destul context arată acum ce este necesar.
+      de: Abgelehnte Token-Limits und eine erste Nachricht ohne genug Kontext nennen jetzt den Bedarf.
+      fr: Des limites refusées ou un premier message sans assez de contexte indiquent ce qu’il faut.
   - category: improved
     topic: { en: Sessions, ro: Sesiuni, de: Sitzungen, fr: Sessions }
     text:
@@ -43,6 +43,34 @@ entries:
       ro: Pagina Sarcini programate arată când o rulare așteaptă aprobarea sau răspunsul tău.
       de: Geplante Aufgaben zeigt, wenn ein Lauf auf Ihre Freigabe oder Antwort wartet.
       fr: Tâches planifiées indique quand une exécution attend votre approbation ou votre réponse.
+  - category: improved
+    topic: { en: Workbench, ro: Workbench, de: Workbench, fr: Workbench }
+    text:
+      en: A workbench on a mapped network drive now warns that network folders are not supported.
+      ro: Un workbench de pe o unitate de rețea mapată avertizează că folderele de rețea nu sunt suportate.
+      de: Eine Workbench auf einem Netzlaufwerk warnt jetzt, dass Netzwerkordner nicht unterstützt werden.
+      fr: Un workbench sur un lecteur réseau avertit désormais que les dossiers réseau ne sont pas gérés.
+  - category: improved
+    topic: { en: Terminal, ro: Terminal, de: Terminal, fr: Terminal }
+    text:
+      en: vera-cli says when another VERA has the workbench open, instead of showing an error code.
+      ro: vera-cli spune când workbench-ul este deschis în alt VERA, în loc să afișeze un cod de eroare.
+      de: vera-cli meldet, wenn die Workbench in einem anderen VERA geöffnet ist, statt eines Fehlercodes.
+      fr: vera-cli signale un workbench ouvert dans un autre VERA, au lieu d’afficher un code d’erreur.
+  - category: improved
+    topic: { en: Interface, ro: Interfață, de: Oberfläche, fr: Interface }
+    text:
+      en: Reopened file tabs show their names at once, and Cancel is the main button before discarding edits.
+      ro: Taburile redeschise își arată numele imediat, iar Anulează e butonul principal la renunțare.
+      de: Wieder geöffnete Tabs zeigen sofort ihren Namen; beim Verwerfen ist Abbrechen die Hauptschaltfläche.
+      fr: Les onglets rouverts affichent aussitôt leur nom ; Annuler est le bouton principal avant l’abandon.
+  - category: improved
+    topic: { en: Updates, ro: Actualizări, de: Updates, fr: Mises à jour }
+    text:
+      en: VERA quits normally when an update finishes downloading while it is closing.
+      ro: VERA se închide normal și când o actualizare se termină de descărcat în timpul închiderii.
+      de: VERA beendet sich normal, auch wenn ein Update während des Beendens fertig heruntergeladen wird.
+      fr: VERA se ferme normalement même si une mise à jour finit de se télécharger pendant la fermeture.
   - category: fixed
     topic: { en: Network, ro: Rețea, de: Netzwerk, fr: Réseau }
     text:
@@ -88,10 +116,10 @@ entries:
   - category: fixed
     topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
     text:
-      en: The context indicator no longer shows the old model’s percentage after a model change.
-      ro: Indicatorul de context nu mai arată procentul modelului vechi după schimbarea modelului.
-      de: Die Kontextanzeige zeigt nach einem Modellwechsel nicht mehr den Wert des alten Modells.
-      fr: L’indicateur de contexte n’affiche plus le pourcentage de l’ancien modèle après un changement.
+      en: The context value of an old model and “Thinking…” of a stopped turn no longer stay in the chat.
+      ro: Procentul de context al modelului vechi și raționamentul unui tur oprit nu mai rămân în chat.
+      de: Kontextwert des alten Modells und Denkzeile eines gestoppten Laufs bleiben nicht mehr stehen.
+      fr: Le contexte de l’ancien modèle et la réflexion d’un tour arrêté ne restent plus affichés.
   - category: fixed
     topic: { en: Diagnostics, ro: Diagnostic, de: Diagnose, fr: Diagnostic }
     text:

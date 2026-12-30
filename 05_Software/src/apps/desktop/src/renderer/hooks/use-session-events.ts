@@ -34,11 +34,13 @@ function applyBatch(old: View, batch: readonly SessionEvent[]): View {
     } else if (event.type === "message.done" && Object.hasOwn(inputs, event.messageId)) {
       if (inputs === old.inputs) inputs = { ...inputs };
       delete inputs[event.messageId];
-    } else if (
-      (event.type === "turn.done" || event.type === "session.interrupted") &&
-      Object.keys(inputs).length
-    )
-      inputs = {};
+    } else if (event.type === "turn.done" || event.type === "session.interrupted") {
+      if (Object.keys(inputs).length) inputs = {};
+      // Reasoning whose message never finished: the next turn would show it as its own.
+      const finished = new Set(state.items.map((item) => (item.kind === "assistant" ? item.id : undefined)));
+      const kept = Object.entries(reasoning).filter(([id]) => finished.has(id));
+      if (kept.length !== Object.keys(reasoning).length) reasoning = Object.fromEntries(kept);
+    }
   }
   return { ...old, state, reasoning, updates, inputs };
 }

@@ -9,6 +9,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import {
+  acquireWorkbenchGuard,
   NodeWorkerPool,
   openDb,
   PluginCatalog,
@@ -866,6 +867,24 @@ it.skipIf(process.platform !== "linux").each(["a", "d", "interrupt"])(
     await expect(readFile(join(workbench, ".vera/lock"))).rejects.toMatchObject({ code: "ENOENT" });
   },
 );
+
+it("says that the workbench is open in another VERA, for run and for index", async () => {
+  const { workbench } = await fixture();
+  const release = await acquireWorkbenchGuard(workbench);
+  try {
+    for (const args of [
+      replay(workbench, join(root, "tests/fixtures/llm-scripts/edit-deny.jsonl")),
+      ["index", "--workbench", workbench],
+    ]) {
+      const result = await launch(args).result;
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain('"messageKey":"workbench.readOnly"');
+      expect(result.stderr).toContain("is open in another VERA");
+    }
+  } finally {
+    await release?.();
+  }
+});
 
 it("runs ordered read/list/cited events and resumes a durable session in a new process", async () => {
   const { workbench, dir } = await fixture();

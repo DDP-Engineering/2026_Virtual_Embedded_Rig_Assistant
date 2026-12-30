@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../api/index.js";
 import { ErrorMessage } from "./error-message.js";
+import { LimitsError } from "./limits-error.js";
 
 type Custom = ProviderList["custom"][number];
 type Save = (request: ProviderSave, done: () => void) => Promise<void>;
@@ -149,7 +150,7 @@ function PresetModelForm({
             {t("providers.modelOutputMaximum", { count: knownOutput })}
           </p>
         )}
-        {!valid && <p role="alert">{t("discovery.invalidLimits")}</p>}
+        {!valid && <LimitsError {...limits} />}
       </fieldset>
     </form>
   );

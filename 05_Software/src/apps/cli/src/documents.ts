@@ -3,7 +3,7 @@ import { DocumentKnowledge, DocumentsRepository, SettingsService, WorkbenchServi
 import { resolveAdvanced } from "@vera/shared";
 import type { DocumentOptions } from "./args.js";
 import { createDocumentServices } from "./document-processor.js";
-import { createNodeFiles, createPaths, nodeClock } from "./host-ports.js";
+import { createNodeFiles, createPaths, nodeClock, workbenchInUse } from "./host-ports.js";
 import { cliVersion } from "./version.js";
 
 export async function runDocuments(options: DocumentOptions, signal: AbortSignal): Promise<number> {
@@ -46,6 +46,7 @@ export async function runDocuments(options: DocumentOptions, signal: AbortSignal
     const snapshot = await workbench.open(options.workbench);
     signal.throwIfAborted();
     if (options.kind === "index") {
+      if (snapshot.readOnly) throw workbenchInUse;
       await workbench.reindexDocuments();
       signal.throwIfAborted();
       const rows = new DocumentsRepository(workbench.getDatabase()).list();
