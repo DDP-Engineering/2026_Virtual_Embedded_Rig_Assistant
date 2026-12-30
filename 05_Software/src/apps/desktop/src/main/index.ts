@@ -87,6 +87,7 @@ import { exportArtifact, exportName, revealArtifact } from "./artifacts.js";
 import {
   backgroundStart,
   backgroundSwitch,
+  hasTray,
   isBackgroundStart,
   restartArguments,
   waitForTray,
@@ -2398,21 +2399,6 @@ async function createWindow(state: WindowState, hidden: boolean): Promise<void> 
     capture.interrupt();
     event.preventDefault();
     if (closing) return;
-    if (
-      !quitting &&
-      !updates?.shuttingDown &&
-      supportsMinimizeToTray(process.platform) &&
-      settings.get().settings.minimizeToTrayOnClose === true
-    ) {
-      try {
-        desktopTray.show(interfaceLanguage());
-        void saveState();
-        created.hide();
-        return;
-      } catch (error) {
-        logger.log("warn", "tray.create.failed", logFailureDetails(error));
-      }
-    }
     const end = () => {
       if (created.isDestroyed()) return;
       if (updates?.hasDownloaded && !updates.shuttingDown) {
@@ -2422,10 +2408,34 @@ async function createWindow(state: WindowState, hidden: boolean): Promise<void> 
       closing = true;
       void saveState().finally(() => created.destroy());
     };
-    // This close ends VERA unless a terminal client keeps it running; an update's quit ends it in either case.
-    const ends = updates?.hasDownloaded === true || !links.size;
-    if (!quitting && !updates?.shuttingDown && ends && quitStops()) question.ask(end);
-    else end();
+    const close = () => {
+      // This close ends VERA unless a terminal client keeps it running; an update's quit ends it in either case.
+      const ends = updates?.hasDownloaded === true || !links.size;
+      if (!quitting && !updates?.shuttingDown && ends && quitStops()) question.ask(end);
+      else end();
+    };
+    if (
+      quitting ||
+      updates?.shuttingDown ||
+      !supportsMinimizeToTray(process.platform) ||
+      settings.get().settings.minimizeToTrayOnClose !== true
+    ) {
+      close();
+      return;
+    }
+    void hasTray(process.platform).then((tray) => {
+      // A quit that began during the question to the desktop closes the window itself.
+      if (closing || quitting || updates?.shuttingDown || created.isDestroyed()) return;
+      try {
+        if (!tray) throw new Error("The desktop shows no tray");
+        desktopTray.show(interfaceLanguage());
+        void saveState();
+        created.hide();
+      } catch (error) {
+        logger.log("warn", "tray.create.failed", logFailureDetails(error));
+        close();
+      }
+    });
   });
   window.webContents.on("unresponsive", () =>
     diagnostics.global("window.renderer.unresponsive", "renderer.unresponsive", {}),

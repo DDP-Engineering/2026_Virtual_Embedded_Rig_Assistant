@@ -1,5 +1,11 @@
 import { expect, it, vi } from "vitest";
-import { backgroundStart, isBackgroundStart, restartArguments, waitForTray } from "./background-start.js";
+import {
+  backgroundStart,
+  hasTray,
+  isBackgroundStart,
+  restartArguments,
+  waitForTray,
+} from "./background-start.js";
 
 it("recognizes only the data of a start in the background", () => {
   expect(isBackgroundStart(JSON.parse(JSON.stringify(backgroundStart)))).toBe(true);
@@ -17,6 +23,15 @@ it("restarts with the same profile, and with the window", () => {
       "--vera-terminal=1",
     ]),
   ).toEqual(["--user-data-dir=/home/ana/profile"]);
+});
+
+it("asks only Linux whether it shows a tray now", async () => {
+  const shown = vi.fn(async () => false);
+  expect(await hasTray("win32", shown)).toBe(true);
+  expect(shown).not.toHaveBeenCalled();
+  expect(await hasTray("linux", shown)).toBe(false);
+  expect(await hasTray("linux", async () => true)).toBe(true);
+  expect(shown).toHaveBeenCalledTimes(1);
 });
 
 it("asks only Linux for a tray, and waits for one that appears later", async () => {

@@ -28,10 +28,15 @@ const trayShown = () =>
     () => false,
   );
 
-/**
- * Whether the desktop shows tray icons. Linux accepts an icon also when nothing shows it, and at
- * sign-in the desktop can show its tray later than it starts VERA.
- */
+/** Whether the desktop shows tray icons now. Linux accepts an icon also when nothing shows it. */
+export async function hasTray(
+  platform: NodeJS.Platform,
+  shown: () => Promise<boolean> = trayShown,
+): Promise<boolean> {
+  return platform !== "linux" || (await shown());
+}
+
+/** Like `hasTray`, for a start at sign-in: the desktop can show its tray later than it starts VERA. */
 export async function waitForTray(
   platform: NodeJS.Platform,
   shown: () => Promise<boolean> = trayShown,

@@ -295,7 +295,22 @@ test("shows the window of a start in the background when the desktop has no tray
   await expect.poll(() => mainWindow(app), { timeout: 40000 }).toMatchObject({ visible: true });
 });
 
-test("shows the window of a start in the background when the tray icon cannot be created", async () => {
+test("ends VERA with its window when the desktop has no tray to keep it in", async () => {
+  test.skip(process.platform !== "linux", "Windows always has a tray");
+  const { root, env } = await profile({ minimizeToTrayOnClose: true }, false);
+  const app = await _electron.launch({ executablePath, args: startArguments(root), env });
+  const main = app.process();
+  cleanUps.push(async () => {
+    if (main.exitCode === null && main.signalCode === null) await app.close();
+  });
+  await app.firstWindow();
+  const exited = app.waitForEvent("close");
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close());
+  await exited;
+  await expect.poll(() => main.exitCode).toBe(0);
+});
+
+test("shows the window, and ends with it, when the tray icon cannot be created", async () => {
   const user = await profile({ minimizeToTrayOnClose: true });
   const broken = join(user.root, "broken-tray.cjs");
   await writeFile(
@@ -304,4 +319,8 @@ test("shows the window of a start in the background when the tray icon cannot be
   );
   const { app } = await startInBackground(user, "-r", broken);
   await expect.poll(() => mainWindow(app)).toMatchObject({ visible: true });
+  // Without an icon to come back through, a close ends VERA.
+  const exited = app.waitForEvent("close");
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close());
+  await exited;
 });

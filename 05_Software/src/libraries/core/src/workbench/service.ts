@@ -8,7 +8,7 @@ import {
   type Stats,
   writeFileSync,
 } from "node:fs";
-import { link, lstat, mkdir, open, readdir, realpath, rename, rm, unlink } from "node:fs/promises";
+import { lstat, mkdir, open, readdir, realpath, rename, rm, unlink } from "node:fs/promises";
 import { basename, dirname, extname, isAbsolute, join } from "node:path";
 import {
   additionalFolderSchema,
@@ -59,6 +59,7 @@ import {
 import type Database from "better-sqlite3";
 import { ulid } from "ulid";
 import { LineCounter, parseDocument, stringify } from "yaml";
+import { placeNewFile } from "../artifacts/store.js";
 import { type DocumentIndexPhase, type DocumentProcessor, Ingester } from "../knowledge/ingest.js";
 import { selectionDocs } from "../knowledge/kinds.js";
 import { DocumentKnowledge } from "../knowledge/search.js";
@@ -486,7 +487,7 @@ export class WorkbenchService {
           catalog.check();
           if (creating) {
             try {
-              await link(temporary, target);
+              await placeNewFile(temporary, target);
             } catch (error) {
               if (code(error) === "EEXIST") throw veraError("CONFLICT");
               throw error;

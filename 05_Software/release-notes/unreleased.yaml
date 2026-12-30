@@ -95,10 +95,10 @@ entries:
   - category: fixed
     topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
     text:
-      en: A connection test no longer fails a model for thinking long, or resets the LM Studio limits.
-      ro: Testul conexiunii nu mai pică un model care gândește mult și nu mai resetează limitele LM Studio.
-      de: Der Verbindungstest scheitert nicht mehr an langem Denken und verwirft keine LM-Studio-Limits.
-      fr: Le test de connexion accepte une longue réflexion et conserve les limites de LM Studio.
+      en: Long thinking no longer fails the connection test; one odd model no longer blocks ChatGPT.
+      ro: Gândirea lungă nu mai pică testul conexiunii; un model neobișnuit nu mai blochează ChatGPT.
+      de: Langes Denken besteht den Verbindungstest; ein ungewöhnliches Modell sperrt ChatGPT nicht mehr.
+      fr: Une longue réflexion passe le test de connexion ; un modèle inhabituel ne bloque plus ChatGPT.
   - category: fixed
     topic: { en: Permissions, ro: Permisiuni, de: Berechtigungen, fr: Autorisations }
     text:
@@ -107,12 +107,12 @@ entries:
       de: Die Bypass-Frage meldet, wenn VERA die unumkehrbaren Befehle nicht lesen konnte.
       fr: La question sur le Contournement signale les commandes irréversibles que VERA n’a pas pu lire.
   - category: fixed
-    topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
+    topic: { en: Interface, ro: Interfață, de: Oberfläche, fr: Interface }
     text:
-      en: One unusual model in the ChatGPT list no longer makes all ChatGPT models unavailable.
-      ro: Un model neobișnuit din lista ChatGPT nu mai face indisponibile toate modelele ChatGPT.
-      de: Ein ungewöhnliches Modell in der ChatGPT-Liste sperrt nicht mehr alle ChatGPT-Modelle.
-      fr: Un modèle inhabituel dans la liste ChatGPT ne rend plus tous ses modèles indisponibles.
+      en: On a Linux desktop without tray icons, closing the window no longer leaves VERA hidden.
+      ro: Pe un desktop Linux fără pictograme în tray, închiderea ferestrei nu mai lasă VERA ascunsă.
+      de: Auf einem Linux-Desktop ohne Tray-Symbole bleibt VERA nach dem Schließen nicht mehr verborgen.
+      fr: Sur un bureau Linux sans icônes de notification, fermer la fenêtre ne laisse plus VERA masqué.
   - category: fixed
     topic: { en: Commands, ro: Comenzi, de: Befehle, fr: Commandes }
     text:

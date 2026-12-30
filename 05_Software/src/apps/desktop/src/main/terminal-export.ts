@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { link, open, realpath, unlink } from "node:fs/promises";
+import { open, realpath, unlink } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
-import type { SessionService } from "@vera/core";
+import { placeNewFile, type SessionService } from "@vera/core";
 import { type TerminalCall, veraError } from "@vera/shared";
 import { exportSession } from "./session-export.js";
 
@@ -28,7 +28,7 @@ async function writeNew(path: string, content: string, validate: () => void) {
       await file.close();
     }
     validate();
-    await link(temp, path);
+    await placeNewFile(temp, path);
   } catch (e) {
     if ((e as NodeJS.ErrnoException).code === "EEXIST") throw veraError("CONFLICT");
     throw e;

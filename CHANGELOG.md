@@ -57,6 +57,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Links in the terminal open after VERA's own question, which shows the real address.
 - A and D no longer decide an approval while one of its buttons has the focus.
 - A window hidden in the tray stops asking for session changes every two seconds.
+- With Minimize to tray on close, a Linux desktop without tray icons no longer hides VERA with no way back.
+- New skills and terminal exports can be created on FAT32 and exFAT drives.
 
 ## [0.16.1] - 2026-12-28
 

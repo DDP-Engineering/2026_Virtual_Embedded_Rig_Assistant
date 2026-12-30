@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { constants, realpathSync, type Stats } from "node:fs";
-import { lstat, mkdir, open, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
+import { copyFile, link, lstat, mkdir, open, realpath, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import {
@@ -61,6 +61,17 @@ export async function replaceFile(from: string, to: string): Promise<void> {
       if (attempt === 2) throw Error("The file is open in another program. Close it there and try again.");
       await delay(100 * (attempt + 1));
     }
+  }
+}
+
+/** Puts a finished temporary file at a new path; fails with EEXIST instead of replacing a file there. */
+export async function placeNewFile(temporary: string, path: string): Promise<void> {
+  try {
+    await link(temporary, path);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "EEXIST") throw error;
+    // FAT32 and exFAT have no hard links, and each system reports that with another code.
+    await copyFile(temporary, path, constants.COPYFILE_EXCL);
   }
 }
 

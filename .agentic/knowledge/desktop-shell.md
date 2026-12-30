@@ -129,6 +129,7 @@ and never below the 1024 by 640 minimum.
   first `show`, and is kept when the window is never shown (REQ-UX-67095201).
 - Linux accepts a tray icon also when nothing shows it. `waitForTray` asks the StatusNotifierWatcher through `busctl`,
   once a second for 20 seconds, because at sign-in the desktop can show its tray later than it starts VERA.
+  A window close asks once (`hasTray`); without a tray it is an ordinary close, with the question about running work.
 - A second start with `--background` leaves the running window as it is, and asks for no restart while VERA closes. A
   restart leaves `--background` out, because the user asked for the window (REQ-FUNC-9db06c04, REQ-FUNC-96eca699).
 - Identity and userData precede the instance lock; the losing process exits before creating a window.
