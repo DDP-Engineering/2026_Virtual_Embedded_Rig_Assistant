@@ -62,6 +62,49 @@ test("compact composer grows, caps, shrinks and keeps context on demand at deskt
   expect(errors).toEqual([]);
 });
 
+test("keeps the composer controls on one row at every width", { tag: "@parallel-browser" }, async ({
+  page,
+  rendererUrl,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.goto(`${rendererUrl}/?mock=chat`);
+  await page.locator('[data-i18n="nav.welcome"]').click();
+  await page.locator("#workbench-name").fill("One row");
+  await page.locator('[data-action="choose-create"]').click();
+  await page.locator('[data-action="create-workbench"]').click();
+  const sessionId = await page.locator('[data-session][aria-current="page"]').getAttribute("data-session");
+  await page.evaluate(async (sessionId) => {
+    const modulePath = "/api/index.ts";
+    const { api } = await import(modulePath);
+    const invoke = api.invoke.bind(api);
+    const modelRef = "openai/a-model-with-a-rather-long-name";
+    api.invoke = async (channel: string, request: unknown) =>
+      channel === "session.reasoning.get"
+        ? { modelRef, options: ["low", "medium", "high"], selected: "medium" }
+        : invoke(channel, request);
+    await api.invoke("session.model.set", { sessionId, modelRef });
+    await api.invoke("session.mode.set", { sessionId, mode: "bypass", acknowledged: true });
+  }, sessionId);
+  await expect(page.locator("[data-reasoning-picker]")).toBeEnabled();
+  await expect(page.locator("[data-permission-picker]")).toHaveValue("bypass");
+  const bar = page.locator(".composer-controls");
+  for (const width of [1600, 1280, 1160, 1024, 900, 760]) {
+    await page.setViewportSize({ width, height: 720 });
+    const { rows, overflow, mode } = await bar.evaluate((node) => ({
+      rows: new Set(
+        [...node.querySelectorAll("select, button")].map((control) => {
+          const { top, height } = control.getBoundingClientRect();
+          return Math.round((top + height / 2) / 4);
+        }),
+      ).size,
+      overflow: node.scrollWidth - node.clientWidth,
+      mode: node.querySelector("[data-permission-picker]")?.getBoundingClientRect().width ?? 0,
+    }));
+    expect({ width, rows, overflow }).toEqual({ width, rows: 1, overflow: 0 });
+    expect(mode).toBeGreaterThan(60);
+  }
+});
+
 test("keeps composer controls in place when the provider rejects a reasoning change", {
   tag: "@parallel-browser",
 }, async ({ page, rendererUrl }) => {

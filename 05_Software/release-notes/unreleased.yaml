@@ -67,10 +67,10 @@ entries:
   - category: improved
     topic: { en: Interface, ro: Interfață, de: Oberfläche, fr: Interface }
     text:
-      en: Dates follow the format of your system, and reopened file tabs show their names at once.
-      ro: Datele respectă formatul sistemului tău, iar taburile redeschise își arată numele imediat.
-      de: Datumsangaben folgen dem Format Ihres Systems; wieder geöffnete Tabs zeigen sofort ihren Namen.
-      fr: Les dates suivent le format de votre système ; les onglets rouverts affichent aussitôt leur nom.
+      en: The controls under the message box stay on one row, and dates follow the format of your system.
+      ro: Comenzile de sub caseta de mesaj stau pe un singur rând, iar datele au formatul sistemului.
+      de: Die Auswahlfelder unter der Nachricht bleiben in einer Zeile; Daten folgen dem Systemformat.
+      fr: Les commandes sous le message tiennent sur une ligne et les dates suivent le format du système.
   - category: improved
     topic: { en: Permissions, ro: Permisiuni, de: Berechtigungen, fr: Autorisations }
     text:

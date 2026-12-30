@@ -22,6 +22,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - The model list names the default model, and the plugin install result says where to enable the plugin.
 - In Read-only the agent names the permission mode control next to the message box, not the settings.
 - The help splits the terminal chat and Roles sections into short parts.
+- The controls under the message box are smaller and stay on one row; narrow windows shorten the fields.
 - A line in the chat marks where VERA summarized earlier messages for the model.
 - `vera-cli run --format pretty` prints readable text instead of one JSON line per event; scripts use `jsonl`.
 - `vera-cli run --permission-mode read-only|ask|auto-edit` sets the mode of the run; Bypass is not offered.
