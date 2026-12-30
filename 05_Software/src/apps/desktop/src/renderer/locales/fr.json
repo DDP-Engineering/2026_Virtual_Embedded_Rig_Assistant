@@ -1911,7 +1911,7 @@
       "checking": "Vérification…",
       "url": "URL du catalogue",
       "urlPlaceholder": "https://example.com/vera-plugins/",
-      "urlHint": "Laissez vide pour le catalogue par défaut, ou saisissez le miroir de votre entreprise.",
+      "urlHint": "Saisissez le catalogue de votre entreprise, ou laissez vide pour les plugins fournis avec VERA.",
       "urlInvalid": "Utilisez une URL https, ou http sur cet ordinateur.",
       "useDefault": "Catalogue par défaut",
       "installed": "Installé : {{version}}",

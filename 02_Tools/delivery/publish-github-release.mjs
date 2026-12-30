@@ -47,6 +47,20 @@ export function releaseProblems(manifest, feed) {
   return problems;
 }
 
+/** What keeps the release tag from naming the commit that the installers were built from. */
+export function tagProblem(tag, tagged, built, builtShort) {
+  if (!built) return `commit ${builtShort} is not on GitHub; push it before releasing`;
+  if (tagged && tagged !== built)
+    return `${tag} on GitHub names commit ${tagged.slice(0, 8)}, but the installers were built from ${builtShort}`;
+  return undefined;
+}
+
+/** The release date is written into the installers when the version is set, so it can only be warned about here. */
+export function dateWarning(notes, today) {
+  const date = /^\d{4}-\d{2}-\d{2}$/m.exec(notes)?.[0];
+  return date === today ? undefined : `the release notes are dated ${date ?? "(no date)"}, today is ${today}`;
+}
+
 export async function releaseAssets(folder, version, license = join(repository, licenseName)) {
   const assets = [];
   const add = (path) => {
@@ -177,6 +191,18 @@ function gh(args) {
   if (result.status !== 0) throw new Error(`gh ${args.slice(0, 2).join(" ")} failed (${result.status})`);
 }
 
+/** The full hash of a commit, tag or branch on GitHub, or undefined when GitHub does not know it. */
+function commitOnGitHub(repo, name) {
+  const result = spawnSync("gh", ["api", `repos/${repo}/commits/${name}`, "--jq", ".sha"], {
+    encoding: "utf8",
+  });
+  if (result.error)
+    throw new Error(`gh: ${result.error.message}; install the GitHub CLI and run gh auth login`);
+  if (result.status === 0) return result.stdout.trim();
+  if (/HTTP (?:404|422)/.test(result.stderr)) return undefined;
+  throw new Error(`gh api failed: ${result.stderr.trim()}`);
+}
+
 function viewRelease(repo, tag) {
   const result = spawnSync(
     "gh",
@@ -236,7 +262,14 @@ async function main() {
   const assets = await releaseAssets(folder, version);
   for (const asset of assets)
     if ((await stat(asset.path)).size >= assetLimit) problems.push(`${asset.name}: 2 GiB or larger`);
+  const tag = releaseTag(version);
+  const builtShort = manifest.parts[desktopParts[0]].commit;
+  const built = commitOnGitHub(repo, builtShort);
+  const mismatch = tagProblem(tag, commitOnGitHub(repo, tag), built, builtShort);
+  if (mismatch) problems.push(mismatch);
   if (problems.length) fail(problems);
+  const warning = dateWarning(notes[0], new Date().toISOString().slice(0, 10));
+  if (warning) console.warn(`WARNING: ${warning}`);
 
   const staging = join(folder, ".github-release");
   await rm(staging, { recursive: true, force: true });
@@ -251,7 +284,6 @@ async function main() {
     const sums = await describeFile(staging, sumsName);
     local.push({ name: sumsName, path: join(staging, sumsName), bytes: sums.bytes, sha256: sums.sha256 });
 
-    const tag = releaseTag(version);
     const prerelease = isPrerelease(version);
     let release = viewRelease(repo, tag);
     if (release && !release.isDraft) fail([`${tag} is already published: ${release.url}`]);
@@ -259,7 +291,17 @@ async function main() {
       if (!release) fail([`no draft ${tag}; run npm run delivery:release first`]);
       const left = assetProblems(local, release.assets);
       if (left.length) fail([...left, "run npm run delivery:release to complete the draft"]);
-      gh(["release", "edit", tag, "--repo", repo, "--draft=false", ...(prerelease ? [] : ["--latest"])]);
+      gh([
+        "release",
+        "edit",
+        tag,
+        "--repo",
+        repo,
+        "--target",
+        built,
+        "--draft=false",
+        ...(prerelease ? [] : ["--latest"]),
+      ]);
       if (prerelease)
         console.log(`\n${tag} is published as a pre-release; the update feed does not serve it.`);
       else {
@@ -278,7 +320,7 @@ async function main() {
         notes: notesSections(notes[0]),
         names: local.map((file) => file.name),
         plugins,
-        commit: manifest.parts[desktopParts[0]].commit,
+        commit: builtShort,
         unsigned: Object.values(manifest.parts).some((part) => part.signing === "unsigned"),
         catalogUnsigned: Boolean(manifest.parts.plugins) && !manifest.parts.plugins.signed,
       });
@@ -290,6 +332,8 @@ async function main() {
         "--repo",
         repo,
         "--draft",
+        "--target",
+        built,
         "--title",
         `VERA ${version}`,
         "--notes-file",

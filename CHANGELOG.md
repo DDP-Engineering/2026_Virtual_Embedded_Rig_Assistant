@@ -33,6 +33,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Update the browser runtime to Chrome for Testing 159.0.8154.112 (security); install it again in Web access.
 - Installing or removing the browser runtime also deletes the versions left by earlier VERA releases.
 - The dependency review names its commands, every pinned component and where its report is saved.
+- `THIRD-PARTY-NOTICES.txt` and About list every shipped package and native library, with their license texts.
+- Installers leave out TypeScript sources and package tests; a release uses electron-builder's full compression.
+- The Windows build unpacks the VC++ DLLs from Microsoft's pinned setup program, not from the build computer.
+- `set-version` takes the release date; two part builds can record in `delivery.json` at the same time.
 - freecad 0.4.0: works with FreeCAD 1.1 and 26.3 and refuses other versions; before, untested ones were accepted.
 
 ### Fixed
@@ -67,6 +71,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - With Minimize to tray on close, a Linux desktop without tray icons no longer hides VERA with no way back.
 - New skills and terminal exports can be created on FAT32 and exFAT drives.
 - A program version that a plugin does not support no longer hides a supported one that is also installed.
+- The GitHub release is created on the commit the installers were built from, never on another one.
+- The update files no longer list the portable zip twice, and the unused `alpha` channel files are gone.
+- Uninstalling VERA on Windows also deletes the installer kept for the next update.
+- The Catalog URL hint and the help no longer mention a default plugin catalog; VERA has none.
 
 ## [0.16.1] - 2026-12-28
 

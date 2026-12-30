@@ -8,7 +8,7 @@ export function releaseFeed(repository = publicRepository) {
   return `https://github.com/${repository}/releases/latest/download/`;
 }
 
-export const updateFilePattern = /^(?:(?:latest|beta|alpha)(?:-linux)?\.yml|.+\.blockmap)$/;
+export const updateFilePattern = /^(?:(?:latest|beta)(?:-linux)?\.yml|.+\.blockmap)$/;
 
 export function updateFeed(value = "", testBuild = false) {
   if (!value) return "";

@@ -56,7 +56,7 @@ Build-time settings, read by the desktop Vite configuration:
 | `VERA_APT_KEY` | Linux `delivery:vera` only: the GnuPG secret key that signs the apt repository next to the deb. Unset, there is none. |
 | `VERA_PLUGIN_CATALOG_URL` | Default remote plugin catalog folder; empty by default. |
 | `VERA_PLUGIN_CATALOG_KEY` | PEM path that replaces the pinned public key `02_Tools/release/catalog-signing-key.pub.pem`. |
-| `VERA_VC_REDIST_DIR` | Source folder of the Microsoft runtime DLLs for `prepare:windows-runtime`; the default is System32. |
+| `VERA_VC_REDIST_DIR` | Source folder of the Microsoft runtime DLLs for `prepare:windows-runtime`; without it they come from the pinned Microsoft setup program. |
 
 The catalog signing private key lives outside the repository ([catalog release](../../02_Tools/release/catalog-release.md)); tests never use it.
 

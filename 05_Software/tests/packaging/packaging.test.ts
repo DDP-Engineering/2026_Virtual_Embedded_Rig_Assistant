@@ -13,7 +13,7 @@ import { parse } from "yaml";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
-it("materializes pinned app-local VC++ DLLs and refuses altered cache or untrusted sources", async () => {
+it("materializes pinned app-local VC++ DLLs, replaces an altered cache and refuses altered or untrusted sources", async () => {
   const { prepareWindowsRuntime } = await import(
     pathToFileURL(join(root, "../02_Tools/environment/prepare-windows-runtime.mjs")).href
   );
@@ -46,6 +46,10 @@ it("materializes pinned app-local VC++ DLLs and refuses altered cache or untrust
         "Redistribution: https://example.invalid/redistribution\nLicense terms: https://example.invalid/license\n",
     );
     await writeFile(join(target, "vcruntime140.dll"), "altered");
+    await prepareWindowsRuntime(manifest, target, { sourceDir: source, verifySource: async () => true });
+    expect(await readFile(join(target, "vcruntime140.dll"))).toEqual(bytes);
+    await writeFile(join(target, "vcruntime140.dll"), "older version");
+    await writeFile(join(source, "vcruntime140.dll"), "altered");
     await expect(
       prepareWindowsRuntime(manifest, target, { sourceDir: source, verifySource: async () => true }),
     ).rejects.toThrow(/integrity/);
@@ -53,6 +57,64 @@ it("materializes pinned app-local VC++ DLLs and refuses altered cache or untrust
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+it.runIf(process.platform === "win32")(
+  "unpacks the VC++ DLLs from the pinned Microsoft setup program and refuses another one",
+  async () => {
+    const { cabinets, prepareWindowsRuntime } = await import(
+      pathToFileURL(join(root, "../02_Tools/environment/prepare-windows-runtime.mjs")).href
+    );
+    const dir = await mkdtemp(join(tmpdir(), "vera-crt-setup-"));
+    const target = join(dir, "target");
+    const sha256 = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+    const cabinet = async (name: string, members: Record<string, Uint8Array>) => {
+      const lines = [`.Set CabinetNameTemplate=${name}`, `.Set DiskDirectory1=${dir}`];
+      for (const [member, bytes] of Object.entries(members)) {
+        await writeFile(join(dir, member), bytes);
+        lines.push(`"${join(dir, member)}" "${member}"`);
+      }
+      await writeFile(join(dir, "list.ddf"), lines.join("\r\n"));
+      execFileSync("makecab.exe", ["/F", join(dir, "list.ddf")], { cwd: dir, stdio: "ignore" });
+      return readFile(join(dir, name));
+    };
+    try {
+      const dll = Buffer.from("x64 runtime fixture");
+      const inner = await cabinet("inner.cab", {
+        "vcruntime140.dll_amd64": dll,
+        "vcruntime140.dll_arm64": Buffer.from("arm64 runtime fixture"),
+      });
+      const setup = Buffer.concat([
+        Buffer.from("MZ stub MSCF text"),
+        await cabinet("pages.cab", { u0: Buffer.from("page"), u1: Buffer.from("page") }),
+        await cabinet("payload.cab", { a3: Buffer.from("installer database"), a4: inner }),
+        Buffer.from("signature"),
+      ]);
+      expect(cabinets(setup)).toHaveLength(2);
+      const manifest = {
+        version: "14.0.0.0",
+        redistribution: "https://example.invalid/redistribution",
+        license: "https://example.invalid/license",
+        installer: { url: "https://example.invalid/setup.exe", sha256: sha256(setup) },
+        files: [{ path: "vcruntime140.dll", bytes: dll.length, sha256: sha256(dll) }],
+      };
+      const options = { verifySource: async () => true };
+      await expect(
+        prepareWindowsRuntime(manifest, target, { ...options, fetchImpl: async () => new Response("other") }),
+      ).rejects.toThrow(/integrity/);
+      let downloads = 0;
+      const fetchImpl = async () => {
+        downloads++;
+        return new Response(setup);
+      };
+      await prepareWindowsRuntime(manifest, target, { ...options, fetchImpl });
+      await prepareWindowsRuntime(manifest, target, { ...options, fetchImpl });
+      expect(await readFile(join(target, "vcruntime140.dll"))).toEqual(dll);
+      expect(downloads).toBe(1);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  },
+);
 
 it("configures native target pairs, distinct test identity and conditional mandatory signing", async () => {
   const { distributionConfig } = await import(

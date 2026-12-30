@@ -46,7 +46,7 @@ flowchart LR
   build --> output[(desktop/out)]
   output --> stage[stageRuntime locked closure]
   models --> stage
-  crtManifest[(windows-runtime-manifest.json)] --> crtPrepare[Microsoft source signature + pin verification]
+  crtManifest[(windows-runtime-manifest.json)] --> crtPrepare[Unpack Microsoft's pinned setup program, verify pins and signatures]
   crtPrepare --> crtCache[(Windows runtime cache)]
   crtCache --> crtNative[VC++ beside ORT addon, Windows only]
   crtNative --> stage
@@ -129,8 +129,9 @@ The build fails unless exactly the two artifacts of its platform exist. Payload:
 - `<resources>/models/<id>/`, `<resources>/uv/`, `<resources>/plugins/` (catalog release without plugin
   programs) and `<resources>/help/` (the `05_Software/help` pages).
 - Windows only: the pinned VC++ DLLs and `NOTICE.txt`.
-- Beside the executable: `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt` (name, version and licence of each
-  direct dependency of the bundled workspaces, from `package-lock.json`; `third-party.mjs`).
+- Beside the executable: `LICENSE.txt` and `THIRD-PARTY-NOTICES.txt` (`third-party.mjs`: every npm package reached
+  from the bundled workspaces in `package-lock.json`, and the native libraries, with their licence texts).
+  Packaging stops for a package without a known licence text; its text goes into `02_Tools/delivery/licenses/`.
 
 Prepack and postpack reject a path over 160 characters, a file named `.env*`, `credentials*.json`, `*.pfx`,
 `*.p12` or `*.key`, and text holding an OpenAI, GitHub or AWS key pattern or a PEM private key. The build
@@ -189,7 +190,7 @@ Native acceptance exercises real SQLite, local CPU indexing/search and PDF throu
 
 ## Files
 
-- `02_Tools/release/third-party.mjs` — `THIRD-PARTY-NOTICES.txt` from the bundled workspaces' lock entries.
+- `02_Tools/release/third-party.mjs` — `THIRD-PARTY-NOTICES.txt` and the list under Settings > About, from the lockfile and the package folders.
 - `02_Tools/release/{package,package-checks}.mjs`, `02_Tools/environment/{prepare-model,prepare-windows-runtime}.mjs` — collection, source/cache integrity, sanitized prepack, target isolation and reports.
 - `05_Software/src/windows_runtime/windows-runtime-manifest.json` — pinned Microsoft x64 app-local runtime provenance.
 - `main/app-info.ts`, shared ipc.ts, renderer Metadata/locales — immutable build/signature identity in About.

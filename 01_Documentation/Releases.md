@@ -99,19 +99,30 @@ affected functionality and packages on both platforms.
 
 From `05_Software`, with a clean working tree:
 
-1. `python ../02_Tools/environment/npmw.py node ../02_Tools/release/set-version.mjs <x.y.z>`. It
+1. `python ../02_Tools/environment/npmw.py node ../02_Tools/release/set-version.mjs <x.y.z> [<yyyy-mm-dd>]`. Give
+   the planned publication date when it is not today; it is built into the installers. The script
    refuses a version that is not SemVer or not higher than the current one, then:
    - writes the version to the four workspace packages and the lockfile;
    - writes it into the version badge and the Status section of `README.md`;
-   - turns `## [Unreleased]` into `## [x.y.z] - <today>` with a new empty `[Unreleased]` above it, and
+   - turns `## [Unreleased]` into `## [x.y.z] - <date>` with a new empty `[Unreleased]` above it, and
      moves older releases to the archive;
-   - renames `release-notes/unreleased.yaml` to `<x.y.z>.yaml` with today's date and starts a new
+   - renames `release-notes/unreleased.yaml` to `<x.y.z>.yaml` with that date and starts a new
      empty `unreleased.yaml`.
-2. `npm run verify`, commit (`release: x.y.z`), tag `vx.y.z`.
+2. `npm run verify`, commit (`release: x.y.z`), tag `vx.y.z`, push both to GitHub.
 3. Build the delivery parts from that commit, the signed `plugins/` part first and then each desktop part on
-   its own host
+   its own host, with the variables below set
    ([delivery parts](../.agentic/knowledge/delivery-parts.md)); they take the version from the same source.
 4. `npm run delivery:release` verifies the delivery and uploads it into the draft GitHub release
-   `v<x.y.z>`, which the update feed does not serve. Review the draft, then
+   `v<x.y.z>`, which the update feed does not serve. It refuses a commit that is not on GitHub or a tag
+   that names another commit, ties the tag to the build commit, and warns when the release date is not today. Review the draft, then
    `npm run delivery:release -- --publish` publishes it as the latest release and waits until the feed
    serves the new `latest.yml` and `latest-linux.yml`; every installed VERA is then offered it.
+
+Signing is chosen by environment variables and command options; without them the part is built unsigned and
+`delivery:verify` warns:
+
+| What | Set |
+|---|---|
+| Plugin catalog | `delivery:plugins -- --signing-key <private-key-file>` |
+| Windows installer and `vera.exe` | `WIN_CSC_LINK` and `WIN_CSC_KEY_PASSWORD` (certificate file), or `VERA_CERTIFICATE_SHA1` or `VERA_CERTIFICATE_SUBJECT` (certificate in the Windows store) |
+| apt repository of the deb | `VERA_APT_KEY=<fingerprint>`, and `GNUPGHOME` when the key is not in the default folder |

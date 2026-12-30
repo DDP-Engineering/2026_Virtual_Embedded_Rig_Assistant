@@ -30,7 +30,7 @@ import {
   releaseHooks,
   validateNativeFiles,
 } from "./package-checks.mjs";
-import { thirdPartyNotices } from "./third-party.mjs";
+import { licenseFiles, missingNotices, thirdPartyNotices } from "./third-party.mjs";
 import { pluginCatalogKey, publicRepository, updateFilePattern, updatePublish } from "./update-config.mjs";
 
 const root = software;
@@ -40,11 +40,29 @@ const appIcon = "src/apps/desktop/src/main/assets/vera.svg";
 export const probeMarkers = ["packaging-probe", "I2C1_CR1", "veraTestDictation", "veraTestBrowser"];
 export const documentWorkerMarkers = ["allowRemoteModels", "document-embedding-worker"];
 
+/** Drops electron-builder's alpha channel, which VERA never reads, and files it lists once per channel. */
+export async function tidyUpdateFeed(output) {
+  const { parse, stringify } = await importSoftware("yaml");
+  for (const name of await readdir(output)) {
+    const channel = /^(latest|beta|alpha)(?:-linux)?\.yml$/.exec(name)?.[1];
+    if (!channel) continue;
+    const path = join(output, name);
+    if (channel === "alpha") {
+      await rm(path);
+      continue;
+    }
+    const manifest = parse(await readFile(path, "utf8"));
+    if (!Array.isArray(manifest?.files)) throw new Error(`${name}: update manifest lists no files`);
+    manifest.files = [...new Map(manifest.files.map((file) => [file.url, file])).values()];
+    await writeFile(path, stringify(manifest));
+  }
+}
+
 export async function addPortableUpdateAsset(output, zipName) {
   const { parse, stringify } = await importSoftware("yaml");
   const zipPath = join(output, zipName);
   const entry = { url: zipName, sha512: await sha512File(zipPath), size: (await stat(zipPath)).size };
-  for (const name of (await readdir(output)).filter((file) => /^(latest|beta|alpha)\.yml$/.test(file))) {
+  for (const name of (await readdir(output)).filter((file) => /^(latest|beta)\.yml$/.test(file))) {
     const channel = join(output, name);
     const manifest = parse(await readFile(channel, "utf8"));
     if (!Array.isArray(manifest?.files) || !manifest.files[0]?.url?.endsWith(".exe"))
@@ -302,6 +320,10 @@ export async function stageEmbeddingModels(stage, files = undefined) {
   await checkEmbeddingPayload(payload, (path) => readFile(join(stage, path)));
 }
 
+/** Files of a package that no program reads: TypeScript sources, type declarations and its own tests. */
+export const developmentFile = (path) =>
+  /\.[cm]?tsx?$/.test(path) || /(?:^|\/)(?:tests?|__tests__)(?:\/|$)/.test(path);
+
 export async function stageRuntime(
   mode,
   outputRoot = resolve(root, "release_tmp"),
@@ -419,6 +441,7 @@ export async function stageRuntime(
           !foreignNative(`${runtimePath}/`, process.platform) &&
           !foreignNative(runtimePath, process.platform) &&
           ptyRuntimeFile(runtimePath, process.platform) &&
+          !developmentFile(relative(directory, source).replaceAll(sep, "/")) &&
           !runtimePath.startsWith("node_modules/onnxruntime-web/")
         );
       },
@@ -444,6 +467,8 @@ export async function stageRuntime(
             : "src/libraries/core",
       ),
     );
+  const unnamed = missingNotices(root, packages);
+  if (unnamed.length) throw new Error(`Packages without a license notice: ${unnamed.join(", ")}`);
   if (process.platform === "linux") {
     const native = join(stage, "node_modules/node-pty/prebuilds/linux-x64");
     await mkdir(native, { recursive: true });
@@ -498,7 +523,7 @@ async function packageApp() {
     "../02_Tools/environment/software.mjs",
     "../02_Tools/release/update-config.mjs",
     "../02_Tools/release/third-party.mjs",
-    "../02_Tools/delivery/licenses/pi-tui-MIT.txt",
+    ...licenseFiles.map((name) => `../02_Tools/delivery/licenses/${name}`),
     "src/apps/desktop/electron-builder.yml",
     "src/apps/desktop/electron.vite.config.ts",
     appIcon,
@@ -592,7 +617,8 @@ async function packageApp() {
   const prepack = await checkStagedPayload(staged.stage, process.platform);
   if (!output.startsWith(`${outputRoot}${sep}`)) throw new Error("Unsafe output path");
   await rm(output, { recursive: true, force: true });
-  process.env.ELECTRON_BUILDER_COMPRESSION_LEVEL = "1";
+  // Trial builds save time; a release takes electron-builder's own, smaller compression.
+  if (testBuild) process.env.ELECTRON_BUILDER_COMPRESSION_LEVEL = "1";
   const launcher = process.platform === "win32" ? "vera-cli.cmd" : "vera-cli";
   const debLauncher = join(outputRoot, `deb-${mode}-cli`);
   const debPrerm = join(outputRoot, `deb-${mode}-prerm`);
@@ -773,6 +799,7 @@ async function packageApp() {
   )
     throw new Error("Expected both current native targets");
   const updateFeed = distribution.publish?.[0]?.url ?? "";
+  if (updateFeed) await tidyUpdateFeed(output);
   if (updateFeed && process.platform === "win32")
     await addPortableUpdateAsset(output, artifacts.find(({ target }) => target === "zip").path);
   const updateFiles = [];

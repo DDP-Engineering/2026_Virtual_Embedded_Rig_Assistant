@@ -230,9 +230,9 @@ Installer and ZIP sizes are measured and reported; there is no size budget. ZIP 
 
 Windows also ships five app-local Microsoft VC++ 14.52.37029.0 DLLs pinned by
 `src/windows_runtime/windows-runtime-manifest.json`. `npm run prepare:windows-runtime` verifies the cache or
-materializes the exact bytes from Microsoft-signed source files. `VERA_VC_REDIST_DIR` selects an
-approved redistributable folder; the default is System32. Different bytes fail rather than updating
-pins. Preparation is build-time only. Generated DLL caches are ignored by Git.
+unpacks the exact bytes from Microsoft's pinned setup program, which it downloads and never runs.
+`VERA_VC_REDIST_DIR` names a folder with the DLLs for a build without network. Different bytes fail rather
+than updating pins. Preparation is build-time only. Generated DLL caches are ignored by Git.
 
 `CSC_LINK`/`WIN_CSC_LINK` and corresponding passwords enable required Authenticode signing;
 certificate-store selectors `VERA_CERTIFICATE_SHA1` or `VERA_CERTIFICATE_SUBJECT` are also supported.

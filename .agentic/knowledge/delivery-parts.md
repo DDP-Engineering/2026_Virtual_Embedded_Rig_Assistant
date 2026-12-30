@@ -15,7 +15,8 @@ format and signing to [plugin catalog](plugins-catalog.md). Version numbers and 
 
 The delivery scripts collect independently built, checksummed parts into one folder per desktop version:
 VERA for Windows, VERA for Linux, the plugin catalog, the offline dependency kits and the offline components.
-A plugin ships in the catalog with its own version, so a plugin fix needs no new installer. Everything in
+A plugin ships in the catalog with its own version, so its fix can be installed from the zip without a new
+installer; no default catalog address is compiled in (`VERA_PLUGIN_CATALOG_URL` sets one at build time). Everything in
 `07_Delivery/` except `README.md` is git-ignored.
 
 ## Public interface
@@ -54,7 +55,8 @@ npm scripts from `05_Software`:
 - A desktop part and a dependency kit are built only on their own platform's host.
 - A build script refuses an existing part; `--replace` rebuilds only that part. A part is written in a
   staging folder and renamed into place at the end, so a failure leaves no half-written part.
-- `delivery.json` belongs to one version; recording a part of another version fails.
+- `delivery.json` belongs to one version; recording a part of another version fails. A lock file
+  (`delivery.json.lock`) lets two part builds record their parts at the same time.
 - `delivery:verify` checks every `SHA256SUMS` and `delivery.json` entry, one version throughout, the expected
   files per part, the model members inside each desktop artifact, the channel files, the plugin zips against
   the indexes, every present index signature, the apt repository and the components. It lists present and
@@ -67,7 +69,9 @@ npm scripts from `05_Software`:
   mixed commits, a dirty tree, installers built for another feed, desktop parts with different release notes and
   an asset of 2 GiB or more. Assets: the desktop files, `vera-plugins-<version>.zip`, the dependency kit zips and
   the components when present, `LICENSE.txt` and one combined `SHA256SUMS`; the release text comes from the
-  release notes. A draft is invisible to the feed. `--publish` needs a complete draft, marks it latest and waits
+  release notes. The release is created with the full commit of the parts as its target, so the commit must
+  already be on GitHub, and a tag `v<version>` that names another commit is refused. A release-notes date other
+  than today is a warning. A draft is invisible to the feed. `--publish` needs a complete draft, marks it latest and waits
   until the feed serves the version; a version with a pre-release part (`1.2.0-beta.1`) is published as a
   GitHub pre-release, which the feed never serves.
 - Plugin programs are never in the installer or the plugin zips; the dependency kit carries them

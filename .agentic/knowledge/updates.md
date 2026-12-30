@@ -34,7 +34,7 @@ the apt source `deb [signed-by=...] <feed> /` of deb installs.
 The feed is an electron-updater generic folder: `latest.yml`, `beta.yml`, `latest-linux.yml`, `beta-linux.yml`,
 the installers and their `.blockmap` files (`updateFilePattern`). Windows channel files list the NSIS installer
 first and the portable ZIP alongside it. `latest-linux.yml` lists the AppImage and the deb.
-electron-builder also writes `alpha*.yml`, which VERA never reads. GitHub serves `releases/latest/download/`
+`package.mjs` deletes the `alpha*.yml` that electron-builder also writes, since VERA never reads it. GitHub serves `releases/latest/download/`
 from the newest published release not marked pre-release, so a version with a pre-release part
 (`1.3.0-beta.1`), published as a GitHub pre-release, reaches no installed build through the release feed.
 A build without a feed schedules no check, and Check now reports "This build has no update feed configured."

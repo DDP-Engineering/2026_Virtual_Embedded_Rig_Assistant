@@ -1911,7 +1911,7 @@
       "checking": "Se caută…",
       "url": "URL-ul catalogului",
       "urlPlaceholder": "https://example.com/vera-plugins/",
-      "urlHint": "Lasă câmpul gol pentru catalogul implicit sau introdu oglinda companiei tale.",
+      "urlHint": "Introdu catalogul companiei tale sau lasă câmpul gol pentru pluginurile incluse în VERA.",
       "urlInvalid": "Folosește un URL https sau http pe acest calculator.",
       "useDefault": "Folosește implicitul",
       "installed": "Instalat: {{version}}",

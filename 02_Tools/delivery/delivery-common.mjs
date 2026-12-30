@@ -1,7 +1,7 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, createReadStream, existsSync, openSync, writeSync } from "node:fs";
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, open, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { importSoftware, software } from "../environment/software.mjs";
 import { updateFilePattern } from "../release/update-config.mjs";
@@ -228,7 +228,33 @@ export async function readManifest(folder) {
   }
 }
 
-export async function recordPart(delivery, key, record) {
+/** Runs `work` while no other build host changes delivery.json; both hosts may share the folder. */
+async function withManifestLock(folder, work, waitMs) {
+  const lock = join(folder, `${manifestName}.lock`);
+  const deadline = Date.now() + waitMs;
+  for (;;) {
+    try {
+      await (await open(lock, "wx")).close();
+      break;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+      if (Date.now() >= deadline)
+        throw new Error(`${lock} exists; delete it if no other delivery build is running`);
+      await new Promise((done) => setTimeout(done, 100));
+    }
+  }
+  try {
+    return await work();
+  } finally {
+    await rm(lock, { force: true });
+  }
+}
+
+export function recordPart(delivery, key, record, waitMs = 30_000) {
+  return withManifestLock(delivery.folder, () => writePart(delivery, key, record), waitMs);
+}
+
+async function writePart(delivery, key, record) {
   const manifest = (await readManifest(delivery.folder)) ?? {
     format: 1,
     version: delivery.version,

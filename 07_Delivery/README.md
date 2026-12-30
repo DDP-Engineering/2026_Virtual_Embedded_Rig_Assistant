@@ -1,7 +1,7 @@
 # Delivery
 
 Three independent deliverables: VERA for Windows, VERA for Linux, and the plugins with their offline
-dependency kits. A plugin fix never needs a new installer. Everything here except this README is git-ignored.
+dependency kits. A fixed plugin can be installed from its zip without a new installer. Everything here except this README is git-ignored.
 
 ```
 07_Delivery/

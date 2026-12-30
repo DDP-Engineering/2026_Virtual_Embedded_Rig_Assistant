@@ -112,6 +112,8 @@ test("set-version updates packages, lockfile, changelog, README and release note
 
   await cp(join(root, "CHANGELOG.md"), join(root, "CHANGELOG.before"));
   await expect(version.setVersion("0.1.0", { root: software })).rejects.toThrow(/not higher/);
+  for (const date of ["2026-13-01", "2026-02-30", "tomorrow"])
+    await expect(version.setVersion("0.2.0", { root: software, date })).rejects.toThrow(/yyyy-mm-dd/);
   expect(await readFile(join(root, "CHANGELOG.md"), "utf8")).toBe(
     await readFile(join(root, "CHANGELOG.before"), "utf8"),
   );

@@ -1911,7 +1911,7 @@
       "checking": "Checking…",
       "url": "Catalog URL",
       "urlPlaceholder": "https://example.com/vera-plugins/",
-      "urlHint": "Leave it empty for the default catalog, or enter your company's mirror.",
+      "urlHint": "Enter your company's catalog, or leave it empty for the plugins that come with VERA.",
       "urlInvalid": "Use an https URL, or http on this computer.",
       "useDefault": "Use default",
       "installed": "Installed: {{version}}",

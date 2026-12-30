@@ -1911,7 +1911,7 @@
       "checking": "Suche läuft…",
       "url": "Katalog-URL",
       "urlPlaceholder": "https://example.com/vera-plugins/",
-      "urlHint": "Leer lassen für den Standardkatalog oder den Spiegel Ihres Unternehmens eintragen.",
+      "urlHint": "Katalog Ihres Unternehmens eintragen oder leer lassen für die mit VERA ausgelieferten Plugins.",
       "urlInvalid": "Verwenden Sie eine https-URL oder http auf diesem Computer.",
       "useDefault": "Standard verwenden",
       "installed": "Installiert: {{version}}",

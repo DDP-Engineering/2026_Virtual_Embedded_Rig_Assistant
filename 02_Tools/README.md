@@ -24,7 +24,7 @@ Windows runtime DLLs. `--output-root=<absolute folder>` confines packaging to an
 `--reuse-bundled-plugins` verifies and reads the existing bundled catalog without rebuilding it.
 `--bundled-plugins=<absolute folder>` selects an owned catalog destination/source for isolated builds.
 `--windows-runtime=<absolute folder>` stages a separate runtime cache with the same committed pins
-and Microsoft signature checks; `VERA_VC_REDIST_DIR` selects its source DLL folder.
+and Microsoft signature checks; `VERA_VC_REDIST_DIR` names a source DLL folder instead of the download.
 
 Both platforms require Python 3.11.4+ and Git. Setup installs Node.js in `02_Tools/runtime/`
 and project dependencies in `05_Software/node_modules/`.
@@ -88,7 +88,7 @@ as the software. `runtime/` and `cache/` are never linted.
 | `prepare-model.mjs` | Verifies every registered model's assets against its pinned manifest and downloads missing files when allowed | `npm run prepare:model`; writes `05_Software/src/models/`. `-- --offline` only verifies the existing cache. |
 | `prepare-uv.mjs` | Verifies or downloads the pinned uv binary for this platform | `npm run prepare:uv`; writes `05_Software/src/uv/`. `--offline` refuses a missing archive. |
 | `prepare-plugins.mjs` | Builds the official plugins into the bundled catalog release with a private CLI build | `npm run prepare:plugins`; replaces `07_Delivery/plugins/` (git-ignored). |
-| `prepare-windows-runtime.mjs` | Copies the Microsoft VC++ DLLs the manifest names, checking hashes and the Microsoft signature | `npm run prepare:windows-runtime` on Windows; writes `05_Software/src/windows_runtime/`. Default source is System32; `VERA_VC_REDIST_DIR` can point to a redistributable folder. |
+| `prepare-windows-runtime.mjs` | Unpacks the Microsoft VC++ DLLs the manifest names from the pinned Microsoft setup program, checking hashes and the Microsoft signature | `npm run prepare:windows-runtime` on Windows; writes `05_Software/src/windows_runtime/`. `VERA_VC_REDIST_DIR` can name a folder with the DLLs instead of the download. |
 | `dev-renderer.mjs` | Starts only the renderer's Vite server from the desktop configuration, without Electron | `npm run dev:renderer`; set `VITE_API=mock` for simulated data. Prints the URL and `VERA_RENDERER_READY`. E2E browser specs start it too. |
 
 `npm run dev` and `npm run build` call `electron-vite` directly and need no tool of their own.
@@ -113,11 +113,11 @@ as the software. `runtime/` and `cache/` are never linted.
 | `installer.nsh` | Removes the start at sign-in when the Windows uninstaller runs, but not in an update | Included in the NSIS installer by `package.mjs` (`nsis.include`). |
 | `package-checks.mjs` | Reusable checks for PDF.js resources, native files, test hooks and payload content | Imported by packaging, the update probe and packaging tests. |
 | `embedding-payload.mjs` | The packaged members of the registered embedding models from their source pins, and the check of installed paths against those pins | Imported by `package.mjs` and `delivery/verify-embedding-archive.mjs`. |
-| `third-party.mjs` | The third-party libraries in the desktop bundle with version and license, from `package-lock.json` | Imported by the desktop build (Settings → About) and packaging (`THIRD-PARTY-NOTICES.txt`); tests in `05_Software/tests/tooling/third-party.test.ts`. |
+| `third-party.mjs` | Every third-party package and native library in the installers with version, license and license text | Imported by the desktop build (Settings → About) and packaging (`THIRD-PARTY-NOTICES.txt`); tests in `05_Software/tests/tooling/third-party.test.ts`. |
 | `update-config.mjs` | Validates the update-feed URL and builds the electron-builder publish configuration | Imported by the desktop Vite configuration and `package.mjs`. Release requires HTTPS; the instrumented build also allows loopback HTTP. |
 | [catalog-release.md](release/catalog-release.md) | Plugin catalog release per VERA version: channel indexes, Ed25519 index signing, where the private key lives, publishing | Read before publishing a catalog; `catalog-signing-key.pub.pem` is the public key the desktop build pins (`pluginCatalogKey` in `update-config.mjs`). |
 | `update-feed.mjs` | Serves a local update feed and records its requests | `startUpdateFeed(directory, port)`, loopback only; used by the update probe and its tests. |
-| `set-version.mjs` | Sets the app version in the four workspace packages and the lockfile, rolls `## [Unreleased]` of `CHANGELOG.md` into the release and archives older releases, and turns `release-notes/unreleased.yaml` into `<version>.yaml` | `node ../02_Tools/release/set-version.mjs <x.y.z>` from `05_Software`; refuses a version that is not SemVer or not higher. Procedure: [01_Documentation/Releases.md](../01_Documentation/Releases.md). |
+| `set-version.mjs` | Sets the app version in the four workspace packages and the lockfile, rolls `## [Unreleased]` of `CHANGELOG.md` into the release and archives older releases, and turns `release-notes/unreleased.yaml` into `<version>.yaml` | `node ../02_Tools/release/set-version.mjs <x.y.z> [<yyyy-mm-dd>]` from `05_Software`; refuses a version that is not SemVer or not higher. Procedure: [01_Documentation/Releases.md](../01_Documentation/Releases.md). |
 | `smoke-live.mjs` | Builds a release build and launches the app's real-provider check | `npm run smoke:live -- --provider openai` or `--provider custom:slug`, optional `--data <userData>`. Uses the app's configuration and credentials and may send real requests to the provider. |
 | `probe-windows-offline.ps1` | Verifies the hash of an instrumented Windows ZIP, confirms existing network isolation, extracts it and launches the packaging probe | `-Artifact <zip> -ExpectedSha256 <sha256> -EvidenceDirectory <directory>`. Refuses active non-loopback adapters, interfaces or routes; never disconnects the host itself. Writes metadata, logs, `probe.json` and `completion.json`. |
 | `probe-windows-sandbox.ps1` | Prepares the `.wsb` configuration, the guest start script and hashes for the offline Windows probe | `-Artifact <instrumented-zip> -EvidenceDirectory <directory>`, optional `-Launch` to open Windows Sandbox and start the probe in the guest. |
@@ -161,9 +161,9 @@ prints the part folder, its files with sizes and the next step.
   plugins/                   working catalog release (prepare:plugins), bundled into the installer
   vera-<version>/
     vera-windows-x64/        VERA-<v>-win-x64.exe (NSIS), VERA-<v>-win-x64.zip (portable), RELEASE-NOTES.md, SHA256SUMS,
-                             update feed files: latest.yml, beta.yml, alpha.yml, VERA-<v>-win-x64.exe.blockmap
+                             update feed files: latest.yml, beta.yml, VERA-<v>-win-x64.exe.blockmap
     vera-linux-x64/          VERA-<v>-linux-*.AppImage, VERA-<v>-linux-*.deb, RELEASE-NOTES.md, SHA256SUMS,
-                             update feed files: latest-linux.yml, beta-linux.yml, alpha-linux.yml
+                             update feed files: latest-linux.yml, beta-linux.yml
                              apt repository with VERA_APT_KEY: Packages, Packages.gz, Release, InRelease,
                              Release.gpg, vera-archive-keyring.gpg
     plugins/                 <id>-<version>.zip, index.json, index-stable.json, index-pre-release.json,

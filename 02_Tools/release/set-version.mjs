@@ -107,6 +107,8 @@ export async function setVersion(
   { root = software, date = new Date().toISOString().slice(0, 10) } = {},
 ) {
   parseVersion(version);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || new Date(date).toJSON()?.slice(0, 10) !== date)
+    throw new Error(`Not a date as yyyy-mm-dd: ${date}`);
   const current = (await readJson(join(root, workspaces[0], "package.json"))).version;
   if (compareVersions(version, current) <= 0) throw new Error(`${version} is not higher than ${current}`);
   const repository = resolve(root, "..");
@@ -134,13 +136,13 @@ export async function setVersion(
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const version = process.argv[2];
-  if (!version || process.argv.length > 3) {
-    console.error("Usage: node ../02_Tools/release/set-version.mjs <x.y.z>");
+  const [version, date] = process.argv.slice(2);
+  if (!version || process.argv.length > 4) {
+    console.error("Usage: node ../02_Tools/release/set-version.mjs <x.y.z> [<yyyy-mm-dd>]");
     process.exit(2);
   }
   try {
-    const result = await setVersion(version);
+    const result = await setVersion(version, date ? { date } : {});
     console.log(`VERA ${result.from} -> ${result.to} (${result.date})`);
     console.log("Updated: 4 workspace packages, package-lock.json, CHANGELOG.md, README.md, release-notes/.");
     if (result.archived) console.log("Moved older releases to 06_SoftwareDocu/CHANGELOG-archive.md.");

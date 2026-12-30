@@ -36,7 +36,7 @@ function releaseNotes(): unknown[] {
 
 function thirdPartyComponents(): { name: string; version: string; license: string }[] {
   try {
-    return thirdParty.thirdPartyComponents(resolve(root, "../../.."));
+    return thirdParty.thirdPartyList(resolve(root, "../../.."));
   } catch {
     return [];
   }

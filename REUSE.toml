@@ -23,7 +23,37 @@ SPDX-FileCopyrightText = "Microsoft Corporation"
 SPDX-License-Identifier = "MIT"
 
 [[annotations]]
-path = "02_Tools/delivery/licenses/pi-tui-MIT.txt"
+path = "02_Tools/delivery/licenses/pi-MIT.txt"
 precedence = "closest"
 SPDX-FileCopyrightText = "2026 Earendil Inc."
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["02_Tools/delivery/licenses/onnxruntime-MIT.txt", "02_Tools/delivery/licenses/onnxruntime-ThirdPartyNotices.txt"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Microsoft Corporation"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = ["02_Tools/delivery/licenses/DirectML-LICENSE.txt", "02_Tools/delivery/licenses/DirectML-ThirdPartyNotices.txt"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Microsoft Corporation"
+SPDX-License-Identifier = "LicenseRef-Microsoft-DirectML"
+
+[[annotations]]
+path = ["02_Tools/delivery/licenses/dxc-LICENSE.txt", "02_Tools/delivery/licenses/dxc-ThirdPartyNotices.txt"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2003-2015 University of Illinois at Urbana-Champaign"
+SPDX-License-Identifier = "NCSA"
+
+[[annotations]]
+path = ["02_Tools/delivery/licenses/skia-BSD-3-Clause.txt"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2011 Google Inc."
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = ["02_Tools/delivery/licenses/uv-MIT.txt"]
+precedence = "closest"
+SPDX-FileCopyrightText = "2025 Astral Software Inc."
 SPDX-License-Identifier = "MIT"

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -107,6 +107,16 @@ test("delivery.json keeps the other parts and refuses another version", async ()
   await expect(common.recordPart({ ...delivery, version: "0.0.0-def5678" }, "plugins", {})).rejects.toThrow(
     /0.0.0-abc1234/,
   );
+});
+
+test("two hosts record their parts in delivery.json without losing one, and a leftover lock is named", async () => {
+  const delivery = { version: "1.0.0", desktopVersion: "1.0.0", commit: "abc1234", dirty: false, folder };
+  const keys = Array.from({ length: 8 }, (_, index) => `part-${index}`);
+  await Promise.all(keys.map((key) => common.recordPart(delivery, key, { files: [] })));
+  expect(Object.keys((await common.readManifest(folder)).parts)).toEqual(keys);
+  expect(await readdir(folder)).toEqual(["delivery.json"]);
+  await writeFile(join(folder, "delivery.json.lock"), "");
+  await expect(common.recordPart(delivery, "late", {}, 0)).rejects.toThrow(/delivery\.json\.lock exists/);
 });
 
 test("a delivery warns about unsigned or feedless installers, a deb without apt repository, mixed commits and a dirty tree", () => {
@@ -253,6 +263,25 @@ files:
   expect(await check(["orphan.exe.blockmap"])).toEqual(["orphan.exe.blockmap: belongs to no installer here"]);
 });
 
+test("the update feed has no alpha channel and lists every package once", async () => {
+  const { tidyUpdateFeed } = await import(
+    /* @vite-ignore */ pathToFileURL(`${process.cwd()}/../02_Tools/release/package.mjs`).href
+  );
+  const deb = { url: "VERA-1.2.0-linux-amd64.deb", sha512: "b", size: 2 };
+  const image = { url: "VERA-1.2.0-linux-x86_64.AppImage", sha512: "a", size: 1, blockMapSize: 1 };
+  const written = { version: "1.2.0", files: [image, deb, deb, deb], path: image.url, sha512: "a" };
+  for (const name of ["latest-linux.yml", "beta-linux.yml", "alpha-linux.yml"])
+    await writeFile(join(folder, name), stringify(written));
+  await writeFile(join(folder, "builder-debug.yml"), "x: 1\n");
+  await tidyUpdateFeed(folder);
+  expect((await readdir(folder)).sort()).toEqual(["beta-linux.yml", "builder-debug.yml", "latest-linux.yml"]);
+  expect(parse(await readFile(join(folder, "latest-linux.yml"), "utf8"))).toEqual({
+    ...written,
+    files: [image, deb],
+  });
+  expect(["latest.yml", "beta-linux.yml", "alpha.yml"].map(common.isUpdateFile)).toEqual([true, true, false]);
+});
+
 test("Windows channels offer both the NSIS installer and the checksummed portable ZIP", async () => {
   const { addPortableUpdateAsset } = await import(
     /* @vite-ignore */ pathToFileURL(`${process.cwd()}/../02_Tools/release/package.mjs`).href
@@ -270,7 +299,7 @@ test("Windows channels offer both the NSIS installer and the checksummed portabl
     path: installer,
     sha512,
   };
-  const channels = ["latest.yml", "beta.yml", "alpha.yml"];
+  const channels = ["latest.yml", "beta.yml"];
   for (const name of channels) await writeFile(join(folder, name), stringify(initial));
   const check = () => common.checkUpdateFiles(folder, [installer, zip, ...channels], "1.2.0", "windows-x64");
   expect(await check()).toEqual(channels.map((name) => `${name}: ${zip} is missing from files`));

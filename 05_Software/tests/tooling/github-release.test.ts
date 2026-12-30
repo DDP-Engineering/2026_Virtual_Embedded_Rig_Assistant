@@ -57,6 +57,27 @@ test("only a versioned, clean delivery of both installers built for this feed an
   ]);
 });
 
+test("a release names the commit of its installers, which GitHub must have, in a tag of that commit only", () => {
+  const built = "abc1234".padEnd(40, "0");
+  expect(release.tagProblem("v1.2.0", undefined, built, "abc1234")).toBeUndefined();
+  expect(release.tagProblem("v1.2.0", built, built, "abc1234")).toBeUndefined();
+  expect(release.tagProblem("v1.2.0", undefined, undefined, "abc1234")).toBe(
+    "commit abc1234 is not on GitHub; push it before releasing",
+  );
+  expect(release.tagProblem("v1.2.0", "def5678".padEnd(40, "0"), built, "abc1234")).toBe(
+    "v1.2.0 on GitHub names commit def56780, but the installers were built from abc1234",
+  );
+});
+
+test("a release date other than today is warned about", () => {
+  const notes = "# VERA 1.2.0 release notes\n\n2026-12-30\n\n## New\n";
+  expect(release.dateWarning(notes, "2026-12-30")).toBeUndefined();
+  expect(release.dateWarning(notes, "2027-01-04")).toBe(
+    "the release notes are dated 2026-12-30, today is 2027-01-04",
+  );
+  expect(release.dateWarning("# VERA\n", "2027-01-04")).toContain("(no date)");
+});
+
 test("the release carries the desktop and plugin files and the license, but not the parts' sums and notes", async () => {
   const put = async (path: string) => {
     await mkdir(join(folder, path, ".."), { recursive: true });
