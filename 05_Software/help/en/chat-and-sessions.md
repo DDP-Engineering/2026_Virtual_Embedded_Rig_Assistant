@@ -100,7 +100,7 @@ A new child starts in the parent’s current permission mode. A Bypass parent’
 
 In a shared checkout, let one implementation child finish and verify its handover before starting the next.
 
-A delegated session in Bypass follows the same rules as a direct Bypass session: shell commands, plugin programs and file changes run without asking, including remote publishing such as `git push`. Blocked programs, plugin installation reviews and trial plugins keep their own approvals. In Auto-edit, shell commands run automatically only when they match a user-saved workbench command prefix; other commands ask for your approval in the child’s chat.
+A delegated session in Bypass follows the same rules as a direct Bypass session: shell commands, plugin programs and file changes run without asking, including remote publishing such as `git push`. Blocked programs, plugin installation reviews and trial plugins keep their own approvals. In Ask and Auto-edit, shell commands run automatically only when they match a user-saved workbench command prefix; other commands ask for your approval in the child’s chat.
 
 ## Detail levels
 

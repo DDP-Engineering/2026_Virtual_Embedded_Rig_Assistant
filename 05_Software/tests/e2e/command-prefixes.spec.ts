@@ -128,9 +128,11 @@ test("native command prefix approval persists across restart and removal restore
     });
     await page.locator(".composer [data-permission-picker]").selectOption("ask");
     await send("test");
-    await expect(card().getByRole("button", { name: "Approve", exact: true })).toBeEnabled();
-    await card().getByRole("button", { name: "Deny", exact: true }).click();
-    await expect(page.getByRole("textbox", { name: "Message", exact: true })).toBeEnabled();
+    await expect(page.locator("[data-transcript]").getByText("Finished test")).toHaveCount(2, {
+      timeout: 20_000,
+    });
+    snapshot = await invoke(page, "session.get", { sessionId: id });
+    expect(snapshot.snapshot.approvals.at(-1)).toMatchObject({ decision: "approved", by: "mode" });
     const config = await invoke(page, "workbench.config.get", {});
     await invoke(page, "workbench.config.update", {
       workbenchId: config.config.id,

@@ -100,7 +100,7 @@ Eine neue untergeordnete Sitzung startet im aktuellen Berechtigungsmodus der üb
 
 Lass in einer gemeinsam genutzten Arbeitskopie jeweils eine untergeordnete Sitzung fertig werden und überprüfe ihre Übergabe vor dem nächsten Start.
 
-Eine delegierte Sitzung im Bypass-Modus folgt denselben Regeln wie eine direkte Bypass-Sitzung: Shell-Befehle, Plugin-Programme und Dateiänderungen laufen ohne Nachfrage, auch Veröffentlichungen auf entfernten Systemen wie `git push`. Gesperrte Programme, die Prüfung von Plugin-Installationen und Test-Plugins behalten ihre eigenen Genehmigungen. In Automatisch bearbeiten laufen Shell-Befehle nur automatisch, wenn sie mit einem von dir gespeicherten Workbench-Befehlspräfix übereinstimmen; andere Befehle benötigen deine Genehmigung im Chat der untergeordneten Sitzung.
+Eine delegierte Sitzung im Bypass-Modus folgt denselben Regeln wie eine direkte Bypass-Sitzung: Shell-Befehle, Plugin-Programme und Dateiänderungen laufen ohne Nachfrage, auch Veröffentlichungen auf entfernten Systemen wie `git push`. Gesperrte Programme, die Prüfung von Plugin-Installationen und Test-Plugins behalten ihre eigenen Genehmigungen. In Nachfragen und Auto-Edit laufen Shell-Befehle nur automatisch, wenn sie mit einem von dir gespeicherten Workbench-Befehlspräfix übereinstimmen; andere Befehle benötigen deine Genehmigung im Chat der untergeordneten Sitzung.
 
 ## Detailgrade
 

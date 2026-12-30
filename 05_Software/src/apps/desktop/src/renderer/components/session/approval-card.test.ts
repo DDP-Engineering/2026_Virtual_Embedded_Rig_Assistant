@@ -53,7 +53,12 @@ it("shows an unavailable diff preview and keeps approval available", async () =>
   expect(offersSwitch()).toBe(false);
 });
 
-it.each(["en", "ro", "de", "fr"])("sends only an explicit chosen user prefix in %s", async (language) => {
+it.each([
+  ["en", "ask"],
+  ["ro", "auto-edit"],
+  ["de", "ask"],
+  ["fr", "auto-edit"],
+] as const)("sends only an explicit chosen user prefix in %s and %s", async (language, mode) => {
   await i18n.changeLanguage(language);
   const approval = {
     approvalId: "apv",
@@ -82,13 +87,7 @@ it.each(["en", "ro", "de", "fr"])("sends only an explicit chosen user prefix in 
   document.body.append(container);
   root = createRoot(container);
   await act(async () =>
-    root?.render(createElement(ApprovalCard, { approval, sessionId: "s", disabled: false })),
-  );
-  expect(container.querySelector("[data-command-always-allow]")).toBeNull();
-  await act(async () =>
-    root?.render(
-      createElement(ApprovalCard, { approval, sessionId: "s", disabled: false, mode: "auto-edit" }),
-    ),
+    root?.render(createElement(ApprovalCard, { approval, sessionId: "s", disabled: false, mode })),
   );
   const button = container.querySelector<HTMLButtonElement>("[data-command-always-allow]");
   expect(button?.textContent).toBe(i18n.t("approval.alwaysAllow"));
@@ -134,7 +133,7 @@ it("shows what a commit records and offers to always allow the program command",
   document.body.append(container);
   root = createRoot(container);
   await act(async () =>
-    root?.render(createElement(ApprovalCard, { approval, sessionId: "s", disabled: false })),
+    root?.render(createElement(ApprovalCard, { approval, sessionId: "s", disabled: false, mode: "ask" })),
   );
   expect(container.querySelector("[data-approval-preview]")?.textContent).toBe(program.preview);
   expect(container.textContent).toContain("This commit records");

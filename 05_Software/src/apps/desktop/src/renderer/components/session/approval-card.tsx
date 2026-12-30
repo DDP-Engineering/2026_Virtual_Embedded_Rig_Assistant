@@ -173,16 +173,15 @@ export function ApprovalCard({
   const locked = disabled || pending || !!approval.decision || !sessionId;
   const program = approval.program;
   const prefixes =
-    mode !== "auto-edit"
-      ? []
-      : approval.tool === "run_command"
-        ? commandPrefixes(program?.args[0] ?? "")
-        : approval.tool === "run_program" &&
-            program?.risk === "device-write" &&
-            !program.trial &&
-            !program.explicitUserApproval
-          ? programPrefixes(program.program, program.args)
-          : [];
+    approval.tool === "run_command"
+      ? commandPrefixes(program?.args[0] ?? "")
+      : mode === "auto-edit" &&
+          approval.tool === "run_program" &&
+          program?.risk === "device-write" &&
+          !program.trial &&
+          !program.explicitUserApproval
+        ? programPrefixes(program.program, program.args)
+        : [];
   const [chosenPrefix, setChosenPrefix] = useState<string>();
   const prefix = prefixes.includes(chosenPrefix ?? "") ? chosenPrefix : prefixes.at(-1);
   const word = program?.confirm ?? null;

@@ -27,7 +27,7 @@ Profile sessions use `/settings [profile|workbench|session]` for terminal prefer
 `vera run --advanced key=value` can be repeated, and the last value for a key wins. Each value is validated against the shared Advanced registry for the session scope; an unknown key or an out-of-range value is a usage error (exit 2). `session-host.ts` passes them as the host's run values (`advanced.run`): they win over stored session values for that run and are never recorded in the session. The host also reads `settings.advanced` and the workbench `advanced` map. Session keys are `toolCallsPerTurn`, `noOutputTimeout` and the switch `autoCompaction`, which takes on/off/true/false; the gateway's hosted header wait is the resolved application `headerWait`. Proof: `src/apps/cli/src/run-args.test.ts`.
 
 `session-host.ts` composes `createCommandShellHost` with the live settings.shell, reusing
-its ProgramRunner/session cleanup. The durable approval path handles run_command and reads saved workbench prefixes for Auto-edit; the TTY prompt
+its ProgramRunner/session cleanup. The durable approval path handles run_command and reads saved workbench prefixes for Ask and Auto-edit; the TTY prompt
 shows the literal command, cwd and shell. Existing approval flags apply. Command output reaches the model verbatim and commands use closed stdin. `tests/integration/commands.test.ts` exercises the
 shared real shell path; `src/apps/cli/src/approval-prompt.test.ts` covers immediate prompt consumers.
 

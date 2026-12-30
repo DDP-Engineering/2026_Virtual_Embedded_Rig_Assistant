@@ -49,9 +49,7 @@ function policyOf(
   if (request.tool === "run_command")
     return mode === "read-only"
       ? "refuse"
-      : mode === "bypass" ||
-          (mode === "auto-edit" &&
-            prefixes.some((prefix) => commandPrefixMatches(request.args[0] ?? "", prefix)))
+      : mode === "bypass" || prefixes.some((prefix) => commandPrefixMatches(request.args[0] ?? "", prefix))
         ? "mode"
         : "user";
   if (request.tool !== "run_program") return undefined;

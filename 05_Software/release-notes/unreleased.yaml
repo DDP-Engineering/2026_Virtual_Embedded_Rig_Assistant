@@ -25,10 +25,10 @@ entries:
   - category: improved
     topic: { en: Sessions, ro: Sesiuni, de: Sitzungen, fr: Sessions }
     text:
-      en: VERA asks before quitting when a running turn, a program or a waiting approval would stop.
-      ro: VERA întreabă înainte de închidere dacă s-ar opri o execuție, un program sau o aprobare.
-      de: VERA fragt vor dem Beenden nach, wenn Durchläufe, Programme oder Freigaben gestoppt würden.
-      fr: VERA demande avant de quitter si un tour, un programme ou une approbation serait arrêté.
+      en: VERA asks before quitting would stop work, and a late update no longer keeps it from closing.
+      ro: VERA întreabă dacă închiderea ar opri lucrul, iar o actualizare târzie nu o mai blochează.
+      de: VERA fragt nach, wenn Beenden Arbeit stoppen würde; ein spätes Update blockiert es nicht mehr.
+      fr: VERA demande avant d’arrêter un travail en quittant ; une mise à jour tardive ne bloque plus.
   - category: improved
     topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
     text:
@@ -65,12 +65,12 @@ entries:
       de: Wieder geöffnete Tabs zeigen sofort ihren Namen; beim Verwerfen ist Abbrechen die Hauptschaltfläche.
       fr: Les onglets rouverts affichent aussitôt leur nom ; Annuler est le bouton principal avant l’abandon.
   - category: improved
-    topic: { en: Updates, ro: Actualizări, de: Updates, fr: Mises à jour }
+    topic: { en: Permissions, ro: Permisiuni, de: Berechtigungen, fr: Autorisations }
     text:
-      en: VERA quits normally when an update finishes downloading while it is closing.
-      ro: VERA se închide normal și când o actualizare se termină de descărcat în timpul închiderii.
-      de: VERA beendet sich normal, auch wenn ein Update während des Beendens fertig heruntergeladen wird.
-      fr: VERA se ferme normalement même si une mise à jour finit de se télécharger pendant la fermeture.
+      en: Ask now offers Always allow for shell commands; the ones you allowed run there without asking.
+      ro: Întreabă oferă Permite întotdeauna pentru comenzi shell; cele permise rulează fără întrebare.
+      de: Nachfragen bietet Immer erlauben für Shell-Befehle; erlaubte laufen dort ohne Rückfrage.
+      fr: Demander propose Toujours autoriser pour les commandes shell ; celles autorisées passent seules.
   - category: fixed
     topic: { en: Network, ro: Rețea, de: Netzwerk, fr: Réseau }
     text:

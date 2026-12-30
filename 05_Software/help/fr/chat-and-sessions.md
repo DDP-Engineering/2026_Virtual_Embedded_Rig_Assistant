@@ -100,7 +100,7 @@ Une nouvelle session enfant démarre avec le mode d’autorisation actuel de la 
 
 Dans une copie de travail partagée, attendez qu’une session enfant termine son travail et vérifiez sa livraison avant de lancer la suivante.
 
-Une session déléguée en mode Bypass suit les mêmes règles qu’une session Bypass directe : les commandes shell, les programmes de plugins et les modifications de fichiers s’exécutent sans demander, y compris la publication à distance comme `git push`. Les programmes bloqués, la vérification de l’installation des plugins et les plugins d’essai gardent leurs propres approbations. En Modification auto, les commandes shell s’exécutent automatiquement seulement si elles correspondent à un préfixe enregistré par l’utilisateur dans le banc de travail ; les autres demandent votre approbation dans le chat de la session enfant.
+Une session déléguée en mode Bypass suit les mêmes règles qu’une session Bypass directe : les commandes shell, les programmes de plugins et les modifications de fichiers s’exécutent sans demander, y compris la publication à distance comme `git push`. Les programmes bloqués, la vérification de l’installation des plugins et les plugins d’essai gardent leurs propres approbations. En modes Demander et Modification auto, les commandes shell s’exécutent automatiquement seulement si elles correspondent à un préfixe enregistré par l’utilisateur dans le banc de travail ; les autres demandent votre approbation dans le chat de la session enfant.
 
 ## Niveaux de détail
 

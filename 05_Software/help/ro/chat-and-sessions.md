@@ -100,7 +100,7 @@ O sesiune copil nouă pornește în modul de permisiuni curent al sesiunii pări
 
 Într-o copie de lucru partajată, lasă o sesiune copil să termine implementarea și verifică predarea înainte de a porni următoarea.
 
-O sesiune delegată în Bypass respectă aceleași reguli ca o sesiune Bypass directă: comenzile shell, programele pluginurilor și modificările de fișiere rulează fără să întrebe, inclusiv publicarea la distanță, de exemplu `git push`. Programele blocate, verificarea instalării pluginurilor și pluginurile de probă își păstrează propriile aprobări. În Editare automată, comenzile shell rulează automat doar dacă se potrivesc unui prefix salvat de utilizator în workbench; pentru celelalte, ți se cere aprobarea în chatul sesiunii copil.
+O sesiune delegată în Bypass respectă aceleași reguli ca o sesiune Bypass directă: comenzile shell, programele pluginurilor și modificările de fișiere rulează fără să întrebe, inclusiv publicarea la distanță, de exemplu `git push`. Programele blocate, verificarea instalării pluginurilor și pluginurile de probă își păstrează propriile aprobări. În Întreabă și Editare automată, comenzile shell rulează automat doar dacă se potrivesc unui prefix salvat de utilizator în workbench; pentru celelalte, ți se cere aprobarea în chatul sesiunii copil.
 
 ## Niveluri de detaliu
 
