@@ -7,6 +7,20 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const readJson = (path: string) => JSON.parse(readFileSync(join(root, path), "utf8"));
 
 describe("workspace build skeleton", () => {
+  it("decides on every install script: a denial for all versions, an approval for the locked one", () => {
+    const decisions: Record<string, boolean> = readJson("package.json").allowScripts;
+    const locked: Record<string, { version: string; hasInstallScript?: boolean; os?: string[] }> =
+      readJson("package-lock.json").packages;
+    const undecided = Object.entries(locked)
+      .filter(
+        ([path, item]) => path && item.hasInstallScript && (!item.os || /win32|linux/.test(item.os.join())),
+      )
+      .map(([path, item]) => ({ name: path.replace(/^.*node_modules\//, ""), version: item.version }))
+      .filter(({ name, version }) => decisions[name] !== false && !decisions[`${name}@${version}`]);
+    expect(undecided).toEqual([]);
+    for (const [entry, allowed] of Object.entries(decisions))
+      expect(entry, entry).toMatch(allowed ? /.@\d+\.\d+\.\d+$/ : /^@?[^@]+$/);
+  });
   it("provides desktop development, build and Electron acceptance commands", () => {
     expect(readJson("package.json").scripts).toMatchObject({
       dev: expect.any(String),

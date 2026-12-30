@@ -206,9 +206,9 @@ URL overrides. Automated tests use temporary user data, enforce Chromium sandbox
 non-loopback connections in Chromium and Node. Automated E2E runs retain no screenshots or traces.
 
 `npm ci` runs `install-electron` to install the pinned Electron binary; npm's allowScripts entries
-permit the pinned esbuild install scripts. Ubuntu requires the libraries and Xvfb listed by
+permit the install scripts of the pinned esbuild and node-pty. Ubuntu requires the libraries and Xvfb listed by
 `python3 ../02_Tools/environment/setup.py --check`; keep Linux and Windows `node_modules` separate.
-Native dependencies use their pinned N-API prebuilds. Their install scripts are explicitly denied,
+Native dependencies use their pinned N-API prebuilds. Their install scripts are denied in every version,
 including ONNX optional CUDA downloads; packaging retains host x64 runtime files, filters Linux
 CUDA/TensorRT binaries and uses the CPU execution provider. Windows keeps upstream ORT companion DLLs.
 

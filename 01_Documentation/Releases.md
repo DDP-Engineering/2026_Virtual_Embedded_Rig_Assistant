@@ -63,10 +63,33 @@ distributed components. Cover production dependencies, build dependencies that a
 components such as Electron and the Playwright–Chromium pair. Check upstream release notes, security
 advisories (including those affecting transitive dependencies), and support status.
 
-In the release preparation report, propose which updates to include in this release and which to
-defer. For each candidate, give the current and proposed versions, the reason, any compatibility or
-packaging impact, and the checks needed. Prioritize applicable security fixes and components nearing
-end of support. If there are no recommended updates, record that outcome.
+For the npm packages, run these read-only commands from `05_Software` after `npm ci`, each through
+`python ../02_Tools/environment/npmw.py`:
+
+- `outdated`: the newer versions. For a new Electron, check that Playwright supports its Chromium.
+- `audit`: the known vulnerabilities. Never run `audit fix`; it changes the lockfile.
+- `ls semver tar node-gyp`: the packages under `overrides` in `package.json`. Propose removing an
+  override that the package above it no longer needs.
+- `approve-scripts --allow-scripts-pending --loglevel=warn`: install scripts without a decision in
+  `allowScripts`. Approve one for its exact version; deny one by name only, so a later version stays denied.
+
+The other components are pinned in these files; compare each with its upstream releases:
+
+| Component | Pinned in |
+|---|---|
+| Node.js of the toolchain | `02_Tools/environment/toolchain.json` |
+| uv | `05_Software/src/uv/uv-manifest.json` |
+| Visual C++ runtime | `05_Software/src/windows_runtime/windows-runtime-manifest.json` |
+| Embedding models | `05_Software/src/models/Xenova/<model>/model-manifest.json` |
+| Browser (Chrome for Testing) | `05_Software/src/apps/desktop/src/main/browser/release.ts` |
+| Whisper models | `05_Software/src/apps/desktop/src/main/dictation/catalog.ts` |
+| Programs and Python packages of the plugins | `plugin.yaml` and the scripts under `05_Software/plugins/` |
+
+Save the report as `06_SoftwareDocu/dependency-reviews/<x.y.z>.md`, commit it before the release, and
+name every component in it, also those without an update. Propose which updates to include in this
+release and which to defer. For each candidate, give the current and proposed versions, the reason, any
+compatibility or packaging impact, and the checks needed. Prioritize applicable security fixes and
+components nearing end of support. If there are no recommended updates, record that outcome.
 
 Keep the review read-only. Apply and validate any updates chosen for the release in separate work
 before running `set-version`. For changes to components shipped on Windows and Linux, verify the

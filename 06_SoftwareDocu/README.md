@@ -7,6 +7,8 @@ Explanatory software documentation:
   `npm run docs:plugins` in `05_Software`; never edit it by hand.
 - `CHANGELOG-archive.md`: releases older than the latest one, moved here by
   `02_Tools/release/set-version.mjs`.
+- `dependency-reviews/`: one report per release, `<x.y.z>.md`, from the
+  [dependency review](../01_Documentation/Releases.md#review-dependencies).
 - [Wireshark coverage and Desktop workflows](Wireshark-coverage.md) records
   supported saved-capture profiles, native evidence and pending platform checks.
 

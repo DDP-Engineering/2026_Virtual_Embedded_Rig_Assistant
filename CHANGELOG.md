@@ -27,6 +27,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - `vera-cli run --permission-mode read-only|ask|auto-edit` sets the mode of the run; Bypass is not offered.
 - The first Ctrl+C in the `vera-cli` chat stops the running turn; the next one closes it.
 - `vera-cli --version` prints the version, `--help` works after a command, and errors start with `vera:`.
+- `allowScripts` denies install scripts by name, so a dependency update no longer lets a denied one run.
+- The dependency review names its commands, every pinned component and where its report is saved.
 
 ### Fixed
 
