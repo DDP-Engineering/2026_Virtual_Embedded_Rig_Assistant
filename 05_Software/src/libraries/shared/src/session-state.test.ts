@@ -1139,3 +1139,24 @@ it("drops the limits of the previous model on a model change and keeps the measu
   const next = { type: "usage.updated", ...measured, inputBudgetTokens: 45_875 } as const;
   expect(shared.applySessionEvent(after, next).usage.inputBudgetTokens).toBe(45_875);
 });
+
+it("keeps the place of each summary once, without its note (REQ-UX-1d5e9dc1)", () => {
+  const summary: shared.SessionEvent = {
+    type: "context.compacted",
+    covered: 2,
+    fingerprint: "abc",
+    note: "[Derived historical context]",
+    refs: [],
+    images: [],
+  };
+  const state = shared.foldSessionEvents([
+    summary,
+    { type: "message.user", messageId: "u1", text: "Read" },
+    summary,
+    summary,
+    { type: "message.user", messageId: "u2", text: "Again" },
+    summary,
+  ]);
+  expect(state.compactedAfter).toEqual(["u1", "u2"]);
+  expect(JSON.stringify(state)).not.toContain("Derived historical context");
+});

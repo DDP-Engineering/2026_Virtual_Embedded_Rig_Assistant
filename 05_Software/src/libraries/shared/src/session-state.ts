@@ -113,6 +113,8 @@ export const sessionStateSchema = z.strictObject({
       limit: z.enum(["toolCalls", "output"]).optional(),
     }),
   ),
+  /** The items after which VERA summarized the conversation so far for the model. */
+  compactedAfter: z.array(z.string()).optional(),
   branchedFrom: z
     .strictObject({ sessionId: sessionIdSchema, title: z.string(), afterItemId: z.string().nullable() })
     .optional(),
@@ -486,8 +488,12 @@ function reduce(d: Draft, event: SessionEvent): void {
         });
       break;
     }
-    case "context.compacted":
+    case "context.compacted": {
+      const after = s.items.at(-1)?.id;
+      if (after && s.compactedAfter?.at(-1) !== after)
+        s.compactedAfter = [...(s.compactedAfter ?? []), after];
       break;
+    }
     case "message.bookmarked": {
       if (d.find(event.messageId, "user") < 0) break;
       const index = s.bookmarkedMessageIds.indexOf(event.messageId);

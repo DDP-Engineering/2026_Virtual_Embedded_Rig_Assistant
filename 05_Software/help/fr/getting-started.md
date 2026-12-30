@@ -62,7 +62,7 @@ Ouvrez un workbench VERA existant avec le lanceur installé. Remplacez le dossie
 vera-cli chat --workbench "./board" --provider custom --base-url http://localhost:1234/v1 --model MODEL_ID --lang fr
 ```
 
-Entrée envoie chaque message dans la même session. Échap annule le tour en cours, y compris pendant l’attente d’une décision. Ctrl+C ferme la conversation. Pour la reprendre, utilisez l’identifiant affiché avec `--session` et le même workbench.
+Entrée envoie chaque message dans la même session. Échap annule le tour en cours, y compris pendant l’attente d’une décision. Le premier Ctrl+C arrête aussi le tour ; pressé à nouveau, ou sans tour en cours, il ferme la conversation. Pour la reprendre, utilisez l’identifiant affiché avec `--session` et le même workbench.
 
 Lancez `vera-cli chat --workbench "./board"` pour utiliser le profil, le modèle, les outils, les plugins et les compétences de VERA Desktop. Ajoutez `--model <provider/model>` pour choisir un modèle pour cette session. Pour votre abonnement ChatGPT, ajoutez `--provider chatgpt`.
 
@@ -130,4 +130,4 @@ Entrée crée une session distincte avec le texte de l’utilisateur et de l’a
 
 ### Décisions
 
-Appuyez sur F2 pour examiner une demande. Saisissez `approve` ou `deny`. Si un mot de confirmation apparaît, saisissez `approve` suivi de ce mot. Pour répondre à une question, entrez le numéro du choix, une réponse libre ou `/cancel`. Échap revient au brouillon. Quittez le terminal avec `/exit` ou Ctrl+C. Avec `/text 2`, vous envoyez le texte littéral `2`.
+Appuyez sur F2 pour examiner une demande. Saisissez `approve` ou `deny`. Si un mot de confirmation apparaît, saisissez `approve` suivi de ce mot. Pour répondre à une question, entrez le numéro du choix, une réponse libre ou `/cancel`. Échap revient au brouillon. Quittez le terminal avec `/exit`. Avec `/text 2`, vous envoyez le texte littéral `2`.

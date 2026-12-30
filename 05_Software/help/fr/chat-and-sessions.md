@@ -122,7 +122,7 @@ Pour les modèles qui le prennent en charge, **Niveau de raisonnement** propose 
 
 ## Sessions longues et contexte
 
-L’indicateur de contexte affiche la part du budget d’entrée utilisée, après déduction de la réserve de réponse et de la marge de sécurité. Lorsqu’une session devient trop longue pour le modèle, VERA résume l’historique ancien (**Résumé de l’historique…**). Pendant ce temps, l’indicateur tourne et garde le dernier pourcentage, mis à jour dès que la requête suivante est prête. La transcription complète reste enregistrée et visible.
+L’indicateur de contexte affiche la part du budget d’entrée utilisée, après déduction de la réserve de réponse et de la marge de sécurité. Lorsqu’une session devient trop longue pour le modèle, VERA résume l’historique ancien (**Résumé de l’historique…**). Pendant ce temps, l’indicateur tourne et garde le dernier pourcentage, mis à jour dès que la requête suivante est prête. La transcription complète reste enregistrée et visible. Une ligne dans la discussion marque chaque endroit où cela s’est produit.
 
 Sélectionnez l’indicateur de contexte pour ouvrir **Utilisation et limites**. **Contexte du modèle** distingue le budget d’entrée de la fenêtre de contexte totale et signale les estimations. **Utilisation dans cette session** indique les jetons d’entrée et de sortie enregistrés pour cette conversation, même après un redémarrage. Une partie de l’utilisation peut ne pas avoir été signalée. Les statistiques du dernier tour sont affichées séparément. **Limites du fournisseur** indique la connexion active. Avec un abonnement ChatGPT, **Voir l’utilisation dans ChatGPT** ouvre la page de réglages dans le navigateur système.
 

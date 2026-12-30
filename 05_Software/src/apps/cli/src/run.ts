@@ -2,6 +2,7 @@ import { veraError, veraErrorSchema } from "@vera/shared";
 import { flagDecision, promptApproval } from "./approval-prompt.js";
 import type { RunOptions } from "./args.js";
 import type { ConsoleLogger } from "./host-ports.js";
+import { prettyEvents } from "./pretty.js";
 import { withSessionHost } from "./session-host.js";
 
 export async function runTurn(
@@ -15,14 +16,12 @@ export async function runTurn(
     // A denial nobody chose: no --approve flag and no terminal to ask on. The run then ends with 1.
     let unattended = false;
     const id = session.id;
+    const write = (text: string) => process.stdout.write(text);
+    const pretty = options.format === "pretty" ? prettyEvents(id, write) : undefined;
     session.subscribe(
       (seq, event) => {
-        const record = { sessionId: id, ...(seq === undefined ? {} : { seq }), event };
-        const line =
-          options.format === "jsonl"
-            ? JSON.stringify(record)
-            : `${id} ${event.type} ${JSON.stringify(record)}`;
-        process.stdout.write(`${line}\n`);
+        if (pretty) pretty(event);
+        else write(`${JSON.stringify({ sessionId: id, ...(seq === undefined ? {} : { seq }), event })}\n`);
       },
       (event) => {
         void Promise.resolve()

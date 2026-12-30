@@ -6,6 +6,7 @@ import {
   buildSystemPrompt,
   ConfiguredWebProvider,
   collectMachineSnapshot,
+  commandShellName,
   configuredPartsProvider,
   createCommandShellHost,
   createDownloadPdfExtractor,
@@ -275,6 +276,7 @@ export async function withSessionHost<T>(
       plugins: (signal, program) => workbench.loadPlugins(snapshot.config.id, signal, program),
       credentials: cliProgramCredentials(store),
     };
+    const shellName = await commandShellName(programHost.shell);
     const programEntries = await programPromptEntries(programHost, skillList);
     const plugins = await workbench.loadPlugins(snapshot.config.id);
     const partsPlugin = plugins.some(officialPartsPlugin);
@@ -377,6 +379,7 @@ export async function withSessionHost<T>(
           env: {
             clock: nodeClock,
             osFamily: process.platform === "win32" ? "windows" : "linux",
+            shell: shellName,
             veraVersion: cliVersion,
             permissionMode: mode,
             indexedDocuments: (
@@ -397,6 +400,7 @@ export async function withSessionHost<T>(
     const id = options.session ?? service.create(model).id;
     const since = options.session ? service.get(id).seq : 0;
     if (options.session) service.setModel(id, model);
+    if (options.permissionMode) service.setMode(id, options.permissionMode);
     const subscriptions = new Set<() => void>();
     resources.push(async () => {
       for (const off of subscriptions) off();

@@ -69,7 +69,7 @@ export async function terminalCommand(args: string[], discover = false): Promise
   const consoleInput =
     process.platform === "win32" && packagedResources && process.env.VERA_CLI_CONSOLE_INPUT === "1";
   if ((!process.stdin.isTTY && !consoleInput) || !process.stdout.isTTY || process.env.TERM === "dumb") {
-    process.stderr.write(`VERA: ${copy.tty}\n`);
+    process.stderr.write(`vera: ${copy.tty}\n`);
     return 2;
   }
   const controller = new AbortController();
@@ -185,7 +185,7 @@ export async function terminalCommand(args: string[], discover = false): Promise
     else if (failure === "chatgpt.loginFailed") message = copy.loginFailed;
     else if (failure === "chatgpt.missingModel") message = copy.missingModel;
     else if (failure === "workbench.readOnly") message = copy.workbenchInUse;
-    process.stderr.write(`VERA: ${message}\n`);
+    process.stderr.write(`vera: ${message}\n`);
     return 1;
   } finally {
     signInKeys?.restore();

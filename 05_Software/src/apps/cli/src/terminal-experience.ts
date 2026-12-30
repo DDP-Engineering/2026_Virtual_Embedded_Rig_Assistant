@@ -84,6 +84,7 @@ export function shortcuts(copy: ControlCopy) {
     "/             " + c.commands,
     "Tab           " + c.complete,
     ...previewCopy[c.language].liveKeys.split(/\s*·\s*/),
+    "Ctrl+C        " + c.interrupt,
   ]);
 }
 

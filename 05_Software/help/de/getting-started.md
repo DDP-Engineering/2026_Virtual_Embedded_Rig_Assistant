@@ -62,7 +62,7 @@ Starte im Terminal unter Windows `.\vera-cli.cmd chat --lang de` aus dem VERA-Or
 vera-cli chat --workbench "./board" --provider custom --base-url http://localhost:1234/v1 --model MODEL_ID --lang de
 ```
 
-Eingabe sendet jede Nachricht in derselben Sitzung. Esc bricht die aktuelle Runde ab, auch wenn sie auf eine Entscheidung wartet. Strg+C schließt den Chat. Zum Fortsetzen verwende die angezeigte ID mit `--session` und dieselbe Workbench.
+Eingabe sendet jede Nachricht in derselben Sitzung. Esc bricht die aktuelle Runde ab, auch wenn sie auf eine Entscheidung wartet. Auch das erste Strg+C stoppt die Runde; erneut oder ohne laufende Runde gedrückt, schließt es den Chat. Zum Fortsetzen verwende die angezeigte ID mit `--session` und dieselbe Workbench.
 
 Starte `vera-cli chat --workbench "./board"`, um Profil, Modell, Werkzeuge, Plugins und Skills von VERA Desktop zu verwenden. Mit `--model <provider/model>` wählst du ein Modell für diese Sitzung. Für dein ChatGPT-Abonnement füge `--provider chatgpt` hinzu.
 
@@ -130,4 +130,4 @@ Enter erstellt eine eigene Sitzung aus Nutzer- und Assistententext. VERA ignorie
 
 ### Entscheidungen
 
-Drücke F2, um eine Anfrage zu prüfen. Gib `approve` oder `deny` ein. Bei einem Bestätigungswort gib `approve` gefolgt von diesem Wort ein. Beantworte Fragen mit der Nummer einer Option oder mit Freitext, oder brich mit `/cancel` ab. Esc führt zum Entwurf zurück. Mit `/exit` oder Strg+C schließt du das Terminal. Mit `/text 2` sendest du den wörtlichen Text `2`.
+Drücke F2, um eine Anfrage zu prüfen. Gib `approve` oder `deny` ein. Bei einem Bestätigungswort gib `approve` gefolgt von diesem Wort ein. Beantworte Fragen mit der Nummer einer Option oder mit Freitext, oder brich mit `/cancel` ab. Esc führt zum Entwurf zurück. Mit `/exit` schließt du das Terminal. Mit `/text 2` sendest du den wörtlichen Text `2`.

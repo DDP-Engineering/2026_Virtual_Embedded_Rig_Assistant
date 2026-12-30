@@ -71,6 +71,7 @@ budgets and abort. The browser mock seeds six selectable states and an edit appr
   redraw when a session operation starts or ends (REQ-NFR-8c48b44f). Without a value, as in a delegated session, there are
   no buttons. The second click of a double click (`event.detail`) and an Enter key held in the composer (`event.repeat`) do
   nothing, because the branch opens under the pointer with its message in the box (REQ-REL-38ad8208).
+- `compacted` is a transcript row of its own after each item in `compactedAfter`, at every detail level (REQ-UX-1d5e9dc1).
 - `branch-origin` is a transcript row of its own after `branchedFrom.afterItemId`, not a message: search, bookmarks, the
   navigator and Copy never see it. The title is a link while the original is in the session list (REQ-UX-8fb2a7bd,
   REQ-UX-93365eb2, REQ-UX-c42fb59e).

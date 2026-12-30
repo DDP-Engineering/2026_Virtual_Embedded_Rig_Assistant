@@ -709,6 +709,7 @@
     "branchNamed": "{{action}}: {{message}}",
     "creatingBranch": "Se creează ramura…",
     "branchedFrom": "Ramificată din {{title}}. Fișierele își păstrează conținutul actual.",
+    "compacted": "VERA a rezumat mesajele anterioare ca să încapă în contextul modelului.",
     "attachments": "Fișiere atașate",
     "attachImage": "Atașează imagine",
     "imagesTextOnly": "Acest model acceptă doar text. Va primi căile fișierelor de imagine.",

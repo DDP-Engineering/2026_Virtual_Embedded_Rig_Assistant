@@ -122,7 +122,7 @@ Bei Modellen, die es unterstützen, bietet **Reasoning-Stufe** die Option **Stan
 
 ## Lange Sitzungen und Kontext
 
-Die Kontextanzeige zeigt, wie viel vom Eingabebudget nach Abzug der Antwortreserve und der Sicherheitsmarge belegt ist. Wird eine Sitzung für das Modell zu lang, fasst VERA den älteren Verlauf zusammen (**Verlauf wird zusammengefasst…**). Währenddessen dreht sich die Anzeige und behält den letzten Prozentsatz, der sich aktualisiert, sobald die nächste Anfrage bereit ist. Das vollständige Transkript bleibt gespeichert und sichtbar.
+Die Kontextanzeige zeigt, wie viel vom Eingabebudget nach Abzug der Antwortreserve und der Sicherheitsmarge belegt ist. Wird eine Sitzung für das Modell zu lang, fasst VERA den älteren Verlauf zusammen (**Verlauf wird zusammengefasst…**). Währenddessen dreht sich die Anzeige und behält den letzten Prozentsatz, der sich aktualisiert, sobald die nächste Anfrage bereit ist. Das vollständige Transkript bleibt gespeichert und sichtbar. Eine Zeile im Chat markiert jede Stelle, an der das geschehen ist.
 
 Wählen Sie die Kontextanzeige, um **Nutzung und Limits** zu öffnen. **Modellkontext** zeigt das Eingabebudget und das gesamte Kontextfenster getrennt an und kennzeichnet Schätzwerte. **Nutzung in dieser Sitzung** zeigt die erfassten Eingabe- und Ausgabetokens dieser Unterhaltung auch nach einem Neustart. Ein Teil der Nutzung wurde möglicherweise nicht gemeldet. Die Statistik des letzten Durchlaufs steht getrennt davon. **Anbieterlimits** nennt die aktive Verbindung. Bei einem ChatGPT-Abonnement öffnet **Nutzung in ChatGPT ansehen** die Einstellungsseite im Standardbrowser.
 

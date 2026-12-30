@@ -122,7 +122,7 @@ Pentru modelele care îl acceptă, **Nivel de reasoning** oferă **Implicit** ș
 
 ## Sesiuni lungi și context
 
-Indicatorul de context arată cât din bugetul de intrare este utilizat, după rezervarea spațiului pentru răspuns și a marjei de siguranță. Când o sesiune devine prea lungă pentru model, VERA rezumă istoricul mai vechi (**Se rezumă istoricul…**). Între timp indicatorul se rotește și păstrează ultimul procent, care se actualizează când următoarea cerere este pregătită. Transcriptul complet rămâne salvat și vizibil.
+Indicatorul de context arată cât din bugetul de intrare este utilizat, după rezervarea spațiului pentru răspuns și a marjei de siguranță. Când o sesiune devine prea lungă pentru model, VERA rezumă istoricul mai vechi (**Se rezumă istoricul…**). Între timp indicatorul se rotește și păstrează ultimul procent, care se actualizează când următoarea cerere este pregătită. Transcriptul complet rămâne salvat și vizibil. O linie în conversație marchează fiecare loc în care s-a întâmplat acest lucru.
 
 Selectează indicatorul de context pentru a deschide **Utilizare și limite**. **Contextul modelului** arată separat bugetul de intrare și fereastra totală de context și marchează estimările. **Utilizare în această sesiune** afișează tokenurile de intrare și de ieșire înregistrate pentru conversație, inclusiv după repornire. O parte din utilizare poate să nu fi fost raportată. Statisticile ultimei ture sunt separate. **Limitele furnizorului** identifică conexiunea activă. Cu un abonament ChatGPT, **Vezi utilizarea în ChatGPT** deschide pagina de setări în browserul de sistem.
 

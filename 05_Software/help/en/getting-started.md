@@ -62,7 +62,7 @@ Open an existing VERA workbench with the installed launcher. Replace the folder,
 vera-cli chat --workbench "./board" --provider custom --base-url http://localhost:1234/v1 --model MODEL_ID --lang en
 ```
 
-Enter sends each message to the same session. Esc cancels the active turn, including a turn waiting for a decision. Ctrl+C closes chat. To continue later, pass the displayed ID with `--session` and select the same workbench.
+Enter sends each message to the same session. Esc cancels the active turn, including a turn waiting for a decision. The first Ctrl+C also stops the turn; press it again, or without a running turn, to close chat. To continue later, pass the displayed ID with `--session` and select the same workbench.
 
 Run `vera-cli chat --workbench "./board"` to use the same profile, model, tools, plugins and skills as VERA Desktop. Add `--model <provider/model>` to select a model for this session. For a ChatGPT subscription, add `--provider chatgpt`.
 
@@ -126,4 +126,4 @@ Use `/import` with the absolute path of a local VERA JSON export outside the pro
 
 ### Decisions
 
-When VERA asks for a decision, press F2 to review the request. Enter `approve` or `deny`; when a confirmation word is shown, type `approve` followed by that word. For a question, enter the choice number, a written answer, or `/cancel`. Esc returns to your draft. Use `/exit` or Ctrl+C to close the terminal. With `/text 2` the reply is the literal text `2`.
+When VERA asks for a decision, press F2 to review the request. Enter `approve` or `deny`; when a confirmation word is shown, type `approve` followed by that word. For a question, enter the choice number, a written answer, or `/cancel`. Esc returns to your draft. Use `/exit` to close the terminal. With `/text 2` the reply is the literal text `2`.

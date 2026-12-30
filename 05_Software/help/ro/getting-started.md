@@ -62,7 +62,7 @@ Deschide un workbench VERA existent cu lansatorul instalat. Înlocuiește folder
 vera-cli chat --workbench "./board" --provider custom --base-url http://localhost:1234/v1 --model MODEL_ID --lang ro
 ```
 
-Enter trimite fiecare mesaj în aceeași sesiune. Esc anulează tura activă, inclusiv atunci când aceasta așteaptă o decizie. Ctrl+C închide conversația. Pentru a o relua, folosește identificatorul afișat cu `--session` și același workbench.
+Enter trimite fiecare mesaj în aceeași sesiune. Esc anulează tura activă, inclusiv atunci când aceasta așteaptă o decizie. Și primul Ctrl+C oprește tura; apăsat din nou sau fără o tură activă, închide conversația. Pentru a o relua, folosește identificatorul afișat cu `--session` și același workbench.
 
 Rulează `vera-cli chat --workbench "./board"` pentru a folosi profilul, modelul, instrumentele, pluginurile și abilitățile din VERA Desktop. Cu `--model <provider/model>` alegi un model pentru sesiunea curentă. Pentru abonamentul ChatGPT adaugă `--provider chatgpt`.
 
@@ -130,4 +130,4 @@ Enter creează o sesiune nouă cu textul utilizatorului și al asistentului. VER
 
 ### Decizii
 
-Când VERA solicită o decizie, apasă F2 pentru a examina cererea. Scrie `approve` sau `deny`. Dacă apare un cuvânt de confirmare, scrie `approve` urmat de acel cuvânt. La o întrebare, introdu numărul opțiunii, un răspuns liber sau `/cancel`. Esc revine la ciornă. Închide terminalul cu `/exit` sau Ctrl+C. Cu `/text 2` trimiți textul literal `2`.
+Când VERA solicită o decizie, apasă F2 pentru a examina cererea. Scrie `approve` sau `deny`. Dacă apare un cuvânt de confirmare, scrie `approve` urmat de acel cuvânt. La o întrebare, introdu numărul opțiunii, un răspuns liber sau `/cancel`. Esc revine la ciornă. Închide terminalul cu `/exit`. Cu `/text 2` trimiți textul literal `2`.

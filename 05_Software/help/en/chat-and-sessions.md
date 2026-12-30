@@ -122,7 +122,7 @@ For models that support it, **Reasoning level** offers **Default** and the level
 
 ## Long sessions and context
 
-The context indicator shows how much of the input budget is used, after reserving space for the reply and a safety margin. When a session grows too long for the model, VERA summarizes older history (**Summarizing history…**). Meanwhile the indicator spins and keeps the last percentage, which updates when the next request is ready. The full transcript stays saved and visible.
+The context indicator shows how much of the input budget is used, after reserving space for the reply and a safety margin. When a session grows too long for the model, VERA summarizes older history (**Summarizing history…**). Meanwhile the indicator spins and keeps the last percentage, which updates when the next request is ready. The full transcript stays saved and visible. A line in the chat marks each place where this happened.
 
 Select the context indicator to open **Usage and Limits**. **Model context** shows the input budget and total context window separately and labels estimates. **Usage in this session** shows recorded input and output tokens for this conversation, including after restart. Some usage may not have been reported. Latest-turn statistics are separate. **Provider limits** identifies the active connection. With a ChatGPT subscription, **View usage in ChatGPT** opens the settings page in your system browser.
 

@@ -709,6 +709,7 @@
     "branchNamed": "{{action}} : {{message}}",
     "creatingBranch": "Création de la branche…",
     "branchedFrom": "Branche créée à partir de {{title}}. Les fichiers gardent leur contenu actuel.",
+    "compacted": "VERA a résumé les messages précédents pour qu’ils tiennent dans le contexte du modèle.",
     "attachments": "Fichiers joints",
     "attachImage": "Joindre une image",
     "imagesTextOnly": "Ce modèle accepte uniquement du texte. Il recevra les chemins des images.",

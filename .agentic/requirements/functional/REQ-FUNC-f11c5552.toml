@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-f11c5552"
+
+title = "Choose the permission mode of a vera-cli run"
+
+status = "active"
+
+requirement = """
+When vera-cli run is given --permission-mode read-only, ask or auto-edit, the CLI shall run the turn in that mode, in a new or a resumed session; it shall refuse bypass and any other value as a usage error.
+"""
+
+verification = "run-args.test.ts: the three modes are accepted, bypass and unknown values are usage errors. cli.test.ts: a run in read-only does not write although --approve all is given."
+
+affected_paths = ["05_Software/src/apps/cli/src/args.ts", "05_Software/src/apps/cli/src/session-host.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/run-args.test.ts", "05_Software/tests/integration/cli.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Bypass asks for a confirmation in Desktop that a flag cannot give."        # why this behavior exists, if not obvious
+
+created = 2026-12-30
+updated = 2026-12-30

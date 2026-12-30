@@ -44,7 +44,7 @@ it.each([
     Object.defineProperty(process.stdin, "isTTY", { configurable: true, value: input });
     Object.defineProperty(process.stdout, "isTTY", { configurable: true, value: output });
     expect(await terminalCommand(["--lang", "fr"])).toBe(2);
-    expect(stderr).toHaveBeenCalledWith("VERA: Ouvrez chat dans un terminal interactif.\n");
+    expect(stderr).toHaveBeenCalledWith("vera: Ouvrez chat dans un terminal interactif.\n");
     expect(stdout).not.toHaveBeenCalled();
   } finally {
     if (stdin) Object.defineProperty(process.stdin, "isTTY", stdin);
@@ -164,7 +164,7 @@ it("says the desktop app closed the connection and exits 1 when the host goes aw
     );
     expect(await terminalCommand(["--workbench", "bench", "--lang", "en"])).toBe(1);
     expect(stderr).toHaveBeenCalledWith(
-      "VERA: The VERA app closed the connection, so the chat ended. Start it again with vera-cli chat.\n",
+      "vera: The VERA app closed the connection, so the chat ended. Start it again with vera-cli chat.\n",
     );
   });
 });

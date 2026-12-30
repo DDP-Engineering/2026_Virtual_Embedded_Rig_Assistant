@@ -188,65 +188,72 @@ it("restores the shell when a scheduled replay frame fails after input was accep
   }
 });
 
-it("continues the same live conversation after cancelling a decision and preserves the next draft", async () => {
-  const ui = fixture();
-  const controller = new AbortController();
-  let notify: (event: SessionEvent) => void = () => {};
-  let interrupted = () => {};
-  const wait = new Promise<{ stopReason: "aborted" }>((done) => {
-    interrupted = () => done({ stopReason: "aborted" });
-  });
-  const unsubscribe = vi.fn();
-  const session: CliSession = {
-    id: "ses_board",
-    model: "replay/script",
-    subscribe(listener) {
-      notify = (event) => listener(undefined, event);
-      return unsubscribe;
-    },
-    send: vi.fn(),
-    waitIdle: vi.fn().mockReturnValueOnce(wait).mockResolvedValue({ stopReason: "end" }),
-    stop: vi.fn(interrupted),
-    isPending: vi.fn(),
-    decide: vi.fn(),
-  };
-  const closed = runPreview("en", controller.signal, ui.terminal, session);
-  try {
-    await vi.waitFor(() => expect(ui.output()).toContain(session.id));
-    ui.type("A");
-    ui.type("\r");
-    expect(session.send).toHaveBeenCalledWith("A");
-    notify({
-      type: "question.requested",
-      question: {
-        turnId: "turn",
-        callId: "call",
-        questionId: "q_00000000000000000000000000",
-        question: "Continue?",
-        choices: ["Yes", "No"],
-        recommended: null,
-        deadline: null,
-      },
+it.each([
+  ["Esc", "\x1b"],
+  ["Ctrl+C", "\x03"],
+])(
+  "continues the same live conversation after %s cancelled a decision and preserves the next draft",
+  async (_name, key) => {
+    const ui = fixture();
+    const controller = new AbortController();
+    let notify: (event: SessionEvent) => void = () => {};
+    let interrupted = () => {};
+    const wait = new Promise<{ stopReason: "aborted" }>((done) => {
+      interrupted = () => done({ stopReason: "aborted" });
     });
-    await vi.waitFor(() => expect(ui.output()).toContain("Waiting for a decision"));
-    ui.type("B");
-    ui.type("\r");
-    expect(session.send).toHaveBeenCalledTimes(1);
-    ui.type("\x1b");
-    await vi.waitFor(() => expect(ui.output()).toContain("Turn cancelled"));
-    ui.type("\r");
-    expect(session.send).toHaveBeenLastCalledWith("B");
-    notify({ type: "message.done", messageId: "answer", text: "From the model.", citations: [] });
-    await vi.waitFor(() => expect(ui.output()).toContain("VERA › From the model."));
-    expect(session.decide).not.toHaveBeenCalled();
-    ui.type("\x03");
-    await closed;
-    expect(unsubscribe).toHaveBeenCalledOnce();
-  } finally {
-    controller.abort();
-    await closed;
-  }
-});
+    const unsubscribe = vi.fn();
+    const session: CliSession = {
+      id: "ses_board",
+      model: "replay/script",
+      subscribe(listener) {
+        notify = (event) => listener(undefined, event);
+        return unsubscribe;
+      },
+      send: vi.fn(),
+      waitIdle: vi.fn().mockReturnValueOnce(wait).mockResolvedValue({ stopReason: "end" }),
+      stop: vi.fn(interrupted),
+      isPending: vi.fn(),
+      decide: vi.fn(),
+    };
+    const closed = runPreview("en", controller.signal, ui.terminal, session);
+    try {
+      await vi.waitFor(() => expect(ui.output()).toContain(session.id));
+      ui.type("A");
+      ui.type("\r");
+      expect(session.send).toHaveBeenCalledWith("A");
+      notify({
+        type: "question.requested",
+        question: {
+          turnId: "turn",
+          callId: "call",
+          questionId: "q_00000000000000000000000000",
+          question: "Continue?",
+          choices: ["Yes", "No"],
+          recommended: null,
+          deadline: null,
+        },
+      });
+      await vi.waitFor(() => expect(ui.output()).toContain("Waiting for a decision"));
+      ui.type("B");
+      ui.type("\r");
+      expect(session.send).toHaveBeenCalledTimes(1);
+      ui.type(key);
+      await vi.waitFor(() => expect(ui.output()).toContain("Turn cancelled"));
+      expect(session.stop).toHaveBeenCalledOnce();
+      ui.type("\r");
+      expect(session.send).toHaveBeenLastCalledWith("B");
+      notify({ type: "message.done", messageId: "answer", text: "From the model.", citations: [] });
+      await vi.waitFor(() => expect(ui.output()).toContain("VERA › From the model."));
+      expect(session.decide).not.toHaveBeenCalled();
+      ui.type("\x03");
+      await closed;
+      expect(unsubscribe).toHaveBeenCalledOnce();
+    } finally {
+      controller.abort();
+      await closed;
+    }
+  },
+);
 
 it("says why a live turn failed, in the chat's language, and forgets it on the next turn", async () => {
   const ui = fixture();
@@ -790,6 +797,69 @@ it("explains the host's refusal of an over-long prompt in the chat's language", 
     ui.type("\r");
     await vi.waitFor(() => expect(ui.output()).toContain("länger als 1.000.000 Zeichen"));
     expect(session.send).toHaveBeenCalledWith("hello");
+  } finally {
+    controller.abort();
+    await closed;
+  }
+});
+
+it.each([
+  ["Esc", "\x1b"],
+  ["Ctrl+C", "\x03"],
+])("closes chat on a Ctrl+C while the turn is still stopping after %s", async (_name, first) => {
+  const ui = fixture();
+  const controller = new AbortController();
+  const session: CliSession = {
+    id: "ses_board",
+    model: "replay/script",
+    subscribe: () => () => {},
+    send: vi.fn(),
+    waitIdle: () => new Promise(() => {}),
+    stop: vi.fn(),
+    isPending: vi.fn(),
+    decide: vi.fn(),
+  };
+  const closed = runPreview("en", controller.signal, ui.terminal, session);
+  try {
+    await vi.waitFor(() => expect(ui.output()).toContain(session.id));
+    ui.type("A");
+    ui.type("\r");
+    ui.type(first);
+    expect(session.stop).toHaveBeenCalledOnce();
+    expect(ui.terminal.stop).not.toHaveBeenCalled();
+    ui.type("\x03");
+    await closed;
+    expect(session.stop).toHaveBeenCalledOnce();
+    expect(ui.terminal.stop).toHaveBeenCalledOnce();
+  } finally {
+    controller.abort();
+    await closed;
+  }
+});
+
+it("closes chat on the first Ctrl+C while a command runs without a turn", async () => {
+  const ui = fixture();
+  const controller = new AbortController();
+  const session: CliSession = {
+    id: "ses_board",
+    model: "replay/script",
+    subscribe: () => () => {},
+    send: vi.fn(),
+    waitIdle: vi.fn(),
+    stop: vi.fn(),
+    isPending: vi.fn(),
+    decide: vi.fn(),
+    control: vi.fn(() => new Promise<never>(() => {})),
+  };
+  const closed = runPreview("en", controller.signal, ui.terminal, session);
+  try {
+    await vi.waitFor(() => expect(ui.output()).toContain(session.id));
+    ui.type("/reload");
+    ui.type("\r");
+    await vi.waitFor(() => expect(session.control).toHaveBeenCalled());
+    ui.type("\x03");
+    await vi.waitFor(() => expect(ui.terminal.stop).toHaveBeenCalledOnce());
+    expect(session.stop).not.toHaveBeenCalled();
   } finally {
     controller.abort();
     await closed;

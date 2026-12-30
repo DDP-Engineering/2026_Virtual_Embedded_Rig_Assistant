@@ -28,6 +28,25 @@ it("accepts the session switch and timeout keys, a switch as on or off", () => {
     expect(() => parseCommand([...base, "--advanced", flag])).toThrow(UsageError);
 });
 
+it("takes a permission mode for the run, never bypass", () => {
+  for (const mode of ["read-only", "ask", "auto-edit"])
+    expect(parseCommand([...base, "--permission-mode", mode])).toMatchObject({ permissionMode: mode });
+  expect(parseCommand(base)).not.toHaveProperty("permissionMode");
+  for (const mode of ["bypass", "write"])
+    expect(() => parseCommand([...base, "--permission-mode", mode])).toThrow(UsageError);
+});
+
+it.each([["help"], ["--help"], ["run", "--help"], ["search", "-h"], ["plugin", "install", "--help"]])(
+  "asks for the usage with %j",
+  (...argv) => expect(parseCommand(argv as string[])).toBeUndefined(),
+);
+
+it("names every command when it does not know one", () => {
+  expect(() => parseCommand(["wrong"])).toThrow(
+    "Unknown command wrong. Expected chat, run, index, search, plugin or catalog.",
+  );
+});
+
 it("refuses an unknown key or an out-of-range value as a usage error", () => {
   for (const flag of ["toolCallsPerTurn=0", "toolCallsPerTurn=501", "unknown=1", "toolCallsPerTurn"])
     expect(() => parseCommand([...base, "--advanced", flag])).toThrow(UsageError);

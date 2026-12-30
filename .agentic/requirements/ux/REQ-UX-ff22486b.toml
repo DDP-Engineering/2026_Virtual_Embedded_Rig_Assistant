@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-ff22486b"
+
+title = "Ctrl+C in the terminal stops the running turn first"
+
+status = "active"
+
+requirement = """
+While a turn started in the interactive terminal runs, a first Ctrl+C shall stop that turn and keep chat open; a Ctrl+C while the turn is still stopping, or without a running turn, shall close chat.
+"""
+
+verification = "terminal-preview.test.ts: Ctrl+C during a turn stops it like Esc and the next draft is sent in the same session; a second Ctrl+C before the turn has ended closes chat; Ctrl+C without a turn closes chat."
+
+affected_paths = ["05_Software/src/apps/cli/src/terminal-preview.ts"]
+
+linked_tests = ["05_Software/src/apps/cli/src/terminal-preview.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Users of other agent terminals expect the first Ctrl+C to interrupt."        # why this behavior exists, if not obvious
+
+created = 2026-12-30
+updated = 2026-12-30

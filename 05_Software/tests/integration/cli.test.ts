@@ -827,6 +827,30 @@ it.each(["all", "none"])("CLI --approve %s decides ask edits and ends zero", asy
   if (policy === "none") expect(result.stdout).toContain("The user denied this change.");
 });
 
+it.each(["new", "resumed"])(
+  "keeps a read-only run of a %s session from writing, even with --approve all (REQ-FUNC-f11c5552)",
+  async (kind) => {
+    const { workbench } = await fixture();
+    const session: string[] = [];
+    if (kind === "resumed") {
+      const first = await launch([...replay(workbench), "--permission-mode", "auto-edit"]).result;
+      session.push("--session", events(first.stdout)[0].sessionId);
+    }
+    const result = await launch([
+      ...replay(workbench, join(root, "tests/fixtures/llm-scripts/edit-deny.jsonl")),
+      ...session,
+      "--approve",
+      "all",
+      "--permission-mode",
+      "read-only",
+    ]).result;
+    const records = events(result.stdout);
+    expect(records.some((r) => r.event.type === "approval.requested")).toBe(false);
+    expect(records.filter((r) => r.event.type === "tool.done").some((r) => !r.event.ok)).toBe(true);
+    expect(await readFile(join(workbench, "board.txt"), "utf8")).toContain("3.3 V");
+  },
+);
+
 it("denies an unflagged non-TTY approval without blocking or changing bytes, and ends with 1", async () => {
   const { workbench } = await fixture();
   const result = await launch(replay(workbench, join(root, "tests/fixtures/llm-scripts/edit-deny.jsonl")))
@@ -968,11 +992,19 @@ it.each([["run", "--unknown"], ["run"], ["run", "--prompt", "x", "--prompt", "y"
     expect(result.stderr).toContain("Usage:");
   },
 );
-it("prints pretty one-line events", async () => {
+it("prints the version", async () => {
+  const result = await launch(["--version"]).result;
+  expect(result).toMatchObject({ code: 0, stderr: "" });
+  expect(result.stdout).toMatch(/^\d+\.\d+\.\d+\S*\n$/);
+});
+it("prints a readable turn with --format pretty", async () => {
   const { workbench } = await fixture();
   const result = await launch([...replay(workbench), "--format", "pretty"]).result;
   expect(result.code).toBe(0);
-  expect(result.stdout).toMatch(/^\S+ turn\.done \{[^\r\n]*"stopReason":"end"[^\r\n]*\}$/m);
+  expect(result.stdout).toMatch(/^Session ses_\w+\n/);
+  expect(result.stdout).toContain(
+    '> read {"path":"board.txt","offset":1,"limit":2}\n  read ok\nThe board uses 3.3 V',
+  );
 });
 it("cleans resources on a failed provider", async () => {
   const { workbench } = await fixture();

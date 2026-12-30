@@ -51,7 +51,7 @@ internal static class ConsoleHost
         }
         catch (Win32Exception error)
         {
-            Console.Error.WriteLine("VERA: " + error.Message);
+            Console.Error.WriteLine("vera: " + error.Message);
             return 1;
         }
         finally

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   commandEnvironment,
   commandInvocation,
+  commandShellName,
   detectCommandShells,
   interactiveShellArguments,
   resolveCommandShell,
@@ -300,4 +301,20 @@ it("validates the shell setting and permits an empty automatic selection", () =>
   expect(settingsPatchSchema.parse({ shell: "" })).toEqual({ shell: "" });
   expect(settingsPatchSchema.safeParse({ shell: "pwsh\n-Command evil" }).success).toBe(false);
   expect(settingsPatchSchema.safeParse({ shell: "a".repeat(4097) }).success).toBe(false);
+});
+
+it("names the shell of run_command for the system prompt, and none when it cannot be used", async () => {
+  const name = (executable: string, kind: "powershell" | "cmd" | "bash" | "sh") =>
+    commandShellName({
+      resolve: async () => ({ executable, kind }) as never,
+      environment: () => ({}),
+    });
+  expect(await name("C:\\Program Files\\PowerShell\\7\\pwsh.exe", "powershell")).toBe("PowerShell 7 (pwsh)");
+  expect(await name("C:\\Windows\\powershell.exe", "powershell")).toMatch(/^Windows PowerShell 5\.1 \(/);
+  expect(await name("C:\\Windows\\System32\\cmd.exe", "cmd")).toMatch(/^cmd\.exe \(/);
+  expect(await name("/bin/bash", "bash")).toBe("bash");
+  expect(await commandShellName(undefined)).toBeUndefined();
+  expect(
+    await commandShellName({ resolve: () => Promise.reject(Error("missing")), environment: () => ({}) }),
+  ).toBeUndefined();
 });

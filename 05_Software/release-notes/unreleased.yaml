@@ -1,13 +1,20 @@
 version: Unreleased
 date: null
 entries:
+  - category: new
+    topic: { en: Terminal, ro: Terminal, de: Terminal, fr: Terminal }
+    text:
+      en: A vera-cli run can set its permission mode, and its readable format now reads like a chat.
+      ro: O rulare vera-cli își poate alege modul de permisiuni, iar formatul lizibil arată ca un chat.
+      de: Ein vera-cli-Lauf kann den Berechtigungsmodus setzen; das lesbare Format liest sich wie ein Chat.
+      fr: Une exécution vera-cli peut fixer son mode d’autorisation ; le format lisible suit un chat.
   - category: improved
     topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
     text:
-      en: The thinking line in the chat counts the seconds, so a slow model differs from a stuck one.
-      ro: Linia de raționament din chat numără secundele, ca un model lent să se distingă de unul blocat.
-      de: Die Denkzeile im Chat zählt die Sekunden, damit ein langsames Modell nicht wie ein hängendes wirkt.
-      fr: La ligne de réflexion du chat compte les secondes, pour distinguer un modèle lent d’un bloqué.
+      en: The chat counts the thinking seconds and marks where VERA summarized earlier messages.
+      ro: Chatul numără secundele de gândire și marchează unde VERA a rezumat mesajele anterioare.
+      de: Der Chat zählt die Denksekunden und markiert, wo VERA frühere Nachrichten zusammengefasst hat.
+      fr: Le chat compte les secondes de réflexion et marque où VERA a résumé les messages précédents.
   - category: improved
     topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
     text:
@@ -53,17 +60,17 @@ entries:
   - category: improved
     topic: { en: Terminal, ro: Terminal, de: Terminal, fr: Terminal }
     text:
-      en: vera-cli says when another VERA has the workbench open, instead of showing an error code.
-      ro: vera-cli spune când workbench-ul este deschis în alt VERA, în loc să afișeze un cod de eroare.
-      de: vera-cli meldet, wenn die Workbench in einem anderen VERA geöffnet ist, statt eines Fehlercodes.
-      fr: vera-cli signale un workbench ouvert dans un autre VERA, au lieu d’afficher un code d’erreur.
+      en: Ctrl+C in vera-cli first stops the turn, and a workbench open in another VERA is explained.
+      ro: Ctrl+C în vera-cli oprește întâi tura, iar un workbench deschis în alt VERA este explicat.
+      de: Strg+C in vera-cli stoppt zuerst die Runde; eine anderswo geöffnete Workbench wird erklärt.
+      fr: Dans vera-cli, Ctrl+C arrête d’abord le tour ; un workbench déjà ouvert ailleurs est expliqué.
   - category: improved
     topic: { en: Interface, ro: Interfață, de: Oberfläche, fr: Interface }
     text:
-      en: Reopened file tabs show their names at once, and Cancel is the main button before discarding edits.
-      ro: Taburile redeschise își arată numele imediat, iar Anulează e butonul principal la renunțare.
-      de: Wieder geöffnete Tabs zeigen sofort ihren Namen; beim Verwerfen ist Abbrechen die Hauptschaltfläche.
-      fr: Les onglets rouverts affichent aussitôt leur nom ; Annuler est le bouton principal avant l’abandon.
+      en: Dates follow the format of your system, and reopened file tabs show their names at once.
+      ro: Datele respectă formatul sistemului tău, iar taburile redeschise își arată numele imediat.
+      de: Datumsangaben folgen dem Format Ihres Systems; wieder geöffnete Tabs zeigen sofort ihren Namen.
+      fr: Les dates suivent le format de votre système ; les onglets rouverts affichent aussitôt leur nom.
   - category: improved
     topic: { en: Permissions, ro: Permisiuni, de: Berechtigungen, fr: Autorisations }
     text:

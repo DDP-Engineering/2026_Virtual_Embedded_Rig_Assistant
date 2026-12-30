@@ -278,6 +278,24 @@ export function commandInvocation(
   };
 }
 
+/** What the system prompt says about the shell of run_command, undefined when none can be used. */
+export async function commandShellName(shell: CommandShellHost | undefined): Promise<string | undefined> {
+  if (!shell) return undefined;
+  try {
+    const { executable, kind } = await shell.resolve();
+    const name = executable
+      .replace(/^.*[\\/]/, "")
+      .replace(/\.exe$/i, "")
+      .toLowerCase();
+    if (name === "pwsh") return "PowerShell 7 (pwsh)";
+    if (name === "powershell")
+      return "Windows PowerShell 5.1 (no && or ||; use ; and if ($?); give a native program a file argument, not piped text: the pipe can add a byte-order mark)";
+    return kind === "cmd" ? "cmd.exe (one line; use & or &&)" : kind;
+  } catch {
+    return undefined;
+  }
+}
+
 export function createCommandShellHost(
   host: ProcessHost,
   setting: () => string | undefined,

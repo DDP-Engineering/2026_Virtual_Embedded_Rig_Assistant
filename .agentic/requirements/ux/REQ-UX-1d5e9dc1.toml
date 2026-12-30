@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-UX-1d5e9dc1"
+
+title = "Mark in the chat where earlier messages were summarized"
+
+status = "active"
+
+requirement = """
+When a session's earlier messages were summarized to fit the model's context, the conversation shall show, at every chat detail level, one line after the last item recorded before that summary saying that VERA summarized earlier messages, without the text of the summary.
+"""
+
+verification = "session-state.test.ts: the state keeps the item each summary followed, once per item. transcript-detail.test.ts: the line stands after that item at every detail level and does not contain the note."
+
+affected_paths = ["05_Software/src/libraries/shared/src/session-state.ts", "05_Software/src/apps/desktop/src/renderer/components/session/transcript-projection.ts", "05_Software/src/apps/desktop/src/renderer/components/session/transcript.tsx"]
+
+linked_tests = ["05_Software/src/libraries/shared/src/session-state.test.ts", "05_Software/src/apps/desktop/src/renderer/components/session/transcript-detail.test.ts"]
+
+
+spec = ""
+
+priority = "normal"   # low | normal | high
+rationale = "Without it the user cannot know why the agent no longer has the exact earlier text."        # why this behavior exists, if not obvious
+
+created = 2026-12-30
+updated = 2026-12-30

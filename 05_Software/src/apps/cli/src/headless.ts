@@ -8,6 +8,7 @@ import { ConsoleLogger, workbenchInUse } from "./host-ports.js";
 import { runPluginInstall, runScopedPlugin } from "./plugin.js";
 import { environmentKey } from "./provider-key.js";
 import { reportError, runTurn } from "./run.js";
+import { cliVersion } from "./version.js";
 
 const logger = new ConsoleLogger((line) => {
   process.stderr.write(line);
@@ -36,9 +37,10 @@ try {
       loaded.set(resolve(path), { error });
     }
   }
-  const options = parseCommand(argv);
+  const version = argv.length === 1 && argv[0] === "--version";
+  const options = version ? undefined : parseCommand(argv);
   workbench = options && "workbench" in options ? options.workbench : undefined;
-  if (!options) process.stdout.write(`${USAGE}\n`);
+  if (!options) process.stdout.write(`${version ? cliVersion : USAGE}\n`);
   else if (options.kind === "index" || options.kind === "search")
     process.exitCode = await runDocuments(options, controller.signal);
   else if (

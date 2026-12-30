@@ -713,3 +713,19 @@ it("names what a request refused by VERA's budget needs, and offers Compact now 
   expect(rows[1]?.textContent).not.toContain("6,400");
   expect(rows[1]?.querySelector('[data-action="compact-session"]')).not.toBeNull();
 });
+
+it.each(["minimal", "normal", "verbose"] as const)(
+  "marks at %s detail where earlier messages were summarized (REQ-UX-1d5e9dc1)",
+  async (detail) => {
+    await render({ ...fixture(), compactedAfter: ["one", "a"] }, detail);
+    const rows = [...container.querySelectorAll<HTMLElement>(".transcript-content > *")];
+    const marks = rows.filter((row) => row.hasAttribute("data-compacted"));
+    expect(marks.map((mark) => mark.textContent)).toEqual([
+      "VERA summarized earlier messages to fit the model’s context.",
+      "VERA summarized earlier messages to fit the model’s context.",
+    ]);
+    const answer = rows.findIndex((row) => row.textContent?.includes("Answer"));
+    expect(rows.indexOf(marks[0] as HTMLElement)).toBeLessThan(answer);
+    expect(rows.indexOf(marks[1] as HTMLElement)).toBe(answer + 1);
+  },
+);

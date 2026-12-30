@@ -445,6 +445,12 @@ export function Transcript({
               const key = rowKey(row);
               if (row.kind === "branch-origin")
                 return <BranchOrigin key={key} title={state.branchedFrom?.title ?? ""} open={openOriginal} />;
+              if (row.kind === "compacted")
+                return (
+                  <p className="branch-origin" data-compacted key={key}>
+                    <span>{t("chat.compacted")}</span>
+                  </p>
+                );
               if (row.kind === "retrieval-notice")
                 return <RetrievalNotice key={key} turnId={row.turnId} limitations={row.limitations} />;
               if (row.kind === "external-group")

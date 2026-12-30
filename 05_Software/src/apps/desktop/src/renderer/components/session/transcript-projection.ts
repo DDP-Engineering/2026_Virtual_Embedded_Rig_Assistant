@@ -64,6 +64,7 @@ type Row =
   | { kind: "group"; id: string; tools: ToolItem[] }
   | { kind: "external-group"; id: string; tools: ToolItem[] }
   | { kind: "branch-origin"; id: string }
+  | { kind: "compacted"; id: string }
   | NoticeRow;
 export const rowKey = (row: Row) =>
   row.kind === "item" ? `${row.item.kind}/${row.item.id}` : `${row.kind}/${row.id}`;
@@ -111,14 +112,18 @@ export function transcriptRows(state: SessionState, detail: ChatDetail): Row[] {
   let group: Extract<Row, { kind: "group" }> | undefined;
   let turnNotices: Map<string, NoticeRow> | undefined;
   let previous: string | null = null;
-  const markOrigin = () => {
-    if (state.branchedFrom?.afterItemId !== previous) return;
-    rows.push({ kind: "branch-origin", id: state.branchedFrom.sessionId });
+  const compacted = new Set(state.compactedAfter);
+  const mark = () => {
+    const before = rows.length;
+    if (previous !== null && compacted.has(previous)) rows.push({ kind: "compacted", id: previous });
+    if (state.branchedFrom?.afterItemId === previous)
+      rows.push({ kind: "branch-origin", id: state.branchedFrom.sessionId });
+    if (rows.length === before) return;
     group = undefined;
     externalGroup = undefined;
   };
   for (const item of state.items) {
-    markOrigin();
+    mark();
     previous = item.id;
     if (
       detail !== "verbose" &&
@@ -188,7 +193,7 @@ export function transcriptRows(state: SessionState, detail: ChatDetail): Row[] {
     if (unavailable)
       notice.limitations.add(unavailable === "revision-conflict" ? "unavailable" : unavailable);
   }
-  markOrigin();
+  mark();
   return rows;
 }
 

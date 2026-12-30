@@ -13,9 +13,11 @@ import { packagedResources } from "./resources.js";
 
 const commandName = packagedResources ? (process.platform === "win32" ? "vera-cli.cmd" : "vera-cli") : "vera";
 
-export const USAGE = `Usage: ${commandName} run --workbench <dir> --prompt <text>
+export const USAGE = `Usage: ${commandName} --version | --help
+  ${commandName} run --workbench <dir> --prompt <text>
   [--session <id>] [--data <dir>] [--key-file <file> | --key-env <NAME>]
   [--format jsonl|pretty]
+  [--permission-mode read-only|ask|auto-edit] (otherwise the mode of the session or the workbench)
   [--approve all|none] (otherwise prompt on TTY; non-TTY denies)
   [--advanced <key>=<value>]... (session Advanced settings, e.g. toolCallsPerTurn=100, autoCompaction=off)
   --provider replay --script <file>
@@ -46,6 +48,9 @@ Workbench chat uses the Desktop profile. Explicit Replay, endpoint and headless 
 Exit codes: 0=end/help, 1=error/aborted/limit, or a request denied because run had neither
 --approve nor a terminal, 2=usage error.`;
 export class UsageError extends Error {}
+/** Bypass is not among them: Desktop asks for a confirmation that a flag cannot give. */
+const runPermissionModes = ["read-only", "ask", "auto-edit"] as const;
+type RunPermissionMode = (typeof runPermissionModes)[number];
 export interface RunOptions {
   kind?: "run";
   workbench: string;
@@ -63,6 +68,7 @@ export interface RunOptions {
   maxOutputTokens?: number;
   advanced?: Record<string, AdvancedValue>;
   approve?: "all" | "none";
+  permissionMode?: RunPermissionMode;
 }
 export type DocumentOptions = {
   workbench: string;
@@ -312,11 +318,16 @@ function catalogCommand(argv: string[]): CatalogOptions {
 export function parseCommand(
   argv: string[],
 ): RunOptions | DocumentOptions | PluginOptions | ScopedPluginOptions | CatalogOptions | undefined {
-  if (argv.length === 1 && ["help", "--help", "-h"].includes(argv[0] ?? "")) return;
+  // "help", or --help right after the command words.
+  if (argv.length === 1 && argv[0] === "help") return;
+  if (["--help", "-h"].includes(argv.find((arg) => arg.startsWith("-")) ?? "")) return;
   if (argv[0] === "index" || argv[0] === "search") return documentCommand(argv);
   if (argv[0] === "plugin") return pluginCommand(argv);
   if (argv[0] === "catalog") return catalogCommand(argv);
-  if (argv[0] !== "run") throw new UsageError("Expected command run, plugin, catalog, index or search.");
+  if (argv[0] !== "run")
+    throw new UsageError(
+      `${argv[0] ? `Unknown command ${argv[0]}. ` : ""}Expected chat, run, index, search, plugin or catalog.`,
+    );
   const parsed = parseSessionOptions(argv.slice(1), "run");
   if (!parsed.prompt) throw new UsageError("run requires --workbench and --prompt.");
   return { ...parsed, prompt: parsed.prompt };
@@ -334,7 +345,7 @@ export function parseSessionOptions(args: string[], command: "run" | "chat") {
       options: Object.fromEntries(
         [
           "workbench",
-          ...(command === "run" ? ["prompt", "format", "approve"] : []),
+          ...(command === "run" ? ["prompt", "format", "approve", "permission-mode"] : []),
           "session",
           "data",
           "key-file",
@@ -393,6 +404,9 @@ export function parseSessionOptions(args: string[], command: "run" | "chat") {
     const approve = text("approve");
     if (approve !== undefined && approve !== "all" && approve !== "none")
       throw new UsageError("Invalid --approve.");
+    const permissionMode = text("permission-mode");
+    if (permissionMode !== undefined && !runPermissionModes.some((mode) => mode === permissionMode))
+      throw new UsageError("Invalid --permission-mode. Use read-only, ask or auto-edit.");
     if (session && !sessionIdSchema.safeParse(session).success) throw new UsageError("Invalid --session.");
     const advanced: Record<string, AdvancedValue> = {};
     for (const flag of (values.advanced as string[] | undefined) ?? []) {
@@ -439,6 +453,7 @@ export function parseSessionOptions(args: string[], command: "run" | "chat") {
       ...(keyFile ? { keyFile: resolve(keyFile) } : {}),
       ...(keyEnv ? { keyEnv } : {}),
       ...(approve ? { approve: approve as NonNullable<RunOptions["approve"]> } : {}),
+      ...(permissionMode ? { permissionMode: permissionMode as RunPermissionMode } : {}),
       ...(Object.keys(advanced).length ? { advanced } : {}),
     };
   } catch (error) {

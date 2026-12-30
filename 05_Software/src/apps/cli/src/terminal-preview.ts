@@ -460,9 +460,12 @@ export async function runPreview(
     }
     screen.requestRender();
   });
+  // Whether Ctrl+C stops the running turn. Without one, or once it was told to stop, it closes chat.
+  let stoppable = false;
   async function send(input: string) {
     if (!session) return;
     editor.disableSubmit = true;
+    stoppable = true;
     awaitingModel = false;
     try {
       working();
@@ -492,6 +495,7 @@ export async function runPreview(
             : displayText(turnFailureText(language, failure)),
         );
     } finally {
+      stoppable = false;
       if (!closed) {
         editor.disableSubmit = false;
         screen.requestRender();
@@ -542,7 +546,10 @@ export async function runPreview(
       return { data: `\x1b[200~${displayText(data.slice(6, -6))}\x1b[201~` };
     }
     if (matchesKey(data, "ctrl+c")) {
-      stop();
+      if (session && stoppable) {
+        stoppable = false;
+        session.stop();
+      } else stop();
       return { consume: true };
     }
     if (!menu && history.navigate(data)) {
@@ -597,6 +604,7 @@ export async function runPreview(
       return { consume: true };
     }
     if (session && editor.disableSubmit && matchesKey(data, "escape")) {
+      stoppable = false;
       session.stop();
       return { consume: true };
     }

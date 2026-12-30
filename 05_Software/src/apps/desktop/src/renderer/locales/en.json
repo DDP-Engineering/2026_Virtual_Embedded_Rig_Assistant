@@ -709,6 +709,7 @@
     "branchNamed": "{{action}}: {{message}}",
     "creatingBranch": "Creating the branch…",
     "branchedFrom": "Branched from {{title}}. Files keep their current content.",
+    "compacted": "VERA summarized earlier messages to fit the model’s context.",
     "attachments": "Attached files",
     "attachImage": "Attach image",
     "imagesTextOnly": "This model only accepts text. It will receive the image file paths.",

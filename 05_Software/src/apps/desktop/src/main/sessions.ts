@@ -4,6 +4,7 @@ import {
   buildSystemPrompt,
   type Clock,
   collectMachineSnapshot,
+  commandShellName,
   type EmbeddingPort,
   gitHead,
   type HelpLibrary,
@@ -125,30 +126,7 @@ export class SessionsHost {
   private programHost: ProgramHost | undefined;
   private shellLabel: string | undefined;
   private async refreshShell(): Promise<void> {
-    const shell = this.programHost?.shell;
-    if (!shell) {
-      this.shellLabel = undefined;
-      return;
-    }
-    await shell.resolve().then(
-      ({ executable, kind }) => {
-        const name = executable
-          .replace(/^.*[\\/]/, "")
-          .replace(/\.exe$/i, "")
-          .toLowerCase();
-        this.shellLabel =
-          name === "pwsh"
-            ? "PowerShell 7 (pwsh)"
-            : name === "powershell"
-              ? "Windows PowerShell 5.1 (no && or ||; use ; and if ($?); give a native program a file argument, not piped text: the pipe can add a byte-order mark)"
-              : kind === "cmd"
-                ? "cmd.exe (one line; use & or &&)"
-                : kind;
-      },
-      () => {
-        this.shellLabel = undefined;
-      },
-    );
+    this.shellLabel = await commandShellName(this.programHost?.shell);
   }
   private programEntries: ProgramPromptEntry[] = [];
   private programKey = "";
