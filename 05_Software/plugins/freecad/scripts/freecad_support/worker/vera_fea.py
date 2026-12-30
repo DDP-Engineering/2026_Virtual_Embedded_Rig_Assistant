@@ -316,7 +316,8 @@ def fea(req):
         import Import
 
         Import.insert(req["model"], doc.Name)
-    obj = _solid(doc, req)
+    source, objects = _solid(doc, req), facts.objects(doc)
+    obj = facts.placed_copy(source, doc)
     shape = obj.Shape
     faces = {}
     selected = []
@@ -436,8 +437,8 @@ def fea(req):
         checks.append({"id": f"limit-{limit}", "status": status, "expected": bound, "measured": value, "tolerance": unit,
                        "detail": f"{field} of the finest mesh against the limit" + ("" if converged else "; not converged, a value below the limit is not a pass")})
     versions = {"freecad": facts.version(), "calculix": req.get("ccxVersion"), "gmsh": req.get("gmshVersion")}
-    return {"freecad": facts.version(), "objects": facts.objects(doc), "checks": checks, "diagnostics": diagnostics,
-            "fea": {"analysis": req["analysis"], "object": obj.Name, "material": req["material"], "faces": selected,
+    return {"freecad": facts.version(), "objects": objects, "checks": checks, "diagnostics": diagnostics,
+            "fea": {"analysis": req["analysis"], "object": source.Name, "material": req["material"], "faces": selected,
                     "levels": levels, "versions": versions,
                     "units": {"length": "mm", "force": "N", "stress": "MPa", "temperature": "degC", "heatFlow": "W"}},
             "files": [(f, "fea-file") for l in levels for f in l.get("files", [])]}

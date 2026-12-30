@@ -1,5 +1,6 @@
 import os
 import re
+import time
 
 import FreeCAD
 import Import
@@ -12,6 +13,7 @@ import vera_measure
 import vera_templates as templates
 
 
+STARTED = time.monotonic()
 _BARE = re.compile(r"\s*[-+]?[0-9.]+(?:[eE][-+]?[0-9]+)?\s*")
 
 
@@ -43,12 +45,19 @@ def open_model(path):
 
 
 def summary(objs):
-    shapes = [o.Shape for o in objs]
+    shapes = [facts.global_shape(o) for o in objs]
     if not shapes:
         return {"solids": 0, "volume": 0.0, "bbox": None}
     compound = Part.makeCompound(shapes)
     return {"solids": sum(len(s.Solids) for s in shapes), "volume": round(sum(s.Volume for s in shapes), 6),
             "bbox": facts.bbox(compound)}
+
+
+def write_step(objs, path):
+    """FreeCAD's STEP export loses the placement of a single object and of every container, so it gets moved copies."""
+    copies = FreeCAD.newDocument("Step")
+    Import.export([facts.placed_copy(obj, copies) for obj in objs], path)
+    FreeCAD.closeDocument(copies.Name)
 
 
 def recompute_errors(doc):
@@ -84,20 +93,36 @@ def _base(req, doc):
             "results": [o.Name for o in facts.results(doc)], "template": facts.template_meta(doc)}
 
 
-def _outputs(req, doc, stem, checks):
+def _outputs(req, doc, stem, diagnostics, before=None):
     out = req["out"]
     os.makedirs(os.path.join(out, "candidate"), exist_ok=True)
     fcstd = os.path.join(out, "candidate", f"{stem}.FCStd")
     step = os.path.join(out, "candidate", f"{stem}.step")
     doc.saveAs(fcstd)
     results = facts.results(doc)
-    Import.export(results, step)
+    write_step(results, step)
     meta = facts.template_meta(doc)
     drawn, scale = vera_drawing.write(doc, results, out, {"name": stem, "run": req["runId"], "freecad": facts.version(),
                                                            "tool": req["tool"], "template": meta["template"] if meta else "",
                                                            "bbox": summary(results)["bbox"]})
     files = [(f"candidate/{stem}.FCStd", "candidate-fcstd"), (f"candidate/{stem}.step", "candidate-step"), *drawn]
-    return files, summary(results), scale
+    return {"files": files, "reopen": summary(results), "scale": scale, "diagnostics": diagnostics,
+            "pictures": _pictures(req, results, diagnostics, before)}
+
+
+def _pictures(req, results, diagnostics, before=None):
+    """Pictures let the agent look at the model; a failure is a warning and never changes the verdict."""
+    pictures = []
+    try:
+        if req.get("testPictures"):
+            raise RuntimeError("forced by a test")
+        import vera_pictures
+
+        remaining = req["timeLimit"] - (time.monotonic() - STARTED)
+        vera_pictures.write([(o.Name, facts.global_shape(o)) for o in results], req["out"], pictures, min(60, remaining / 2), before)
+    except Exception as error:  # noqa: BLE001
+        diagnostics.append(_diag("pictures", "warning", f"Not every picture could be drawn ({type(error).__name__}: {error}); do not claim that the shape was looked at."))
+    return pictures
 
 
 def generate(req):
@@ -113,8 +138,7 @@ def generate(req):
                                     "axes": "x along board length, y along width, z up"}
     if diagnostics:
         return result
-    files, reopen, scale = _outputs(req, doc, req["name"], checks)
-    result.update(files=files, reopen=reopen, scale=scale)
+    result.update(_outputs(req, doc, req["name"], diagnostics))
     return result
 
 
@@ -146,7 +170,7 @@ def inspect(req):
     if req.get("views") and facts.results(doc):
         drawn, scale = vera_drawing.write(doc, facts.results(doc), req["out"], {"name": req["name"], "run": req["runId"], "freecad": facts.version(),
                                                                                "tool": req["tool"], "template": "", "bbox": summary(facts.results(doc))["bbox"]})
-        result.update(files=drawn, scale=scale)
+        result.update(files=drawn, scale=scale, pictures=_pictures(req, facts.results(doc), diagnostics))
     return result
 
 
@@ -234,6 +258,7 @@ def modify(req):
     doc = open_model(req["model"])
     before_objects = {o["name"]: o for o in facts.objects(doc)}
     before_snapshot = facts.snapshot(doc)
+    before_shapes = [(o.Name, facts.global_shape(o)) for o in facts.results(doc)]
     before_parameters = {p["target"]: facts.text(p["value"], p["unit"]) for p in facts.parameters(doc)}
     diagnostics, resolved = [], []
     for change in req["changes"]:
@@ -320,8 +345,7 @@ def modify(req):
                                     for t, v in after_parameters.items() if before_parameters.get(t) != v])
     if any(d["severity"] == "error" for d in diagnostics) or any(c["status"] == "fail" for c in checks):
         return result
-    files, reopen_expected, scale = _outputs(req, doc, req["name"], checks)
-    result.update(files=files, reopen=reopen_expected, scale=scale)
+    result.update(_outputs(req, doc, req["name"], diagnostics, before_shapes))
     return result
 
 
@@ -342,18 +366,18 @@ def export(req):
                    for o in objs if not o.Shape.isValid()]
     fmt, out = req["format"], req["out"]
     os.makedirs(os.path.join(out, "export"), exist_ok=True)
-    compound = Part.makeCompound([o.Shape for o in objs])
+    compound = Part.makeCompound([facts.global_shape(o) for o in objs])
     info = {"format": fmt, "objects": [o.Name for o in objs], "volume": round(sum(o.Shape.Volume for o in objs), 6)}
     files = []
     if fmt == "svg":
         drawn, scale = vera_drawing.write(doc, objs, out, {"name": req["name"], "run": req["runId"], "freecad": facts.version(),
-                                                           "tool": req["tool"], "template": "", "bbox": facts.bbox(compound)})
+                                                           "tool": req["tool"], "template": "", "bbox": summary(objs)["bbox"]})
         return {**_base(req, doc), "export": {**info, "scale": scale}, "files": drawn, "diagnostics": diagnostics}
     stem = "-".join([req["name"], *req["objects"]]) if req.get("objects") else req["name"]
     path = os.path.join(out, "export", f"{stem}.{fmt}")
     checks = []
     if fmt == "step":
-        Import.export(objs, path)
+        write_step(objs, path)
     elif fmt == "brep":
         compound.exportBrep(path)
     else:
@@ -399,15 +423,15 @@ def compare(req):
         if name not in a or name not in b:
             objects.append({"name": name, "only": "first" if name in a else "second"})
             continue
-        fa, fb = facts.shape_facts(a[name].Shape), facts.shape_facts(b[name].Shape)
+        fa, fb = facts.shape_facts(facts.global_shape(a[name])), facts.shape_facts(facts.global_shape(b[name]))
         objects.append({"name": name, "volumeDelta": round(fb["volume"] - fa["volume"], 6), "areaDelta": round(fb["area"] - fa["area"], 6),
                         "bboxDelta": [round(y - x, 6) for x, y in zip(fa["bbox"], fb["bbox"])],
                         "topology": {k: [fa[k], fb[k]] for k in ("solids", "faces", "edges", "vertices") if fa[k] != fb[k]}})
     pa = {p["target"]: facts.text(p["value"], p["unit"]) for p in facts.parameters(first)}
     pb = {p["target"]: facts.text(p["value"], p["unit"]) for p in facts.parameters(second)}
     parameters = [{"target": t, "first": pa.get(t), "second": pb.get(t)} for t in sorted(set(pa) | set(pb)) if pa.get(t) != pb.get(t)]
-    sa = Part.makeCompound([o.Shape for o in a.values()]) if a else None
-    sb = Part.makeCompound([o.Shape for o in b.values()]) if b else None
+    sa = Part.makeCompound([facts.global_shape(o) for o in a.values()]) if a else None
+    sb = Part.makeCompound([facts.global_shape(o) for o in b.values()]) if b else None
     boolean = None
     if sa is not None and sb is not None:
         boolean = {"onlyFirst": round(sa.cut(sb).Volume, 6), "onlySecond": round(sb.cut(sa).Volume, 6), "common": round(sa.common(sb).Volume, 6)}

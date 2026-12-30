@@ -155,3 +155,10 @@ entries:
       ro: Indexarea aplică o nouă dimensiune de fragment și nu mai reia la nesfârșit un fișier în schimbare.
       de: Neue Chunk-Größen gelten sofort, und ständig geänderte Dokumente werden nicht endlos indiziert.
       fr: L’indexation applique la nouvelle taille des segments et ne boucle plus sur un fichier qui change.
+  - category: new
+    topic: { en: FreeCAD, ro: FreeCAD, de: FreeCAD, fr: FreeCAD }
+    text:
+      en: The agent sees pictures of the FreeCAD model it made and checks them before it reports.
+      ro: Agentul vede imagini ale modelului FreeCAD creat și le verifică înainte să raporteze.
+      de: Der Agent sieht Bilder des FreeCAD-Modells, das er erstellt hat, und prüft sie vor dem Bericht.
+      fr: L’agent voit des images du modèle FreeCAD créé et les vérifie avant de rendre compte.

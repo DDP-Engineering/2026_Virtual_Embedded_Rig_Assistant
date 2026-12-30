@@ -1,6 +1,6 @@
 # Conception mécanique FreeCAD
 
-Ce plugin permet à l’agent de concevoir et de contrôler des pièces mécaniques avec FreeCAD. Il génère un boîtier paramétrique pour une carte (fond, parois, entretoises aux trous de fixation, découpes de connecteurs, couvercle) ou une équerre en L, contrôle chaque cote par rapport à des valeurs calculées à partir de vos chiffres, inspecte et valide des modèles FreeCAD et STEP, change des paramètres sur une copie, exporte en STEP, STL, BREP ou en dessin SVG A3 et compare deux modèles. Chaque exécution écrit un nouveau dossier sous `mechanical-results/` avec un fichier de résultat, un rapport et, pour un modèle nouveau ou modifié, un candidat FCStd, son STEP et un dessin.
+Ce plugin permet à l’agent de concevoir et de contrôler des pièces mécaniques avec FreeCAD. Il génère un boîtier paramétrique pour une carte (fond, parois, entretoises aux trous de fixation, découpes de connecteurs, couvercle) ou une équerre en L, contrôle chaque cote par rapport à des valeurs calculées à partir de vos chiffres, inspecte et valide des modèles FreeCAD et STEP, change des paramètres sur une copie, exporte en STEP, STL, BREP ou en dessin SVG A3 et compare deux modèles. Chaque exécution écrit un nouveau dossier sous `mechanical-results/` avec un fichier de résultat, un rapport et, pour un modèle nouveau ou modifié, un candidat FCStd, son STEP, un dessin et des images. L’agent regarde les images avant de rendre compte, si votre modèle d’IA peut voir les images.
 
 ## Ce dont il a besoin
 

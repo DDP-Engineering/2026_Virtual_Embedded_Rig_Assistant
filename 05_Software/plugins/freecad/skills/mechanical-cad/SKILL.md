@@ -33,20 +33,31 @@ named: tell the user which values conflict.
 Report the verdict and the checks: each compares FreeCAD's measured geometry with values computed from the request
 (outer size, wall and floor thickness, board clearance, volumes, standoff and hole axes, cutout openings) and the
 reopen checks of the FCStd and STEP. Give `boardPlacement` (where the board's lower-left corner sits) and point the
-user to `drawing.svg` and `views/iso.svg`, and ask them to open the FCStd in FreeCAD to look at it.
+user to `drawing.svg` and the candidate FCStd.
 
-## 3. Inspect and validate
+## 3. Look before you report
+
+After every new or changed model, open its pictures with `view_image` before you report. They are PNG files in the
+run folder, listed under `pictures`: start with `views/iso.png` and `views/iso-back.png`; after a change compare
+`views/before-iso.png` with `views/iso.png`. Open `views/top.png` or an `views/object-<name>.png` only when these
+leave a question, because every picture costs tokens. Compare with the request: a missing or misplaced feature, a
+feature on the wrong side, wrong proportions, parts that float or overlap. Correct the model first, then report.
+
+Never measure in a picture: dimensions come from the checks. If you cannot see images, or the run has the warning
+`pictures`, say that nobody looked at the shape and ask the user to open the candidate in FreeCAD.
+
+## 4. Inspect and validate
 
 ```text
 freecad-tool inspect --model mech/case.FCStd [--views]
 freecad-tool validate --model mech/case.FCStd
 ```
 
-inspect lists objects, result solids, spreadsheet aliases, named sketch constraints and numeric properties with their
+`--views` adds the drawing and the pictures. inspect lists objects, result solids, spreadsheet aliases, named sketch constraints and numeric properties with their
 expressions - the parameters a change can target. validate recomputes a copy and reports recompute errors, invalid
 shapes and conflicting, malformed or redundant sketch constraints.
 
-## 4. Change parameters
+## 5. Change parameters
 
 ```text
 freecad-tool modify --model mech/case.FCStd --json "{\"changes\": [{\"target\": \"Parameters.componentHeight\", \"value\": \"14 mm\"}]}"
@@ -57,13 +68,13 @@ Lengths and angles need a unit in the value. Change the input alias, never a pro
 diagnostics mean no candidate was written. A passing run shows each parameter before and after, the geometry and
 topology changes and checks that nothing else changed.
 
-## 5. Apply only when asked
+## 6. Apply only when asked
 
 A candidate stays in the run folder. Only when the user asks to apply it, call `apply_candidate` with the run folder
 (and, for a generated model, `target`, a new `.FCStd` path). Ask the user to close the document in FreeCAD first:
 FreeCAD writes no lock file. The write needs approval like any other.
 
-## 6. Check a board in the enclosure
+## 7. Check a board in the enclosure
 
 Run kicad-tool first, on the same board: `kicad-tool inspect --project <board>` and
 `kicad-tool export --project <board> --kind step`. Then:
@@ -79,7 +90,7 @@ footprint or a clearance inside the tolerance band is unknown, never a pass. Nev
 a conflict; propose an enclosure change (modify) instead. `freecad-tool freshness --run <run>` tells whether the board,
 the enclosure or the exports changed since.
 
-## 7. Analyse strength or heat (FEM)
+## 8. Analyse strength or heat (FEM)
 
 ```text
 freecad-tool fea --model mech/bracket.FCStd --json "{\"analysis\": \"static\", \"material\": {\"name\": \"S235\", \"source\": \"EN 10025-2\", \"youngsModulus\": \"210000 MPa\", \"poissonRatio\": 0.3}, \"supports\": [{\"faces\": {\"plane\": \"x\", \"at\": 0}}], \"loads\": [{\"faces\": {\"plane\": \"z\", \"at\": 30}, \"force\": \"50 N\", \"direction\": [0, 0, -1]}], \"mesh\": {\"size\": 3}}"
@@ -92,7 +103,7 @@ force or energy balance, and say plainly when convergence or stress-convergence 
 corner, support edge or point load is a singularity, not a material stress. Results are a model, never a
 certification of the part.
 
-## 8. Export and compare
+## 9. Export and compare
 
 ```text
 freecad-tool export --model mech/case.FCStd --format step|stl|brep|svg [--object Lid]

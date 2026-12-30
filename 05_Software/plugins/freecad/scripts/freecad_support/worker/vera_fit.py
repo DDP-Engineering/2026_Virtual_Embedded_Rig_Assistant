@@ -41,11 +41,13 @@ def _shape(obj):
     return Part.getShape(obj, "", needSubElement=False, refine=False, transform=True)
 
 
-def _datum(enc, req):
+def _datum(enc, req, enclosure):
     if req.get("origin"):
         return Vector(*req["origin"]), "declared"
     sheet = enc.getObject("Parameters")
     if facts.template_meta(enc) and sheet is not None:
+        if any(not obj.getGlobalPlacement().isSame(obj.Placement, 1e-9) for obj in enclosure):
+            raise FitRefusal("datum", "The enclosure stands in a container that was moved, so its own board datum no longer fits; give origin [x, y, z].")
         try:
             values = [sheet.get(alias) for alias in ("boardX", "boardY", "boardZ")]
             return Vector(*[float(facts.quantity(v)[0]) for v in values]), "template"
@@ -135,7 +137,7 @@ def fit(req):
     enclosure = facts.results(enc)
     if not enclosure:
         raise FitRefusal("enclosure", "The enclosure holds no solid.")
-    datum, source = _datum(enc, req)
+    datum, source = _datum(enc, req, enclosure)
     footprints, dims = req["footprints"], req["dimensions"]
     board_doc, body, instances, copper = _board(req["step"], footprints)
     placement = _transform(body, datum, req["rotation"])
@@ -170,7 +172,7 @@ def fit(req):
             wrong.append(footprint["reference"])
     checks.append(_check("board-side", "fail" if wrong else "pass",
                          f"front-side components above the board top, back-side ones below its bottom{': not so for ' + ', '.join(wrong) if wrong else ''}"))
-    shapes = [(o.Name, o.Shape) for o in enclosure]
+    shapes = [(o.Name, facts.global_shape(o)) for o in enclosure]
     board_parts = Part.makeCompound([placed_body, *placed_copper])
     hits = [(name, board_parts.common(s).Volume) for name, s in shapes]
     hits = [(n, v) for n, v in hits if v > VOLUME]
@@ -255,7 +257,7 @@ def fit(req):
     parts = []
     for obj in enclosure:
         item = assembly.addObject("Part::Feature", obj.Name)
-        item.Shape = obj.Shape.copy()
+        item.Shape = facts.global_shape(obj)
         parts.append(item)
     board_obj = assembly.addObject("Part::Feature", "Board")
     board_obj.Shape = Part.makeCompound([placed_body, *placed_copper])

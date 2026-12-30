@@ -99,7 +99,7 @@ def _parser() -> argparse.ArgumentParser:
             source.add_argument("--json", action=_Once, metavar="TEXT")
             source.add_argument("--input", action=_Once, metavar="FILE")
         if name == "inspect":
-            command.add_argument("--views", action="store_true", help="also write drawing.svg and views/")
+            command.add_argument("--views", action="store_true", help="also write drawing.svg and views/ (SVG and PNG)")
         if name == "export":
             command.add_argument("--format", action=_Once, required=True, choices=("step", "stl", "brep", "svg"))
             command.add_argument("--object", dest="objects", action=_Once, metavar="NAME")
@@ -340,7 +340,8 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
         sources.append({"path": shown, "role": role, "sha256": _sha(path), "bytes": path.stat().st_size})
     stem = payload.get("name") or (models[0][0].stem if models else "model")
     stem = re.sub(r"[^A-Za-z0-9._-]", "_", stem)[:64] or "model"
-    req: dict[str, Any] = {"operation": operation, "out": str(out), "runId": run_id, "tool": f"{TOOL} {VERSION}", "name": stem, **payload}
+    req: dict[str, Any] = {"operation": operation, "out": str(out), "runId": run_id, "tool": f"{TOOL} {VERSION}", "name": stem,
+                           "timeLimit": args.time_limit, **payload}
     if copies:
         req["model"] = copies[0]
         req["models"] = copies
@@ -351,6 +352,8 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
         req.update(ccxVersion=tools.get("ccx"), gmshVersion=tools.get("gmsh"), work=str(work / "fea"))
     if os.environ.get("VERA_TEST") == "1" and os.environ.get("VERA_FREECAD_TEST_SLEEP"):
         req["testSleep"] = float(os.environ["VERA_FREECAD_TEST_SLEEP"])
+    if os.environ.get("VERA_TEST") == "1" and os.environ.get("VERA_FREECAD_TEST_PICTURES"):
+        req["testPictures"] = True
     response = engine.run(freecad, work, req, log, args.time_limit)
     if not response.get("ok"):
         if response.get("refused"):
@@ -390,7 +393,7 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
                               "units": "mm", "request": request_info, "sources": sources,
                               "documents": [s for s in scans if s] or None}
     for key in ("template", "structure", "boardPlacement", "objects", "results", "parameters", "checks", "diagnostics", "changes",
-                "parameterChanges", "geometry", "topology", "comparison", "export", "scale", "fit", "fea"):
+                "parameterChanges", "geometry", "topology", "comparison", "export", "scale", "pictures", "fit", "fea"):
         if response.get(key) is not None:
             result[key] = response[key]
     if operation == "generate":
@@ -419,8 +422,8 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
                     "checks": {"pass": sum(1 for c in checks if c.get("status") == "pass"), "fail": len(failed), "unknown": len(unknown)},
                     "failed": failed, "unknown": unknown,
                     "diagnostics": [d for d in result.get("diagnostics", []) if d.get("severity") != "info"][:20],
-                    "files": [f["path"] for f in result["files"]]})
-    for key in ("boardPlacement", "scale", "export"):
+                    "files": [f["path"] for f in result["files"] if not f["path"].endswith(".png")]})
+    for key in ("boardPlacement", "scale", "export", "pictures"):
         if key in result:
             summary[key] = result[key]
     if "comparison" in result:

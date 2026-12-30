@@ -1,6 +1,6 @@
 # FreeCAD mechanical design
 
-This plugin lets the agent design and check mechanical parts with FreeCAD. It generates a parametric enclosure for a board (floor, walls, standoffs at the mounting holes, connector cutouts, lid) or an L bracket, checks every dimension against values computed from your numbers, inspects and validates FreeCAD and STEP models, changes parameters on a copy, exports STEP, STL, BREP or an A3 SVG drawing and compares two models. Every run writes a new folder under `mechanical-results/` with a result file, a report and, for new or changed models, a candidate FCStd, its STEP and a drawing.
+This plugin lets the agent design and check mechanical parts with FreeCAD. It generates a parametric enclosure for a board (floor, walls, standoffs at the mounting holes, connector cutouts, lid) or an L bracket, checks every dimension against values computed from your numbers, inspects and validates FreeCAD and STEP models, changes parameters on a copy, exports STEP, STL, BREP or an A3 SVG drawing and compares two models. Every run writes a new folder under `mechanical-results/` with a result file, a report and, for new or changed models, a candidate FCStd, its STEP, a drawing and pictures. The agent looks at the pictures before it reports, if your model can see images.
 
 ## What it needs
 

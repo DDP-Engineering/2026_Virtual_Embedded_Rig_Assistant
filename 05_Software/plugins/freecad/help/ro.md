@@ -1,6 +1,6 @@
 # Proiectare mecanică FreeCAD
 
-Acest plugin îi permite agentului să proiecteze și să verifice piese mecanice cu FreeCAD. Generează o carcasă parametrică pentru o placă (fund, pereți, distanțiere la găurile de prindere, decupaje pentru conectori, capac) sau un suport în L, verifică fiecare dimensiune față de valori calculate din numerele tale, inspectează și validează modele FreeCAD și STEP, schimbă parametri pe o copie, exportă STEP, STL, BREP sau un desen SVG A3 și compară două modele. Fiecare rulare scrie un folder nou în `mechanical-results/`, cu un fișier de rezultat, un raport și, pentru modele noi sau modificate, un candidat FCStd, STEP-ul lui și un desen.
+Acest plugin îi permite agentului să proiecteze și să verifice piese mecanice cu FreeCAD. Generează o carcasă parametrică pentru o placă (fund, pereți, distanțiere la găurile de prindere, decupaje pentru conectori, capac) sau un suport în L, verifică fiecare dimensiune față de valori calculate din numerele tale, inspectează și validează modele FreeCAD și STEP, schimbă parametri pe o copie, exportă STEP, STL, BREP sau un desen SVG A3 și compară două modele. Fiecare rulare scrie un folder nou în `mechanical-results/`, cu un fișier de rezultat, un raport și, pentru modele noi sau modificate, un candidat FCStd, STEP-ul lui, un desen și imagini. Agentul se uită la imagini înainte să raporteze, dacă modelul AI ales poate vedea imagini.
 
 ## Ce îi trebuie
 

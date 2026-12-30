@@ -31,7 +31,7 @@ user's action and never redistributes it.
    and `-u` for this (observed), so safe mode is the isolation. The time limit (`--time-limit`, 5..1800 s, default
    300) kills FreeCAD's process tree.
 3. generate and modify save the candidate (`candidate/<name>.FCStd`, `candidate/<name>.step`), write `drawing.svg`
-   and `views/`, then a second FreeCAD process reopens both files; a candidate whose solids, volume or bounding box
+   and `views/` (SVG views and PNG pictures for the agent), then a second FreeCAD process reopens both files; a candidate whose solids, volume or bounding box
    differ is a failed run (exit 3). modify keeps the source's `GuiDocument.xml` (colours, visibility), which
    FreeCAD's console does not write.
 4. The source hashes are checked again; the staging folder becomes `<results>/<run-id>/` by one rename. A failure,
@@ -40,6 +40,15 @@ user's action and never redistributes it.
 
 `state.json` (kind `freecad-state`) is written only for a passing generate or modify; the core `apply_candidate` tool
 writes the candidate over the source (modify) or to a new `.FCStd` path (generate) after approval.
+
+## Pictures
+
+`worker/vera_pictures.py` draws the PNG files that `view_image` can open: it triangulates each shape where the document
+places it, projects the triangles and edges and fills them into a depth buffer with FreeCAD's own numpy. FreeCAD's renderer is not used: in
+the console, 1.1 crashes without a Qt application and 26.3 has no function that gives an object's scene. A picture
+takes about half a second. Pictures may use 60 s and at most half of what is left of the time limit; work that would
+not fit is not started. Too many triangles, too little time or any other failure gives the warning `pictures` and
+leaves the verdict as it is. A picture shows form and placement; dimensions come from the checks.
 
 ## Templates
 

@@ -30,7 +30,7 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
   `--object`, `--views`, `--run-id`, `--results-dir` (default `mechanical-results`), `--time-limit` (5..1800 s).
   Exit 0 completed (verdict pass, fail, unknown or not-evaluated), 2 refused, 3 failed.
 - Run folder: `result.json` (kind `freecad-result`), `report.md`, `freecad.log`, `candidate/<name>.FCStd|.step`,
-  `drawing.svg`, `views/*.svg`, `export/*`, `state.json` (kind `freecad-state`, passing generate/modify only).
+  `drawing.svg`, `views/*.svg`, `views/*.png` (listed in `pictures`), `export/*`, `state.json` (kind `freecad-state`, passing generate/modify only).
 - `apply_candidate {run, target?}`: modify replaces the source FCStd; generate creates `target` (a new `.FCStd`).
 - Programs: `freecadcmd` (find; Windows pinned FreeCAD 1.1.4 7z download), `freecad-tool` (`uses: [freecadcmd]`).
 
@@ -62,6 +62,7 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 | Template geometry | `worker/vera_build.py`, `worker/vera_measure.py` | `freecad.test.ts` generate tests (hand values in `tests/fixtures/freecad/README.md`) |
 | Modify, inspect, validate, export, compare | `worker/vera_ops.py`, `worker/vera_facts.py` | the matching `freecad.test.ts` case |
 | Drawing sheet | `worker/vera_drawing.py` | drawing test |
+| PNG pictures for the agent | `worker/vera_pictures.py` | picture tests |
 | Document rules | `freecad_support/document.py` | hostile-document test |
 | Process, staging, time limit | `freecad_support/engine.py`, `cli.py` | time-limit and reopen tests |
 | Board fit checks | `freecad_support/fit.py`, `worker/vera_fit.py` | `freecad.test.ts` "fit with FreeCAD" (fixture `tests/fixtures/freecad/fit-board`) |
@@ -73,7 +74,7 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 - `REQ-DATA-10208140` — programs, rules, command line, document rules, templates, run folder and formats.
 - `REQ-FUNC-fd678c98` inspect; `REQ-FUNC-810a736e` validate; `REQ-FUNC-681d8093` export; `REQ-FUNC-b2efac82` compare.
 - `REQ-FUNC-6bcfe1ea` enclosure and `REQ-FUNC-1a5dd00f` bracket with independent checks; `REQ-FUNC-801c0cc9` reopen;
-  `REQ-FUNC-6b5ff17a` drawing.
+  `REQ-FUNC-6b5ff17a` drawing; `REQ-FUNC-fbbad301` pictures, a failure is only a warning.
 - `REQ-FUNC-d89c5ca7` modify with diffs; `REQ-FUNC-b76fb22a` template rules; `REQ-FUNC-dc95c47e` unmapped and
   expression-bound targets.
 - `REQ-SEC-4d378493` document rules; `REQ-SEC-b0a5fc73` safe mode on a copy, direct commands blocked;
@@ -99,7 +100,7 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 - `freecad_support/templates.py` — template requests, rules, aliases, expected values (copied into the worker).
 - `freecad_support/report.py` — result.json, report.md, printed summary; `workspace.py` — shared path rules (copy).
 - `freecad_support/worker/worker_main.py`, `vera_ops.py`, `vera_facts.py`, `vera_build.py`, `vera_measure.py`,
-  `vera_drawing.py` — FreeCAD-side operations.
+  `vera_drawing.py`, `vera_pictures.py` (triangles and edges drawn with numpy) — FreeCAD-side operations.
 - `05_Software/src/libraries/core/src/tools/apply-candidate.ts`, `fcstd.ts` — FreeCAD candidate apply, Document.xml read.
 - `05_Software/tests/plugins/freecad.test.ts`, `tests/fixtures/freecad/` (with `fit-board/`), `tests/support/make-freecad-fixtures.py`,
   `tests/support/make-freecad-fit-board.py`.

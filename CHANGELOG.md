@@ -6,6 +6,10 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+### Added
+
+- freecad 0.5.0: runs write PNG pictures of the model, and the agent looks at them before it reports.
+
 ### Changed
 
 - "Thinking…" in the chat shows the seconds since the model began this reasoning.
@@ -75,6 +79,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - The update files no longer list the portable zip twice, and the unused `alpha` channel files are gone.
 - Uninstalling VERA on Windows also deletes the installer kept for the next update.
 - The Catalog URL hint and the help no longer mention a default plugin catalog; VERA has none.
+- freecad 0.5.0: files, pictures, comparison, board fit and FEM use a part where its container places it.
 
 ## [0.16.1] - 2026-12-28
 

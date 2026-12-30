@@ -5,6 +5,7 @@ import { cp, mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inflateSync } from "node:zlib";
 import * as core from "@vera/core";
 import { classifyCommand, type PluginManifest, validatePluginManifest } from "@vera/shared";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
@@ -90,12 +91,61 @@ async function bench() {
 async function folder(dir: string, doc: Result): Promise<Result> {
   return JSON.parse(await readFile(join(dir, doc.folder, "result.json"), "utf8")) as Result;
 }
+/** Reads a picture the plugin wrote (8-bit RGB, no row filter); places are shares of the width and height. */
+async function picture(path: string) {
+  const data = await readFile(path);
+  const [width, height] = [data.readUInt32BE(16), data.readUInt32BE(20)];
+  const idat = data.indexOf("IDAT");
+  const raw = inflateSync(data.subarray(idat + 4, idat + 4 + data.readUInt32BE(idat - 4)));
+  const where = (test: (red: number, green: number, blue: number) => boolean, inner = 0) => {
+    const found = { count: 0, x: 0, y: 0, left: width, right: 0, top: height, bottom: 0 };
+    for (let y = Math.ceil(height * inner); y < height * (1 - inner); y++)
+      for (let x = Math.ceil(width * inner); x < width * (1 - inner); x++) {
+        const at = y * (width * 3 + 1) + 1 + x * 3;
+        if (!test(raw[at] as number, raw[at + 1] as number, raw[at + 2] as number)) continue;
+        found.count++;
+        found.x += x / width;
+        found.y += y / height;
+        found.left = Math.min(found.left, x);
+        found.right = Math.max(found.right, x);
+        found.top = Math.min(found.top, y);
+        found.bottom = Math.max(found.bottom, y);
+      }
+    return { ...found, x: found.x / found.count, y: found.y / found.count };
+  };
+  const drawn = where((red, green, blue) => red + green + blue < 3 * 255);
+  return {
+    size: [width, height],
+    where,
+    filled: drawn.count / (width * height),
+    width: drawn.right - drawn.left,
+    height: drawn.bottom - drawn.top,
+  };
+}
+const dark = (red: number, green: number, blue: number) => Math.max(red, green, blue) < 60;
+/** The second object's colour. */
+const orange = (red: number, _green: number, blue: number) => red > blue + 30;
 const check = (result: Result, id: string) => (result.checks ?? []).find((c) => c.id === id) as Check;
 const area = (l: number, w: number, r: number) => l * w - (r > 0 ? (4 - Math.PI) * r * r : 0);
 async function variant(dir: string, from: string, to: string, edit: (xml: string) => string) {
   const entries = unzipSync(new Uint8Array(await readFile(join(dir, from))));
   entries["Document.xml"] = strToU8(edit(strFromU8(entries["Document.xml"] as Uint8Array)));
   await writeFile(join(dir, to), zipSync(entries));
+}
+
+/** Runs a Python script in FreeCAD that ends by saving a document. */
+async function build(dir: string, name: string, code: string) {
+  const end = `
+doc.recompute()
+doc.saveAs("${name}.FCStd")
+sys.stdout.flush()
+os._exit(0)
+`;
+  const start =
+    'import os, sys\nimport FreeCAD\nfrom FreeCAD import Placement, Rotation, Vector as V\ndoc = FreeCAD.newDocument("Built")\n';
+  await writeFile(join(dir, `${name}.py`), start + code + end);
+  const args = ["--safe-mode", `${name}.py`];
+  spawnSync(freecad as string, args, { cwd: dir, stdio: "ignore", timeout: 60_000 });
 }
 
 beforeAll(async () => {
@@ -510,6 +560,115 @@ describe.runIf(freecad)("with FreeCAD", () => {
     expect(svg).toContain(">66<");
   });
 
+  it("draws pictures of the model from two corners, from above and of each object (REQ-FUNC-fbbad301)", async () => {
+    const pictures = enclosure.pictures as { path: string; shows: string }[];
+    expect(pictures.map((p) => p.path)).toEqual([
+      "views/iso.png",
+      "views/iso-back.png",
+      "views/top.png",
+      "views/object-Base.png",
+      "views/object-Lid.png",
+    ]);
+    for (const { path, shows } of pictures) {
+      const seen = await picture(join(dir, "mechanical-results/enclosure", path));
+      expect(seen.size, path).toEqual([1024, 768]);
+      expect(seen.filled, path).toBeGreaterThan(0.15);
+      expect(seen.filled, path).toBeLessThan(0.95);
+      expect(seen.where(dark).count, path).toBeGreaterThan(1000);
+      expect(shows).toMatch(/^(the model|only Base|only Lid), seen from /);
+    }
+    const summary = run(dir, ["inspect", "--model", model("enclosure", "sensor-box"), "--views"]).doc;
+    expect((summary.pictures as { path: string }[]).map((p) => p.path)).toContain("views/iso.png");
+    expect((summary.files as string[]).filter((path) => path.endsWith(".png"))).toEqual([]);
+    expect(summary.files).toContain("views/iso.svg");
+  });
+
+  it("draws every part where the document shows it, and nothing that a surface hides (REQ-FUNC-fbbad301)", async () => {
+    const home = await realpath(await mkdtemp(join(tmpdir(), "vera-pictures-")));
+    const code = `
+import json, os, sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, ${JSON.stringify(join(source, "scripts/freecad_support/worker"))})
+import FreeCAD, Part, vera_facts, vera_pictures
+from FreeCAD import Vector as V
+def draw(name, results, seconds=60):
+    pictures = []
+    try:
+        vera_pictures.write(results, name, pictures, seconds)
+        return [p["path"] for p in pictures]
+    except vera_pictures.PictureError as error:
+        return [str(error), len(pictures)]
+said = {}
+said["boss"] = draw("boss", [("Plate", Part.makeBox(60, 40, 5)), ("Boss", Part.makeCylinder(3, 2, V(50, 30, 5)))])
+said["sheet"] = draw("sheet", [("Sheet", Part.makeBox(1200, 800, 1.5).cut(Part.makeBox(300, 200, 0.7, V(450, 300, 0))))])
+knob = Part.makeCylinder(8, 10).cut(Part.makeCylinder(1.6, 10))
+said["knob"] = draw("knob", [("Knob", knob)])
+said["panel"] = draw("panel", [("Knob", knob), ("Panel", Part.makeBox(600, 400, 3, V(50, 0, 0)))])
+doc = FreeCAD.newDocument("Placed")
+for index in (0, 1):
+    part, box = doc.addObject("App::Part", "Part"), doc.addObject("Part::Box", "Box")
+    box.Length = box.Width = box.Height = 30
+    part.addObject(box)
+    part.Placement.Base = V(60 * index, 0, 0)
+doc.recompute()
+said["placed"] = draw("placed", [(o.Name, vera_facts.global_shape(o)) for o in vera_facts.results(doc)])
+said["late"] = draw("late", [("Plate", Part.makeBox(60, 40, 5))], 0.5)
+holes = Part.makeCompound([Part.makeCylinder(1, 5, V(5 + 4 * x, 5 + 4 * y, 0)) for x in range(12) for y in range(8)])
+said["many"] = draw("many", [(f"Plate{i}", Part.makeBox(60, 40, 5).cut(holes)) for i in range(30)], 10)
+with open("said.json", "w") as handle:
+    json.dump(said, handle)
+sys.stdout.flush()
+os._exit(0)
+`;
+    try {
+      await writeFile(join(home, "probe.py"), code);
+      const done = spawnSync(freecad as string, ["--safe-mode", "probe.py"], {
+        cwd: home,
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "pipe"],
+        timeout: 120_000,
+      });
+      const said = JSON.parse(
+        await readFile(join(home, "said.json"), "utf8").catch(() => `"${done.stdout + done.stderr}"`),
+      );
+      const view = (folder: string, name: string) => picture(join(home, folder, "views", `${name}.png`));
+      const top = (await view("boss", "top")).where(orange);
+      expect(top.x).toBeGreaterThan(0.7);
+      expect(top.y).toBeLessThan(0.4);
+      const iso = (await view("boss", "iso")).where(orange);
+      expect(iso.count).toBeGreaterThan(500);
+      expect(iso.x).toBeGreaterThan(0.7);
+      expect((await view("boss", "iso-back")).where(orange).count).toBe(0);
+      expect((await view("sheet", "top")).where(dark, 0.2).count).toBe(0);
+      expect((await view("sheet", "iso-back")).where(dark, 0.3).count).toBeGreaterThan(300);
+      expect(await readFile(join(home, "panel/views/object-Knob.png"))).toEqual(
+        await readFile(join(home, "knob/views/iso.png")),
+      );
+      const placed = await view("placed", "top");
+      expect(placed.width / placed.height).toBeCloseTo(3, 1);
+      expect(said.late).toEqual(["there was not enough time to draw them", 0]);
+      expect(said.many).toEqual(["there was not enough time to draw them", 0]);
+    } finally {
+      await rm(home, { recursive: true, force: true });
+    }
+  }, 180_000);
+
+  it("keeps a passing run with a warning when the pictures cannot be drawn (REQ-FUNC-fbbad301)", () => {
+    const change = '{"changes":[{"target":"Parameters.wall","value":"2.5 mm"}]}';
+    const args = ["modify", "--model", model("enclosure", "sensor-box"), "--json", change];
+    const done = run(dir, args, { VERA_TEST: "1", VERA_FREECAD_TEST_PICTURES: "1" });
+    expect(done.code, done.stdout).toBe(0);
+    expect(done.doc.verdict).toBe("pass");
+    expect(done.doc.pictures).toEqual([]);
+    expect(done.doc.diagnostics).toEqual([
+      expect.objectContaining({
+        code: "pictures",
+        severity: "warning",
+        message: expect.stringContaining("forced"),
+      }),
+    ]);
+  });
+
   it("inspects FCStd and STEP models without changing them (REQ-FUNC-fd678c98, REQ-SEC-b0a5fc73)", async () => {
     const fcstd = model("enclosure", "sensor-box");
     const before = sha256(await readFile(join(dir, fcstd)));
@@ -579,9 +738,82 @@ describe.runIf(freecad)("with FreeCAD", () => {
     );
     const base = (result.objects as { name: string; bbox: number[] }[]).find((o) => o.name === "Base");
     expect(base?.bbox[5]).toBeCloseTo(22.6, 6);
+    const views = join(dir, "mechanical-results/taller/views");
+    const [after, earlier] = [
+      await picture(join(views, "iso.png")),
+      await picture(join(views, "before-iso.png")),
+    ];
+    expect(earlier.width).toBe(after.width);
+    expect(earlier.height).toBeLessThan(after.height);
+    expect((result.pictures as { path: string }[]).map((p) => p.path)).toEqual(
+      expect.arrayContaining(["views/before-iso-back.png", "views/before-top.png", "views/object-Lid.png"]),
+    );
     const state = JSON.parse(await readFile(join(dir, "mechanical-results/taller/state.json"), "utf8"));
     expect(state.source).toEqual({ path: fcstd, sha256: before });
     expect(sha256(await readFile(join(dir, fcstd)))).toBe(before);
+  });
+
+  it("changes and exports parts that stand inside moved containers (REQ-FUNC-d89c5ca7, REQ-FUNC-681d8093)", async () => {
+    await build(
+      dir,
+      "placed",
+      `
+body = doc.addObject("PartDesign::Body", "Body")
+body.Placement.Base = V(40, 0, 0)
+body.newObject("PartDesign::AdditiveBox", "Pad")
+part = doc.addObject("App::Part", "Group")
+part.Placement = Placement(V(0, 0, 100), Rotation(V(0, 0, 1), 90))
+box = doc.addObject("Part::Box", "Block")
+box.Placement.Base = V(7, 0, 0)
+part.addObject(box)`,
+    );
+    const change = '{"changes":[{"target":"Block.Length","value":"20 mm"}]}';
+    const changed = run(dir, ["modify", "--model", "placed.FCStd", "--json", change, "--run-id", "placed"]);
+    expect(changed.code, changed.stdout).toBe(0);
+    expect(changed.doc.verdict, changed.stdout).toBe("pass");
+    const step = await folder(
+      dir,
+      run(dir, ["inspect", "--model", model("placed", "placed", "step"), "--run-id", "placed-step"]).doc,
+    );
+    const boxes = Object.fromEntries(
+      (step.objects as { label: string; bbox?: number[] }[]).map((o) => [
+        o.label,
+        o.bbox?.map((value) => Math.round(value * 1e6) / 1e6 + 0),
+      ]),
+    );
+    expect(boxes.Pad).toEqual([40, 0, 0, 50, 10, 10]);
+    expect(boxes.Block).toEqual([-10, 7, 100, 0, 27, 110]);
+    const whole = run(dir, [
+      ...["export", "--model", "placed.FCStd", "--format", "step", "--run-id", "placed-whole"],
+    ]);
+    expect(whole.code, whole.stdout).toBe(0);
+    const same = await folder(
+      dir,
+      run(dir, [
+        ...["compare", "--model", "placed.FCStd", "--run-id", "placed-same"],
+        ...["--model", "mechanical-results/placed-whole/export/placed.step"],
+      ]).doc,
+    );
+    expect((same.comparison as { boolean: unknown }).boolean).toEqual({
+      onlyFirst: 0,
+      onlySecond: 0,
+      common: 2000,
+    });
+    const single = run(dir, [
+      ...["export", "--model", "placed.FCStd", "--object", "Block", "--format", "step"],
+      ...["--run-id", "placed-block"],
+    ]);
+    expect(single.code, single.stdout).toBe(0);
+    const again = await folder(
+      dir,
+      run(dir, [
+        ...["inspect", "--model", "mechanical-results/placed-block/export/placed-Block.step"],
+        ...["--run-id", "placed-block-step"],
+      ]).doc,
+    );
+    expect((again.objects as { bbox?: number[] }[])[0]?.bbox?.map((v) => Math.round(v) + 0)).toEqual([
+      -10, 7, 100, 0, 17, 110,
+    ]);
   });
 
   it("reports unmapped, expression-bound, unit-less and rule-breaking changes without a candidate (REQ-FUNC-dc95c47e, REQ-FUNC-b76fb22a)", async () => {
@@ -783,6 +1015,45 @@ describe.runIf(freecad)("fit with FreeCAD", () => {
     expect(components.find((c) => c.ref === "J1")).toMatchObject({ modelled: true, position: [33, 7, 7] });
     const roles = (passing.sources as { role: string }[]).map((s) => s.role);
     expect(roles).toEqual(["enclosure", "board-step", "kicad-inspect", "kicad-export", "kicad-board"]);
+  });
+
+  it("finds a collision with a part that stands inside a moved container (REQ-FUNC-2e4ca772)", async () => {
+    await build(
+      dir,
+      "moved",
+      `
+part = doc.addObject("App::Part", "Group")
+part.Placement.Base = V(1000, 0, 0)
+block = doc.addObject("Part::Box", "Block")
+block.Length, block.Width, block.Height = 200, 200, 20
+part.addObject(block)`,
+    );
+    const seen = await folder(dir, run(dir, ["inspect", "--model", "moved.FCStd", "--run-id", "seen"]).doc);
+    const box = (seen.objects as { name: string; bbox: number[] }[]).find((o) => o.name === "Block")?.bbox;
+    expect(box).toEqual([1000, 0, 0, 1200, 200, 20]);
+    const inside = fitRun("moved.FCStd", "fit-inside", JSON.stringify({ origin: [1020, 20, 5] }));
+    const result = await folder(dir, inside.doc);
+    for (const id of ["collision-board", "collision-J1", "collision-C1"])
+      expect(check(result, id)?.status, id).toBe("fail");
+
+    await build(
+      dir,
+      "moved-enclosure",
+      `
+FreeCAD.closeDocument(doc.Name)
+doc = FreeCAD.openDocument("${good}")
+part = doc.addObject("App::Part", "Group")
+part.Placement.Base = V(100, 0, 0)
+part.addObjects([doc.Base, doc.Lid])`,
+    );
+    const shifted = fitRun("moved-enclosure.FCStd", "fit-shifted");
+    expect(shifted.code, shifted.stdout).toBe(2);
+    expect(shifted.doc.errors?.[0]).toMatchObject({ code: "datum" });
+    expect(shifted.doc.errors?.[0]?.message).toMatch(/moved.*give origin/);
+    const declared = JSON.stringify({ ...JSON.parse(connectors), origin: [103, 3, 7] });
+    const placed = await folder(dir, fitRun("moved-enclosure.FCStd", "fit-placed", declared).doc);
+    const states = (r: Result) => (r.checks ?? []).map((c) => [c.id, c.status]);
+    expect(states(placed)).toEqual(states(passing));
   });
 
   it("detects a collision, a displaced hole and a blocked connector with objects and distances (REQ-FUNC-2e4ca772, REQ-FUNC-4e26e49d, REQ-FUNC-223a2de8)", async () => {
@@ -1008,6 +1279,34 @@ describe.runIf(freecad)("fea with FreeCAD", () => {
     if (dir) await rm(dir, { recursive: true, force: true });
   });
   const levels = (result: Result) => (result.fea as { levels: Level[] }).levels;
+
+  it("analyses a beam inside a moved container where the document shows it (REQ-FUNC-425e7067)", async () => {
+    await build(
+      dir,
+      "moved-beam",
+      `
+body = doc.addObject("PartDesign::Body", "Body")
+body.Placement = Placement(V(40, 0, 0), Rotation(V(0, 0, 1), 90))
+pad = body.newObject("PartDesign::AdditiveBox", "Pad")
+pad.Length, pad.Width, pad.Height = 100, 10, 10`,
+    );
+    const request = {
+      ...statics,
+      supports: [{ faces: { plane: "y", at: 0 } }],
+      loads: [{ faces: { plane: "y", at: 100 }, force: "100 N", direction: [0, 0, -1] }],
+      probes: [{ name: "tip", point: [35, 100, 5] }],
+      refinement: 1,
+    };
+    const args = ["--model", "moved-beam.FCStd", "--json", JSON.stringify(request), "--run-id", "moved-beam"];
+    const r = run(dir, ["fea", ...args]);
+    expect(r.code, r.stdout).toBe(0);
+    const [level] = levels(await folder(dir, r.doc));
+    const [still] = levels(solidRun);
+    expect(level?.probes?.[0]?.node[1]).toBeCloseTo(100, 3);
+    const tip = level?.probes?.[0]?.displacement ?? 0;
+    expect(tip / (still?.probes?.[0]?.displacement ?? 0)).toBeCloseTo(1, 2);
+    expect(level?.reaction?.value[2]).toBeCloseTo(100, 3);
+  }, 300_000);
 
   it("solves the cantilever within 1 % of the analytic deflection with balanced reactions (REQ-FUNC-425e7067, REQ-FUNC-71bc1f46)", () => {
     const analytic = (100 * 100 ** 3) / ((3 * 210000 * 10 ** 4) / 12);

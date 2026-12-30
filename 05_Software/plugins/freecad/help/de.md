@@ -1,6 +1,6 @@
 # FreeCAD-Mechanikkonstruktion
 
-Mit diesem Plugin entwirft und prüft der Agent mechanische Teile mit FreeCAD. Es erzeugt ein parametrisches Gehäuse für eine Platine (Boden, Wände, Abstandshalter an den Befestigungslöchern, Steckerausschnitte, Deckel) oder einen L-Winkel, prüft jedes Maß gegen Werte, die aus Ihren Zahlen berechnet werden, untersucht und prüft FreeCAD- und STEP-Modelle, ändert Parameter an einer Kopie, exportiert STEP, STL, BREP oder eine A3-SVG-Zeichnung und vergleicht zwei Modelle. Jeder Lauf schreibt einen neuen Ordner unter `mechanical-results/` mit einer Ergebnisdatei, einem Bericht und, für neue oder geänderte Modelle, einem FCStd-Kandidaten, seinem STEP und einer Zeichnung.
+Mit diesem Plugin entwirft und prüft der Agent mechanische Teile mit FreeCAD. Es erzeugt ein parametrisches Gehäuse für eine Platine (Boden, Wände, Abstandshalter an den Befestigungslöchern, Steckerausschnitte, Deckel) oder einen L-Winkel, prüft jedes Maß gegen Werte, die aus Ihren Zahlen berechnet werden, untersucht und prüft FreeCAD- und STEP-Modelle, ändert Parameter an einer Kopie, exportiert STEP, STL, BREP oder eine A3-SVG-Zeichnung und vergleicht zwei Modelle. Jeder Lauf schreibt einen neuen Ordner unter `mechanical-results/` mit einer Ergebnisdatei, einem Bericht und, für neue oder geänderte Modelle, einem FCStd-Kandidaten, seinem STEP, einer Zeichnung und Bildern. Der Agent sieht sich die Bilder an, bevor er berichtet, wenn Ihr KI-Modell Bilder verarbeiten kann.
 
 ## Was es braucht
 

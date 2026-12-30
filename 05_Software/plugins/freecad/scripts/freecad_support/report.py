@@ -97,6 +97,8 @@ def markdown(result: dict[str, Any]) -> str:
         if len(parameters) > 200:
             lines.append(f"\n{len(parameters) - 200} more in result.json.")
         lines.append("")
+    if result.get("pictures"):
+        lines += ["## Pictures", ""] + [f"- `{p['path']}`: {p['shows']}" for p in result["pictures"]] + [""]
     if result.get("files"):
         lines += ["## Files", ""] + [f"- `{f['path']}` ({f['bytes']} bytes)" for f in result["files"]] + [""]
     lines += ["## Limits", ""] + [f"- {text}" for text in LIMITS] + [""]

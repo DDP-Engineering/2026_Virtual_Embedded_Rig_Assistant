@@ -41,6 +41,15 @@ def placement(obj):
             "axis": [rnd(axis.x), rnd(axis.y), rnd(axis.z)], "angle": rnd(math.degrees(p.Rotation.Angle), 6)}
 
 
+def global_shape(obj):
+    """The shape where the document shows it: obj.Shape leaves out the containers that the object is in."""
+    if obj.Shape.isNull():
+        return obj.Shape
+    shape = obj.Shape.copy()
+    shape.Placement = obj.getGlobalPlacement().multiply(obj.Placement.inverse()).multiply(shape.Placement)
+    return shape
+
+
 def has_shape(obj):
     shape = getattr(obj, "Shape", None)
     return isinstance(shape, Part.Shape) and obj.isDerivedFrom("Part::Feature")
@@ -56,13 +65,23 @@ def results(doc):
     return [obj for obj in doc.Objects if is_result(obj)]
 
 
+def placed_copy(obj, doc):
+    """A plain object in doc whose own geometry stands where the source's document shows it."""
+    shape = global_shape(obj)
+    matrix = shape.Placement.toMatrix()
+    shape.Placement = FreeCAD.Placement()
+    copy = doc.addObject("Part::Feature", "Placed")
+    copy.Label, copy.Shape = obj.Label, shape.transformed(matrix, copy=True)
+    return copy
+
+
 def objects(doc):
     out = []
     for obj in doc.Objects[:MAX_OBJECTS]:
         item = {"name": obj.Name, "label": obj.Label, "type": obj.TypeId, "state": [str(s) for s in obj.State],
                 "placement": placement(obj), "result": is_result(obj)}
         if has_shape(obj):
-            item.update(shape_facts(obj.Shape))
+            item.update(shape_facts(global_shape(obj)))
         out.append(item)
     return out
 
@@ -155,7 +174,7 @@ DATUMS = ("Distance", "DistanceX", "DistanceY", "Radius", "Diameter", "Angle")
 COMPUTED_TYPES = ("Part::PropertyPartShape", "Part::PropertyGeometryList", "App::PropertyPythonObject",
                   "App::PropertyExpressionEngine", "Materials::PropertyMaterial", "App::PropertyLinkList",
                   "Sketcher::PropertyConstraintList", "Spreadsheet::PropertySheet", "App::PropertyMap")
-COMPUTED_NAMES = ("Label2", "Visibility", "_ElementMapVersion", "Shape", "InternalShape", "FullyConstrained")
+COMPUTED_NAMES = ("_Part_ShapeCache", "Label2", "Visibility", "_ElementMapVersion", "Shape", "InternalShape", "FullyConstrained")
 
 
 def snapshot(doc):
