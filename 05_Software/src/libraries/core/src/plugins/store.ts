@@ -34,6 +34,7 @@ import { LineCounter, parseDocument } from "yaml";
 import { z } from "zod";
 import { parseSkill } from "../skills/catalog.js";
 import { validUtf8 } from "../tools/binary.js";
+import { queueRuntimeCleanup } from "./runtime-queue.js";
 
 export const pluginRecordSchema = z.strictObject({
   format: z.literal(1),
@@ -859,6 +860,9 @@ export class PluginStore {
         const target = join(this.installed, manifest.id);
         const previous = join(this.staging, `${this.uuid()}${PREVIOUS}`);
         if (trial) await this.assertTrialReplaceable(manifest.id, signal);
+        const old = await this.global()
+          .load(manifest.id)
+          .catch(() => undefined);
         signal?.throwIfAborted();
         assertCurrent?.();
         let replaced = false;
@@ -875,6 +879,9 @@ export class PluginStore {
           throw busy(error);
         }
         if (replaced) await rm(previous, { recursive: true, force: true }).catch(() => {});
+        // The archives of the old version stay for the programs that run now; VERA removes them when it quits.
+        if (old && old.record.sha256 !== pkg.sha256)
+          await queueRuntimeCleanup(this.root, manifest.id, old.manifest).catch(() => {});
       } finally {
         await rm(stage, { recursive: true, force: true });
       }

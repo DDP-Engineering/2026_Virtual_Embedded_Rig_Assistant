@@ -2,9 +2,10 @@ import { randomUUID } from "node:crypto";
 import { lstat, mkdir, readdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
-import { type PluginManifest, pluginDependencies, pluginIdSchema, veraError } from "@vera/shared";
+import { pluginIdSchema, veraError } from "@vera/shared";
 import { z } from "zod";
 import { acquireGuard } from "../workbench/guard.js";
+import { pluginDownloads, queueRuntimeCleanup } from "./runtime-queue.js";
 import { PluginStore } from "./store.js";
 
 const digest = /^[a-f0-9]{64}$/;
@@ -27,14 +28,6 @@ async function folders(path: string): Promise<string[]> {
     if (isMissing(error)) return [];
     throw error;
   }
-}
-
-function downloads(manifest: PluginManifest): string[] {
-  return [
-    ...new Set(
-      pluginDependencies(manifest).flatMap((dependency) => dependency.downloads?.map((d) => d.sha256) ?? []),
-    ),
-  ];
 }
 
 export async function registerPluginRuntime(userData: string): Promise<() => Promise<void>> {
@@ -61,11 +54,7 @@ export async function registerPluginRuntime(userData: string): Promise<() => Pro
 export async function queuePluginRuntimeCleanup(store: PluginStore, id: string): Promise<void> {
   const approvedId = pluginIdSchema.parse(id);
   const plugin = await store.load(approvedId).catch(() => undefined);
-  const queue = join(await realpath(store.root), "runtime-cleanup");
-  await mkdir(queue, { recursive: true });
-  if ((await realpath(queue)) !== queue) throw veraError("DENIED");
-  const record = { id: approvedId, downloads: plugin ? downloads(plugin.manifest) : [] };
-  await writeFile(join(queue, `${randomUUID()}.json`), JSON.stringify(record), { flag: "wx" });
+  await queueRuntimeCleanup(store.root, approvedId, plugin?.manifest);
 }
 
 async function idle(root: string): Promise<boolean> {
@@ -102,7 +91,7 @@ async function removeUnusedDownloads(root: string, candidates: Set<string>): Pro
     const packages = await store.list();
     if (packages.length >= 1024 || packages.some((entry) => !entry.manifest)) return;
     for (const entry of packages) {
-      if (entry.manifest) for (const hash of downloads(entry.manifest)) candidates.delete(hash);
+      if (entry.manifest) for (const hash of pluginDownloads(entry.manifest)) candidates.delete(hash);
     }
     if (!candidates.size) return;
   }
@@ -144,7 +133,8 @@ export async function collectPluginRuntime(store: PluginStore): Promise<void> {
       if (!record) continue;
       const { id, downloads: hashes } = record;
       if (!installed.has(id) && environments.delete(id)) await rm(join(tools, id), { recursive: true });
-      if (!installed.has(id)) for (const hash of hashes) candidates.add(hash);
+      // An updated plugin is still installed: its archives stay only while an installed package declares them.
+      for (const hash of hashes) candidates.add(hash);
       completed.push(path);
     }
     await removeUnusedDownloads(root, candidates);

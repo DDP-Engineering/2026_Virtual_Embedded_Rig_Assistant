@@ -825,6 +825,36 @@ it("collects an uninstalled plugin's environment after CLI use and keeps archive
   expect(existsSync(cached(shared))).toBe(true);
 });
 
+it("removes the archive of the previous version after an update, and keeps the ones still declared", async () => {
+  const [kept, before, after] = ["kept", "before", "after"].map((name) =>
+    zipSync({ [`bin/${name}`]: strToU8(name) }),
+  ) as [Uint8Array, Uint8Array, Uint8Array];
+  const kit = download("https://h.test/kit.zip", kept, { path: "bin/kept" });
+  const tool = (archive: Uint8Array, name: string) =>
+    download(`https://h.test/${name}.zip`, archive, { path: `bin/${name}` });
+  const s = await setup({ programs: { kit, tool: tool(before, "before") } });
+  const cached = (archive: Uint8Array) => join(s.store.root, "runtime", "downloads", sha(archive));
+  const environment = join(s.store.root, "runtime", "tools", "tools");
+  await Promise.all(
+    [cached(kept), cached(before), cached(after), environment].map((path) =>
+      mkdir(path, { recursive: true }),
+    ),
+  );
+  const manifest = (await s.store.load("tools")).manifest;
+  await s.store.install(s.source);
+  await collectPluginRuntime(s.store);
+  expect(existsSync(cached(before))).toBe(true);
+  await writeFile(
+    join(s.source, "plugin.yaml"),
+    stringify({ ...manifest, version: "1.1.0", programs: { kit, tool: tool(after, "after") } }),
+  );
+  await s.store.install(s.source);
+  expect(existsSync(cached(before))).toBe(true);
+  await collectPluginRuntime(s.store);
+  expect(existsSync(cached(before))).toBe(false);
+  for (const path of [cached(kept), cached(after), environment]) expect(existsSync(path)).toBe(true);
+});
+
 it("installs a zip download into downloads/<sha256> and reuses it", async () => {
   const zip = zipSync({ "tool-1.0/bin/tool": strToU8("#!/bin/sh\n"), "tool-1.0/README": strToU8("r") });
   const url = "https://h.test/tool-1.0.zip";

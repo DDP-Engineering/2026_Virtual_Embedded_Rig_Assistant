@@ -37,6 +37,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - An update that finishes downloading during the shutdown no longer leaves VERA running without a way to quit.
 - "Thinking…" and an unfinished reasoning block no longer stay after a turn stopped during reasoning.
 - Restored file tabs show the file name at once instead of `[REDACTED]`.
+- A plugin update removes the archives only its old version used when VERA quits; earlier leftovers stay.
 - `delivery:vera` packages the signed plugin catalog of the same commit instead of rebuilding it unsigned.
 
 ## [0.16.1] - 2026-12-28
