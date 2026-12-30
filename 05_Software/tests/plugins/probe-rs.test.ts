@@ -341,8 +341,9 @@ it("finds PATH before cargo, never installs implicitly and rejects an unsupporte
         { state: "unavailable", problem: "range", version },
       ]);
       expect(await provisioner.resolve(plugin, "probe-rs")).toBeUndefined();
+      // Installing is the user's own step: it leaves the unsupported program alone and downloads the pinned one.
       expect(await provisioner.install("probe-rs")).toMatchObject([
-        { state: "unavailable", problem: "range" },
+        { state: "missing", problem: "download" },
       ]);
       version = "0.32.0";
       await rm(path);
