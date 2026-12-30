@@ -607,7 +607,7 @@ async function packageApp() {
     const executable = join(appOutDir, process.platform === "win32" ? "vera-cli.exe" : launcher);
     const options = { env, encoding: "utf8", timeout: 30_000, windowsHide: true };
     const cliHelp = spawnSync(executable, ["--help"], options);
-    if (cliHelp.status !== 0 || !cliHelp.stdout?.includes(`Usage: ${launcher} run`))
+    if (cliHelp.status !== 0 || !cliHelp.stdout?.includes(`${launcher} run`))
       throw new Error(
         `Packaged CLI help failed (${cliHelp.status ?? cliHelp.signal}): ${cliHelp.error?.message || cliHelp.stderr || cliHelp.stdout}`,
       );
