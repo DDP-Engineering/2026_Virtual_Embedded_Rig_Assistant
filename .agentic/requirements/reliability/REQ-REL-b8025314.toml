@@ -1,0 +1,12 @@
+schema = 1
+id = "REQ-REL-b8025314"
+title = "Resume an interrupted browser runtime download"
+status = "active"
+requirement = "When a browser runtime download is requested after an earlier one was interrupted by the network, a time limit or closing VERA, Desktop shall request only the missing bytes, count the kept ones in the reported progress and verify the SHA-256 of the whole archive before installing it."
+verification = "browser/runtime.test.ts: a transfer that breaks after two bytes leaves a part; the retry sends Range bytes=2- and reaches ready with the verified executable; a server that answers 200 gives a full download; a corrupt whole archive leaves no part; the user's Cancel leaves none, closing VERA keeps it."
+affected_paths = ["05_Software/src/apps/desktop/src/main/browser/runtime.ts", "05_Software/src/libraries/core/src/plugins/provision-download.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/browser/runtime.test.ts"]
+spec = ""
+priority = "normal"
+created = 2026-12-30
+updated = 2026-12-30

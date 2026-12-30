@@ -111,7 +111,8 @@ newer than the installer.
      `VERA-<v>-win-x64.zip` and start `vera.exe`; its data stays in `data\` beside it.
    - Linux: `sudo apt install ./VERA-<v>-linux-amd64.deb`, or `chmod +x` the AppImage and run it. The
      AppImage needs FUSE 2 (`libfuse2`, on Ubuntu 24.04 `libfuse2t64`); without it, start it with
-     `--appimage-extract-and-run`.
+     `--appimage-extract-and-run`. VERA needs glibc 2.34 or newer (Ubuntu 22.04, Debian 12, RHEL 9). On
+     Ubuntu 24.04, which restricts user namespaces, use the deb.
 3. **Install plugins.** The Plugins page lists the official plugins of this version from the catalog inside
    the installer; install them from there. For a newer plugin from this delivery, choose
    **Install from zip…** and pick `plugins/<id>-<version>.zip`.

@@ -6,7 +6,8 @@ import { setTimeout as wait } from "node:timers/promises";
 import { acquireGuard } from "../workbench/guard.js";
 
 export const DOWNLOAD_LIMIT = 2 * 1024 ** 3;
-const PARTIAL_AGE = 7 * 24 * 60 * 60_000;
+/** How long an unfinished download is kept. */
+export const PARTIAL_AGE = 7 * 24 * 60 * 60_000;
 export const partialArchiveName = /^resume-[0-9a-f]{64}\.part$/;
 
 export type DependencyFetch = (
@@ -16,6 +17,15 @@ export type DependencyFetch = (
 
 type Entry = { url: string; sha256: string; bytes?: number | undefined };
 type Failure = "download" | "server" | "sha256";
+interface DownloadOptions {
+  /** Folder of the unfinished download; by default the parent of the destination's folder. */
+  partials?: string;
+  /** Called with the bytes written so far, first with those of the unfinished download. */
+  progress?: (received: number) => void;
+}
+
+export const diskFull = (error: unknown) =>
+  ["ENOSPC", "EDQUOT"].includes((error as NodeJS.ErrnoException | undefined)?.code ?? "");
 
 export async function prunePartialArchive(path: string): Promise<void> {
   const info = await lstat(path).catch(() => undefined);
@@ -80,7 +90,8 @@ async function spool(
   partial: string,
   offset: number,
   expected: number | undefined,
-  signal?: AbortSignal,
+  signal: AbortSignal | undefined,
+  progress: DownloadOptions["progress"],
 ): Promise<Failure | undefined> {
   const length = response.headers.get("content-length");
   if (!response.body || Number(length) > DOWNLOAD_LIMIT) {
@@ -133,6 +144,7 @@ async function spool(
         }
         written = offset;
       }
+      progress?.(written);
       try {
         for await (const chunk of chunks(response.body, signal)) {
           const end = written + chunk.length;
@@ -141,11 +153,12 @@ async function spool(
           await handle.writeFile(chunk);
           written = end;
           hash.update(chunk);
+          progress?.(written);
         }
       } catch (error) {
-        keep = resumable && written > 0;
+        keep = resumable && written > 0 && !diskFull(error);
         if (signal?.aborted) throw signal.reason;
-        if ((error as Error | undefined)?.name === "AbortError") throw error;
+        if ((error as Error | undefined)?.name === "AbortError" || diskFull(error)) throw error;
         return "download";
       }
     } finally {
@@ -165,14 +178,17 @@ async function spool(
   }
 }
 
+export const partialArchive = (folder: string, sha256: string) => join(folder, `resume-${sha256}.part`);
+
+/** Downloads a pinned file, continuing an earlier unfinished download of it. */
 export async function fetchDependencyArchive(
   entry: Entry,
   destination: string,
   fetch: DependencyFetch,
   signal?: AbortSignal,
+  { partials = join(dirname(destination), ".."), progress }: DownloadOptions = {},
 ): Promise<Failure | undefined> {
-  const staging = await realpath(join(dirname(destination), ".."));
-  const partial = join(staging, `resume-${entry.sha256}.part`);
+  const partial = partialArchive(await realpath(partials), entry.sha256);
   signal?.throwIfAborted();
   let release = await acquireGuard(partial);
   while (!release) {
@@ -193,6 +209,7 @@ export async function fetchDependencyArchive(
         offset = info.size;
       else await rm(partial, { force: true });
     }
+    progress?.(offset);
     const get = async (start: number) => {
       signal?.throwIfAborted();
       try {
@@ -202,7 +219,7 @@ export async function fetchDependencyArchive(
         });
       } catch (error) {
         signal?.throwIfAborted();
-        if ((error as Error | undefined)?.name === "AbortError") throw error;
+        if ((error as Error | undefined)?.name === "AbortError" || diskFull(error)) throw error;
         return undefined;
       }
     };
@@ -210,7 +227,7 @@ export async function fetchDependencyArchive(
     if (offset && response?.status === 206) {
       const total = rangeTotal(response, offset, entry);
       if (total !== undefined) {
-        const result = await spool(response, entry, destination, partial, offset, total, signal);
+        const result = await spool(response, entry, destination, partial, offset, total, signal, progress);
         if (result !== "sha256") return result;
       } else await response.body?.cancel().catch(() => {});
       await rm(partial, { force: true });
@@ -225,7 +242,7 @@ export async function fetchDependencyArchive(
       return response ? "server" : "download";
     }
     if (offset) await rm(partial, { force: true });
-    return await spool(response, entry, destination, partial, 0, undefined, signal);
+    return await spool(response, entry, destination, partial, 0, undefined, signal, progress);
   } finally {
     await release();
   }

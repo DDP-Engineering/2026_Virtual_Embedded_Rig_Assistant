@@ -1,4 +1,6 @@
+import { isUtf8 } from "node:buffer";
 import { lineTail } from "@vera/shared";
+import type { ProcessHost } from "../ports.js";
 
 const COMPLETE =
   // biome-ignore lint/suspicious/noControlCharactersInRegex: ANSI escapes are control characters.
@@ -9,12 +11,61 @@ const PARTIAL = /(?:\x1b(?:\[[0-?]*[ -/]*|[\]PX^_][^\x07\x1b]*\x1b?|[ -/]*)|\u00
 const STRAY = /[\x1b\u009b]/g;
 const HOLD_LIMIT = 4096;
 
+/** Length of the UTF-8 character at `at`: 0 when it is not UTF-8, -1 when the bytes end inside it. */
+function utf8Length(bytes: Uint8Array, at: number): number {
+  const lead = bytes[at] ?? 0;
+  if (lead < 0x80) return 1;
+  const length = lead < 0xc2 || lead > 0xf4 ? 0 : lead < 0xe0 ? 2 : lead < 0xf0 ? 3 : 4;
+  for (let index = 1; index < length; index++) {
+    const byte = bytes[at + index];
+    if (byte === undefined) return -1;
+    // The byte after E0, ED, F0 and F4 has a narrower range (no overlong form, surrogate or value past U+10FFFF).
+    const low = index > 1 ? 0x80 : lead === 0xe0 ? 0xa0 : lead === 0xf0 ? 0x90 : 0x80;
+    const high = index > 1 ? 0xbf : lead === 0xed ? 0x9f : lead === 0xf4 ? 0x8f : 0xbf;
+    if (byte < low || byte > high) return 0;
+  }
+  return length;
+}
+
+/** Turns program output into text: UTF-8, and on Windows the ANSI code page for bytes that are not UTF-8. */
 export class OutputDecoder {
   private readonly decoder = new TextDecoder("utf-8", { fatal: false });
+  private held: Uint8Array = new Uint8Array();
   private pending = "";
 
+  constructor(private readonly encoding: () => string | undefined = () => undefined) {}
+
   write(chunk: Uint8Array): string {
-    return this.writeText(this.decoder.decode(chunk, { stream: true }));
+    return this.writeText(this.decoder.decode(this.repair(chunk, false), { stream: true }));
+  }
+
+  private repair(chunk: Uint8Array, final: boolean): Uint8Array {
+    if (!this.held.length && isUtf8(chunk)) return chunk;
+    const bytes = Buffer.concat([this.held, chunk]);
+    this.held = new Uint8Array();
+    const parts: Uint8Array[] = [];
+    let start = 0;
+    for (let at = 0; at < bytes.length; ) {
+      const length = utf8Length(bytes, at);
+      if (length > 0) {
+        at += length;
+        continue;
+      }
+      parts.push(bytes.subarray(start, at));
+      start = at;
+      if (length < 0 && !final) {
+        this.held = bytes.subarray(at);
+        return Buffer.concat(parts);
+      }
+      const encoding = this.encoding();
+      if (encoding) {
+        parts.push(Buffer.from(new TextDecoder(encoding).decode(bytes.subarray(at, at + 1))));
+        start = at + 1;
+      }
+      at += 1;
+    }
+    parts.push(bytes.subarray(start));
+    return Buffer.concat(parts);
   }
 
   writeText(text: string): string {
@@ -29,7 +80,8 @@ export class OutputDecoder {
   }
 
   end(): string {
-    return this.strip(this.pending + this.decoder.decode(), true);
+    const rest = this.decoder.decode(this.repair(new Uint8Array(), true), { stream: true });
+    return this.strip(this.pending + rest + this.decoder.decode(), true);
   }
 
   private strip(text: string, final: boolean): string {
@@ -38,6 +90,11 @@ export class OutputDecoder {
     this.pending = text.slice(held);
     return text.slice(0, held).replace(COMPLETE, "").replace(STRAY, "");
   }
+}
+
+export function outputDecoders(host: Pick<ProcessHost, "ansiEncoding">) {
+  const encoding = () => host.ansiEncoding?.();
+  return { stdout: new OutputDecoder(encoding), stderr: new OutputDecoder(encoding) };
 }
 
 export class TailBuffer {

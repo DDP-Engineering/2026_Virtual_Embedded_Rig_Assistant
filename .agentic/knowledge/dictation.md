@@ -49,8 +49,10 @@ of workbench and chat-provider settings.
   integrity failure.
 - Main writes to staging and verifies the exact filesystem tree before publishing by rename.
   It rejects path aliases and additional files at the runtime boundary.
-- One transfer runs at a time. Cancel before publication clears staging. Startup recovery
-  clears abandoned staging and attempts to finish interrupted removal. Locked removal remains
+- One transfer runs at a time. Cancel before publication clears staging. A network failure, closing
+  VERA or too little free space for the rest keeps finished files in `.<id>.stage` and the unfinished one as `resume-<sha256>.part` for seven days; the next
+  download fetches only the rest (REQ-REL-b42456f7, REQ-REL-67962ba5). Startup recovery
+  clears older ones and attempts to finish interrupted removal. Locked removal remains
   retryable in Settings and unavailable to transcription.
 - Metadata snapshots reuse verification while file identities remain stable. Selecting a model
   and resolving its runtime directory both recheck the installed bytes.

@@ -151,6 +151,7 @@ it("configures native target pairs, distinct test identity and conditional manda
   expect(
     distributionConfig("linux", false, {}).linux.target.map((t: { target: string }) => t.target),
   ).toEqual(["AppImage", "deb"]);
+  expect(distributionConfig("linux", false, {}).appImage.executableArgs).toEqual([]);
   const test = distributionConfig("win32", true, {});
   expect(test.productName).toBe("VERA Test");
   expect(test.win.signAndEditExecutable).toBe(true);
@@ -172,6 +173,44 @@ it("ends the start at sign-in with the uninstaller of Windows, but not with an u
     "Software\\Microsoft\\Windows\\CurrentVersion\\Run",
     "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run",
   ]);
+});
+
+it("removes the installer kept for the next update with a real uninstall only", async () => {
+  const script = await readFile(join(root, "../02_Tools/release/installer.nsh"), "utf8");
+  const removal = /\$\{ifNot\} \$\{isUpdated\}([\s\S]*?)\$\{endIf\}/.exec(script)?.[1];
+  expect(removal).toContain('RMDir /r "$LOCALAPPDATA\\${APP_PACKAGE_NAME}-updater"');
+});
+
+it("leaves TypeScript sources, declarations and package tests out of the installers", async () => {
+  const { developmentFile } = await import(pathToFileURL(join(root, "../02_Tools/release/package.mjs")).href);
+  for (const path of [
+    "src/index.ts",
+    "index.d.ts",
+    "lib/a.d.mts",
+    "ui/x.tsx",
+    "test/a.js",
+    "lib/__tests__/b.js",
+  ])
+    expect(developmentFile(path)).toBe(true);
+  for (const path of ["index.js", "lib/testing.js", "lib/contest/a.js", "data/file.tsv", "latest.json"])
+    expect(developmentFile(path)).toBe(false);
+});
+
+it("declares the oldest supported C libraries for the deb and names binaries that need newer ones", async () => {
+  const { debDepends } = await import(pathToFileURL(join(root, "../02_Tools/release/package.mjs")).href);
+  const { tooNewSymbols } = await import(
+    pathToFileURL(join(root, "../02_Tools/release/package-checks.mjs")).href
+  );
+  expect(debDepends).toEqual(expect.arrayContaining(["libc6 (>= 2.34)", "libstdc++6 (>= 11)"]));
+  const elf = (...names: string[]) => Buffer.from(`\x7fELF\0${names.join("\0")}\0`, "latin1");
+  expect(tooNewSymbols(elf("GLIBC_2.2.5", "GLIBC_2.34", "GLIBCXX_3.4.29", "CXXABI_1.3.13"))).toEqual([]);
+  expect(tooNewSymbols(elf("GLIBC_2.35", "GLIBC_2.38", "GLIBC_2.4"))).toEqual(["GLIBC_2.38", "GLIBC_2.35"]);
+  expect(tooNewSymbols(elf("GLIBCXX_3.4.30"))).toEqual(["GLIBCXX_3.4.30"]);
+  expect(tooNewSymbols(elf("GLIBC_2.4", "CXXABI_1.3.15", "GLIBC_ABI_DT_RELR"))).toEqual([
+    "GLIBC_ABI_DT_RELR",
+    "CXXABI_1.3.15",
+  ]);
+  expect(tooNewSymbols(Buffer.from("GLIBC_2.38 in a text file"))).toEqual([]);
 });
 
 it.skipIf(process.platform === "win32")(

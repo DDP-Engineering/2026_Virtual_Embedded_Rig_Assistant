@@ -83,7 +83,7 @@ before spawning. Ordinary program calls use PathGuard.
   `-pid`, SIGKILL 3 s later unless the group is gone. `done` settles on the host's exit: both pipes closed, or at most
   2 s (`closeGraceMs`) after the program exited, when a descendant still holds them (pipes destroyed).
   `NodeProcessHost` turns a synchronous spawn throw (EINVAL, NUL argument) into a start error.
-- Output: one UTF-8 decoder (U+FFFD for invalid bytes) and one ANSI stripper per stream; escapes
+- Output: one UTF-8 decoder (invalid bytes: the Windows ANSI code page where known, else U+FFFD) and one ANSI stripper per stream; escapes
   split across chunks are held back up to 4096 characters. A `RedrawCollapser` per stream feeds the
   model's tail only: CRLF becomes LF and a line redrawn with bare CRs keeps its last state, held until
   the line ends (4096 characters at most); the log keeps the redraws. The result carries at most 12 000
@@ -142,7 +142,7 @@ before spawning. Ordinary program calls use PathGuard.
 |---|---|---|
 | Run policy: env, cwd, log, retention, background, serial guard | `core/src/plugins/runner.ts` | `core/src/plugins/runner.test.ts` |
 | Spawn options or tree kill | `node-process-host.ts`, `process-tree.ts` | `node-process-host.test.ts`, `process-tree.test.ts`, `tests/integration/process-hosts.test.ts` |
-| Decoding, ANSI, tail | `core/src/plugins/run-output.ts` | `run-output.test.ts` |
+| Decoding (UTF-8; on Windows the ANSI code page for other bytes, from `ProcessHost.ansiEncoding`, REQ-DATA-c37d8a20), escapes, tail | `core/src/plugins/run-output.ts` | `run-output.test.ts` |
 | Launcher quoting | `core/src/plugins/launcher.ts` | `launcher.test.ts` |
 | Runner lifecycle in the apps | desktop `main/index.ts`, `cli/src/run.ts` | inspection; `process-hosts.test.ts` for the hosts |
 | Run records, list, log, stop | `ProgramRunner` in `runner.ts`, `runs.*` in `main/index.ts` and `main/run-presentation.ts`, label in `program-tools.ts` | `runner.test.ts`, `program-tools.test.ts` |

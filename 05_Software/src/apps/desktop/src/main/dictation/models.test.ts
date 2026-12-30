@@ -1,6 +1,17 @@
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, open, readFile, rename, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  open,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  symlink,
+  utimes,
+  writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SettingsService } from "@vera/core";
@@ -120,20 +131,147 @@ it("reports staged bytes, never publishes partial files, and can cancel then ret
   expect(await readFile(join(h.root, base, "onnx", "model.onnx"), "utf8")).toBe(payload);
 });
 
-it("cleans interrupted staging before reporting model availability", async () => {
+it("discards the part when the user cancels and keeps it when VERA closes", async () => {
+  for (const stop of ["cancel", "close"] as const) {
+    const h = await harness();
+    h.transfer.mockImplementation(async (_url, options) => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new TextEncoder().encode("te"));
+          options?.signal?.addEventListener("abort", () => controller.error(options.signal?.reason));
+        },
+      });
+      return new Response(body, { headers: { "content-length": "4" } });
+    });
+    await h.models.change({ action: "download", id: base });
+    await vi.waitFor(async () =>
+      expect((await h.models.get()).models[0]).toMatchObject({ receivedBytes: 2 }),
+    );
+    if (stop === "cancel") await h.models.change({ action: "cancel", id: base });
+    else await h.models.close();
+    expect(await readdir(h.root)).toEqual(
+      stop === "cancel" ? [] : [`.${base}.stage`, `resume-${files[0]?.sha256}.part`],
+    );
+  }
+});
+
+/** Two files with different content, the second broken after two bytes at the first attempt. */
+async function interruptedHarness() {
   const h = await harness();
+  const contents = { "config.json": "head", "onnx/model.onnx": "body" };
+  const catalog = specs.map((spec) => ({
+    ...spec,
+    files: Object.entries(contents).map(([path, text]) => ({
+      path,
+      bytes: text.length,
+      sha256: createHash("sha256").update(text).digest("hex"),
+    })),
+  }));
+  let intact = false;
+  const requests: string[] = [];
+  h.transfer.mockImplementation(async (url, options) => {
+    const [path, text] = Object.entries(contents).find(([name]) => String(url).includes(name)) ?? ["", ""];
+    const range = (options?.headers as Record<string, string> | undefined)?.range;
+    requests.push(range ? `${path} ${range}` : path);
+    if (range)
+      return new Response(text.slice(2), {
+        status: 206,
+        headers: { "content-range": `bytes 2-3/4`, "content-length": "2" },
+      });
+    if (intact || path === "config.json")
+      return new Response(text, { headers: { "content-length": String(text.length) } });
+    let sent = false;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (sent) return controller.error(new TypeError("terminated"));
+        sent = true;
+        controller.enqueue(new TextEncoder().encode(text.slice(0, 2)));
+      },
+    });
+    return new Response(body, { headers: { "content-length": String(text.length) } });
+  });
+  const make = () =>
+    new DictationModels(h.dir, h.makeSettings(), {
+      catalog,
+      transfer: h.transfer,
+      availableBytes: h.availableBytes,
+    });
+  const models = make();
+  const finish = async (service: DictationModels) => {
+    await service.change({ action: "download", id: base });
+    await vi.waitFor(async () =>
+      expect((await service.get()).models[0]?.status).not.toMatch(/downloading|missing/),
+    );
+    return (await service.get()).models[0];
+  };
+  expect(await finish(models)).toMatchObject({ status: "failed", failure: "network" });
   const stage = join(h.root, `.${base}.stage`);
-  await mkdir(stage, { recursive: true });
-  await writeFile(join(stage, "config.json"), payload);
-  await h.models.recover();
-  expect(existsSync(stage)).toBe(false);
-  expect((await h.models.get()).models[0]?.status).toBe("missing");
+  const part = join(h.root, `resume-${catalog[0]?.files[1]?.sha256}.part`);
+  expect([existsSync(stage), existsSync(part)]).toEqual([true, true]);
+  const repair = () => {
+    intact = true;
+    requests.length = 0;
+  };
+  return { ...h, models, make, finish, stage, part, requests, repair };
+}
+
+it("continues an interrupted model download after a restart, without the finished file", async () => {
+  const h = await interruptedHarness();
+  h.repair();
+  // Two of the eight bytes are still missing.
+  h.availableBytes.mockResolvedValueOnce(2);
+  let kept: number | undefined;
+  const answer = h.transfer.getMockImplementation() as typeof fetch;
+  const restarted = h.make();
+  h.transfer.mockImplementationOnce(async (url, options) => {
+    const state = (await restarted.get()).models[0];
+    kept = state?.status === "downloading" ? state.receivedBytes : undefined;
+    return answer(url, options);
+  });
+  expect(await h.finish(restarted)).toMatchObject({ status: "installed" });
+  expect(kept).toBe(6);
+  expect(h.requests).toEqual(["onnx/model.onnx bytes=2-"]);
+  expect(await readFile(join(h.root, base, "onnx", "model.onnx"), "utf8")).toBe("body");
+  expect(await readdir(h.root)).toEqual([base]);
+});
+
+it("keeps the interrupted download while there is too little space for the rest", async () => {
+  const h = await interruptedHarness();
+  h.repair();
+  h.availableBytes.mockResolvedValueOnce(1);
+  expect(await h.finish(h.models)).toMatchObject({ status: "failed", failure: "space" });
+  expect(h.requests).toEqual([]);
+  expect(await h.finish(h.models)).toMatchObject({ status: "installed" });
+  expect(h.requests).toEqual(["onnx/model.onnx bytes=2-"]);
+});
+
+it("does not keep a finished file whose content changed", async () => {
+  const h = await interruptedHarness();
+  h.repair();
+  await writeFile(join(h.stage, "config.json"), "HEAD");
+  expect(await h.finish(h.models)).toMatchObject({ status: "failed", failure: "integrity" });
+  expect(await readdir(h.root)).toEqual([]);
+  expect(await h.finish(h.models)).toMatchObject({ status: "installed" });
+});
+
+it("deletes an unfinished download on removal and after a week", async () => {
+  const h = await interruptedHarness();
+  await h.models.change({ action: "remove", id: base });
+  expect(await readdir(h.root)).toEqual([]);
+
+  const old = await interruptedHarness();
+  await old.make().recover();
+  expect(existsSync(old.stage)).toBe(true);
+  const date = new Date(Date.now() - 8 * 24 * 60 * 60_000);
+  for (const path of [old.stage, old.part]) await utimes(path, date, date);
+  await old.make().recover();
+  expect(await readdir(old.root)).toEqual([]);
 });
 
 it.each([
   ["integrity", () => new Response("abcd")],
   ["integrity", () => new Response("oversized")],
-  ["integrity", () => new Response("bad")],
+  ["network", () => new Response("bad")],
   ["network", () => new Response(null, { status: 503 })],
   [
     "space",
@@ -149,7 +287,6 @@ it.each([
     expect((await h.models.get()).models[0]).toMatchObject({ status: "failed", failure }),
   );
   expect(existsSync(join(h.root, base))).toBe(false);
-  expect(existsSync(join(h.root, `.${base}.stage`))).toBe(false);
   await h.ready(base);
 });
 

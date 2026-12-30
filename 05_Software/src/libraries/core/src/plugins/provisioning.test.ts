@@ -1799,6 +1799,25 @@ it.each(["resumed", "full response", "bad range", "stale prefix", "cancelled"] a
   },
 );
 
+it("installs the other programs when the disk is full for one download", async () => {
+  const [full, small] = ["https://h.test/full.AppImage", "https://h.test/small.AppImage"];
+  const bytes = strToU8("small");
+  const s = await setup({ programs: { big: download(full, strToU8("big")), tool: download(small, bytes) } });
+  s.host.handle = (process) => {
+    process.print("tool 1.0\n");
+    process.finish(ok);
+  };
+  s.served.set(full, () => {
+    const error = Object.assign(new Error("no space left on device"), { code: "ENOSPC" });
+    return new Response(new ReadableStream({ pull: (controller) => controller.error(error) }));
+  });
+  s.served.set(small, () => new Response(bytes));
+  expect(await s.provisioner.install("tools")).toMatchObject([
+    { name: "big", state: "missing", problem: "download" },
+    { name: "tool", state: "ready" },
+  ]);
+});
+
 it("ends a stalled download at the install deadline and keeps nothing", async () => {
   const url = "https://h.test/slow.AppImage";
   const s = await setup({ programs: { tool: download(url, strToU8("x")) }, installMs: 50 });

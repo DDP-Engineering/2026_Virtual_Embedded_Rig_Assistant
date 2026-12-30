@@ -43,6 +43,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Installers leave out TypeScript sources and package tests; a release uses electron-builder's full compression.
 - The Windows build unpacks the VC++ DLLs from Microsoft's pinned setup program, not from the build computer.
 - `set-version` takes the release date; two part builds can record in `delivery.json` at the same time.
+- Interrupted browser and dictation downloads continue where they stopped, also after a restart; Cancel discards.
+- VERA for Linux declares glibc 2.34; the AppImage names an older one, and packaging checks every binary.
 - freecad 0.4.0: works with FreeCAD 1.1 and 26.3 and refuses other versions; before, untested ones were accepted.
 
 ### Fixed
@@ -81,6 +83,9 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - The update files no longer list the portable zip twice, and the unused `alpha` channel files are gone.
 - Uninstalling VERA on Windows also deletes the installer kept for the next update.
 - The Catalog URL hint and the help no longer mention a default plugin catalog; VERA has none.
+- On Windows, file names with accents in the output of gcc and other non-UTF-8 programs are readable.
+- The AppImage keeps the Chromium sandbox; where Linux refuses it, a message names the cause and the solution.
+- Installers no longer carry five unused packages of the ONNX Runtime browser build and type declarations.
 - freecad 0.5.0: files, pictures, comparison, board fit and FEM use a part where its container places it.
 
 ## [0.16.1] - 2026-12-28

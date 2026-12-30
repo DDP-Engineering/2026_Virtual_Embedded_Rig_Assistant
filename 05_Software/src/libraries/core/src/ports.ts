@@ -70,6 +70,8 @@ export interface ProcessHost {
   readonly env: Readonly<Record<string, string | undefined>>;
   spawn(executable: string, args: readonly string[], options: ProcessSpawnOptions): SpawnedProcess;
   signal(pid: number, signal: "SIGTERM" | "SIGKILL"): boolean;
+  /** `TextDecoder` name for program output that is not UTF-8; undefined when there is none. */
+  ansiEncoding?(): string | undefined;
 }
 
 export type Credential =

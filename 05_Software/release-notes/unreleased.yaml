@@ -15,6 +15,13 @@ entries:
       ro: Pluginul FreeCAD lucrează cu FreeCAD 26.3 și 1.1, chiar dacă este instalată și altă versiune.
       de: Das FreeCAD-Plugin arbeitet mit FreeCAD 26.3 und 1.1, auch wenn eine andere Version da ist.
       fr: Le plugin FreeCAD fonctionne avec FreeCAD 26.3 et 1.1, même si une autre version est installée.
+  - category: new
+    topic: { en: Downloads, ro: Descărcări, de: Downloads, fr: Téléchargements }
+    text:
+      en: Interrupted downloads of the browser and dictation models continue where they stopped.
+      ro: Descărcările întrerupte ale browserului și ale modelelor de dictare continuă de unde au rămas.
+      de: Unterbrochene Downloads des Browsers und der Diktatmodelle werden an derselben Stelle fortgesetzt.
+      fr: Les téléchargements interrompus du navigateur et des modèles de dictée reprennent où ils étaient.
   - category: improved
     topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
     text:
@@ -88,17 +95,17 @@ entries:
   - category: fixed
     topic: { en: Network, ro: Rețea, de: Netzwerk, fr: Réseau }
     text:
-      en: VERA now uses the system proxy and certificates for models, web tools and downloads.
-      ro: VERA folosește acum proxy-ul și certificatele sistemului pentru modele, web și descărcări.
-      de: VERA nutzt jetzt Proxy und Zertifikate des Systems für Modelle, Web-Werkzeuge und Downloads.
-      fr: VERA utilise désormais le proxy et les certificats du système (modèles, web, téléchargements).
+      en: VERA uses the system proxy and certificates; vera-cli and plugin installs trust them as well.
+      ro: VERA folosește proxy-ul și certificatele sistemului; și vera-cli și pluginurile le acceptă.
+      de: VERA nutzt Proxy und Zertifikate des Systems; auch vera-cli und Plugins vertrauen ihnen.
+      fr: VERA utilise le proxy et les certificats du système ; vera-cli et les plugins les acceptent.
   - category: fixed
-    topic: { en: Network, ro: Rețea, de: Netzwerk, fr: Réseau }
+    topic: { en: Commands, ro: Comenzi, de: Befehle, fr: Commandes }
     text:
-      en: vera-cli follows proxy variables; it and plugin Python installs trust the system certificates.
-      ro: vera-cli respectă variabilele proxy; el și instalările Python acceptă certificatele sistemului.
-      de: vera-cli beachtet Proxy-Variablen und vertraut, wie Python-Pakete von Plugins, Systemzertifikaten.
-      fr: vera-cli suit les variables de proxy ; lui et les plugins Python acceptent les certificats système.
+      en: File names with accents are readable in the output of compilers and other Windows programs.
+      ro: Numele de fișiere cu diacritice se citesc corect în rezultatul compilatoarelor din Windows.
+      de: Dateinamen mit Umlauten sind in der Ausgabe von Compilern und anderen Windows-Programmen lesbar.
+      fr: Les noms de fichiers accentués sont lisibles dans la sortie des compilateurs sous Windows.
   - category: fixed
     topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
     text:
@@ -114,12 +121,12 @@ entries:
       de: Installieren Sie den interaktiven Browser für mehr Sicherheit neu; die alte Version entfällt.
       fr: Réinstallez le navigateur interactif pour sa sécurité ; l’ancienne version est supprimée.
   - category: fixed
-    topic: { en: Interface, ro: Interfață, de: Oberfläche, fr: Interface }
+    topic: { en: Linux, ro: Linux, de: Linux, fr: Linux }
     text:
-      en: On a Linux desktop without tray icons, closing the window no longer leaves VERA hidden.
-      ro: Pe un desktop Linux fără pictograme în tray, închiderea ferestrei nu mai lasă VERA ascunsă.
-      de: Auf einem Linux-Desktop ohne Tray-Symbole bleibt VERA nach dem Schließen nicht mehr verborgen.
-      fr: Sur un bureau Linux sans icônes de notification, fermer la fenêtre ne laisse plus VERA masqué.
+      en: An AppImage that cannot start says why; without tray icons, closing no longer hides VERA.
+      ro: Un AppImage care nu poate porni spune de ce; fără pictograme în tray, VERA nu mai rămâne ascunsă.
+      de: Ein AppImage nennt den Grund, wenn es nicht startet; ohne Tray-Symbole bleibt VERA sichtbar.
+      fr: Une AppImage qui ne démarre pas dit pourquoi ; sans icônes système, VERA ne reste plus masqué.
   - category: fixed
     topic: { en: Commands, ro: Comenzi, de: Befehle, fr: Commandes }
     text:

@@ -18,6 +18,18 @@ describe("OutputDecoder", () => {
     expect(decoder.write(bytes("x", [0xff], "y")) + decoder.end()).toBe("x�y");
   });
 
+  it("reads bytes that are not UTF-8 in the ANSI code page, beside UTF-8 text", () => {
+    const decoder = new OutputDecoder(() => "windows-1252");
+    expect(decoder.write(bytes("main", [0xe9], ".c:1: 5 ", [0xb5], "s €\n"))).toBe("mainé.c:1: 5 µs €\n");
+    // E9 also starts a three-byte UTF-8 character, so it waits for the next bytes.
+    expect(decoder.write(bytes("caf", [0xe9]))).toBe("caf");
+    expect(decoder.write(bytes(" €".slice(0, 1), [0xe2, 0x82]))).toBe("é ");
+    expect(decoder.write(bytes([0xac], "n", [0xe9]))).toBe("€n");
+    expect(decoder.end()).toBe("é");
+    const romanian = new OutputDecoder(() => "windows-1250");
+    expect(romanian.write(bytes([0xe3], "r", [0xba], " x"))).toBe("ărş x");
+  });
+
   it("removes CSI, OSC, two-character and C1 escapes, also when split across chunks", () => {
     const decoder = new OutputDecoder();
     let text = decoder.write(bytes("red:\x1b[3"));

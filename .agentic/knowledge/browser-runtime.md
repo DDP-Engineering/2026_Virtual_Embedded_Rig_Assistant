@@ -49,7 +49,10 @@ both release the grant and window. Chat Stop uses the existing turn abort.
   VERA uses the stable Chromium build listed in that table with `playwright-core`. Playwright's own
   Chromium download is used for browser tests that drive the mock renderer.
 - The archive comes from the pinned release URL or a picked local copy; both are
-  streamed into staging through the same length and SHA-256 check before extraction.
+  streamed into staging through the same length and SHA-256 check before extraction. A download that the network,
+  the time limit or closing VERA interrupts stays as `resume-<sha256>.part` beside the runtime for seven days and
+  continues from there (`fetchDependencyArchive` of core); Cancel, an installation and Remove delete it
+  (REQ-REL-b8025314, REQ-REL-67962ba5).
 - The release table pins archive length, SHA-256, the installed file digest, and
   the executable path for each supported x64 platform. Activation follows
   verified extraction and atomic publication in VERA application data.

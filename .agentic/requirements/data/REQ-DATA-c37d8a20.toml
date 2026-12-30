@@ -1,0 +1,12 @@
+schema = 1
+id = "REQ-DATA-c37d8a20"
+title = "Decode ANSI program output on Windows"
+status = "active"
+requirement = "When a program that VERA runs on Windows writes bytes that are not valid UTF-8, the runner shall decode those bytes with the single-byte ANSI code page of the system (windows-874 or windows-1250 to windows-1258) and all other bytes as UTF-8."
+verification = "run-output.test.ts: with windows-1252 the bytes E9 and B5 give é and µ beside a UTF-8 €, also when a chunk ends inside a character or after E9; without a known code page the byte becomes U+FFFD. ansi-encoding.test.ts: 1252 and 1250 are accepted, 932 and 65001 are not."
+affected_paths = ["05_Software/src/libraries/core/src/plugins/run-output.ts", "05_Software/src/libraries/core/src/plugins/ansi-encoding.ts", "05_Software/src/libraries/core/src/plugins/node-process-host.ts", "05_Software/src/libraries/core/src/plugins/runner.ts", "05_Software/src/libraries/core/src/plugins/provisioning.ts", "05_Software/src/apps/desktop/src/main/process-host.ts", "05_Software/src/apps/cli/src/process-host.ts"]
+linked_tests = ["05_Software/tests/integration/process-hosts.test.ts", "05_Software/src/libraries/core/src/plugins/run-output.test.ts", "05_Software/src/libraries/core/src/plugins/ansi-encoding.test.ts"]
+spec = ""
+priority = "normal"
+created = 2026-12-30
+updated = 2026-12-30

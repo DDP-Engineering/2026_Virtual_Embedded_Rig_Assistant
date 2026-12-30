@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, mkdtemp, readFile, realpath, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -6,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import type { ProcessHost, ProgramRunner, ProgramRunnerOptions, RunRequest } from "@vera/core";
 import { buildSync } from "esbuild";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { ansiCodePageQuery, ansiEncodingName } from "../../src/libraries/core/src/plugins/ansi-encoding.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const echo = join(root, "tests/fixtures/echo-program/echo.mjs");
@@ -107,6 +109,19 @@ describe.each(["cli", "desktop"] as const)("%s process host", (name) => {
     expect(JSON.parse(result.output)).toEqual({ args, cwd: join(workbench, "sub") });
     const root = await runner.run(request({ ECHO_MODE: "argv" }));
     expect(JSON.parse(root.output)).toEqual({ args: [], cwd: workbench });
+  });
+
+  it("reads output in the ANSI code page of this Windows", async () => {
+    const result = await runner.run(
+      request({}, [], { args: ["-e", "process.stdout.write(Buffer.from([0x6d, 0xe9, 0x2e, 0x63]))"] }),
+    );
+    const { executable, args } = ansiCodePageQuery(process.env.SystemRoot);
+    const page =
+      process.platform === "win32"
+        ? ansiEncodingName(execFileSync(executable, args, { encoding: "latin1" }))
+        : undefined;
+    const letter = page ? new TextDecoder(page).decode(Uint8Array.of(0xe9)) : "\ufffd";
+    expect(result).toMatchObject({ exitCode: 0, output: `m${letter}.c` });
   });
 
   it("closes stdin so a reading program ends instead of waiting", async () => {

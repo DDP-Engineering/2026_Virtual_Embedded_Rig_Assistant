@@ -1,0 +1,12 @@
+schema = 1
+id = "REQ-PLAT-a58eb108"
+title = "Name the system VERA for Linux needs"
+status = "active"
+requirement = "If the C library of a Linux system is older than glibc 2.34, then VERA's packages shall refuse before the program starts: the deb through its declared dependency and the AppImage with a message that names the needed and the present version."
+verification = "packaging.test.ts: the deb dependencies hold libc6 (>= 2.34) and libstdc++6 (>= 11). appimage-start.test.ts (Linux): with a stand-in `getconf` that reports glibc 2.31 the script prints both versions, exits 1 and starts nothing."
+affected_paths = ["02_Tools/release/appimage-start.sh", "02_Tools/release/package.mjs"]
+linked_tests = ["05_Software/tests/packaging/appimage-start.test.ts", "05_Software/tests/packaging/packaging.test.ts"]
+spec = ""
+priority = "normal"
+created = 2026-12-30
+updated = 2026-12-30

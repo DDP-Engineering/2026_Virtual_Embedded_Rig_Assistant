@@ -43,11 +43,12 @@ import type { ProgramResolver, ResolvedProgram } from "./program-tools.js";
 import {
   type DependencyFetch,
   DOWNLOAD_LIMIT,
+  diskFull,
   fetchDependencyArchive,
   partialArchiveName,
   prunePartialArchive,
 } from "./provision-download.js";
-import { OutputDecoder, TailBuffer } from "./run-output.js";
+import { outputDecoders, TailBuffer } from "./run-output.js";
 import { programEnvironment } from "./runner.js";
 import type { LoadedPlugin } from "./store.js";
 
@@ -951,7 +952,7 @@ export class Provisioner implements ProgramResolver {
     signal?.throwIfAborted();
     const { host, clock, root } = this.options;
     await mkdir(root, { recursive: true });
-    const decoders = { stdout: new OutputDecoder(), stderr: new OutputDecoder() };
+    const decoders = outputDecoders(host);
     const tail = new TailBuffer(DETAIL);
     let head = "";
     const push = (text: string) => {
@@ -1236,7 +1237,13 @@ export class Provisioner implements ProgramResolver {
         }
         if (hash.digest("hex") !== entry.sha256) return "sha256";
       } else {
-        const problem = await fetchDependencyArchive(entry, part, this.options.fetch, signal);
+        const problem = await fetchDependencyArchive(entry, part, this.options.fetch, signal).catch(
+          (error) => {
+            // One program without space is that program's problem; the others are still installed.
+            if (diskFull(error)) return "download" as const;
+            throw error;
+          },
+        );
         if (problem) return problem;
       }
       await verifyIdentity?.();

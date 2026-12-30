@@ -30,7 +30,7 @@ Nu instala un fișier al cărui hash diferă; copiază-l din nou.
 
 - Programul de instalare pentru Windows: rulează `VERA-<v>-win-x64.exe`. Instalează pentru utilizatorul tău și nu necesită drepturi de administrator.
 - Versiunea portabilă pentru Windows: extrage `VERA-<v>-win-x64.zip` și pornește `vera.exe`. Setările și datele sale rămân în folderul `data` de lângă el.
-- Linux: `sudo apt install ./VERA-<v>-linux-amd64.deb` sau fă AppImage-ul executabil cu `chmod +x` și rulează-l. AppImage-ul are nevoie de FUSE 2 (`libfuse2`, pe Ubuntu 24.04 `libfuse2t64`); fără el, pornește AppImage-ul cu `--appimage-extract-and-run`.
+- Linux: `sudo apt install ./VERA-<v>-linux-amd64.deb` sau fă AppImage-ul executabil cu `chmod +x` și rulează-l. AppImage-ul are nevoie de FUSE 2 (`libfuse2`, pe Ubuntu 24.04 `libfuse2t64`); fără el, pornește AppImage-ul cu `--appimage-extract-and-run`. VERA are nevoie de glibc 2.34 sau mai nou, de exemplu Ubuntu 22.04, Debian 12 sau RHEL 9. Unde Linux nu permite unui AppImage să folosească spații de nume de utilizator, ca pe Ubuntu 24.04, instalează pachetul `.deb`.
 - Cu rețea, adaugă depozitul apt VERA, ca `sudo apt upgrade` să actualizeze și o instalare `.deb`: vezi [Setări](settings.md), **Actualizări**.
 
 ## 3. Instalează pluginuri

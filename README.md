@@ -69,7 +69,8 @@ Download the package for your platform from the
 [latest published VERA release](https://github.com/DDP-Engineering/2026_Virtual_Embedded_Rig_Assistant/releases/latest).
 
 - **Windows x64.** Run the installer or extract the portable ZIP and open `vera.exe`.
-- **Linux x64.** Install the `.deb` package or make the AppImage executable and run it.
+- **Linux x64.** Install the `.deb` package or make the AppImage executable and run it. VERA needs glibc 2.34 or
+  newer (Ubuntu 22.04, Debian 12, RHEL 9). On Ubuntu 24.04, which restricts user namespaces, use the `.deb`.
   If APT does not offer the version you want, download the `.deb` directly from the release above.
 
 The release also includes separate offline archives for Chromium, Whisper and plugin dependencies.

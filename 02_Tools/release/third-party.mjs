@@ -9,12 +9,13 @@ const licenseText = (name) =>
     .trim();
 
 /** Packages that the installers leave out: type declarations, and the browser build of ONNX Runtime. */
-const notShipped = (name) => name.startsWith("@types/") || name === "onnxruntime-web";
+export const notShipped = (name) => name.startsWith("@types/") || name === "onnxruntime-web";
 
 /** Official texts for packages that ship without a license file. */
 const knownTexts = [
   [/^@earendil-works\//, "pi-MIT.txt"],
   [/^onnxruntime-/, "onnxruntime-MIT.txt"],
+  [/^@img\/sharp-libvips-/, "LGPL-3.0.txt"],
 ];
 
 /** Libraries that are not npm packages of their own. `of` names the package whose version the texts belong to. */
@@ -114,10 +115,7 @@ export function thirdPartyList(software) {
 /** The packages an installer carries that its notices do not name. */
 export function missingNotices(software, packages) {
   const named = new Set(thirdPartyComponents(software).map((item) => `${item.name} ${item.version}`));
-  return packages
-    .filter((item) => !notShipped(item.name))
-    .map((item) => `${item.name} ${item.version}`)
-    .filter((label) => !named.has(label));
+  return packages.map((item) => `${item.name} ${item.version}`).filter((label) => !named.has(label));
 }
 
 /** The license and notice files of a package, without those of packages nested in it. */

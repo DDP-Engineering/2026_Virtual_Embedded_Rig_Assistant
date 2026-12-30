@@ -1,0 +1,12 @@
+schema = 1
+id = "REQ-PLAT-5795593c"
+title = "Start the AppImage with the Chromium sandbox"
+status = "active"
+requirement = "When the user starts the Linux AppImage, its start script shall run VERA with the user's arguments and without adding `--no-sandbox`."
+verification = "appimage-start.test.ts (Linux): the script passes its arguments unchanged to a stand-in program, also when unprivileged user namespaces are refused; packaging.test.ts: the configuration sets no executable arguments for the desktop entry."
+affected_paths = ["02_Tools/release/appimage-start.sh", "02_Tools/release/package.mjs"]
+linked_tests = ["05_Software/tests/packaging/appimage-start.test.ts", "05_Software/tests/packaging/packaging.test.ts"]
+spec = ""
+priority = "normal"
+created = 2026-12-30
+updated = 2026-12-30

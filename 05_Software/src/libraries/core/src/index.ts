@@ -47,6 +47,13 @@ export { killProcessTree, processStartTime } from "./plugins/process-tree.js";
 export type { PluginProgramHook } from "./plugins/program-extension.js";
 export * from "./plugins/program-request.js";
 export * from "./plugins/program-tools.js";
+export {
+  fetchDependencyArchive,
+  PARTIAL_AGE,
+  partialArchive,
+  partialArchiveName,
+  prunePartialArchive,
+} from "./plugins/provision-download.js";
 export * from "./plugins/provisioning.js";
 export * from "./plugins/resource-registry.js";
 export { OutputDecoder, RedrawCollapser } from "./plugins/run-output.js";

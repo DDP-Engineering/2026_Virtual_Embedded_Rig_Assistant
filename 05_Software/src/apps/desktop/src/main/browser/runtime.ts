@@ -2,9 +2,9 @@ import { createHash } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
 import { chmod, mkdir, readdir, rename, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { Readable, Transform } from "node:stream";
+import { type Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { extractZip } from "@vera/core";
+import { extractZip, fetchDependencyArchive, partialArchiveName, prunePartialArchive } from "@vera/core";
 import type { BrowserRuntimeView } from "@vera/shared";
 import { BrowserError, type BrowserFailure } from "./failure.js";
 import { browserTreeLimits, verifyBrowserTree } from "./integrity.js";
@@ -57,6 +57,7 @@ export class BrowserRuntime {
     )
       return this.current;
     const previous = this.current;
+    await this.pruneParts();
     const status = await this.check();
     if (!this.job && this.current === previous) this.current = status;
     return this.current;
@@ -69,8 +70,8 @@ export class BrowserRuntime {
     const controller = new AbortController();
     this.current = { phase: "verifying" };
     const done = this.install(controller.signal, source).then(async (status) => {
-      // A leftover older version only costs disk space, so the new browser stays usable.
-      if (status.phase === "ready") await this.removeOtherVersions().catch(() => {});
+      // A leftover only costs disk space, so the new browser stays usable.
+      if (status.phase === "ready") await this.removeLeftovers().catch(() => {});
       this.job = undefined;
       this.current = status;
       return status;
@@ -102,7 +103,7 @@ export class BrowserRuntime {
           }
           await this.cleanStaging(join(this.root, ".installing"));
           await this.cleanStaging(join(this.root, release.version));
-          await this.removeOtherVersions();
+          await this.removeLeftovers();
           return { phase: "missing" };
         } catch (error) {
           return this.failed(error);
@@ -205,22 +206,43 @@ export class BrowserRuntime {
       return { phase: "ready", version: release.version };
     } catch (error) {
       if (error instanceof BrowserError && error.code === "cleanup") return this.failed(error);
-      if (cancellation.aborted) return { phase: "cancelled" };
+      if (cancellation.aborted) {
+        // Closing VERA keeps the downloaded part for the next start; the user's Cancel discards it.
+        if (!this.closed) await this.removeParts();
+        return { phase: "cancelled" };
+      }
       if (signal.aborted)
         return this.failed(new BrowserError(source ? "storage" : "download", { cause: error }));
       return this.failed(error);
     }
   }
 
-  /** Deletes the browsers of earlier VERA versions; this one never starts them. */
-  private async removeOtherVersions(): Promise<void> {
-    const names = await readdir(this.root).catch((error: NodeJS.ErrnoException) => {
+  private async names(): Promise<string[]> {
+    return readdir(this.root).catch((error: NodeJS.ErrnoException) => {
       if (error.code === "ENOENT") return [];
       throw error;
     });
-    for (const name of names)
-      if (/^\d+(\.\d+){3}$/.test(name) && name !== this.getRelease().version)
+  }
+
+  /** Deletes the browsers of earlier VERA versions, which this one never starts, and unfinished downloads. */
+  private async removeLeftovers(): Promise<void> {
+    for (const name of await this.names())
+      if (
+        partialArchiveName.test(name) ||
+        (/^\d+(\.\d+){3}$/.test(name) && name !== this.getRelease().version)
+      )
         await this.cleanStaging(join(this.root, name));
+  }
+
+  private async removeParts(): Promise<void> {
+    for (const name of await this.names().catch(() => []))
+      if (partialArchiveName.test(name)) await remove(join(this.root, name)).catch(() => {});
+  }
+
+  /** Deletes unfinished downloads that nobody continued for a week. */
+  private async pruneParts(): Promise<void> {
+    for (const name of await this.names().catch(() => []))
+      if (partialArchiveName.test(name)) await prunePartialArchive(join(this.root, name)).catch(() => {});
   }
 
   private async cleanStaging(path: string): Promise<void> {
@@ -238,33 +260,21 @@ export class BrowserRuntime {
 
   private async download(release: BrowserRelease, destination: string, signal: AbortSignal): Promise<void> {
     const total = release.archiveBytes;
-    let received = 0;
-    this.current = { phase: "downloading", received, total };
-    let response: Response;
-    try {
-      response = await this.transfer(release.url, { signal, redirect: "error", credentials: "omit" });
-    } catch (error) {
-      throw new BrowserError("download", { cause: error });
-    }
-    if (response.status !== 200 || !response.body) {
-      await response.body?.cancel();
-      throw new BrowserError("download");
-    }
-
-    const source = Readable.fromWeb(response.body as import("node:stream/web").ReadableStream<Uint8Array>);
-    let interrupted = false;
-    source.on("error", (error) => {
-      interrupted = error instanceof TypeError;
-    });
-    try {
-      await this.writeVerified(source, release, destination, signal, (bytes) => {
-        received = bytes;
-        this.current = { phase: "downloading", received, total };
-      });
-    } catch (error) {
-      if (interrupted) throw new BrowserError("download", { cause: error });
-      throw error;
-    }
+    this.current = { phase: "downloading", received: 0, total };
+    const problem = await fetchDependencyArchive(
+      { url: release.url, sha256: release.archiveSha256, bytes: total },
+      destination,
+      (url, init) =>
+        this.transfer(url, { headers: init.headers ?? {}, signal, redirect: "error", credentials: "omit" }),
+      signal,
+      {
+        partials: this.root,
+        progress: (received) => {
+          this.current = { phase: "downloading", received, total };
+        },
+      },
+    );
+    if (problem) throw new BrowserError(problem === "sha256" ? "integrity" : "download");
   }
 
   private async writeVerified(
@@ -272,7 +282,6 @@ export class BrowserRuntime {
     release: BrowserRelease,
     destination: string,
     signal: AbortSignal,
-    progress: (received: number) => void = () => {},
   ): Promise<void> {
     const total = release.archiveBytes;
     const hash = createHash("sha256");
@@ -282,7 +291,6 @@ export class BrowserRuntime {
         received += chunk.length;
         if (received > total) return callback(new BrowserError("integrity"));
         hash.update(chunk);
-        progress(received);
         callback(null, chunk);
       },
     });

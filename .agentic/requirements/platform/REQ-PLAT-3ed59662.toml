@@ -1,0 +1,12 @@
+schema = 1
+id = "REQ-PLAT-3ed59662"
+title = "Explain an AppImage that cannot use the sandbox"
+status = "active"
+requirement = "If VERA aborts (SIGTRAP or SIGABRT) within 15 seconds after the start of the AppImage on a system that refuses unprivileged user namespaces, then the start script shall show a message that names this cause and tells the user to install the deb package or allow user namespaces for the AppImage."
+verification = "appimage-start.test.ts (Linux): a stand-in program that kills itself, with a refused `unshare`, prints the message and keeps the exit code; the same program with allowed namespaces prints nothing."
+affected_paths = ["02_Tools/release/appimage-start.sh"]
+linked_tests = ["05_Software/tests/packaging/appimage-start.test.ts"]
+spec = ""
+priority = "normal"
+created = 2026-12-30
+updated = 2026-12-30

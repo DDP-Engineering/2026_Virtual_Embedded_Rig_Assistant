@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { strToU8, zipSync } from "fflate";
@@ -92,6 +92,101 @@ it("reports download progress and drains a shared cancelled transfer before retr
   expect(await readdir(root)).toEqual([]);
   transfer.mockResolvedValueOnce(new Response(archive.slice()));
   await expect(runtime.provision()).resolves.toMatchObject({ phase: "ready" });
+});
+
+const part = `resume-${spec.archiveSha256}.part`;
+/** Answers with the first two bytes of the archive and then loses the connection. */
+const broken = () => {
+  let sent = false;
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      if (sent) return controller.error(new TypeError("terminated"));
+      sent = true;
+      controller.enqueue(archive.slice(0, 2));
+    },
+  });
+  return new Response(body, { headers: { "content-length": String(archive.length) } });
+};
+const rest = () =>
+  new Response(archive.slice(2), {
+    status: 206,
+    headers: {
+      "content-range": `bytes 2-${archive.length - 1}/${archive.length}`,
+      "content-length": String(archive.length - 2),
+    },
+  });
+
+it("continues an interrupted download with the missing bytes only", async () => {
+  const { runtime, root, transfer } = await setup();
+  transfer.mockImplementationOnce(async () => broken());
+  await expect(runtime.provision()).resolves.toMatchObject({ failure: { code: "download" } });
+  expect(await readdir(root)).toEqual([part]);
+
+  const seen: unknown[] = [];
+  transfer.mockImplementationOnce(async () => {
+    seen.push(runtime.status());
+    return rest();
+  });
+  await expect(runtime.provision()).resolves.toEqual({ phase: "ready", version: spec.version });
+  expect(transfer.mock.lastCall?.[1]).toMatchObject({ headers: { range: "bytes=2-" }, redirect: "error" });
+  expect(seen).toEqual([{ phase: "downloading", received: 2, total: archive.length }]);
+  expect(await readFile(await runtime.executable(), "utf8")).toBe("executable");
+  expect(await readdir(root)).toEqual([spec.version]);
+});
+
+it("discards the part when the user cancels and keeps it when VERA closes", async () => {
+  for (const stop of ["cancel", "shutdown"] as const) {
+    const { runtime, root, transfer } = await setup();
+    transfer.mockImplementationOnce(async (_url, options) => {
+      const body = new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(archive.slice(0, 2));
+          options?.signal?.addEventListener("abort", () => controller.error(options.signal?.reason));
+        },
+      });
+      return new Response(body, { headers: { "content-length": String(archive.length) } });
+    });
+    const installation = runtime.provision();
+    await vi.waitFor(() => expect(runtime.status()).toMatchObject({ phase: "downloading", received: 2 }));
+    await runtime[stop]();
+    await expect(installation).resolves.toEqual({ phase: "cancelled" });
+    expect(await readdir(root)).toEqual(stop === "cancel" ? [] : [part]);
+  }
+});
+
+it("downloads everything when the server ignores the range, and keeps no part of a wrong archive", async () => {
+  const { runtime, root, transfer } = await setup();
+  await writeFile(join(root, part), archive.slice(0, 2));
+  await expect(runtime.provision()).resolves.toMatchObject({ phase: "ready" });
+  await runtime.remove(async () => {});
+
+  await writeFile(join(root, part), "xx");
+  transfer.mockImplementation(async (_url, options) =>
+    new Headers(options?.headers).has("range") ? rest() : new Response(new Uint8Array(archive.length)),
+  );
+  await expect(runtime.provision()).resolves.toMatchObject({ failure: { code: "integrity" } });
+  expect(await readdir(root)).toEqual([]);
+});
+
+it("deletes the part of an unfinished download on removal and after a week", async () => {
+  const { runtime, root } = await setup();
+  await writeFile(join(root, part), archive.slice(0, 2));
+  await runtime.inspect();
+  expect(await readdir(root)).toEqual([part]);
+  const old = new Date(Date.now() - 8 * 24 * 60 * 60_000);
+  await utimes(join(root, part), old, old);
+  await runtime.inspect();
+  expect(await readdir(root)).toEqual([]);
+
+  const file = `${root}-chrome.zip`;
+  scratch.push(file);
+  await writeFile(file, archive);
+  await writeFile(join(root, part), archive.slice(0, 2));
+  await runtime.provision({ file });
+  expect(await readdir(root)).toEqual([spec.version]);
+  await writeFile(join(root, part), archive.slice(0, 2));
+  await runtime.remove(async () => {});
+  expect(await readdir(root)).toEqual([]);
 });
 
 it("drains browser resources before removal and blocks overlapping installation", async () => {

@@ -1,0 +1,12 @@
+schema = 1
+id = "REQ-REL-b42456f7"
+title = "Resume an interrupted dictation model download"
+status = "active"
+requirement = "When a dictation model download is requested after an earlier one was interrupted by the network, a time limit or closing VERA, VERA shall fetch only the files and bytes that are still missing, count the kept ones in the reported progress and verify every file of the model before publishing it."
+verification = "dictation/models.test.ts: a transfer that breaks inside the second file keeps the first; the retry requests no finished file, sends a Range for the unfinished one and installs the verified model; a kept file with wrong bytes ends in an integrity failure and is not kept; the user's Cancel leaves nothing, closing VERA or too little free space for the rest keeps the part."
+affected_paths = ["05_Software/src/apps/desktop/src/main/dictation/models.ts", "05_Software/src/apps/desktop/src/main/dictation/transfer.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/dictation/models.test.ts"]
+spec = ""
+priority = "normal"
+created = 2026-12-30
+updated = 2026-12-30

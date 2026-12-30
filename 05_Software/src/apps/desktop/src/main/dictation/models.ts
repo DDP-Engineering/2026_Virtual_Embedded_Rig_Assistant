@@ -1,6 +1,12 @@
-import { mkdir, rename, rm, statfs } from "node:fs/promises";
+import { mkdir, readdir, rename, rm, statfs, utimes } from "node:fs/promises";
 import { join } from "node:path";
-import type { SettingsService } from "@vera/core";
+import {
+  PARTIAL_AGE,
+  partialArchive,
+  partialArchiveName,
+  prunePartialArchive,
+  type SettingsService,
+} from "@vera/core";
 import {
   type DictationChange,
   type DictationDownloadFailure,
@@ -81,8 +87,12 @@ export class DictationModels {
     if (!(await modelStat(this.root))?.isDirectory()) throw veraError("DENIED");
     await this.settings.load();
     if (this.initialized) return;
+    for (const name of await readdir(this.root))
+      if (partialArchiveName.test(name)) await prunePartialArchive(join(this.root, name));
     for (const { id } of this.catalog) {
-      await rm(this.temporary(id, "stage"), { recursive: true, force: true });
+      const stage = this.temporary(id, "stage");
+      const kept = await modelStat(stage);
+      if (kept && kept.mtimeMs < Date.now() - PARTIAL_AGE) await rm(stage, { recursive: true, force: true });
       const removed = this.temporary(id, "removed");
       if (!(await modelStat(removed))) continue;
       if (!(await modelStat(this.directory(id)))) await this.clearSelection(id);
@@ -250,21 +260,17 @@ export class DictationModels {
       controller: { signal },
     } = job;
     const staging = this.temporary(spec.id, "stage");
+    let resumable = !job.file;
     try {
-      if ((await this.availableBytes(this.root)) < job.bytes) throw new ModelDownloadError("space");
+      if (!job.file) job.receivedBytes = await this.keptBytes(spec);
+      if ((await this.availableBytes(this.root)) < job.bytes - job.receivedBytes)
+        throw new ModelDownloadError("space");
       signal.throwIfAborted();
-      await rm(staging, { recursive: true, force: true });
-      await mkdir(staging);
-      if (job.file) await extractModelArchive(job.file, spec, staging, signal);
-      else {
-        await mkdir(join(staging, "onnx"));
-        for (const file of spec.files) {
-          signal.throwIfAborted();
-          await downloadModelFile(spec, file, join(staging, file.path), signal, this.transfer, (bytes) => {
-            job.receivedBytes += bytes;
-          });
-        }
-      }
+      if (job.file) {
+        await this.discardDownload(spec);
+        await mkdir(staging);
+        await extractModelArchive(job.file, spec, staging, signal);
+      } else await this.downloadFiles(job, staging);
       const fingerprint = await modelFingerprint(staging, spec);
       if (
         !fingerprint ||
@@ -281,6 +287,8 @@ export class DictationModels {
       this.verified.delete(spec.id);
     } catch (error) {
       if (!signal.aborted) {
+        // "space" as a ModelDownloadError is the check before the transfer; a full disk needs its part deleted.
+        resumable &&= error instanceof ModelDownloadError && ["network", "space"].includes(error.failure);
         const failure =
           error instanceof ModelDownloadError
             ? error.failure
@@ -291,12 +299,52 @@ export class DictationModels {
       }
     } finally {
       try {
-        await rm(staging, { recursive: true, force: true });
+        // Closing VERA keeps the downloaded part for the next start; the user's Cancel discards it.
+        if (signal.aborted && !this.closed) resumable = false;
+        if (resumable && (await modelStat(staging))) await utimes(staging, new Date(), new Date());
+        else await this.discardDownload(spec);
       } catch {
         this.failures.set(spec.id, "storage");
       }
       this.job = undefined;
     }
+  }
+
+  /** Downloads the files that an earlier interrupted download did not finish. */
+  private async downloadFiles(job: Download, staging: string) {
+    const { signal } = job.controller;
+    await mkdir(join(staging, "onnx"), { recursive: true });
+    let finished = 0;
+    for (const file of job.spec.files) {
+      signal.throwIfAborted();
+      const target = join(staging, file.path);
+      if ((await modelStat(target))?.size !== file.bytes) {
+        await rm(target, { recursive: true, force: true });
+        const progress = (received: number) => {
+          job.receivedBytes = finished + received;
+        };
+        await downloadModelFile(job.spec, file, target, this.root, signal, this.transfer, progress);
+      }
+      finished += file.bytes;
+      job.receivedBytes = finished;
+    }
+  }
+
+  /** Bytes on disk of an interrupted download. */
+  private async keptBytes(spec: DictationModelSpec): Promise<number> {
+    let bytes = 0;
+    for (const file of spec.files) {
+      const stage = await modelStat(join(this.temporary(spec.id, "stage"), file.path));
+      const kept =
+        stage?.size === file.bytes ? stage : await modelStat(partialArchive(this.root, file.sha256));
+      bytes += Math.min(kept?.size ?? 0, file.bytes);
+    }
+    return bytes;
+  }
+
+  private async discardDownload(spec: DictationModelSpec) {
+    await rm(this.temporary(spec.id, "stage"), { recursive: true, force: true });
+    for (const file of spec.files) await rm(partialArchive(this.root, file.sha256), { force: true });
   }
 
   private async clearSelection(id: DictationModelId) {
@@ -332,6 +380,8 @@ export class DictationModels {
       throw error;
     }
     await this.cleanRemoved(id);
+    const spec = this.catalog.find((item) => item.id === id);
+    if (spec) await this.discardDownload(spec);
     this.verified.delete(id);
     this.failures.delete(id);
   }

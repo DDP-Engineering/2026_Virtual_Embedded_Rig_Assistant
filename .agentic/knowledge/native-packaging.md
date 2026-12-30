@@ -117,6 +117,8 @@ Windows come from `author.name`; a plain text as `author` leaves the company of 
 | NSIS (Windows) | per user, one-click, never elevates; uninstall keeps app data and removes the [start at sign-in](desktop-shell.md) (`installer.nsh`) |
 | portable ZIP (Windows) | a second builder pass whose `afterPack` writes `vera.portable`; channel metadata records the ZIP's size and SHA-512 after both Windows artifacts are built |
 | AppImage, deb (Linux) | one pass; deb category Development, maintainer DDP Engineering; its `prerm` (`debBeforeRemove`) removes the start at sign-in from `~/.config/autostart` of every user |
+| AppImage start | `appimage-start.sh` replaces electron-builder's `AppRun`, which adds `--no-sandbox` where user namespaces are refused; ours keeps the sandbox and explains a refused start or a glibc below 2.34 (REQ-PLAT-5795593c, REQ-PLAT-3ed59662, REQ-PLAT-a58eb108) |
+| Linux library floor | `linuxFloor` in `package-checks.mjs` (glibc 2.34, GLIBCXX 3.4.29, CXXABI 1.3.13; `GLIBC_ABI_*` markers are newer): deb dependencies, start script, and a scan of every packaged ELF file (REQ-PLAT-79b55834) |
 
 An update keeps the start at sign-in (REQ-PLAT-accfc34e): the NSIS installer runs the old uninstaller with `--updated`,
 also when the user installs again by hand, and dpkg calls `prerm` with `upgrade`.

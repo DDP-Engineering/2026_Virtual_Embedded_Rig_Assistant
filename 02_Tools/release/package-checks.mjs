@@ -104,6 +104,36 @@ export function foreignNative(path, platform) {
   );
 }
 
+/** The oldest C and C++ libraries VERA for Linux supports: Ubuntu 22.04, Debian 12 and RHEL 9. */
+export const linuxFloor = { GLIBC: [2, 34], GLIBCXX: [3, 4, 29], CXXABI: [1, 3, 13] };
+
+/** The symbol versions in an ELF file that are newer than `linuxFloor`, highest first. */
+export function tooNewSymbols(bytes) {
+  if (bytes.toString("latin1", 0, 4) !== "\x7fELF") return [];
+  const symbol = /\b(?:(?:GLIBC|GLIBCXX|CXXABI)_\d+(?:\.\d+)+|GLIBC_ABI_\w+)/g;
+  const found = [...new Set(bytes.toString("latin1").match(symbol) ?? [])];
+  // These markers have no version; the first one came with glibc 2.36.
+  const markers = found.filter((name) => name.startsWith("GLIBC_ABI_"));
+  const versions = found
+    .filter((name) => !markers.includes(name))
+    .map((name) => ({ name, version: name.split("_")[1].split(".").map(Number) }))
+    .filter(({ name, version }) => {
+      const floor = linuxFloor[name.split("_")[0]];
+      return newer(version, floor);
+    })
+    .sort((a, b) => (newer(a.version, b.version) ? -1 : 1))
+    .map(({ name }) => name);
+  return [...markers, ...versions];
+}
+
+function newer(version, floor) {
+  for (let index = 0; index < Math.max(version.length, floor.length); index++) {
+    const difference = (version[index] ?? 0) - (floor[index] ?? 0);
+    if (difference) return difference > 0;
+  }
+  return false;
+}
+
 export function validateNativeFiles(paths, platform) {
   const ort = `node_modules/onnxruntime-node/bin/napi-v6/${platform}/x64/`;
   const required = [

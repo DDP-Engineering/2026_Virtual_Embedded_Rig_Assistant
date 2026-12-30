@@ -30,7 +30,7 @@ Installieren Sie keine Datei, deren Hash abweicht; kopieren Sie sie erneut.
 
 - Windows-Installationsprogramm: Führen Sie `VERA-<v>-win-x64.exe` aus. Es installiert für Ihren Benutzer und benötigt keine Administratorrechte.
 - Windows portabel: Entpacken Sie `VERA-<v>-win-x64.zip` und starten Sie `vera.exe`. Einstellungen und Daten bleiben im Ordner `data` daneben.
-- Linux: `sudo apt install ./VERA-<v>-linux-amd64.deb`, oder machen Sie das AppImage mit `chmod +x` ausführbar und starten Sie es. Das AppImage benötigt FUSE 2 (`libfuse2`, unter Ubuntu 24.04 `libfuse2t64`); ohne FUSE 2 starten Sie das AppImage mit `--appimage-extract-and-run`.
+- Linux: `sudo apt install ./VERA-<v>-linux-amd64.deb`, oder machen Sie das AppImage mit `chmod +x` ausführbar und starten Sie es. Das AppImage benötigt FUSE 2 (`libfuse2`, unter Ubuntu 24.04 `libfuse2t64`); ohne FUSE 2 starten Sie das AppImage mit `--appimage-extract-and-run`. VERA benötigt glibc 2.34 oder neuer, zum Beispiel Ubuntu 22.04, Debian 12 oder RHEL 9. Wo Linux einem AppImage keine Benutzer-Namensräume erlaubt, wie unter Ubuntu 24.04, installieren Sie das `.deb`-Paket.
 - Mit Netzwerk fügen Sie das VERA-apt-Repository hinzu, damit `sudo apt upgrade` auch eine `.deb`-Installation aktualisiert: siehe [Einstellungen](settings.md), **Aktualisierungen**.
 
 ## 3. Plugins installieren

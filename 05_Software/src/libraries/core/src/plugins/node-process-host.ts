@@ -1,4 +1,6 @@
 import type { ProcessExit, ProcessHost, ProcessSpawnOptions, SpawnedProcess } from "../ports.js";
+import { ansiCodePageQuery, ansiEncodingName } from "./ansi-encoding.js";
+import { hostVariable } from "./process-tree.js";
 
 interface OutputPipe {
   on(event: "data", listener: (chunk: Buffer) => void): unknown;
@@ -34,10 +36,26 @@ export type SpawnFunction = (
 export class NodeProcessHost implements ProcessHost {
   readonly platform: string = process.platform;
   readonly env: Readonly<Record<string, string | undefined>> = process.env;
+  private ansi: { encoding: string | undefined } | undefined;
   constructor(
     private readonly spawnProcess: SpawnFunction,
     private readonly closeGraceMs = 2000,
+    private readonly runNow?: (executable: string, args: readonly string[]) => string,
   ) {}
+
+  ansiEncoding(): string | undefined {
+    this.ansi ??= { encoding: this.platform === "win32" ? this.readAnsiEncoding() : undefined };
+    return this.ansi.encoding;
+  }
+
+  private readAnsiEncoding(): string | undefined {
+    try {
+      const { executable, args } = ansiCodePageQuery(hostVariable(this, "SystemRoot"));
+      return ansiEncodingName(this.runNow?.(executable, args) ?? "");
+    } catch {
+      return undefined;
+    }
+  }
 
   spawn(executable: string, args: readonly string[], options: ProcessSpawnOptions): SpawnedProcess {
     let child: ChildLike;

@@ -28,7 +28,13 @@ import type { Clock, ProcessExit, ProcessHost } from "../ports.js";
 import { PathGuard } from "../workbench/path-guard.js";
 import type { HeldLeases, LeaseClaim, ResourceLeases } from "./leases.js";
 import { hostVariable, killProcessTree } from "./process-tree.js";
-import { LineEndTrimmer, OutputDecoder, RedrawCollapser, TailBuffer } from "./run-output.js";
+import {
+  LineEndTrimmer,
+  type OutputDecoder,
+  outputDecoders,
+  RedrawCollapser,
+  TailBuffer,
+} from "./run-output.js";
 import { commandEnvironment } from "./shell.js";
 
 export interface RunRequest {
@@ -337,7 +343,7 @@ class Run implements ActiveRun {
   private logKept = true;
   private observedStart = false;
   private recorded = false;
-  private readonly decoders = { stdout: new OutputDecoder(), stderr: new OutputDecoder() };
+  private readonly decoders: Record<"stdout" | "stderr", OutputDecoder>;
   private readonly redraws = { stdout: new RedrawCollapser(), stderr: new RedrawCollapser() };
   private readonly lineEnds: Record<"stdout" | "stderr", LineEndTrimmer> | undefined;
   private readonly tail: TailBuffer;
@@ -353,6 +359,7 @@ class Run implements ActiveRun {
     private readonly runner: ProgramRunner,
     private readonly settings: RunnerSettings,
   ) {
+    this.decoders = outputDecoders(settings.host);
     this.background = request.background === true;
     this.boundedWindowsStop = settings.host.platform === "win32";
     this.workbench = runner.key(request.workbench);
@@ -627,7 +634,7 @@ class Run implements ActiveRun {
     }
     try {
       this.write(`\n[VERA] Cleanup: ${(cleanup.shown ?? cleanup.args).join(" ")}\n`);
-      const decoders = { stdout: new OutputDecoder(), stderr: new OutputDecoder() };
+      const decoders = outputDecoders(host);
       const child = host.spawn(this.request.executable, cleanup.args, {
         cwd: this.cwd,
         env: programEnvironment(host, this.settings.toolPaths, {

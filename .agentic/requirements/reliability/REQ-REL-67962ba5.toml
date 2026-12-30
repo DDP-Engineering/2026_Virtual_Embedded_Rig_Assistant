@@ -1,0 +1,12 @@
+schema = 1
+id = "REQ-REL-67962ba5"
+title = "Discard kept download parts"
+status = "active"
+requirement = "When a browser runtime or a dictation model is installed or removed, or an unfinished download of it is older than seven days, VERA shall delete the kept parts of its download."
+verification = "runtime.test.ts and models.test.ts: after an installation and after a removal the folder holds no part; a part dated eight days ago is deleted by the next inspection or start."
+affected_paths = ["05_Software/src/apps/desktop/src/main/browser/runtime.ts", "05_Software/src/apps/desktop/src/main/dictation/models.ts"]
+linked_tests = ["05_Software/src/apps/desktop/src/main/browser/runtime.test.ts", "05_Software/src/apps/desktop/src/main/dictation/models.test.ts"]
+spec = ""
+priority = "normal"
+created = 2026-12-30
+updated = 2026-12-30

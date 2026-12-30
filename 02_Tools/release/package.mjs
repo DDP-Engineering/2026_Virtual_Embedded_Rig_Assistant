@@ -26,11 +26,13 @@ import {
   checkStagedPayload,
   foreignNative,
   inspectPayloadFiles,
+  linuxFloor,
   ptyRuntimeFile,
   releaseHooks,
+  tooNewSymbols,
   validateNativeFiles,
 } from "./package-checks.mjs";
-import { licenseFiles, missingNotices, thirdPartyNotices } from "./third-party.mjs";
+import { licenseFiles, missingNotices, notShipped, thirdPartyNotices } from "./third-party.mjs";
 import { pluginCatalogKey, publicRepository, updateFilePattern, updatePublish } from "./update-config.mjs";
 
 const root = software;
@@ -90,6 +92,8 @@ export function distributionConfig(platform, testBuild, env) {
     forceCodeSigning: signed,
     publish: updatePublish(env.VERA_UPDATE_URL, testBuild),
     generateUpdatesFilesForAllChannels: true,
+    // Without this, electron-builder writes --no-sandbox into the desktop entry.
+    appImage: { executableArgs: [] },
     win: {
       target: [
         { target: "nsis", arch: ["x64"] },
@@ -144,7 +148,7 @@ ELECTRON_RUN_AS_NODE=1 exec "$here/${executableName}" "$here/resources/app.asar/
 }
 
 /** electron-builder's own list for a deb, plus the sound and graphics libraries the binary loads at start. */
-const debDepends = [
+export const debDepends = [
   "libgtk-3-0",
   "libnotify4",
   "libnss3",
@@ -156,7 +160,19 @@ const debDepends = [
   "libsecret-1-0",
   "libasound2 | libasound2t64",
   "libgbm1",
+  // The minimum of `linuxFloor`; packaging checks every binary against it.
+  `libc6 (>= ${linuxFloor.GLIBC.join(".")})`,
+  "libstdc++6 (>= 11)",
 ];
+
+/** The start script of the AppImage, which replaces electron-builder's; see its first lines. */
+export async function appImageStart(executableName) {
+  const script = await readFile(new URL("./appimage-start.sh", import.meta.url), "utf8");
+  return script
+    .replaceAll("\r\n", "\n")
+    .replace("@executable@", executableName)
+    .replace(/^glibc_needed=.*$/m, `glibc_needed=${linuxFloor.GLIBC.join(".")}`);
+}
 
 /** The deb's `prerm` script: ends the start at sign-in that users turned on, and keeps it for an upgrade. */
 export function debBeforeRemove({ productName, executableName }) {
@@ -414,6 +430,7 @@ export async function stageRuntime(
   const seen = new Set();
   const packages = [];
   async function copyDependency(name, parent, optional = false) {
+    if (notShipped(name)) return;
     const resolver = createRequire(join(parent, "package.json"));
     let directory;
     let manifest;
@@ -441,8 +458,7 @@ export async function stageRuntime(
           !foreignNative(`${runtimePath}/`, process.platform) &&
           !foreignNative(runtimePath, process.platform) &&
           ptyRuntimeFile(runtimePath, process.platform) &&
-          !developmentFile(relative(directory, source).replaceAll(sep, "/")) &&
-          !runtimePath.startsWith("node_modules/onnxruntime-web/")
+          !developmentFile(relative(directory, source).replaceAll(sep, "/"))
         );
       },
     });
@@ -523,6 +539,7 @@ async function packageApp() {
     "../02_Tools/environment/software.mjs",
     "../02_Tools/release/update-config.mjs",
     "../02_Tools/release/third-party.mjs",
+    "../02_Tools/release/appimage-start.sh",
     ...licenseFiles.map((name) => `../02_Tools/delivery/licenses/${name}`),
     "src/apps/desktop/electron-builder.yml",
     "src/apps/desktop/electron.vite.config.ts",
@@ -628,6 +645,8 @@ async function packageApp() {
     });
     await chmod(debLauncher, 0o755);
     await writeFile(debPrerm, debBeforeRemove(distribution));
+    await writeFile(join(staged.stage, "AppRun"), await appImageStart(distribution.executableName));
+    await chmod(join(staged.stage, "AppRun"), 0o755);
   }
   function checkPackagedCli(appOutDir) {
     const executable = join(appOutDir, process.platform === "win32" ? "vera-cli.exe" : launcher);
@@ -658,7 +677,6 @@ async function packageApp() {
         `!node_modules/onnxruntime-node/bin/napi-v6/${process.platform}/!(${process.arch})/**/*`,
         "!node_modules/onnxruntime-node/bin/napi-v6/linux/x64/*cuda*",
         "!node_modules/onnxruntime-node/bin/napi-v6/linux/x64/*tensorrt*",
-        "!node_modules/onnxruntime-web/**",
         "!node_modules/@huggingface/transformers/src/**",
         "!node_modules/@huggingface/transformers/types/**",
         "!node_modules/@huggingface/transformers/dist/transformers.web*",
@@ -667,7 +685,9 @@ async function packageApp() {
       extraFiles: [
         { from: "resources/THIRD-PARTY-NOTICES.txt", to: "THIRD-PARTY-NOTICES.txt" },
         { from: launcher, to: launcher },
-        ...(process.platform === "win32" ? [{ from: "vera-cli.exe", to: "vera-cli.exe" }] : []),
+        process.platform === "win32"
+          ? { from: "vera-cli.exe", to: "vera-cli.exe" }
+          : { from: "AppRun", to: "AppRun" },
       ],
       ...(process.platform === "linux" && {
         deb: {
@@ -763,6 +783,14 @@ async function packageApp() {
     entries.map((path) => path.slice(1)),
     process.platform,
   );
+  if (process.platform === "linux")
+    for (const { path } of measured.files) {
+      const symbols = tooNewSymbols(await readFile(join(unpacked, path)));
+      if (symbols.length)
+        throw new Error(
+          `${path} needs ${symbols.join(", ")}, newer than glibc 2.34 and GCC 11, the oldest supported`,
+        );
+    }
   const native = [...entries, ...measured.files.map((file) => file.path)];
   const finalProblems = inspectPayloadFiles(measured.files.map((file) => ({ path: file.path })));
   if (finalProblems.length) throw new Error(`postpack checks failed: ${finalProblems.join("; ")}`);

@@ -1,0 +1,12 @@
+schema = 1
+id = "REQ-PLAT-79b55834"
+title = "Check the glibc need of packaged binaries"
+status = "active"
+requirement = "If a packaged Linux binary needs a glibc or libstdc++ symbol version newer than the declared minimum, then packaging shall fail and name the binary and the version."
+verification = "packaging.test.ts: a file holding GLIBC_2.38 is named with its version; one with GLIBC_2.34 and GLIBCXX_3.4.29 passes."
+affected_paths = ["02_Tools/release/package-checks.mjs", "02_Tools/release/package.mjs"]
+linked_tests = ["05_Software/tests/packaging/packaging.test.ts"]
+spec = ""
+priority = "normal"
+created = 2026-12-30
+updated = 2026-12-30
