@@ -154,7 +154,7 @@ it("builds the official plugins into a bundled catalog release and checks it aga
   expect(index.plugins.find((plugin: { id: string }) => plugin.id === "kicad")).toMatchObject({
     activities: ["design"],
     ecosystem: "electronics",
-    version: "0.4.1",
+    version: "0.4.2",
   });
   for (const plugin of index.plugins) {
     expect(plugin.activities.length).toBeGreaterThan(0);

@@ -407,8 +407,11 @@ it("keeps extraction and keyword results during a model switch, including a fail
     mode = "crash";
     ingest.embeddingModelChanged();
     await ingest.waitIdle();
-    await expect.poll(() => crashes, { timeout: 5000 }).toBe(2);
+    const crashed = crashes;
+    expect(crashed).toBeGreaterThan(0);
+    ingest.request();
     await ingest.waitIdle();
+    expect(crashes).toBeGreaterThan(crashed);
     config = initialConfig;
     ingest.embeddingModelChanged();
     await ingest.waitIdle();

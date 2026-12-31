@@ -2,10 +2,13 @@ import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { BranchReviewService } from "./branch-review-service.js";
 import { GitReader, installedGit } from "./read.js";
 import { containingRepository } from "./repository.js";
+
+// Each test starts many real Git processes, which are slow on a busy Windows host.
+vi.setConfig({ testTimeout: 30_000 });
 
 let temporary: string;
 let root: string;

@@ -10,6 +10,9 @@ import { GitReadError, type GitRepository, inheritedLineEndings } from "./reposi
 import { readStatus } from "./status.js";
 import { GitWatch } from "./watch.js";
 
+// Each test starts many real Git processes, which are slow on a busy Windows host.
+vi.setConfig({ testTimeout: 30_000 });
+
 const realChild = await vi.importActual<typeof import("node:child_process")>("node:child_process");
 vi.mock("node:child_process", async (getOriginal) => {
   const actual = await getOriginal<typeof import("node:child_process")>();
