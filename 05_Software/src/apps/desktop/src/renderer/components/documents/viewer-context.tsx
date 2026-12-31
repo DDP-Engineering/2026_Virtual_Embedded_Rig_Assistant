@@ -620,7 +620,7 @@ export function DocumentViewerProvider({
       const info = tab?.modeInfo;
       if (!info?.modes.includes(mode)) return;
       rememberFileMode(localStorage, info.extension, mode);
-      const switching = info.mode !== mode;
+      const switching = info.mode !== mode || tab?.error !== undefined;
       if (switching) {
         places.current.delete(`${scope}\n${key}`);
         focusRequest.current = true;

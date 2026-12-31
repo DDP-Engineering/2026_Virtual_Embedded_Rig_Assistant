@@ -292,6 +292,7 @@ export class WebDownloads {
 
   open(
     downloadId: string,
+    { extractionMs }: { extractionMs?: number } = {},
     caller: AbortSignal = new AbortController().signal,
   ): Promise<ViewerContent & { kind: "pdf" }> {
     return this.track(async (signal) => {
@@ -301,7 +302,11 @@ export class WebDownloads {
       await this.ordinaryDirectory(directory);
       const data = await this.read(join(directory, record.name), DOWNLOAD_MAX_BYTES, signal);
       if (data.length !== record.bytes || hash(data) !== record.sha256) throw veraError("CONFLICT");
-      const extracted = await this.host.pdf.read(data, signal);
+      const extracted = await this.host.pdf.read(
+        data,
+        signal,
+        extractionMs === undefined ? undefined : { baseMs: extractionMs },
+      );
       signal.throwIfAborted();
       await this.directory();
       await this.ordinaryDirectory(directory);

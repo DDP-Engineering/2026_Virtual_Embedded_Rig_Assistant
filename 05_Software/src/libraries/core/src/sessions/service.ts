@@ -1586,7 +1586,11 @@ export class SessionService {
   }
   openDownload(downloadId: string) {
     if (!this.host.downloads) throw veraError("NOT_FOUND");
-    return this.host.downloads.open(downloadId);
+    const limit = resolveAdvanced("extractionTimeout", {
+      workbench: this.host.advanced?.workbench(),
+      app: this.host.advanced?.app(),
+    });
+    return this.host.downloads.open(downloadId, { extractionMs: limit.value * 1000 });
   }
   locateDownload(downloadId: string) {
     if (!this.host.downloads) throw veraError("NOT_FOUND");

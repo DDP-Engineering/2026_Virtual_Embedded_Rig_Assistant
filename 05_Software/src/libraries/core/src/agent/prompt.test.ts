@@ -373,6 +373,7 @@ describe("system prompt sections (REQ-FUNC-d1ba52d3)", () => {
     expect(slice("environment")[0]).toMatch(/^Environment:\n- Date \(UTC\): 2026-10-11/);
     expect(slice("rules")[0]).toMatch(/^Rules:\n- /);
     expect(slice("bypass")[0]).toMatch(/^Bypass full file access is enabled/);
+    expect(slice("bypass")[0]).toContain("view_image");
     for (const [index, section] of result.sections.entries()) {
       expect(section.start).toBeLessThan(section.end);
       expect(section.end).toBeLessThanOrEqual(result.text.length);

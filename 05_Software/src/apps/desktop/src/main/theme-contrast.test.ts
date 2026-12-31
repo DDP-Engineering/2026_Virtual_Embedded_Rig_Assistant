@@ -48,3 +48,22 @@ it("gives every selectable theme a palette whose text tokens reach AA contrast o
     }
   }
 });
+
+it("keeps control borders, focus rings and colored text visible on every surface", () => {
+  const surfaces = ["--background", "--card", "--popover", "--secondary", "--muted", "--accent"];
+  const low: string[] = [];
+  for (const [theme, tokens] of themes)
+    for (const surface of surfaces)
+      for (const [token, limit] of [
+        ["--foreground", 4.5],
+        ["--muted-foreground", 4.5],
+        ["--primary", 4.5],
+        ["--destructive", 4.5],
+        ["--ring", 3],
+        ["--input", 3],
+      ] as const) {
+        const ratio = contrast(tokens[token] ?? "", tokens[surface] ?? "");
+        if (!(ratio >= limit)) low.push(`${theme}: ${token} on ${surface} ${ratio.toFixed(2)} < ${limit}`);
+      }
+  expect(low).toEqual([]);
+});

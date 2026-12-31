@@ -61,7 +61,8 @@ it("stores exact immutable binary/provenance, reopens offline, and never creates
   expect(await readFile(join(f.root, record.path))).toEqual(bytes);
   expect(f.getKey).not.toHaveBeenCalled();
   f.settings.enabled = false;
-  const content = await f.store.open(record.downloadId);
+  const content = await f.store.open(record.downloadId, { extractionMs: 300_000 });
+  expect(f.pdf.read).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), { baseMs: 300_000 });
   expect(Buffer.from(content.data, "base64")).toEqual(bytes);
   expect(content.pages).toEqual(["Page one", "Page two"]);
   expect(await f.store.list()).toEqual([record]);

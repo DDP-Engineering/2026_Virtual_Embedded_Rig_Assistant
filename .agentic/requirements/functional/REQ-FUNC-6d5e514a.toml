@@ -6,7 +6,7 @@ title = "Describe shared Bypass tool scope in the system prompt"
 
 status = "active"
 
-requirement = "While the session is in Bypass, VERA shall name the read, list, glob, grep, write, edit, parse_log, decode_register, plugin_validate, plugin_install, apply_candidate and run_program tools and the electrical, industrial-catalog and HIL inputs of the shared path policy in the system prompt alongside its filesystem scope, application-data exclusion and existing tool limits."
+requirement = "While the session is in Bypass, VERA shall name the read, view_image, list, glob, grep, write, edit, parse_log, decode_register, plugin_validate, plugin_install, apply_candidate and run_program tools and the electrical, industrial-catalog and HIL inputs of the shared path policy in the system prompt alongside its filesystem scope, application-data exclusion and existing tool limits."
 
 verification = "Build prompts in every mode; assert exact shared-policy tool names and application-data exclusion only in Bypass, with no false claim that remaining confined tools already have wider scope."
 

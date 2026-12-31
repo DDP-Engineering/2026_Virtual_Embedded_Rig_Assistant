@@ -14,6 +14,18 @@ export function automaticProgram(status: PluginProgramStatus): boolean {
   return status.kind !== "find" && (!status.external || status.downloadAvailable === true);
 }
 
+/** Whether Install dependencies has something to do for this program. */
+export function needsInstall(status: PluginProgramStatus): boolean {
+  return (
+    automaticProgram(status) &&
+    status.problem !== "platform" &&
+    status.problem !== "uv" &&
+    (status.state === "missing" ||
+      (status.state === "unavailable" && ["version", "range", "sha256"].includes(status.problem ?? "")) ||
+      status.downloadAvailable === true)
+  );
+}
+
 function useKindLabels(): Record<PluginProgramKind, string> {
   const { t } = useTranslation();
   return {

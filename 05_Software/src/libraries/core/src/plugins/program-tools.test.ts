@@ -706,7 +706,28 @@ describe("resolver environment (REQ-FUNC-565e908d)", () => {
 
 describe("prompt entries (REQ-FUNC-fa6222a5)", () => {
   it("takes the version the resolver reports before the recorded one", async () => {
-    plugins = [loaded("echo-tools", { echo: program(), found: program() }, [], { echo: "1.2.3" })];
+    plugins = [
+      loaded(
+        "echo-tools",
+        {
+          echo: program(),
+          found: program(),
+          library: {
+            install: {
+              download: {
+                "linux-x64": { url: "https://example.org/library.jar", sha256: "a".repeat(64), bytes: 1 },
+              },
+            },
+            version: { args: [], match: "^library-(\\d+)\\.jar$" },
+            file: true,
+          },
+        },
+        [],
+        {
+          echo: "1.2.3",
+        },
+      ),
+    ];
     resolver = {
       resolve: async (_plugin, name) => ({
         executable: name,

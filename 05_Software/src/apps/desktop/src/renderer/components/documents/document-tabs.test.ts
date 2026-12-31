@@ -204,6 +204,35 @@ it("remembers explicit Files Hex by real extension and replaces its saved overri
   removeTabs(localStorage, tabOwner(session));
 });
 
+it("loads Hex for an unindexed document when its preselected Hex button is clicked", async () => {
+  const original = api.invoke.bind(api);
+  vi.spyOn(api, "invoke").mockImplementation((async (channel: string, request: unknown) => {
+    const data = request as { path?: string; offset?: number };
+    if (data.path === "unindexed.md" && channel === "docs.stat")
+      return {
+        workbenchId: id,
+        properties: {
+          path: data.path,
+          extension: ".docx",
+          rendered: false,
+          type: "file",
+          size: 2,
+          modified: "2026-11-17T00:00:00.000Z",
+        },
+      };
+    if (data.path === "unindexed.md" && channel === "docs.readBytes")
+      return { workbenchId: id, path: data.path, offset: data.offset, size: 2, data: "AP8=" };
+    return original(channel as never, request as never);
+  }) as typeof api.invoke);
+  const h = await mount();
+  await h.open("unindexed");
+  expect(h.view.querySelector("[data-hex-viewer]")).toBeNull();
+  const hex = h.view.querySelector<HTMLButtonElement>('[data-viewer-mode="hex"]');
+  expect(hex?.getAttribute("aria-pressed")).toBe("true");
+  await act(async () => hex?.click());
+  await settle();
+  expect(h.view.querySelector("[data-hex-viewer]")).not.toBeNull();
+});
 it("remembers clicking the active Text fallback without reloading and applies it to indexed Markdown", async () => {
   localStorage.setItem(
     "vera.viewer.modes",

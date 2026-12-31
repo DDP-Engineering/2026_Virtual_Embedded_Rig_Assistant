@@ -316,3 +316,37 @@ it("shows BMP and TIFF screenshots and a picture cut short, and names a format i
   expect(results?.[4]).toContain("SVG pictures cannot be shown. Convert the file to PNG or JPEG.");
   expect(results?.[5]).toContain("The file is not a readable PNG, JPEG, GIF, WebP, TIFF or BMP picture.");
 });
+
+it("shows the rows that arrived of a BMP cut short", async () => {
+  const { root, open, requests, callViewImage } = await setup();
+  const header = Buffer.alloc(54);
+  header.write("BM");
+  header.writeUInt32LE(54 + 16, 2);
+  header.writeUInt32LE(54, 10);
+  header.writeUInt32LE(40, 14);
+  header.writeInt32LE(2, 18);
+  header.writeInt32LE(2, 22);
+  header.writeUInt16LE(1, 26);
+  header.writeUInt16LE(24, 28);
+  const bottomRow = [255, 0, 0, 0, 255, 0, 0, 0];
+  await writeFile(join(root, "cut.bmp"), Buffer.concat([header, Buffer.from([...bottomRow, 0, 0, 255])]));
+  const service = open();
+  const { id } = service.create("custom:local/vision");
+  callViewImage("cut.bmp");
+  service.send(id, "Inspect this capture.");
+  expect(await service.waitIdle(id)).toEqual({ stopReason: "end" });
+  const url = userParts(requests[1]).flatMap((part) =>
+    part.type === "image_url" ? [part.image_url.url] : [],
+  );
+  expect(url).toHaveLength(1);
+  const { data, info } = await sharp(Buffer.from(url[0]?.split(",")[1] ?? "", "base64"))
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const pixel = (index: number) => [...data.subarray(index * info.channels).subarray(0, 3)];
+  expect([pixel(0), pixel(1), pixel(2), pixel(3)]).toEqual([
+    [255, 0, 0],
+    [0, 0, 0],
+    [0, 0, 255],
+    [0, 255, 0],
+  ]);
+});

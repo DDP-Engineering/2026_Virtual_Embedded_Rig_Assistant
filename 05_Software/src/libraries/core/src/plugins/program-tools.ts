@@ -742,7 +742,9 @@ export async function programPromptEntries(
           skill.source === "plugin" && skill.plugin === plugin.manifest.id && skill.enabled && !skill.error,
       )
       .map((skill) => skill.name);
-    return Object.keys(plugin.manifest.programs)
+    return Object.entries(plugin.manifest.programs)
+      .filter(([, program]) => !program.file)
+      .map(([name]) => name)
       .sort()
       .map((name) => ({ plugin, name, names }));
   });

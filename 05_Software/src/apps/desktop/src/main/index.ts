@@ -699,6 +699,7 @@ async function replaceForeground(operation: () => Promise<WorkbenchSnapshot>): P
   const before = foregroundKey();
   const snapshot = await operation();
   if (workbenchKey(snapshot) !== before) {
+    embeddingWarmup.cancel();
     display.close();
     browserNoticeSince = performance.now();
     await Promise.all([terminals.closeAll(), browserHost.closeAll()]);

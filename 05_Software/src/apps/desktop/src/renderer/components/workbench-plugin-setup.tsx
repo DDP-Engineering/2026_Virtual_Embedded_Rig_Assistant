@@ -6,6 +6,7 @@ import { api } from "../api/index.js";
 import { observeProgramAction } from "../hooks/use-run-presentation.js";
 import { ErrorMessage } from "./error-message.js";
 import { Pager, usePaged } from "./pager.js";
+import { needsInstall } from "./plugin-dependencies.js";
 import { type ProgramReadiness, pluginProgramsKey } from "./plugin-library.js";
 import { Programs } from "./plugins.js";
 
@@ -44,18 +45,7 @@ export function WorkbenchPluginSetup({
     enabled: false,
     staleTime: Infinity,
   });
-  const installable =
-    !programs.isError &&
-    programs.data?.some(
-      (status) =>
-        status.kind !== "find" &&
-        (!status.external || status.downloadAvailable) &&
-        status.problem !== "platform" &&
-        status.problem !== "uv" &&
-        (status.state === "missing" ||
-          (status.state === "unavailable" && ["version", "range"].includes(status.problem ?? "")) ||
-          status.downloadAvailable),
-    );
+  const installable = !programs.isError && programs.data?.some(needsInstall);
   async function act(kind: "check" | "provision" | "archive", program?: string) {
     if (locked || busy) return;
     setBusy(true);

@@ -126,7 +126,7 @@ function bitmapPixels(
   if (![8, 24, 32].includes(bits) || !(compression === 0 || (compression === 3 && bits === 32)))
     return undefined;
   const stride = Math.ceil((width * bits) / 32) * 4;
-  if (offset + stride * height > bytes.length) return undefined;
+  if (offset >= bytes.length) return undefined;
   const palette = 14 + header;
   const channels = bits === 32 ? 4 : 3;
   const data = Buffer.alloc(width * height * channels);

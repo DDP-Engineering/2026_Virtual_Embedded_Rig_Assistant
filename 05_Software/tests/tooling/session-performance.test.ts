@@ -186,6 +186,9 @@ it("preserves useful reference differences and failures in standalone comparison
   const root = await mkdtemp(join(tmpdir(), "vera-perf-report-"));
   try {
     const reference = calibrate([report(), report()], budgets);
+    const run = join(root, "run.json");
+    await saveReport(run, report());
+    expect(await readFile(join(root, "summary.md"), "utf8")).toContain("small/first");
     for (const value of [105, 300]) {
       const result = compare(report("quick", value), reference);
       const file = join(root, `${value}.json`);

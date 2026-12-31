@@ -7,10 +7,10 @@ title = "Extract documents within the resolved Document extraction time limit"
 status = "active"
 
 requirement = """
-When a PDF or Office document is extracted for indexing, or the pages of a downloaded PDF are counted when it is saved, VERA shall give the extraction the resolved Document extraction time limit, an integer from 30 to 1800 seconds with default 120 set for the application, as its base deadline (a PDF gets 30 seconds per MiB when that is longer, up to the larger of the base and 15 minutes), each extraction reading the value current when it starts.
+When a PDF or Office document is extracted for indexing, or the pages of a downloaded PDF are counted when it is saved or opened, VERA shall give the extraction the resolved Document extraction time limit, an integer from 30 to 1800 seconds with default 120 set for the application, as its base deadline (a PDF gets 30 seconds per MiB when that is longer, up to the larger of the base and 15 minutes), each extraction reading the value current when it starts.
 """
 
-verification = "Core test: an extractor whose base getter reads 50 ms then 5000 ms times out the first slow job and completes the next; the indexer message carries the application value; a download save passes the session's value to the PDF parser."
+verification = "Core test: an extractor whose base getter reads 50 ms then 5000 ms times out the first slow job and completes the next; the indexer message carries the application value; a download save passes the session's value to the PDF parser and opening a download hands the given limit to the parser."
 
 affected_paths = ["05_Software/src/libraries/shared/src/advanced-settings.ts", "05_Software/src/libraries/core/src/knowledge/worker-host.ts", "05_Software/src/libraries/core/src/knowledge/document-services.ts", "05_Software/src/libraries/core/src/web/downloads.ts", "05_Software/src/libraries/core/src/tools/web-download.ts", "05_Software/src/apps/desktop/src/main/indexer-host.ts", "05_Software/src/apps/desktop/src/main/indexer-handler.ts", "05_Software/src/apps/desktop/src/main/index.ts", "05_Software/src/apps/desktop/src/main/indexer-process.ts", "05_Software/src/apps/desktop/src/main/document-processor.ts", "05_Software/src/apps/cli/src/run.ts", "05_Software/src/apps/cli/src/documents.ts", "05_Software/src/apps/cli/src/document-processor.ts"]
 

@@ -347,5 +347,5 @@ export async function saveReport(path, report) {
         `| ${item.case} | ${item.metric} ${item.percentile} | ${item.reference.toFixed(2)} | ${item.actual.toFixed(2)} | ${item.delta.toFixed(2)} | ${item.limit.toFixed(2)} |`,
       );
   }
-  await writeFile(`${path}.md`, `${lines.join("\n")}\n`, { flag: "wx" });
+  await writeFile(summaryPathFor(path), `${lines.join("\n")}\n`, { flag: "wx" });
 }

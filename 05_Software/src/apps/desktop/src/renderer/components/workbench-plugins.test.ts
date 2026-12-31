@@ -428,6 +428,25 @@ it("retains private presentation state across section navigation and pending cat
   expect(calls("plugins.programs")).toHaveLength(0);
 });
 
+it("offers Install dependencies for a download whose hash no longer matches", async () => {
+  stub(snapshot());
+  const original = invokeImplementation();
+  vi.mocked(api.invoke).mockImplementation((async (channel: string, request: Record<string, unknown>) =>
+    channel === "plugins.check" || channel === "plugins.programs"
+      ? [{ name: "echo", kind: "download", state: "unavailable", problem: "sha256" }]
+      : original(channel as never, request as never)) as never);
+  await mount(createElement(WorkbenchEditor, { workbench: snapshot(), saved: vi.fn(), close: vi.fn() }));
+  await click('[data-project-section="plugins"]');
+  await vi.waitFor(() => expect(toggle()).not.toBeNull());
+  await click(details());
+  await click('[data-workbench-configuration] [data-action="plugin-check"]');
+  await vi.waitFor(() =>
+    expect(container.querySelector<HTMLButtonElement>('[data-action="plugin-provision"]')?.disabled).toBe(
+      false,
+    ),
+  );
+});
+
 it("replaces stale ready with unavailable after an explicit check fails", async () => {
   stub(snapshot());
   let failing = false;

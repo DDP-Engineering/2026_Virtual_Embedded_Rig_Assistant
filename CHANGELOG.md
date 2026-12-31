@@ -96,6 +96,13 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - Installers no longer carry five unused packages of the ONNX Runtime browser build and type declarations.
 - Limits of a preset connection's models can be saved after a connection test found tool support.
 - A repeated delegated launch with another role is a conflict instead of returning the first session.
+- `view_image` shows the rows that arrived of a BMP picture that was cut short.
+- Opening a downloaded PDF waits as long as the Document extraction time limit allows.
+- The setup of a workbench's plugins offers Install dependencies for a download whose hash no longer matches.
+- After a file failed to load, choosing the view that is already selected loads it again.
+- Field borders are easier to see in the Cobalt 89, Silverline, Glacier and Night Orbit themes.
+- Opening a session of another workbench from Activity stops the model warm-up of the previous workbench.
+- The agent's program list no longer offers plugin files that are not programs, such as the FreeRouting archive.
 - kicad 0.4.2: `jobset --output` runs the chosen output; before, KiCad got a wrong command.
 - modbus 0.1.1: a capture whose interval is longer than its duration reads once instead of passing empty.
 - ble-tools 0.2.3: a write that the device refuses until it is paired is reported as refused, not unknown.

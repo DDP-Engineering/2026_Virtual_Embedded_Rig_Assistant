@@ -40,7 +40,7 @@ import {
   reviewHelp,
   useRiskLabels,
 } from "./plugin-contents.js";
-import { automaticProgram, RequiredPlugins, VendorGuide } from "./plugin-dependencies.js";
+import { automaticProgram, needsInstall, RequiredPlugins, VendorGuide } from "./plugin-dependencies.js";
 import { PluginInstallProgress } from "./plugin-install-progress.js";
 import {
   catalogLibraryItems,
@@ -501,18 +501,7 @@ function PluginCard({
   const requiredStatuses = programs.data ? requiredPrograms(programs.data) : undefined;
   const ready = requiredStatuses?.filter((status) => status.state === "ready").length ?? 0;
   const allReady = !programs.isError && requiredStatuses !== undefined && ready === requiredStatuses.length;
-  const installable =
-    !programs.isError &&
-    programs.data?.some(
-      (status) =>
-        status.kind !== "find" &&
-        (!status.external || status.downloadAvailable) &&
-        status.problem !== "platform" &&
-        status.problem !== "uv" &&
-        (status.state === "missing" ||
-          (status.state === "unavailable" && ["version", "range", "sha256"].includes(status.problem ?? "")) ||
-          status.downloadAvailable),
-    );
+  const installable = !programs.isError && programs.data?.some(needsInstall);
   const reinstallable =
     !programs.isError &&
     programs.data?.some(
