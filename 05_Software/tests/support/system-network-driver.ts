@@ -91,6 +91,10 @@ async function step(name: string, run: () => Promise<unknown>) {
 void (async () => {
   const originPort = await listen(origin);
   const proxyPort = await listen(proxy);
+  // These switches stand for the system's proxy settings, which a session also knows before its first
+  // request; model.test resolves nowhere.
+  app.commandLine.appendSwitch("proxy-server", `http://127.0.0.1:${proxyPort}`);
+  app.commandLine.appendSwitch("proxy-bypass-list", "localhost");
   const systemFetch = createSystemFetch(chromiumNetwork());
   // Sent before the app is ready, with the header the provider library adds and Chromium refuses.
   const early = systemFetch("http://model.test/v1/chat", {
@@ -99,9 +103,6 @@ void (async () => {
     headers: { "content-length": "7", "content-type": "application/json", authorization: "Bearer test" },
   });
   await app.whenReady();
-  // The sessions' own proxy setting stands for the system's; model.test resolves nowhere.
-  for (const partition of partitions())
-    await partition.setProxy({ proxyRules: `http://127.0.0.1:${proxyPort}`, proxyBypassRules: "localhost" });
 
   await step("early", async () => (await early).json());
   results.earlyHeaders = seen.at(-1)?.headers;

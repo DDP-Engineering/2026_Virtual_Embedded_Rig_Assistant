@@ -73,6 +73,7 @@ test("built shell enforces the desktop security boundary", async () => {
       locale: app.getLocale(),
       portable: false,
     }));
+    const systemLocale = await app.evaluate(({ app }) => app.getSystemLocale());
     const runtime = await app.evaluate(() => ({
       electron: process.versions.electron,
       chrome: process.versions.chrome,
@@ -81,6 +82,7 @@ test("built shell enforces the desktop security boundary", async () => {
     }));
     expect(metadata).toEqual({
       ...nativeMetadata,
+      systemLocale,
       testBuild: true,
       signing: process.platform === "win32" ? "unsigned" : "not-applicable",
       runtime,
