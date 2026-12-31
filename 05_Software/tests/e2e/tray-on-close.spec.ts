@@ -44,9 +44,23 @@ test.skip(
   "The tray options support Windows and Linux",
 );
 
+/** The environment of a start. `tray` is what the desktop answers on Linux, which VERA asks through busctl. */
+async function desktopEnv(root: string, tray: boolean) {
+  await mkdir(join(root, "bin"));
+  await writeFile(join(root, "bin", "busctl"), tray ? "#!/bin/sh\necho 'b true'\n" : "#!/bin/sh\nexit 1\n");
+  await chmod(join(root, "bin", "busctl"), 0o755);
+  const env = Object.fromEntries(
+    Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+  );
+  delete env.ELECTRON_RUN_AS_NODE;
+  if (process.platform === "linux") env.PATH = `${join(root, "bin")}${delimiter}${env.PATH}`;
+  return env;
+}
+
 test("hides and restores the same window and quits from the native tray", async () => {
   const root = await mkdtemp(join(tmpdir(), "vera-tray-"));
-  const app = await _electron.launch({ executablePath, args: startArguments(root) });
+  const env = await desktopEnv(root, true);
+  const app = await _electron.launch({ executablePath, args: startArguments(root), env });
   const processHandle = app.process();
   try {
     await installNetworkGuard(app);
@@ -144,16 +158,7 @@ async function profile(change: Partial<Settings>, tray = true) {
     runs: [],
   };
   await writeFile(join(root, "scheduled-tasks.json"), JSON.stringify({ schemaVersion: 1, tasks: [task] }));
-  // Linux asks the desktop for its tray through busctl.
-  await mkdir(join(root, "bin"));
-  await writeFile(join(root, "bin", "busctl"), tray ? "#!/bin/sh\necho 'b true'\n" : "#!/bin/sh\nexit 1\n");
-  await chmod(join(root, "bin", "busctl"), 0o755);
-  const env = Object.fromEntries(
-    Object.entries(process.env).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
-  );
-  delete env.ELECTRON_RUN_AS_NODE;
-  if (process.platform === "linux") env.PATH = `${join(root, "bin")}${delimiter}${env.PATH}`;
-  return { root, env };
+  return { root, env: await desktopEnv(root, tray) };
 }
 const mainWindow = (app: ElectronApplication) =>
   app.evaluate(({ BrowserWindow }) => {
@@ -303,7 +308,10 @@ test("ends VERA with its window when the desktop has no tray to keep it in", asy
   cleanUps.push(async () => {
     if (main.exitCode === null && main.signalCode === null) await app.close();
   });
+  // A user can close the window only once it shows, which it does with its page loaded.
   await app.firstWindow();
+  await expect.poll(() => mainWindow(app)).toMatchObject({ visible: true });
+  await expect((await app.firstWindow()).locator('[data-i18n="nav.settings"]')).toBeAttached();
   const exited = app.waitForEvent("close");
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.close());
   await exited;
