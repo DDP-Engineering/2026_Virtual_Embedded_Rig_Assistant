@@ -6,6 +6,8 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-31
+
 ### Added
 
 - freecad 0.5.0: runs write PNG pictures of the model, and the agent looks at them before it reports.
@@ -125,21 +127,3 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 ### Removed
 
 - freecad 0.8.0: the templates (`generate`) and the board check (`fit`); the `script` operation makes any part.
-
-## [0.16.1] - 2026-12-28
-
-### Changed
-
-- `set-version` writes the new version into the README badge and Status section.
-- The offline guide and help page name the AppImage's FUSE 2 need, the real kit size and the `vera-cli` command.
-- `vera-cli run` ends with exit code 1 when it denied a request for lack of `--approve` and of a terminal.
-
-### Fixed
-
-- Desktop `web_download` follows HTTPS redirects instead of ending with "Redirect was cancelled".
-- Stop puts a withdrawn queued message back into the message box also when a newer draft is there.
-- The Linux deb declares `libasound2` and `libgbm1`, which the binary needs to start.
-- The README names the current version, Electron 45 and `vera-cli`.
-- A document whose file was saved again with the same content stays findable in document search.
-- On Windows, document patterns and the search path filter ignore letter case, like glob and grep.
-- A dependency kit without a readable `kit.json` fails the wheel check instead of passing it.
