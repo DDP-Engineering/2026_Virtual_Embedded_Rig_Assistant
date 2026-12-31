@@ -51,13 +51,13 @@ stops the study (`solver` error diagnostic; earlier levels stay in the result).
 [{`set`, `value` W}], `probes`, `files` (fea/level-N/*.inp|dat|frd)}], `versions` {freecad, calculix, gmsh},
 `units`. `sources` holds the model with its sha256; `request` the request hash.
 
-Checks: `force-balance` (static: reactions + applied loads, fail above 0.1 % of the load; unknown when a support set has
+Checks: `force-balance` (static: reactions + applied loads, the node loads of each force are scaled to the requested force, because the mesh of a round face has another area (not when they are more than 20 % off); fail above 0.1 % of the load; unknown when a support set has
 no CalculiX total, a pressure acts on a curved face, or a loaded face shares an edge with a support face and the imbalance
 is at most 5 % - the share of the load on supported nodes is missing from CalculiX's reaction totals); `energy-balance` (thermal
 with only fixed temperatures: the sum of heat flows, fail above 0.1 %, unknown without totals or heat flow);
 `convergence` (between the two finest levels: static the relative change of the maximum displacement; thermal the
 larger of the relative changes of the temperature range max - min (a kelvin difference) and, when fixed-temperature faces
-exist, of their total heat flow; pass within `convergence`, else unknown; unknown with one level or a missing total); `stress-convergence` (static: the maximum von Mises
+exist, of their total heat flow; pass within `convergence`, else unknown; unknown with one level, with two equal meshes or with a missing total); `stress-convergence` (static: the maximum von Mises
 stress changing more than `stressConvergence` is unknown, a singularity at the reported location);
 `limit-<name>` (finest level against the limit: above fails, below passes only when the governing convergence
 passed, else unknown). Verdict: fail > unknown > pass. No result is a product certification.

@@ -466,7 +466,8 @@ doc.addObject("Part::Box", "Clamp").Placement.Base = V(0, 9, 0)
 
   it("reports what the time limit left open instead of failing the run (REQ-FUNC-09b29ea3)", async () => {
     const request = JSON.stringify({ touching: [["Pins", "Slab"]], tolerance: 0.02 });
-    const limited = ["--time-limit", "12", "--run-id", "pins", "--json", request];
+    // Without a limit this takes about 20 s; one step in it cannot be stopped and needs 4 s.
+    const limited = ["--time-limit", "20", "--run-id", "pins", "--json", request];
     const r = run(dir, ["clearance", "--model", "pins.FCStd", ...limited]);
     expect(r.code, r.stdout + r.stderr).toBe(0);
     const pairs = ((await folder(dir, r.doc)).clearance as Clearance).pairs;
@@ -489,6 +490,32 @@ report.emit({"failed": ["hole-%d" % i for i in range(30)], "clearance": {"holes"
     expect(shown.failed).toHaveLength(30);
     expect(shown.omitted.holes).toBeGreaterThan(0);
   });
+
+  it("knows a body by its own name, too, and prints pairs, not parts (REQ-FUNC-09b29ea3)", async () => {
+    await build(
+      dir,
+      "bodies",
+      `
+for name, x in (("Shaft", 0), ("Wheel", 9)):
+    body = doc.addObject("PartDesign::Body", name)
+    body.newObject("PartDesign::AdditiveBox", "Stock" + name).Placement.Base.x = x`,
+    );
+    const touching = JSON.stringify({ overlapping: [["Shaft", "StockWheel"]] });
+    const bodies = run(dir, ["clearance", "--model", "bodies.FCStd", "--json", touching]);
+    expect(bodies.doc.verdict, bodies.stdout).toBe("pass");
+    expect(bodies.doc.results).toBeUndefined();
+    const two = JSON.stringify({ leaveOut: ["disc", "bodies.Wheel"] });
+    const several = run(dir, [
+      "clearance",
+      "--model",
+      "bodies.FCStd",
+      "--model",
+      "disc.FCStd",
+      "--json",
+      two,
+    ]);
+    expect(several.code, several.stdout).toBe(0);
+  }, 120_000);
 
   it("takes a name for the part before the model of the same name (REQ-FUNC-09b29ea3)", async () => {
     const one = await clearance("one", ["Shaft.FCStd"], { overlapping: [["Shaft", "Sleeve"]] });

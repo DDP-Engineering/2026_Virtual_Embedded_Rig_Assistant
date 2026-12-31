@@ -47,7 +47,7 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 - A run publishes its folder by one rename at the end; a failure, time limit or Stop publishes nothing and the source
   hashes are rechecked before publication.
 - A candidate is published only after a second FreeCAD process reopens its FCStd and STEP with the same solids,
-  volume and bounding box; only a passing run keeps a candidate and writes `state.json`.
+  volume and bounding box (always `facts.exact_box`; FreeCAD's `BoundBox` is an estimate that changes in a STEP file); only a passing run keeps a candidate and writes `state.json`.
 - The verdict is fail before unknown before pass; what could not be judged is unknown, never pass.
 - fea refuses missing material values or source, free bodies and moved faces before CalculiX; force and energy
   balances come from CalculiX's own totals; non-converged results and stress singularities are unknown, never pass;

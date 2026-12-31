@@ -26,12 +26,11 @@ class _Doubt(Exception):
 
 
 def _simple(shape):
-    return all(isinstance(face.Surface, (Part.Plane, Part.Cylinder, Part.Cone, Part.Sphere)) for face in shape.Faces)
+    return all(isinstance(face.Surface, facts.SIMPLE_SURFACES) for face in shape.Faces)
 
 
 def _box(shape):
-    """The exact bounding box. FreeCAD's BoundBox can be smaller than a torus or a swept face."""
-    return shape.BoundBox if _simple(shape) else shape.optimalBoundingBox(False, False)
+    return shape.BoundBox if _simple(shape) else facts.exact_box(shape)
 
 
 def _thickness(solids):
@@ -75,7 +74,7 @@ def _unjudged(doc):
 
 
 def _parts(req):
-    out, others = [], []
+    out, others, bodies = [], [], []
     several = len(req["models"]) > 1
     for path, model in zip(req["models"], req["modelNames"]):
         doc = ops.open_model(path)
@@ -95,7 +94,13 @@ def _parts(req):
             if place:
                 shape.Placement = FreeCAD.Placement(Vector(*place["position"]), FreeCAD.Rotation(Vector(*place["axis"]), place["angle"])).multiply(shape.Placement)
             out.append(_Part(req, name, model, label, shape))
+            body = facts.body_of(obj)
+            if body is not None:
+                bodies.append((f"{model}.{body.Name}" if several else body.Name, out[-1]))
         FreeCAD.closeDocument(doc.Name)
+    for name, part in bodies:  # the user knows a body by its name, not by the name of its last feature
+        if not any(name in other.names for other in out):
+            part.names.add(name)
     if len(out) < 2:
         raise ops.Refusal("model", "There is only one part; clearance needs at least two.")
     if len(out) > MAX_PARTS:
@@ -325,7 +330,7 @@ def _holes(req, parts):
                                     "diameters": [facts.rnd(2 * r1, 6), facts.rnd(2 * r2, 6)]},
                        "tolerance": f"{hole['tolerance']:g} mm, 0.06 deg",
                        "detail": f"the axis in {hole['second']['part']} is {facts.rnd(shift.Length, 4)} mm and {facts.rnd(math.degrees(math.asin(sine)), 3)} degrees off the one in "
-                                 f"{hole['first']['part']} (from the first to the second: {_point(shift)}); diameters {facts.rnd(2 * r1, 4)} and {facts.rnd(2 * r2, 4)} mm"})
+                                 f"{hole['first']['part']} (from the first to the second: {_point(shift)}); the diameters, not judged here, are {facts.rnd(2 * r1, 4)} and {facts.rnd(2 * r2, 4)} mm"})
     return checks
 
 

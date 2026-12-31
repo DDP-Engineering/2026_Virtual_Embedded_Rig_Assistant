@@ -16,6 +16,9 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - freecad 0.10.0: models that link other files, or hold objects of FreeCAD add-ons, can be read and exported.
 - freecad 0.11.0: with the add-on VERA Link, the agent sees the open document, the selection and the view.
 - freecad 0.12.0: a proven change goes into the document that is open in FreeCAD, as one Undo step.
+- freecad 0.12.1: curved parts have their exact size; before, rings and shafts with a cross hole were refused.
+- freecad 0.12.1: FEM solves parts with sharp round edges and accepts forces on round faces.
+- freecad 0.12.1: results show sizes and mesh levels; a warning names a changed value that has no effect.
 
 ### Changed
 

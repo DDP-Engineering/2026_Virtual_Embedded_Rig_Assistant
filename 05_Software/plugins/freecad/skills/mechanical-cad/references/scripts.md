@@ -11,6 +11,12 @@ yourself. It is one file: it cannot import a file beside it. Lengths are in mm, 
 - Give every object a short name that says what it is. The names appear in checks, pictures and differences.
 - Keep dimensions changeable: put them into a sheet named `Parameters` and bind properties to it with expressions, or
   name the constraints of a sketch. `modify` and the user can then change one number later.
+- `Part::Fillet` and `Part::Chamfer` keep their sizes as numbers that no expression can drive. Set them from `parameters`, leave them
+  out of the sheet, and use the script again for another size; or use a PartDesign chamfer or fillet, whose size follows an expression.
+- Another file that links an object keeps its old shape when the script makes a new object from it. Ask before you change a model that other files link,
+  and tell the user which object is the finished part now.
+- Move an object with `doc.Hole2.Placement.Base.x = 72`; set the parameter instead when an expression drives its place. A cross hole is a
+  cylinder turned with `App.Placement(Vector(0, 20, 10), App.Rotation(Vector(1, 0, 0), 90))`, longer than the part and cut from it.
 - Choose faces and edges by position, direction or size, never by a remembered number such as `Edge7`: numbers move when
   the shape changes. Look for them after `doc.recompute()`.
 - Use FreeCAD's own object types. An object with a class of the script is refused, because it cannot be opened again.

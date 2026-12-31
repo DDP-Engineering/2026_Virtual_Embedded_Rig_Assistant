@@ -8,6 +8,8 @@ import FreeCADGui
 import Part
 from PySide import QtWidgets
 
+import vera_facts as facts
+
 
 class Refusal(Exception):
     def __init__(self, code, message, printed=""):
@@ -25,7 +27,7 @@ def _vector(value):
 
 
 def _box(shape):
-    box = shape.BoundBox
+    box = facts.exact_box(shape, most=200)  # the user waits
     return [_number(v) for v in (box.XMin, box.YMin, box.ZMin, box.XMax, box.YMax, box.ZMax)] if box.isValid() else None
 
 

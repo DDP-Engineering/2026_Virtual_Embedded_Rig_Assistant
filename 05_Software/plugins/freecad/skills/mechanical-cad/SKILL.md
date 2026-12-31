@@ -20,8 +20,11 @@ freecad-tool validate --model mech/pump.FCStd
 ```
 
 `--views` adds the drawing and the pictures. inspect lists objects, result solids, spreadsheet aliases, named sketch
-constraints and numeric properties with their expressions - the parameters a change can target. validate recomputes a
-copy and reports recompute errors, invalid shapes and conflicting, malformed or redundant sketch constraints.
+constraints and numeric properties with their expressions - the parameters a change can target. It prints `results`, the finished
+parts with box (`[x, y, z from, x, y, z to]`) and volume, and the overall `size`; `report.md` in the run folder has the parameters,
+and `result.json` every object with `placement` and `bbox`. validate recomputes a copy and reports recompute errors, invalid shapes
+and conflicting, malformed or redundant sketch constraints. Its pass says nothing about the design: a hole that breaks through an edge
+is valid geometry. When something "looks wrong", start with `inspect --views` and look.
 
 ### What the user has open in FreeCAD
 
@@ -36,7 +39,8 @@ freecad-tool live snapshot
 
 `status` lists the windows with their documents (path, unsaved changes, the active one) and says whether the user is editing a
 sketch or feature. `selection` gives each selected object, face or edge with its size, place and direction: a round face has
-its `diameter`, its axis (`axisFrom`, `axisTo`) and `hole`. Positions are those of the window, with the containers around the object.
+its `diameter`, its axis (`axisFrom`, `axisTo`) and `hole`. The object is the one the user sees, such as the drilled plate; to find what
+made the face, inspect a snapshot and look for the object at that place with that size. Positions are those of the window, with the containers around the object.
 `picture` shows what the user sees. `snapshot` copies the document with its unsaved changes; its `model` works in every
 operation above and below. Measure and check only on a snapshot, never from the picture, and take a new one when the user has gone on working.
 These commands change nothing in the open document; section 9 tells how a proven change gets into it. With several windows, or for a document that is not the active one, add `--document <path or name>`.
@@ -72,7 +76,7 @@ The request has two optional parts:
 ```
 
 - `parameters`: every dimension the user gave, lengths and angles with their unit. For another size, run the same script
-  with other parameters; do not edit it.
+  with other parameters; edit it only when that run fails or a check shows that the script does not follow a parameter.
 - `expect`: what the result must measure, in mm, calculated from the user's numbers and never copied from a result. Each
   becomes a check. `notChecked` lists what you did not declare: say so when you report.
 
@@ -88,7 +92,8 @@ freecad-tool modify --model mech/pump.FCStd --json "{\"changes\": [{\"target\": 
 
 Lengths and angles need a unit in the value. Change the input alias, never a property an expression drives
 (`expression-bound` names the expression to change instead). Any error, such as `unmapped-parameter`, `unit-required` or
-`no-solid` (the change destroyed a part), means that no candidate was written. A passing run shows each parameter before
+`no-solid` (the change destroyed a part), means that no candidate was written. The warning `no-effect` names a value that changed nothing
+the user sees, so the wish is not met. Move an object through the parameter that drives its place; without one, use `script`. A passing run shows each parameter before
 and after, the geometry and topology changes and checks that nothing else changed.
 
 ## 5. Look and check before you report
@@ -104,7 +109,7 @@ Name the candidate as a file link with its path in the workbench, such as
 measure it. It is a result; the user's own model stays as it is until `apply_candidate`.
 
 Never measure in a picture: dimensions come from the checks. If you cannot see images, or the run has the warning
-`pictures`, say that nobody looked at the shape and ask the user to open the candidate through its link.
+`pictures`, declare size, volume and every hole in `expect`, check that `difference` names nothing else, and say that nobody looked at the shape and ask the user to open the candidate through its link.
 
 Report the verdict, the failed and unknown checks with their numbers, and what nobody checked. To show what a new version
 changed, compare the two files:
@@ -132,15 +137,15 @@ freecad-tool clearance --model mech/base.FCStd --model parts/motor.step --input 
 ```
 
 - Everything is optional and in mm. A model is called by its file name without the ending (`motor-2` when it comes again), a
-  part `<model>.<object>`, or just `<object>` when there is one model. The name of a model stands for all its parts, unless a part has the same name.
+  part `<model>.<object>`, or just `<object>` when there is one model; the name of its body works, too. The name of a model stands for all its parts, unless a part has the same name.
 - `place` moves a model: first turned about its own origin, then moved. Ask the user where each part sits; never guess. A model without a
   place stays where its file puts it, and `notChecked` says so.
-- `distance` is the required gap, default 0. A gap within `tolerance` of it is unknown, not passed; so is an overlap whose mean
+- `distance` is the required gap: ask for it, because without it parts that touch pass. It and `tolerance`, the uncertainty of the models, are 0 by default. A gap within `tolerance` of it is unknown, not passed; so is an overlap whose mean
   thickness is below `tolerance`, and declared as `touching` such an overlap passes.
 - Declare a contact (`touching`) or an intended overlap (`overlapping`: a press fit, a thread drawn as solid) only when the
   user or the design says so, never to turn a failed check green.
 - `holes` compares two round faces by a position inside them (the hole around that point, or else the shaft whose axis is near it) or by `face` name, and gives
-  the offset and both diameters. Positions are those after `place`.
+  the offset and both diameters. It judges only whether the axes agree; whether a shaft fits into its bore is the result of the pair. Positions are those after `place`.
 
 `clearance.pairs` lists the worst pair first, with the overlap and its place or the distance and the two nearest points. A
 pair that FreeCAD could not judge is unknown, and so is a mesh or a loose surface in a model; say so, or leave it out by name when the user does not need it. Look at the pictures too: `assembly/` holds all parts in place as FCStd and STEP.
@@ -151,10 +156,14 @@ pair that FreeCAD could not judge is unknown, and so is a mesh or a loose surfac
 freecad-tool fea --model mech/lever.FCStd --json "{\"analysis\": \"static\", \"material\": {\"name\": \"S235\", \"source\": \"EN 10025-2\", \"youngsModulus\": \"210000 MPa\", \"poissonRatio\": 0.3}, \"supports\": [{\"faces\": {\"plane\": \"x\", \"at\": 0}}], \"loads\": [{\"faces\": {\"plane\": \"z\", \"at\": 30}, \"force\": \"50 N\", \"direction\": [0, 0, -1]}], \"mesh\": {\"size\": 3}}"
 ```
 
-Ask for the material values and where they come from; never assume them. Select faces by plane or box (or by name with
-the centre and area that an earlier fea run reported under `faces`). Thermal runs take `thermalConductivity`, `temperatures`,
-`heatFlux` and `convection`. Report per level the maximum displacement and stress (or temperatures and heat flows), the
-force or energy balance, and say plainly when convergence or stress-convergence is unknown: a peak stress at a sharp
+Ask for the material values and where they come from; never assume them. Select faces by plane, by box (`{"box": [x, y, z, x, y, z]}`, from the lowest to
+the highest corner: every face that lies completely inside) or by name with
+the centre and area that an earlier fea run reported under `faces` in `result.json`. A support holds its faces completely, like a weld; a
+part that only rests on an edge bends more, so say which one you calculated. A load acts on whole faces: for a spot in the middle of a
+face, divide the face with a script on a copy first. Thermal runs take `thermalConductivity`, `temperatures`,
+`heatFlux` and `convection`. Report from `levels`, printed for each mesh, the maximum displacement and stress (or temperatures and heat flows), the
+force or energy balance, and say plainly when a check is unknown (`reasons` tells why). `force-balance` is unknown when a loaded face touches a support, because that
+part of the load never enters the calculation: below 1 % it hardly matters, else choose other faces. For convergence and stress-convergence: a peak stress at a sharp
 corner, support edge or point load is a singularity, not a material stress. Results are a model, never a
 certification of the part.
 
@@ -175,7 +184,7 @@ copy the mesh with a shell command.
 
 1. `freecad-tool live selection` names the object, then `freecad-tool live snapshot` gives the `model`.
 2. Prove the change on that model with `modify` or `script`, look at its pictures and compare them with what the user asked for.
-3. Say what changes, then run the command in `applyInFreecad` as it stands: `freecad-tool live apply --run <folder> --state <hash>`.
+3. Say what changes, then run the command in `applyInFreecad` as it stands; like `script`, it needs approval: `freecad-tool live apply --run <folder> --state <hash>`.
    When `seconds` is above 30, say first that FreeCAD will not react for about that long, and give `--time-limit` at least three times that.
 
 It repeats the change as one Undo step named `VERA: ...` and does not save: tell the user to look at it, and to undo it or save. Refused with

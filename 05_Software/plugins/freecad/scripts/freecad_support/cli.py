@@ -286,7 +286,7 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
             raise engine.Failed("engine", f"The reopen check could not run: {second.get('message', 'no message')}")
         reopened = second.get("checks", [])
         if any(c["status"] != "pass" for c in reopened):
-            raise engine.Failed("output", "The candidate did not reopen with the same geometry: " + "; ".join(c.get("detail", "") for c in reopened if c["status"] != "pass")[:500])
+            raise engine.Failed("output", "The candidate did not reopen with the same geometry: " + "; ".join(report.reopened(c) for c in reopened if c["status"] != "pass")[:800])
         checks += reopened
     for path, source in originals:
         if not path.is_file() or freshness.sha256(path) != source["sha256"]:
@@ -339,13 +339,21 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
                     "failed": failed, "unknown": unknown,
                     "diagnostics": [d for d in result.get("diagnostics", []) if d.get("severity") != "info"][:20],
                     "files": [f["path"] for f in result["files"] if not f["path"].endswith(".png")]})
-    for key in ("scale", "export", "pictures", "difference", "notChecked", "printed"):
+    summary.update(report.sizes(result))
+    if "fea" in result:
+        summary["levels"] = [{key: value for key, value in level.items() if key != "files"} for level in result["fea"]["levels"]]
+    reasons = [{"id": c["id"], "detail": c["detail"][:400]} for c in checks if c.get("status") != "pass" and c.get("detail")]
+    if reasons and "clearance" not in result:
+        summary["reasons"] = reasons[:20]
+    for key in ("scale", "export", "pictures", "changes", "geometry", "difference", "notChecked", "printed"):
         if key in result:
             summary[key] = result[key]
     if "clearance" in result:
         summary["clearance"] = {**result["clearance"], "pairs": result["clearance"]["pairs"][:10], "holes": result["clearance"]["holes"][:20]}
     if "comparison" in result:
-        summary["identical"] = result["comparison"]["identical"]
+        found = result["comparison"]
+        differing = [o for o in found["objects"] if "only" in o or o["volumeDelta"] or o["topology"] or any(o["bboxDelta"])]
+        summary.update(identical=found["identical"], comparison={"objects": differing, "parameters": found["parameters"][:40], "boolean": found["boolean"]})
     if (final / "state.json").exists():
         summary["state"] = f"{shown}/state.json"
     if opened:

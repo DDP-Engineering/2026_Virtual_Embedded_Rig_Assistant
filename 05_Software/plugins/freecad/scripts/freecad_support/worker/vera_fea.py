@@ -60,7 +60,7 @@ def _faces(shape, selector, path):
     elif "box" in selector:
         lo, hi = selector["box"][:3], selector["box"][3:]
         for index, face in enumerate(faces):
-            b = face.BoundBox
+            b = facts.exact_box(face)
             if all(lo[i] - 1e-6 <= v for i, v in enumerate((b.XMin, b.YMin, b.ZMin))) and all(v <= hi[i] + 1e-6 for i, v in enumerate((b.XMax, b.YMax, b.ZMax))):
                 chosen.append(index)
     else:
@@ -124,7 +124,7 @@ def _setup(doc, obj, req, size, level, workdir):
         solver.AnalysisType = "static"
     an.addObject(solver)
     _material(doc, req, an)
-    sets = {"supports": [], "temperatures": []}
+    sets = {"supports": [], "temperatures": [], "forces": {}}
     if req["analysis"] == "static":
         for index, support in enumerate(req["supports"]):
             names = req["_faces"][f"supports[{index}]"]
@@ -147,6 +147,7 @@ def _setup(doc, obj, req, size, level, workdir):
                 force.Reversed = False
                 force.References = [(obj, names)]
                 an.addObject(force)
+                sets["forces"][force.Name] = float(force.Force.getValueAs("N"))
             else:
                 pressure = ObjectsFem.makeConstraintPressure(doc, f"Load{index + 1}_{level}")
                 pressure.Pressure = _q(load["pressure"], "Pressure", f"loads[{index}].pressure")
@@ -187,6 +188,8 @@ def _setup(doc, obj, req, size, level, workdir):
     mesh.Shape = obj
     mesh.CharacteristicLengthMax = FreeCAD.Units.Quantity(f"{size} mm")
     mesh.ElementOrder = "2nd" if req["mesh"]["order"] == 2 else "1st"
+    if req["mesh"]["order"] == 2:
+        mesh.HighOrderOptimize = "Optimization"  # else elements at a sharp round edge can be turned inside out, and CalculiX stops
     an.addObject(mesh)
     doc.recompute()
     error = gmshtools.GmshTools(mesh).create_mesh()
@@ -201,13 +204,35 @@ _TOTALS = re.compile(r"total force \(fx,fy,fz\) for set (\S+).*?\n\s*\n\s*(\S+)\
 _HEAT = re.compile(r"total heat generation for set (\S+).*?\n\s*\n\s*(\S+)", re.I | re.S)
 
 
-def _append_prints(inp, sets):
-    text = open(inp, encoding="utf-8", errors="replace").read()
+def _whole_forces(text, forces):
+    """FreeCAD spreads a force over the real area of its faces, but the mesh has the area between its nodes: too little on a round
+    face, too much around a hole. The node loads of each force are scaled, so that together they give the force. A mesh that is
+    more than 20 % off is left as it is, and the force balance fails."""
+    lines = text.split("\n")
+    loads, name = {}, None
+    for number, line in enumerate(lines):
+        if line.startswith("** ") and line[3:].strip() in forces:
+            name = line[3:].strip()
+        elif line.startswith("***") or (line.startswith("*") and not line.startswith("**") and line.strip() != "*CLOAD"):
+            name = None
+        elif name and line and not line.startswith("*"):
+            node, axis, value = line.split(",")
+            loads.setdefault(name, []).append((number, node, int(axis), float(value)))
+    for name, items in loads.items():
+        total = math.hypot(*(sum(value for _number, _node, axis, value in items if axis == wanted) for wanted in (1, 2, 3)))
+        if total > 0 and 0.8 <= abs(forces[name]) / total <= 1.25:
+            for number, node, axis, value in items:
+                lines[number] = f"{node},{axis},{value * abs(forces[name]) / total:.13G}"
+    return "\n".join(lines)
+
+
+def _complete_input(inp, sets):
+    text = _whole_forces(open(inp, encoding="utf-8", errors="replace").read(), sets["forces"])
     extra = "".join(f"*NODE PRINT, NSET={name}, TOTALS=ONLY\nRFL\n" for name in sets["temperatures"])
     if extra:
         text = text.replace("*END STEP", extra + "*END STEP", 1)
-        with open(inp, "w", encoding="utf-8", newline="\n") as handle:
-            handle.write(text)
+    with open(inp, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
 
 
 def _totals(dat):
@@ -248,7 +273,7 @@ def _level(doc, obj, req, size, level, out):
     if problem:
         raise FeaRefusal("model", f"FreeCAD refuses the analysis: {problem.strip()[:400]}")
     fea.write_inp_file()
-    _append_prints(fea.inp_file_name, sets)
+    _complete_input(fea.inp_file_name, sets)
     fea.ccx_run()
     base = os.path.splitext(fea.inp_file_name)[0]
     dat, frd, sta = base + ".dat", base + ".frd", base + ".sta"
@@ -260,9 +285,10 @@ def _level(doc, obj, req, size, level, out):
         return item
     fea.load_results()
     results = [o for o in an.Group if o.TypeId.startswith("Fem::FemResultObject")]
-    if not results:
+    if not results or not (results[0].DisplacementLengths if req["analysis"] == "static" else results[0].Temperature):
+        said = re.search(r"\*ERROR.*?(?=\n\s*\n|\Z)", fea.ccx_stdout or "", re.S)
         item["status"] = "failed"
-        item["message"] = "FreeCAD read no CalculiX result."
+        item["message"] = f"CalculiX gave no result: {' '.join(said.group(0).split())[:300]}. Try another mesh size." if said else "CalculiX gave no result. Try another mesh size."
         return item
     r = results[0]
     forces, heat = _totals(dat)
@@ -383,6 +409,8 @@ def fea(req):
             ratio = imbalance / scale
             status = "pass" if ratio <= 1e-3 else ("unknown" if touching and ratio <= 0.05 else "fail")
             detail = "support reactions against the applied loads, N"
+            if status == "fail":
+                detail += "; a coarse mesh does not follow a round face or edge: if a loaded one is round, try a smaller mesh size"
             if status == "unknown":
                 detail += (f"; a loaded face touches a support, so {_r(ratio * 100, 3)} % of the load acts on supported nodes and is"
                            " missing from CalculiX's reaction total - the balance is not proven")
@@ -401,7 +429,9 @@ def fea(req):
                            "measured": flows, "tolerance": "0.1 % of the heat flow",
                            "detail": "heat entering and leaving through the fixed-temperature faces, W" + ("" if scale else "; no heat flows")})
     key = "maxDisplacement" if req["analysis"] == "static" else None
-    if len(ok) >= 2:
+    if len(ok) >= 2 and all(ok[-2][count] == ok[-1][count] for count in ("nodes", "elements")):
+        checks.append({"id": "convergence", "status": "unknown", "detail": "the two finest meshes are the same, so nothing was refined: request a smaller mesh size"})
+    elif len(ok) >= 2:
         if key:
             change = _change(ok[-2][key]["value"], ok[-1][key]["value"])
             what = "maximum displacement"

@@ -242,6 +242,10 @@ describe("refusals before FreeCAD runs (REQ-DATA-10208140)", () => {
         expect(r.doc.status).toBe("refused");
         expect(r.doc.errors?.map((e) => e.path).join(" ")).toContain(path);
       }
+      const moved = JSON.stringify({ changes: [{ target: "Hole.Placement.Base.x", value: "70 mm" }] });
+      expect(
+        run(dir, ["modify", "--model", "beam.FCStd", "--json", moved], offline()).doc.errors?.[0]?.message,
+      ).toMatch(/to move an object,.*use script/);
       const change = ["--json", JSON.stringify({ changes: [wider] })];
       expect(
         run(dir, ["modify", "--model", "beam.FCStd", "--run-id", "../x", ...change], offline()).code,
@@ -509,6 +513,16 @@ os._exit(0)
       objects.find((o) => o.name === name)?.bbox?.map((v) => Number(v.toFixed(6)));
     expect(box("Holder")).toEqual([0, 0, 0, 60, 40, 20]);
     expect(box("Cap")).toEqual([0, 0, 20, 60, 40, 23]);
+    expect(r.doc).toMatchObject({
+      size: [60, 40, 23],
+      results: [
+        { name: "Holder", bbox: [0, 0, 0, 60, 40, 20], solids: 1 },
+        { name: "Cap", bbox: [0, 0, 20, 60, 40, 23], solids: 1 },
+      ],
+    });
+    expect(await readFile(join(dir, r.doc.folder, "report.md"), "utf8")).toContain(
+      "Overall size: [60.0, 40.0, 23.0] mm.",
+    );
     expect(sha256(await readFile(join(dir, fcstd)))).toBe(before);
     expect((await stat(join(dir, fcstd))).mtimeMs).toBe(mtime);
     const log = await readFile(join(dir, r.doc.folder, "freecad.log"), "utf8");
@@ -747,6 +761,10 @@ doc.addObject("Part::Compound", "Apart").Links = [near, far]`,
     const delta = 135 * Math.PI;
     expect(comparison.objects.find((o) => o.name === "Holder")?.volumeDelta).toBeCloseTo(delta, 3);
     expect(comparison.objects.find((o) => o.name === "Cap")?.volumeDelta).toBeCloseTo(0, 6);
+    expect(r.doc).toMatchObject({
+      identical: false,
+      comparison: { objects: [{ name: "Cap" }, { name: "Holder" }], boolean: comparison.boolean },
+    });
     const same = run(dir, ["compare", "--model", a, "--model", a]);
     const self = (await folder(dir, same.doc)).comparison as { identical: boolean };
     expect(self.identical).toBe(true);
@@ -955,6 +973,171 @@ describe.runIf(freecad)("scripts with FreeCAD", () => {
     ]);
     expect(taller.doc.verdict, taller.stdout).toBe("pass");
   }, 300_000);
+
+  it("accepts round parts that cross each other and gives the exact size of curved ones (REQ-FUNC-801c0cc9, REQ-FUNC-fd678c98)", async () => {
+    // Where two round faces meet, the STEP file has an approximated curve, and FreeCAD's quick box is wrong.
+    const drilled = (radius: number, hole: number) => {
+      const steps = 20_000;
+      const strip = (i: number) => hole * (-1 + (2 * i + 1) / steps);
+      const cut = Array.from({ length: steps }, (_, i) =>
+        Math.sqrt((hole ** 2 - strip(i) ** 2) * (radius ** 2 - strip(i) ** 2)),
+      );
+      return (4 * cut.reduce((sum, v) => sum + v, 0) * 2 * hole) / steps;
+    };
+    const shaft = `
+shaft = doc.addObject("Part::Cylinder", "Round")
+shaft.Radius, shaft.Height = parameters.length("diameter") / 2, 60
+drill = doc.addObject("Part::Cylinder", "Drill")
+drill.Radius, drill.Height = parameters.length("hole") / 2, 200
+drill.Placement = App.Placement(Vector(0, 100, 20), App.Rotation(Vector(1, 0, 0), 90))
+result = doc.addObject("Part::Cut", "Shaft")
+result.Base, result.Tool = shaft, drill
+`;
+    for (const [diameter, hole] of [
+      [12, 4],
+      [20, 19],
+    ] as const) {
+      const volume = Math.PI * (diameter / 2) ** 2 * 60 - drilled(diameter / 2, hole / 2);
+      const made = await make(`cross-${hole}`, shaft, {
+        parameters: { diameter: `${diameter} mm`, hole: `${hole} mm` },
+        expect: { size: [diameter, diameter, 60], volume, solids: 1 },
+      });
+      expect(made.code, made.stdout).toBe(0);
+      expect(made.result.verdict, made.stdout).toBe("pass");
+      expect(made.doc).toMatchObject({ size: [diameter, diameter, 60].map((v) => expect.closeTo(v, 5)) });
+    }
+    const ring = await make(
+      "ring",
+      'ring = doc.addObject("Part::Torus", "Ring")\nring.Radius1, ring.Radius2 = 30, 8\n',
+      { expect: { size: [76, 76, 16], volume: 2 * Math.PI ** 2 * 30 * 64 } },
+    );
+    expect(ring.result.verdict, ring.stdout).toBe("pass");
+    expect(ring.doc).toMatchObject({ size: [76, 76, 16].map((v) => expect.closeTo(v, 5)) });
+  });
+
+  it("refuses a STEP file without a small pocket, and measures many fillets at once (REQ-FUNC-801c0cc9)", async () => {
+    await build(
+      dir,
+      "reopened",
+      `
+import json, time
+sys.path.insert(0, ${JSON.stringify(join(source, "scripts/freecad_support/worker"))})
+sys.dont_write_bytecode = True
+import Part, vera_facts, vera_ops
+plate = Part.makeBox(100, 80, 5)
+holes = [Part.makeCylinder(1.5, 7, V(3 + 6 * i, 3 + 6 * j, -1)) for i in range(16) for j in range(13)]
+drilled = plate.cut(Part.makeCompound(holes))
+drilled = drilled.makeFillet(0.4, [e for e in drilled.Edges if isinstance(e.Curve, Part.Circle)])
+started = time.monotonic()
+said = {"box": vera_facts.bbox(drilled), "seconds": time.monotonic() - started}
+ring = Part.makeTorus(30, 8)
+ring.Placement = Placement(V(1, 2, 3), Rotation(V(1, 1, 0), 50))
+many = Part.makeCompound([ring] + [Part.makeTorus(3, 1, V(i, 0, 0)) for i in range(30)])
+exact = many.optimalBoundingBox(False, False)
+said["same"] = max(abs(a - b) for a, b in zip(vera_facts.bbox(many), [getattr(exact, n) for n in ("XMin", "YMin", "ZMin", "XMax", "YMax", "ZMax")]))
+for name, shape in (("pocket", plate.cut(Part.makeBox(4, 4, 1, V(40, 40, 4)))), ("plain", plate)):
+    made = FreeCAD.newDocument(name)
+    part = made.addObject("Part::Feature", "Plate")
+    part.Shape = shape
+    made.recompute()
+    made.saveAs(os.path.abspath(name + ".FCStd"))
+    vera_ops.write_step([part], os.path.abspath(name + ".step"))
+    if name == "pocket":
+        expected = vera_ops.summary([part])
+for name in ("pocket", "plain"):
+    found = vera_ops.reopen({"fcstd": os.path.abspath("pocket.FCStd"), "step": os.path.abspath(name + ".step"), "expected": expected})
+    said[name] = [check["status"] for check in found["checks"]]
+with open("said.json", "w") as handle:
+    json.dump(said, handle)
+`,
+    );
+    const said = JSON.parse(await readFile(join(dir, "said.json"), "utf8"));
+    expect(said).toMatchObject({
+      box: [0, 0, 0, 100, 80, 5],
+      pocket: ["pass", "pass"],
+      plain: ["pass", "fail"],
+    });
+    expect(said.same).toBeLessThan(1e-5);
+    // One by one, the 416 fillets take several seconds.
+    expect(said.seconds).toBeLessThan(1);
+  });
+
+  it("warns when nothing follows a changed parameter (REQ-FUNC-d89c5ca7)", { timeout: 120_000 }, async () => {
+    const block = `
+sheet = doc.addObject("Spreadsheet::Sheet", "Parameters")
+for row, (name, value) in enumerate((("length", 40), ("chamfer", 1), ("place", 20), ("drill", 10), ("sheet", 9), ("radius", 1)), 1):
+    sheet.set(f"A{row}", name)
+    sheet.set(f"B{row}", f"={value} mm")
+    sheet.setAlias(f"B{row}", name)
+other = doc.addObject("Spreadsheet::Sheet", "Other")
+other.set("A1", "=7 mm")
+other.setAlias("A1", "chamfer")
+doc.recompute()
+flap = doc.addObject("Part::Plane", "Flap")
+flap.setExpression("Width", "Other.chamfer")
+flap.setExpression("Length", "Parameters.sheet")
+flap.Placement.Base.y = 50
+body = doc.addObject("PartDesign::Body", "Knob")
+stock = body.newObject("PartDesign::AdditiveBox", "Stock")
+stock.Placement.Base.y = 100
+doc.recompute()
+round_ = body.newObject("PartDesign::Fillet", "Rounded")
+round_.Base = (stock, ["Edge1"])
+round_.setExpression("Radius", "Parameters.radius")
+box = doc.addObject("Part::Box", "Block")
+box.setExpression("Length", "Parameters.length")
+hole = doc.addObject("Part::Cylinder", "Hole")
+hole.setExpression("Placement.Base.x", "Parameters.place")
+hole.setExpression("Height", "Parameters.drill")
+hole.Placement.Base.y = 5
+cut = doc.addObject("Part::Cut", "Drilled")
+cut.Base, cut.Tool = box, hole
+doc.recompute()
+edge = next(i for i, e in enumerate(cut.Shape.Edges, 1) if e.BoundBox.XMax < 0.001 and e.BoundBox.ZMin > 9.99)
+chamfered = doc.addObject("Part::Chamfer", "Chamfered")
+chamfered.Base = cut
+chamfered.Edges = [(edge, 1, 1)]
+`;
+    const made = await make("block", block, {});
+    expect(made.result.verdict, made.stdout).toBe("pass");
+    expect(made.doc.results).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: "Rounded", body: "Knob" })]),
+    );
+    const change = (values: Record<string, string>) => {
+      const changes = Object.entries(values).map(([name, value]) => ({
+        target: `Parameters.${name}`,
+        value,
+      }));
+      const r = run(dir, ["modify", "--model", candidate("block"), "--json", JSON.stringify({ changes })]);
+      expect(r.code, r.stdout).toBe(0);
+      const warned = (r.doc.diagnostics ?? []).filter((d) => d.code === "no-effect").map((d) => d.message);
+      return { doc: r.doc, warned };
+    };
+    const unused = [
+      expect.stringMatching(
+        /^Parameters\.chamfer changed, but no expression or formula in the document uses it/,
+      ),
+    ];
+    expect(change({ chamfer: "2 mm" }).warned).toEqual(unused);
+    expect(change({ chamfer: "2 mm", length: "50 mm" }).warned).toEqual(unused);
+    expect(change({ chamfer: "1 mm" }).warned).toEqual([]);
+    // The moved hole leaves box and volume as they were, a longer drill only itself.
+    const moved = change({ place: "25 mm" });
+    expect(moved.warned).toEqual([]);
+    expect(moved.doc.changes).toEqual([
+      expect.objectContaining({ target: "Parameters.place", before: "20 mm", after: "25 mm" }),
+    ]);
+    expect(change({ drill: "12 mm" }).warned).toEqual([
+      expect.stringMatching(
+        /^Parameters\.drill changed, but no face of a finished part did\. Only Hole changed/,
+      ),
+    ]);
+    // A surface is a part, too; after an error FreeCAD keeps the old shape, which says nothing about the parameter.
+    expect(change({ sheet: "12 mm" }).warned).toEqual([]);
+    const broken = change({ radius: "30 mm" });
+    expect(broken.doc.verdict).toBe("fail");
+    expect(broken.warned).toEqual([]);
+  });
 
   it("names the line of an error and publishes nothing (REQ-FUNC-38d73ee1)", async () => {
     const box = 'doc.addObject("Part::Box", "Block")\n';
@@ -1297,11 +1480,15 @@ describe.runIf(freecad)("fea with FreeCAD", () => {
   const fea = (body: unknown, runId: string) =>
     run(dir, ["fea", "--model", "beam.FCStd", "--json", JSON.stringify(body), "--run-id", runId]);
   let solidRun: Result;
+  let printed: Result;
+  let report = "";
   let heatRun: Result;
   beforeAll(async () => {
     dir = await bench();
     const s = fea(statics, "beam-static");
     expect(s.code, s.stdout).toBe(0);
+    printed = s.doc;
+    report = await readFile(join(dir, s.doc.folder, "report.md"), "utf8");
     solidRun = await folder(dir, s.doc);
     const t = fea(thermal, "bar-thermal");
     expect(t.code, t.stdout).toBe(0);
@@ -1356,6 +1543,11 @@ pad.Length, pad.Width, pad.Height = 100, 10, 10`,
     }
     expect(check(solidRun, "force-balance")?.status).toBe("pass");
     expect(check(solidRun, "convergence")?.status).toBe("pass");
+    expect((printed.levels as Level[]).map((level) => level.maxVonMises)).toEqual(
+      levels(solidRun).map((level) => level.maxVonMises),
+    );
+    expect(printed.levels).not.toContainEqual(expect.objectContaining({ files: expect.anything() }));
+    expect(report).toMatch(/\| maxDisplacement \|.*"value": 0\.19/);
   });
 
   it("reports the clamped-corner stress as a singularity and the run as unknown (REQ-FUNC-e494fe88)", () => {
@@ -1469,13 +1661,15 @@ pad.Length, pad.Width, pad.Height = 100, 10, 10`,
     );
     expect(check(end, "force-balance")?.status).toBe("pass");
     expect(levels(end)[0]?.reaction?.value[0]).toBeCloseTo(10, 3);
-    const top = await folder(
-      dir,
-      fea(
-        { ...statics, loads: [{ faces: { plane: "z", at: 10 }, pressure: "0.1 MPa" }], refinement: 1 },
-        "pressure-top",
-      ).doc,
+    const onTop = fea(
+      { ...statics, loads: [{ faces: { plane: "z", at: 10 }, pressure: "0.1 MPa" }], refinement: 1 },
+      "pressure-top",
     );
+    const top = await folder(dir, onTop.doc);
+    expect(onTop.doc.reasons).toContainEqual({
+      id: "force-balance",
+      detail: check(top, "force-balance")?.detail,
+    });
     expect(check(top, "force-balance")).toMatchObject({
       status: "unknown",
       detail: expect.stringContaining("touches a support"),
@@ -1499,6 +1693,59 @@ doc.addObject("Part::Feature", "Angle").Shape = legs.makeFillet(2, inner)`,
     const bent = run(dir, args);
     expect(bent.code, bent.stdout).toBe(0);
     expect(check(await folder(dir, bent.doc), "force-balance")?.status).toBe("unknown");
+  }, 300_000);
+
+  it("takes two equal meshes for no refinement (REQ-FUNC-e494fe88)", async () => {
+    const { doc } = fea({ ...statics, mesh: { size: 1000 }, refinement: 2 }, "coarse");
+    expect(doc.verdict).toBe("unknown");
+    expect(check(await folder(dir, doc), "convergence")).toMatchObject({
+      status: "unknown",
+      detail: expect.stringContaining("meshes are the same"),
+    });
+  }, 120_000);
+
+  it("loads round faces: a groove found by its exact box, and the end of a roller (REQ-DATA-623a6410, REQ-FUNC-71bc1f46, REQ-FUNC-425e7067)", async () => {
+    await build(
+      dir,
+      "groove",
+      `
+import Part
+doc.addObject("Part::Feature", "Roller").Shape = Part.makeCylinder(30, 40).cut(Part.makeTorus(30, 4, V(0, 0, 20)))`,
+    );
+    const solve = async (name: string, loads: unknown[], mesh: unknown, refinement = 1) => {
+      const supports = [{ faces: { plane: "z", at: 0 } }];
+      const request = { ...statics, supports, loads, probes: [], refinement, mesh };
+      const r = run(dir, ["fea", "--model", `${name}.FCStd`, "--json", JSON.stringify(request)]);
+      expect(r.code, r.stdout).toBe(0);
+      const result = await folder(dir, r.doc);
+      expect(check(result, "force-balance"), r.stdout).toMatchObject({ status: "pass" });
+      return { result, reaction: levels(result).at(-1)?.reaction?.value ?? [] };
+    };
+    const down = (faces: unknown, force: string) => ({ faces, force, direction: [0, 0, -1] });
+    await solve("groove", [down({ box: [-30, -30, 16, 30, 30, 24] }, "50 N")], { size: 8 });
+    // The mesh has less area than the round end; at 4 mm its curved elements need care.
+    for (const size of [8, 4]) {
+      const { reaction } = await solve("groove", [down({ plane: "z", at: 40 }, "50 N")], { size });
+      expect(reaction[2]).toBeCloseTo(50, 2);
+    }
+    await build(
+      dir,
+      "pin",
+      `
+import Part
+block = Part.makeBox(40, 40, 20).cut(Part.makeCylinder(5, 20, V(10, 10, 0)))
+doc.addObject("Part::Feature", "Pin").Shape = block.fuse(Part.makeCylinder(1, 10, V(28, 28, 20))).removeSplitter()`,
+    );
+    // A small force on a round face beside a large one around a hole: each acts in full.
+    const loads = [
+      down({ plane: "z", at: 20 }, "1000 N"),
+      { faces: { plane: "z", at: 30 }, force: "150 N", direction: [1, 0, 0] },
+      { faces: { plane: "z", at: 30 }, force: "-20 N", direction: [0, 1, 0] },
+    ];
+    const both = await solve("pin", loads, { size: 20, order: 1 }, 2);
+    expect(both.reaction[0]).toBeCloseTo(-150, 1);
+    expect(both.reaction[1]).toBeCloseTo(20, 1);
+    expect(both.reaction[2]).toBeCloseTo(1000, 1);
   }, 300_000);
 
   it("analyses an angle with a rounded corner under a tip load: balanced, displacement converged (REQ-FUNC-425e7067, REQ-FUNC-71bc1f46)", async () => {

@@ -75,6 +75,32 @@ def _value(change, unit):
     return value, value
 
 
+def _faces(doc):
+    parts = [(o.Name, facts.global_shape(o)) for o in facts.results(doc) + facts.surfaces(doc)]
+    return sorted((name, *(facts.rnd(v, 6) for v in (face.Area, *face.CenterOfMass))) for name, shape in parts for face in shape.Faces)
+
+
+def _unused(doc, sheet, cell):
+    """Whether no expression and no formula names this cell or its alias. A range of cells may contain it."""
+    texts = [text for obj in doc.Objects for text in facts.expressions(obj).values()]
+    cells = [obj.getContents(at) for obj in doc.Objects if obj.TypeId == "Spreadsheet::Sheet" for at in obj.getUsedCells()]
+    texts += [text for text in cells if text.startswith("=")]
+    others = {name for obj in doc.Objects if obj.TypeId == "Spreadsheet::Sheet" and obj != sheet for name in (obj.Name, f"<<{obj.Label}>>")}
+    named = re.compile(rf"(?:(<<.*?>>|\w+)\.)?(?<!\w)(?:{re.escape(sheet.getAlias(cell))}|{cell})(?!\w)")
+    return not any(":" in text or any(found[1] not in others for found in named.finditer(text.replace("$", ""))) for text in texts)
+
+
+def _without_effect(doc, changes, same, geometry):
+    """What the user must know about a value that did not change what they see."""
+    for change in changes:
+        if change["before"] != change["after"]:
+            if change["kind"] == "alias" and _unused(doc, *change["at"]):
+                yield f"{change['target']} changed, but no expression or formula in the document uses it."
+            elif same:
+                others = f" Only {', '.join(item['name'] for item in geometry[:5])} changed, which the finished parts use or do not contain." if geometry else ""
+                yield f"{change['target']} changed, but no face of a finished part did.{others}"
+
+
 def change(doc, wanted):
     """Changes the parameters in doc and recomputes it. Returns the result without files, and the result shapes from before."""
     renewed = ops.need_current(doc)
@@ -82,6 +108,7 @@ def change(doc, wanted):
     broken = facts.broken_keys(doc)
     before_snapshot, already, defects = facts.snapshot(doc), facts.emptied(doc), facts.defects(doc)
     before_shapes = [(o.Name, facts.global_shape(o)) for o in facts.results(doc)]
+    before_faces = _faces(doc)
     before_parameters = {p["target"]: facts.text(p["value"], p["unit"]) for p in facts.parameters(doc)}
     diagnostics, resolved = [], []
     for change in wanted:
@@ -113,7 +140,7 @@ def change(doc, wanted):
         else:
             setattr(obj, key, q)
             changed_keys.add((obj.Name, key))
-        changes.append({"target": change["target"], "kind": kind, "before": facts.text(number, unit), "after": facts.text(plain, unit)})
+        changes.append({"target": change["target"], "kind": kind, "before": facts.text(number, unit), "after": facts.text(plain, unit), "at": (obj, key)})
     doc.recompute()
     diagnostics = ops.recompute_errors(doc, broken) + ops.broken_links(doc, broken) + renewed
     after_objects = {o["name"]: o for o in facts.objects(doc)}
@@ -143,6 +170,10 @@ def change(doc, wanted):
         if any(item["name"] == name for name, _shape in before_shapes):
             diagnostics.append(ops.diag("topology-changed", "info", f"{item['name']}'s faces, edges or vertices changed: references to its sub-elements by number may point elsewhere.", item["name"]))
     results = facts.results(doc)
+    same = before_faces == _faces(doc)
+    if not any(d["severity"] == "error" for d in diagnostics):  # after an error FreeCAD keeps the old shape
+        diagnostics += [ops.diag("no-effect", "warning", f"{text} Tell the user, or change what drives the shape.") for text in _without_effect(doc, changes, same, geometry)]
+    changes = [{key: value for key, value in c.items() if key != "at"} for c in changes]
     valid, warnings = ops.judge(results, defects)
     checks += valid
     diagnostics += warnings

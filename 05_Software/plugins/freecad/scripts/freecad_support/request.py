@@ -142,7 +142,7 @@ def changes(document: dict[str, Any]) -> list[dict[str, Any]]:
             continue
         target, value = item["target"], item["value"]
         if not isinstance(target, str) or not TARGET.fullmatch(target):
-            problems.append(Problem("request", f"{path}.target", f"{path}.target must be <Object>.<Property>, <Spreadsheet>.<alias> or <Sketch>.Constraints.<name>."))
+            problems.append(Problem("request", f"{path}.target", f"{path}.target must be <Object>.<Property>, <Spreadsheet>.<alias> or <Sketch>.Constraints.<name>; to move an object, change the parameter that drives its place or use script."))
             continue
         if not (isinstance(value, bool) or isinstance(value, str) and 0 < len(value) <= 64
                 or isinstance(value, (int, float)) and math.isfinite(value)):

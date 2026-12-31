@@ -44,10 +44,10 @@ def open_model(path):
 def summary(objs):
     shapes = [facts.global_shape(o) for o in objs]
     if not shapes:
-        return {"solids": 0, "volume": 0.0, "bbox": None}
+        return {"solids": 0, "faces": 0, "volume": 0.0, "area": 0.0, "bbox": None}
     compound = Part.makeCompound(shapes)
-    return {"solids": sum(len(s.Solids) for s in shapes), "volume": round(sum(s.Volume for s in shapes), 6),
-            "bbox": facts.bbox(compound)}
+    return {"solids": sum(len(s.Solids) for s in shapes), "faces": sum(len(s.Faces) for s in shapes), "volume": round(sum(s.Volume for s in shapes), 6),
+            "area": round(sum(s.Area for s in shapes), 6), "bbox": facts.bbox(compound)}
 
 
 def write_step(objs, path):
@@ -137,20 +137,28 @@ def draw_pictures(req, results, diagnostics, before=None):
     return pictures
 
 
+def _same_geometry(got, expected, step):
+    """STEP writes the curve in which two round faces meet as an approximation. More is allowed only with every face there: a missing one is no approximation."""
+    volume, area = expected["volume"], expected["area"]
+    approximated = step and got["faces"] == expected["faces"]
+    return (got["solids"] == expected["solids"] and got["bbox"] is not None and all(abs(a - b) <= 1e-3 for a, b in zip(got["bbox"], expected["bbox"]))
+            and abs(got["volume"] - volume) <= max(1e-6 * max(volume, 1.0), 1e-3 * area if approximated else 0)
+            and abs(got["area"] - area) <= (1e-3 if approximated else 1e-6) * max(area, 1.0))
+
+
 def reopen(req):
     expected = req["expected"]
     checks = []
-    for cid, path in (("reopen-fcstd", req["fcstd"]), ("reopen-step", req["step"])):
+    for cid, path, limits in (("reopen-fcstd", req["fcstd"], "volume and area (1e-6 relative)"),
+                              ("reopen-step", req["step"], "volume (0.001 mm times the area) and area (0.1 %) with the same number of faces, else both 1e-6 relative")):
         try:
             doc = open_model(path)
             got = summary(facts.results(doc))
         except Exception as error:  # noqa: BLE001
             checks.append({"id": cid, "status": "fail", "detail": f"{os.path.basename(path)} did not open: {error}"[:400]})
             continue
-        ok = (got["solids"] == expected["solids"] and abs(got["volume"] - expected["volume"]) <= 1e-6 * max(expected["volume"], 1.0)
-              and got["bbox"] is not None and all(abs(a - b) <= 1e-3 for a, b in zip(got["bbox"], expected["bbox"])))
-        checks.append({"id": cid, "status": "pass" if ok else "fail", "expected": expected, "measured": got,
-                       "detail": f"{os.path.basename(path)} reopened in a new FreeCAD process: solids, volume (1e-6 relative), bounding box (0.001 mm)"})
+        checks.append({"id": cid, "status": "pass" if _same_geometry(got, expected, cid == "reopen-step") else "fail", "expected": expected, "measured": got,
+                       "detail": f"{os.path.basename(path)} reopened in a new FreeCAD process: solids, bounding box (0.001 mm), {limits}"})
     return {"freecad": facts.version(), "checks": checks}
 
 

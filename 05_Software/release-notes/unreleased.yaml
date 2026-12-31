@@ -11,10 +11,10 @@ entries:
   - category: new
     topic: { en: FreeCAD, ro: FreeCAD, de: FreeCAD, fr: FreeCAD }
     text:
-      en: The FreeCAD plugin works with FreeCAD 26.3 and 1.1, also when another version is installed.
-      ro: Pluginul FreeCAD lucrează cu FreeCAD 26.3 și 1.1, chiar dacă este instalată și altă versiune.
-      de: Das FreeCAD-Plugin arbeitet mit FreeCAD 26.3 und 1.1, auch wenn eine andere Version da ist.
-      fr: Le plugin FreeCAD fonctionne avec FreeCAD 26.3 et 1.1, même si une autre version est installée.
+      en: The FreeCAD plugin works with FreeCAD 26.3 and 1.1 and gives the exact size of curved parts.
+      ro: Pluginul FreeCAD lucrează cu FreeCAD 26.3 și 1.1 și dă mărimea exactă a pieselor curbe.
+      de: Das FreeCAD-Plugin arbeitet mit FreeCAD 26.3 und 1.1 und nennt exakte Maße gekrümmter Teile.
+      fr: Le plugin FreeCAD marche avec FreeCAD 26.3 et 1.1 et donne la taille exacte des pièces courbes.
   - category: new
     topic: { en: Downloads, ro: Descărcări, de: Downloads, fr: Téléchargements }
     text:

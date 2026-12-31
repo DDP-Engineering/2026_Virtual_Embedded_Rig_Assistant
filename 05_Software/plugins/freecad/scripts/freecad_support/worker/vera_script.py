@@ -180,10 +180,8 @@ def declared(expect, shapes):
     tolerance = expect.get("tolerance", LENGTH_TOL)
     checks, missing = [], []
     compound = Part.makeCompound(shapes)
-    size = _size(compound.BoundBox)
+    size = _size(facts.exact_box(compound))
     if "size" in expect:
-        if any(abs(a - b) > tolerance for a, b in zip(size, expect["size"])):
-            size = _size(compound.optimalBoundingBox(False, False))  # exact and slow; the plain box of a curved face is too large
         checks.append(_check("size", all(abs(a - b) <= tolerance for a, b in zip(size, expect["size"])), expect["size"], size, tolerance,
                              "overall size along x, y and z in mm"))
     else:

@@ -10,6 +10,7 @@ LENGTH_TYPES = ("App::PropertyLength", "App::PropertyDistance", "App::PropertyAn
                 "App::PropertyFloatConstraint", "App::PropertyInteger", "App::PropertyIntegerConstraint",
                 "App::PropertyPercent", "App::PropertyQuantity", "App::PropertyQuantityConstraint")
 SKIPPED_GROUPS = ("Attachment", "Base")
+SIMPLE_SURFACES = (Part.Plane, Part.Cylinder, Part.Cone, Part.Sphere)
 CONTAINERS = ("App::DocumentObjectGroup", "App::Origin", "PartDesign::Body")
 MAX_OBJECTS = 2000
 BOOLEANS = ("Part::Cut", "Part::Common", "Part::MultiCommon", "Part::Fuse", "Part::MultiFuse")
@@ -22,9 +23,47 @@ def rnd(value, digits=9):
     return 0.0 if abs(value) < 10 ** -digits else round(value, digits)
 
 
+def _reaches_out(face, box):
+    """Whether a face can lie outside of box. A torus is judged as a whole: fillets are cut from one that ends in the faces beside it."""
+    surface = face.Surface
+    if not isinstance(surface, Part.Toroid):
+        return True
+    reach = [surface.MajorRadius * math.sqrt(max(1 - a * a, 0)) + surface.MinorRadius - 1e-7 for a in surface.Axis]
+    return not all(box.isInside(surface.Center + sign * FreeCAD.Vector(*reach)) for sign in (1, -1))
+
+
+def _loose(shape):
+    """Wires, edges and vertices that belong to no face."""
+    for child in shape.SubShapes:
+        if child.ShapeType in ("Compound", "CompSolid"):
+            yield from _loose(child)
+        elif child.ShapeType in ("Wire", "Edge", "Vertex"):
+            yield child
+
+
+def exact_box(shape, most=None):
+    """FreeCAD's BoundBox is a quick estimate: it can be larger or smaller than a curved face, and it changes in a STEP file.
+    The exact box of a torus or free-form face takes about 10 ms; with more than `most` of them the estimate is returned."""
+    quick = shape.BoundBox
+    if not quick.isValid():
+        return quick
+    slow = [face for face in shape.Faces if not isinstance(face.Surface, SIMPLE_SURFACES)]
+    if len(slow) < 20:
+        return shape.optimalBoundingBox(False, False)
+    loose = list(_loose(shape))
+    simple = [face for face in shape.Faces if isinstance(face.Surface, SIMPLE_SURFACES)]
+    box = Part.makeCompound([*simple, *loose]).optimalBoundingBox(False, False) if simple or loose else slow.pop().optimalBoundingBox(False, False)
+    slow = [face for face in slow if _reaches_out(face, box)]
+    if most is not None and len(slow) > most:
+        return quick
+    for face in slow:
+        box.add(face.optimalBoundingBox(False, False))
+    return box
+
+
 def bbox(shape):
-    b = shape.BoundBox
-    return [rnd(b.XMin), rnd(b.YMin), rnd(b.ZMin), rnd(b.XMax), rnd(b.YMax), rnd(b.ZMax)]
+    b = exact_box(shape)
+    return [rnd(v, 6) for v in (b.XMin, b.YMin, b.ZMin, b.XMax, b.YMax, b.ZMax)]
 
 
 def shape_facts(shape):
@@ -317,6 +356,9 @@ def objects(doc, documents=None):
                 "placement": placement(obj), "result": is_result(obj)}
         if has_shape(obj):
             item.update(shape_facts(global_shape(obj)))
+        body = body_of(obj)
+        if body is not None:
+            item["body"] = body.Name
         linked = target(obj)
         if linked is not None:
             item["link"] = {"object": linked.Name, "file": None if linked.Document == doc else known.get(os.path.normcase(os.path.abspath(linked.Document.FileName)))}

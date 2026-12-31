@@ -1,6 +1,6 @@
 format: 1
 id: freecad
-version: 0.12.0
+version: 0.12.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: FreeCAD mechanical design
 summary: "Model, change and check any mechanical component with FreeCAD, never changing the source: scripts, parameters, comparison, strength, STEP/STL and drawings."

@@ -10,7 +10,7 @@ requirement = """
 When the agent runs `freecad-tool fea` with a static analysis, the helper shall mesh the solid at each refinement level, solve it with CalculiX and report per level the node and element counts, the maximum displacement and von Mises stress with their locations, the support reactions and the probed displacements in mm, MPa and N.
 """
 
-verification = "The steel cantilever 100 x 10 x 10 mm fixed at x = 0 with 100 N towards -z at x = 100 gives a maximum displacement within 1 % of F L^3 / (3 E I) = 0.1905 mm on every level and reactions of 100 N."
+verification = "The steel cantilever 100 x 10 x 10 mm fixed at x = 0 with 100 N towards -z at x = 100 gives a maximum displacement within 1 % of F L^3 / (3 E I) = 0.1905 mm on every level and reactions of 100 N. A roller with a sharp-edged round groove is solved at 8 and 4 mm, where unoptimized meshes have elements turned inside out."
 
 affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_fea.py"]
 

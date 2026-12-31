@@ -7,10 +7,10 @@ title = "Prove that a candidate's FCStd and STEP files reopen with the same geom
 status = "active"
 
 requirement = """
-When a script or modify run has written its candidate, the helper shall reopen the FCStd and the STEP in a second FreeCAD process and record reopen-fcstd and reopen-step checks that pass only when the solid count, the volume (1e-6 relative) and the bounding box (0.001 mm) match the candidate; when either does not pass, the run fails with exit 3 and publishes no run folder.
+When a script or modify run has written its candidate, the helper shall reopen the FCStd and the STEP in a second FreeCAD process and record reopen-fcstd and reopen-step checks that pass only when the solid count, the volume and area (1e-6 relative; for a STEP file with the same number of faces the volume within 0.001 mm times the area and the area within 0.1 %) and the bounding box (0.001 mm) match the candidate; when either does not pass, the run fails with exit 3 and publishes no run folder.
 """
 
-verification = "A model made by a script and a modified one record reopen-fcstd and reopen-step pass in a second FreeCAD process; with VERA_TEST=1 and VERA_FREECAD_TEST_TRUNCATE the candidate is cut between the processes and the run exits 3 with no run folder."
+verification = "A STEP file without a pocket of 4 x 4 x 1 mm does not pass. Shafts with a cross hole of a third and of almost their diameter and a ring pass with sizes and volumes calculated by hand. A model made by a script and a modified one record reopen-fcstd and reopen-step pass in a second FreeCAD process; with VERA_TEST=1 and VERA_FREECAD_TEST_TRUNCATE the candidate is cut between the processes and the run exits 3 with no run folder."
 
 affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/cli.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_ops.py"]
 
