@@ -21,13 +21,24 @@ Agentul folosește skill-ul `mechanical-cad`. Cere dimensiunile de care are nevo
 - „Compară versiunea nouă cu cea veche." / „Exportă clema în STL."
 - „Încape motorul în cadru cu 0,5 mm de jur împrejur? Stă la 30 mm de marginea din stânga." (agentul întreabă unde stă fiecare piesă, apoi raportează suprapunerile, distanțele cele mai mici și găurile deplasate)
 - „Mai e actual ultimul rezultat?"
+- „E destul de gros peretele acesta?" / „Ce diametru are gaura selectată?" (cu VERA Link, mai jos)
 - „Rezistă pârghia la 50 N la capăt? E oțel S235." / „Cât de caldă devine placa la 3 W?" (FEM static liniar sau termic staționar cu CalculiX; agentul cere valorile materialului și sursa lor și raportează bilanțurile, convergența și singularitățile de tensiune)
 
 Un clic pe un model CAD din chat îl deschide în FreeCAD; la fel și **Deschide în** din meniul din **Fișiere** (FCStd, STEP, BREP și STL). Dacă FreeCAD e deja deschis, primește fișierul, și rămâne deschis când închizi VERA. Fără FreeCAD, fișierul se deschide în programul implicit al sistemului.
 
+## VERA Link: lucrul cu documentul deschis
+
+VERA Link este un add-on mic pentru FreeCAD-ul tău. Cu el, agentul știe ce documente sunt deschise și ce ai selectat, vede imaginea curentă din fereastră și poate copia documentul cu tot cu modificările încă nesalvate. Doar citește; documentul deschis rămâne cum este.
+
+- **Instalare:** cere-i agentului „Instalează VERA Link", aprobă **freecad-tool link install** și repornește FreeCAD. Dacă ai mai multe versiuni de FreeCAD, ține deschisă în timpul instalării versiunea pe care o folosești. Add-on-ul ajunge în `Mod/VERALink`, în folderul tău de utilizator FreeCAD. După o actualizare a pluginului, agentul îți propune versiunea nouă.
+- **Oprire:** apasă **VERA** în bara de instrumente FreeCAD. VERA nu mai vede acest FreeCAD până nu apeși din nou.
+- **Dezinstalare:** cere-i agentului „Dezinstalează VERA Link". Fișierele lui sunt șterse.
+
+Add-on-ul comunică cu VERA doar pe calculatorul tău și nu deschide niciun port de rețea. Ce citește agentul ajunge la modelul AI pe care l-ai ales, ca orice fișier pe care îl citește.
+
 ## Risc și aprobări
 
-**freecad-tool script** este evaluat **Scriere dispozitiv** și cere aprobarea ta în modurile **Întreabă** și **Editare automată**: aici nu e vorba de un dispozitiv conectat, ci de faptul că scriptul Python al agentului rulează pe calculatorul tău, cu drepturile tale. Ar putea citi, modifica sau șterge oricare dintre fișierele tale și porni programe, așa că citește scriptul înainte să-l aprobi. Modelul tău rămâne neschimbat; rezultatul ajunge în folderul rulării. Toate celelalte operații freecad-tool sunt evaluate **Safe**: FreeCAD rulează pe o copie a modelului, pe calculatorul tău, și nu îl modifică. Rularea directă a programului de consolă FreeCAD este **Blocked**, pentru că rulează orice script primește. Un candidat îți înlocuiește modelul doar prin **apply_candidate**, care cere aprobarea ta ca orice modificare de fișier; închide întâi documentul în FreeCAD, pentru că FreeCAD nu blochează fișierul.
+**freecad-tool script** este evaluat **Scriere dispozitiv** și cere aprobarea ta în modurile **Întreabă** și **Editare automată**: aici nu e vorba de un dispozitiv conectat, ci de faptul că scriptul Python al agentului rulează pe calculatorul tău, cu drepturile tale. Ar putea citi, modifica sau șterge oricare dintre fișierele tale și porni programe, așa că citește scriptul înainte să-l aprobi. Modelul tău rămâne neschimbat; rezultatul ajunge în folderul rulării. **freecad-tool link** cere aprobarea la fel, pentru că pune un add-on în FreeCAD-ul tău sau îl șterge. Toate celelalte operații freecad-tool sunt evaluate **Safe**: FreeCAD rulează pe o copie a modelului, pe calculatorul tău, și nu îl modifică, iar operațiile **live** doar citesc fereastra deschisă. Rularea directă a programului de consolă FreeCAD este **Blocked**, pentru că rulează orice script primește. Un candidat îți înlocuiește modelul doar prin **apply_candidate**, care cere aprobarea ta ca orice modificare de fișier; închide întâi documentul în FreeCAD, pentru că FreeCAD nu blochează fișierul.
 
 ## Limite
 

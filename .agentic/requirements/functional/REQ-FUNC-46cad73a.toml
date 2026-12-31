@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-46cad73a"
+
+title = "Read the open FreeCAD window through VERA Link"
+
+status = "active"
+
+requirement = """
+When the user's FreeCAD window runs the add-on VERA Link, the helper shall report its open documents with path and unsaved changes, the selected objects, faces and edges with kind, size and position in the document, the current view as a picture, and a copy of a document as it is now with the documents that it links, which every operation accepts as a model. The document's name, path, unsaved mark and Undo list shall stay as they are. Without an answer it shall name the reason: no window, no add-on, another version, switched off, or busy. It shall not choose a window while the user has another FreeCAD window open, whether that one answers or not.
+"""
+
+verification = "Against a stand-in window: the answers, two windows, no answer, a closed connection, a wrong version and a too long answer. With VERA_TEST_FREECAD_WINDOW=1 in the real window: a selected hole with diameter and axis inside a moved container, a picture, a snapshot with an unsaved change that inspect reads, a linked file, a sketch being edited, a busy window; path, unsaved mark and Undo list stay the same."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/live.py", "05_Software/plugins/freecad/scripts/freecad_support/installation.py", "05_Software/plugins/freecad/scripts/freecad_support/addon/VERALink/vera_link.py", "05_Software/plugins/freecad/scripts/freecad_support/addon/VERALink/vera_link_answers.py", "05_Software/plugins/freecad/skills/mechanical-cad/SKILL.md"]
+
+linked_tests = ["05_Software/tests/plugins/freecad-live.test.ts"]
+
+
+spec = "specs/REQ-DATA-10208140.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-31
+updated = 2026-12-31

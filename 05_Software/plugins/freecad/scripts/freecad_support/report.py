@@ -22,6 +22,9 @@ SCRIPT_LIMIT = ("The approved script ran in FreeCAD with the user's rights; scri
                 "agent's request; the section Not checked names what nobody declared.")
 
 
+LIVE_LIMIT = "These files come from the FreeCAD window that the user had open, through the VERA Link add-on: they show the document as it was at that moment, saved or not. Nothing was recomputed or checked."
+
+
 def header(operation: str, run_id: str, started: str, status: str) -> dict[str, Any]:
     return {"format": FORMAT, "kind": "freecad-result", "tool": TOOL, "version": VERSION, "operation": operation,
             "runId": run_id, "startedAt": started, "status": status}
@@ -50,7 +53,13 @@ def emit(document: dict[str, Any]) -> None:
             document.setdefault("omitted", {})[key] = document.get("omitted", {}).get(key, 0) + 1
             items.pop()
             text = render(document)
-    for key in ("diagnostics", "failed", "unknown", "notChecked", "files", "checks", "errors"):
+    for window in document.get("windows", []):
+        items = window.get("documents")
+        while items and len(text.encode("utf-16-le")) // 2 > OUTPUT_LIMIT:
+            document.setdefault("omitted", {})["documents"] = document.get("omitted", {}).get("documents", 0) + 1
+            items.pop()
+            text = render(document)
+    for key in ("selection", "diagnostics", "failed", "unknown", "notChecked", "files", "checks", "errors"):
         items = document.get(key)
         while isinstance(items, list) and items and len(text.encode("utf-16-le")) // 2 > OUTPUT_LIMIT:
             document.setdefault("omitted", {})[key] = document.get("omitted", {}).get(key, 0) + 1
@@ -143,6 +152,6 @@ def markdown(result: dict[str, Any]) -> str:
         lines += ["## Pictures", ""] + [f"- `{p['path']}`: {p['shows']}" for p in result["pictures"]] + [""]
     if result.get("files"):
         lines += ["## Files", ""] + [f"- `{f['path']}` ({f['bytes']} bytes)" for f in result["files"]] + [""]
-    limits = [LIMITS[0], SCRIPT_LIMIT, LIMITS[2]] if result["operation"] == "script" else LIMITS
+    limits = [LIMITS[0], SCRIPT_LIMIT, LIMITS[2]] if result["operation"] == "script" else [LIVE_LIMIT] if result["operation"].startswith("live-") else LIMITS
     lines += ["## Limits", ""] + [f"- {text}" for text in limits] + [""]
     return "\n".join(lines)

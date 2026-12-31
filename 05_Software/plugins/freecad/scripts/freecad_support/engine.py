@@ -17,6 +17,7 @@ from .request import Problem, Refused
 _VERSION = re.compile(r"FreeCAD (\d+\.\d+(?:\.\d+)?)")
 # The release series on which the plugin's tests passed; plugin.yaml declares their span.
 SUPPORTED = ((1, 1), (26, 3))
+SERIES = " or ".join(".".join(str(n) for n in series) for series in SUPPORTED)
 LOG_LIMIT = 1024 * 1024
 WORKER = Path(__file__).resolve().parent / "worker"
 _SCRUBBED = ("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP", "PYTHONUSERBASE", "PYTHONSAFEPATH", "PYTHONNOUSERSITE",
@@ -36,7 +37,7 @@ class Failed(Exception):
         self.printed = printed
 
 
-def _probe(candidate: str) -> str | None:
+def probe(candidate: str) -> str | None:
     try:
         flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0  # type: ignore[attr-defined]
         done = subprocess.run([candidate, "--version"], capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL,
@@ -49,6 +50,10 @@ def _probe(candidate: str) -> str | None:
 
 def _numbers(text: str) -> list[int]:
     return [int(n) for n in re.findall(r"\d+", text)]
+
+
+def supported(version: str) -> bool:
+    return tuple(_numbers(version)[:2]) in SUPPORTED
 
 
 def candidates() -> list[str]:
@@ -74,21 +79,20 @@ def candidates() -> list[str]:
 
 def locate() -> Engine:
     given = os.environ.get("VERA_PROGRAM_FREECADCMD")
-    supported = " or ".join(".".join(str(n) for n in series) for series in SUPPORTED)
     refused: list[str] = []
     for candidate in candidates():
         if not os.path.isfile(candidate):
             continue
-        version = _probe(candidate)
+        version = probe(candidate)
         if version is None:
             continue
-        if tuple(_numbers(version)[:2]) in SUPPORTED:
+        if supported(version):
             return Engine(os.path.realpath(candidate), version)
         refused.append(f"{candidate} is FreeCAD {version}")
     if refused:
-        raise Refused([Problem("engine", "", f"{'; '.join(refused)}. freecad-tool needs FreeCAD {supported}, with any patch release. Install one of them beside the other version.")])
+        raise Refused([Problem("engine", "", f"{'; '.join(refused)}. freecad-tool needs FreeCAD {SERIES}, with any patch release. Install one of them beside the other version.")])
     searched = "VERA_PROGRAM_FREECADCMD" if given else "PATH and the usual install folders"
-    raise Refused([Problem("engine", "", f"No FreeCAD console program (freecadcmd) was found ({searched}). In VERA choose Install programs for the freecad plugin on Windows; on Ubuntu install FreeCAD {supported} (PPA, or the AppImage extracted with its usr/bin on PATH).")])
+    raise Refused([Problem("engine", "", f"No FreeCAD console program (freecadcmd) was found ({searched}). In VERA choose Install programs for the freecad plugin on Windows; on Ubuntu install FreeCAD {SERIES} (PPA, or the AppImage extracted with its usr/bin on PATH).")])
 
 
 def install_root(executable: str) -> Path:

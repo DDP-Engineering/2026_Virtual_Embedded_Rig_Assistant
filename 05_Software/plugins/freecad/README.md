@@ -61,6 +61,20 @@ takes about half a second. Pictures may use 60 s and at most half of what is lef
 not fit is not started. Too many triangles, too little time or any other failure gives the warning `pictures` and
 leaves the verdict as it is. A picture shows form and placement; dimensions come from the checks.
 
+## The open window: VERA Link
+
+`freecad-tool link install` copies the add-on `scripts/freecad_support/addon/VERALink/` (three files) to `Mod/VERALink` in the user folder
+of each FreeCAD version that is running, or else of the FreeCAD that the tool uses (`installation.py`; `freecadcmd --get-config UserAppData` names the folder). `link remove` deletes these files, the switch file `off`
+and their compiled copies, and nothing else; FreeCAD keeps no other trace. FreeCAD loads the add-on when it starts.
+
+The add-on (`vera_link.py`) runs in FreeCAD's main thread and does nothing until a request arrives. It opens a pipe that only the same
+user can use: `\\.\pipe\vera-freecad-<pid>` on Windows, the socket `vera-freecad-<uid>-<pid>` in `/run/user/<uid>` or the temporary folder on Linux. It opens no
+network port. `freecad-tool live` (`live.py`) lists the pipes, so that each FreeCAD window is found by its process. A switch in FreeCAD's toolbar
+closes the pipe and keeps it closed until the user switches it on again.
+
+`vera_link_answers.py` answers four requests: `status`, `selection`, `picture` and `snapshot`. It runs no code that it receives. A snapshot uses `saveCopy`, which leaves the
+document's name, path, unsaved mark and Undo list as they are; linked documents are copied beside it at the same relative places. The message format is in section 7 of the spec.
+
 ## Clearance
 
 `freecad-tool clearance` (`clearance.py`, `worker/vera_clearance.py`) places up to 16 models and judges every pair of their
@@ -98,5 +112,8 @@ reference (a helper line). Each level keeps its .inp, .dat and .frd for FreeCAD 
 - FEM: `tests/fixtures/freecad/beam.FCStd` - cantilever within 1 % of F L^3 / (3 E I), reactions 100 N, the clamped corner
   reported as a singularity; steady bar conduction 5 W and 50 degC mid-length - on Windows and Ubuntu.
 
-Not proven: a VERA session with a real AI model since plugin 0.4.0, the script operation on Ubuntu, FreeCAD 26.3 on Ubuntu, distribution packages other than the AppImage, documents saved by the FreeCAD GUI with
+- VERA Link: `tests/plugins/freecad-live.test.ts` with `VERA_TEST_FREECAD_WINDOW=1` opens the real window of FreeCAD 1.1.4 and 26.3.0 on Windows 11:
+  selection, picture, snapshot, a sketch being edited, a busy window and the switch. Two windows at once were tried with a script.
+
+Not proven: VERA Link on Ubuntu, a VERA session with a real AI model since plugin 0.4.0, the script operation on Ubuntu, FreeCAD 26.3 on Ubuntu, distribution packages other than the AppImage, documents saved by the FreeCAD GUI with
 Draft or BIM view providers (accepted by the document rules; only their `Document.xml` is checked).

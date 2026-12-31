@@ -25,6 +25,8 @@ clearance: --model FILE [--model FILE]..., up to 16; overlap and distance of eve
 fea: --model FILE, request {"analysis": "static"|"thermal", "material": {name, source, youngsModulus, poissonRatio |
   thermalConductivity}, "supports"/"loads" (static) or "temperatures"/"heatFlux"/"convection" (thermal) with "faces":
   {plane, at} | {box} | {face, center, area}, "mesh": {size, order}, "refinement"?: 3, "probes"?, "limits"?}.
+live {status,selection,picture,snapshot}: asks the FreeCAD window that the user has open, through the VERA Link add-on. --document FILE names one of several.
+  A snapshot is a model for every other operation. link {install,remove} puts the add-on into the add-on folder of the running FreeCAD.
 Each run writes <results-dir>/<run-id>/ with result.json and report.md; script and modify add candidate/<name>.FCStd,
 its STEP, drawing.svg, views/ and, when the verdict passes, state.json for apply_candidate.
 Exit codes: 0 completed (the verdict may fail), 2 refused, 3 failed (FreeCAD or the script failed or timed out, an input changed).
@@ -64,6 +66,21 @@ def _seconds(value: str) -> float:
     return seconds
 
 
+def _window(command: argparse.ArgumentParser, name: str) -> None:
+    whats = {"status": "open documents and whether they hold unsaved changes", "selection": "the selected objects, faces and edges with their size and position",
+             "picture": "what the user sees, as PNG in a run folder", "snapshot": "a copy of the open document with its unsaved changes, in a run folder"}
+    if name == "link":
+        whats = {"install": "copy the add-on into the add-on folder of each FreeCAD version that is running, or else of the one that this tool uses", "remove": "delete it from there"}
+    parts = command.add_subparsers(dest="what", metavar="what", required=True)
+    for what, text in whats.items():
+        part = parts.add_parser(what, help=text, description=text, allow_abbrev=False)
+        if what in ("selection", "picture", "snapshot"):
+            part.add_argument("--document", action=_Once, metavar="FILE")
+        if what in ("picture", "snapshot"):
+            part.add_argument("--run-id", action=_Once, type=_run_id, metavar="ID")
+            part.add_argument("--results-dir", action=_Once, default=DEFAULT_RESULTS, metavar="DIR")
+
+
 def parser() -> argparse.ArgumentParser:
     formatter = argparse.RawDescriptionHelpFormatter
     root = argparse.ArgumentParser(prog=TOOL, description="Mechanical models with FreeCAD: inspect, validate, script, modify, export, compare, measure clearance, analyse.",
@@ -76,11 +93,16 @@ def parser() -> argparse.ArgumentParser:
              "export": "export objects to STEP, STL, BREP or an SVG drawing", "compare": "compare two versions of a model",
              "clearance": "judge overlap, distance and aligned holes between the parts of one or several models",
              "freshness": "report whether the sources of an earlier run changed",
+             "live": "ask the FreeCAD window that is open: its documents, the selection, a picture or a copy of the document as it is now",
+             "link": "install or remove the VERA Link add-on, which answers the live operations inside FreeCAD",
              "fea": "linear static or steady thermal finite element analysis with CalculiX over a mesh refinement study"}
     for name, text in helps.items():
         command = commands.add_parser(name, help=text, description=text, epilog=HELP, allow_abbrev=False, formatter_class=formatter)
         if name == "freshness":
             command.add_argument("--run", action=_Once, required=True, metavar="DIR")
+            continue
+        if name in ("live", "link"):
+            _window(command, name)
             continue
         if name == "script":
             command.add_argument("--script", action=_Once, required=True, metavar="FILE")

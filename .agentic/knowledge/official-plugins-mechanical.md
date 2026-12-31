@@ -29,6 +29,7 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 - `freecad-tool {inspect,validate,modify,export,compare}` with `--model`, `--json|--input`, `--format`,
   `--object`, `--views`, `--run-id`, `--results-dir` (default `mechanical-results`), `--time-limit` (5..1800 s).
   Exit 0 completed (verdict pass, fail, unknown or not-evaluated), 2 refused, 3 failed.
+- `freecad-tool live status|selection|picture|snapshot` reads the user's open FreeCAD window through the add-on VERA Link; `link install|remove` puts it into FreeCAD's add-on folder.
 - Run folder: `result.json` (kind `freecad-result`), `report.md`, `freecad.log`, `candidate/<name>.FCStd|.step`,
   `drawing.svg`, `views/*.svg`, `views/*.png` (listed in `pictures`), `export/*`, `state.json` (kind `freecad-state`, passing script/modify only), `script.py`.
 - `apply_candidate {run, target?}`: a changed model replaces its source FCStd; a new one creates `target` (a new `.FCStd`).
@@ -42,6 +43,7 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 - An FCStd with a DOCTYPE/entity is refused before FreeCAD starts. So is one with a pickled Python value or a Python object whose module is
   not in the FreeCAD installation's `Mod`/`Ext` folders, except for operations that recompute nothing: their copy has the value emptied.
 - Linked documents are staged at the same relative places, checked by the same rules and recorded as sources; only the model itself is changed.
+- VERA Link answers a fixed set of requests over a pipe of the same user, runs no code that it receives and never changes a document. A request carries the time until which it counts.
 - A run publishes its folder by one rename at the end; a failure, time limit or Stop publishes nothing and the source
   hashes are rechecked before publication.
 - A candidate is published only after a second FreeCAD process reopens its FCStd and STEP with the same solids,
@@ -66,6 +68,7 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 | Drawing sheet | `worker/vera_drawing.py` | drawing test |
 | PNG pictures for the agent | `worker/vera_pictures.py` | picture tests |
 | Document rules, linked files, add-on objects | `freecad_support/document.py`, `models.py` | hostile-document test, `freecad-links.test.ts` |
+| Open FreeCAD window, add-on | `freecad_support/live.py`, `installation.py`, `addon/VERALink/` | `freecad-live.test.ts` (`VERA_TEST_FREECAD_WINDOW=1` for the real window) |
 | Process, staging, time limit | `freecad_support/engine.py`, `cli.py` | time-limit and reopen tests |
 | FEM | `freecad_support/fea.py`, `worker/vera_fea.py` | `freecad.test.ts` "fea with FreeCAD" (fixture `beam.FCStd`) |
 | Applying candidates | `plugins/freecad/src/candidate.ts`, `fcstd.ts`, shared `core/src/tools/candidate-run.ts` | `plugins/freecad/src/candidate.test.ts` |
@@ -75,6 +78,7 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 - `REQ-DATA-10208140` — programs, rules, command line, document rules, requests, run folder and formats.
 - `REQ-FUNC-fd678c98` inspect; `REQ-FUNC-810a736e` validate; `REQ-FUNC-681d8093` export; `REQ-FUNC-b2efac82` compare.
 - `REQ-FUNC-09b29ea3` overlap and distance, `REQ-FUNC-4aa4859a` aligned holes (clearance); `REQ-FUNC-56fc3e02` linked files, `REQ-FUNC-2b6b5a43` add-on objects.
+- `REQ-FUNC-46cad73a` reading the open window; `REQ-SEC-b23e2213` the add-on and its installation.
 - `REQ-FUNC-801c0cc9` reopen; `REQ-FUNC-72257a27` freshness;
   `REQ-FUNC-6b5ff17a` drawing; `REQ-FUNC-fbbad301` pictures, a failure is only a warning.
 - `REQ-FUNC-38d73ee1` script runs; `REQ-FUNC-f35aa280` declared dimensions.
@@ -98,9 +102,10 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
   convergence.
 - `freecad_support/arguments.py` — command line and help; `freshness.py` — hashes and freshness.
 - `freecad_support/document.py` — FCStd zip and Document.xml rules; `models.py` — linked documents and staging; `request.py` — JSON and modify changes.
+- `freecad_support/live.py` — live; `installation.py` — link, the folder of the running FreeCAD, why no window answers; `addon/VERALink/` — the add-on: `vera_link.py` (pipe, switch), `vera_link_answers.py` (requests).
 - `freecad_support/report.py` — result.json, report.md, printed summary; `workspace.py` — shared path rules (copy).
 - `freecad_support/worker/worker_main.py`, `vera_ops.py`, `vera_facts.py`, `vera_modify.py`, `vera_clearance.py`,
   `vera_script.py`, `vera_drawing.py`, `vera_pictures.py` (triangles and edges drawn with numpy) — FreeCAD-side operations.
 - `05_Software/plugins/freecad/src/candidate.ts`, `fcstd.ts` — FreeCAD candidate apply, Document.xml read;
   `05_Software/src/libraries/core/src/tools/candidate-run.ts` — run folder, text diff, shared with `kicad-layout`.
-- `05_Software/tests/plugins/freecad.test.ts`, `freecad-clearance.test.ts`, `freecad-links.test.ts`, `tests/support/freecad.ts` (shared helpers), `tests/fixtures/freecad/`, `tests/support/make-freecad-fixtures.py`.
+- `05_Software/tests/plugins/freecad.test.ts`, `freecad-clearance.test.ts`, `freecad-links.test.ts`, `freecad-live.test.ts`, `tests/support/freecad.ts` (shared helpers), `freecad-window-stub.mjs`, `freecad-window.py`, `tests/fixtures/freecad/`, `tests/support/make-freecad-fixtures.py`.

@@ -21,13 +21,24 @@ L’agent utilise la compétence `mechanical-cad`. Il demande les cotes dont il 
 - « Compare la nouvelle version avec l’ancienne. » / « Exporte le collier en STL. »
 - « Le moteur tient-il dans le cadre avec 0,5 mm de jeu autour ? Il est à 30 mm du bord gauche. » (l’agent demande où se trouve chaque pièce, puis signale les chevauchements, les plus petites distances et les trous décalés)
 - « Le dernier résultat est-il toujours à jour ? »
+- « Cette paroi est-elle assez épaisse ? » / « Quel est le diamètre du trou sélectionné ? » (avec VERA Link, ci-dessous)
 - « Le levier tient-il 50 N en bout ? Il est en acier S235. » / « Quelle température atteint la plaque à 3 W ? » (MEF statique linéaire ou thermique stationnaire avec CalculiX ; l’agent demande les valeurs du matériau et leur source et signale bilans, convergence et singularités de contrainte)
 
 Un clic sur un modèle CAO dans le chat l’ouvre dans FreeCAD, tout comme **Ouvrir avec** dans le menu de **Fichiers** (FCStd, STEP, BREP et STL). Un FreeCAD déjà ouvert reçoit le fichier et reste ouvert quand vous fermez VERA. Sans FreeCAD, le programme par défaut du système ouvre le fichier.
 
+## VERA Link : travailler avec le document ouvert
+
+VERA Link est une petite extension pour votre FreeCAD. Avec elle, l’agent sait quels documents sont ouverts et ce que vous avez sélectionné, voit votre vue actuelle et peut copier le document avec les modifications pas encore enregistrées. Elle ne fait que lire ; votre document ouvert reste tel quel.
+
+- **Installer :** demandez à l’agent « Installe VERA Link », approuvez **freecad-tool link install** et redémarrez FreeCAD. Avec plusieurs versions de FreeCAD, laissez ouverte pendant l’installation celle que vous utilisez. L’extension va dans `Mod/VERALink`, dans votre dossier utilisateur FreeCAD. Après une mise à jour du plugin, l’agent propose la nouvelle version.
+- **Désactiver :** cliquez sur **VERA** dans la barre d’outils de FreeCAD. VERA ne voit alors plus ce FreeCAD jusqu’à ce que vous cliquiez de nouveau.
+- **Supprimer :** demandez à l’agent « Supprime VERA Link ». Ses fichiers sont effacés.
+
+L’extension ne parle à VERA que sur votre ordinateur et n’ouvre aucun port réseau. Ce que l’agent lit va au modèle d’IA que vous avez choisi, comme tout fichier qu’il lit.
+
 ## Risque et approbations
 
-**freecad-tool script** est classé **Écriture appareil** et demande votre approbation en modes **Demander** et **Modification auto** : il ne s’agit pas ici d’un appareil connecté, mais du script Python de l’agent, qui s’exécute sur votre ordinateur avec vos droits. Il pourrait lire, modifier ou supprimer n’importe lequel de vos fichiers et lancer des programmes ; lisez donc le script avant de l’approuver. Votre modèle reste tel quel ; le résultat va dans le dossier d’exécution. Toutes les autres opérations de freecad-tool sont classées **Safe** : FreeCAD travaille sur une copie du modèle, sur votre ordinateur, et ne le modifie jamais. Lancer directement le programme console de FreeCAD est **Blocked**, car il exécute n’importe quel script qu’on lui donne. Un candidat ne remplace votre modèle que par **apply_candidate**, qui demande votre approbation comme toute modification de fichier ; fermez d’abord le document dans FreeCAD, car FreeCAD ne verrouille pas le fichier.
+**freecad-tool script** est classé **Écriture appareil** et demande votre approbation en modes **Demander** et **Modification auto** : il ne s’agit pas ici d’un appareil connecté, mais du script Python de l’agent, qui s’exécute sur votre ordinateur avec vos droits. Il pourrait lire, modifier ou supprimer n’importe lequel de vos fichiers et lancer des programmes ; lisez donc le script avant de l’approuver. Votre modèle reste tel quel ; le résultat va dans le dossier d’exécution. **freecad-tool link** demande de la même façon, car il copie une extension dans votre FreeCAD ou l’en supprime. Toutes les autres opérations de freecad-tool sont classées **Safe** : FreeCAD travaille sur une copie du modèle, sur votre ordinateur, et ne le modifie jamais ; les opérations **live** ne font que lire la fenêtre ouverte. Lancer directement le programme console de FreeCAD est **Blocked**, car il exécute n’importe quel script qu’on lui donne. Un candidat ne remplace votre modèle que par **apply_candidate**, qui demande votre approbation comme toute modification de fichier ; fermez d’abord le document dans FreeCAD, car FreeCAD ne verrouille pas le fichier.
 
 ## Limites
 

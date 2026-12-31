@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-b23e2213"
+
+title = "Install and confine the add-on VERA Link"
+
+status = "active"
+
+requirement = """
+The add-on VERA Link shall be copied into the user folder of the FreeCAD that is running, or else of the one that VERA uses, brought up to date and deleted only by link install and link remove after approval, which leave every file that is not theirs. It shall answer only the fixed requests of the message format over a pipe that the same user can open, open no network port, do nothing after the time a request names, and stop answering when the user switches it off.
+"""
+
+verification = "Rules: link is device-write, the reading live operations are safe. In a temporary user folder, install writes exactly the files of the plugin and remove deletes them and keeps a foreign file. Against the add-on: unknown and expired requests, a request that is too long and another version are refused; the toolbar switch closes the pipe, also when the add-on's folder is gone, and stays off after a restart."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/live.py", "05_Software/plugins/freecad/scripts/freecad_support/installation.py", "05_Software/plugins/freecad/scripts/freecad_support/addon/VERALink/InitGui.py", "05_Software/plugins/freecad/scripts/freecad_support/addon/VERALink/vera_link.py", "05_Software/plugins/freecad/scripts/freecad_support/addon/VERALink/vera_link_answers.py", "05_Software/plugins/freecad/plugin.yaml"]
+
+linked_tests = ["05_Software/tests/plugins/freecad-live.test.ts"]
+
+
+spec = "specs/REQ-DATA-10208140.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-31
+updated = 2026-12-31

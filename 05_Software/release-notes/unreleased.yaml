@@ -197,3 +197,10 @@ entries:
       ro: Modelele FreeCAD cu fișiere legate sau obiecte din add-on-uri pot fi măsurate și exportate.
       de: FreeCAD-Modelle mit verknüpften Dateien oder Add-on-Objekten lassen sich messen und exportieren.
       fr: Les modèles FreeCAD avec fichiers liés ou objets d’add-on se mesurent et s’exportent.
+  - category: new
+    topic: { en: FreeCAD, ro: FreeCAD, de: FreeCAD, fr: FreeCAD }
+    text:
+      en: With the add-on VERA Link, the agent sees your open FreeCAD document and what you selected.
+      ro: Cu add-on-ul VERA Link, agentul vede documentul deschis în FreeCAD și ce ai selectat.
+      de: Mit dem Add-on VERA Link sieht der Agent Ihr offenes FreeCAD-Dokument und Ihre Auswahl.
+      fr: Avec l’add-on VERA Link, l’agent voit le document FreeCAD ouvert et votre sélection.

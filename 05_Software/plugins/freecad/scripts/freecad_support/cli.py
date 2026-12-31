@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import TOOL, VERSION, arguments, clearance, document, engine, fea, freshness, models as model_files, report, request, window, workspace
+from . import TOOL, VERSION, arguments, clearance, document, engine, fea, freshness, live, models as model_files, report, request, window, workspace
 from .request import Problem, Refused
 
 INPUT_LIMIT = 1024 * 1024
@@ -134,6 +134,10 @@ def main(argv: list[str]) -> int:
     spelled = workspace.entered_directory()
     cwd = Path(os.path.realpath(spelled))
     request_info: dict[str, Any] | None = None
+    if operation in ("live", "link"):
+        operation = f"{operation}-{args.what}"
+        run_id = getattr(args, "run_id", None) or f"{operation}-{started.strftime('%Y%m%dT%H%M%SZ')}-{secrets.token_hex(2)}"
+        return live.main(args, cwd, spelled, report.header(operation, run_id, _stamp(started), "completed"))
     if operation == "freshness":
         try:
             report.emit({**report.header(operation, run_id, _stamp(started), "completed"), **freshness.check(cwd, spelled, args.run)})

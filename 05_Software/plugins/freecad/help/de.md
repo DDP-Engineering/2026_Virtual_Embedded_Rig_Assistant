@@ -21,13 +21,24 @@ Der Agent verwendet den Skill `mechanical-cad`. Er fragt nach den Maßen, die er
 - „Vergleiche die neue Version mit der alten." / „Exportiere die Schelle als STL."
 - „Passt der Motor mit 0,5 mm Luft ringsum in den Rahmen? Er sitzt 30 mm von der linken Kante." (der Agent fragt, wo jedes Teil sitzt, und meldet dann Überschneidungen, die kleinsten Abstände und versetzte Bohrungen)
 - „Ist das letzte Ergebnis noch aktuell?"
+- „Ist diese Wand dick genug?" / „Welchen Durchmesser hat die ausgewählte Bohrung?" (mit VERA Link, siehe unten)
 - „Hält der Hebel 50 N an der Spitze? Er ist aus S235." / „Wie heiß wird die Platte bei 3 W?" (lineare Statik oder stationäre Wärmeleitung mit CalculiX; der Agent fragt nach den Werkstoffwerten und ihrer Quelle und meldet Bilanzen, Konvergenz und Spannungssingularitäten)
 
 Ein Klick auf ein CAD-Modell im Chat öffnet es in FreeCAD, ebenso **Öffnen in** im Menü unter **Dateien** (FCStd, STEP, BREP und STL). Ein bereits geöffnetes FreeCAD übernimmt die Datei und bleibt offen, wenn Sie VERA schließen. Ohne FreeCAD öffnet das Standardprogramm des Systems die Datei.
 
+## VERA Link: mit dem geöffneten Dokument arbeiten
+
+VERA Link ist ein kleines Add-on für Ihr FreeCAD. Damit weiß der Agent, welche Dokumente offen sind und was Sie ausgewählt haben, sieht Ihre aktuelle Ansicht und kann das Dokument samt noch nicht gespeicherten Änderungen kopieren. Es liest nur; Ihr geöffnetes Dokument bleibt, wie es ist.
+
+- **Installieren:** Bitten Sie den Agenten „Installiere VERA Link", geben Sie **freecad-tool link install** frei und starten Sie FreeCAD neu. Bei mehreren FreeCAD-Versionen lassen Sie dabei die Version offen, die Sie benutzen. Das Add-on kommt nach `Mod/VERALink` in Ihrem FreeCAD-Benutzerordner. Nach einem Plugin-Update bietet der Agent die neue Version an.
+- **Ausschalten:** Klicken Sie in FreeCADs Werkzeugleiste auf **VERA**. VERA sieht dieses FreeCAD dann nicht mehr, bis Sie erneut klicken.
+- **Entfernen:** Bitten Sie den Agenten „Entferne VERA Link". Seine Dateien werden gelöscht.
+
+Das Add-on spricht nur auf Ihrem Rechner mit VERA und öffnet keinen Netzwerkport. Was der Agent liest, geht wie jede gelesene Datei an das KI-Modell, das Sie gewählt haben.
+
 ## Risiko und Freigaben
 
-**freecad-tool script** ist als **Gerät schreiben** eingestuft und bittet in **Nachfragen** und **Auto-Edit** um Ihre Freigabe: Gemeint ist hier kein angeschlossenes Gerät, sondern dass das Python-Skript des Agenten auf Ihrem Rechner mit Ihren Rechten läuft. Es könnte jede Ihrer Dateien lesen, ändern oder löschen und Programme starten; lesen Sie das Skript, bevor Sie es freigeben. Ihr Modell bleibt unverändert, das Ergebnis kommt in den Laufordner. Alle anderen freecad-tool-Vorgänge sind als **Safe** eingestuft: FreeCAD arbeitet auf Ihrem Rechner mit einer Kopie des Modells und ändert es nie. Das direkte Ausführen von FreeCADs Konsolenprogramm ist **Blocked**, weil es jedes übergebene Skript ausführt. Ein Kandidat ersetzt Ihr Modell nur über **apply_candidate**, das wie jede Dateiänderung um Ihre Freigabe bittet; schließen Sie das Dokument vorher in FreeCAD, denn FreeCAD sperrt die Datei nicht.
+**freecad-tool script** ist als **Gerät schreiben** eingestuft und bittet in **Nachfragen** und **Auto-Edit** um Ihre Freigabe: Gemeint ist hier kein angeschlossenes Gerät, sondern dass das Python-Skript des Agenten auf Ihrem Rechner mit Ihren Rechten läuft. Es könnte jede Ihrer Dateien lesen, ändern oder löschen und Programme starten; lesen Sie das Skript, bevor Sie es freigeben. Ihr Modell bleibt unverändert, das Ergebnis kommt in den Laufordner. **freecad-tool link** fragt ebenso, weil es ein Add-on in Ihr FreeCAD kopiert oder dort löscht. Alle anderen freecad-tool-Vorgänge sind als **Safe** eingestuft: FreeCAD arbeitet auf Ihrem Rechner mit einer Kopie des Modells und ändert es nie, und die **live**-Vorgänge lesen das geöffnete Fenster nur. Das direkte Ausführen von FreeCADs Konsolenprogramm ist **Blocked**, weil es jedes übergebene Skript ausführt. Ein Kandidat ersetzt Ihr Modell nur über **apply_candidate**, das wie jede Dateiänderung um Ihre Freigabe bittet; schließen Sie das Dokument vorher in FreeCAD, denn FreeCAD sperrt die Datei nicht.
 
 ## Grenzen
 

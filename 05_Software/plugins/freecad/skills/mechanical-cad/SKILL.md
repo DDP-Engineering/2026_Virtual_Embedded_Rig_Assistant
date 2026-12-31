@@ -23,6 +23,29 @@ freecad-tool validate --model mech/pump.FCStd
 constraints and numeric properties with their expressions - the parameters a change can target. validate recomputes a
 copy and reports recompute errors, invalid shapes and conflicting, malformed or redundant sketch constraints.
 
+### What the user has open in FreeCAD
+
+When the user says "this", "here", "the selected face" or "the open model", ask the open FreeCAD window first:
+
+```text
+freecad-tool live status
+freecad-tool live selection
+freecad-tool live picture
+freecad-tool live snapshot
+```
+
+`status` lists the windows with their documents (path, unsaved changes, the active one) and says whether the user is editing a
+sketch or feature. `selection` gives each selected object, face or edge with its size, place and direction: a round face has
+its `diameter`, its axis (`axisFrom`, `axisTo`) and `hole`. Positions are those of the window, with the containers around the object.
+`picture` shows what the user sees. `snapshot` copies the document with its unsaved changes; its `model` works in every
+operation above and below. Measure and check only on a snapshot, never from the picture, and take a new one when the user has gone on working.
+These commands change nothing in the open document. With several windows, or for a document that is not the active one, add `--document <path or name>`.
+
+`reason`, or the `code` of a window, says why it does not answer. `not-running`: work with the files. `not-installed`: tell the user that VERA Link, an add-on for
+their FreeCAD, lets you see the open document, and run `freecad-tool link install` only when they want it, while the FreeCAD that they use is open; it must then be restarted. `addon-version`: offer
+the same command to bring the add-on up to date. `switched-off` is the user's choice: ask them to press **VERA** in FreeCAD's toolbar when they want
+you to look. `busy`: FreeCAD is computing or shows a dialog; ask again later. `freecad-tool link remove` deletes the add-on.
+
 ## 3. Make or change a component with a script
 
 Any shape is made by a FreeCAD Python script that you write into the workbench, for example `mech/spacer.py`:
