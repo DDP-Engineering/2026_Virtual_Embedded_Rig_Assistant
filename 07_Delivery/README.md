@@ -8,9 +8,9 @@ dependency kits. A fixed plugin can be installed from its zip without a new inst
   plugins/                   working catalog release, built by npm run prepare:plugins
   vera-<version>/
     vera-windows-x64/        VERA-<v>-win-x64.exe (installer), VERA-<v>-win-x64.zip (portable), RELEASE-NOTES.md, SHA256SUMS,
-                             update feed files (latest.yml, beta.yml, alpha.yml, VERA-<v>-win-x64.exe.blockmap)
+                             update feed files (latest.yml, beta.yml, VERA-<v>-win-x64.exe.blockmap)
     vera-linux-x64/          VERA-<v>-linux-*.AppImage, VERA-<v>-linux-*.deb, RELEASE-NOTES.md, SHA256SUMS,
-                             update feed files (latest-linux.yml, beta-linux.yml, alpha-linux.yml)
+                             update feed files (latest-linux.yml, beta-linux.yml)
                              apt repository with VERA_APT_KEY (Packages, Packages.gz, Release, InRelease,
                              Release.gpg, vera-archive-keyring.gpg)
     plugins/                 <id>-<version>.zip, index.json, index-stable.json, index-pre-release.json,
