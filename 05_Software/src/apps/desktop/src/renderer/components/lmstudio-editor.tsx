@@ -342,6 +342,7 @@ export function LmStudioModelEditor({
           configured: _configured,
           storage: _storage,
           hint: _hint,
+          keyUnreadable: _keyUnreadable,
           ...config
         } = provider;
         if (config.model === draft.id) {

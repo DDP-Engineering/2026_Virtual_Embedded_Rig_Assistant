@@ -93,6 +93,8 @@ function PresetModelForm({
           configured: _configured,
           storage: _storage,
           hint: _hint,
+          keyUnreadable: _keyUnreadable,
+          supportsTools: _supportsTools,
           ...config
         } = provider;
         const others = (config.modelLimits ?? []).filter((limit) => limit.id !== modelId);

@@ -853,6 +853,9 @@ it("rolls back a failed follow-up receipt and recovers committed turn and queue 
   ).not.toContain(request.instruction);
   h.handle.db.exec("DROP TRIGGER fixture_reject_receipt");
 
+  await expect(
+    h.service.launchDelegated(parent.id, { ...launch, modelRef: "replay/child", role: "tester" }),
+  ).rejects.toMatchObject(failure("CONFLICT"));
   const sent = h.service.sendDelegated(parent.id, child.sessionId, request);
   await expect(h.service.launchDelegated(parent.id, request)).rejects.toMatchObject(failure("CONFLICT"));
   await vi.waitFor(() =>

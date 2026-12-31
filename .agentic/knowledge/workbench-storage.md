@@ -64,7 +64,7 @@ owns folder authority and the writer lock.
   NORMAL. An auxiliary read-only connection preserves DB/WAL/SHM bytes on ownership
   loss; ordinary close permits normal SQLite checkpointing.
 - Session-owned transcript and tool rows cascade on session deletion. Format-1
-  `session_delegations` holds the root ID, its unique request key and request digest, the child ID,
+  `session_delegations` holds the root ID, its unique request key and request digest (instruction, model, reasoning and role), the child ID,
   and the first turn/message IDs. The child foreign key clears on deletion while the request
   remains reserved. The parent foreign key restricts deletion until SessionService confirms
   all children were deleted and removes their request rows in the same transaction.

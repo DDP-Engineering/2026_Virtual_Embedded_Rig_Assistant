@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import type { ProviderList } from "@vera/shared";
+import { type ProviderList, providerSaveSchema } from "@vera/shared";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
@@ -29,7 +29,7 @@ const provider: ProviderList["custom"][number] = {
 };
 const capabilities = { input: ["text"], safetyMargin: 1024, inputBudget: 1000 } as const;
 
-async function render(modelId: string) {
+async function render(modelId: string, connection = provider) {
   vi.mocked(api.invoke).mockResolvedValue({
     reachability: "pass",
     models: [
@@ -63,7 +63,7 @@ async function render(modelId: string) {
       createElement(
         QueryClientProvider,
         { client },
-        createElement(PresetModelEditor, { provider, modelId, disabled: false, save, close }),
+        createElement(PresetModelEditor, { provider: connection, modelId, disabled: false, save, close }),
       ),
     ),
   );
@@ -128,6 +128,19 @@ it("saves another model's output in the connection's per-model limits, keeping t
     ]);
     expect(request.config).toMatchObject({ model: "main", maxOutputTokens: 8192 });
     expect(request.config).not.toHaveProperty("configured");
+  } finally {
+    await view.unmount();
+  }
+});
+
+it("saves limits of a connection with observed tool support and an unreadable key", async () => {
+  const view = await render("main", { ...provider, supportsTools: true, keyUnreadable: true });
+  try {
+    await view.type("output", "16384");
+    await view.submit();
+    const request = providerSaveSchema.parse(view.save.mock.calls[0]?.[0]);
+    expect(request).toMatchObject({ config: { maxOutputTokens: 16384 } });
+    expect(request).not.toHaveProperty("config.supportsTools");
   } finally {
     await view.unmount();
   }

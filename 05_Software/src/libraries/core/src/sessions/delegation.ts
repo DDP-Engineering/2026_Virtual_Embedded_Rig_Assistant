@@ -119,7 +119,12 @@ export async function prepareDelegatedModel(gateway: LlmGateway, model: string, 
 }
 
 export function delegatedRequestHash(input: DelegatedLaunchRequest): string {
-  return delegationDigest([input.instruction, input.modelRef ?? null, input.reasoning ?? null]);
+  return delegationDigest([
+    input.instruction,
+    input.modelRef ?? null,
+    input.reasoning ?? null,
+    input.role ?? null,
+  ]);
 }
 
 export function delegationDigest(parts: readonly unknown[]): string {
