@@ -183,3 +183,10 @@ entries:
       ro: Scripturi aprobate de tine fac orice piesă. Șabloanele și verificarea plăcii au fost scoase.
       de: Von Ihnen freigegebene Skripte erstellen jedes Teil. Vorlagen und Platinenprüfung entfallen.
       fr: Des scripts que vous approuvez modélisent toute pièce. Gabarits et contrôle de carte retirés.
+  - category: new
+    topic: { en: FreeCAD, ro: FreeCAD, de: FreeCAD, fr: FreeCAD }
+    text:
+      en: "The agent checks whether parts fit together: overlaps, smallest distances and shifted holes."
+      ro: "Agentul verifică dacă piesele se potrivesc: suprapuneri, distanțe minime și găuri deplasate."
+      de: "Der Agent prüft, ob Teile zusammenpassen: Überschneidungen, Abstände und versetzte Bohrungen."
+      fr: "L’agent vérifie si les pièces s’ajustent : chevauchements, distances et trous décalés."

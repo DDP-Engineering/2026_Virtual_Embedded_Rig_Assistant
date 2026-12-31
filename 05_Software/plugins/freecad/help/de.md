@@ -1,6 +1,6 @@
 # FreeCAD-Mechanikkonstruktion
 
-Mit diesem Plugin modelliert, ändert und prüft der Agent mechanische Bauteile mit FreeCAD. Es erstellt jedes Bauteil aus einem FreeCAD-Skript, das der Agent für Sie schreibt, mit Ihren Maßen als Parametern, und ändert vorhandene Modelle auf dieselbe Weise. Es untersucht und prüft FreeCAD-, STEP- und BREP-Modelle, ändert einzelne Parameter an einer Kopie, vergleicht zwei Modelle, berechnet Festigkeit und Erwärmung und exportiert STEP, STL, BREP oder eine A3-SVG-Zeichnung. Jeder Lauf schreibt einen neuen Ordner unter `mechanical-results/` mit einer Ergebnisdatei, einem Bericht und, für neue oder geänderte Modelle, einem FCStd-Kandidaten, seinem STEP, einer Zeichnung und Bildern. Der Agent sieht sich die Bilder an, bevor er berichtet, wenn Ihr KI-Modell Bilder verarbeiten kann.
+Mit diesem Plugin modelliert, ändert und prüft der Agent mechanische Bauteile mit FreeCAD. Es erstellt jedes Bauteil aus einem FreeCAD-Skript, das der Agent für Sie schreibt, mit Ihren Maßen als Parametern, und ändert vorhandene Modelle auf dieselbe Weise. Es untersucht und prüft FreeCAD-, STEP- und BREP-Modelle, ändert einzelne Parameter an einer Kopie, vergleicht zwei Modelle, prüft, ob Teile zusammenpassen, berechnet Festigkeit und Erwärmung und exportiert STEP, STL, BREP oder eine A3-SVG-Zeichnung. Jeder Lauf schreibt einen neuen Ordner unter `mechanical-results/` mit einer Ergebnisdatei, einem Bericht und, für neue oder geänderte Modelle, einem FCStd-Kandidaten, seinem STEP, einer Zeichnung und Bildern. Der Agent sieht sich die Bilder an, bevor er berichtet, wenn Ihr KI-Modell Bilder verarbeiten kann.
 
 ## Was es braucht
 
@@ -19,6 +19,7 @@ Der Agent verwendet den Skill `mechanical-cad`. Er fragt nach den Maßen, die er
 - „Prüfe mech/gearbox.FCStd und liste seine Parameter."
 - „Mach den Flansch 2 mm dicker und übernimm es dann."
 - „Vergleiche die neue Version mit der alten." / „Exportiere die Schelle als STL."
+- „Passt der Motor mit 0,5 mm Luft ringsum in den Rahmen? Er sitzt 30 mm von der linken Kante." (der Agent fragt, wo jedes Teil sitzt, und meldet dann Überschneidungen, die kleinsten Abstände und versetzte Bohrungen)
 - „Ist das letzte Ergebnis noch aktuell?"
 - „Hält der Hebel 50 N an der Spitze? Er ist aus S235." / „Wie heiß wird die Platte bei 3 W?" (lineare Statik oder stationäre Wärmeleitung mit CalculiX; der Agent fragt nach den Werkstoffwerten und ihrer Quelle und meldet Bilanzen, Konvergenz und Spannungssingularitäten)
 
@@ -34,4 +35,5 @@ Ein Klick auf ein CAD-Modell im Chat öffnet es in FreeCAD, ebenso **Öffnen in*
 - FreeCAD läuft im abgesicherten Modus: Ihre FreeCAD-Addons, Makros und Einstellungen wirken nicht mit. Dokumente mit Python-Objekten von außerhalb FreeCAD, mit pickle serialisierten Python-Werten oder Verweisen auf andere Dateien werden abgelehnt.
 - Zeichnungen sind SVG, nicht PDF. Kein CAM, kein G-Code, keine Druckersteuerung.
 - Der Bericht nennt die geprüften Maße und jene, die niemand angegeben hat. Eine bestandene Prüfung vergleicht das Modell mit den Zahlen, die der Agent Ihrer Anfrage entnommen hat.
+- Die Passungsprüfung kennt nur die Formen in den Dateien: Was im Modell fehlt, etwa ein Kabel oder eine Schraube, wird nicht geprüft, und jedes Teil steht dort, wo Sie es angeben.
 - Die Ergebnisse beschreiben FreeCADs Modell, kein vermessenes Teil, und sind keine mechanische Zertifizierung.

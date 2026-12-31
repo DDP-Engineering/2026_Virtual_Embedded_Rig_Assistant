@@ -100,6 +100,11 @@ def is_result(obj):
     return _is_part(obj) and not obj.Shape.isNull() and bool(obj.Shape.Solids)
 
 
+def surfaces(doc):
+    """Parts that are faces without a solid, such as an open or badly imported shape."""
+    return [obj for obj in doc.Objects if _is_part(obj) and not obj.isDerivedFrom("Part::Datum") and obj.Shape.Faces and not obj.Shape.Solids]
+
+
 def _lost(obj):
     """Whether obj leaves nothing of the solids it is made from: a boolean operation, or the last feature of a body."""
     if obj.TypeId in BOOLEANS:
@@ -127,6 +132,18 @@ def placed_copy(obj, doc):
     return copy
 
 
+def solid_problem(solid):
+    if not solid.isClosed():
+        return "a solid is open"
+    if solid.Volume <= 0:
+        return "a solid is inside out"
+    try:
+        solid.check(True)
+    except Exception as error:  # noqa: BLE001
+        return f"a solid is not valid ({str(error).strip()[:200]})"
+    return None if solid.isValid() else "a solid is not valid"
+
+
 def validity(obj):
     shape = obj.Shape
     problems = []
@@ -139,6 +156,8 @@ def validity(obj):
     open_solids = [i for i, solid in enumerate(shape.Solids, 1) if not solid.isClosed()]
     if open_solids:
         problems.append(f"solids {open_solids} are not closed")
+    if any(solid.Volume <= 0 for solid in shape.Solids):
+        problems.append("a solid is inside out")
     return {"id": f"valid-{obj.Name}", "status": "fail" if problems else "pass",
             "detail": "; ".join(problems) or f"{len(shape.Solids)} closed, valid solid(s)"}
 

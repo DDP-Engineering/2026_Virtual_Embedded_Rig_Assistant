@@ -12,6 +12,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - CAD models open in FreeCAD, or in the system's default program, from Files and from links in the chat.
 - freecad 0.6.0: the agent names a new or changed model as a link that opens it in FreeCAD.
 - freecad 0.7.0: the agent makes and changes any part with an approved FreeCAD script; declared sizes are checked.
+- freecad 0.9.0: `clearance` measures overlap, distance and shifted holes between the parts of up to 16 models.
 
 ### Changed
 

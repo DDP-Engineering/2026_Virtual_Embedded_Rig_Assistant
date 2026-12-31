@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import TOOL, VERSION, arguments, document, engine, fea, freshness, report, request, window, workspace
+from . import TOOL, VERSION, arguments, clearance, document, engine, fea, freshness, report, request, window, workspace
 from .request import Problem, Refused
 
 INPUT_LIMIT = 1024 * 1024
@@ -27,9 +27,10 @@ def _stamp(moment: datetime) -> str:
 
 
 def _models(cwd: Path, spelled: Path, raws: list[str], operation: str) -> list[tuple[Path, str]]:
-    expected = 2 if operation == "compare" else 1
-    if len(raws) != expected:
-        raise Refused([Problem("usage", "--model", f"{operation} takes {'two --model files' if expected == 2 else 'one --model file'}.")])
+    least, most, takes = {"compare": (2, 2, "two --model files"), "clearance": (1, clearance.MAX_MODELS, f"1 to {clearance.MAX_MODELS} --model files")}.get(
+        operation, (1, 1, "one --model file"))
+    if not least <= len(raws) <= most:
+        raise Refused([Problem("usage", "--model", f"{operation} takes {takes}.")])
     out = []
     for raw in raws:
         try:
@@ -119,7 +120,7 @@ def _verdict(operation: str, response: dict[str, Any]) -> str:
         return "unknown"
     if operation in ("modify", "script", "validate", "fea"):
         return "pass" if operation in ("validate", "fea") or response.get("files") else "fail"
-    if operation == "export" and response.get("checks"):
+    if operation in ("export", "clearance") and response.get("checks"):
         return "pass"
     return "not-evaluated"
 
@@ -148,11 +149,12 @@ def main(argv: list[str]) -> int:
         if operation == "modify":
             body, request_info = _request(cwd, spelled, args)
             payload = {"changes": request.changes(body)}
-        if operation == "script":
+        if operation in ("script", "clearance"):
             body: dict[str, Any] = {}
             if args.json is not None or args.input is not None:
                 body, request_info = _request(cwd, spelled, args)
-            payload = request.script(body)
+            payload = clearance.request(body, clearance.names([path for path, _shown in models])) if operation == "clearance" else request.script(body)
+        if operation == "script":
             path, shown = _script(cwd, spelled, args.script)
             payload.update(scriptName=shown, **({"name": args.new} if args.new else {}))
             extras.append((path, shown, "script"))
@@ -257,6 +259,9 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
     notes: list[dict[str, str]] = []
     candidate = next((f for f, role in response.get("files", []) if role == "candidate-fcstd"), None)
     step = next((f for f, role in response.get("files", []) if role == "candidate-step"), None)
+    assembly = next((f for f, role in response.get("files", []) if role == "assembly-fcstd"), None)
+    if assembly:
+        window.write(None, out / assembly, response["visible"], {})
     if candidate and step:
         _check_candidate(out / candidate, document.freecad_modules(freecad.executable))
         if window.write(models[0][0] if models else None, out / candidate, response["visible"], response.get("views", {})):
@@ -288,11 +293,13 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
                               "units": "mm", "request": request_info, "sources": sources,
                               "documents": [s for s in scans if s] or None}
     for key in ("objects", "results", "parameters", "checks", "diagnostics", "changes",
-                "parameterChanges", "geometry", "topology", "difference", "notChecked", "printed", "comparison", "export", "scale", "pictures", "fea"):
+                "parameterChanges", "geometry", "topology", "difference", "notChecked", "printed", "comparison", "clearance", "export", "scale", "pictures", "fea"):
         if response.get(key) is not None:
             result[key] = response[key]
     if operation == "script":
         result["inputs"] = {"parameters": payload["parameters"], "expect": payload["expect"]}
+    if operation == "clearance":
+        result["inputs"] = {key: payload[key] for key in ("modelNames", *clearance.KEYS)}
     if verdict == "pass" and candidate and operation in ("modify", "script"):
         state = {"format": 1, "kind": "freecad-state", "runId": run_id, "operation": operation,
                  "source": {"path": sources[0]["path"], "sha256": sources[0]["sha256"]} if models else None,
@@ -320,6 +327,8 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
     for key in ("scale", "export", "pictures", "difference", "notChecked", "printed"):
         if key in result:
             summary[key] = result[key]
+    if "clearance" in result:
+        summary["clearance"] = {**result["clearance"], "pairs": result["clearance"]["pairs"][:10], "holes": result["clearance"]["holes"][:20]}
     if "comparison" in result:
         summary["identical"] = result["comparison"]["identical"]
     if (final / "state.json").exists():

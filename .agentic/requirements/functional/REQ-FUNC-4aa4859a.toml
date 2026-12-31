@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-4aa4859a"
+
+title = "Compare the axes of holes between parts"
+
+status = "active"
+
+requirement = """
+When a clearance request names two round faces by a position or by a face name, freecad-tool shall report the offset and the angle between their axes and both diameters, fail when the offset exceeds the tolerance or the axes are not parallel, and report unknown when no round face is at a position.
+"""
+
+verification = "Plugin test with FreeCAD: two plates whose holes differ by 0.3 mm give the offset 0.3 mm in x and diameters 6 and 6 and fail, pass with a tolerance of 0.5 mm, a position without a hole is unknown, and a plate turned by 90 degrees gives the angle 90."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/worker/vera_clearance.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_script.py", "05_Software/plugins/freecad/scripts/freecad_support/clearance.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad-clearance.test.ts"]
+
+
+spec = "specs/REQ-DATA-10208140.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-31
+updated = 2026-12-31

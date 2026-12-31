@@ -54,12 +54,12 @@ def load_json(text: str) -> dict[str, Any]:
     return data
 
 
-def _number(value: Any) -> bool:
+def is_number(value: Any) -> bool:
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
 
 
-def _vector(value: Any) -> bool:
-    return isinstance(value, list) and len(value) == 3 and all(_number(v) for v in value)
+def is_vector(value: Any) -> bool:
+    return isinstance(value, list) and len(value) == 3 and all(is_number(v) for v in value)
 
 
 def _parameters(given: Any, problems: list[Problem]) -> dict[str, Any]:
@@ -72,7 +72,7 @@ def _parameters(given: Any, problems: list[Problem]) -> dict[str, Any]:
             problems.append(Problem("request", path, "A parameter name has 1..64 letters, digits or '_' and starts with a letter or '_'."))
         elif isinstance(value, str) and BARE_NUMBER.fullmatch(value):
             problems.append(Problem("unit-required", path, f"{path} is the text '{value}' without a unit: write \"{value.strip()} mm\" for a length, \"{value.strip()} deg\" for an angle, or the number {value.strip()} without quotes."))
-        elif not (isinstance(value, bool) or _number(value) or isinstance(value, str) and len(value) <= 400):
+        elif not (isinstance(value, bool) or is_number(value) or isinstance(value, str) and len(value) <= 400):
             problems.append(Problem("request", path, f"{path} must be a number, a length or angle with its unit such as \"40 mm\", a text of at most 400 characters, true or false."))
     return given
 
@@ -85,13 +85,13 @@ def _expect(given: Any, problems: list[Problem]) -> dict[str, Any]:
         if key not in ("size", "volume", "solids", "holes", "tolerance"):
             problems.append(Problem("request", f"expect.{key[:64]}", f"Unknown key {key[:64]} in expect."))
     out = {k: given[k] for k in ("size", "volume", "solids", "tolerance") if k in given}
-    if "size" in given and not (_vector(given["size"]) and min(given["size"]) > 0):
+    if "size" in given and not (is_vector(given["size"]) and min(given["size"]) > 0):
         problems.append(Problem("request", "expect.size", "expect.size must be [x, y, z], three positive numbers in mm."))
-    if "volume" in given and not (_number(given["volume"]) and given["volume"] > 0):
+    if "volume" in given and not (is_number(given["volume"]) and given["volume"] > 0):
         problems.append(Problem("request", "expect.volume", "expect.volume must be a positive number in mm^3."))
     if "solids" in given and not (type(given["solids"]) is int and given["solids"] > 0):
         problems.append(Problem("request", "expect.solids", "expect.solids must be a positive whole number."))
-    if "tolerance" in given and not (_number(given["tolerance"]) and 0 < given["tolerance"] <= 1):
+    if "tolerance" in given and not (is_number(given["tolerance"]) and 0 < given["tolerance"] <= 1):
         problems.append(Problem("request", "expect.tolerance", "expect.tolerance must be a number above 0 and at most 1, in mm."))
     holes = given.get("holes", [])
     if not isinstance(holes, list) or len(holes) > MAX_HOLES:
@@ -105,7 +105,7 @@ def _expect(given: Any, problems: list[Problem]) -> dict[str, Any]:
             continue
         axis = AXES.get(hole["axis"]) if isinstance(hole["axis"], str) else hole["axis"]
         name = hole.get("id", str(index))
-        if not (_number(hole["diameter"]) and hole["diameter"] > 0 and _vector(axis) and any(axis) and _vector(hole["position"])
+        if not (is_number(hole["diameter"]) and hole["diameter"] > 0 and is_vector(axis) and any(axis) and is_vector(hole["position"])
                 and isinstance(name, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,40}", name)):
             problems.append(Problem("request", path, f"{path}: diameter is a positive number in mm, axis is \"x\", \"y\", \"z\" or a direction [x, y, z], position is a point [x, y, z] on the axis in mm, id has at most 40 letters, digits, '_' or '-'."))
         elif any(h["id"] == name for h in out["holes"]):

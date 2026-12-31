@@ -16,6 +16,11 @@ script: --script FILE.py (--new NAME | --model FILE.FCStd). The script gets doc,
 modify request: {"changes": [{"target": "Parameters.<alias>" | "<Object>.<Property>" | "<Sketch>.Constraints.<name>",
   "value": "14 mm" | number | true | false}]}   (lengths and angles need a unit)
 freshness --run DIR: whether the sources an earlier run recorded changed (prints only).
+clearance: --model FILE [--model FILE]..., up to 16; overlap and distance of every pair of parts. Optional request {"distance": 0.2,
+  "tolerance": 0.05, "place": {"<model>": {"position": [x, y, z], "axis": "z", "angle": 90}}, "only"/"leaveOut": ["<part>" |
+  ["<part>", "<part>"]], "touching"/"overlapping": [["<part>", "<part>"]], "holes": [{"id"?, "first": {"part", "position"
+  | "face"}, "second": {...}, "tolerance"?}]}, in mm. A model is called by its file name without the ending (-2 when it comes
+  again), a part <object>, or <model>.<object> with several models.
 fea: --model FILE, request {"analysis": "static"|"thermal", "material": {name, source, youngsModulus, poissonRatio |
   thermalConductivity}, "supports"/"loads" (static) or "temperatures"/"heatFlux"/"convection" (thermal) with "faces":
   {plane, at} | {box} | {face, center, area}, "mesh": {size, order}, "refinement"?: 3, "probes"?, "limits"?}.
@@ -60,14 +65,15 @@ def _seconds(value: str) -> float:
 
 def parser() -> argparse.ArgumentParser:
     formatter = argparse.RawDescriptionHelpFormatter
-    root = argparse.ArgumentParser(prog=TOOL, description="Mechanical models with FreeCAD: inspect, validate, script, modify, export, compare, analyse.",
+    root = argparse.ArgumentParser(prog=TOOL, description="Mechanical models with FreeCAD: inspect, validate, script, modify, export, compare, measure clearance, analyse.",
                                      allow_abbrev=False, formatter_class=formatter, epilog=HELP)
     root.add_argument("--version", action="version", version=f"{TOOL} {VERSION}")
     commands = root.add_subparsers(dest="operation", metavar="operation", required=True)
     helps = {"inspect": "list a model's objects, shapes and parameters", "validate": "recompute a copy and report errors, invalid shapes and sketch conflicts",
              "modify": "change parameters on a copy and write a candidate",
              "script": "run your FreeCAD Python script on a new document or a copy of a model and write a candidate",
-             "export": "export objects to STEP, STL, BREP or an SVG drawing", "compare": "compare two models",
+             "export": "export objects to STEP, STL, BREP or an SVG drawing", "compare": "compare two versions of a model",
+             "clearance": "judge overlap, distance and aligned holes between the parts of one or several models",
              "freshness": "report whether the sources of an earlier run changed",
              "fea": "linear static or steady thermal finite element analysis with CalculiX over a mesh refinement study"}
     for name, text in helps.items():
@@ -85,8 +91,8 @@ def parser() -> argparse.ArgumentParser:
             source.add_argument("--input", action=_Once, metavar="FILE")
         else:
             command.add_argument("--model", dest="models", action=_Once, required=True, metavar="FILE")
-        if name in ("modify", "fea"):
-            source = command.add_mutually_exclusive_group(required=True)
+        if name in ("modify", "clearance", "fea"):
+            source = command.add_mutually_exclusive_group(required=name != "clearance")
             source.add_argument("--json", action=_Once, metavar="TEXT")
             source.add_argument("--input", action=_Once, metavar="FILE")
         if name == "inspect":

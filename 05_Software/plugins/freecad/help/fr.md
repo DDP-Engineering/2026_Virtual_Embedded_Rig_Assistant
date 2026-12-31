@@ -1,6 +1,6 @@
 # Conception mécanique FreeCAD
 
-Ce plugin permet à l’agent de modéliser, de modifier et de contrôler des composants mécaniques avec FreeCAD. Il réalise tout composant à partir d’un script FreeCAD que l’agent écrit pour vous, avec vos cotes comme paramètres, et modifie de la même façon les modèles existants. Il inspecte et valide des modèles FreeCAD, STEP et BREP, change des paramètres isolés sur une copie, compare deux modèles, calcule la résistance et l’échauffement et exporte en STEP, STL, BREP ou en dessin SVG A3. Chaque exécution écrit un nouveau dossier sous `mechanical-results/` avec un fichier de résultat, un rapport et, pour un modèle nouveau ou modifié, un candidat FCStd, son STEP, un dessin et des images. L’agent regarde les images avant de rendre compte, si votre modèle d’IA peut voir les images.
+Ce plugin permet à l’agent de modéliser, de modifier et de contrôler des composants mécaniques avec FreeCAD. Il réalise tout composant à partir d’un script FreeCAD que l’agent écrit pour vous, avec vos cotes comme paramètres, et modifie de la même façon les modèles existants. Il inspecte et valide des modèles FreeCAD, STEP et BREP, change des paramètres isolés sur une copie, compare deux modèles, vérifie si les pièces s’ajustent, calcule la résistance et l’échauffement et exporte en STEP, STL, BREP ou en dessin SVG A3. Chaque exécution écrit un nouveau dossier sous `mechanical-results/` avec un fichier de résultat, un rapport et, pour un modèle nouveau ou modifié, un candidat FCStd, son STEP, un dessin et des images. L’agent regarde les images avant de rendre compte, si votre modèle d’IA peut voir les images.
 
 ## Ce dont il a besoin
 
@@ -19,6 +19,7 @@ L’agent utilise la compétence `mechanical-cad`. Il demande les cotes dont il 
 - « Valide mech/gearbox.FCStd et liste ses paramètres. »
 - « Rends la collerette 2 mm plus épaisse, puis applique la modification. »
 - « Compare la nouvelle version avec l’ancienne. » / « Exporte le collier en STL. »
+- « Le moteur tient-il dans le cadre avec 0,5 mm de jeu autour ? Il est à 30 mm du bord gauche. » (l’agent demande où se trouve chaque pièce, puis signale les chevauchements, les plus petites distances et les trous décalés)
 - « Le dernier résultat est-il toujours à jour ? »
 - « Le levier tient-il 50 N en bout ? Il est en acier S235. » / « Quelle température atteint la plaque à 3 W ? » (MEF statique linéaire ou thermique stationnaire avec CalculiX ; l’agent demande les valeurs du matériau et leur source et signale bilans, convergence et singularités de contrainte)
 
@@ -34,4 +35,5 @@ Un clic sur un modèle CAO dans le chat l’ouvre dans FreeCAD, tout comme **Ouv
 - FreeCAD s’exécute en mode sans échec : vos extensions, macros et préférences FreeCAD n’interviennent pas. Les documents contenant des objets Python extérieurs à FreeCAD, des valeurs Python sérialisées par pickle ou des liens vers d’autres fichiers sont refusés.
 - Les dessins sont en SVG, pas en PDF. Pas de FAO, de G-code ni de pilotage d’imprimante.
 - Le rapport indique les cotes contrôlées et celles que personne n’a déclarées. Un contrôle réussi compare le modèle aux nombres que l’agent a tirés de votre demande.
+- Le contrôle d’ajustement ne connaît que les formes des fichiers : ce qui manque au modèle, par exemple un câble ou une vis, n’est pas contrôlé, et chaque pièce se trouve là où vous l’indiquez.
 - Les résultats décrivent le modèle FreeCAD, pas une pièce mesurée, et ne constituent pas une certification mécanique.

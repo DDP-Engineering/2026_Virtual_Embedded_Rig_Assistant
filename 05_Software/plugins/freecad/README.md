@@ -60,6 +60,15 @@ takes about half a second. Pictures may use 60 s and at most half of what is lef
 not fit is not started. Too many triangles, too little time or any other failure gives the warning `pictures` and
 leaves the verdict as it is. A picture shows form and placement; dimensions come from the checks.
 
+## Clearance
+
+`freecad-tool clearance` (`clearance.py`, `worker/vera_clearance.py`) places up to 16 models and judges every pair of their
+parts. Pairs whose bounding boxes are farther apart than distance plus tolerance are counted, not measured. The others get the volume
+that both share, and without one the exact distance. An overlap is believed only when the shared volume and the rest of the first
+part add up to that part. FreeCAD's boolean operations can fail without an error, so parts that share nothing but touch are also tested
+with points of one inside the other. An invalid shape, an open surface, a link and a pair for which no time was left are unknown. The tolerance is
+compared with the gap, or for an overlap with its mean thickness (2 V / A).
+
 ## Freshness
 
 `freecad-tool freshness --run DIR` rehashes the sources that a run recorded (models, script, request file) and prints current or
@@ -80,8 +89,8 @@ reference (a helper line). Each level keeps its .inp, .dat and .frd for FreeCAD 
 
 ## Evidence
 
-- FreeCAD 1.1.4 (Python 3.11.14) on Windows 11: `tests/plugins/freecad.test.ts` with `VERA_TEST_FREECAD` naming
-  `freecadcmd.exe` - script, inspect, validate, modify, export, compare, freshness, fea, time limit and reopen failure.
+- FreeCAD 1.1.4 (Python 3.11.14) on Windows 11: `tests/plugins/freecad.test.ts` and `freecad-clearance.test.ts` with `VERA_TEST_FREECAD` naming
+  `freecadcmd.exe` - script, inspect, validate, modify, export, compare, clearance, freshness, fea, time limit and reopen failure.
 - FreeCAD 26.3.0 on Windows 11: the same suite. It renamed the initial temperature and heat flux properties of a heat analysis.
 - FreeCAD 1.1.4 AppImage extracted on Ubuntu 24.04 (WSL2): the same suite, last run with plugin 0.3.2.
 - Hand values of the fixtures: `tests/fixtures/freecad/README.md`.

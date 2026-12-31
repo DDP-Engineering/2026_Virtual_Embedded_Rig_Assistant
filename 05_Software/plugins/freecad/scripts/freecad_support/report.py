@@ -44,7 +44,13 @@ def emit(document: dict[str, Any]) -> None:
         document["difference"] = {key: items[:LISTED] for key, items in difference.items()}
         document.setdefault("omitted", {})["difference"] = sum(max(len(items) - LISTED, 0) for items in difference.values())
         text = render(document)
-    for key in ("diagnostics", "failed", "files", "checks", "errors"):
+    for key in ("holes", "pairs"):
+        items = document.get("clearance", {}).get(key)
+        while items and len(text.encode("utf-16-le")) // 2 > OUTPUT_LIMIT:
+            document.setdefault("omitted", {})[key] = document.get("omitted", {}).get(key, 0) + 1
+            items.pop()
+            text = render(document)
+    for key in ("diagnostics", "failed", "unknown", "notChecked", "files", "checks", "errors"):
         items = document.get(key)
         while isinstance(items, list) and items and len(text.encode("utf-16-le")) // 2 > OUTPUT_LIMIT:
             document.setdefault("omitted", {})[key] = document.get("omitted", {}).get(key, 0) + 1
@@ -105,6 +111,12 @@ def markdown(result: dict[str, Any]) -> str:
         lines += ["## Not checked", ""] + [f"- {text}" for text in result["notChecked"]] + [""]
     if result.get("difference"):
         lines += _difference(result["difference"])
+    if result.get("clearance"):
+        found = result["clearance"]
+        lines += ["## Pairs, worst first", "", f"{found['parts']} parts; {found['farApart']} pair(s) judged by their bounding boxes, {found['leftOut']} left out.", "",
+                  "| First | Second | Status | Finding | Nearest points or box of the overlap |", "|---|---|---|---|---|"]
+        lines += [f"| {_cell(p['first'])} | {_cell(p['second'])} | {p['status']} | {_cell(p['detail'])} | {_cell(p.get('nearest') or p.get('where'))} |" for p in found["pairs"][:500]]
+        lines.append("")
     if result.get("comparison"):
         comparison = result["comparison"]
         lines += ["## Comparison", "", f"Identical: **{comparison['identical']}**. Boolean volumes (mm^3): {_cell(comparison.get('boolean'))}.", ""]

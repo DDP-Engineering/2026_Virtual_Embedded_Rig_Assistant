@@ -22,6 +22,7 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 
 ## Public interface
 
+- `freecad-tool clearance --model FILE...`: overlap, distance and aligned holes between the parts of 1 to 16 placed models.
 - `freecad-tool freshness --run DIR`: whether the sources of an earlier run changed.
 - `freecad-tool fea --model FILE (--json|--input)`: static or thermal; faces by plane, box or fingerprinted name.
 - `freecad-tool script --script FILE.py (--new NAME | --model FILE) [--json|--input]`: parameters and declared dimensions.
@@ -58,6 +59,7 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 |---|---|---|
 | Scripts, parameters, declared dimensions | `freecad_support/request.py` `script`, `worker/vera_script.py`, `skills/mechanical-cad/references/scripts.md` | "scripts with FreeCAD" (runs every example of the skill) |
 | Command line, help text | `freecad_support/arguments.py` | refusals and the package test |
+| Overlap, distance, holes between parts | `freecad_support/clearance.py`, `worker/vera_clearance.py` | `freecad-clearance.test.ts` |
 | Parameter changes | `worker/vera_modify.py`, `freecad_support/request.py` `changes` | modify tests |
 | Inspect, validate, export, compare | `worker/vera_ops.py`, `worker/vera_facts.py` | the matching `freecad.test.ts` case |
 | Drawing sheet | `worker/vera_drawing.py` | drawing test |
@@ -71,6 +73,7 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 
 - `REQ-DATA-10208140` — programs, rules, command line, document rules, requests, run folder and formats.
 - `REQ-FUNC-fd678c98` inspect; `REQ-FUNC-810a736e` validate; `REQ-FUNC-681d8093` export; `REQ-FUNC-b2efac82` compare.
+- `REQ-FUNC-09b29ea3` overlap and distance, `REQ-FUNC-4aa4859a` aligned holes (clearance);
 - `REQ-FUNC-801c0cc9` reopen; `REQ-FUNC-72257a27` freshness;
   `REQ-FUNC-6b5ff17a` drawing; `REQ-FUNC-fbbad301` pictures, a failure is only a warning.
 - `REQ-FUNC-38d73ee1` script runs; `REQ-FUNC-f35aa280` declared dimensions.
@@ -95,8 +98,8 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 - `freecad_support/arguments.py` — command line and help; `freshness.py` — hashes and freshness.
 - `freecad_support/document.py` — FCStd zip and Document.xml rules; `request.py` — JSON and modify changes.
 - `freecad_support/report.py` — result.json, report.md, printed summary; `workspace.py` — shared path rules (copy).
-- `freecad_support/worker/worker_main.py`, `vera_ops.py`, `vera_facts.py`, `vera_modify.py`,
+- `freecad_support/worker/worker_main.py`, `vera_ops.py`, `vera_facts.py`, `vera_modify.py`, `vera_clearance.py`,
   `vera_script.py`, `vera_drawing.py`, `vera_pictures.py` (triangles and edges drawn with numpy) — FreeCAD-side operations.
 - `05_Software/plugins/freecad/src/candidate.ts`, `fcstd.ts` — FreeCAD candidate apply, Document.xml read;
   `05_Software/src/libraries/core/src/tools/candidate-run.ts` — run folder, text diff, shared with `kicad-layout`.
-- `05_Software/tests/plugins/freecad.test.ts`, `tests/fixtures/freecad/`, `tests/support/make-freecad-fixtures.py`.
+- `05_Software/tests/plugins/freecad.test.ts`, `freecad-clearance.test.ts`, `tests/support/freecad.ts` (shared helpers), `tests/fixtures/freecad/`, `tests/support/make-freecad-fixtures.py`.

@@ -143,8 +143,9 @@ def _directions(face, axis):
     return {int(math.degrees(math.atan2(p.dot(up), p.dot(across))) % 360 // 5) for p in points}
 
 
-def round_holes(shape):
-    """The holes: cylindrical faces with material outside, joined when they share the axis. Radius, a point on the axis, its direction, and whether at least half a circle is there."""
+def round_faces(shape, outside=False):
+    """The holes, or with `outside` the shafts: cylindrical faces with material on the other side, joined when they share the axis. Radius, a point on the axis,
+    its direction, whether at least half a circle is there, and from where to where along the axis each face goes, counted from that point."""
     holes = {}
     for face in shape.Faces:
         surface = face.Surface
@@ -155,14 +156,17 @@ def round_holes(shape):
         if next(c for c in (axis.z, axis.y, axis.x) if abs(c) > 1e-9) < 0:
             axis = axis * -1
         towards = surface.Center + axis * (point - surface.Center).dot(axis) - point
-        if face.normalAt(u, v).dot(towards) > 0:
+        if (face.normalAt(u, v).dot(towards) > 0) != outside:
             foot = surface.Center - axis * surface.Center.dot(axis)
             key = tuple(facts.rnd(value, 4) for value in (surface.Radius, *foot, *axis))
-            holes.setdefault(key, (surface.Radius, surface.Center, axis, set()))[3].update(_directions(face, axis))
-    return [(radius, centre, axis, len(sectors) >= 35) for radius, centre, axis, sectors in holes.values()]
+            found = holes.setdefault(key, (surface.Radius, surface.Center, axis, set(), []))
+            found[3].update(_directions(face, axis))
+            middle, half = (surface.Center + surface.Axis * v - found[1]).dot(axis), (face.ParameterRange[3] - face.ParameterRange[2]) / 2
+            found[4].append((middle - half, middle + half))
+    return [(radius, centre, axis, len(sectors) >= 35, spans) for radius, centre, axis, sectors, spans in holes.values()]
 
 
-def _axis_distance(point, centre, axis):
+def axis_distance(point, centre, axis):
     offset = Vector(*point) - centre
     return (offset - axis * offset.dot(axis)).Length
 
@@ -195,12 +199,12 @@ def declared(expect, shapes):
         checks.append(_check("solids", solids == expect["solids"], expect["solids"], solids, 0, "number of solids"))
     else:
         missing.append("number of solids")
-    holes = [hole for shape in shapes for hole in round_holes(shape)]
+    holes = [hole for shape in shapes for hole in round_faces(shape)]
     seen = set()
     for hole in expect.get("holes", []):
         axis = Vector(*hole["axis"])
         axis.normalize()
-        found = [(_axis_distance(hole["position"], centre, direction), index) for index, (radius, centre, direction, half) in enumerate(holes)
+        found = [(axis_distance(hole["position"], centre, direction), index) for index, (radius, centre, direction, half, _spans) in enumerate(holes)
                  if half and abs(radius * 2 - hole["diameter"]) <= tolerance and direction.cross(axis).Length <= ANGLE_TOL]
         distance, _ = min(found, default=(math.inf, None))
         ok = distance <= tolerance
@@ -210,7 +214,7 @@ def declared(expect, shapes):
                              "a round hole of this diameter and direction whose axis passes through the position" if ok or found
                              else "no round hole has this diameter and direction"))
     rest = {tuple(facts.rnd(v, 3) for v in (radius * 2, *centre, *(abs(c) for c in axis)))
-            for index, (radius, centre, axis, _half) in enumerate(holes) if index not in seen}
+            for index, (radius, centre, axis, _half, _spans) in enumerate(holes) if index not in seen}
     if rest:
         diameters = sorted({key[0] for key in rest})
         missing.append(f"round holes or inner roundings with diameters {', '.join(f'{d:g}' for d in diameters[:12])} mm")

@@ -1,6 +1,6 @@
 ---
 name: mechanical-cad
-description: Design, change and check mechanical parts with FreeCAD - any component made or changed by a FreeCAD Python script with parameters and declared dimensions, plus inspect, validate, change parameters, compare models, strength and heat analysis (FEM) and export to STEP/STL/BREP or an SVG drawing. Use when asked to design, model, change, check, compare or export a mechanical part, a FreeCAD (.FCStd) or a STEP model.
+description: Design, change and check mechanical parts with FreeCAD - any component made or changed by a FreeCAD Python script with parameters and declared dimensions, plus inspect, validate, change parameters, compare models, overlap, distance and aligned holes between parts, strength and heat analysis (FEM) and export to STEP/STL/BREP or an SVG drawing. Use when asked to design, model, change, check, compare or export a mechanical part, a FreeCAD (.FCStd) or a STEP model.
 ---
 
 Use `run_program` with program `freecad-tool`; never run `freecadcmd` directly (blocked). Every operation works on a
@@ -92,7 +92,37 @@ freecad-tool compare --model mech/pump.FCStd --model mechanical-results/<run>/ca
 
 `freecad-tool freshness --run mechanical-results/<run>` tells whether a source of an earlier run changed since.
 
-## 6. Analyse strength or heat (FEM)
+## 6. Check that parts fit together
+
+`clearance` judges every pair of parts of one model, or of up to 16 FCStd, STEP or BREP models together. Use it whenever parts
+must join, move past or clear each other: a shaft in a bore, a lid on a base, a bought part in its place.
+
+```text
+freecad-tool clearance --model mech/base.FCStd --model parts/motor.step --input mech/fit.json
+```
+
+```json
+{"distance": 0.2, "tolerance": 0.05,
+ "place": {"motor": {"position": [30, 20, 5], "axis": "z", "angle": 90}},
+ "touching": [["motor", "base.Plate"]], "overlapping": [["base.Insert", "base.Plate"]], "leaveOut": ["motor.Cable"],
+ "holes": [{"id": "m3", "first": {"part": "base.Plate", "position": [15, 5, 5]}, "second": {"part": "motor", "position": [15, 5, 6]}}]}
+```
+
+- Everything is optional and in mm. A model is called by its file name without the ending (`motor-2` when it comes again), a
+  part `<model>.<object>`, or just `<object>` when there is one model. The name of a model stands for all its parts, unless a part has the same name.
+- `place` moves a model: first turned about its own origin, then moved. Ask the user where each part sits; never guess. A model without a
+  place stays where its file puts it, and `notChecked` says so.
+- `distance` is the required gap, default 0. A gap within `tolerance` of it is unknown, not passed; so is an overlap whose mean
+  thickness is below `tolerance`, and declared as `touching` such an overlap passes.
+- Declare a contact (`touching`) or an intended overlap (`overlapping`: a press fit, a thread drawn as solid) only when the
+  user or the design says so, never to turn a failed check green.
+- `holes` compares two round faces by a position inside them (the hole around that point, or else the shaft whose axis is near it) or by `face` name, and gives
+  the offset and both diameters. Positions are those after `place`.
+
+`clearance.pairs` lists the worst pair first, with the overlap and its place or the distance and the two nearest points. A
+pair that FreeCAD could not judge is unknown, and so is a mesh or a loose surface in a model; say so, or leave it out by name when the user does not need it. Look at the pictures too: `assembly/` holds all parts in place as FCStd and STEP.
+
+## 7. Analyse strength or heat (FEM)
 
 ```text
 freecad-tool fea --model mech/lever.FCStd --json "{\"analysis\": \"static\", \"material\": {\"name\": \"S235\", \"source\": \"EN 10025-2\", \"youngsModulus\": \"210000 MPa\", \"poissonRatio\": 0.3}, \"supports\": [{\"faces\": {\"plane\": \"x\", \"at\": 0}}], \"loads\": [{\"faces\": {\"plane\": \"z\", \"at\": 30}, \"force\": \"50 N\", \"direction\": [0, 0, -1]}], \"mesh\": {\"size\": 3}}"
@@ -105,7 +135,7 @@ force or energy balance, and say plainly when convergence or stress-convergence 
 corner, support edge or point load is a singularity, not a material stress. Results are a model, never a
 certification of the part.
 
-## 7. Export
+## 8. Export
 
 ```text
 freecad-tool export --model mech/pump.FCStd --format step|stl|brep|svg [--object Cover]
@@ -116,7 +146,7 @@ export checks the mesh a slicer needs (closed, manifold, consistently oriented, 
 says whether it is printable; give the user the file in the run folder and its checks, and do not check, rename or
 copy the mesh with a shell command.
 
-## 8. Apply only when asked
+## 9. Apply only when asked
 
 A candidate stays in the run folder. Only when the user asks to apply it, call `apply_candidate` with the run folder
 (and, for a new model, `target`, a new `.FCStd` path). Ask the user to close the document in FreeCAD first:

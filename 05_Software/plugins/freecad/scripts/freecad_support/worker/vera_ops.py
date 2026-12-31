@@ -102,10 +102,10 @@ def outputs(req, doc, stem, diagnostics, before=None):
                                                            "tool": req["tool"], "bbox": summary(results)["bbox"]})
     files = [(f"candidate/{stem}.FCStd", "candidate-fcstd"), (f"candidate/{stem}.step", "candidate-step"), *drawn]
     return {"files": files, "visible": facts.visible(doc), "reopen": summary(results), "scale": scale, "diagnostics": diagnostics,
-            "pictures": _pictures(req, results, diagnostics, before)}
+            "pictures": draw_pictures(req, results, diagnostics, before)}
 
 
-def _pictures(req, results, diagnostics, before=None):
+def draw_pictures(req, results, diagnostics, before=None):
     """Pictures let the agent look at the model; a failure is a warning and never changes the verdict."""
     pictures = []
     try:
@@ -148,7 +148,7 @@ def inspect(req):
     if req.get("views") and facts.results(doc):
         drawn, scale = vera_drawing.write(doc, facts.results(doc), req["out"], {"name": req["name"], "run": req["runId"], "freecad": facts.version(),
                                                                                "tool": req["tool"], "bbox": summary(facts.results(doc))["bbox"]})
-        result.update(files=drawn, scale=scale, pictures=_pictures(req, facts.results(doc), diagnostics))
+        result.update(files=drawn, scale=scale, pictures=draw_pictures(req, facts.results(doc), diagnostics))
     return result
 
 
@@ -328,6 +328,12 @@ def modify(req):
     return vera_modify.modify(req)
 
 
+def clearance(req):
+    import vera_clearance
+
+    return vera_clearance.clearance(req)
+
+
 def fea(req):
     import vera_fea
 
@@ -339,4 +345,4 @@ def fea(req):
 
 def dispatch(req):
     return {"reopen": reopen, "inspect": inspect, "validate": validate, "modify": modify, "script": script,
-            "export": export, "compare": compare, "fea": fea}[req["operation"]](req)
+            "export": export, "compare": compare, "clearance": clearance, "fea": fea}[req["operation"]](req)

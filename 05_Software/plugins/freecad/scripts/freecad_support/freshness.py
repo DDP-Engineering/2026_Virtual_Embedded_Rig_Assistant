@@ -31,6 +31,7 @@ def check(cwd: Path, spelled: Path, raw: str) -> dict[str, Any]:
     if isinstance(origin, dict) and origin.get("origin") == "file" and origin.get("path"):
         entries.append({"path": origin["path"], "role": "request", "sha256": origin.get("sha256")})
     changed = []
+    entries = list({(entry.get("path"), entry.get("role")): entry for entry in entries}.values())
     for entry in entries:
         try:
             path = workspace.regular_file(cwd, str(entry.get("path", "")), "source", spelled)

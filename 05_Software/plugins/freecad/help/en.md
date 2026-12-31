@@ -1,6 +1,6 @@
 # FreeCAD mechanical design
 
-This plugin lets the agent model, change and check mechanical components with FreeCAD. It makes any component from a FreeCAD script that the agent writes for you, with your dimensions as parameters, and changes existing models the same way. It inspects and validates FreeCAD, STEP and BREP models, changes single parameters on a copy, compares two models, calculates strength and heat, and exports STEP, STL, BREP or an A3 SVG drawing. Every run writes a new folder under `mechanical-results/` with a result file, a report and, for new or changed models, a candidate FCStd, its STEP, a drawing and pictures. The agent looks at the pictures before it reports, if your model can see images.
+This plugin lets the agent model, change and check mechanical components with FreeCAD. It makes any component from a FreeCAD script that the agent writes for you, with your dimensions as parameters, and changes existing models the same way. It inspects and validates FreeCAD, STEP and BREP models, changes single parameters on a copy, compares two models, checks whether parts fit together, calculates strength and heat, and exports STEP, STL, BREP or an A3 SVG drawing. Every run writes a new folder under `mechanical-results/` with a result file, a report and, for new or changed models, a candidate FCStd, its STEP, a drawing and pictures. The agent looks at the pictures before it reports, if your model can see images.
 
 ## What it needs
 
@@ -19,6 +19,7 @@ The agent uses the `mechanical-cad` skill. It asks for the dimensions it needs a
 - "Validate mech/gearbox.FCStd and list its parameters."
 - "Make the flange 2 mm thicker, then apply it."
 - "Compare the new version with the old one." / "Export the clamp to STL."
+- "Does the motor fit into the frame with 0.5 mm all around? It sits 30 mm from the left edge." (the agent asks where each part sits, then reports overlaps, the smallest distances and shifted holes)
 - "Is the last result still current?"
 - "Will the lever hold 50 N at its tip? It is S235 steel." / "How hot does the plate get at 3 W?" (linear static or steady thermal FEM with CalculiX; the agent asks for the material values and their source and reports balances, convergence and stress singularities)
 
@@ -34,4 +35,5 @@ A click on a CAD model in the chat opens it in FreeCAD, and so does **Open in** 
 - FreeCAD runs in safe mode: your FreeCAD addons, macros and preferences take no part. Documents holding Python objects from outside FreeCAD, pickled Python values or links to other files are refused.
 - Drawings are SVG, not PDF. No CAM, G-code or printer control.
 - The report says which dimensions were checked and which nobody declared. A passing check compares the model with the numbers the agent took from your request.
+- A fit check knows only the shapes in the files: what a model leaves out, such as a cable or a screw, is not checked, and each part stands where you say it does.
 - Results describe FreeCAD's model, not a measured part, and are no mechanical certification.

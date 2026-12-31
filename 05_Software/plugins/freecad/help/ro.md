@@ -1,6 +1,6 @@
 # Proiectare mecanică FreeCAD
 
-Acest plugin îi permite agentului să modeleze, să modifice și să verifice componente mecanice cu FreeCAD. Face orice componentă dintr-un script FreeCAD pe care agentul îl scrie pentru tine, cu dimensiunile tale ca parametri, și modifică la fel modelele existente. Inspectează și validează modele FreeCAD, STEP și BREP, schimbă parametri izolați pe o copie, compară două modele, calculează rezistența și încălzirea și exportă STEP, STL, BREP sau un desen SVG A3. Fiecare rulare scrie un folder nou în `mechanical-results/`, cu un fișier de rezultat, un raport și, pentru modele noi sau modificate, un candidat FCStd, STEP-ul lui, un desen și imagini. Agentul se uită la imagini înainte să raporteze, dacă modelul AI ales poate vedea imagini.
+Acest plugin îi permite agentului să modeleze, să modifice și să verifice componente mecanice cu FreeCAD. Face orice componentă dintr-un script FreeCAD pe care agentul îl scrie pentru tine, cu dimensiunile tale ca parametri, și modifică la fel modelele existente. Inspectează și validează modele FreeCAD, STEP și BREP, schimbă parametri izolați pe o copie, compară două modele, verifică dacă piesele se potrivesc între ele, calculează rezistența și încălzirea și exportă STEP, STL, BREP sau un desen SVG A3. Fiecare rulare scrie un folder nou în `mechanical-results/`, cu un fișier de rezultat, un raport și, pentru modele noi sau modificate, un candidat FCStd, STEP-ul lui, un desen și imagini. Agentul se uită la imagini înainte să raporteze, dacă modelul AI ales poate vedea imagini.
 
 ## Ce îi trebuie
 
@@ -19,6 +19,7 @@ Agentul folosește skill-ul `mechanical-cad`. Cere dimensiunile de care are nevo
 - „Validează mech/gearbox.FCStd și listează-i parametrii."
 - „Fă flanșa cu 2 mm mai groasă, apoi aplic-o."
 - „Compară versiunea nouă cu cea veche." / „Exportă clema în STL."
+- „Încape motorul în cadru cu 0,5 mm de jur împrejur? Stă la 30 mm de marginea din stânga." (agentul întreabă unde stă fiecare piesă, apoi raportează suprapunerile, distanțele cele mai mici și găurile deplasate)
 - „Mai e actual ultimul rezultat?"
 - „Rezistă pârghia la 50 N la capăt? E oțel S235." / „Cât de caldă devine placa la 3 W?" (FEM static liniar sau termic staționar cu CalculiX; agentul cere valorile materialului și sursa lor și raportează bilanțurile, convergența și singularitățile de tensiune)
 
@@ -34,4 +35,5 @@ Un clic pe un model CAD din chat îl deschide în FreeCAD; la fel și **Deschide
 - FreeCAD rulează în safe mode: addon-urile, macro-urile și preferințele tale FreeCAD nu participă. Documentele cu obiecte Python din afara FreeCAD, valori Python serializate cu pickle sau legături către alte fișiere sunt refuzate.
 - Desenele sunt SVG, nu PDF. Fără CAM, G-code sau controlul imprimantei.
 - Raportul spune ce dimensiuni au fost verificate și pe care nu le-a declarat nimeni. O verificare trecută compară modelul cu numerele pe care agentul le-a luat din cererea ta.
+- Verificarea potrivirii cunoaște doar formele din fișiere: ce lipsește din model, de exemplu un cablu sau un șurub, nu este verificat, iar fiecare piesă stă acolo unde spui tu.
 - Rezultatele descriu modelul FreeCAD, nu o piesă măsurată, și nu sunt o certificare mecanică.
