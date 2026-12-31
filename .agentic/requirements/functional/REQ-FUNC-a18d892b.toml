@@ -7,14 +7,14 @@ title = "Apply a passing FreeCAD candidate through apply_candidate after approva
 status = "active"
 
 requirement = """
-When the user asks to apply a FreeCAD candidate whose verdict passed, the apply_candidate tool shall write the candidate over its source FCStd (a changed model: modify, or script with a model) or to a new FCStd target (a new model: script without a model) after approval, through the shared write flow with the before and after hashes and a diff of the documents' Document.xml.
+When the user asks to apply a FreeCAD candidate whose verdict passed, the apply_candidate tool shall write the candidate over its source FCStd (a changed model: modify, or script with a model) or to a new FCStd target (a new model: script without a model) after approval, through the shared write flow with the before and after hashes and a diff of the documents' Document.xml. When VERA Link says that the source is open in FreeCAD without unsaved changes, the tool shall let FreeCAD load the written file and report what the window shows.
 """
 
-verification = "plugins/freecad/src/candidate.test.ts with run folder fixtures: a modify run's candidate applied after approval makes the source bytes equal the candidate and records an applied change with both hashes, its diff showing the changed Document.xml cell; a script run without a source applied to `mech/part.FCStd` creates that file; a prepared change that is never applied (a declined approval) leaves the source unchanged; a new model without a target, a modify state without a source and a state of a removed operation are refused."
+verification = "plugins/freecad/src/candidate.test.ts with run folder fixtures: a modify run's candidate applied after approval makes the source bytes equal the candidate and records an applied change with both hashes, its diff showing the changed Document.xml cell; a script run without a source applied to `mech/part.FCStd` creates that file; a prepared change that is never applied (a declined approval) leaves the source unchanged; a new model without a target, a modify state without a source and a state of a removed operation are refused. With a stand-in window, an open document is written and reloaded, another one is not, and a failed reload is reported; in the real window (freecad-live.test.ts) the reload keeps the view."
 
-affected_paths = ["05_Software/plugins/freecad/src/candidate.ts", "05_Software/plugins/freecad/src/fcstd.ts", "05_Software/src/libraries/core/src/tools/candidate-run.ts", "05_Software/src/libraries/core/src/tools/context.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/tools.ts", "05_Software/src/apps/desktop/src/main/sessions.ts", "05_Software/src/apps/desktop/src/renderer/components/workbench-capabilities.tsx"]
+affected_paths = ["05_Software/plugins/freecad/src/window.ts", "05_Software/plugins/freecad/src/candidate.ts", "05_Software/plugins/freecad/src/fcstd.ts", "05_Software/src/libraries/core/src/tools/candidate-run.ts", "05_Software/src/libraries/core/src/tools/context.ts", "05_Software/src/libraries/core/src/sessions/service.ts", "05_Software/src/libraries/shared/src/tools.ts", "05_Software/src/apps/desktop/src/main/sessions.ts", "05_Software/src/apps/desktop/src/renderer/components/workbench-capabilities.tsx"]
 
-linked_tests = ["05_Software/plugins/freecad/src/candidate.test.ts"]
+linked_tests = ["05_Software/plugins/freecad/src/candidate.test.ts", "05_Software/tests/plugins/freecad-live.test.ts"]
 
 
 spec = "specs/REQ-DATA-10208140.md"

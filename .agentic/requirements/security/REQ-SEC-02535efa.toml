@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-SEC-02535efa"
+
+title = "Change the open document only as approved"
+
+status = "active"
+
+requirement = """
+live apply shall be rated device-write with a note that names the open document and, for a script, the user's rights. It shall send only the change whose run, snapshot and script still have the hashes that the command names or the run recorded, and the add-on shall run only the plan and script with these hashes.
+"""
+
+verification = "Rules: live apply is device-write in every spelling, its note names the open document, Undo and the rights of a script. A changed state.json, script.py or snapshot, another hash and a run without a snapshot exit 2 and nothing is sent; the plan that arrives holds the approved change."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/live.py", "05_Software/plugins/freecad/scripts/freecad_support/addon/VERALink/vera_link_apply.py", "05_Software/plugins/freecad/plugin.yaml"]
+
+linked_tests = ["05_Software/tests/plugins/freecad-live.test.ts"]
+
+
+spec = "specs/REQ-DATA-10208140.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-31
+updated = 2026-12-31

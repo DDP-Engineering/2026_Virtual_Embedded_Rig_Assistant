@@ -28,8 +28,9 @@ A click on a CAD model in the chat opens it in FreeCAD, and so does **Open in** 
 
 ## VERA Link: work with the open document
 
-VERA Link is a small add-on for your FreeCAD. With it the agent knows which documents are open and what you have selected, sees your current view and can copy the document with changes that you have not saved yet. It reads only; your open document stays as it is.
+VERA Link is a small add-on for your FreeCAD. With it the agent knows which documents are open and what you have selected, sees your current view and can copy the document with changes that you have not saved yet. After your approval, it also makes a change in the open document.
 
+- **Change the open document:** select a hole and write "Make this hole 4.3 mm". The agent tries the change on a copy, checks it and asks for your approval. The change then appears in FreeCAD as one step: **Undo** takes it back, and only you save it. If you have worked on in the meantime, or the result differs from the copy, your document stays as it is.
 - **Install:** ask the agent "Install VERA Link", approve **freecad-tool link install** and restart FreeCAD. With several FreeCAD versions, keep the one that you use open while it is installed. The add-on goes into the `Mod/VERALink` folder of your FreeCAD user folder. After a plugin update, the agent offers the new version.
 - **Switch off:** click **VERA** in FreeCAD's toolbar. VERA then no longer sees this FreeCAD until you click again.
 - **Remove:** ask the agent "Remove VERA Link". Its files are deleted.
@@ -38,7 +39,7 @@ The add-on talks to VERA only on your computer and opens no network port. What t
 
 ## Risk and approvals
 
-**freecad-tool script** is rated **Device write** and asks for your approval in **Ask** and **Auto-edit**: here this does not mean a connected device, but that the agent's Python script runs on your computer with your rights. It could read, change or delete any of your files and start programs, so read the script before you approve it. Your model stays as it is; the result goes into the run folder. **freecad-tool link** asks in the same way, because it copies an add-on into your FreeCAD or deletes it. All other freecad-tool operations are rated **Safe**: FreeCAD runs on a copy of the model on your computer and never changes it, and the **live** operations only read the open window. Running FreeCAD's console program directly is **Blocked**, because it runs any script it is given. A candidate replaces your model only through **apply_candidate**, which asks for your approval like any file change; close the document in FreeCAD first, since FreeCAD does not lock the file.
+**freecad-tool script** is rated **Device write** and asks for your approval in **Ask** and **Auto-edit**: here this does not mean a connected device, but that the agent's Python script runs on your computer with your rights. It could read, change or delete any of your files and start programs, so read the script before you approve it. Your model stays as it is; the result goes into the run folder. **freecad-tool link** asks in the same way, because it copies an add-on into your FreeCAD or deletes it, and so does **freecad-tool live apply**, because it changes your open document; if the change is a script, the script then runs inside your FreeCAD with your rights. All other freecad-tool operations are rated **Safe**: FreeCAD runs on a copy of the model on your computer and never changes it, and the other **live** operations only read the open window. Running FreeCAD's console program directly is **Blocked**, because it runs any script it is given. A candidate replaces your model only through **apply_candidate**, which asks for your approval like any file change; with VERA Link it refuses while the document has unsaved changes in FreeCAD, and otherwise FreeCAD loads the new file by itself. Without VERA Link, close the document in FreeCAD first, since FreeCAD does not lock the file.
 
 ## Limits
 

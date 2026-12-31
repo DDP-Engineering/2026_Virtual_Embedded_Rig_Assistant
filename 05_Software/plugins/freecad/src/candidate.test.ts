@@ -1,12 +1,15 @@
+import { type ChildProcess, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { strToU8, zipSync } from "fflate";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import * as api from "../../../src/libraries/core/src/index.js";
 import { mergePluginTools } from "../../../src/libraries/core/src/plugins/tool-modules.js";
 import { freecadCandidateTool } from "./candidate.js";
+import { place } from "./window.js";
 
 const applyCandidateTool = mergePluginTools([freecadCandidateTool])[0]!;
 
@@ -177,6 +180,78 @@ describe("apply_candidate with FreeCAD candidates", () => {
     );
     expect(Buffer.compare(await model(), SOURCE_FC)).toBe(0);
     expect(storage.db.prepare("SELECT * FROM changes").all()).toEqual([]);
+  });
+
+  describe("with VERA Link in FreeCAD", () => {
+    const servers: ChildProcess[] = [];
+    const { prefix } = place;
+    const stub = fileURLToPath(new URL("../../../tests/support/freecad-window-stub.mjs", import.meta.url));
+    const asked = () => readFile(join(root, "asked.txt"), "utf8").catch(() => "");
+    beforeEach(() => {
+      place.prefix = `vera-apply-${process.pid}-${crypto.randomUUID().slice(0, 8)}-`;
+    });
+    afterEach(async () => {
+      place.prefix = prefix;
+      for (const server of servers.splice(0)) {
+        server.kill();
+        if (server.exitCode === null && server.signalCode === null)
+          await new Promise((done) => server.once("exit", done));
+      }
+    });
+    async function open(behavior: string, path = join(root, "mech/case.FCStd")) {
+      const pipe = `${place.base}${place.prefix}${servers.length + 1}`;
+      const server = spawn(process.execPath, [stub, pipe, behavior, path, join(root, "asked.txt")]);
+      servers.push(server);
+      await new Promise((done) => server.stdout?.once("data", done));
+    }
+
+    it("writes an open document without unsaved changes and lets FreeCAD load it (REQ-FUNC-a18d892b)", async () => {
+      await open("saved");
+      const written = await (await freecad({ run: FC_RUN })).apply(signal());
+      expect(written.freecad).toMatch(/loaded the new version.*Undo/);
+      expect(Buffer.compare(await model(), CANDIDATE_FC)).toBe(0);
+      expect(await asked()).toBe("status status status status reload ");
+    });
+
+    it("never writes below unsaved work, also when it began after the approval (REQ-SEC-73d13b5d)", async () => {
+      await open("answers");
+      await expect(freecad({ run: FC_RUN })).rejects.toThrow(/unsaved changes.*saves or closes.*live apply/);
+      servers.pop()?.kill();
+      place.prefix = `vera-apply-${process.pid}-later-`;
+      const change = await freecad({ run: FC_RUN });
+      await open("answers");
+      await expect(change.apply(signal())).rejects.toThrow(/unsaved changes/);
+      expect(Buffer.compare(await model(), SOURCE_FC)).toBe(0);
+    });
+
+    it("refuses while FreeCAD does not say what is open or the user edits a feature (REQ-SEC-73d13b5d)", async () => {
+      await open("editing");
+      await expect(freecad({ run: FC_RUN })).rejects.toThrow(/editing a feature/);
+      servers.pop()?.kill();
+      for (const behavior of ["silent", "closes"]) {
+        place.prefix = `vera-apply-${process.pid}-${behavior}-`;
+        await open(behavior);
+        await expect(freecad({ run: FC_RUN }), behavior).rejects.toThrow(/does not say/);
+        servers.pop()?.kill();
+      }
+    }, 20_000);
+
+    it("does not ask FreeCAD to load another document, and says when loading failed (REQ-FUNC-a18d892b)", async () => {
+      await open("answers", join(root, "mech/other.FCStd"));
+      const written = await (await freecad({ run: FC_RUN })).apply(signal());
+      expect(written).not.toHaveProperty("freecad");
+      expect(await asked()).not.toContain("reload");
+      await writeFile(join(root, "mech/case.FCStd"), SOURCE_FC);
+      await open("keeps");
+      const kept = await (await freecad({ run: FC_RUN })).apply(signal());
+      expect(kept.freecad).toMatch(/still show the old version.*close the document/);
+      expect(Buffer.compare(await model(), CANDIDATE_FC)).toBe(0);
+    });
+  });
+
+  it("does not write a change that was proven on a snapshot over the snapshot (REQ-FUNC-a18d892b)", async () => {
+    await freecadRun({ live: { files: [] } });
+    await expect(freecad({ run: FC_RUN })).rejects.toThrow(/live apply/);
   });
 
   it("refuses when the source was saved again after preparing (REQ-SEC-73d13b5d)", async () => {

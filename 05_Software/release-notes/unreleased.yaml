@@ -204,3 +204,10 @@ entries:
       ro: Cu add-on-ul VERA Link, agentul vede documentul deschis în FreeCAD și ce ai selectat.
       de: Mit dem Add-on VERA Link sieht der Agent Ihr offenes FreeCAD-Dokument und Ihre Auswahl.
       fr: Avec l’add-on VERA Link, l’agent voit le document FreeCAD ouvert et votre sélection.
+  - category: new
+    topic: { en: FreeCAD, ro: FreeCAD, de: FreeCAD, fr: FreeCAD }
+    text:
+      en: After your approval, the agent changes your open FreeCAD document in one step; Undo takes it back.
+      ro: După aprobarea ta, agentul modifică documentul deschis în FreeCAD într-un pas; Undo îl anulează.
+      de: Nach Freigabe ändert der Agent Ihr offenes FreeCAD-Dokument mit einem Schritt, den Undo zurücknimmt.
+      fr: Après votre accord, l’agent modifie le document FreeCAD ouvert, en une étape qu’Annuler retire.

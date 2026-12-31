@@ -17,15 +17,16 @@ MESSAGE_LIMIT = 256 * 1024
 MESSAGE_SECONDS = 5
 FOLDER = os.path.dirname(os.path.abspath(__file__))
 OFF = os.path.join(FOLDER, "off")
-FILES = ("InitGui.py", "vera_link.py", "vera_link_answers.py")
+OWN = ("InitGui.py", "vera_link.py", "vera_link_answers.py", "vera_link_apply.py")
+SHARED = ("vera_facts.py", "vera_modify.py", "vera_ops.py", "vera_script.py")  # what makes the same change on a copy
 TEXTS = {
-    "English": ("VERA can see what is open and selected in this window. Click to switch this off.", "VERA cannot see this window. Click to switch this on.",
+    "English": ("VERA can see what is open and selected in this window, and change a document after your approval. Click to switch this off.", "VERA cannot see this window. Click to switch this on.",
                 "VERA Link could not start: {}"),
-    "German": ("VERA kann sehen, was in diesem Fenster offen und ausgewählt ist. Zum Ausschalten klicken.", "VERA sieht dieses Fenster nicht. Zum Einschalten klicken.",
+    "German": ("VERA kann sehen, was in diesem Fenster offen und ausgewählt ist, und nach Ihrer Freigabe ein Dokument ändern. Zum Ausschalten klicken.", "VERA sieht dieses Fenster nicht. Zum Einschalten klicken.",
                "VERA Link konnte nicht starten: {}"),
-    "French": ("VERA peut voir ce qui est ouvert et sélectionné dans cette fenêtre. Cliquez pour désactiver.", "VERA ne voit pas cette fenêtre. Cliquez pour activer.",
+    "French": ("VERA peut voir ce qui est ouvert et sélectionné dans cette fenêtre, et modifier un document après votre approbation. Cliquez pour désactiver.", "VERA ne voit pas cette fenêtre. Cliquez pour activer.",
                "VERA Link n’a pas pu démarrer : {}"),
-    "Romanian": ("VERA poate vedea ce este deschis și selectat în această fereastră. Clic pentru a opri.", "VERA nu vede această fereastră. Clic pentru a porni.",
+    "Romanian": ("VERA poate vedea ce este deschis și selectat în această fereastră și poate modifica un document după aprobarea ta. Clic pentru a opri.", "VERA nu vede această fereastră. Clic pentru a porni.",
                  "VERA Link nu a putut porni: {}"),
 }
 
@@ -33,7 +34,7 @@ TEXTS = {
 def digest(folder):
     """The version of the add-on: a hash of its files."""
     total = hashlib.sha256()
-    for name in FILES:
+    for name in OWN + SHARED:
         with open(os.path.join(folder, name), "rb") as handle:
             total.update(name.encode() + b"\0" + handle.read() + b"\0")
     return total.hexdigest()[:12]
@@ -121,13 +122,13 @@ class Conversation(QtCore.QObject):
                 request = None
             if not isinstance(request, dict) or request.get("format") != FORMAT:
                 return {"ok": False, "code": "message", "message": f"the request is not a JSON object of format {FORMAT}"}
-            if request.get("addon") != self.addon:
+            if request.get("addon") != self.addon and not (request.get("addon") is None and request.get("request") in vera_link_answers.ANY_VERSION):
                 return {"ok": False, "code": "addon-version", "message": "VERA brings another version of the add-on"}
             if time.time() > request["until"]:
                 return {"ok": False, "code": "busy", "message": "FreeCAD was busy until the request had expired"}
             return {"ok": True, "result": vera_link_answers.answer(request)}
         except vera_link_answers.Refusal as refusal:
-            return {"ok": False, "code": refusal.code, "message": str(refusal)}
+            return {"ok": False, "code": refusal.code, "message": str(refusal), **({"printed": refusal.printed} if refusal.printed else {})}
         except Exception as error:  # noqa: BLE001 - FreeCAD must go on, and VERA must hear what went wrong
             return {"ok": False, "code": "failed", "message": f"{type(error).__name__}: {error}"[:600]}
 

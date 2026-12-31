@@ -26,7 +26,8 @@ fea: --model FILE, request {"analysis": "static"|"thermal", "material": {name, s
   thermalConductivity}, "supports"/"loads" (static) or "temperatures"/"heatFlux"/"convection" (thermal) with "faces":
   {plane, at} | {box} | {face, center, area}, "mesh": {size, order}, "refinement"?: 3, "probes"?, "limits"?}.
 live {status,selection,picture,snapshot}: asks the FreeCAD window that the user has open, through the VERA Link add-on. --document FILE names one of several.
-  A snapshot is a model for every other operation. link {install,remove} puts the add-on into the add-on folder of the running FreeCAD.
+  A snapshot is a model for every other operation. live apply --run DIR --state HASH puts the change of a passing modify or script run on a snapshot into the
+  open document. link {install,remove} puts the add-on into the add-on folder of the running FreeCAD.
 Each run writes <results-dir>/<run-id>/ with result.json and report.md; script and modify add candidate/<name>.FCStd,
 its STEP, drawing.svg, views/ and, when the verdict passes, state.json for apply_candidate.
 Exit codes: 0 completed (the verdict may fail), 2 refused, 3 failed (FreeCAD or the script failed or timed out, an input changed).
@@ -68,7 +69,8 @@ def _seconds(value: str) -> float:
 
 def _window(command: argparse.ArgumentParser, name: str) -> None:
     whats = {"status": "open documents and whether they hold unsaved changes", "selection": "the selected objects, faces and edges with their size and position",
-             "picture": "what the user sees, as PNG in a run folder", "snapshot": "a copy of the open document with its unsaved changes, in a run folder"}
+             "picture": "what the user sees, as PNG in a run folder", "snapshot": "a copy of the open document with its unsaved changes, in a run folder",
+             "apply": "repeat a passing modify or script run, made from a snapshot, in the open document as one Undo step; it is not saved"}
     if name == "link":
         whats = {"install": "copy the add-on into the add-on folder of each FreeCAD version that is running, or else of the one that this tool uses", "remove": "delete it from there"}
     parts = command.add_subparsers(dest="what", metavar="what", required=True)
@@ -76,6 +78,10 @@ def _window(command: argparse.ArgumentParser, name: str) -> None:
         part = parts.add_parser(what, help=text, description=text, allow_abbrev=False)
         if what in ("selection", "picture", "snapshot"):
             part.add_argument("--document", action=_Once, metavar="FILE")
+        if what == "apply":
+            part.add_argument("--run", action=_Once, required=True, metavar="DIR")
+            part.add_argument("--state", action=_Once, required=True, metavar="HASH", help="the start of the hash of the run's state.json, as the run printed it")
+            part.add_argument("--time-limit", action=_Once, type=_seconds, default=300.0, metavar="SECONDS")
         if what in ("picture", "snapshot"):
             part.add_argument("--run-id", action=_Once, type=_run_id, metavar="ID")
             part.add_argument("--results-dir", action=_Once, default=DEFAULT_RESULTS, metavar="DIR")

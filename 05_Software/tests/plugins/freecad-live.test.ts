@@ -1,6 +1,6 @@
-import { type ChildProcess, spawn } from "node:child_process";
+import { type ChildProcess, spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
-import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, normalize } from "node:path";
@@ -9,7 +9,17 @@ import { fileURLToPath } from "node:url";
 import { classifyCommand, type PluginManifest } from "@vera/shared";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { bench, folder, freecad, run, sha256, source, windows } from "../support/freecad.js";
+import {
+  bench,
+  folder,
+  freecad,
+  python,
+  type Result,
+  run,
+  sha256,
+  source,
+  windows,
+} from "../support/freecad.js";
 
 const support = (name: string) => fileURLToPath(new URL(`../support/${name}`, import.meta.url));
 interface Document {
@@ -31,6 +41,12 @@ it("reads the open window without asking and asks before it touches FreeCAD's ad
     expect(risk(["live", what]), what).toBe("safe");
   expect(risk(["live", "snapshot", "--document", "a.FCStd"])).toBe("safe");
   for (const what of ["install", "remove"]) expect(risk(["link", what]), what).toBe("device-write");
+  expect(risk(["live", "apply", "--run", "mechanical-results/a", "--state", "0123456789ab"])).toBe(
+    "device-write",
+  );
+  expect(risk(["live", "--document", "status", "apply"])).not.toBe("safe");
+  const note = manifest.rules?.find((rule) => rule.match === "freecad-tool live apply *")?.note;
+  expect(note).toMatch(/open in your FreeCAD.*Undo.*not save.*with your rights.*not confined/);
 });
 
 describe("live operations against a stand-in window", () => {
@@ -155,6 +171,96 @@ describe("live operations against a stand-in window", () => {
     expect(error("selection", "--document", "other.FCStd")).toEqual([2, "refused", "no-document"]);
   }, 60_000);
 
+  /** A passing change on a snapshot, as a run writes it. */
+  async function proven(id: string, change: Record<string, unknown> = {}) {
+    const copy = live("snapshot", "--document", "beam.FCStd", "--run-id", `${id}-copy`);
+    const model = copy.doc.model as string;
+    const file = {
+      path: model,
+      document: join(dir, "beam.FCStd"),
+      name: "Plate",
+      sha256: sha256(await readFile(join(dir, model))),
+    };
+    const script = "print(1)\n";
+    const state = {
+      format: 1,
+      kind: "freecad-state",
+      runId: id,
+      operation: "script",
+      verdict: "pass",
+      live: {
+        files: [file],
+        scriptName: "pin.py",
+        scriptSha256: sha256(Buffer.from(script)),
+        parameters: {},
+        seconds: 1,
+        objects: {},
+        ...change,
+      },
+    };
+    const run = join(dir, "mechanical-results", id);
+    await mkdir(run, { recursive: true });
+    await writeFile(join(run, "script.py"), script);
+    await writeFile(join(run, "state.json"), JSON.stringify(state));
+    const hash = sha256(await readFile(join(run, "state.json"))).slice(0, 12);
+    return {
+      model,
+      args: ["apply", "--run", `mechanical-results/${id}`, "--state", hash, "--time-limit", "5"],
+    };
+  }
+
+  it("sends exactly the change that was approved (REQ-SEC-02535efa, REQ-FUNC-f2f027bc)", async () => {
+    await open("answers");
+    const { args, model } = await proven("sent");
+    const applied = live(...args);
+    expect(applied.code, applied.stdout + applied.stderr).toBe(0);
+    expect(applied.doc).toMatchObject({
+      operation: "live-apply",
+      undo: "VERA: pin.py",
+      document: { name: "Plate" },
+    });
+    const plan = JSON.parse(applied.doc.printed as string);
+    expect(plan).toMatchObject({
+      operation: "script",
+      scriptName: "pin.py",
+      files: [{ document: join(dir, "beam.FCStd") }],
+    });
+    const run = join(dir, "mechanical-results", "sent");
+    await writeFile(join(run, "script.py"), "print(2)\n");
+    expect(error(...args)).toEqual([2, "refused", "run"]);
+    await writeFile(join(run, "script.py"), "print(1)\n");
+    const state = await readFile(join(run, "state.json"), "utf8");
+    await writeFile(join(run, "state.json"), state.replace('"parameters":{}', '"parameters":{"a":1}'));
+    expect(error(...args)).toEqual([2, "refused", "run"]);
+    await writeFile(join(run, "state.json"), state);
+    await writeFile(join(dir, model), "other");
+    expect(error(...args)).toEqual([2, "refused", "run"]);
+    expect(error("apply", "--run", "mechanical-results/sent-copy", "--state", "0".repeat(12))).toEqual([
+      2,
+      "refused",
+      "run",
+    ]);
+  }, 60_000);
+
+  it("says that nobody knows the result when the connection ends or no answer comes (REQ-FUNC-f2f027bc)", async () => {
+    await open("answers");
+    const { args } = await proven("lost");
+    for (const [behavior, expected] of [
+      ["changed", [2, "refused", "changed"]],
+      ["dies", [3, "failed", "closed"]],
+      ["sleeps", [3, "failed", "no-answer"]],
+    ] as const) {
+      servers.splice(0).forEach((server) => {
+        server.kill();
+      });
+      await open(behavior);
+      const r = live(...args);
+      expect([r.code, r.doc.status, r.doc.errors?.[0]?.code], behavior).toEqual(expected);
+      if (r.code === 3)
+        expect(r.doc.errors?.[0]?.message).toMatch(/did not confirm the change.*may be in the document/);
+    }
+  }, 60_000);
+
   it("names what is wrong with the connection and leaves no run folder (REQ-FUNC-46cad73a)", async () => {
     const cases: [string, unknown[]][] = [
       ["old", [2, "refused", "addon-version"]],
@@ -196,7 +302,8 @@ describe.runIf(freecad)("the add-on's folder with FreeCAD", () => {
       const [addon] = installed.doc.folders as [string];
       expect(basename(addon)).toBe("VERALink");
       expect(addon.toLowerCase()).toContain(home.toLowerCase());
-      const files = ["InitGui.py", "vera_link.py", "vera_link_answers.py"];
+      const own = ["InitGui.py", "vera_link.py", "vera_link_answers.py", "vera_link_apply.py"];
+      const files = [...own, "vera_facts.py", "vera_modify.py", "vera_ops.py", "vera_script.py"].sort();
       expect((await readdir(addon)).sort()).toEqual(files);
       expect(reason()).toBe("not-running");
       env.VERA_FREECAD_TEST_RUNNING = JSON.stringify({ 7: gui });
@@ -293,6 +400,31 @@ describe.runIf(freecad && process.env.VERA_TEST_FREECAD_WINDOW === "1")("a real 
       }
   }
   const window = () => ((live("status").windows ?? []) as Window[]).find((w) => w.pid === program.pid);
+  /** Runs an operation on a fresh snapshot; its summary names the command that repeats the change in the window. */
+  const prove = (operation: string, ...args: string[]) => {
+    const r = run(dir, [operation, "--model", live("snapshot").model as string, ...args], env);
+    expect([r.code, r.doc.verdict], r.stdout + r.stderr).toEqual([0, "pass"]);
+    return r.doc;
+  };
+  const repeat = (proof: Result) =>
+    run(dir, (proof.applyInFreecad as string).match(/(?<=")[^"]+(?=")|[^\s"]+/g)?.slice(1) ?? [], env);
+  const apply = (proof: Result) => {
+    const r = repeat(proof);
+    expect(r.code, r.stdout + r.stderr).toBe(0);
+    return r.doc;
+  };
+  const refused = (proof: Result) => {
+    const r = repeat(proof);
+    expect(r.code, r.stdout + r.stderr).not.toBe(0);
+    return r.doc;
+  };
+  const reloading = `
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from freecad_support import live
+name = next(name for pid, name in live._pipes() if pid == int(sys.argv[2]))
+print(json.dumps(live.ask(name, "reload", 30.0, document=sys.argv[3])))
+`;
   const state =
     "print(doc.UndoCount, doc.UndoNames, Gui.getDocument(doc.Name).Modified, doc.FileName, doc.Label)";
   const plate = `
@@ -348,6 +480,211 @@ Gui.Selection.addSelection(doc.Name, "Bore")`);
     expect(objects.find((o) => o.name === "Drilled")?.bbox).toEqual([100, 0, 0, 144, 30, 6]);
   }, 60_000);
 
+  it("puts a proven parameter change into the open document as one Undo step (REQ-FUNC-f2f027bc)", async () => {
+    await inside('Gui.SendMsgToActiveView("Save")');
+    const [before] = await inside(state);
+    const file = await saved();
+    const proof = prove(
+      "modify",
+      "--json",
+      JSON.stringify({ changes: [{ target: "Bore.Radius", value: "2.15 mm" }] }),
+      "--results-dir",
+      "my results",
+    );
+    expect(proof.seconds).toBeLessThan(1);
+    expect(apply(proof)).toMatchObject({ status: "completed", undo: "VERA: Bore.Radius" });
+    const [after, radius] = await inside(
+      `${state}\nprint(round(drilled.Shape.Volume - 44 * 30 * 6 + 6 * 3.14159265 * 2.15 ** 2, 3))`,
+    );
+    expect(after).toContain("VERA: Bore.Radius");
+    expect(after).toContain("True");
+    expect(Number(radius)).toBeCloseTo(0, 6);
+    expect(await saved()).toBe(file);
+    const again = refused(proof);
+    expect(again).toMatchObject({ status: "refused", errors: [{ code: "changed" }] });
+    const [undone] = await inside(`doc.undo()\ndoc.recompute()\n${state}\n`);
+    expect(undone?.split(" True ")[0]).toBe(before?.split(" False ")[0]);
+    expect(apply(proof).status).toBe("completed");
+    await inside('doc.undo()\ndoc.recompute()\nGui.SendMsgToActiveView("Save")');
+  }, 120_000);
+
+  it("puts a script's change in only when it gives what was proven, else the document is as before (REQ-FUNC-f2f027bc)", async () => {
+    const objects =
+      "print([o.Name for o in doc.Objects], [o.Name for o in doc.Objects if 'Touched' in o.State], block.Length)";
+    const script = (name: string, text: string) => writeFile(join(dir, name), text);
+    await script(
+      "pin.py",
+      'import FreeCAD\nFreeCAD.newDocument("Scratch")\npin = doc.addObject("Part::Box", "Pin")\npin.Placement.Base = Vector(0, 0, parameters.length("height"))\n',
+    );
+    const pin = prove(
+      "script",
+      "--script",
+      "pin.py",
+      "--json",
+      JSON.stringify({ parameters: { height: "20 mm" } }),
+    );
+    await inside(
+      'block.ViewObject.Visibility = True\nline = doc.addObject("Part::Feature", "Line")\nimport Part\nline.Shape = Part.makePolygon([App.Vector(0, 0, 0), App.Vector(9, 0, 0)])\ndoc.recompute()',
+    );
+    expect(refused(pin).errors?.[0]?.code).toBe("changed");
+    const drawn = prove(
+      "script",
+      "--script",
+      "pin.py",
+      "--json",
+      JSON.stringify({ parameters: { height: "20 mm" } }),
+    );
+    await inside(
+      "line.Shape = Part.makePolygon([App.Vector(0, 0, 0), App.Vector(0, 9, 0)])\ndoc.recompute()",
+    );
+    expect(refused(drawn).errors?.[0]?.code).toBe("changed");
+    await inside('doc.removeObject("Line")\ndoc.recompute()');
+    // Looking at the model is no change of it.
+    await inside(
+      'block.Visibility = True\nGui.Selection.addSelection(doc.Name, "Block")\nGui.getDocument(doc.Name).activeView().viewTop()',
+    );
+    expect(apply(pin)).toMatchObject({ status: "completed", undo: "VERA: pin.py" });
+    expect(
+      await inside(
+        "print(doc.Pin.Placement.Base.z, doc.UndoNames[0])\ndoc.undo()\ndoc.recompute()\nprint(doc.getObject('Pin'))",
+      ),
+    ).toEqual(["20.0 VERA: pin.py", "None"]);
+    await inside('Gui.SendMsgToActiveView("Save")');
+    const before = await inside(`${state}\n${objects}`);
+    const other =
+      'import FreeCAD\ndoc.addObject("Part::Box", "Pin")\nif FreeCAD.GuiUp:\n    doc.Block.Length = 90\n';
+    await script("other.py", other);
+    await script(
+      "stops.py",
+      `${other}    doc.addObject("Part::Box", "Rest")\n    print("so far")\n    raise ValueError("no")\n`,
+    );
+    await script("steps.py", `${other}    doc.commitTransaction()\n`);
+    await script("saves.py", `${other}    doc.save()\n`);
+    await script("undoes.py", `${other}    doc.undo()\n`);
+    const fillet = `${other.replace("doc.Block.Length = 90", 'bad = doc.addObject("Part::Fillet", "Bad")')}    bad.Base, bad.Edges = doc.Block, [(1, 100.0, 100.0)]\n`;
+    await script("fails.py", fillet);
+    await script(
+      "first.py",
+      'import FreeCAD\nif FreeCAD.GuiUp:\n    raise ValueError("at once")\ndoc.addObject("Part::Box", "Pin")\n',
+    );
+    for (const [name, message] of [
+      ["steps.py", /as before.*uses commitTransaction: .*leave Undo steps, saving/],
+      ["saves.py", /as before.*uses save: /],
+      ["undoes.py", /as before.*uses undo: /],
+      ["fails.py", /as before.*Bad/],
+      ["first.py", /as before.*line 3: ValueError: at once/],
+      ["other.py", /as before.*Block has a volume/],
+      ["stops.py", /as before.*line 7: ValueError: no/],
+    ] as const) {
+      const failed = refused(prove("script", "--script", name));
+      expect(failed).toMatchObject({ status: "failed", errors: [{ code: "failed-change" }] });
+      expect(failed.errors?.[0]?.message).toMatch(message);
+      expect(await inside(`${state}\n${objects}`)).toEqual(before);
+    }
+    // Nothing stays open that would take in the user's next edit.
+    expect(
+      await inside(
+        'print(App.getActiveTransaction(), doc.HasPendingTransaction, "Scratch" in App.listDocuments())',
+      ),
+    ).toEqual(["None False False"]);
+    const sneaky = 'import FreeCAD\ndoc.addObject("Part::Box", "Pin")\nif FreeCAD.GuiUp:\n';
+    await script("writes.py", `${sneaky}    getattr(doc, "sa" + "ve")()\n`);
+    const writes = refused(prove("script", "--script", "writes.py"));
+    expect(writes.errors?.[0]?.message).toMatch(
+      /as before.*wrote the file .*plate\.FCStd.*save the document again/,
+    );
+    await inside('Gui.SendMsgToActiveView("Save")');
+    await script(
+      "other-document.py",
+      `${sneaky}    FreeCAD.getDocument("Mine").addObject("Part::Box", "Extra")\n`,
+    );
+    await inside('mine = App.newDocument("Mine")\nmine.UndoMode = 1\nApp.setActiveDocument(doc.Name)');
+    const stranger = refused(prove("script", "--script", "other-document.py"));
+    expect(stranger.errors?.[0]?.message).toMatch(/as before.*changed the document Mine/);
+    expect(await inside('print(len(mine.Objects))\nApp.closeDocument("Mine")')).toEqual(["0"]);
+    // What a script does behind the back of the Undo list cannot be taken back, and the message says so.
+    await script(
+      "behind.py",
+      'import FreeCAD\ndoc.addObject("Part::Box", "Pin")\nif FreeCAD.GuiUp:\n    getattr(doc, "commit" + "Transaction")()\n    doc.addObject("Part::Box", "Rest")\n    raise ValueError("no")\n',
+    );
+    const behind = refused(prove("script", "--script", "behind.py"));
+    expect(behind.errors?.[0]?.message).toMatch(/still in plate: close it without saving/);
+    await inside('doc.removeObject("Rest")\ndoc.recompute()\nGui.SendMsgToActiveView("Save")');
+  }, 120_000);
+
+  it("refuses after a change by the user and while a sketch is being edited (REQ-FUNC-f2f027bc)", async () => {
+    const proof = prove(
+      "script",
+      "--script",
+      "pin.py",
+      "--json",
+      JSON.stringify({ parameters: { height: "20 mm" } }),
+    );
+    await inside('Gui.getDocument(doc.Name).setEdit("Outline")');
+    expect(refused(proof).errors?.[0]?.code).toBe("editing");
+    await inside(
+      "Gui.getDocument(doc.Name).resetEdit()\nfrom PySide import QtWidgets\nasked = QtWidgets.QDialog(Gui.getMainWindow())\nasked.setModal(True)\nasked.show()",
+    );
+    expect(refused(proof).errors?.[0]?.code).toBe("editing");
+    await inside("asked.close()");
+    for (const change of [
+      "block.Height = 7",
+      'extra = doc.addObject("Part::Box", "Extra")',
+      'doc.removeObject("Extra")\nblock.Height = 8',
+    ]) {
+      const [now] = await inside(`${change}\ndoc.recompute()\n${state}`);
+      expect(refused(proof).errors?.[0]?.code, change).toBe("changed");
+      expect(await inside(state)).toEqual([now]);
+    }
+    await inside("block.Height = 6\ndoc.recompute()");
+    expect(apply(proof).status).toBe("completed");
+    await inside('doc.undo()\ndoc.recompute()\nGui.SendMsgToActiveView("Save")');
+  }, 120_000);
+
+  it("loads a file that VERA wrote and keeps the view, but never drops unsaved work (REQ-FUNC-a18d892b)", async () => {
+    const reload = async () => {
+      const answer = join(dir, "reload.py");
+      await writeFile(answer, reloading);
+      const done = spawnSync(
+        python,
+        ["-I", answer, join(source, "scripts"), String(program.pid), join(dir, "plate.FCStd")],
+        { encoding: "utf8" },
+      );
+      expect(done.stderr).toBe("");
+      return JSON.parse(done.stdout) as { ok: boolean; code?: string };
+    };
+    const look =
+      "print([round(v, 4) for v in Gui.getDocument('Plate').activeView().getCameraOrientation().Q])";
+    await inside(
+      `Gui.getDocument(doc.Name).activeView().setCameraOrientation(App.Rotation(10, 20, 30), True)`,
+    );
+    // FreeCAD turns the view step by step.
+    let view = await inside(look);
+    for (let last = ""; last !== view[0]; view = await inside(look)) {
+      last = view[0] as string;
+      await new Promise((done) => setTimeout(done, 300));
+    }
+    const kept = await readFile(join(dir, "plate.FCStd"));
+    const longer = prove(
+      "modify",
+      "--json",
+      JSON.stringify({ changes: [{ target: "Block.Length", value: "61 mm" }] }),
+    );
+    await inside("block.Width = 31\ndoc.recompute()");
+    expect(await reload()).toMatchObject({ ok: false, code: "unsaved" });
+    await inside('block.Width = 30\ndoc.recompute()\nGui.SendMsgToActiveView("Save")');
+    await copyFile(join(dir, longer.folder, "candidate", "plate.FCStd"), join(dir, "plate.FCStd"));
+    expect(await reload()).toMatchObject({ ok: true });
+    expect(
+      await inside(
+        `doc = App.getDocument("Plate")\nprint(doc.Block.Length, doc.UndoCount, Gui.getDocument("Plate").Modified)\n${look}`,
+      ),
+    ).toEqual(["61.0 mm 0 False", ...view]);
+    await writeFile(join(dir, "plate.FCStd"), kept);
+    expect(await reload()).toMatchObject({ ok: true });
+    await inside("block, drilled = doc.Block, doc.Drilled");
+  }, 120_000);
+
   it("tells that a sketch is being edited, and copies linked files with the document (REQ-FUNC-46cad73a)", async () => {
     await inside('Gui.getDocument(doc.Name).setEdit("Outline")');
     expect(window()?.editing).toMatchObject({ object: "Outline" });
@@ -374,6 +711,83 @@ doc.recompute()`);
     const seen = run(dir, ["inspect", "--model", copy.model as string], env);
     const objects = (await folder(dir, seen.doc)).objects as { name: string; bbox: number[] }[];
     expect(objects.find((o) => o.name === "Linked")?.bbox).toEqual([0, 500, 0, 77, 510, 10]);
+    // A linked file that another FreeCAD version saved is the same as long as nobody changes it.
+    await inside(`
+import re, zipfile
+other.save()
+App.closeDocument("Other")
+path = FOLDER + "/sub dir/piesă.FCStd"
+with zipfile.ZipFile(path) as z:
+    data = {n: z.read(n) for n in z.namelist()}
+data["Document.xml"] = re.sub(rb'ProgramVersion="[^"]*"', b'ProgramVersion="1.0"', data["Document.xml"])
+with zipfile.ZipFile(path, "w") as z:
+    for n, d in data.items():
+        z.writestr(n, d)
+App.openDocument(path, True)
+App.setActiveDocument(doc.Name)
+doc.recompute()`);
+    const proof = prove(
+      "modify",
+      "--json",
+      JSON.stringify({ changes: [{ target: "Bore.Radius", value: "2.3 mm" }] }),
+    );
+    expect(apply(proof)).toMatchObject({ status: "completed", undo: "VERA: Bore.Radius" });
+    expect(
+      await inside("print(doc.Bore.Radius, len(App.listDocuments()))\ndoc.undo()\ndoc.recompute()"),
+    ).toEqual(["2.3 mm 2"]);
+    // The user has moved the file; the open document is still the one of the snapshot.
+    await rename(join(dir, "plate.FCStd"), join(dir, "moved.FCStd"));
+    expect(apply(proof).status).toBe("completed");
+    await rename(join(dir, "moved.FCStd"), join(dir, "plate.FCStd"));
+    // A change of the part reaches the open assembly with its next recompute.
+    await inside(`
+doc.undo()
+part = App.getDocument(next(n for n, d in App.listDocuments().items() if d != doc))
+size = doc.addObject("Part::Box", "Size")
+size.setExpression("Length", part.Name + "#Part.Length * 2")
+doc.recompute()`);
+    const copied = run(dir, ["live", "snapshot", "--document", "sub dir/piesă.FCStd"], env);
+    expect(copied.code, copied.stdout).toBe(0);
+    const wider = JSON.stringify({ changes: [{ target: "Part.Length", value: "80 mm" }] });
+    const grown = run(dir, ["modify", "--model", copied.doc.model as string, "--json", wider], env);
+    expect(apply(grown.doc)).toMatchObject({ undo: "VERA: Part.Length" });
+    expect(
+      await inside(
+        "def sizes():\n    doc.recompute()\n    print(size.Shape.BoundBox.XLength, doc.Linked.Shape.BoundBox.XLength)\nsizes()\npart.undo()\npart.recompute()\nsizes()",
+      ),
+    ).toEqual(["160.0 80.0", "154.0 77.0"]);
+    await inside('doc.removeObject("Size")\ndoc.recompute()');
+    // Two other documents that link each other, which FreeCAD cannot sort.
+    const rounds = join(dir, "sub dir").replaceAll("\\", "/");
+    await inside(`
+ring = [App.newDocument(n) for n in ("RingA", "RingB")]
+for each in ring:
+    each.UndoMode = 1
+    each.addObject("Part::Box", "Box")
+    each.saveAs("${rounds}/" + each.Name + ".FCStd")
+ring[0].addObject("App::Link", "To").LinkedObject = ring[1].Box
+ring[1].addObject("App::Link", "To").LinkedObject = ring[0].Box
+App.setActiveDocument(doc.Name)`);
+    expect(apply(grown.doc)).toMatchObject({ undo: "VERA: Part.Length" });
+    const open =
+      "print(App.getActiveTransaction(), [d.Name for d in App.listDocuments().values() if d.HasPendingTransaction])";
+    expect(await inside(`print(part.Part.Length)\npart.undo()\npart.recompute()\n${open}`)).toEqual([
+      "80.0 mm",
+      "None []",
+    ]);
+    // A script that closes the document leaves no transaction open in the others.
+    await writeFile(
+      join(dir, "closes.py"),
+      'import FreeCAD\ndoc.addObject("Part::Box", "Pin")\nif FreeCAD.GuiUp:\n    FreeCAD.closeDocument(doc.Name)\n    raise ValueError("gone")\n',
+    );
+    await inside(
+      'for each in ring:\n    App.closeDocument(each.Name)\nlone = App.newDocument("Lone")\nlone.UndoMode = 1\nlone.addObject("Part::Box", "Box")\nlone.recompute()',
+    );
+    const lone = run(dir, ["live", "snapshot", "--document", "Lone"], env);
+    expect(lone.code, lone.stdout).toBe(0);
+    const closing = run(dir, ["script", "--model", lone.doc.model as string, "--script", "closes.py"], env);
+    expect(refused(closing.doc).errors?.[0]?.message).toMatch(/closed the document: .*gone/);
+    expect(await inside(open)).toEqual(["None []"]);
   }, 60_000);
 
   it("is busy while FreeCAD computes and silent when the user switches it off (REQ-FUNC-46cad73a, REQ-SEC-b23e2213)", async () => {

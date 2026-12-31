@@ -63,7 +63,7 @@ leaves the verdict as it is. A picture shows form and placement; dimensions come
 
 ## The open window: VERA Link
 
-`freecad-tool link install` copies the add-on `scripts/freecad_support/addon/VERALink/` (three files) to `Mod/VERALink` in the user folder
+`freecad-tool link install` copies the add-on `scripts/freecad_support/addon/VERALink/` and the four worker files that it uses to `Mod/VERALink` in the user folder
 of each FreeCAD version that is running, or else of the FreeCAD that the tool uses (`installation.py`; `freecadcmd --get-config UserAppData` names the folder). `link remove` deletes these files, the switch file `off`
 and their compiled copies, and nothing else; FreeCAD keeps no other trace. FreeCAD loads the add-on when it starts.
 
@@ -72,7 +72,9 @@ user can use: `\\.\pipe\vera-freecad-<pid>` on Windows, the socket `vera-freecad
 network port. `freecad-tool live` (`live.py`) lists the pipes, so that each FreeCAD window is found by its process. A switch in FreeCAD's toolbar
 closes the pipe and keeps it closed until the user switches it on again.
 
-`vera_link_answers.py` answers four requests: `status`, `selection`, `picture` and `snapshot`. It runs no code that it receives. A snapshot uses `saveCopy`, which leaves the
+`vera_link_answers.py` answers `status`, `selection`, `picture` and `snapshot`, which change nothing. `vera_link_apply.py` answers `apply`: it repeats a change that a run proved on a snapshot, with the
+same worker code, as one Undo step, and takes it back when the result differs. A script is the only code that it runs, and only after the user approved `live apply`. It also answers
+`reload`, with which `apply_candidate` (`src/window.ts`) lets FreeCAD load a file that it wrote. A snapshot uses `saveCopy`, which leaves the
 document's name, path, unsaved mark and Undo list as they are; linked documents are copied beside it at the same relative places. The message format is in section 7 of the spec.
 
 ## Clearance
@@ -113,7 +115,8 @@ reference (a helper line). Each level keeps its .inp, .dat and .frd for FreeCAD 
   reported as a singularity; steady bar conduction 5 W and 50 degC mid-length - on Windows and Ubuntu.
 
 - VERA Link: `tests/plugins/freecad-live.test.ts` with `VERA_TEST_FREECAD_WINDOW=1` opens the real window of FreeCAD 1.1.4 and 26.3.0 on Windows 11:
-  selection, picture, snapshot, a sketch being edited, a busy window and the switch. Two windows at once were tried with a script.
+  selection, picture, snapshot, a sketch being edited, a busy window, the switch, and a parameter and a script change that are put into the open document,
+  undone, refused after a change by the user and taken back when the result differs. Two windows at once were tried with a script.
 
 Not proven: VERA Link on Ubuntu, a VERA session with a real AI model since plugin 0.4.0, the script operation on Ubuntu, FreeCAD 26.3 on Ubuntu, distribution packages other than the AppImage, documents saved by the FreeCAD GUI with
 Draft or BIM view providers (accepted by the document rules; only their `Document.xml` is checked).

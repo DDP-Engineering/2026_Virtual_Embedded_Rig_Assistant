@@ -39,7 +39,7 @@ sketch or feature. `selection` gives each selected object, face or edge with its
 its `diameter`, its axis (`axisFrom`, `axisTo`) and `hole`. Positions are those of the window, with the containers around the object.
 `picture` shows what the user sees. `snapshot` copies the document with its unsaved changes; its `model` works in every
 operation above and below. Measure and check only on a snapshot, never from the picture, and take a new one when the user has gone on working.
-These commands change nothing in the open document. With several windows, or for a document that is not the active one, add `--document <path or name>`.
+These commands change nothing in the open document; section 9 tells how a proven change gets into it. With several windows, or for a document that is not the active one, add `--document <path or name>`.
 
 `reason`, or the `code` of a window, says why it does not answer. `not-running`: work with the files. `not-installed`: tell the user that VERA Link, an add-on for
 their FreeCAD, lets you see the open document, and run `freecad-tool link install` only when they want it, while the FreeCAD that they use is open; it must then be restarted. `addon-version`: offer
@@ -171,9 +171,23 @@ copy the mesh with a shell command.
 
 ## 9. Apply only when asked
 
-A candidate stays in the run folder. Only when the user asks to apply it, call `apply_candidate` with the run folder
-(and, for a new model, `target`, a new `.FCStd` path). Ask the user to close the document in FreeCAD first:
-FreeCAD writes no lock file. The write needs approval like any other.
+**In the open document.** "Make this hole 4.3 mm", said about a document that is open in FreeCAD, asks for the change there:
+
+1. `freecad-tool live selection` names the object, then `freecad-tool live snapshot` gives the `model`.
+2. Prove the change on that model with `modify` or `script`, look at its pictures and compare them with what the user asked for.
+3. Say what changes, then run the command in `applyInFreecad` as it stands: `freecad-tool live apply --run <folder> --state <hash>`.
+   When `seconds` is above 30, say first that FreeCAD will not react for about that long, and give `--time-limit` at least three times that.
+
+It repeats the change as one Undo step named `VERA: ...` and does not save: tell the user to look at it, and to undo it or save. Refused with
+`changed`: the user has worked on since the snapshot; take a new one and prove the change again. `editing`: ask the user to finish the
+sketch, feature or dialog. `failed-change`: read whether the document is as before. `closed` or `no-answer`: nobody knows whether the change
+is there; ask the user to look, and take a new snapshot before anything else. A script for the open document must not save, undo
+or handle transactions, run FreeCAD's window commands, or change another document.
+
+**In the file.** A candidate stays in the run folder. Only when the user asks to apply it, call `apply_candidate` with the run folder
+(and, for a new model, `target`, a new `.FCStd` path). The write needs approval like any other. With VERA Link, it refuses while the
+document is open with unsaved changes, and otherwise lets FreeCAD load the new file; `freecad` in the result says what the window
+shows. Without VERA Link, ask the user to close the document in FreeCAD first: FreeCAD writes no lock file.
 
 ## Limits
 

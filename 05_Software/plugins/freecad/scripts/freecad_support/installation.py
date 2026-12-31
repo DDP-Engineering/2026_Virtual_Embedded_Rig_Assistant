@@ -16,16 +16,18 @@ from . import engine
 from .request import Problem, Refused
 
 ADDON = Path(__file__).resolve().parent / "addon" / "VERALink"
-FILES = ("InitGui.py", "vera_link.py", "vera_link_answers.py")
-OWN = (*FILES, "off")
+WORKER = Path(__file__).resolve().parent / "worker"
+OWN = ("InitGui.py", "vera_link.py", "vera_link_answers.py", "vera_link_apply.py")
+SHARED = ("vera_facts.py", "vera_modify.py", "vera_ops.py", "vera_script.py")  # what makes the same change on a copy
+FILES = {**{name: ADDON / name for name in OWN}, **{name: WORKER / name for name in SHARED}}
 RESTART = "Restart FreeCAD to load it."
 
 
 def digest() -> str:
     """The version of the add-on; vera_link.py computes the same for its folder."""
     total = hashlib.sha256()
-    for name in FILES:
-        total.update(name.encode() + b"\0" + (ADDON / name).read_bytes() + b"\0")
+    for name, path in FILES.items():
+        total.update(name.encode() + b"\0" + path.read_bytes() + b"\0")
     return total.hexdigest()[:12]
 
 
@@ -99,20 +101,20 @@ def install() -> dict[str, Any]:
     folders = _folders(running())
     for folder in folders:
         folder.mkdir(parents=True, exist_ok=True)
-        for name in FILES:
+        for name, path in FILES.items():
             temporary = folder / f"{name}.new"
-            shutil.copyfile(ADDON / name, temporary)
+            shutil.copyfile(path, temporary)
             os.replace(temporary, folder / name)
     return {"folders": [str(folder) for folder in folders], "addon": digest(), "message": f"VERA Link is installed. {RESTART}"}
 
 
 def _remove(folder: Path) -> list[str]:
     """Deletes only what `install` and the add-on wrote, and names what stays."""
-    for name in OWN:
+    for name in (*FILES, "off"):
         (folder / name).unlink(missing_ok=True)
     cache = folder / "__pycache__"
     for compiled in cache.glob("*.pyc"):
-        if compiled.name.split(".")[0] in ("InitGui", "vera_link", "vera_link_answers"):
+        if f"{compiled.name.split('.')[0]}.py" in FILES:
             compiled.unlink()
     kept = []
     for each in (cache, folder):

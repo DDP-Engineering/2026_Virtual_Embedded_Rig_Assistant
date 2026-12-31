@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-f2f027bc"
+
+title = "Put a proven change into the open FreeCAD document"
+
+status = "active"
+
+requirement = """
+When the user approves live apply for a passing modify or script run on a snapshot, VERA Link shall repeat that change in the open document as one Undo step without saving it. It shall refuse while the document differs from the snapshot in more than its display, or is being edited, and shall take the change back when it fails, when a script saves, handles the Undo list or changes another document, or when it gives other objects, solids, volumes or boxes than the run, and then say whether the document is as before. When no answer comes, the helper shall say that the result is unknown.
+"""
+
+verification = "With VERA_TEST_FREECAD_WINDOW=1 in the real window: a parameter and a script change appear as one Undo step, the file is unchanged and one Undo restores the document; an open assembly follows the change and its Undo with the next recompute; changed, added and removed objects since the snapshot and a sketch being edited or an open dialog are refused; a linked file that another FreeCAD version saved is not taken for changed; a script that fails, saves, undoes, changes another document or gives another result in the window leaves objects, values and Undo list as before; visibility, selection and view do not count. Against a stand-in window: a refusal, a lost connection and no answer."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/addon/VERALink/vera_link_apply.py", "05_Software/plugins/freecad/scripts/freecad_support/addon/VERALink/vera_link_answers.py", "05_Software/plugins/freecad/scripts/freecad_support/live.py", "05_Software/plugins/freecad/scripts/freecad_support/cli.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_modify.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_ops.py", "05_Software/plugins/freecad/skills/mechanical-cad/SKILL.md"]
+
+linked_tests = ["05_Software/tests/plugins/freecad-live.test.ts"]
+
+
+spec = "specs/REQ-DATA-10208140.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-31
+updated = 2026-12-31

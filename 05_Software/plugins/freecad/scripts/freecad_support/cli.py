@@ -310,11 +310,16 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
         result["inputs"] = {"parameters": payload["parameters"], "expect": payload["expect"]}
     if operation == "clearance":
         result["inputs"] = {key: payload[key] for key in ("modelNames", *clearance.KEYS)}
+    opened = None
     if verdict == "pass" and candidate and operation in ("modify", "script"):
+        opened = live.origin(cwd, workspace.entered_directory(), models[0].main.path, sources[0]["sha256"]) if models else None
         state = {"format": 1, "kind": "freecad-state", "runId": run_id, "operation": operation,
                  "source": {"path": sources[0]["path"], "sha256": sources[0]["sha256"]} if models else None,
                  "candidate": {"path": candidate, "sha256": freshness.sha256(out / candidate)}, "verdict": "pass",
                  "changes": _state_changes(response, payload, stem)}
+        if opened:
+            script = next((source["sha256"] for source in sources if source["role"] == "script"), None)
+            state["live"] = live.plan(opened, operation, payload, script, response)
         (out / "state.json").write_bytes(report.json_bytes(state))
     elif candidate:
         shutil.rmtree(out / "candidate", ignore_errors=True)
@@ -343,5 +348,9 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
         summary["identical"] = result["comparison"]["identical"]
     if (final / "state.json").exists():
         summary["state"] = f"{shown}/state.json"
+    if opened:
+        summary["seconds"] = response["changeSeconds"]
+        named = f'"{shown}"' if " " in shown else shown
+        summary["applyInFreecad"] = f"freecad-tool live apply --run {named} --state {freshness.sha256(final / 'state.json')[:12]}"
     report.emit(summary)
     return 0

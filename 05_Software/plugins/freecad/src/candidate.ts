@@ -22,6 +22,7 @@ import {
   toolPathGuard,
 } from "../../../src/libraries/core/src/tools/context.js";
 import { documentXml } from "./fcstd.js";
+import { reload, windowsWith } from "./window.js";
 
 const FCSTD_LIMIT = 256 * 1024 * 1024;
 const freecadStateSchema = z.object({
@@ -33,6 +34,7 @@ const freecadStateSchema = z.object({
   candidate: z.object({ path: z.string().min(1), sha256: sha }),
   verdict: z.string(),
   changes: z.array(z.string().max(400)).max(200).default([]),
+  live: z.unknown().optional(),
 });
 async function fcstdBytes(path: string, label: string): Promise<Buffer> {
   const info = await lstat(path);
@@ -54,6 +56,10 @@ export async function prepareFreecad(
   const state = parsed.data;
   if (state.verdict !== "pass")
     throw Error("The FreeCAD candidate did not pass its checks; it cannot be applied.");
+  if (state.live !== undefined)
+    throw Error(
+      "The change was proven on a snapshot of a document that is open in FreeCAD, and the snapshot is not the user's file. Put it into the open document with freecad-tool live apply, or prove it on the saved file.",
+    );
   const candidatePath = posix.normalize(state.candidate.path.replaceAll("\\", "/"));
   if (candidatePath.startsWith("../") || posix.isAbsolute(candidatePath) || !isFcstd(candidatePath))
     throw Error("The candidate must be an .FCStd file inside the run folder.");
@@ -86,6 +92,7 @@ export async function prepareFreecad(
   if (state.source) {
     before = await fcstdBytes(target.absolute, "source document");
     beforeSha256 = hash(before);
+    await windowsWith(target.absolute);
     if (beforeSha256 !== state.source.sha256)
       throw Error(
         `The source document changed since the candidate was made; run freecad-tool ${state.operation} again.`,
@@ -113,35 +120,41 @@ export async function prepareFreecad(
     bytes: after.length,
     protected: false,
   });
+  let open: string[] = [];
+  const commit = commitChange({
+    ctx,
+    signal,
+    target,
+    path: targetPath,
+    before,
+    beforeSha256,
+    after,
+    afterSha256,
+    changePath,
+    diff,
+    added: patch.added,
+    removed: patch.removed,
+    result: { path: changePath, sha256: afterSha256, bytes: after.length, run: run.relative },
+    check: async () => {
+      workbench.assertAuthorized();
+      const guard = await toolPathGuard(ctx);
+      signal.throwIfAborted();
+      if ((await guard.resolve(candidate.relative)).key !== candidate.key)
+        throw Error("Conflict: candidate path changed.");
+      const current = await readFile(candidate.absolute).catch(() => null);
+      if (current === null || hash(current) !== afterSha256)
+        throw Error(
+          "Conflict: the candidate changed after approval. Run freecad-tool again before applying.",
+        );
+      if (before) open = await windowsWith(target.absolute);
+    },
+  });
   return Object.freeze({
     request,
-    apply: commitChange({
-      ctx,
-      signal,
-      target,
-      path: targetPath,
-      before,
-      beforeSha256,
-      after,
-      afterSha256,
-      changePath,
-      diff,
-      added: patch.added,
-      removed: patch.removed,
-      result: { path: changePath, sha256: afterSha256, bytes: after.length, run: run.relative },
-      check: async () => {
-        workbench.assertAuthorized();
-        const guard = await toolPathGuard(ctx);
-        signal.throwIfAborted();
-        if ((await guard.resolve(candidate.relative)).key !== candidate.key)
-          throw Error("Conflict: candidate path changed.");
-        const current = await readFile(candidate.absolute).catch(() => null);
-        if (current === null || hash(current) !== afterSha256)
-          throw Error(
-            "Conflict: the candidate changed after approval. Run freecad-tool again before applying.",
-          );
-      },
-    }),
+    apply: async (applySignal: AbortSignal) => {
+      const written = await commit(applySignal);
+      return open.length > 0 ? { ...written, freecad: await reload(open, target.absolute) } : written;
+    },
   });
 }
 
@@ -149,7 +162,7 @@ export const freecadCandidateTool: ToolDefinition = {
   name: "apply_candidate",
   class: "write",
   description:
-    "Apply a passing FreeCAD candidate from its run folder (run). The candidate of a changed model replaces its source. A new model requires a new .FCStd target.",
+    "Apply a passing FreeCAD candidate from its run folder (run). The candidate of a changed model replaces its source. A new model requires a new .FCStd target. A change proven on a snapshot of the open document goes there with freecad-tool live apply instead.",
   params: applyCandidateParams,
   matches: candidateMatches("freecad-state"),
   prepare: prepareFreecad,

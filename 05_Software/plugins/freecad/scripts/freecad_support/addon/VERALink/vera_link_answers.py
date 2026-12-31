@@ -1,4 +1,4 @@
-"""What VERA Link answers. It reads the documents and writes copies and pictures where VERA asks for them."""
+"""What VERA Link answers. It reads the documents and writes copies and pictures where VERA asks for them; vera_link_apply.py changes a document."""
 import math
 import os
 import shutil
@@ -6,12 +6,13 @@ import shutil
 import FreeCAD
 import FreeCADGui
 import Part
+from PySide import QtWidgets
 
 
 class Refusal(Exception):
-    def __init__(self, code, message):
+    def __init__(self, code, message, printed=""):
         super().__init__(message)
-        self.code = code
+        self.code, self.printed = code, printed
 
 
 def _number(value):
@@ -36,17 +37,22 @@ def _path(doc):
     return os.path.abspath(doc.FileName) if doc.FileName else None
 
 
-def _unsaved(doc):
+def unsaved(doc):
     gui = FreeCADGui.getDocument(doc.Name)
     return not doc.FileName or bool(gui is not None and gui.Modified)
 
 
-def _document(request):
-    wanted, docs = request.get("document"), _open_documents()
-    if wanted is None:
-        if FreeCAD.ActiveDocument is None:
-            raise Refusal("no-document", "no document is open")
-        return FreeCAD.ActiveDocument
+def _wanted(request):
+    if request.get("document") is not None:
+        return find(request["document"])
+    if FreeCAD.ActiveDocument is None:
+        raise Refusal("no-document", "no document is open")
+    return FreeCAD.ActiveDocument
+
+
+def find(wanted):
+    """The open document with this path, or else this name or label."""
+    docs = _open_documents()
     same = [doc for doc in docs if doc.FileName and os.path.normcase(os.path.realpath(doc.FileName)) == os.path.normcase(os.path.realpath(wanted))]
     same = same or [doc for doc in docs if doc.Name == wanted] or [doc for doc in docs if doc.Label == wanted]
     if len(same) != 1:
@@ -54,13 +60,13 @@ def _document(request):
     return same[0]
 
 
-def _idle():
+def idle():
     for doc in FreeCAD.listDocuments().values():
         if getattr(doc, "Recomputing", False) or getattr(doc, "Restoring", False):
             raise Refusal("busy", f"FreeCAD is computing or opening {doc.Label}")
 
 
-def _editing():
+def editing():
     for doc in _open_documents():
         gui = FreeCADGui.getDocument(doc.Name)
         view = gui.getInEdit() if gui is not None else None
@@ -70,13 +76,18 @@ def _editing():
     return None
 
 
-def _describe(doc):
-    return {"name": doc.Name, "label": doc.Label, "path": _path(doc), "unsaved": _unsaved(doc), "active": doc == FreeCAD.ActiveDocument, "objects": len(doc.Objects)}
+def describe(doc):
+    return {"name": doc.Name, "label": doc.Label, "path": _path(doc), "unsaved": unsaved(doc), "active": doc == FreeCAD.ActiveDocument, "objects": len(doc.Objects)}
+
+
+def dialog():
+    """A task panel, or a window that must be closed first."""
+    return bool(FreeCADGui.Control.activeDialog()) or QtWidgets.QApplication.activeModalWidget() is not None
 
 
 def status(_request):
-    return {"freecad": ".".join(FreeCAD.Version()[:3]), "documents": [_describe(doc) for doc in _open_documents()], "editing": _editing(),
-            "dialog": bool(FreeCADGui.Control.activeDialog())}
+    return {"freecad": ".".join(FreeCAD.Version()[:3]), "documents": [describe(doc) for doc in _open_documents()], "editing": editing(),
+            "dialog": dialog()}
 
 
 def _face(face):
@@ -120,7 +131,7 @@ def _shape(shape):
 
 def selection(request):
     """Everything selected, where the window shows it: the containers around an object move it."""
-    doc = _document(request)
+    doc = _wanted(request)
     out = []
     for item in FreeCADGui.Selection.getSelectionEx(doc.Name, 0):
         top = item.Object
@@ -134,26 +145,31 @@ def selection(request):
                 found.update(_shape(shape))
             out.append(found)
             if len(out) == 50:
-                return {"document": _describe(doc), "selection": out, "more": True}
-    return {"document": _describe(doc), "selection": out, "editing": _editing()}
+                return {"document": describe(doc), "selection": out, "more": True}
+    return {"document": describe(doc), "selection": out, "editing": editing()}
 
 
 def picture(request):
-    doc = _document(request)
+    doc = _wanted(request)
     views = FreeCADGui.getDocument(doc.Name).mdiViewsOfType("Gui::View3DInventor")
     if not views:
         raise Refusal("no-view", f"{doc.Label} has no 3D view")
     active = FreeCADGui.getDocument(doc.Name).activeView()
     view = active if active is not None and hasattr(active, "saveImage") and hasattr(active, "getCameraNode") else views[0]
     view.saveImage(request["path"], request["width"], request["height"], "Current")
-    return {"document": _describe(doc)}
+    return {"document": describe(doc)}
+
+
+def linked_documents(doc):
+    # Unsorted, because FreeCAD cannot sort documents that link each other.
+    return [other for other in doc.getDependentDocuments(False) if other != doc]
 
 
 def snapshot(request):
     """Copies the document as it is now, and what it links, so that the links keep working. Name, path, unsaved mark and Undo list stay."""
-    _idle()
-    doc = _document(request)
-    linked = [other for other in doc.getDependentDocuments() if other != doc]
+    idle()
+    doc = _wanted(request)
+    linked = linked_documents(doc)
     places = {each.Name: _path(each) for each in (doc, *linked)}
     if linked:
         try:
@@ -167,15 +183,29 @@ def snapshot(request):
     for each in (doc, *linked):
         target = os.path.join(request["folder"], names[each.Name])
         os.makedirs(os.path.dirname(target), exist_ok=True)
-        if each != doc and not _unsaved(each):
+        if each != doc and not unsaved(each):
             shutil.copyfile(places[each.Name], target)
         else:
             each.saveCopy(target)
-        files.append({"path": names[each.Name].replace(os.sep, "/"), "document": places[each.Name], "unsaved": _unsaved(each)})
-    return {"document": _describe(doc), "files": files, "editing": _editing()}
+        files.append({"path": names[each.Name].replace(os.sep, "/"), "document": places[each.Name], "name": each.Name, "unsaved": unsaved(each)})
+    return {"document": describe(doc), "files": files, "editing": editing()}
 
 
-ANSWERS = {"status": status, "selection": selection, "picture": picture, "snapshot": snapshot}
+def _apply(request):
+    import vera_link_apply  # it loads FreeCAD's modeling modules, which a start of FreeCAD must not wait for
+
+    return vera_link_apply.apply(request)
+
+
+def _reload(request):
+    import vera_link_apply
+
+    return vera_link_apply.reload(request)
+
+
+ANSWERS = {"status": status, "selection": selection, "picture": picture, "snapshot": snapshot, "apply": _apply, "reload": _reload}
+# apply_candidate asks these of any version, to never write below a document with unsaved changes.
+ANY_VERSION = ("status", "reload")
 
 
 def answer(request):

@@ -6,7 +6,6 @@ import FreeCAD
 import Import
 import Part
 
-import vera_drawing
 import vera_facts as facts
 import vera_script
 
@@ -89,6 +88,12 @@ def sketch_diagnostics(doc):
     return out
 
 
+def _drawing():
+    import vera_drawing  # it loads TechDraw, which a change in the open window does not need
+
+    return vera_drawing
+
+
 def _base(req, doc):
     return {"freecad": facts.version(), "objects": facts.objects(doc, req.get("documents")), "parameters": facts.parameters(doc),
             "results": [o.Name for o in facts.results(doc)]}
@@ -110,7 +115,7 @@ def outputs(req, doc, stem, diagnostics, before=None):
         doc.saveAs(fcstd)
     results = facts.results(doc)
     write_step(results, step)
-    drawn, scale = vera_drawing.write(results, out, {"name": stem, "run": req["runId"], "freecad": facts.version(),
+    drawn, scale = _drawing().write(results, out, {"name": stem, "run": req["runId"], "freecad": facts.version(),
                                                            "tool": req["tool"], "bbox": summary(results)["bbox"]})
     files = [(f"candidate/{stem}.FCStd", "candidate-fcstd"), (f"candidate/{stem}.step", "candidate-step"), *drawn]
     return {"files": files, "visible": facts.visible(doc), "reopen": summary(results), "scale": scale, "diagnostics": diagnostics,
@@ -159,7 +164,7 @@ def inspect(req):
     diagnostics += broken_links(doc) + outdated(doc)
     result["diagnostics"] = diagnostics
     if req.get("views") and facts.results(doc):
-        drawn, scale = vera_drawing.write(facts.results(doc), req["out"], {"name": req["name"], "run": req["runId"], "freecad": facts.version(),
+        drawn, scale = _drawing().write(facts.results(doc), req["out"], {"name": req["name"], "run": req["runId"], "freecad": facts.version(),
                                                                                "tool": req["tool"], "bbox": summary(facts.results(doc))["bbox"]})
         result.update(files=drawn, scale=scale, pictures=draw_pictures(req, facts.results(doc), diagnostics))
     return result
@@ -249,8 +254,12 @@ def _with_body(doc, names):
     return [*names, *(body.Name for body in bodies if body)]
 
 
-def script(req):
-    doc = open_model(req["model"]) if req.get("model") else FreeCAD.newDocument(req["name"])
+def failed(result):
+    return any(d["severity"] == "error" for d in result["diagnostics"]) or any(c["status"] == "fail" for c in result["checks"])
+
+
+def script_change(doc, req):
+    """Runs the script on doc and recomputes it. Returns the result without files, and the result shapes from before."""
     renewed = need_current(doc)
     before, already, defects = _script_state(doc), facts.emptied(doc), facts.defects(doc)
     broken = facts.broken_keys(doc)
@@ -282,9 +291,16 @@ def script(req):
         result["views"] = {"hide": _with_body(doc, [n for n in old_results if n in kept and n not in names]),
                            "show": _with_body(doc, [n for n in names if n not in old_results]),
                            "drop": [n for n in before["ids"] if n not in kept]}
-    if any(d["severity"] == "error" for d in diagnostics) or any(c["status"] == "fail" for c in result["checks"]):
-        return result
-    result.update(outputs(req, doc, req["name"], diagnostics, old_shapes))
+    return result, old_shapes
+
+
+def script(req):
+    doc = open_model(req["model"]) if req.get("model") else FreeCAD.newDocument(req["name"])
+    started = time.monotonic()
+    result, old_shapes = script_change(doc, req)
+    result["changeSeconds"] = round(time.monotonic() - started, 1)
+    if not failed(result):
+        result.update(outputs(req, doc, req["name"], result["diagnostics"], old_shapes))
     return result
 
 
@@ -309,7 +325,7 @@ def export(req):
     info = {"format": fmt, "objects": [o.Name for o in objs], "volume": round(sum(o.Shape.Volume for o in objs), 6)}
     files = []
     if fmt == "svg":
-        drawn, scale = vera_drawing.write(objs, out, {"name": req["name"], "run": req["runId"], "freecad": facts.version(),
+        drawn, scale = _drawing().write(objs, out, {"name": req["name"], "run": req["runId"], "freecad": facts.version(),
                                                            "tool": req["tool"], "bbox": summary(objs)["bbox"]})
         return {**_base(req, doc), "export": {**info, "scale": scale}, "files": drawn, "diagnostics": diagnostics}
     stem = "-".join([req["name"], *req["objects"]]) if req.get("objects") else req["name"]

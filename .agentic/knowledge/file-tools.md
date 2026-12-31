@@ -30,7 +30,9 @@ The registry also exposes web_download as a prepared write operation with its ow
 
 - apply_candidate {run} is a write-class tool (FileChangeRequest tool `apply_candidate`) that writes a kicad-layout
   candidate over its source board, or a freecad-tool candidate (kind freecad-state, spec REQ-DATA-10208140 §6;
-  [mechanical plugin](official-plugins-mechanical.md)) over its source FCStd or to a new `.FCStd` `target`. It is
+  [mechanical plugin](official-plugins-mechanical.md)) over its source FCStd or to a new `.FCStd` `target`. A freecad change first asks the
+  FreeCAD windows with VERA Link (`plugins/freecad/src/window.ts`), before the approval and before writing: it is refused while the file is open with unsaved
+  changes, and an open file without them is loaded again after writing. The tool is
   offered only when the session host sets `applyCandidate` (the desktop does while an official kicad-layout or freecad
   plugin is loaded, `officialCandidatePlugins`; the host's `candidatePlugins` reach the tool context and each state
   kind needs its own plugin), never in read-only mode. For kicad-layout state, prepare

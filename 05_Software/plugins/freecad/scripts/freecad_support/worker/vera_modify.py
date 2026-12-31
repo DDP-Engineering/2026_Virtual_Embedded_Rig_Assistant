@@ -1,4 +1,5 @@
 import re
+import time
 
 import FreeCAD
 
@@ -74,8 +75,8 @@ def _value(change, unit):
     return value, value
 
 
-def modify(req):
-    doc = ops.open_model(req["model"])
+def change(doc, wanted):
+    """Changes the parameters in doc and recomputes it. Returns the result without files, and the result shapes from before."""
     renewed = ops.need_current(doc)
     before_objects = {o["name"]: o for o in facts.objects(doc)}
     broken = facts.broken_keys(doc)
@@ -83,7 +84,7 @@ def modify(req):
     before_shapes = [(o.Name, facts.global_shape(o)) for o in facts.results(doc)]
     before_parameters = {p["target"]: facts.text(p["value"], p["unit"]) for p in facts.parameters(doc)}
     diagnostics, resolved = [], []
-    for change in req["changes"]:
+    for change in wanted:
         found = _resolve(doc, change["target"])
         if isinstance(found, dict):
             diagnostics.append(found)
@@ -96,7 +97,7 @@ def modify(req):
         resolved.append((change, obj, kind, key, number, unit, value))
     result = {"freecad": facts.version(), "parameters": facts.parameters(doc)}
     if diagnostics:
-        return {**result, "objects": list(before_objects.values()), "diagnostics": diagnostics, "checks": []}
+        return {**result, "objects": list(before_objects.values()), "diagnostics": diagnostics, "checks": []}, before_shapes
     changed_keys = set()
     changes = []
     for change, obj, kind, key, number, unit, value in resolved:
@@ -151,7 +152,13 @@ def modify(req):
                   topology=topology, results=[o.Name for o in results], diagnostics=diagnostics, checks=checks,
                   parameterChanges=[{"target": t, "before": before_parameters.get(t), "after": v}
                                     for t, v in after_parameters.items() if before_parameters.get(t) != v])
-    if any(d["severity"] == "error" for d in diagnostics) or any(c["status"] == "fail" for c in checks):
-        return result
-    result.update(ops.outputs(req, doc, req["name"], diagnostics, before_shapes))
+    return result, before_shapes
+
+
+def modify(req):
+    doc, started = ops.open_model(req["model"]), time.monotonic()
+    result, before_shapes = change(doc, req["changes"])
+    result["changeSeconds"] = round(time.monotonic() - started, 1)
+    if not ops.failed(result):
+        result.update(ops.outputs(req, doc, req["name"], result["diagnostics"], before_shapes))
     return result
