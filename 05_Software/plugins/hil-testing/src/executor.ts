@@ -345,8 +345,10 @@ export class HilExecution {
   }
 
   private stepStatus(op: HilOperation, status: HilAttemptStatus): HilStepStatus {
-    if (op.phase === "setup")
-      return status === "fail" || status === "error" || status === "blocked" ? "blocked" : status;
+    if (op.phase === "setup") {
+      const cut = this.stopReason !== undefined || this.remainingMs() <= 0;
+      return status === "pass" || (status === "incomplete" && cut) ? status : "blocked";
+    }
     return status === "blocked" ? "error" : status;
   }
 

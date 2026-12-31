@@ -1,6 +1,6 @@
 format: 1
 id: protection-coordination
-version: 0.2.1
+version: 0.2.2
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Protection and coordination
 summary: Fuse and breaker checks on a network result - breaking capacity, overload, disconnection, let-through energy, coordination from manufacturer tables.

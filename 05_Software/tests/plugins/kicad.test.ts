@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
 import {
   cp,
   mkdir,
@@ -986,6 +987,8 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
         "libraries",
       ].sort(),
     );
+    for (const artifact of stored_.artifacts as unknown as { path: string; sha256: string }[])
+      expect(artifact.sha256, artifact.path).toBe(sha256(await readFile(join(dir, artifact.path))));
     const roles = Object.fromEntries(stored_.project.files.map((file) => [file.path, file.role]));
     expect(roles).toEqual({
       "hier/hier.kicad_pro": "project",
@@ -1945,6 +1948,11 @@ describe.skipIf(!kicad10)("kicad-tool with the real KiCad 10", { timeout: 600_00
     expect(jlc.limits.join(" ")).toMatch(/no rotation offsets/);
     expect(jlc.summary.files.map((file: { path: string }) => file.path)).toContain(
       "electronics-results/fab-jlc/exports/fab/features-jlcpcb-gerbers.zip",
+    );
+    expect(existsSync(join(folder, "..", "pos.csv"))).toBe(false);
+    const generic = ok(["export", "--project", "features", "--kind", "fab", "--run-id", "fab-generic"]);
+    expect(generic.summary.files.map((file: { path: string }) => file.path)).toContain(
+      "electronics-results/fab-generic/exports/fab/pos.csv",
     );
     const pcbway = ok([
       "export",

@@ -82,7 +82,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   1.16.2 + pyvisa-py 0.8.1 through the provisioner, TCPIP SOCKET to local simulated servers); no real
   instrument or native Ubuntu run yet.
 
-- `lab-validation` 0.3.2, ecosystem `lab` (pack Embedded lab, group Measurement validation, default on; activity
+- `lab-validation` 0.3.3, ecosystem `lab` (pack Embedded lab, group Measurement validation, default on; activity
   `measurement`), Windows x64/Linux x64. Program `lab-validate` = `scripts/lab_validate.py` (PEP 723, standard library,
   Python >= 3.11), timeout 600 s; every operation is `safe`: `inspect --path|--request` (prints, writes nothing),
   `normalize`, `measure`, `align`, `compare --request FILE`, `report --run DIR (1-20)`. A format 1 request (at most
@@ -108,7 +108,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   3 incomplete/error; printed documents at most 11 000 UTF-16 units. No network, process or language model. Evidence:
   Windows 11 (toolchain CPython 3.12 and 3.11, VERA's real runner, real uv provisioning); no
   real capture of a real circuit and no native Ubuntu run yet.
-- `hil-testing` 0.2.6, ecosystem `lab` (pack Embedded lab, group Hardware-in-the-loop tests, default on; activities
+- `hil-testing` 0.2.7, ecosystem `lab` (pack Embedded lab, group Hardware-in-the-loop tests, default on; activities
   `measurement`, `debug`, `flash`), Windows x64/Linux x64. Program `hil` = `scripts/hil_tool.py` (PEP 723, standard
   library) with `plan: hil`: `hil check <plan>` (safe, compiled by the plugin's module, nothing started) and `hil run <plan>` (rule
   device-read, raised to the plan's highest operation risk and the firmware effect; one approval; the plugin's module executes) never

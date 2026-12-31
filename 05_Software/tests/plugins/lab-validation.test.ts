@@ -339,7 +339,7 @@ describe("package", () => {
     expect(validatePluginManifest(m).issues).toEqual([]);
     expect(m).toMatchObject({
       id: "lab-validation",
-      version: "0.3.2",
+      version: "0.3.3",
       ecosystem: "lab",
       platforms: ["windows-x64", "linux-x64"],
     });
@@ -1353,7 +1353,7 @@ describe("results and report", { timeout: 180_000 }, () => {
     expect(result).toMatchObject({
       format: 1,
       kind: "lab-validation-result",
-      tool: { name: "lab-validation", version: "0.3.2" },
+      tool: { name: "lab-validation", version: "0.3.3" },
       operation: "compare",
       runId: "docs",
       status: "fail",
@@ -1444,11 +1444,30 @@ describe("results and report", { timeout: 180_000 }, () => {
   });
 
   it("describes sources without writing anything (REQ-FUNC-c87b216d)", async () => {
+    const power = join(root, "embedded-lab-results", "power1");
+    await mkdir(power);
+    const samples = "t_s,current_A,voltage_V,flags\n0,0.01,3.3,\n0.001,0.02,3.3,\n";
+    await writeFile(join(power, "samples.csv"), samples);
+    await writeFile(
+      join(power, "result.json"),
+      JSON.stringify({
+        format: 1,
+        kind: "power-result",
+        operation: "capture",
+        status: "pass",
+        timebase: { uniform: true, clock: "meter" },
+        artifacts: [{ path: "samples.csv", sha256: createHash("sha256").update(samples).digest("hex") }],
+      }),
+    );
     const before = await treeHashes(root);
     const capture = lv(root, ["inspect", "--path", "embedded-lab-results/cap1"]);
     expect(capture.code).toBe(0);
     expect(capture.json.inspected).toMatchObject({ kind: "scpi-capture" });
     expect(capture.json.inspected.channels[0]).toMatchObject({ channel: "CHAN1", points: 1200, clipped: 2 });
+    const meter = lv(root, ["inspect", "--path", "embedded-lab-results/power1"]);
+    expect(meter.code, meter.stdout).toBe(0);
+    expect(meter.json.inspected).toMatchObject({ kind: "power-capture" });
+    expect(meter.json.inspected.channels.map((c: Json) => c.channel)).toEqual(["current", "voltage"]);
     const csv = lv(root, ["inspect", "--path", "data/sigrok.csv"]);
     expect(csv.json.inspected.comments[2]).toContain("Samplerate");
     expect(csv.json.inspected.header).toEqual(["A0"]);
@@ -1976,7 +1995,7 @@ it("runs from an ask-mode session without approval through the real runner and l
       settings: () => undefined,
     });
     expect(await provisioner.install("lab-validation")).toEqual([
-      { name: "lab-validate", kind: "script", state: "ready", version: "0.3.2" },
+      { name: "lab-validate", kind: "script", state: "ready", version: "0.3.3" },
     ]);
     const plugin = await store.load("lab-validation");
     const gateway = new ReplayGateway({ dir: join(temp, "scripts"), now: Date.now });
@@ -2044,7 +2063,7 @@ it.skipIf(!uv)(
         },
       });
       expect(await provisioner.install("lab-validation")).toEqual([
-        { name: "lab-validate", kind: "script", state: "ready", version: "0.3.2" },
+        { name: "lab-validate", kind: "script", state: "ready", version: "0.3.3" },
       ]);
       const plugin = await store.load("lab-validation");
       const resolved = await provisioner.resolve(plugin, "lab-validate");

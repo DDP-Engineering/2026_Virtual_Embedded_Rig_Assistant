@@ -997,6 +997,24 @@ describe("micropython steps", () => {
     expect(JSON.stringify(checked.json)).toContain(sha("print('ok')\n"));
   });
 
+  it("blocks the plan when a setup step ends without a verdict", async () => {
+    const steps = [
+      { id: "check", phase: "setup", use: "micropython.run", with: board },
+      { ...plan().steps[2] },
+    ];
+    host.behave = (program, _args, process) =>
+      program === "micropython-tool"
+        ? exit(process, 3, '{"status": "incomplete"}\n')
+        : exit(process, 0, "0483:374b\n");
+    const { result } = await run(plan({ steps }));
+    const json = (await resultOf(result)).json;
+    expect(json.status).toBe("blocked");
+    expect(json.steps).toMatchObject([
+      { status: "blocked", attempts: [{ status: "incomplete" }] },
+      { status: "not-run" },
+    ]);
+  });
+
   it("needs no firmware when no step flashes or reads one, and refuses a flash step without it", async () => {
     const scriptOnly = {
       ...plan({ steps: [{ id: "check", use: "micropython.run", with: board }], cleanup: [] }),

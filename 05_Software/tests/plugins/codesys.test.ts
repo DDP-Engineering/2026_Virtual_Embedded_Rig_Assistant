@@ -1269,6 +1269,34 @@ describe.skipIf(!STAND_IN)("plc-testing plans on the stand-in soft PLC", { timeo
     run = test(prepared);
     expect(run.code).toBe(2);
     expect(codes(run.json)).toEqual(["output-write"]);
+    await mkdir(join(b.work, "hand"));
+    await writeFile(
+      join(b.work, "hand", "main.st"),
+      "VAR_GLOBAL\n  Go : BOOL;\n  Lamp : BOOL;\nEND_VAR\nPROGRAM Main\n  Lamp := Go;\nEND_PROGRAM\n",
+    );
+    await writeFile(
+      join(b.work, "plc-tests", "hand.json"),
+      JSON.stringify({
+        ...TEST_PLAN,
+        scenarios: [
+          { id: "lamp", title: "Lamp", requirements: ["H-1"], steps: [{ expect: { Lamp: false } }] },
+        ],
+      }),
+    );
+    const hand = tool([
+      "prepare",
+      "--plan",
+      "plc-tests/hand.json",
+      "--application",
+      "hand",
+      "--run-id",
+      "hand",
+    ]);
+    expect(hand.code, hand.stdout).toBe(0);
+    run = test("electrical-automation-results/hand");
+    expect(run.code).toBe(2);
+    expect(codes(run.json)).toEqual(["prepared-format"]);
+    expect(run.json.errors[0].message).toContain("hand-written");
     const fresh = await prepare(TEST_PLAN, "prepared-2");
     const main = join(b.work, "electrical-automation-results", "app", "program", "prg_main.st");
     await writeFile(main, readFileSync(main, "utf8").replace("Limit := 90.0", "Limit := 95.0"));

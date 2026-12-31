@@ -683,6 +683,14 @@ describe.skipIf(!python)("battery-simulation helper", () => {
     expect(simulated.code, simulated.stdout).toBe(0);
     valid(simulated.id);
     const doc = result(simulated.id);
+    expect(simulated.json.preliminary).toBe(doc.preliminary);
+    const exported = join(root, RESULTS, lithium, "result.json");
+    const cell = await readFile(exported, "utf8");
+    await writeFile(exported, JSON.stringify({ ...JSON.parse(cell), preliminary: true }));
+    const rough = await simulate(project);
+    expect(result(rough.id).preliminary).toBe(true);
+    expect(rough.json.preliminary).toBe(true);
+    await writeFile(exported, cell);
     expect(doc.conditions.ambientTemperature).toEqual({ value: 25, unit: "°C" });
     expect(doc.files.map((file: Json) => file.path)).toContain(`${RESULTS}/${lithium}/profile.csv`);
     expect(doc.messages.join("\n")).toMatch(/2 of 2 steps/);

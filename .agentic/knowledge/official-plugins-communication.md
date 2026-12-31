@@ -70,7 +70,7 @@ device commands follow their own program risk and approval rules.
   Opt-in VERA_CAN_UV acceptance captures, transmits after typed words and decodes on udp_multicast; real
   adapters and Linux vcan0 remain unverified. Optional can-utils is not shipped.
 
-- `wireshark-tshark` 0.13.1, ecosystem `wireshark` (own Wireshark pack, Capture analysis group, default
+- `wireshark-tshark` 0.13.2, ecosystem `wireshark` (own Wireshark pack, Capture analysis group, default
   on), Windows x64/Linux x64: find-only `tshark` (Windows `%PATH%` then `%ProgramFiles%/Wireshark/tshark.exe`;
   Linux `$PATH` then `/usr/bin/tshark`), never downloaded; missing shows the Wireshark/distribution hint with
   its download link. `--version` probe without a range (rules measured on 4.6.8), timeout 300 s.
@@ -114,8 +114,8 @@ device commands follow their own program risk and approval rules.
   VERA, and TShark's own refusal comes back as `field_unavailable` or `invalid_filter` with its reason.
   `frame` reads any frame number directly and returns with `tree`/`bytes` the `-V` tree (12,000 chars) and
   `-x` dump (6,000 chars). `scanFrom` moves the 50,000-frame scan window (`coverage.scanFrom`), so
-  `numbers()` reads frames after a start. A capture that an analysis reads may be `analysisBytes` (512 MiB);
-  import, `compare`, `verify_reference` and the capture-file operations keep `captureBytes` (64 MiB). An operation has 120 s.
+  `numbers()` reads frames after a start. A capture that an analysis, `compare` or `verify_reference` reads may be `analysisBytes` (512 MiB);
+  import and the capture-file operations keep `captureBytes` (64 MiB). An operation has 120 s.
   The model reads a packet page compact (`model-output.ts` `compactPackets`): `columns` once and `rows`
   (frame, time, bytes, optional captured and interface, ref, the fields as text, list or null, optional
   cut); the retained tool record keeps whole packets and `citations.ts` `rowFrames` resolves a cited ref
@@ -181,7 +181,7 @@ device commands follow their own program risk and approval rules.
   representatives. The report can be saved through the local artifact store. Both original
   citation locators are kept for citation navigation.
 
-- `bus-tools` 0.2.0, ecosystem `lab` (Arduino pack, group "Bus transactions (I2C, SPI, UART)", default on; activities
+- `bus-tools` 0.2.1, ecosystem `lab` (Arduino pack, group "Bus transactions (I2C, SPI, UART)", default on; activities
   `testing`, `debug`, `communication`), Windows x64 and Linux x64. Program `bus-tool` = `scripts/bus_tool.py` (PEP 723,
   `flatbuffers==25.12.19`, `pyserial==3.5`), timeout 120 s, env `BUS_REGISTRY=${workbench}/lab/resources.json`,
   `resources {option: --adapter, kinds: [bus-adapter], grace: 5, cleanup: [release], cleanupTimeout: 30}`. Risks:
@@ -255,8 +255,8 @@ device commands follow their own program risk and approval rules.
   Packet field values are untrusted. The compact model rendering preserves structured coverage and pagination.
 - Typed operations snapshot ordinary confined files. Query cursors bind the exact file, tool
   version, profile, filter, fields and query bounds. Coverage describes the scan and the remaining
-  matching range after the cursor. Limits are 512 MiB for a capture that an analysis reads (64 MiB for
-  import, `compare`, `verify_reference`, `file_metadata` and derived captures), 50,000 scan frames per window, 50 rows per page and a 120-second
+  matching range after the cursor. Limits are 512 MiB for a capture that an analysis, `compare` or `verify_reference` reads (64 MiB for
+  import, `file_metadata` and derived captures), 50,000 scan frames per window, 50 rows per page and a 120-second
   deadline. Import requires full validation and verified same-directory
   staging, with 32 files and 256 MiB per workbench.
 - Capture-file derivation preserves source bytes. The host checks packet hashes, link types,

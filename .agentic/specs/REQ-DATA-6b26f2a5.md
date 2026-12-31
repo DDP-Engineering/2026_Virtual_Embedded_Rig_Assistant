@@ -1,4 +1,4 @@
-# REQ-DATA-6b26f2a5 — parts-compare 0.5.1: request, evidence rules, plans and outputs
+# REQ-DATA-6b26f2a5 — parts-compare 0.5.2: request, evidence rules, plans and outputs
 
 Program of the official plugin `parts-search` (`05_Software/plugins/parts-search/`): `parts-compare`, a
 standard-library PEP 723 script (`scripts/parts_compare.py` with the support package `scripts/parts_support/`).

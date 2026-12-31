@@ -881,7 +881,7 @@ export function analyzeNetwork(input: NetworkInput): ElectricalResult {
       } else if (tn) {
         sourceLoop = scale(sourceZMin, 3);
         assume(
-          "Earth-fault loop impedance of the supply = 3 Z1min, zero-sequence equal to positive-sequence (earthFaultLoopImpedance not given):",
+          "Earth-fault loop impedance Ze of the supply = Z1min, zero-sequence equal to positive-sequence (earthFaultLoopImpedance not given):",
           label(source),
         );
       } else if (!ttOrIt) earthProblem = `earthing ${earthing} is not TN, TT or IT`;

@@ -46,7 +46,7 @@ process; every command form is `safe`. Vendor engineering tools (TIA Portal, COD
 testing and HMI are other plugins' work; they consume these files. Only Structured Text in the declared dialect
 `iec-61131-3` is generated; Ladder, FBD, SFC and IL requests are refused.
 
-`codesys` 0.1.2 (ecosystem `automation`; pack `automation` group "CODESYS engineering and lab runtime (Windows)",
+`codesys` 0.1.3 (ecosystem `automation`; pack `automation` group "CODESYS engineering and lab runtime (Windows)",
 default off; activities build and testing; Windows x64 only) runs one program, `codesys-tool` (`scripts/codesys_tool.py`,
 PEP 723, standard library only, timeout 3600 s, env `CODESYS_ENVIRONMENT` and `CODESYS_REGISTRY`, `resources
 {option: --target, kinds: [codesys-runtime], grace: 10, cleanup: [release], cleanupTimeout: 30}`). It drives the
@@ -55,7 +55,7 @@ agent-written code. Engineering calls work on a copy of the project in their own
 `electrical-automation-results/` and never reach a runtime; runtime calls act only on a declared lab soft PLC. It
 installs nothing, starts no service and never adopts an imported copy as the user's project.
 
-`plc-testing` 0.1.1 (ecosystem `automation`; pack `automation` group "PLC application tests", default on; activity
+`plc-testing` 0.1.2 (ecosystem `automation`; pack `automation` group "PLC application tests", default on; activity
 testing; Windows x64 and Linux x64) runs one program, `plc-test-tool` (`scripts/plc_test_tool.py`, PEP 723, standard
 library only, timeout 3600 s, every form safe, no `resources`). It reads one plc-engineering run folder, or a folder of
 hand-written Structured Text, and never contacts a PLC, opens no socket and starts no process. Soft-PLC runs are codesys's `test` (device-write). No

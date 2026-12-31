@@ -421,7 +421,13 @@ export async function inspectWireshark(
       return await importHexdump(ctx, args, host, plugin, folder, bounded, authorize);
     }
     if (args.operation === "verify_reference") {
-      const capture = await snapshotCapture(ctx, args.source, undefined, bounded);
+      const capture = await snapshotCapture(
+        ctx,
+        args.source,
+        undefined,
+        bounded,
+        captureLimits.analysisBytes,
+      );
       await authorize();
       return requireResultBudget({ capture, verified: true }, toolLimit(ctx, "toolResultChars"));
     }

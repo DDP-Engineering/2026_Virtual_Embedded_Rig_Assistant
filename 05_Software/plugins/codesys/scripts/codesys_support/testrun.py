@@ -78,6 +78,8 @@ def _application_tags(cwd: Path, spelled: Path, prepared: dict[str, Any]) -> dic
             changed.append(relative)
     if changed:
         raise refused("plan-stale", f"The application changed after the plan was prepared ({', '.join(changed)[:200]}); prepare it again with plc-test-tool before testing.")
+    if not (folder / "plc-tags.json").is_file():
+        raise _bad("names a hand-written application, which has no plc-tags.json; test runs only applications that plc-tool generated (use plc-test-tool simulate for this one)")
     try:
         document = json.loads((folder / "plc-tags.json").read_text(encoding="utf-8"))
         tags = {str(tag["name"]).upper(): {"class": tag.get("class"), "address": tag.get("address")} for tag in document["tags"]}

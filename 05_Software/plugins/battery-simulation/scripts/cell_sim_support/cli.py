@@ -322,7 +322,7 @@ def simulate_profile(args: argparse.Namespace, cwd: Path, spelled: Path) -> int:
     written = _write(folder, prepared, "simulate-profile", status=status, started=started, findings=findings,
                      criteria=criteria, figures=_figures(outcome, project.id), messages=messages, files_extra=extra)
     emit({"format": 1, "kind": "sim-run", "operation": "simulate-profile", "status": status, "runId": folder.run_id,
-          "folder": written["path"], "event": outcome.event, "preliminary": bool(findings),
+          "folder": written["path"], "event": outcome.event, "preliminary": written["doc"]["preliminary"],
           "figures": {name: _r(value) for name, (value, _) in outcome.figures.items()}, "criteria": _counts(criteria),
           "problems": []})
     return EXIT[status]

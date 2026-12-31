@@ -179,6 +179,8 @@ writes it to its own run folder.
   `measuredMs` host milliseconds since the scenario started (measurement time); `simulatedMs`/`scans` (simulator);
   step `simulatedMs`: the simulated time when the step ended (simulator, else `null`); step `runtimeMs`: for runtime backends the host-measured duration the application ran during a wait, within or
   hold (runtime time), `null` in the simulator.
+- `simulate` keeps at most 4096 samples per step, fewer when the file would pass 4 MiB: the first, the last two and
+  evenly spaced ones between; a thinned step names the original count in `samplesTaken`.
 - `evaluate` refuses observations beyond 64 scenarios, 256 steps each, 4096 samples per step or 4 MiB per file.
 
 ## 7 Verdicts and reports

@@ -2,5 +2,5 @@ FORMAT = 1
 KIND = "bus-tool-result"
 PROFILE_KIND = "bus-tools-profile"
 TOOL = "bus-tool"
-VERSION = "0.2.0"
+VERSION = "0.2.1"
 BACKEND = "bus-pirate-bpio2"

@@ -352,6 +352,8 @@ class Session:
         self.link.listen(self.timeout, step.read, self.lifecycle.stop_requested, REPLY_GAP)
         received = b"".join(chunk for _, chunk in self.link.received)[: step.read]
         item["read"], item["text"] = received.hex(), _text(received)
+        if len(received) < step.read:
+            self._stop()
         if not received:
             raise Ended("fail", "no-response", f"No byte arrived on the UART within {self.timeout:g} s. Check the baud rate, that RX and TX are crossed and the common ground.")
         if len(received) < step.read:

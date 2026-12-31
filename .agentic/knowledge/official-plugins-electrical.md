@@ -60,14 +60,14 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   Requires electrical-model, which brings `electrical_model` and `electrical_model_change`; loading it enables its own
   `industrial_catalog` and `industrial_catalog_import`; each other electrical plugin tool needs its own plugin. Live supplier offers stay with parts-search; this plugin holds no
   credentials. Format and tool: [electrical model](electrical-model.md), spec REQ-DATA-d7e27def.
-- `electrical-network` 0.3.2, ecosystem `electrical` (pack Electrical power and distribution, group Network, cable
+- `electrical-network` 0.3.3, ecosystem `electrical` (pack Electrical power and distribution, group Network, cable
   sizing and short circuit, default on; activity `design`), Windows x64/Linux x64, no program. Skill
   `network-sizing`: the tool run first with what the model has (every argument optional, defaults listed as
   assumptions; the user is asked only for a missing length, a source rating or a choice between several tables),
   the summary table read first, the governing criterion, unknowns and limits explained, a proposed section applied only through
   `electrical_model_change`. Engine, table format and tool: [electrical model](electrical-model.md), spec
   REQ-DATA-42ce122f.
-- `protection-coordination` 0.2.1, ecosystem `electrical` (pack Electrical power and distribution, group Protection
+- `protection-coordination` 0.2.2, ecosystem `electrical` (pack Electrical power and distribution, group Protection
   and coordination, default on; activity `design`), Windows x64/Linux x64, no program. Requires electrical-network and
   industrial-catalog. Skill `protection-selection`: rcdTypes written first, catalog candidates picked, VERA's
   `protection_coordination` tool run with only the circuits named (network, catalog, breaking-capacity kind,
@@ -128,7 +128,7 @@ installs, classifies, approves and runs these programs is [Plugins](plugins.md);
   `export-cell-profile --project --system` writes profile.csv (per-cell battery power per step up to the required
   autonomy, after UPS efficiency) and a result naming the battery, chemistry, cells per string, strings and ambient,
   for battery-simulation.
-- `battery-simulation` 0.2.0, ecosystem `electrical` (pack Electrical power and distribution, group Battery cell
+- `battery-simulation` 0.2.1, ecosystem `electrical` (pack Electrical power and distribution, group Battery cell
   simulation, default off; activity `design`), Windows x64/Linux x64, program `cell-sim` (pybamm 26.11.0.1, numpy
   2.5.5, scipy 1.18.1, casadi 3.8.1, pybammsolvers 0.13.0, sympy 1.14.0), every operation safe and offline, PyBaMM
   telemetry off, no data loader. Project `vera-cell-simulation` format 1: model SPM|SPMe|DFN, thermal

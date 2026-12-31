@@ -608,6 +608,10 @@ def inspect_path(ctx: Context, raw: str) -> dict[str, Any]:
             return {"kind": "spice", "path": source.path, "sha256": source.sha256, "resultKind": source.info["kind"],
                     "analysis": source.info["analysis"], "runId": source.info["runId"], "columns": source.info["columns"],
                     "channels": _describe(source)}
+        if kind == "power-result":
+            source = power_capture("path", {"path": raw}, ctx)
+            return {"kind": "power-capture", "path": source.path, "sha256": source.sha256, "identity": source.identity,
+                    "captured": source.captured, "channels": _describe(source), "timeZero": source.time_zero}
         raise Refused("source", f"--path names a folder whose result.json is of kind {str(kind)[:40]}, not a capture or simulation.")
     _, data, record = _file(ctx, raw, "--path", CSV_LIMIT)
     text = _text(data, record["path"])

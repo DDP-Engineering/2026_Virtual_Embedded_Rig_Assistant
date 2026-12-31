@@ -111,7 +111,7 @@ export async function prepareProtectionCoordination(
   const { network } = chosen;
   if (chosen.ignored.length)
     notes.push(
-      `The network result ${network.runId} is used although ${chosen.ignored.join(", ")} changed after it: only data the network calculation does not read (RCD types, protection-object data other than the rated current).`,
+      `The network result ${network.runId} is used although ${chosen.ignored.join(", ")} changed after it: only data the network calculation does not read (RCD types, protection-object data other than the rated current, curve and category).`,
     );
 
   let catalogId = request.catalog;

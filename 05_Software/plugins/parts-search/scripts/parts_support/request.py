@@ -135,7 +135,7 @@ def fold(text: str) -> str:
     return " ".join(text.split()).casefold()
 
 
-def load_json(text: str, notes: list[str] | None = None) -> dict[str, Any]:
+def load_json_any(text: str, notes: list[str] | None = None) -> Any:
     sink = notes if notes is not None else []
 
     def pairs(items: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -159,13 +159,18 @@ def load_json(text: str, notes: list[str] | None = None) -> dict[str, Any]:
         data = json.loads(text, object_pairs_hook=pairs, parse_constant=constant, parse_float=number)
         json.dumps(data, ensure_ascii=False).encode("utf-8")
     except json.JSONDecodeError as error:
-        raise Refused([Problem("json", "", f"The request is not valid JSON: {error.msg} at line {error.lineno}, column {error.colno}.")]) from error
+        raise Refused([Problem("json", "", f"The input is not valid JSON: {error.msg} at line {error.lineno}, column {error.colno}.")]) from error
     except RecursionError as error:
-        raise Refused([Problem("json", "", "The request is nested too deeply.")]) from error
+        raise Refused([Problem("json", "", "The input is nested too deeply.")]) from error
     except UnicodeEncodeError as error:
-        raise Refused([Problem("json", "", "The request holds a lone surrogate, which is not valid Unicode text.")]) from error
+        raise Refused([Problem("json", "", "The input holds a lone surrogate, which is not valid Unicode text.")]) from error
     except ValueError as error:
-        raise Refused([Problem("json", "", "The request holds a number that is too long to read.")]) from error
+        raise Refused([Problem("json", "", "The input holds a number that is too long to read.")]) from error
+    return data
+
+
+def load_json(text: str, notes: list[str] | None = None) -> dict[str, Any]:
+    data = load_json_any(text, notes)
     if not isinstance(data, dict):
         raise Refused([Problem("json", "", "The request must be one JSON object.")])
     return data

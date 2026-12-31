@@ -535,8 +535,8 @@ def _fuzz_project(cwd: Path, spelled: Path, args: argparse.Namespace) -> tuple[c
     if args.target not in fuzz["targets"]:
         raise refuse("fuzz-target", f"fuzz/Cargo.toml declares no target {args.target} (targets: {', '.join(fuzz['targets'][:20]) or 'none'}).")
     if fuzz["lock"] is None:
-        raise refuse("lock-missing", f"{workspace.relative(cwd, fuzz['folder'] / 'Cargo.lock')} is missing; create it with `cargo generate-lockfile` "
-                                     "in the fuzz folder, then run fetch --fuzz.")
+        raise refuse("lock-missing", f"{workspace.relative(cwd, fuzz['folder'] / 'Cargo.lock')} is missing; run `rust-quality fetch --fuzz`, "
+                                     "which creates it.")
     cargo.refuse_alias(project, ("fuzz", "metadata"))
     return project, fuzz
 
@@ -546,7 +546,8 @@ def _check_fuzz_lock(argv: list[str], project: cargo.Project, fuzz: dict[str, An
                                 "--manifest-path", str(fuzz["folder"] / "Cargo.toml")], project.folder, cargo.environment(), 300)
     if code != 0:
         tail = text.strip()[-600:]
-        hint = "run `rust-quality fetch --fuzz` first" if "offline" in tail or "download" in tail else             "update fuzz/Cargo.lock with `cargo generate-lockfile` in the fuzz folder"
+        hint = "run `rust-quality fetch --fuzz` first" if "offline" in tail or "download" in tail else \
+            "if it no longer fits fuzz/Cargo.toml, delete it and run `rust-quality fetch --fuzz`, which creates it again"
         raise refuse("lock-stale", f"fuzz/Cargo.lock cannot be used locked and offline ({hint}): {tail}")
 
 

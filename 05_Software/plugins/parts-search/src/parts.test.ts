@@ -305,6 +305,11 @@ describe("parts search suppliers", () => {
     const result = await alone.provider.search({ query: "mosfet" }, signal());
     expect(result.suppliers[0]).toMatchObject({ status: "failed", items: 0 });
     expect(result.suppliers[0]?.message).toContain(`Codes: Invalid${KEY}.`);
+    const page = provider({ [MOUSER_KEYWORD]: () => new Response("<html>Maintenance</html>") });
+    expect((await page.provider.search({ query: "mosfet" }, signal())).suppliers[0]).toMatchObject({
+      status: "failed",
+      message: expect.stringContaining("Codes: unexpected-answer."),
+    });
   });
   it("maps DigiKey variations to offers in the locale's currency with a token from the client credentials", async () => {
     const { provider: parts, net } = provider(

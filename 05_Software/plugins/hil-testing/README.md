@@ -3,7 +3,7 @@
 Finite hardware-in-the-loop test plans on a real board. A plan is JSON data - setup, board and revision, firmware
 path and SHA-256 (left out when no step flashes or reads an image), wiring, the firmware's effect on the outside world, steps, budget and cleanup - never a script.
 VERA itself compiles and runs it: every step becomes an operation of another enabled plugin (probe-rs, esp32-esptool,
-serial-monitor, scpi-instruments, lab-validation), classified by that plugin's own risk rules, so this plugin never
+serial-monitor, micropython, scpi-instruments, power-profiler, lab-validation), classified by that plugin's own risk rules, so this plugin never
 adds a second way to flash, open a port or drive an instrument. Specification: `.agentic/specs/REQ-DATA-5f714098.md`.
 
 ## Operations
@@ -15,8 +15,8 @@ adds a second way to flash, open a port or drive an instrument. Specification: `
 | `hil report --run DIR` | report.html, report.md, junit.xml of a finished run (VERA runs it after every plan) | safe |
 
 Step kinds: `probe-rs.list|flash|verify|reset`, `esptool.identify|flash|verify`, `serial.capture|send`, `micropython.run`,
-`scpi.identify|status|read|capture|configure|output|close`, `lab-validate.compare`, `await`. The adapters live in VERA
-core (`core/src/plugins/hil/adapters.ts`) as registrations; later work adds kinds there, never a second executor.
+`scpi.identify|status|read|capture|configure|output|close`, `power.identify|capture`, `lab-validate.compare`, `await`.
+The adapters are registrations in this plugin's `src/adapters.ts`; later work adds kinds there, never a second executor.
 GDB, Zephyr, PlatformIO and Twister are not adapters of this release.
 
 ## What VERA guarantees
@@ -38,7 +38,7 @@ GDB, Zephyr, PlatformIO and Twister are not adapters of this release.
 
 ## Limits
 
-- Steps run one at a time, except background UART captures and power holds; a boot log printed before a capture
+- Steps run one at a time, except background UART captures, power captures and power holds; a boot log printed before a capture
   starts is lost (start the capture in the background before the reset).
 - VERA cannot lock out programs outside VERA; serial-monitor runs in another VERA process are not leased.
 - A probe is reserved by its selector text: a run of the same VERA process naming it with `--probe` gets BUSY, but
@@ -53,4 +53,4 @@ GDB, Zephyr, PlatformIO and Twister are not adapters of this release.
 |---|---|
 | Windows x64 | offline tests and real helper processes (fake pyserial, fake PyVISA, probe-rs stand-in), 2026-11-14 - no board |
 | Ubuntu x64 (native) | not run yet |
-| Real board | not run yet (no board or probe attached to the development machine) |
+| Real board (Windows x64) | ESP32 DevKit, 2026-11-30: esptool flash and verify, serial capture and send, cleanup, a `micropython.run` step; probes and instruments not run yet |

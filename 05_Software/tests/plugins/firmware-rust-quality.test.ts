@@ -192,6 +192,19 @@ describe("before cargo runs (REQ-SEC-e53aaec1)", () => {
     expect((result.doc as { errors: { message: string }[] }).errors[0]?.message).toContain(
       "rust-quality fetch",
     );
+    if (process.platform !== "win32") {
+      await cp(join(fixtures, "frame-parser", "Cargo.lock"), join(dir, "frame-parser", "Cargo.lock"));
+      await rm(join(dir, "frame-parser", "fuzz", "Cargo.lock"));
+      const fuzz = run(dir, ["fuzz", "--manifest", "frame-parser", "--target", "checksum", "--seconds", "5"]);
+      expect([fuzz.code, errorCode(fuzz.doc)]).toEqual([2, "lock-missing"]);
+      expect(fuzz.stdout).toContain("rust-quality fetch --fuzz");
+      expect(fuzz.stdout).not.toContain("generate-lockfile");
+      await cp(
+        join(fixtures, "frame-parser", "fuzz", "Cargo.lock"),
+        join(dir, "frame-parser", "fuzz", "Cargo.lock"),
+      );
+      await rm(join(dir, "frame-parser", "Cargo.lock"));
+    }
     const inspected = run(dir, ["inspect", "--manifest", "frame-parser"]);
     expect([
       inspected.code,

@@ -197,7 +197,7 @@ I2C that text, or one naming a NACK, is `nack`.
 
 ## 7 Result document
 
-`{format: 1, kind: "bus-tool-result", tool: "bus-tool 0.2.0", operation, startedAt, finishedAt, status, errors,
+`{format: 1, kind: "bus-tool-result", tool: "bus-tool 0.2.1", operation, startedAt, finishedAt, status, errors,
 warnings, runId, resultPath, inputs {registry {path, sha256}, profile {path, sha256}}, adapter, bus, configuration,
 transactions, registers, scan, capture, pins, final, requests, lifecycle}` (`requests`: the wire transcript,
 `{request, reply, ...}` per request sent) (fields present when they apply; `inputs.profile` only for a profile
@@ -221,7 +221,7 @@ readRequested, read, error, durationMs}` with bytes as lower-case hex, and `text
 | count-mismatch | fail | fewer or more bytes than requested (I2C, SPI) |
 | unexpected-value | fail | register bytes differ from `expect` |
 | no-response | incomplete, or fail on a UART | no reply in time; no byte from the UART's peer |
-| stopped | incomplete | VERA asked to stop |
+| stopped | incomplete | VERA asked to stop, also while a UART answer is awaited |
 | disconnected | incomplete | the serial port failed |
 | internal | error | anything unexpected |
 

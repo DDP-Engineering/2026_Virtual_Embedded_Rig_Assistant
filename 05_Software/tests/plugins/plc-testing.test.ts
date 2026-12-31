@@ -684,6 +684,20 @@ describe("evaluate", { timeout: 120_000 }, () => {
     expect(again.code, again.stdout).toBe(0);
     expect(again.json).toMatchObject({ status: "pass", counts: { passed: 11 } });
 
+    await changeJson(join(root, PLAN), (plan) => {
+      plan.scenarios[0].steps.unshift({ expect: { P1_Cmd: false }, hold: 1_000_000 });
+    });
+    const held = prepare("prepared-held");
+    const longRun = ptt(["simulate", "--prepared", held, "--run-id", "held"]);
+    expect(longRun.code, longRun.stdout).toBe(0);
+    const recorded = `${longRun.json.run.path}/observations.json`;
+    const kept = (await readJson(join(root, recorded))).scenarios[0].steps[0];
+    expect(kept.samples.length).toBeLessThanOrEqual(4096);
+    expect(kept.samplesTaken).toBeGreaterThan(4096);
+    expect(kept.samples.at(-1).simulatedMs - kept.samples[0].simulatedMs).toBeGreaterThanOrEqual(1_000_000);
+    const judged = ptt(["evaluate", "--prepared", held, "--observations", recorded, "--run-id", "held-eval"]);
+    expect(judged.code, judged.stdout).toBe(0);
+
     const crafted = join(root, "crafted.json");
     const original = await readJson(join(root, observed));
     const craft = async (change: (document: Json) => void) => {

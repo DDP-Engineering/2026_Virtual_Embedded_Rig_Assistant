@@ -2988,6 +2988,12 @@ it("reads any field and filter, a frame's tree and bytes, stream payload and fra
   const traffic = { path: "captures/traffic.pcapng" };
   const long = { path: "captures/long.pcap" };
   const large = { path: "captures/large.pcap" };
+  const largeBytes = syntheticCapture(45_000, 1514, () => 40000);
+  const largeSide = {
+    source: large,
+    window: { startMs: 0, endMs: 10 },
+    point: { section: null, interfaceId: null },
+  };
   const rig = await workbench({
     open: [
       typed("query", { source: coap, filter: "coap", fields: ["coap.code", "udp.payload", "mqtt.topic"] }),
@@ -3010,6 +3016,22 @@ it("reads any field and filter, a frame's tree and bytes, stream payload and fra
       typed("frame", { source: long, frame: 55_000 }),
       typed("frame", { source: long, frame: 70_000 }),
       typed("inspect", { source: large }),
+      typed("verify_reference", {
+        source: {
+          reference: {
+            format: 1,
+            source: { kind: "workbench", path: large.path },
+            fileFormat: "pcap",
+            bytes: largeBytes.length,
+            sha256: createHash("sha256").update(largeBytes).digest("hex"),
+          },
+        },
+      }),
+      typed("compare", {
+        baseline: largeSide,
+        candidate: largeSide,
+        transports: ["udp"],
+      }),
       { text: "Done." },
     ],
   });
@@ -3024,7 +3046,6 @@ it("reads any field and filter, a frame's tree and bytes, stream payload and fra
       join(rig.bench, long.path),
       syntheticCapture(60_000, 46, (index) => (index < 50_000 ? 40000 : 40001)),
     );
-    const largeBytes = syntheticCapture(45_000, 1514, () => 40000);
     expect(largeBytes.length).toBeGreaterThan(captureLimits.captureBytes);
     await writeFile(join(rig.bench, large.path), largeBytes);
     const service = await rig.start();
@@ -3048,8 +3069,12 @@ it("reads any field and filter, a frame's tree and bytes, stream payload and fra
       farFrame,
       absentFrame,
       largeCapture,
+      verifiedLarge,
+      comparedLarge,
     ] = run.outputs.map(({ summary }) => JSON.parse(summary));
-    expect(run.outputs).toHaveLength(16);
+    expect(run.outputs).toHaveLength(18);
+    expect(verifiedLarge).toMatchObject({ verified: true, capture: { bytes: largeBytes.length } });
+    expect(comparedLarge.reason).not.toBe("capture_byte_limit");
     expect(payload.columns).toEqual([
       "frame",
       "time",

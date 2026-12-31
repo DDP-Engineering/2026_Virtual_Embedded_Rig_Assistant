@@ -151,7 +151,7 @@ it("publishes the official parts-search package, its pack group, activity and tw
   expect(validatePluginManifest(m).issues).toEqual([]);
   expect(m).toMatchObject({
     id: "parts-search",
-    version: "0.5.1",
+    version: "0.5.2",
     ecosystem: "electronics",
     platforms: ["windows-x64", "linux-x64"],
   });
@@ -1115,6 +1115,10 @@ describe("parts-compare", { timeout: 120_000 }, () => {
       notes: [],
     };
     await writeFile(join(dir, "search.json"), JSON.stringify(result));
+    await writeFile(join(dir, "nan.json"), JSON.stringify(result).replace('"quantity":50', '"quantity":NaN'));
+    const nan = run(dir, ["scaffold", "--input", "nan.json", "--run-id", "nan"]);
+    expect(nan.code, nan.stdout).not.toBe(0);
+    expect(nan.stdout + nan.stderr).toContain("NaN is not a finite number");
     const drafted = run(dir, ["scaffold", "--input", "search.json", "--run-id", "draft"]);
     expect(drafted.code, drafted.stdout).toBe(0);
     expect(drafted.doc).toMatchObject({ operation: "scaffold", candidates: 2, quantity: 50 });
@@ -1247,7 +1251,7 @@ it.skipIf(!uv)(
         },
       });
       expect(await provisioner.install("parts-search")).toEqual([
-        { name: "parts-compare", kind: "script", state: "ready", version: "0.5.1" },
+        { name: "parts-compare", kind: "script", state: "ready", version: "0.5.2" },
       ]);
       const resolved = await provisioner.resolve(await store.load("parts-search"), "parts-compare");
       if (!resolved) throw Error("parts-compare did not resolve");

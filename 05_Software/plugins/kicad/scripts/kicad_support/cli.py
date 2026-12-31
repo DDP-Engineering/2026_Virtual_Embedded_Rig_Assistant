@@ -163,6 +163,11 @@ class OutputFailure(Exception):
     pass
 
 
+def _artifact(path: str, kind: str, data: Path | bytes) -> dict[str, Any]:
+    content = data.read_bytes() if isinstance(data, Path) else data
+    return {"path": path, "kind": kind, "bytes": len(content), "sha256": hashlib.sha256(content).hexdigest()}
+
+
 def _write_run(cwd: Path, results_dir: Path, run_id: str, files: list[tuple[str, Path | bytes, str]]) -> list[dict[str, Any]]:
     run_dir = results_dir / run_id
     made: list[Path] = []
@@ -442,9 +447,7 @@ def main(argv: list[str]) -> int:
         files: list[tuple[str, Path | bytes, str]] = [(name, path, kind_) for path, name, kind_ in run.keeps]
         report = review.markdown(result).encode("utf-8")
         files.append(("report.md", report, "report-markdown"))
-        result["artifacts"] = [
-            *[{"path": f"{run.run_rel}/{name}", "kind": kind_, "bytes": (data.stat().st_size if isinstance(data, Path) else len(data))} for name, data, kind_ in files],
-        ]
+        result["artifacts"] = [_artifact(f"{run.run_rel}/{name}", kind_, data) for name, data, kind_ in files]
         stored = (document.dumps(result, indent=2) + "\n").encode("utf-8")
         files.append(("result.json", stored, "result-json"))
         result["artifacts"] = _write_run(cwd, results_dir, run_id, files)

@@ -251,7 +251,7 @@ def export(run: Run, kind: str, requested: list[str] | None, include_dnp: bool, 
 def _fab(run: Run, tool: exports.Export, layers: list[str], include_dnp: bool, preset: str) -> dict[str, Any]:
     gerbers = tool.gerbers(layers, "fab/gerbers")
     drill = tool.drill("fab/gerbers")
-    placed = tool.pos(include_dnp, "fab/pos.csv")
+    placed = tool.pos(include_dnp, "fab/pos.csv", keep=preset == "generic")
     files = [*gerbers["files"], *drill["files"]]
     checks_ = [*gerbers["checks"], *drill["checks"], *placed["checks"]]
     stem = run.project.name
@@ -260,9 +260,8 @@ def _fab(run: Run, tool: exports.Export, layers: list[str], include_dnp: bool, p
     fab.archive(zipped, sources, tool.folder / "fab" / "gerbers")
     files.append({"path": run.keep(zipped, f"exports/fab/{zipped.name}", "export-fab-zip"), "check": "pass", "contains": len(sources)})
     pos_path: Path = placed.pop("_path")
-    if preset == "generic":
-        files += placed["files"]
-    else:
+    files += placed["files"]
+    if preset != "generic":
         target = tool.folder / "fab" / f"{stem}-{preset}-cpl.csv"
         target.write_text(fab.placement(pos_path.read_text("utf-8", "replace")), encoding="utf-8", newline="\n")
         files.append({"path": run.keep(target, f"exports/fab/{target.name}", "export-placement"), "check": "pass"})

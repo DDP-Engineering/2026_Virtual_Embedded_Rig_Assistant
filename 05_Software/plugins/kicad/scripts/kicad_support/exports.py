@@ -293,7 +293,7 @@ class Export:
             "files": files,
         }
 
-    def pos(self, include_dnp: bool, name: str | None = None) -> dict[str, Any]:
+    def pos(self, include_dnp: bool, name: str | None = None, keep: bool = True) -> dict[str, Any]:
         assert self.board is not None and self.facts is not None
         target = self.folder / (name or f"{self.stem}-pos.csv")
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -303,7 +303,7 @@ class Export:
         rows = max(len(lines) - 1, 0)
         footprints = sum(1 for item in self.facts.footprints if not item["excludeFromPos"] and (include_dnp or not item["dnp"]))
         dnp = sum(1 for item in self.facts.footprints if item["dnp"] and not item["excludeFromPos"])
-        files = [_entry(self.keep(target, f"exports/{target.name}", "export-position"), reason)]
+        files = [_entry(self.keep(target, f"exports/{name or target.name}", "export-position"), reason)] if keep else []
         what = "footprints not excluded from position files" + ("" if include_dnp else " or marked DNP")
         return {
             "options": kicad.pos_options(include_dnp),

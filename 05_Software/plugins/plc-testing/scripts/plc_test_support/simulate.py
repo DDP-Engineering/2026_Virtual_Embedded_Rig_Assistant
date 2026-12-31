@@ -5,6 +5,8 @@ import time
 from typing import Any
 
 from . import SIMULATOR_STATEMENT, VERSION, values
+from .common import dumps
+from .evaluate import OBSERVATION_LIMIT, SAMPLES
 from .interpreter import Program, RunError
 from .lifecycle import Lifecycle
 
@@ -19,6 +21,25 @@ class _Ended(Exception):
 
 def backend() -> dict[str, Any]:
     return {"name": "simulator", "version": VERSION, "timeModel": "simulated-scan", "statement": SIMULATOR_STATEMENT, "offers": OFFERS}
+
+
+def _thin(steps: list[dict[str, Any]], limit: int) -> None:
+    for step in steps:
+        samples = step.get("samples") or []
+        if len(samples) > limit:
+            step.setdefault("samplesTaken", len(samples))
+            stride = math.ceil((len(samples) - 3) / (limit - 3))
+            step["samples"] = [samples[0], *samples[1:-2:stride], *samples[-2:]]
+
+
+def _bounded(observations: dict[str, Any]) -> dict[str, Any]:
+    steps = [step for scenario in observations["scenarios"] for step in scenario["steps"]]
+    limit = SAMPLES
+    _thin(steps, limit)
+    while limit > 4 and len(dumps(observations)) > OBSERVATION_LIMIT:
+        limit //= 2
+        _thin(steps, limit)
+    return observations
 
 
 def run(prepared: dict[str, Any], prepared_sha: str, program: Program, timeout_s: int, lifecycle: Lifecycle) -> dict[str, Any]:
@@ -129,4 +150,4 @@ def run(prepared: dict[str, Any], prepared_sha: str, program: Program, timeout_s
                 last["error"] = record["error"]
     if ended is not None:
         observations["status"] = ended
-    return observations
+    return _bounded(observations)

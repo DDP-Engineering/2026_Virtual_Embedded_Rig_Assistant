@@ -138,7 +138,7 @@ asked for, `result.json` and `report.md`.
 `result.json` (UTF-8, indented): `format 1, tool, version, operation, status "completed", runId, started, finished,
 kicad {executable, version}, project {folder, name, files: [{path, role, bytes, sha256 (null when not hashed),
 format?, inPlace?}]}, summary {...§6...}, warnings [text], assumptions [text], limits [text], artifacts [{path,
-kind, bytes}], result, report, libraries? [{table, name, type, uri, status}]`. Paths are relative to the
+kind, bytes, sha256}], result, report, libraries? [{table, name, type, uri, status}]`. Paths are relative to the
 working directory with `/`; coordinates are in mm as KiCad reports them.
 
 The printed document is a brief of at most 8 000 UTF-16 units: `format, tool, version, operation, status, runId,
@@ -214,7 +214,7 @@ states that zero violations does not validate function, current capacity, impeda
 | `gerbers` | `pcb export gerbers` (X2, netlist attributes, precision 6) | `exports/gerbers/` | `%TF.FileFunction` per layer matching it, `M02*`, the job file; every copper layer of the board and Edge.Cuts exported |
 | `drill` | `pcb export drill --format excellon --excellon-units mm --excellon-separate-th --generate-report` | `exports/drill/` | `M48`, `M30`, hole counts against the board |
 | `pos` | `pcb export pos --format csv --units mm --side both` and `--exclude-dnp` unless `--include-dnp` | `exports/<stem>-pos.csv` | header; rows against footprints not excluded (nor DNP) |
-| `fab` | gerbers, drill and pos as above | `exports/fab/`, the position file as `exports/pos.csv` | the checks above; a zip of the Gerber and drill files; the preset's BOM and placement |
+| `fab` | gerbers, drill and pos as above | `exports/fab/` | the checks above; a zip of the Gerber and drill files; the preset's BOM and placement |
 | `step`, `glb` | `pcb export step|glb --force --include-tracks --include-pads --include-zones --subst-models` | `exports/<stem>.step|glb` | `ISO-10303-21;` / `glTF` |
 | `ipc2581` | `pcb export ipc2581 --units mm` | `exports/<stem>.xml` | root `IPC-2581` |
 | `odb` | `pcb export odb --units mm --compression zip` | `exports/<stem>.zip` | a zip archive |

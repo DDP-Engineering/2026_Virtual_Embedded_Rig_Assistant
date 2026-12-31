@@ -205,9 +205,10 @@ non-repeatable step runs once; its failure is never retried. Outcome of an attem
 A runner timeout of the step is `error` (problem `step-timeout`); an attempt stopped by Stop or the budget is
 `incomplete`; a process that could not start is `error`. `expect` turns a passing attempt whose output does not match
 into `fail`. In a test step `blocked` (a refusal before any effect, such as an absent instrument) is the step's
-`error`. In phase `setup` a `fail`, `error` or `blocked` outcome becomes `blocked` (a failed
+`error`. In phase `setup` every outcome but `pass` becomes `blocked` (a failed
 precondition); an attempt cut by Stop or the budget stays `incomplete`. A refused start is `error` (`changed` for a
-file that changed, `busy` for BUSY). An await that times out stops its background step; both are `incomplete`. `await` takes the
+file that changed, `busy` for BUSY). An await that times out stops its background step; both are `incomplete`
+(`blocked` in `setup`). `await` takes the
 outcome of the background step it waits for (waiting at most its own `timeout`, else that step's timeout); a background
 step the executor stopped at the end of `steps` is `stopped` and does not count. After a `blocked` setup step or any
 error, the remaining steps are `not-run`; after a `fail` the remaining test steps still run.
@@ -244,7 +245,7 @@ starts, never inside `.vera`:
   `steps/<id>/` - the run folders scpi and lab-validate wrote; `steps/<id>.request.json` - generated LAB-02 requests;
 - `report.html`, `report.md`, `junit.xml` - written by `hil report` (section 8) after `done`.
 
-Status precedence: `blocked` (a setup step that failed, errored or was blocked) > `error` > `fail` > `incomplete` (Stop, budget, an
+Status precedence: `blocked` (a setup step that did not pass, unless Stop or the budget cut it) > `error` > `fail` > `incomplete` (Stop, budget, an
 `incomplete` attempt, a skipped or not-run step, no test step that ran to its end) > `pass` (every step passed, a background step
 stopped at the end of `steps` excepted). A plan never reports `pass`
 when a test step did not pass. Device times: `deviceTimes` copies `started`/`ended` from a step folder's `result.json`;

@@ -26,7 +26,7 @@ from .report import (
     list_separator,
     write,
 )
-from .request import Problem, Refused, load_json, price_text, read
+from .request import Problem, Refused, load_json, load_json_any, price_text, read
 from .units import Quantity, read_value
 
 INPUT_LIMIT = 4 * 1024 * 1024
@@ -269,7 +269,7 @@ def _compare(args: Any, data: bytes, request: dict[str, Any], started: datetime,
 def _scaffold(args: Any, data: bytes, request: dict[str, Any], started: datetime, run_id: str, cwd: Path,
               results_dir: Path, spelled: Path, unchanged: Callable[[], bool]) -> dict[str, Any]:
     notes: list[str] = []
-    results = scaffold.results_of(load_json_any(_text(data)), notes)
+    results = scaffold.results_of(load_json_any(_text(data), notes), notes)
     quantity = args.quantity if args.quantity and args.quantity > 0 else None
     if args.quantity is not None and quantity is None:
         notes.append(f"--quantity {args.quantity} is not a positive number; ignored.")
@@ -287,13 +287,6 @@ def _scaffold(args: Any, data: bytes, request: dict[str, Any], started: datetime
         "assumptions": notes,
     })
     return summary
-
-
-def load_json_any(text: str) -> Any:
-    try:
-        return json.loads(text)
-    except json.JSONDecodeError as error:
-        raise Refused([Problem("json", "", f"The input is not valid JSON: {error.msg} at line {error.lineno}, column {error.colno}.")]) from error
 
 
 def _bom_import(args: Any, data: bytes, request: dict[str, Any], started: datetime, run_id: str, cwd: Path,

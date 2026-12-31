@@ -213,7 +213,7 @@ describe("package", () => {
   it("publishes the official bus-tools package with one pinned helper, a supervised resource, skills, catalog and pack", async () => {
     const m = manifest();
     expect(validatePluginManifest(m).issues).toEqual([]);
-    expect(m).toMatchObject({ id: "bus-tools", version: "0.2.0", platforms: ["windows-x64", "linux-x64"] });
+    expect(m).toMatchObject({ id: "bus-tools", version: "0.2.1", platforms: ["windows-x64", "linux-x64"] });
     expect(Object.keys(m.programs)).toEqual(["bus-tool"]);
     const program = m.programs["bus-tool"];
     expect(program?.install).toEqual({ script: "scripts/bus_tool.py" });
@@ -327,7 +327,7 @@ describe("package", () => {
       "print_string",
     ])
       expect(source).not.toContain(field);
-    expect(bt(["--version"]).stdout.trim()).toBe("bus-tool 0.2.0");
+    expect(bt(["--version"]).stdout.trim()).toBe("bus-tool 0.2.1");
   });
 
   it("carries workspace.py as a byte-identical copy of the shared path rules", async () => {
@@ -1277,6 +1277,30 @@ describe("transactions against the simulated adapter", { timeout: 60_000 }, () =
     const silent = bt(["release", "--adapter", "bp"]);
     expect(silent.code).toBe(3);
     expect(silent.json.lifecycle.physical).toBe("unknown");
+  });
+
+  it("ends a UART answer wait as stopped when VERA asks, not as a silent device", async () => {
+    await setBench({ targets: { ...targets(), uart: {} } });
+    const control = join(root, "control");
+    await mkdir(control);
+    const uart = await profile("uart.json", uartProfile({ limits: { timeoutMs: 5000 } }));
+    const child = spawn(
+      python,
+      [script, "transfer", "--adapter", "bp", "--bus", uart, "--write", "0d", "--read", "16"],
+      { cwd: root, env: { ...process.env, ...environment({ VERA_RUN_CONTROL: control }) } },
+    );
+    let stdout = "";
+    child.stdout.on("data", (chunk: Buffer) => {
+      stdout += chunk.toString();
+    });
+    const exit = new Promise<number | null>((done) => child.on("exit", (code) => done(code)));
+    for (let tries = 0; tries < 100 && !existsSync(join(control, "state.json")); tries++) await sleep(50);
+    await sleep(800);
+    await writeFile(join(control, "stop"), "stop");
+    expect(await exit, stdout).toBe(3);
+    const json = JSON.parse(stdout);
+    expect(json.errors[0].code).toBe("stopped");
+    expect(json.final).toMatchObject({ declared: "release", physical: "confirmed" });
   });
 
   it("stops at the next safe point when VERA asks, applying the release", async () => {

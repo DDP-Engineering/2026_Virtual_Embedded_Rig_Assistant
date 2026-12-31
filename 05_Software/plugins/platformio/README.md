@@ -56,5 +56,5 @@ explicit request; the helpers run fixed PlatformIO command lines and never offer
 Verified matrix (Windows x64, 2026-11-14): platform `platformio/ststm32@20.0.0` with board `disco_f407vg` and
 framework `cmsis` (builds; device tests on the renode plugin's profile), platform `platformio/native@1.2.1` with
 WinLibs GCC 16.2.0, Unity 2.6.1. Windows x64, 2026-12-01: `platformio/espressif32@6.13.0`, board `esp32dev`,
-framework `arduino`: prepare-packages, build and an esptool upload over COM14 on a real ESP32-D0WD-V3 DevKit (CH340). A project with Unity tests needs Unity's own build script approved. Uploading to a
+framework `arduino`: prepare-packages, build and an esptool upload over COM14 on a real ESP32-D0WD-V3 DevKit (CH340). An ST-LINK upload to a
 real board, native Ubuntu and other boards or frameworks are not verified yet.

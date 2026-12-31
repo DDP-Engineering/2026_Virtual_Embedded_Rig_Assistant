@@ -109,10 +109,10 @@ entries:
   - category: fixed
     topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
     text:
-      en: Long thinking no longer fails the connection test; one odd model no longer blocks ChatGPT.
-      ro: Gândirea lungă nu mai pică testul conexiunii; un model neobișnuit nu mai blochează ChatGPT.
-      de: Langes Denken besteht den Verbindungstest; ein ungewöhnliches Modell sperrt ChatGPT nicht mehr.
-      fr: Une longue réflexion passe le test de connexion ; un modèle inhabituel ne bloque plus ChatGPT.
+      en: Long thinking passes the connection test, and preset model limits can be saved after it.
+      ro: Gândirea lungă trece testul conexiunii, iar limitele modelelor predefinite se pot salva după el.
+      de: Langes Denken besteht den Verbindungstest; danach lassen sich Limits der Vorlagen speichern.
+      fr: Une longue réflexion passe le test ; les limites des modèles prédéfinis s’enregistrent ensuite.
   - category: fixed
     topic: { en: Browser, ro: Browser, de: Browser, fr: Navigateur }
     text:
@@ -128,12 +128,12 @@ entries:
       de: Ein AppImage nennt den Grund, wenn es nicht startet; ohne Tray-Symbole bleibt VERA sichtbar.
       fr: Une AppImage qui ne démarre pas dit pourquoi ; sans icônes système, VERA ne reste plus masqué.
   - category: fixed
-    topic: { en: Providers, ro: Furnizori, de: Anbieter, fr: Fournisseurs }
+    topic: { en: Lab tools, ro: Unelte de laborator, de: Laborwerkzeuge, fr: Outils de labo }
     text:
-      en: The limits of a model of a preset connection can be saved again after its connection test.
-      ro: Limitele unui model al unei conexiuni predefinite se pot salva și după testul conexiunii.
-      de: Die Limits eines Modells einer Vorlagenverbindung lassen sich auch nach dem Test speichern.
-      fr: Les limites d’un modèle d’une connexion prédéfinie s’enregistrent aussi après le test.
+      en: Wireshark compares captures up to 512 MiB; bench, bus and PLC tests report results correctly.
+      ro: Wireshark compară capturi până la 512 MiB; testele pe banc, magistrală și PLC raportează corect.
+      de: Wireshark vergleicht Mitschnitte bis 512 MiB; Prüfstand-, Bus- und SPS-Tests melden korrekt.
+      fr: Wireshark compare des captures jusqu’à 512 Mio ; les tests banc, bus et API rapportent juste.
   - category: fixed
     topic: { en: Chat, ro: Chat, de: Chat, fr: Discussion }
     text:

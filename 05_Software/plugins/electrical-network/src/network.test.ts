@@ -671,6 +671,22 @@ describe("unknown stays unknown and the status says so (review round 1)", () => 
       }),
     );
     near(valueAt(supply, "peakCurrent", "brd-main"), 17.5175, TOL_BALANCE);
+    const assumed = run(
+      networkA((o) => {
+        o.set("sup-t1", {
+          id: "sup-t1",
+          type: "source",
+          attributes: { kind: "supply", system: "TN-C-S" },
+          properties: {
+            ratedVoltage: q(400, "V"),
+            phases: q(3, "1"),
+            shortCircuitCurrent: q(10, "kA"),
+            shortCircuitCurrentMin: q(6, "kA"),
+          },
+        });
+      }),
+    );
+    expect(assumed.assumptions.join(" ")).toMatch(/loop impedance Ze of the supply = Z1min/);
     near(valueAt(supply, "peakCurrentStart", "cir-s1"), 17.5175, TOL_BALANCE);
     near(valueAt(supply, "ik3MinEnd", "cir-f1"), 2.91, TOL_BALANCE);
   });

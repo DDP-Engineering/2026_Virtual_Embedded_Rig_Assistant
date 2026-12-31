@@ -1,6 +1,6 @@
 format: 1
 id: bus-tools
-version: 0.2.0
+version: 0.2.1
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Bus tools (I2C, SPI, UART)
 summary: Scan an I2C bus and read, write and record I2C, SPI and UART devices through a Bus Pirate 5 or 6, with or without a bus profile.

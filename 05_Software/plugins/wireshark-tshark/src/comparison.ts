@@ -192,8 +192,9 @@ export async function compareCaptures(
   const scanLimit = args.scanFrames ?? captureLimits.scanFrames;
   const baselinePath = join(scratch, "baseline.capture");
   const candidatePath = join(scratch, "candidate.capture");
-  const baseline = await snapshotCapture(ctx, args.baseline.source, baselinePath, signal);
-  const candidate = await snapshotCapture(ctx, args.candidate.source, candidatePath, signal);
+  const limit = captureLimits.analysisBytes;
+  const baseline = await snapshotCapture(ctx, args.baseline.source, baselinePath, signal, limit);
+  const candidate = await snapshotCapture(ctx, args.candidate.source, candidatePath, signal, limit);
   await native.validate(analysis, comparisonFields);
   const before = await observeComparisonSide(
     args.baseline,

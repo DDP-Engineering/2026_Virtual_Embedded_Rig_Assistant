@@ -112,7 +112,7 @@ def markdown(document: dict[str, Any]) -> str:
         lines.append(f"- Project: `{_cell(project.get('path'))}` sha256 `{project.get('sha256')}`, opened as the copy `{_cell(project.get('copy'))}`")
     target = document.get("target")
     if isinstance(target, dict):
-        lines.append(f"- Target: `{target.get('alias')}` ({target.get('runtime')}), gateway `{_cell(target.get('gateway'))}`, address `{target.get('address')}`, device `{_cell(target.get('deviceName'))}`")
+        lines.append(f"- Target: `{target.get('alias')}` ({target.get('runtime')}), gateway `{_cell(target.get('gateway'))}`, address `{target.get('address') or 'scanned'}`, device `{_cell(target.get('deviceName'))}`")
     runtime = document.get("runtime")
     if isinstance(runtime, dict):
         lines.append(f"- Runtime: application {runtime.get('applicationState')}, identity `{runtime.get('applicationIdentity')}`, matches the build: {runtime.get('matchesBuild')}")

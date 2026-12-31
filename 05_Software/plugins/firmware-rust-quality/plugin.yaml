@@ -1,6 +1,6 @@
 format: 1
 id: firmware-rust-quality
-version: 0.1.2
+version: 0.1.3
 license: LicenseRef-PolyForm-Noncommercial-1.0.0
 name: Rust firmware quality (clippy, cargo-fuzz)
 summary: Check embedded Rust with clippy lint profiles on the locked project offline, and fuzz no_std crates with cargo-fuzz on Linux.

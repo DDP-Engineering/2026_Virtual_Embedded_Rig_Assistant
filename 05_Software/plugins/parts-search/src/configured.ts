@@ -289,7 +289,13 @@ export class ConfiguredPartsProvider {
       if (error.kind === "cancelled") throw new PartsAccessBlocked("cancelled");
       const status = error.kind === "invalid" ? "failed" : error.kind;
       return {
-        report: { supplier, status, items: 0, message: statusMessages[status], ...notice },
+        report: {
+          supplier,
+          status,
+          items: 0,
+          message: `${statusMessages[status]}${error.kind === "invalid" ? " Codes: unexpected-answer." : ""}`,
+          ...notice,
+        },
         items: [],
       };
     }
