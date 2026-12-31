@@ -32,7 +32,8 @@ Ein Klick auf ein CAD-Modell im Chat öffnet es in FreeCAD, ebenso **Öffnen in*
 ## Grenzen
 
 - Windows x64 und Linux x64; FreeCAD 1.1 oder 26.3.
-- FreeCAD läuft im abgesicherten Modus: Ihre FreeCAD-Addons, Makros und Einstellungen wirken nicht mit. Dokumente mit Python-Objekten von außerhalb FreeCAD, mit pickle serialisierten Python-Werten oder Verweisen auf andere Dateien werden abgelehnt.
+- FreeCAD läuft im abgesicherten Modus: Ihre FreeCAD-Addons, Makros und Einstellungen wirken nicht mit. Der Code eines Add-on-Objekts in einem Dokument läuft nie: Der Agent kann seine gespeicherte Form ansehen, messen und exportieren, ein solches Dokument aber nicht ändern, prüfen oder berechnen. Exportieren Sie das Teil dafür aus Ihrem FreeCAD als STEP.
+- Ein Dokument kann Teile aus anderen FCStd-Dateien verknüpfen, wenn diese in der Workbench liegen. Der Agent ändert nur das Dokument, das Sie nennen, nicht die verknüpften Dateien.
 - Zeichnungen sind SVG, nicht PDF. Kein CAM, kein G-Code, keine Druckersteuerung.
 - Der Bericht nennt die geprüften Maße und jene, die niemand angegeben hat. Eine bestandene Prüfung vergleicht das Modell mit den Zahlen, die der Agent Ihrer Anfrage entnommen hat.
 - Die Passungsprüfung kennt nur die Formen in den Dateien: Was im Modell fehlt, etwa ein Kabel oder eine Schraube, wird nicht geprüft, und jedes Teil steht dort, wo Sie es angeben.

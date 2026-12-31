@@ -22,10 +22,11 @@ user's action and never redistributes it.
 ## How a run works
 
 1. freecad-tool checks the command line, paths (`workspace.py`, byte-identical in the electronics and lab plugins),
-   and the request, and reads every FCStd with the standard library: a `<!DOCTYPE>` or entity, a
-   pickled Python value, a Python object whose module is not part of the FreeCAD installation and a link to another
-   file are refused (exit 2) before FreeCAD starts.
-2. It creates `<results>/.staging-<run-id>-<hex>/`, copies the model and the worker into it and
+   and the request, and reads every FCStd with the standard library (`document.py`): a `<!DOCTYPE>` or entity is refused
+   (exit 2) before FreeCAD starts. So is a pickled Python value or a Python object whose module is not part of the FreeCAD
+   installation, except for the operations that recompute nothing (inspect, export, compare, clearance): they empty
+   that value in their copy and use the saved shape.
+2. It creates `<results>/.staging-<hex>/`, copies the model, the documents that it links (`models.py`, same relative places) and the worker into it and
    runs `freecadcmd --safe-mode worker/worker_main.py` there. `--safe-mode` gives FreeCAD temporary user folders:
    no user addon, macro or preference takes part. FreeCAD 1.1.4 ignores `FREECAD_USER_HOME`, `FREECAD_USER_DATA`
    and `-u` for this (observed), so safe mode is the isolation. The time limit (`--time-limit`, 5..1800 s, default
@@ -66,7 +67,7 @@ leaves the verdict as it is. A picture shows form and placement; dimensions come
 parts. Pairs whose bounding boxes are farther apart than distance plus tolerance are counted, not measured. The others get the volume
 that both share, and without one the exact distance. An overlap is believed only when the shared volume and the rest of the first
 part add up to that part. FreeCAD's boolean operations can fail without an error, so parts that share nothing but touch are also tested
-with points of one inside the other. An invalid shape, an open surface, a link and a pair for which no time was left are unknown. The tolerance is
+with points of one inside the other. An invalid shape, an open surface, a link whose object is missing, a shape older than its linked file and a pair for which no time was left are unknown. The tolerance is
 compared with the gap, or for an overlap with its mean thickness (2 V / A).
 
 ## Freshness

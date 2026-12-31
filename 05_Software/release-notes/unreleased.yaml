@@ -190,3 +190,10 @@ entries:
       ro: "Agentul verifică dacă piesele se potrivesc: suprapuneri, distanțe minime și găuri deplasate."
       de: "Der Agent prüft, ob Teile zusammenpassen: Überschneidungen, Abstände und versetzte Bohrungen."
       fr: "L’agent vérifie si les pièces s’ajustent : chevauchements, distances et trous décalés."
+  - category: new
+    topic: { en: FreeCAD, ro: FreeCAD, de: FreeCAD, fr: FreeCAD }
+    text:
+      en: FreeCAD models that link other files or hold add-on objects can be measured and exported.
+      ro: Modelele FreeCAD cu fișiere legate sau obiecte din add-on-uri pot fi măsurate și exportate.
+      de: FreeCAD-Modelle mit verknüpften Dateien oder Add-on-Objekten lassen sich messen und exportieren.
+      fr: Les modèles FreeCAD avec fichiers liés ou objets d’add-on se mesurent et s’exportent.

@@ -316,7 +316,12 @@ def fea(req):
         import Import
 
         Import.insert(req["model"], doc.Name)
-    source, objects = _solid(doc, req), facts.objects(doc)
+    source, objects = _solid(doc, req), facts.objects(doc, req.get("documents"))
+    used = [source, *source.OutListRecursive]
+    unsure = [{"code": "broken-link", "severity": "error", "object": other.Name, "message": f"{source.Name} is made with {other.Name}, which refers to {text or 'an object'} that is missing."}
+              for other, _prop, text in facts.broken_links(doc) if other in used]
+    unsure += [{"code": "outdated-shape", "severity": "warning", "object": other.Name, "message": f"{other.Name} can have an old shape: the document was saved without a recompute, or a linked file changed after it."}
+               for other in facts.outdated(doc) if other in used]
     obj = facts.placed_copy(source, doc)
     shape = obj.Shape
     faces = {}
@@ -339,7 +344,7 @@ def fea(req):
         levels.append(item)
         if item["status"] != "ok":
             break
-    checks, diagnostics = [], []
+    checks, diagnostics = [], unsure
     ok = [l for l in levels if l["status"] == "ok"]
     if len(ok) < len(sizes):
         failed = levels[-1]

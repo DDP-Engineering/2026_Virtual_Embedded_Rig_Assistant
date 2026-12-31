@@ -12,9 +12,9 @@ The freecad plugin shall follow the programs, rules, command line, document rule
 
 verification = "The fixture requests produce the run folders, result.json and state.json the specification describes; an operation outside the list, an unknown request key, a length without a valid unit or a run id outside the pattern is refused with exit 2."
 
-affected_paths = ["05_Software/plugins/freecad/plugin.yaml", "05_Software/plugins/freecad/scripts/freecad_tool.py", "05_Software/plugins/freecad/scripts/freecad_support/cli.py", "05_Software/plugins/freecad/scripts/freecad_support/request.py", "05_Software/plugins/freecad/scripts/freecad_support/report.py", "05_Software/plugins/freecad/scripts/freecad_support/workspace.py", "05_Software/plugins/freecad/scripts/freecad_support/arguments.py", "05_Software/plugins/freecad/scripts/freecad_support/freshness.py", "05_Software/plugins/freecad/scripts/freecad_support/clearance.py"]
+affected_paths = ["05_Software/plugins/freecad/plugin.yaml", "05_Software/plugins/freecad/scripts/freecad_tool.py", "05_Software/plugins/freecad/scripts/freecad_support/cli.py", "05_Software/plugins/freecad/scripts/freecad_support/request.py", "05_Software/plugins/freecad/scripts/freecad_support/report.py", "05_Software/plugins/freecad/scripts/freecad_support/workspace.py", "05_Software/plugins/freecad/scripts/freecad_support/arguments.py", "05_Software/plugins/freecad/scripts/freecad_support/freshness.py", "05_Software/plugins/freecad/scripts/freecad_support/clearance.py", "05_Software/plugins/freecad/scripts/freecad_support/models.py"]
 
-linked_tests = ["05_Software/tests/plugins/freecad.test.ts", "05_Software/tests/plugins/freecad-clearance.test.ts", "05_Software/tests/plugins/ngspice.test.ts", "05_Software/tests/packaging/prepare-plugins.test.ts"]
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts", "05_Software/tests/plugins/freecad-clearance.test.ts", "05_Software/tests/plugins/freecad-links.test.ts", "05_Software/tests/plugins/ngspice.test.ts", "05_Software/tests/packaging/prepare-plugins.test.ts"]
 
 
 spec = "specs/REQ-DATA-10208140.md"

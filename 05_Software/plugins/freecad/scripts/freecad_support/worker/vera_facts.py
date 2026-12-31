@@ -1,4 +1,6 @@
+import html
 import math
+import os
 import re
 
 import FreeCAD
@@ -8,7 +10,7 @@ LENGTH_TYPES = ("App::PropertyLength", "App::PropertyDistance", "App::PropertyAn
                 "App::PropertyFloatConstraint", "App::PropertyInteger", "App::PropertyIntegerConstraint",
                 "App::PropertyPercent", "App::PropertyQuantity", "App::PropertyQuantityConstraint")
 SKIPPED_GROUPS = ("Attachment", "Base")
-CONTAINERS = ("App::Part", "App::DocumentObjectGroup", "App::Origin", "App::Link", "App::LinkGroup", "PartDesign::Body")
+CONTAINERS = ("App::DocumentObjectGroup", "App::Origin", "PartDesign::Body")
 MAX_OBJECTS = 2000
 BOOLEANS = ("Part::Cut", "Part::Common", "Part::MultiCommon", "Part::Fuse", "Part::MultiFuse")
 BINDERS = ("PartDesign::ShapeBinder", "PartDesign::SubShapeBinder")
@@ -47,14 +49,127 @@ def global_shape(obj):
     """The shape where the document shows it: obj.Shape leaves out the containers that the object is in."""
     if obj.Shape.isNull():
         return obj.Shape
-    shape = obj.Shape.copy()
-    shape.Placement = obj.getGlobalPlacement().multiply(obj.Placement.inverse()).multiply(shape.Placement)
+    shape, holder = obj.Shape.copy(), _around(obj)
+    while holder is not None:
+        shape.Placement = holder.Placement.multiply(shape.Placement)
+        holder = _around(holder)
     return shape
+
+
+def _around(obj):
+    """The container that places obj. A plain group has no place itself, but can lie in one that has."""
+    for other in obj.InList:
+        if other.isDerivedFrom("App::LinkGroup") and obj in other.ElementList:
+            return other
+    plain = (other for other in obj.InList if other.isDerivedFrom("App::DocumentObjectGroup") and obj in other.Group)
+    return next(filter(None, map(_around, plain)), None) or obj.getParentGeoFeatureGroup()
+
+
+def is_link(obj):
+    return obj.isDerivedFrom("App::Link") or obj.isDerivedFrom("App::LinkGroup")
+
+
+def targets(obj):
+    """What a link shows, with None for what is missing. A link to parts of a container is a pair of the container and the ways in it."""
+    linked = getattr(obj, "LinkedObject", None)
+    if not isinstance(linked, tuple):
+        return [linked]
+    ways = [linked[1]] if isinstance(linked[1], str) else linked[1]
+    return [_inside(linked[0], way) for way in ways] or [linked[0]]
+
+
+def _inside(obj, way):
+    try:
+        return obj.getSubObject(way, retType=1)
+    except Exception:  # noqa: BLE001 - FreeCAD has no such part
+        return None
+
+
+def target(obj):
+    return targets(obj)[0]
+
+
+def meshes(obj):
+    """The meshes that a link shows, also through groups and other links."""
+    shown = [other for other in targets(obj) if other is not None]
+    for each in shown:
+        inside = [*getattr(each, "Group", []), *getattr(each, "ElementList", []), *(targets(each) if is_link(each) else [])]
+        shown += [other for other in inside if other is not None and other not in shown]
+    return [each for each in shown if each.isDerivedFrom("Mesh::Feature")]
 
 
 def has_shape(obj):
     shape = getattr(obj, "Shape", None)
-    return isinstance(shape, Part.Shape) and obj.isDerivedFrom("Part::Feature")
+    return isinstance(shape, Part.Shape) and (obj.isDerivedFrom("Part::Feature") or is_link(obj))
+
+
+def is_container(obj):
+    return obj.TypeId in CONTAINERS or obj.isDerivedFrom("App::Part")
+
+
+def linked_documents(doc):
+    return [other for other in doc.getDependentDocuments() if other != doc]
+
+
+OLD = set()  # (document file, object name): the objects that FreeCAD has to recompute, for themselves or because a linked file is newer
+MISSING = {}  # (document file, object name): the references to an object of another file that is not there
+EXPRESSIONS = ("ExpressionEngine", "cells")
+_XLINK = re.compile(r'<XLink file="([^"]+)"[^>]*? name="([^"]*)"')
+
+
+def _file(path):
+    return os.path.normcase(os.path.abspath(path)) if path else ""
+
+
+def found_in_files(missing, old):
+    """Keeps what the host found in the files. FreeCAD forgets some of it on opening, such as the expression that named a missing object, and does not
+    mark every object that a newer file concerns."""
+    OLD.update((_file(entry["document"]), entry["object"]) for entry in old)
+    for entry in missing:
+        MISSING.setdefault((_file(entry["document"]), entry["object"]), []).append(entry)
+
+
+def _refers(obj, entry):
+    """Whether obj still has the reference. A dropped expression leaves no trace, so it counts until the object is gone."""
+    if entry["property"] in EXPRESSIONS:
+        return True
+    there = {(os.path.basename(html.unescape(file)).lower(), name) for file, name in _XLINK.findall(obj.Content)}
+    return (os.path.basename(entry["file"]).lower(), entry["target"]) in there
+
+
+def broken_links(doc):
+    """The references of doc and of the documents that it links to a missing object: the object, its property and what is missing, if that is known."""
+    out = []
+    for each in (doc, *linked_documents(doc)):
+        for obj in each.Objects:
+            known = {entry["property"]: f"{entry['target']} in {entry['shown']}" for entry in MISSING.get((_file(each.FileName), obj.Name), []) if _refers(obj, entry)}
+            if hasattr(obj, "LinkedObject") and None in targets(obj):
+                linked = obj.LinkedObject
+                known.setdefault("LinkedObject", f"{linked[1]} of {linked[0].Name}" if linked else None)
+            out += [(obj, prop, text) for prop, text in known.items()]
+    return out
+
+
+def broken_keys(doc):
+    return {(obj.Document.Name, obj.Name, prop) for obj, prop, _text in broken_links(doc)}
+
+
+def _waiting(doc):
+    return [obj for each in (doc, *linked_documents(doc)) for obj in each.Objects if (_file(each.FileName), obj.Name) in OLD]
+
+
+def renew(doc):
+    """Lets the next recompute reach every object that waits for one."""
+    for obj in _waiting(doc):
+        obj.touch()
+
+
+def outdated(doc):
+    """The shapes of doc and of the documents that it links that can be older than their parameters or a linked file. A link itself shows the file as it is now, but what is
+    made from it does not."""
+    documents = (doc, *linked_documents(doc))
+    old = {other for obj in _waiting(doc) for other in (obj, *obj.InListRecursive)}
+    return [obj for each in documents for obj in each.Objects if obj in old and has_shape(obj) and not is_link(obj) and not is_container(obj)]
 
 
 def body_of(obj):
@@ -63,7 +178,9 @@ def body_of(obj):
 
 def _made_from(other, obj):
     """Whether `other` is made from obj. A reference, such as an attachment, an expression or a clone, does not use obj up, and neither does a mirror image."""
-    if not has_shape(other) or other.TypeId in CONTAINERS or other.TypeId == "Part::Mirroring" or getattr(getattr(other, "Proxy", None), "Type", "") == "Clone":
+    if other.isDerivedFrom("App::LinkGroup"):
+        return obj in other.ElementList
+    if not has_shape(other) or is_container(other) or other.TypeId == "Part::Mirroring" or getattr(getattr(other, "Proxy", None), "Type", "") == "Clone":
         return False
     if not other.Shape.Solids and other.TypeId not in BOOLEANS:
         return False
@@ -77,20 +194,34 @@ def _made_from(other, obj):
     return False
 
 
+def _holders(obj):
+    """obj, its body and the groups around it."""
+    out = [obj]
+    for holder in out:
+        out += [other for other in holder.InList if other not in out and holder in getattr(other, "Group", [])
+                and (other.TypeId == "PartDesign::Body" or other.isDerivedFrom("App::Part") or other.isDerivedFrom("App::DocumentObjectGroup"))]
+    return out
+
+
+def _shown_by_links(obj):
+    """Whether obj is a hidden original of which the document shows only links."""
+    return any(not holder.Visibility and any(o.isDerivedFrom("App::Link") and holder in targets(o) for o in holder.InList) for holder in _holders(obj))
+
+
 def users(obj):
     """What obj was used up for: the objects made from it, from its body or from a group that holds it."""
-    holders, found = [obj], []
+    holders, found = _holders(obj), []
     for holder in holders:
         for other in holder.InList:
-            if other.TypeId in ("PartDesign::Body", "App::Part") and holder in other.Group:
-                holders.append(other)
-            elif other not in found and _made_from(other, holder) and not any(other in group.Group for group in holders[1:] if group.TypeId == "PartDesign::Body"):
+            if other in holders:
+                continue
+            if other not in found and _made_from(other, holder) and not any(other in group.Group for group in holders[1:] if group.TypeId == "PartDesign::Body"):
                 found.append(other)
     return found
 
 
 def _is_part(obj):
-    if not has_shape(obj) or obj.TypeId in CONTAINERS or obj.TypeId in BINDERS:
+    if not has_shape(obj) or is_container(obj) or obj.TypeId in BINDERS or _shown_by_links(obj):
         return False
     body = body_of(obj)
     return (body is None or body.Tip is None or body.Tip == obj) and not users(obj)
@@ -146,6 +277,10 @@ def solid_problem(solid):
 
 def validity(obj):
     shape = obj.Shape
+    if is_link(obj):
+        # A link can show many parts, which may touch each other.
+        problem = next(filter(None, map(solid_problem, shape.Solids)), None)
+        return {"id": f"valid-{obj.Name}", "status": "fail" if problem else "pass", "detail": problem or f"{len(shape.Solids)} closed, valid solid(s)"}
     problems = []
     if not shape.isValid():
         problems.append("the shape is not valid")
@@ -173,13 +308,18 @@ def visible(doc):
             for obj in doc.Objects if hasattr(obj, "Visibility")}
 
 
-def objects(doc):
+def objects(doc, documents=None):
+    """The objects of doc. documents: the staged files with the paths that the user knows."""
+    known = {os.path.normcase(os.path.abspath(path)): shown for path, shown in (documents or {}).items()}
     out = []
     for obj in doc.Objects[:MAX_OBJECTS]:
         item = {"name": obj.Name, "label": obj.Label, "type": obj.TypeId, "state": [str(s) for s in obj.State],
                 "placement": placement(obj), "result": is_result(obj)}
         if has_shape(obj):
             item.update(shape_facts(global_shape(obj)))
+        linked = target(obj)
+        if linked is not None:
+            item["link"] = {"object": linked.Name, "file": None if linked.Document == doc else known.get(os.path.normcase(os.path.abspath(linked.Document.FileName)))}
         out.append(item)
     return out
 

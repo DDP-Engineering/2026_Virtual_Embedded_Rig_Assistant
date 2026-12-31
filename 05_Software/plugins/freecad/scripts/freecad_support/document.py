@@ -5,6 +5,8 @@ import binascii
 import os
 import re
 import zipfile
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from xml.etree import ElementTree
 
@@ -72,8 +74,50 @@ def python_value(element: ElementTree.Element, modules: frozenset[str]) -> tuple
     return None
 
 
-def check(path: Path, shown: str, modules: frozenset[str]) -> dict[str, object]:
-    problems: list[Problem] = []
+@dataclass(frozen=True)
+class Foreign:
+    """A Python value that FreeCAD must not load: it names code from outside FreeCAD, or is pickled."""
+    object: str
+    code: str
+    text: str
+    module: str | None
+
+    def problem(self, more: str = "") -> Problem:
+        return Problem(self.code, self.object, f"Object {self.object} {self.text}{more}")
+
+
+@dataclass(frozen=True)
+class Link:
+    object: str
+    property: str
+    file: str  # as it is written in the document
+    target: str  # the object in that file
+    stamp: str  # when that file had been saved, as the document knows it
+
+
+@dataclass(frozen=True)
+class Scan:
+    info: dict[str, object]
+    foreign: list[Foreign]
+    links: list[Link]
+    objects: frozenset[str]
+    waiting: frozenset[str]  # the objects that FreeCAD had still to recompute when the document was saved
+    saved: str
+
+
+def _elements(root: ElementTree.Element) -> Iterator[tuple[ElementTree.Element, str, str]]:
+    stack = [(root, "Document", "?")]
+    while stack:
+        element, owner, prop = stack.pop()
+        if element.tag == "Object" and element.get("name"):
+            owner = element.get("name", owner)
+        if element.tag == "Property" and element.get("name"):
+            prop = element.get("name", prop)
+        yield element, owner, prop
+        stack.extend((child, owner, prop) for child in reversed(list(element)))
+
+
+def scan(path: Path, shown: str, modules: frozenset[str]) -> Scan:
     try:
         with zipfile.ZipFile(path) as archive:
             infos = archive.infolist()
@@ -96,26 +140,52 @@ def check(path: Path, shown: str, modules: frozenset[str]) -> dict[str, object]:
         root = ElementTree.fromstring(data)
     except ElementTree.ParseError as error:
         raise Refused([Problem("document", shown, f"{shown}'s Document.xml is not well-formed XML: {error}.")]) from error
-    python_objects = 0
-    stack: list[tuple[ElementTree.Element, str, str]] = [(root, "Document", "?")]
-    while stack:
-        element, owner, prop = stack.pop()
-        if element.tag == "Object" and element.get("name"):
-            owner = element.get("name", owner)
-        if element.tag == "Property" and element.get("name"):
-            prop = element.get("name", prop)
+    python_objects, foreign, objects, waiting, saved = 0, [], set(), set(), ""
+    links: list[Link] = []
+    for element, owner, prop in _elements(root):
         if element.tag == "Python":
             python_objects += 1
             problem = python_value(element, modules)
             if problem:
-                problems.append(Problem(problem[0], owner, f"Object {owner} ({prop}) {problem[1]}"))
+                foreign.append(Foreign(owner, problem[0], f"({prop}) {problem[1]}", (element.get("module") or "")[:80] or None))
         elif element.tag.startswith("XLink") and element.get("file"):
-            problems.append(Problem("external-link", owner, f"Object {owner} ({prop}) links the file '{element.get('file', '')[:120]}'; documents that link other files are not supported."))
-        stack.extend((child, owner, prop) for child in reversed(list(element)))
+            links.append(Link(owner, prop, element.get("file", ""), element.get("name", ""), element.get("stamp", "")))
+        elif element.tag == "Object":
+            objects.add(owner)
+            if element.get("Touched") == "1":
+                waiting.add(owner)
+        elif element.tag == "String" and prop == "LastModifiedDate" and owner == "Document" and not saved:
+            saved = element.get("value", "")
+    return Scan({"path": shown, "entries": len(infos), "documentXmlBytes": len(data), "pythonObjects": python_objects,
+                 "schemaVersion": root.get("SchemaVersion"), "programVersion": root.get("ProgramVersion")}, foreign, links, frozenset(objects), frozenset(waiting), saved)
+
+
+def check(path: Path, shown: str, modules: frozenset[str], checked: Callable[[str], bool] = lambda text: False) -> None:
+    """Refuses a document that would run foreign code or links a file whose text in the document `checked` does not know."""
+    found = scan(path, shown, modules)
+    problems = [value.problem() for value in found.foreign]
+    problems += [Problem("external-link", link.object, f"Object {link.object} links the file '{link.file[:120]}', which is not one of the files that were checked for this run.")
+                 for link in found.links if not checked(link.file)]
     if problems:
         raise Refused(problems[:40])
-    return {"entries": len(infos), "documentXmlBytes": len(data), "pythonObjects": python_objects,
-            "schemaVersion": root.get("SchemaVersion"), "programVersion": root.get("ProgramVersion")}
+
+
+def strip(path: Path, modules: frozenset[str]) -> None:
+    """Empties the foreign Python values of a staged copy: FreeCAD then loads the saved shapes and none of the code."""
+    with zipfile.ZipFile(path) as archive:
+        entries = [(info, archive.read(info)) for info in archive.infolist()]
+    temporary = path.with_suffix(".tmp")
+    with zipfile.ZipFile(temporary, "w", zipfile.ZIP_DEFLATED) as out:
+        for info, data in entries:
+            if info.filename == "Document.xml":
+                root = ElementTree.fromstring(data)
+                for element, _owner, _prop in _elements(root):
+                    if element.tag == "Python" and python_value(element, modules):
+                        element.attrib.clear()
+                        element.attrib.update(value="bnVsbA==", encoded="yes", json="yes")
+                data = ElementTree.tostring(root, encoding="utf-8", xml_declaration=True)
+            out.writestr(info, data)
+    os.replace(temporary, path)
 
 
 def is_fcstd(path: str) -> bool:

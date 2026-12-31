@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-56fc3e02"
+
+title = "Read the documents that a FreeCAD model links"
+
+status = "active"
+
+requirement = """
+When a FreeCAD model links objects of other FCStd files, directly or through a linked file, the helper shall read all of them from copies at the same relative places, show, measure, export and analyse every linked part where the model places it, record each file with its hash as a source, and leave each file unchanged. It shall refuse with exit 2, naming the object and the file, a linked file that is missing, named by its full path, outside the working directory, no FCStd or above 64 files, and report as an error each object that refers to a missing object of a file, also by a binder or an expression, and name the shapes that can be older than their parameters or a linked file. script and modify shall change only the model itself and keep its relative links.
+"""
+
+verification = "Plugin tests with FreeCAD: an assembly of two levels with moved and turned links, spaces and non-ASCII letters in the names is inspected, exported to STEP, validated and compared for clearance with every part at its hand-calculated place and unchanged source hashes; two documents that link each other; a missing, an outside and a full path are refused; an object that a link, a binder and an expression refer to is removed: broken-link names all three, and a change of something else passes with a warning; links in another spelling, to a part of a container, in a moved link group, to a mesh (unknown in clearance), a shape older than its linked file or saved without a recompute, also one level deeper; 65 files and a file with an entity; a script candidate opens with its links at the model's place; a script that changes a linked document fails."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/models.py", "05_Software/plugins/freecad/scripts/freecad_support/document.py", "05_Software/plugins/freecad/scripts/freecad_support/cli.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_facts.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_ops.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_modify.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_clearance.py", "05_Software/plugins/freecad/scripts/freecad_support/worker/vera_fea.py", "05_Software/plugins/freecad/skills/mechanical-cad/SKILL.md"]
+
+linked_tests = ["05_Software/tests/plugins/freecad-links.test.ts"]
+
+
+spec = "specs/REQ-DATA-10208140.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-31
+updated = 2026-12-31

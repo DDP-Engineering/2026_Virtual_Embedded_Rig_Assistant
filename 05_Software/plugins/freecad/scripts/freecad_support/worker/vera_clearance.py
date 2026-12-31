@@ -63,7 +63,9 @@ def _late(req):
 
 def _unjudged(doc):
     """Objects of a model that show something which is no solid: kind, object and reason."""
-    out = [("link", obj, "it is a link to another object, whose shape is not read") for obj in doc.Objects if (obj.isDerivedFrom("App::Link") or obj.isDerivedFrom("App::LinkGroup")) and not facts.users(obj)]
+    out = [("link", obj, f"it refers to {text or 'an object'}, which is missing") for obj, _prop, text in facts.broken_links(doc)]
+    out += [("outdated", obj, "it can have an old shape: the document was saved without a recompute, or a linked file changed after it") for obj in facts.outdated(doc)]
+    out += [("mesh", obj, f"it shows the mesh {found[0].Name}, which is not a solid") for obj in doc.Objects if facts.is_link(obj) for found in [facts.meshes(obj)] if found]
     out += [("mesh", obj, "it is a mesh, not a solid") for obj in doc.Objects if obj.isDerivedFrom("Mesh::Feature")]
     for obj in facts.results(doc):
         loose = len(obj.Shape.Faces) - sum(len(solid.Faces) for solid in obj.Shape.Solids)
@@ -80,8 +82,7 @@ def _parts(req):
         for kind, obj, detail in _unjudged(doc):
             label = obj.Name if path.lower().endswith(".fcstd") else obj.Label
             others.append(_Unjudged(kind, f"{model}.{label}" if several else label, model, label, detail))
-        grouped = [obj for group in doc.Objects if group.isDerivedFrom("App::LinkGroup") for obj in group.ElementList]
-        results = [obj for obj in facts.results(doc) if obj not in grouped]
+        results = facts.results(doc)
         if not results:
             raise ops.Refusal("model", f"{model} holds no solid.")
         place = req["place"].get(model)

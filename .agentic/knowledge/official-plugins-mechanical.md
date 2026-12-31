@@ -39,8 +39,9 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 - Every direct `freecadcmd` command is blocked. `freecad-tool script` is `device-write`: the script runs with the user's rights and nothing
   tries to restrict it; the note, help and skill say so. The other operations are safe because FreeCAD runs with
   `--safe-mode` (temporary user folders) on a staged copy with the adaptor's worker, never on the source.
-- An FCStd with a DOCTYPE/entity, a pickled Python value, a Python object whose module is not in the FreeCAD
-  installation's `Mod`/`Ext` folders, or an XLink to another file is refused before FreeCAD starts.
+- An FCStd with a DOCTYPE/entity is refused before FreeCAD starts. So is one with a pickled Python value or a Python object whose module is
+  not in the FreeCAD installation's `Mod`/`Ext` folders, except for operations that recompute nothing: their copy has the value emptied.
+- Linked documents are staged at the same relative places, checked by the same rules and recorded as sources; only the model itself is changed.
 - A run publishes its folder by one rename at the end; a failure, time limit or Stop publishes nothing and the source
   hashes are rechecked before publication.
 - A candidate is published only after a second FreeCAD process reopens its FCStd and STEP with the same solids,
@@ -64,7 +65,7 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 | Inspect, validate, export, compare | `worker/vera_ops.py`, `worker/vera_facts.py` | the matching `freecad.test.ts` case |
 | Drawing sheet | `worker/vera_drawing.py` | drawing test |
 | PNG pictures for the agent | `worker/vera_pictures.py` | picture tests |
-| Document rules | `freecad_support/document.py` | hostile-document test |
+| Document rules, linked files, add-on objects | `freecad_support/document.py`, `models.py` | hostile-document test, `freecad-links.test.ts` |
 | Process, staging, time limit | `freecad_support/engine.py`, `cli.py` | time-limit and reopen tests |
 | FEM | `freecad_support/fea.py`, `worker/vera_fea.py` | `freecad.test.ts` "fea with FreeCAD" (fixture `beam.FCStd`) |
 | Applying candidates | `plugins/freecad/src/candidate.ts`, `fcstd.ts`, shared `core/src/tools/candidate-run.ts` | `plugins/freecad/src/candidate.test.ts` |
@@ -73,7 +74,7 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 
 - `REQ-DATA-10208140` — programs, rules, command line, document rules, requests, run folder and formats.
 - `REQ-FUNC-fd678c98` inspect; `REQ-FUNC-810a736e` validate; `REQ-FUNC-681d8093` export; `REQ-FUNC-b2efac82` compare.
-- `REQ-FUNC-09b29ea3` overlap and distance, `REQ-FUNC-4aa4859a` aligned holes (clearance);
+- `REQ-FUNC-09b29ea3` overlap and distance, `REQ-FUNC-4aa4859a` aligned holes (clearance); `REQ-FUNC-56fc3e02` linked files, `REQ-FUNC-2b6b5a43` add-on objects.
 - `REQ-FUNC-801c0cc9` reopen; `REQ-FUNC-72257a27` freshness;
   `REQ-FUNC-6b5ff17a` drawing; `REQ-FUNC-fbbad301` pictures, a failure is only a warning.
 - `REQ-FUNC-38d73ee1` script runs; `REQ-FUNC-f35aa280` declared dimensions.
@@ -96,10 +97,10 @@ while the official plugin is loaded. Contract: spec REQ-DATA-10208140.
 - `freecad_support/fea.py` — fea request checks, CalculiX/Gmsh versions; `worker/vera_fea.py` — faces, levels, balances,
   convergence.
 - `freecad_support/arguments.py` — command line and help; `freshness.py` — hashes and freshness.
-- `freecad_support/document.py` — FCStd zip and Document.xml rules; `request.py` — JSON and modify changes.
+- `freecad_support/document.py` — FCStd zip and Document.xml rules; `models.py` — linked documents and staging; `request.py` — JSON and modify changes.
 - `freecad_support/report.py` — result.json, report.md, printed summary; `workspace.py` — shared path rules (copy).
 - `freecad_support/worker/worker_main.py`, `vera_ops.py`, `vera_facts.py`, `vera_modify.py`, `vera_clearance.py`,
   `vera_script.py`, `vera_drawing.py`, `vera_pictures.py` (triangles and edges drawn with numpy) — FreeCAD-side operations.
 - `05_Software/plugins/freecad/src/candidate.ts`, `fcstd.ts` — FreeCAD candidate apply, Document.xml read;
   `05_Software/src/libraries/core/src/tools/candidate-run.ts` — run folder, text diff, shared with `kicad-layout`.
-- `05_Software/tests/plugins/freecad.test.ts`, `freecad-clearance.test.ts`, `tests/support/freecad.ts` (shared helpers), `tests/fixtures/freecad/`, `tests/support/make-freecad-fixtures.py`.
+- `05_Software/tests/plugins/freecad.test.ts`, `freecad-clearance.test.ts`, `freecad-links.test.ts`, `tests/support/freecad.ts` (shared helpers), `tests/fixtures/freecad/`, `tests/support/make-freecad-fixtures.py`.

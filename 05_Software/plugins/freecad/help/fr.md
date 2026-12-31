@@ -32,7 +32,8 @@ Un clic sur un modèle CAO dans le chat l’ouvre dans FreeCAD, tout comme **Ouv
 ## Limites
 
 - Windows x64 et Linux x64 ; FreeCAD 1.1 ou 26.3.
-- FreeCAD s’exécute en mode sans échec : vos extensions, macros et préférences FreeCAD n’interviennent pas. Les documents contenant des objets Python extérieurs à FreeCAD, des valeurs Python sérialisées par pickle ou des liens vers d’autres fichiers sont refusés.
+- FreeCAD s’exécute en mode sans échec : vos extensions, macros et préférences FreeCAD n’interviennent pas. Le code d’un objet d’add-on dans un document ne s’exécute jamais : l’agent peut regarder, mesurer et exporter sa forme enregistrée, mais ni modifier, ni valider, ni calculer un tel document. Pour cela, exportez la pièce en STEP depuis votre FreeCAD.
+- Un document peut lier des pièces d’autres fichiers FCStd s’ils se trouvent dans le workbench. L’agent ne modifie que le document que vous nommez, pas les fichiers liés.
 - Les dessins sont en SVG, pas en PDF. Pas de FAO, de G-code ni de pilotage d’imprimante.
 - Le rapport indique les cotes contrôlées et celles que personne n’a déclarées. Un contrôle réussi compare le modèle aux nombres que l’agent a tirés de votre demande.
 - Le contrôle d’ajustement ne connaît que les formes des fichiers : ce qui manque au modèle, par exemple un câble ou une vis, n’est pas contrôlé, et chaque pièce se trouve là où vous l’indiquez.

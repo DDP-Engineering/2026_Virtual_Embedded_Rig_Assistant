@@ -32,7 +32,8 @@ Un clic pe un model CAD din chat îl deschide în FreeCAD; la fel și **Deschide
 ## Limite
 
 - Windows x64 și Linux x64; FreeCAD 1.1 sau 26.3.
-- FreeCAD rulează în safe mode: addon-urile, macro-urile și preferințele tale FreeCAD nu participă. Documentele cu obiecte Python din afara FreeCAD, valori Python serializate cu pickle sau legături către alte fișiere sunt refuzate.
+- FreeCAD rulează în safe mode: addon-urile, macro-urile și preferințele tale FreeCAD nu participă. Codul unui obiect dintr-un add-on nu rulează niciodată: agentul îi poate privi, măsura și exporta forma salvată, dar nu poate modifica, valida sau analiza un astfel de document. Pentru asta, exportă piesa ca STEP din FreeCAD-ul tău.
+- Un document poate lega piese din alte fișiere FCStd, dacă acestea sunt în workbench. Agentul modifică doar documentul pe care îl numești, nu și fișierele legate.
 - Desenele sunt SVG, nu PDF. Fără CAM, G-code sau controlul imprimantei.
 - Raportul spune ce dimensiuni au fost verificate și pe care nu le-a declarat nimeni. O verificare trecută compară modelul cu numerele pe care agentul le-a luat din cererea ta.
 - Verificarea potrivirii cunoaște doar formele din fișiere: ce lipsește din model, de exemplu un cablu sau un șurub, nu este verificat, iar fiecare piesă stă acolo unde spui tu.

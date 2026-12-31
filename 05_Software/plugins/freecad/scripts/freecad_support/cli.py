@@ -12,11 +12,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from . import TOOL, VERSION, arguments, clearance, document, engine, fea, freshness, report, request, window, workspace
+from . import TOOL, VERSION, arguments, clearance, document, engine, fea, freshness, models as model_files, report, request, window, workspace
 from .request import Problem, Refused
 
 INPUT_LIMIT = 1024 * 1024
-MODEL_LIMIT = 256 * 1024 * 1024
 MODEL_TYPES = (".fcstd", ".step", ".stp", ".brep", ".brp")
 OBJECT = re.compile(r"[A-Za-z_][A-Za-z0-9_]{0,63}")
 STALE_STAGING = 6 * 3600
@@ -44,7 +43,7 @@ def _models(cwd: Path, spelled: Path, raws: list[str], operation: str) -> list[t
             raise Refused([Problem("not-parametric", "--model", "modify changes the parameters of an FCStd document; a STEP or BREP file has none.")])
         if operation == "script" and suffix != ".fcstd":
             raise Refused([Problem("not-parametric", "--model", "script changes an FCStd document. To start from a STEP or BREP file, use --new and import the file in the script.")])
-        if path.stat().st_size > MODEL_LIMIT:
+        if path.stat().st_size > model_files.MODEL_LIMIT:
             raise Refused([Problem("model", "--model", f"'{raw[:120]}' is larger than 256 MiB.")])
         out.append((path, workspace.relative(cwd, path)))
     return out
@@ -88,9 +87,9 @@ def _sweep(results: Path) -> None:
         pass
 
 
-def _check_candidate(path: Path, modules: frozenset[str]) -> None:
+def _check_candidate(path: Path, modules: frozenset[str], model: model_files.Model | None) -> None:
     try:
-        document.check(path, "the candidate", modules)
+        document.check(path, "the candidate", modules, *([model.links] if model else []))
     except Refused as error:
         raise Refused([Problem(p.code, p.path, f"The candidate could not be opened again: {p.message}") for p in error.problems]) from error
 
@@ -169,7 +168,7 @@ def main(argv: list[str]) -> int:
         given = os.environ.get("VERA_PROGRAM_FREECADCMD")
         freecad = None if given else engine.locate()
         modules = document.freecad_modules(given or freecad.executable)  # type: ignore[union-attr]
-        scans = [document.check(path, shown, modules) if document.is_fcstd(str(path)) else None for path, shown in models]
+        gathered = [model_files.gather(cwd, spelled, path, shown, modules, operation) for path, shown in models]
         if freecad is None:
             freecad = engine.locate()
         try:
@@ -184,9 +183,9 @@ def main(argv: list[str]) -> int:
         return 2
     results.mkdir(parents=True, exist_ok=True)
     _sweep(results)
-    staging = results / f".staging-{run_id}-{secrets.token_hex(3)}"
+    staging = results / f".staging-{secrets.token_hex(4)}"  # short, because the copies of linked files lie deep below it
     try:
-        return _run(operation, args, cwd, run_id, started, request_info, payload, models, scans, freecad, staging, final, extras)
+        return _run(operation, args, cwd, run_id, started, request_info, payload, gathered, freecad, staging, final, extras)
     except Refused as error:
         shutil.rmtree(staging, ignore_errors=True)
         report.emit({**report.header(operation, run_id, _stamp(started), "refused"), "errors": [p.json() for p in error.problems[:40]]})
@@ -204,25 +203,20 @@ def main(argv: list[str]) -> int:
 
 
 def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, started: datetime, request_info: dict[str, Any] | None,
-         payload: dict[str, Any], models: list[tuple[Path, str]], scans: list[Any], freecad: engine.Engine, staging: Path, final: Path,
+         payload: dict[str, Any], models: list[model_files.Model], freecad: engine.Engine, staging: Path, final: Path,
          extras: list[tuple[Path, str, str]]) -> int:
     work, out = staging / "work", staging / "run"
     work.mkdir(parents=True)
     out.mkdir()
     engine.prepare(work)
     log = out / "freecad.log"
-    sources = []
-    copies = []
-    for index, (path, shown) in enumerate(models, 1):
-        digest = freshness.sha256(path)
-        copy = work / (f"model-{index}{path.suffix}" if len(models) > 1 else f"model{path.suffix}")
-        shutil.copyfile(path, copy)
-        if freshness.sha256(copy) != digest:
-            raise engine.Failed("output", f"{shown} changed while it was copied.")
-        if document.is_fcstd(str(copy)):
-            document.check(copy, shown, document.freecad_modules(freecad.executable))
-        sources.append({"path": shown, "role": "model", "sha256": digest, "bytes": path.stat().st_size})
-        copies.append(str(copy))
+    modules = document.freecad_modules(freecad.executable)
+    staged = [model_files.stage(model, work, f"model-{index}" if len(models) > 1 else "model", modules, freshness.sha256)
+              for index, model in enumerate(models, 1)]
+    copies = [str(model.copy) for model in models]
+    sources = [entries[0] for entries in staged] + [entry for entries in staged for entry in entries[1:]]
+    originals = [(model.main.path, entries[0]) for model, entries in zip(models, staged)]
+    originals += [(file.path, entry) for model, entries in zip(models, staged) for file, entry in zip(model.files[1:], entries[1:])]
     for path, shown, role in extras:
         digest = freshness.sha256(path)
         copy = work / f"{role}{path.suffix.lower()}"
@@ -232,13 +226,18 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
         sources.append({"path": shown, "role": role, "sha256": digest, "bytes": path.stat().st_size})
         payload[role] = str(copy)
         shutil.copyfile(copy, out / "script.py")
-    stem = payload.get("name") or (models[0][0].stem if models else "model")
+    stem = payload.get("name") or (models[0].main.path.stem if models else "model")
     stem = re.sub(r"[^A-Za-z0-9._-]", "_", stem)[:64] or "model"
     req: dict[str, Any] = {"operation": operation, "out": str(out), "runId": run_id, "tool": f"{TOOL} {VERSION}", "name": stem,
                            "timeLimit": args.time_limit, **payload}
     if copies:
         req["model"] = copies[0]
         req["models"] = copies
+        req["documents"] = {str(copy): entry["path"] for model, entries in zip(models, staged) for copy, entry in zip(model.copies, entries)}
+        req["beside"] = len(models[0].files) > 1
+        req["missing"] = [{"document": str(copy), "object": link.object, "property": link.property, "file": link.file, "target": link.target, "shown": shown}
+                          for model in models for file, copy in zip(model.files, model.copies) for of, link, shown in model.missing if of is file]
+        req["old"] = [{"document": str(copy), "object": name} for model in models for file, copy in zip(model.files, model.copies) for of, name in model.old if of is file]
     if operation == "inspect":
         req["views"] = bool(args.views)
     if operation == "fea":
@@ -256,20 +255,27 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
             raise engine.Failed("script", response["message"], response.get("printed", ""))
         raise engine.Failed("engine", f"FreeCAD failed: {response.get('message', 'no message')}")
     checks = list(response.get("checks", []))
-    notes: list[dict[str, str]] = []
+    notes: list[dict[str, Any]] = [note for model in models for note in model.diagnostics()]
     candidate = next((f for f, role in response.get("files", []) if role == "candidate-fcstd"), None)
     step = next((f for f, role in response.get("files", []) if role == "candidate-step"), None)
     assembly = next((f for f, role in response.get("files", []) if role == "assembly-fcstd"), None)
     if assembly:
         window.write(None, out / assembly, response["visible"], {})
     if candidate and step:
-        _check_candidate(out / candidate, document.freecad_modules(freecad.executable))
-        if window.write(models[0][0] if models else None, out / candidate, response["visible"], response.get("views", {})):
+        _check_candidate(out / candidate, modules, models[0] if models else None)
+        if window.write(models[0].main.path if models else None, out / candidate, response["visible"], response.get("views", {})):
             notes.append({"code": "gui-preserved", "severity": "info", "message": "GuiDocument.xml (colours, visibility) and the files it names were carried over from the source."})
         if os.environ.get("VERA_TEST") == "1" and os.environ.get("VERA_FREECAD_TEST_TRUNCATE"):
             data = (out / candidate).read_bytes()
             (out / candidate).write_bytes(data[: len(data) // 3])
-        second = engine.run(freecad, work, {"operation": "reopen", "fcstd": str(out / candidate), "step": str(out / step),
+        reopened_file = out / candidate
+        if req.get("beside"):
+            for file, copy in zip(models[0].files, models[0].copies):
+                shutil.copyfile(file.path, copy)  # a script can have saved them
+            reopened_file = shutil.copyfile(out / candidate, models[0].copy.with_name("vera-reopened.FCStd"))
+            notes.append({"code": "linked-files", "severity": "warning", "message": f"The candidate links {len(models[0].files) - 1} other file(s) by their place beside the model. In the run folder FreeCAD "
+                          "does not find them; the STEP file and the pictures show every part, and the links work after apply_candidate."})
+        second = engine.run(freecad, work, {"operation": "reopen", "fcstd": str(reopened_file), "step": str(out / step),
                                             "expected": response["reopen"], "out": str(out), "runId": run_id, "tool": req["tool"], "name": stem},
                             log, args.time_limit)
         if not second.get("ok"):
@@ -278,9 +284,9 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
         if any(c["status"] != "pass" for c in reopened):
             raise engine.Failed("output", "The candidate did not reopen with the same geometry: " + "; ".join(c.get("detail", "") for c in reopened if c["status"] != "pass")[:500])
         checks += reopened
-    for (path, shown), source in zip(models, sources):
-        if freshness.sha256(path) != source["sha256"]:
-            raise engine.Failed("output", f"{shown} changed while FreeCAD ran; the run was discarded.")
+    for path, source in originals:
+        if not path.is_file() or freshness.sha256(path) != source["sha256"]:
+            raise engine.Failed("output", f"{source['path']} changed while FreeCAD ran; the run was discarded.")
     for path, shown, _role in extras:
         recorded = next(s["sha256"] for s in sources if s["path"] == shown)
         if not path.is_file() or freshness.sha256(path) != recorded:
@@ -291,7 +297,7 @@ def _run(operation: str, args: argparse.Namespace, cwd: Path, run_id: str, start
     result: dict[str, Any] = {**report.header(operation, run_id, _stamp(started), "completed"), "verdict": verdict,
                               "engine": {"program": "freecadcmd", "version": freecad.version, "mode": "--safe-mode"},
                               "units": "mm", "request": request_info, "sources": sources,
-                              "documents": [s for s in scans if s] or None}
+                              "documents": [file.scan.info for model in models for file in model.files if file.scan] or None}
     for key in ("objects", "results", "parameters", "checks", "diagnostics", "changes",
                 "parameterChanges", "geometry", "topology", "difference", "notChecked", "printed", "comparison", "clearance", "export", "scale", "pictures", "fea"):
         if response.get(key) is not None:

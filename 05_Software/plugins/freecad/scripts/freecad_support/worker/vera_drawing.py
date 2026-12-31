@@ -3,8 +3,11 @@ import os
 import re
 from xml.sax.saxutils import escape
 
+import FreeCAD
 import TechDraw
 from FreeCAD import Vector
+
+import vera_facts
 
 SHEET = (420.0, 297.0)
 MARGIN = 10.0
@@ -66,10 +69,6 @@ def project(doc, sources):
     for name, view in views.items():
         svg = TechDraw.viewPartAsSvg(view)
         out[name] = (svg, _bounds(svg))
-    names = [obj.Name for obj in (*views.values(), page, template)]
-    for name in names:
-        if doc.getObject(name) is not None:
-            doc.removeObject(name)
     return out
 
 
@@ -170,8 +169,11 @@ def view_file(svg, bounds):
             f'{_thin(svg, 1.0)}</svg>\n')
 
 
-def write(doc, sources, folder, facts):
-    views = project(doc, sources)
+def write(sources, folder, facts):
+    """Draws plain copies in a document of their own, so that the model is not recomputed."""
+    doc = FreeCAD.newDocument("Drawing")
+    views = project(doc, [vera_facts.placed_copy(obj, doc) for obj in sources])
+    FreeCAD.closeDocument(doc.Name)
     text, scale = sheet(views, facts)
     os.makedirs(os.path.join(folder, "views"), exist_ok=True)
     files = []

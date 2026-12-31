@@ -1,0 +1,26 @@
+schema = 1
+
+id = "REQ-FUNC-2b6b5a43"
+
+title = "Read add-on objects by their saved shape without running the add-on"
+
+status = "active"
+
+requirement = """
+When a FreeCAD document holds Python values from outside the FreeCAD installation, inspect, export, compare and clearance shall empty these values in the staged copy, check the copy again, use the saved shape and warn with each object and its module; validate, modify, script and fea shall refuse the document with exit 2 and the reason that a recompute without the add-on gives a wrong shape. No operation shall run the add-on's code or change the source.
+"""
+
+verification = "A document whose object names a planted module that would write a file: inspect with views, export to STEP and SVG, compare and clearance give the saved volume with the warning add-on-object; validate, modify, script and fea exit 2 with the reason; the file was never written and the source hash is the same."
+
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/document.py", "05_Software/plugins/freecad/scripts/freecad_support/models.py", "05_Software/plugins/freecad/scripts/freecad_support/cli.py"]
+
+linked_tests = ["05_Software/tests/plugins/freecad-links.test.ts", "05_Software/tests/plugins/freecad.test.ts"]
+
+
+spec = "specs/REQ-DATA-10208140.md"
+
+priority = "normal"   # low | normal | high
+rationale = ""        # why this behavior exists, if not obvious
+
+created = 2026-12-31
+updated = 2026-12-31

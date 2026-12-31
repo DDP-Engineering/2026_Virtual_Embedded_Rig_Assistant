@@ -7,14 +7,14 @@ title = "Report whether the inputs of an earlier run changed"
 status = "active"
 
 requirement = """
-When the agent runs `freecad-tool freshness` on an earlier run folder, the helper shall rehash every source that run recorded and the request file, and report current, or stale with each changed or missing source.
+When the agent runs `freecad-tool freshness` on an earlier run folder, the helper shall rehash every source that run recorded, linked files included, and the request file, and report current, or stale with each changed or missing source.
 """
 
 verification = "A script run is current until its request file changes and its script is deleted, then stale naming both with their reason; a modify and an inspect run are stale after their model changed; a folder without a freecad-tool result is refused."
 
 affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/cli.py", "05_Software/plugins/freecad/scripts/freecad_support/freshness.py"]
 
-linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts", "05_Software/tests/plugins/freecad-links.test.ts", "05_Software/tests/plugins/freecad-clearance.test.ts"]
 
 
 spec = "specs/REQ-DATA-10208140.md"

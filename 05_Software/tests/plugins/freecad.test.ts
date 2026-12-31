@@ -297,13 +297,19 @@ describe("refusals before FreeCAD runs (REQ-DATA-10208140)", () => {
         ["doctype.FCStd", "xml"],
         ["xlink.FCStd", "external-link"],
       ] as const) {
-        const r = run(dir, ["inspect", "--model", file], offline);
+        const reads = code === "python-module" || code === "pickle";
+        const r = run(dir, [reads ? "validate" : "inspect", "--model", file], offline);
         expect(r.code, file).toBe(2);
         expect(r.doc.errors?.[0]?.code, file).toBe(code);
+        if (reads) {
+          expect(r.doc.errors?.[0]?.message, file).toContain("validate would recompute it without that code");
+          expect(run(dir, ["inspect", "--model", file], offline).doc.errors?.[0]?.code, file).toBe("engine");
+        }
         if (code !== "xml") {
           const owner = code === "external-link" ? "Document" : "Wire";
           expect(r.doc.errors?.[0]?.path, file).toBe(owner);
-          expect(r.doc.errors?.[0]?.message, file).toContain(`Object ${owner}`);
+          const named = code === "external-link" ? "Document in xlink.FCStd links" : `Object ${owner}`;
+          expect(r.doc.errors?.[0]?.message, file).toContain(named);
         }
       }
       const ok = run(dir, ["inspect", "--model", "draft-wire.FCStd"], offline);
@@ -1055,7 +1061,7 @@ image.Source, image.Base, image.Normal = base, Vector(0, -20, 0), Vector(0, 1, 0
 binder = doc.addObject("PartDesign::SubShapeBinder", "Binder")
 binder.Support = [(base, ("",))]
 `,
-      { expect: { solids: 8, volume: 2000 + 20 * Math.PI + 4000 - 40 * Math.PI + 500 + 500 + 500 + 1000 } },
+      { expect: { solids: 9, volume: 3000 + 20 * Math.PI + 4000 - 40 * Math.PI + 500 + 500 + 500 + 1000 } },
     );
     expect(parts.result.verdict, parts.stdout).toBe("pass");
     expect(parts.result.results).toEqual([
@@ -1064,14 +1070,11 @@ binder.Support = [(base, ("",))]
       "Pin",
       "Drilled",
       "Halved",
+      "Copy",
       "Corner",
       "Trimmed",
       "Image",
     ]);
-    expect(parts.result.diagnostics).toContainEqual(
-      expect.objectContaining({ code: "link-left-out", object: "Copy" }),
-    );
-    expect(parts.result.diagnostics?.filter((d) => d.code === "link-left-out")).toHaveLength(1);
   }, 120_000);
 
   it("fails when nothing of a part is left (REQ-FUNC-38d73ee1, REQ-FUNC-d89c5ca7)", async () => {

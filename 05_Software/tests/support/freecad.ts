@@ -137,7 +137,7 @@ export async function variant(dir: string, from: string, to: string, edit: (xml:
 export async function build(dir: string, name: string, code: string) {
   const end = `
 doc.recompute()
-doc.saveAs("${name}.FCStd")
+doc.saveAs(os.path.abspath("${name}.FCStd"))
 sys.stdout.flush()
 os._exit(0)
 `;

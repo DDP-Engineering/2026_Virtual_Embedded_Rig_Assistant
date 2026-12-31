@@ -7,14 +7,14 @@ title = "Refuse documents that would run code from outside FreeCAD before FreeCA
 status = "active"
 
 requirement = """
-If an FCStd document holds a Python object whose module is not part of the FreeCAD installation, a module without a class, a value that starts with FreeCAD's pickle header, a DOCTYPE or entity declaration, or a link to another file, then the helper shall refuse it with exit 2 before FreeCAD runs, naming each object, checking the source and again the staged copy FreeCAD would open.
+If an FCStd document holds a Python object whose module is not part of the FreeCAD installation, a module without a class or a value that starts with FreeCAD's pickle header, then FreeCAD shall open it only in a copy without these values and only for an operation that recomputes nothing; every other operation shall refuse it with exit 2 before FreeCAD runs, naming each object. A DOCTYPE or entity declaration is refused for every operation. The helper checks the source, every linked document and again each staged copy that FreeCAD opens.
 """
 
-verification = "Fixtures derived from a Draft document with a proxy from module `evil`, a base64 `(ipdb\\nset_trace\\n` value marked json, a plain pickle-header value, a module without a class, a DOCTYPE and an XLink to another file each exit 2 with the matching code and owner before FreeCAD starts; the unmodified Draft and Spreadsheet document passes the rules."
+verification = "Fixtures derived from a Draft document with a proxy from module `evil`, a base64 `(ipdb\\nset_trace\\n` value marked json, a plain pickle-header value and a module without a class exit 2 with the matching code and owner for validate and open emptied for inspect, where a planted module does not run; a DOCTYPE exits 2 everywhere; the unmodified Draft and Spreadsheet document passes the rules."
 
-affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/document.py", "05_Software/plugins/freecad/scripts/freecad_support/cli.py"]
+affected_paths = ["05_Software/plugins/freecad/scripts/freecad_support/document.py", "05_Software/plugins/freecad/scripts/freecad_support/models.py", "05_Software/plugins/freecad/scripts/freecad_support/cli.py"]
 
-linked_tests = ["05_Software/tests/plugins/freecad.test.ts"]
+linked_tests = ["05_Software/tests/plugins/freecad.test.ts", "05_Software/tests/plugins/freecad-links.test.ts"]
 
 
 spec = "specs/REQ-DATA-10208140.md"
@@ -23,4 +23,4 @@ priority = "high"   # low | normal | high
 rationale = ""        # why this behavior exists, if not obvious
 
 created = 2026-11-30
-updated = 2026-12-01
+updated = 2026-12-31

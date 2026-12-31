@@ -76,7 +76,9 @@ def _value(change, unit):
 
 def modify(req):
     doc = ops.open_model(req["model"])
+    renewed = ops.need_current(doc)
     before_objects = {o["name"]: o for o in facts.objects(doc)}
+    broken = facts.broken_keys(doc)
     before_snapshot, already, defects = facts.snapshot(doc), facts.emptied(doc), facts.defects(doc)
     before_shapes = [(o.Name, facts.global_shape(o)) for o in facts.results(doc)]
     before_parameters = {p["target"]: facts.text(p["value"], p["unit"]) for p in facts.parameters(doc)}
@@ -112,7 +114,7 @@ def modify(req):
             changed_keys.add((obj.Name, key))
         changes.append({"target": change["target"], "kind": kind, "before": facts.text(number, unit), "after": facts.text(plain, unit)})
     doc.recompute()
-    diagnostics = ops.recompute_errors(doc)
+    diagnostics = ops.recompute_errors(doc, broken) + ops.broken_links(doc, broken) + renewed
     after_objects = {o["name"]: o for o in facts.objects(doc)}
     after_snapshot = facts.snapshot(doc)
     drift = sorted(f"{o}.{p}: {before_snapshot.get((o, p))} -> {after_snapshot.get((o, p))}"

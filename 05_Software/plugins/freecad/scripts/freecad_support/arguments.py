@@ -8,7 +8,8 @@ from . import TOOL, VERSION, workspace
 DEFAULT_RESULTS = "mechanical-results"
 HELP = """
 models: .FCStd, .step/.stp or .brep/.brp, at most 256 MiB; modify takes .FCStd only. FreeCAD runs in safe mode on a
-copy; an FCStd holding Python objects from modules outside FreeCAD, pickled values or links to other files is refused.
+copy, with the FCStd files that the model links. Of an object from a FreeCAD add-on, inspect, export, compare and clearance use the
+saved shape; the other operations refuse such a document.
 script: --script FILE.py (--new NAME | --model FILE.FCStd). The script gets doc, parameters, App and Part, builds or changes doc and does not
   save it. It runs with your user's rights. Optional request {"parameters": {"width": "40 mm", "holes": 4, ...},
   "expect": {"size": [x, y, z], "volume": mm3, "solids": n, "holes": [{"id"?, "diameter", "axis": "x"|"y"|"z"|[x,y,z],

@@ -1,4 +1,5 @@
 import os
+import shutil
 import time
 
 import FreeCAD
@@ -57,12 +58,15 @@ def write_step(objs, path):
     FreeCAD.closeDocument(copies.Name)
 
 
-def recompute_errors(doc):
+def recompute_errors(doc, broken=()):
+    """broken: the references to a missing object from before the change; broken_links tells of them."""
     out = []
     for obj in doc.Objects:
         state = [str(s) for s in obj.State]
         if "Invalid" in state or "Error" in state:
             status = obj.getStatusString() if hasattr(obj, "getStatusString") else "recompute failed"
+            if (doc.Name, obj.Name, "LinkedObject") in broken and status.startswith("Link broken"):
+                continue
             out.append(diag("recompute-error", "error", f"{obj.Name} ({obj.TypeId}) failed to recompute: {status}", obj.Name))
     return out
 
@@ -86,7 +90,7 @@ def sketch_diagnostics(doc):
 
 
 def _base(req, doc):
-    return {"freecad": facts.version(), "objects": facts.objects(doc), "parameters": facts.parameters(doc),
+    return {"freecad": facts.version(), "objects": facts.objects(doc, req.get("documents")), "parameters": facts.parameters(doc),
             "results": [o.Name for o in facts.results(doc)]}
 
 
@@ -95,10 +99,18 @@ def outputs(req, doc, stem, diagnostics, before=None):
     os.makedirs(os.path.join(out, "candidate"), exist_ok=True)
     fcstd = os.path.join(out, "candidate", f"{stem}.FCStd")
     step = os.path.join(out, "candidate", f"{stem}.step")
-    doc.saveAs(fcstd)
+    if req.get("beside"):
+        # FreeCAD writes links relative to the file, so the candidate is saved where the model is.
+        beside = os.path.join(os.path.dirname(req["model"]), "vera-candidate.FCStd")
+        doc.saveAs(beside)
+        doc.Label = stem
+        doc.save()
+        shutil.move(beside, fcstd)
+    else:
+        doc.saveAs(fcstd)
     results = facts.results(doc)
     write_step(results, step)
-    drawn, scale = vera_drawing.write(doc, results, out, {"name": stem, "run": req["runId"], "freecad": facts.version(),
+    drawn, scale = vera_drawing.write(results, out, {"name": stem, "run": req["runId"], "freecad": facts.version(),
                                                            "tool": req["tool"], "bbox": summary(results)["bbox"]})
     files = [(f"candidate/{stem}.FCStd", "candidate-fcstd"), (f"candidate/{stem}.step", "candidate-step"), *drawn]
     return {"files": files, "visible": facts.visible(doc), "reopen": summary(results), "scale": scale, "diagnostics": diagnostics,
@@ -144,9 +156,10 @@ def inspect(req):
     for obj in facts.results(doc):
         if not obj.Shape.isValid():
             diagnostics.append(diag("invalid-shape", "error", f"{obj.Name} holds an invalid shape.", obj.Name))
+    diagnostics += broken_links(doc) + outdated(doc)
     result["diagnostics"] = diagnostics
     if req.get("views") and facts.results(doc):
-        drawn, scale = vera_drawing.write(doc, facts.results(doc), req["out"], {"name": req["name"], "run": req["runId"], "freecad": facts.version(),
+        drawn, scale = vera_drawing.write(facts.results(doc), req["out"], {"name": req["name"], "run": req["runId"], "freecad": facts.version(),
                                                                                "tool": req["tool"], "bbox": summary(facts.results(doc))["bbox"]})
         result.update(files=drawn, scale=scale, pictures=draw_pictures(req, facts.results(doc), diagnostics))
     return result
@@ -154,9 +167,12 @@ def inspect(req):
 
 def validate(req):
     doc = open_model(req["model"])
+    linked, old = facts.linked_documents(doc), outdated(doc)
+    facts.renew(doc)
     if req["model"].lower().endswith(".fcstd"):
-        doc.recompute()
-    diagnostics = recompute_errors(doc) + sketch_diagnostics(doc)
+        for each in (*linked, doc):
+            each.recompute()
+    diagnostics = [found for each in (doc, *linked) for found in recompute_errors(each) + sketch_diagnostics(each)] + broken_links(doc) + old
     checks = []
     for obj in facts.results(doc):
         check = facts.validity(obj)
@@ -164,6 +180,43 @@ def validate(req):
         if check["status"] == "fail":
             diagnostics.append(diag("invalid-shape", "error", f"{obj.Name}: {check['detail']}", obj.Name))
     return {**_base(req, doc), "diagnostics": diagnostics, "checks": checks}
+
+
+def broken_links(doc, before=None):
+    """A missing linked object is an error, or a warning when it was missing before the change."""
+    out = []
+    for obj, prop, text in facts.broken_links(doc):
+        old = before is not None and (obj.Document.Name, obj.Name, prop) in before
+        # FreeCAD drops an expression with a missing object on opening, so nobody can see whether the change has replaced it.
+        verb = "referred, when the document was opened, to" if old and prop in facts.EXPRESSIONS else "refers to"
+        out.append(diag("broken-link", "warning" if old else "error",
+                        f"{obj.Name} ({obj.Label}) {verb} {text or 'an object'}, which is missing: a link to it shows nothing, and what was made from it can be out of date.", obj.Name))
+    return out
+
+
+def _named(objs, doc):
+    return ", ".join(obj.Name if obj.Document == doc else f"{obj.Name} in {os.path.basename(obj.Document.FileName)}" for obj in objs[:20])
+
+
+def outdated(doc):
+    old = facts.outdated(doc)
+    return [diag("outdated-shape", "warning", f"{_named(old, doc)} can have an old shape: the document was saved without a recompute, or a linked file changed after it. "
+                 "Recompute and save that document in FreeCAD.")] if old else []
+
+
+def need_current(doc):
+    """A recompute after a change also renews the linked documents, and what that alters is not part of the change. Tells what it renews in doc."""
+    found, documents = facts.outdated(doc), facts.linked_documents(doc)
+    facts.renew(doc)
+    for each in documents:
+        before = _content(each)
+        each.recompute()
+        if _content(each) != before:
+            old = [obj for obj in found if obj.Document == each]
+            raise Refusal("outdated-shape", f"{os.path.basename(each.FileName)} has old shapes{f' ({_named(old, each)})' if old else ''}: it was saved without a recompute, or a file that it links changed after it. "
+                          "Any change would let FreeCAD renew them. Open that document in FreeCAD, recompute and save it first.")
+    own = [obj for obj in found if obj.Document == doc]
+    return [diag("outdated-shape", "warning", f"{_named(own, doc)} waited for a recompute, so this change can also have renewed the shape.")] if own else []
 
 
 def judge(results, defects):
@@ -182,6 +235,10 @@ def emptied(doc, results, already):
     return [diag("no-solid", "error", f"{name} holds no solid: nothing of the part is left.", name) for name in facts.emptied(doc, results) if name not in already]
 
 
+def _content(doc):
+    return facts.state(doc), {o.Name: facts.outline(o) for o in doc.Objects}
+
+
 def _script_state(doc):
     return {"objects": {o["name"]: o for o in facts.objects(doc)}, "ids": {o.Name: o.ID for o in doc.Objects}, "parameters": facts.parameters(doc),
             "stored": facts.state(doc), "outlines": {o.Name: facts.outline(o) for o in doc.Objects}}
@@ -194,16 +251,20 @@ def _with_body(doc, names):
 
 def script(req):
     doc = open_model(req["model"]) if req.get("model") else FreeCAD.newDocument(req["name"])
+    renewed = need_current(doc)
     before, already, defects = _script_state(doc), facts.emptied(doc), facts.defects(doc)
+    broken = facts.broken_keys(doc)
     results = facts.results(doc)
     old_results, old_shapes = [o.Name for o in results], [(o.Name, facts.global_shape(o)) for o in results]
+    linked = {other.Name: (other.Label, _content(other)) for other in facts.linked_documents(doc)}
     parameters = vera_script.Parameters(req["parameters"])
     printed = vera_script.run(req["script"], req["scriptName"], doc, parameters)
     doc.recompute()
     diagnostics = [diag("parameter-unused", "warning", f"The script never read the parameter '{name}'.") for name in req["parameters"] if name not in parameters.read]
-    diagnostics += recompute_errors(doc) + sketch_diagnostics(doc) + vera_script.own_classes(doc)
-    diagnostics += [diag("link-left-out", "warning", f"{o.Name} is a link: its shape is not in the checks, pictures and STEP of this run.", o.Name)
-                    for o in doc.Objects if o.isDerivedFrom("App::Link") and not facts.users(o)]
+    diagnostics += recompute_errors(doc, broken) + sketch_diagnostics(doc) + vera_script.own_classes(doc)
+    diagnostics += [diag("linked-changed", "error", f"The script changed or closed the linked document {label}; only the model itself can be changed. Run it with that document as --model.")
+                    for name, (label, state) in linked.items() if name not in FreeCAD.listDocuments() or _content(FreeCAD.getDocument(name)) != state]
+    diagnostics += broken_links(doc, broken) + renewed
     diagnostics += emptied(doc, old_results, already)
     results = facts.results(doc)
     names = [o.Name for o in results]
@@ -241,14 +302,14 @@ def export(req):
     if not objs:
         raise Refusal("object", "The model holds no solid to export.")
     diagnostics = [diag("invalid-shape", "error", f"{o.Name} holds an invalid shape; the export carries it as it is.", o.Name)
-                   for o in objs if not o.Shape.isValid()]
+                   for o in objs if not o.Shape.isValid()] + broken_links(doc) + outdated(doc)
     fmt, out = req["format"], req["out"]
     os.makedirs(os.path.join(out, "export"), exist_ok=True)
     compound = Part.makeCompound([facts.global_shape(o) for o in objs])
     info = {"format": fmt, "objects": [o.Name for o in objs], "volume": round(sum(o.Shape.Volume for o in objs), 6)}
     files = []
     if fmt == "svg":
-        drawn, scale = vera_drawing.write(doc, objs, out, {"name": req["name"], "run": req["runId"], "freecad": facts.version(),
+        drawn, scale = vera_drawing.write(objs, out, {"name": req["name"], "run": req["runId"], "freecad": facts.version(),
                                                            "tool": req["tool"], "bbox": summary(objs)["bbox"]})
         return {**_base(req, doc), "export": {**info, "scale": scale}, "files": drawn, "diagnostics": diagnostics}
     stem = "-".join([req["name"], *req["objects"]]) if req.get("objects") else req["name"]
@@ -317,9 +378,9 @@ def compare(req):
     identical = (not parameters and all("only" not in o and abs(o["volumeDelta"]) <= 1e-6 * scale and not o["topology"]
                                         and all(abs(d) <= 1e-6 for d in o["bboxDelta"]) for o in objects)
                  and boolean is not None and boolean["onlyFirst"] <= 1e-6 * scale and boolean["onlySecond"] <= 1e-6 * scale)
-    return {"freecad": facts.version(), "objects": facts.objects(first) + facts.objects(second),
+    return {"freecad": facts.version(), "objects": facts.objects(first, req["documents"]) + facts.objects(second, req["documents"]),
             "comparison": {"objects": objects, "parameters": parameters, "boolean": boolean, "identical": identical},
-            "diagnostics": []}
+            "diagnostics": [found for doc in (first, second) for found in broken_links(doc) + outdated(doc)]}
 
 
 def modify(req):
@@ -344,5 +405,6 @@ def fea(req):
 
 
 def dispatch(req):
+    facts.found_in_files(req.get("missing", []), req.get("old", []))
     return {"reopen": reopen, "inspect": inspect, "validate": validate, "modify": modify, "script": script,
             "export": export, "compare": compare, "clearance": clearance, "fea": fea}[req["operation"]](req)

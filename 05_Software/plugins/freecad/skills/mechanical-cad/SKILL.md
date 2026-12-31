@@ -154,6 +154,14 @@ FreeCAD writes no lock file. The write needs approval like any other.
 
 ## Limits
 
-Results are FreeCAD's geometry of the model, not a measured part and no mechanical certification. Documents with
-Python objects from modules outside FreeCAD, pickled values or links to other files are refused; never try to work
-around a refusal. No CAM, G-code or printer control.
+Results are FreeCAD's geometry of the model, not a measured part and no mechanical certification.
+
+- A document may link parts from other `.FCStd` files of the workbench; every operation reads them, and `script` and `modify`
+  change only the document you name. To change a linked part, name its own file. A missing file is refused with its path.
+  `broken-link` names what refers to an object that is gone; after `outdated-shape`, ask the user to recompute and save the document
+  in FreeCAD before you trust its shapes.
+- The warning `add-on-object` means that the object belongs to a FreeCAD add-on, whose code never runs here: you see the shape
+  that was saved, which can be older than its parameters. Tell the user. `validate`, `script`, `modify` and `fea` refuse such a
+  document; the user can export the part as STEP from their own FreeCAD, and you work with that file.
+
+Never try to work around a refusal. No CAM, G-code or printer control.

@@ -121,7 +121,7 @@ def show_results(doc, kept, before, results):
         shown = obj.Name in results
         if obj.TypeId == "PartDesign::Body" and obj.Tip is not None:
             shown = obj.Tip.Name in results
-        elif obj.TypeId != "Sketcher::SketchObject" and (not facts.has_shape(obj) or obj.TypeId in facts.CONTAINERS):
+        elif obj.TypeId != "Sketcher::SketchObject" and (not facts.has_shape(obj) or facts.is_container(obj)):
             continue
         was = (obj.Tip.Name if obj.TypeId == "PartDesign::Body" else obj.Name) in before
         if hasattr(obj, "Visibility") and (obj.Name not in kept or was != shown):

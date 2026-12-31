@@ -32,7 +32,8 @@ A click on a CAD model in the chat opens it in FreeCAD, and so does **Open in** 
 ## Limits
 
 - Windows x64 and Linux x64; FreeCAD 1.1 or 26.3.
-- FreeCAD runs in safe mode: your FreeCAD addons, macros and preferences take no part. Documents holding Python objects from outside FreeCAD, pickled Python values or links to other files are refused.
+- FreeCAD runs in safe mode: your FreeCAD addons, macros and preferences take no part. The code of an add-on object in a document never runs: the agent can look at, measure and export its saved shape, but not change, validate or analyse such a document. Export the part as STEP from your FreeCAD for that.
+- A document can link parts from other FCStd files if they are in the workbench. The agent changes only the document you name, not the linked files.
 - Drawings are SVG, not PDF. No CAM, G-code or printer control.
 - The report says which dimensions were checked and which nobody declared. A passing check compares the model with the numbers the agent took from your request.
 - A fit check knows only the shapes in the files: what a model leaves out, such as a cable or a screw, is not checked, and each part stands where you say it does.

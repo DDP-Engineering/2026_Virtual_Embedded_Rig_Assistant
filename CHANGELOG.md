@@ -13,6 +13,7 @@ Older releases: `06_SoftwareDocu/CHANGELOG-archive.md`.
 - freecad 0.6.0: the agent names a new or changed model as a link that opens it in FreeCAD.
 - freecad 0.7.0: the agent makes and changes any part with an approved FreeCAD script; declared sizes are checked.
 - freecad 0.9.0: `clearance` measures overlap, distance and shifted holes between the parts of up to 16 models.
+- freecad 0.10.0: models that link other files, or hold objects of FreeCAD add-ons, can be read and exported.
 
 ### Changed
 
